@@ -1,62 +1,9 @@
-## [4.26.328] — 2026-12-23 · Candidata de beta: contar un problema
+## [4.26.330] — 2026-12-23 · Candidata a producción: el mes se cierra una sola vez entre dos móviles
 
-- **Por qué**: avisar de un movimiento mal obligaba a hacer una captura y explicarlo por fuera de la app.
-- **Botones**: al final de la ficha de cada movimiento y en Ajustes, bajo el buscador. Se elige qué pasa y, si se quiere, se escribe.
-- **Quién lo ve (`mcAvisosDe`)**: hace falta ser administrador, estar en beta y fuera del modo pruebas. Sin esa seña no se pinta ni se envía nada.
-- **Envío (`cloud.aviso`)**: una fila `aviso` en `app_events`, sin migración. Busca su identificador antes de insertar y solo se da por enviado si vuelve la fila: el freno de `app_events` devuelve cero filas sin error.
-- **Sin red**: cada aviso se guarda en el móvil en su propia clave, por cuenta, y sale al volver la conexión. Dos pestañas no se pisan. «Tus avisos» vive en ese móvil: no pasa a otro ni sobrevive a borrar los datos.
-- **Reintentos**: con un envío en marcha no sale otro en 2 minutos, contados con un reloj que no depende de la hora del móvil. Si ese envío no acaba nunca, a los 2 minutos deja de frenar la cola.
-- **Límite**: si el primer envío llega después de esos 2 minutos, pueden quedar dos filas con el mismo identificador. Se prefiere a perder el aviso.
-- **Arreglados (`src/data/avisos-resueltos.json`)**: lista aparte que baja sola, como las notas. Con la versión ya instalada pregunta si va bien y manda la respuesta.
-- **Lector (`scripts/avisos.mjs`)**: junta los avisos de un JSON local. Nace apagado: sin llaves, sin red y sin tarea programada.
-- **Hojas (`useSheetSwipe`)**: el candado táctil de la ficha también deja desplazar una `.mc-panel` abierta encima.
-- **Peso**: la hoja y la cola van en `src/lazy/paneles.js`.
-- **Pruebas**: unitaria y e2e `avisos`, y en `nueva-contrasena` el aviso de clave vacía o corta. El registro de betas vigila `traspasoSeguro` (de la 4.26.327) y la cola de avisos en todas las tandas que las alcanzan.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.327] — 2026-12-23 · Candidata de beta: los traspasos propios no suman en Plan, y tres pantallas bajan aparte
-
-- **Por qué (Plan)**: la llegada de un traspaso entre cuentas propias, que el banco manda como «ingreso», sumaba en «Entran» y subía «Libre»; en Gastos no.
-- **Plan (`planReparto`, 17; `traspasoSeguro`, 08)**: esa llegada no suma solo con prueba de que es tuya: tu nombre entero, tu banco, o un movimiento que no nombra a nadie en ninguna de las dos cuentas. Con cualquier duda el ingreso se queda, como hasta ahora.
-- **Gastos, Inicio y widget**: sin cambios; siguen con el detector de siempre.
-- **Límite**: si el banco añade o quita una inicial, «D.» o «de» en tu nombre, o lo copia en el concepto, cuenta como duda y el Plan suma la llegada.
-- **Por qué (peso)**: la portada estaba a menos de 3 KB del tope de descarga. «Revisar esta beta» (`panel-beta.js`), el modo viaje (`viaje.js`) y Compartido por dentro (`compartido.js`) salen de ella, se dejan leídos en reposo y se guardan para abrir sin red. Solo pintan: las cuentas, la foto del hogar y los veredictos no se mueven.
-- **Pruebas**: `plan-traspaso-tabla` (la tabla cerrada de casos, 164 filas y 24 mutantes), un caso nuevo en el e2e `plan-reparto` y las tres pantallas en `compartir-perezoso`, con y sin red.
-- **Orden**: va detrás de la 4.26.326 a propósito; su service worker es el que protege la llegada de los tres ficheros nuevos.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.326] — 2026-12-23 · Candidata de beta: una actualización cortada a mitad no deja pantallas sin abrir
-
-- **Por qué**: el service worker guardaba la portada nueva nada más bajar. Si la red caía antes de que llegasen los ficheros que van aparte de ella (conversor, tour, copias…), al reabrir sin conexión esas pantallas no abrían, y en la versión anterior sí.
-- **Portada (`public/sw.js`, `conSusTrozos`)**: la nueva se guarda solo cuando todos los ficheros que pide ya están guardados; hasta entonces queda la anterior entera.
-- **Instalación**: sobre una versión ya guardada, no se instala otra si por falta de red no llega la portada o uno de esos ficheros; se reintenta después. Un 404 no frena, para no dejar la web sin actualizar nunca.
-- **Pruebas**: `sw-trozos-sin-red` (Node, con el service worker real) y el e2e `sw-red-cortada`, que pasa de una versión a otra en el navegador y corta la red a mitad; los dos fallan con el código de antes.
-- **Sin cubrir**: durante una actualización manda el service worker viejo, así que esto protege desde la siguiente versión. Se comprueba que el fichero está, no que sea de la misma versión.
-- **Nativo**: la APK no registra service worker. Solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.325] — 2026-12-23 · Candidata de beta: el enlace de «¿Olvidaste tu contraseña?» pide siempre la nueva
-
-- **Por qué**: con buena red, el aviso de la librería llegaba antes de que la app escuchase y se perdía: salía la bienvenida en vez de la hoja de la contraseña nueva.
-- **Vuelta del correo (`mcVueltaCorreo`, 00)**: se escucha desde que nace el cliente y se entrega a la app cuando está lista; una recarga a medias tampoco lo pierde.
-- **Hoja (`AuthPanel`, 10; `App`, 11)**: va delante de la bienvenida y dice de qué cuenta es. Tocar fuera no la cierra; cancelar avisa de que la contraseña no ha cambiado y se vuelve a pedir al abrir.
-- **Enlace que no sirve**: si ha caducado o ya se usó, lo dice y deja pedir otro ahí mismo. Repetir la contraseña que ya había tiene su propio mensaje.
-- **Pruebas**: `nueva-contrasena` en Node (con la librería real) y en e2e; el e2e falla con el código de antes.
-- **Sin cubrir**: el correo real, que abre la web de producción; se comprueba al promocionar.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.324] — 2026-12-23 · Candidata de beta: la web abierta se entera de que hay versión nueva
-
-- **Por qué**: en el navegador el service worker solo se comprobaba al cargar la página. Una ventana del PC que no se cierra nunca seguía días en la versión vieja, sin aviso.
-- **Transporte (`_mcCheckSwUpdate`, 12)**: mira si hay versión nueva con un freno de 29 minutos; si falla la red, el siguiente intento no espera. Si ya había una descargada sin avisar, lo dice.
-- **Aviso (`useUpdates`, 10)**: el repaso periódico y la vuelta a primer plano llaman a esa comprobación. Nunca recarga sola: la versión entra al tocar el aviso o al abrir de nuevo.
-- **APK**: no registra service worker, así que nada cambia ahí; sigue con su propia actualización.
-- **Pruebas**: `web-vieja-pwa` (Node) y el e2e `web-version-nueva`; los dos fallan con el código de antes.
-- **Sin cubrir**: una ventana abierta con una versión anterior a esta no trae la comprobación y hay que recargarla una vez. Y si la red se corta justo al descargar la portada, la versión nueva puede quedar sin copia para abrir sin conexión; ya era así.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.323] — 2026-12-23 · Candidata de beta: el mes se cierra una sola vez entre dos móviles
-
-- **Por qué**: con dos móviles abiertos en la medianoche de un cambio de mes, el que aún iba por el mes viejo devolvía `trAnchor` atrás, el otro volvía a cerrar el mes (nómina sumada y gasto y recibos restados otra vez) y se respondían sin fin. Con cifras inventadas, un saldo de 2.300 € acababa en 11.400 €. El cierre es idéntico en la 4.26.310, la 4.26.320 y la 4.26.321: les pasa a todas.
+- **Por qué**: con dos móviles abiertos en la medianoche de un cambio de mes, el que aún iba por el mes viejo devolvía `trAnchor` atrás, el otro volvía a cerrar el mes (nómina sumada y gasto y recibos restados otra vez) y se respondían sin fin. Con cifras inventadas, un saldo de 2.300 € acababa en 11.400 €. Les pasa a la 4.26.310 y a la 4.26.320, las dos de producción.
+- **Qué lleva**: solo este arreglo, encima de la 4.26.320 de producción. El mismo código del cierre que la beta 4.26.323; nada de la 4.26.321 ni de la 4.26.322.
+- **Peso**: el arreglo se pasaba del tope de descarga (613 KiB), que no sube. El minificado usa cinco nativas más por referencia (`Number.isSafeInteger`, `Number.isInteger`, `Array.from`, `Object.create` y `Object.defineProperty`), igual que ya hacía con `Object.assign` o `Math.round`. Mismo resultado; almacén, DOM y eventos no se tocan.
+- **El número**: reservado para producción; de la 4.26.323 a la 4.26.329 son de beta, y así ningún móvil baja de número. La beta que salga después tiene que ser la 4.26.331 o más, con esta rama mezclada.
 - **Cierre (`reconcileTR`, 01)**: un ancla del mes siguiente se respeta. A más de un mes sigue siendo un reloj mal puesto y vuelve a su sitio.
 - **Saldo con el mes ya cerrado (`ahoraDelSaldo`, 01)**: el atrasado pinta, corrige a mano y ancla lo del banco con el día 1 del mes nuevo, igual que el que lo cerró. Sin esto volvía a sumarle la nómina al `value` ya cerrado, y lo tecleado en él quedaba con otra cifra en los dos. El gasto del mes y el calendario que se enseñan siguen con su reloj.
 - **Histórico de saldos (`recordAccountBalances`, `mergeAccountBalanceHistory`)**: con cada móvil en un día distinto, el punto de la víspera se añadía detrás del de hoy, la mezcla lo reordenaba y cada orden se subía a la nube. Ahora cada día tiene su sitio y su orden.
@@ -66,31 +13,7 @@
 - **Serie de patrimonio**: `trAnchor` entra en `NET_WORTH_STATE`; la serie ya lo leía y sin declararlo se quedaba con la cifra de antes.
 - **Pruebas**: `historico-medianoche` (Node: mes y año, corrección y lectura del banco desde el atrasado, eco contra corrección, qué sube, también el día echado de la nube, y el viaje entero de dos móviles con el reloj a 15 minutos) y el e2e `dos-moviles-medianoche`. Tabla cerrada de 31 casos por corte contra la publicada: ninguno peor.
 - **Sin cubrir**: con el reloj de un móvil más de 14 días atrasado, el saldo corregido sí llega al otro, pero su punto del histórico se queda en ese móvil, porque ese día ya no viaja (la publicada lo manda, y sube sin parar). Con el otro móvil sin actualizar y por delante, la víspera corregida en el atrasado puede quedar con la cifra de antes. un móvil sin actualizar que abra con el reloj aún en el mes viejo, después de que otro lo haya cerrado, sigue devolviendo el ancla atrás; igual que hoy. Y un gasto apuntado en el mes viejo cuando ya está cerrado no baja el saldo hasta la próxima lectura o corrección.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.322] — 2026-12-23 · Candidata de beta: hoja del presupuesto sin textos y «Preguntar» entero con el teclado
-
-- **Hoja del presupuesto (`BudgetSheet`)**: fuera las dos notas de debajo de la cifra (`v4_budget_sheet_res`, `v4_budget_sheet_desp`) y sus props. Queda como el 19/12: título, la frase corta, la cifra y Guardar. La cuenta entera sigue en el detalle de Gastos de Plan.
-- **Ayuda con el teclado abierto**: la app cambia el tamaño de letra con `zoom` y la hoja subía los píxeles del teclado sin dividirlos por ese zoom: con letra Pequeña, 299 px se quedaban en 275 y el botón salía cortado. Ahora `marginBottom` y `maxHeight` se dividen por `--zoom` y el alto sale de `visualViewport`; con el teclado se recogen la frase y las sugerencias. La prueba de entonces solo usaba letra normal, donde los dos números coinciden.
-- **Cartera (y Gastos en tableta)**: al bajar, el título ya no se pisa con la hora y los iconos del móvil.
-- **Recibos vacío**: con sueldo o ahorro sale la cifra del mes, que abre «A dónde va tu sueldo».
-- **Pruebas**: `hojas-con-teclado` (cuatro letras, tres idiomas, teclado pintado encima como en la APK), `barra-estado-pestanas`, `plan-ahorro-sin-recibos` y `pantallas-vacias`.
-- **Sin cubrir**: las hojas de Plan, Gastos y Cartera que no escuchan el teclado siguen dependiendo de que el navegador desplace la pantalla.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
-## [4.26.321] — 2026-12-22 · Candidata de beta: la barra de abajo vuelve en Plan y diálogos sobre el teclado
-
-- **Por qué**: en Plan, tras tocar el fondo, la barra de abajo no volvía al subir; y en iPhone el teclado tapaba los botones de los diálogos con campo.
-- **Barra (`11-app-main`)**: Plan corta la propagación del `touchmove` de su scroll y el sentido del dedo se apuntaba en burbuja, así que la subida se confundía con el rebote. Ahora se apunta en captura; el gesto no cambia.
-- **Teclado (`AskHost`, `.askback[data-kb]`)**: en iPhone el teclado va encima de la página y solo encoge `visualViewport`; la hoja sube justo lo que tapa. Si la ventana ya encoge (la APK) no se suma nada.
-- **Inicio bajo la barra de estado (`.page[data-pag="dash"]::before`)**: es transparente desde la 4.0.1 (no viene de la APK 73) y al bajar el saludo y la ardilla se pisaban con la hora. Plan y Gastos ya llevaban fondo ahí; Inicio lo lleva ahora solo con la página bajada (`data-bajada`), para no cambiar nada arriba del todo ni al deslizar de pestaña.
-- **Aviso de la despensa**: la cifra sale de `planReparto` con el estado de ahora, sin pasar de lo puesto; antes usaba lo pasado en el momento del toque y un gasto que entrara durante el aviso no contaba.
-- **Peso**: el index estaba a 322 bytes del tope. El tour (`src/lazy/tour.js`) y las hojas de Actividad, Privacidad y Sugerencias (`src/lazy/paneles.js`) bajan aparte con `PuertaTrozo` y van precacheadas, así que abren sin red. Si el fichero no llega, avisa y cierra; el tour no se da por visto.
-- **Despensa**: se puede ver en el banco de pruebas sin tocar la cartera real (`despensa-banco-pruebas`).
-- **Panel de beta**: una tanda desplegada a mano sigue abierta cuando llega la versión de producción; lo desplegado se guarda por huella, no por id.
-- **Pruebas**: `inicio-barra-estado` compara los píxeles de esa franja en todos los temas y temporadas; `despensa` suma los gastos que entran durante el aviso. Y e2e `botnav-esconder` (Plan, tras tocar el fondo), `despensa-banco-pruebas` y `dialogo-teclado`; `compartir-perezoso` espera también los dos ficheros nuevos. El teclado se prueba con un `visualViewport` de mentira: sin probar en un iPhone real.
-- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
-- **Nativo**: solo web, sin APK nueva. `apk.json` y `versionCode` vuelven a la APK de beta, la 4.26.314 (73): la 4.26.320 los dejó en la 71 para subir a producción sin ofrecerla.
+- **Nativo**: solo web, sin APK nueva; la de producción sigue siendo la 4.26.310, `versionCode` 71.
 
 ## [4.26.320] — 2026-12-22 · Candidata a producción: la bienvenida cabe a 360 px y pruebas al día
 

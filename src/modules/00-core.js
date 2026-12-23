@@ -376,7 +376,6 @@ function errTxt(e,generica){
     :/email not confirmed/i.test(m)?"err_unconfirmed"
     :/signups? not allowed|signup_disabled|email signups are disabled|email_provider_disabled/i.test(m+" "+c)?"err_signup_off"
     :/rate limit|over_(email_send|request|sms_send)_rate_limit|only request this after|too many requests/i.test(m+" "+c)?"err_ratelimit"
-    :c==="same_password"?"err_samepass"
     :/captcha/i.test(m+" "+c)?"err_captcha"
     :/failed to fetch|network|load failed/i.test(m)||mcSinRed()?"err_offline"
     :generica||"err_generic";
@@ -2117,48 +2116,6 @@ function mcOlvidaCuenta(de){
   const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
   todos[de]={borrada:true}; store.set(key,todos);
   if(typeof brkOlvida==="function") brkOlvida(de);
-  mcAvisosClaves(de).forEach(function(k){ localStorage.removeItem(k); });
-}
-/* «Contar un problema» (orden 69). Lo ve solo el administrador y en beta: su familia también puede tener la
-   beta, así que el canal por sí solo no basta. `mcMiUid` es la sesión que pinta App; la seña de administrador
-   es la misma que guarda Ajustes para «Actividad», y al enviar la vuelve a preguntar la nube.
-   La cola va por persona y fuera del estado: no viaja con la cartera ni llega a quien la comparte. Cada aviso en su
-   clave: con una lista única, la pestaña que guardaba su lectura vieja borraba lo recién escrito en otra (23/12/2026). */
-const MC_AVISO="micartera_aviso:";
-let mcMiUid=null;
-function mcAvisosDe(){
-  if(!mcMiUid||mcSandbox()||mcChannel()!=="beta") return null;
-  try{ const x=JSON.parse(localStorage.getItem("_mcAdminProfile")); return x&&x.uid===mcMiUid&&x.isAdmin===true?mcMiUid:null; }catch(e){ return null; }
-}
-function mcAvisosClaves(de){
-  const r=[];
-  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.indexOf(MC_AVISO+de+":")===0) r.push(k); } }catch(e){}
-  return r;
-}
-// Del más nuevo al más viejo. Uno ilegible no tapa a los demás.
-function mcAvisosLee(de){
-  return mcAvisosClaves(de).map(function(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } })
-    .filter(function(a){ return a&&a.id; }).sort(function(a,b){ return a.at<b.at?1:a.at>b.at?-1:0; });
-}
-// `false` si no cabe: quien escribe tiene que saberlo, y `store` se lo tragaría.
-function mcAvisoGuarda(de,a){
-  try{ localStorage.setItem(MC_AVISO+de+":"+a.id,JSON.stringify(a)); return true; }catch(e){ return false; }
-}
-/* Lo que viaja, siempre JSON entero y dentro del tope de la tabla (16.000): cortar el texto ya serializado lo dejaba
-   ilegible. 2.000 caracteres ocupan como mucho 12.000 escapados, así que lo escrito cabe siempre; cae antes lo demás. */
-function mcAvisoDetalle(a){
-  const d=Object.assign({},a,{texto:a.texto?mcLogText(a.texto):undefined,
-    mov:a.mov?Object.assign({},a.mov,{merchant:mcLogText(a.mov.merchant).slice(0,200)}):undefined,
-    diag:a.diag?String(a.diag).split("\n").map(mcLogText).join("\n").slice(0,2000):undefined});
-  ["diag","mov"].forEach(function(k){ if(d[k]&&JSON.stringify(d).length>15900){ delete d[k]; d.corto=true; } });
-  return JSON.stringify(d);
-}
-function mcAvisoPendiente(a){ return !a.ok||!!(a.va&&!a.va.ok); }
-// Al arrancar y al volver la red: sin nada pendiente no se baja ni el trozo.
-function mcAvisosReintenta(){
-  const de=mcAvisosDe();
-  if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
-  mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -2217,41 +2174,18 @@ function captchaToken(key){
   });
 }
 
-/* Vuelta de un enlace del correo. La librería avisa de «recuperar contraseña» UNA vez, en cuanto valida el
-   enlace, y con buena red eso pasa antes de que la app escuche: salía la bienvenida y nunca se pedía la
-   contraseña (23/12/2026). Se apunta de quién es (sin el token) hasta que la cambie o salga, así tampoco se
-   pierde al recargar. La librería ya ha leído la dirección cuando esto corre: el token se quita de la barra y
-   del historial sin esperar a la red. */
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
-  function mcVueltaCorreo(auth){
-    const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
-    // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
-    const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
-    if(enlace){
-      ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
-      history.replaceState(history.state,"",u.pathname+u.search);
-    }
-    auth.onAuthStateChange(function(ev,s){
-      if(ev==="PASSWORD_RECOVERY"&&s) store.set(K,s.user.id);
-      else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
-    });
-    return function(s,cb){
-      if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
-      else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
-    };
-  }
   try {
     if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
       sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global:{ fetch:mcDatosFetch } });
-      try{ sb.mcVuelta=mcVueltaCorreo(sb.auth); }catch(e){}
     }
   } catch(e){ sb = null; }
   return {
     enabled(){ return !!sb; },
     async session(){ if(!sb) return null; const {data}=await sb.auth.getSession(); return data.session; },
-    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); if(ev==="INITIAL_SESSION"&&sb.mcVuelta) sb.mcVuelta(s,cb); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
+    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
     async signIn(email){
       if(!sb) throw new Error("nube no disponible");
       const K=CONFIG.TURNSTILE_SITE_KEY;
@@ -3187,35 +3121,6 @@ const cloud = (function(){
       });
       if(error) throw error;
     },
-    /* «Contar un problema» (orden 69): kind 'aviso' en app_events, con su id propio en `message`. `true` si la fila está
-       (también la de un intento cuya respuesta se perdió); `false` si seguro que no entró: el freno de la tabla son 0 filas
-       SIN error; `null` si no toca. Si lanza después de `marca`, no se sabe. La tabla no tiene clave única, así que quien
-       impide repetir es `marca`: se llama pegada al insert, vuelve a mirar cuenta y cola, y deja apuntado el intento. */
-    async aviso(de,a,marca,corte){
-      if(!sb) throw new Error("sin nube");
-      const suya=async function(){ const {data:{session}}=await sb.auth.getSession(); return !!session&&session.user.id===de; };
-      if(!await suya()) throw new Error("otra sesión");
-      const yo=await sb.from('profiles').select('is_admin').maybeSingle();
-      if(yo.error) throw yo.error;
-      if(!yo.data||yo.data.is_admin!==true) throw new Error("solo administrador");
-      const ya=await sb.from('app_events').select('id,message').eq('user_id',de).eq('kind','aviso').eq('message',a.id).limit(1);
-      if(ya.error) throw ya.error;
-      if((ya.data||[]).some(function(f){ return f.message===a.id; })) return true;
-      if(!await suya()||!marca()) return null;
-      const q=sb.from('app_events').insert({
-        user_id:de,
-        email:null,
-        kind:'aviso',
-        message:a.id,
-        detail:mcAvisoDetalle(a),
-        app_version:CONFIG.APP_VERSION,
-        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
-      }).select('id');
-      const {data,error,status}=await (corte&&q.abortSignal?q.abortSignal(corte):q);
-      if(error&&status>=400&&status<500) return false;
-      if(error) throw error;
-      return !!(data&&data.length);
-    },
     // Veredicto de una beta probada EN EL MÓVIL (2026-07-24): «esto lo he probado y va / esto
     // falla». Va a app_events (kind 'beta'), que ya existe con RLS solo-admin — cero infraestructura
     // nueva para algo que solo usa el dueño. Como `feedback`, sin dedupe y fallando visible: un
@@ -3998,7 +3903,7 @@ const CLOUD_WRITES=[
   "decideOwnTransfer",
   "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
   "backupState","bankConnect","bankConfirm","bankDisconnect","myinvestorConnect","myinvestorStore",
-  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport","aviso",
+  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
   "regenHouseholdCode","kickHouseholdMember",
   "createDataInvite","joinDataShare","leaveDataShare","kickDataMember",
@@ -4010,7 +3915,7 @@ const CLOUD_WRITES=[
    ni saldos, y cortarlas haría que la app pareciera rota en vez de recién instalada. */
 /* Las de la PERSONA y no de la cartera: siguen aunque no se sepa de quién son los datos. Unirse
    tiene que poder ir justo cuando no se sabe, y la telemetría o Hogar no escriben en la cartera. */
-const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport","aviso",
+const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold","regenHouseholdCode",
   "kickHouseholdMember","createDataInvite","joinDataShare","leaveDataShare","kickDataMember"];
 const CLOUD_READS_QUE_LLENAN=[

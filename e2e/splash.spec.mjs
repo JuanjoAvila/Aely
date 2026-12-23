@@ -30,11 +30,13 @@ test("los scripts pesados van DESPUÉS del splash, no en el <head>", async ({ pa
   const splash = html.indexOf('id="mc-load"');
   const cabeza = html.indexOf("</head>");
   expect(splash, "el splash tiene que existir").toBeGreaterThan(0);
-  // Si React vuelve a la cabecera, el navegador no pinta nada hasta ejecutarlo entero.
-  for (const marca of ["/* React */", "/* ReactDOM */", "vendor/supabase.min.js"]) {
+  // Si React vuelve a la cabecera, el navegador no pinta nada hasta ejecutarlo entero. Se busca código suyo
+  // y no el comentario que lo anuncia: el minificado se lleva los comentarios.
+  for (const [quien, marca] of [["React", "__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED"],
+    ["ReactDOM", "__reactContainer$"], ["Supabase", "vendor/supabase.min.js"]]) {
     const pos = html.indexOf(marca);
-    expect(pos, `${marca} tiene que ir después del splash`).toBeGreaterThan(splash);
-    expect(pos, `${marca} no puede estar en el <head>`).toBeGreaterThan(cabeza);
+    expect(pos, `${quien} tiene que ir después del splash`).toBeGreaterThan(splash);
+    expect(pos, `${quien} no puede estar en el <head>`).toBeGreaterThan(cabeza);
   }
 });
 

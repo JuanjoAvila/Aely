@@ -932,26 +932,6 @@ conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/con
 Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
-Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
-`public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
-Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
-lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
-`src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
-Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
-hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en reposo,
-ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
-
-«Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
-fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage`, cada uno en su clave
-(`micartera_aviso:<uid>:<id>`, para que una pestaña no pise lo de otra) y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):
-busca su id antes de insertar y exige la fila devuelta. La tabla no tiene clave única, así que el intento se apunta en la
-cola justo antes del insert y, sin respuesta, no se manda otro en 2 minutos (contados con `performance.now()`: la hora del móvil salta): solo se busca la fila. Pasados esos 2 minutos, un envío que no
-acaba tampoco frena el siguiente; si al final llegaban los dos, quedan dos filas con el mismo id. Entre pestañas, Web
-Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, al abrir la hoja y solo, de 1 a 30 min.
-`mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
-«Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
-`build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
-
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
@@ -1297,13 +1277,6 @@ La app usa `React.createElement` directo. Meter JSX + Babel en el navegador prov
 
 ### 3. Service Worker stale-while-revalidate
 Caché al instante + revalidación en segundo plano. Cadena de versión sellada en CI.
-Un index nuevo solo se guarda cuando sus trozos (`public/*.js` sacados del index) ya están guardados, y un worker
-nuevo no se instala sobre otro si le falta alguno: sin red queda la versión anterior entera (`tests/sw-trozos-sin-red`).
-
-**Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
-abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al
-volver a primer plano, como mucho una vez cada media hora. Si hay versión esperando sale la pastilla;
-nunca recarga sola. En la APK no existe.
 
 **Android OTA (v3.107+ / 4.0.9):** chequeo de `version.json` al abrir / volver a primer plano / cada ~30 min **con la app abierta**, y además un **WorkManager** (~15 min, con red) que avisa con noti local **con la app cerrada**. Al tocar la noti se abre la app y aplica el bundle. Sin FCM (no hace falta cuenta Google ni tokens). APK nativo alineado: `versionName`/`versionCode` en `android/app/build.gradle` + `public/apk.json` → release GitHub.
 
@@ -1998,7 +1971,7 @@ Guardianes dirigidos: `tests/lo-descuento-undo.test.mjs` y `e2e/lo-descuento-und
 
 ## Plan › reparto del periodo y «Restar del presupuesto» (fase 1)
 
-`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. La llegada de un traspaso entre cuentas propias que el banco manda como «ingreso» no suma solo con prueba de que es tuya (`traspasoSeguro`, 08; con duda se queda); Gastos e Inicio usan el detector más amplio, `traspasoPropioDerivado` sin `seguro`. Todo se calcula al vuelo: no escribe en el estado.
+`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. Todo se calcula al vuelo: no escribe en el estado.
 
 El interruptor por deuda `restarPres` (apagado = campo ausente) significa «mi presupuesto ya incluye esta cuota»: `reservaDeudasPeriodo` calcula por deuda y periodo lo que baja el límite de Gastos, sin tocar `reservaLog`. `monthBudgetStats` lo suma a lo reservado y saca del gastado el cargo de cuota aún sin enlazar (`cuotasDeDeudaPorMarcar`), para que no reste dos veces; sin ningún interruptor el resultado es el de antes. El widget lo espeja en `supabase/functions/_shared/presupuesto.ts` (`reservadoDeudas`); `tests/presupuesto-deudas-servidor.test.mjs` exige la misma cifra en cliente y servidor. Lo que el espejo no conoce: recibos en pausa o prueba ya pagados, y el cargo de cuota sin enlazar (llega al servidor ya con su marca o cuenta como gasto hasta que la app lo enlaza).
 

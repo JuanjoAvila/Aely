@@ -1,175 +1,6 @@
 [
  {
-  "v": "4.26.328",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Ajustes y la ficha de un movimiento, a punto",
-   "en": "Settings and expense details, tuned up",
-   "ca": "Configuració i la fitxa d’un moviment, a punt"
-  },
-  "items": {
-   "es": [
-    "Preparamos una forma de contar un problema sin salir de la app. Se irá activando poco a poco."
-   ],
-   "en": [
-    "We are preparing a way to report a problem without leaving the app. It will be switched on gradually."
-   ],
-   "ca": [
-    "Preparem una manera d’explicar un problema sense sortir de l’app. S’anirà activant a poc a poc."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Gastos, abre un movimiento, baja hasta el final y toca «Contar un problema»; elige qué pasa y envíalo. BIEN: sale en «Tus avisos» como Enviado. MAL: no se abre, o se queda Pendiente de enviar con conexión.",
-    "En modo avión, abre Ajustes, toca «Contar un problema», elige «Una idea» y envíalo; después quita el modo avión. BIEN: primero dice Pendiente de enviar y luego Enviado, una sola vez. MAL: se pierde o sale repetido."
-   ],
-   "en": [
-    "In Spending, open an expense, scroll to the end and tap “Report a problem”; choose what is wrong and send it. RIGHT: it shows under “Your reports” as Sent. WRONG: it does not open, or stays Waiting to be sent while online.",
-    "In airplane mode, open Settings, tap “Report a problem”, choose “An idea” and send it; then turn airplane mode off. RIGHT: it first says Waiting to be sent and then Sent, only once. WRONG: it gets lost or shows up twice."
-   ],
-   "ca": [
-    "A Despeses, obre un moviment, baixa fins al final i toca «Explicar un problema»; tria què passa i envia’l. BÉ: surt a «Els teus avisos» com a Enviat. MALAMENT: no s’obre, o es queda Pendent d’enviar amb connexió.",
-    "En mode avió, obre Configuració, toca «Explicar un problema», tria «Una idea» i envia’l; després treu el mode avió. BÉ: primer diu Pendent d’enviar i després Enviat, una sola vegada. MALAMENT: es perd o surt repetit."
-   ]
-  }
- },
- {
-  "v": "4.26.327",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Lo que mueves entre tus cuentas no es un ingreso",
-   "en": "Moving money between your accounts isn't income",
-   "ca": "El que mous entre els teus comptes no és un ingrés"
-  },
-  "items": {
-   "es": [
-    "En Plan, el dinero que pasas de una cuenta tuya a otra ya no suma en «Entran». Si no está claro que el movimiento es tuyo, se sigue contando como ingreso."
-   ],
-   "en": [
-    "In Plan, money you move from one of your accounts to another no longer adds to “Coming in”. If it isn't clear that the transfer is yours, it still counts as income."
-   ],
-   "ca": [
-    "A Pla, els diners que passes d’un compte teu a un altre ja no sumen a «Entren». Si no queda clar que el moviment és teu, es continua comptant com a ingrés."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Plan › A dónde va tu sueldo. BIEN: «Entran este mes» no incluye el dinero que has pasado entre tus cuentas, y no falta ningún ingreso de verdad. MAL: falta un cobro de otra persona, o un traspaso tuyo sigue sumando.",
-    "Abre Compartido y, si tienes, un viaje. BIEN: se ven igual que antes, con las mismas cifras. MAL: tarda mucho, sale en blanco o cambia algún número."
-   ],
-   "en": [
-    "Plan › Where your pay goes. RIGHT: “Coming in this month” leaves out money you moved between your accounts, and no real income is missing. WRONG: a payment from someone else is missing, or your own transfer still counts.",
-    "Open Shared and, if you have one, a trip. RIGHT: they look the same as before, with the same figures. WRONG: it takes long, shows blank or a number changes."
-   ],
-   "ca": [
-    "Pla › On va el teu sou. BÉ: «Entren aquest mes» no inclou els diners que has passat entre els teus comptes, i no hi falta cap ingrés de debò. MALAMENT: hi falta un cobrament d’una altra persona, o un traspàs teu encara suma.",
-    "Obre Compartit i, si en tens, un viatge. BÉ: es veuen igual que abans, amb les mateixes xifres. MALAMENT: triga molt, surt en blanc o canvia algun número."
-   ]
-  }
- },
- {
-  "v": "4.26.326",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Actualizaciones que no se quedan a medias",
-   "en": "Updates that don't stop halfway",
-   "ca": "Actualitzacions que no es queden a mitges"
-  },
-  "items": {
-   "es": [
-    "En la web, si te quedas sin conexión mientras llega una versión nueva, sigue abriendo entera la que ya tenías."
-   ],
-   "en": [
-    "On the web, if you lose your connection while a new version is arriving, the one you already had still opens in full."
-   ],
-   "ca": [
-    "Al web, si et quedes sense connexió mentre arriba una versió nova, la que ja tenies es continua obrint sencera."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Cierra la app del todo, pon el modo avión y ábrela. BIEN: abre con tus datos y, en Ajustes, el conversor de monedas también abre. MAL: se queda en blanco o el conversor no abre."
-   ],
-   "en": [
-    "Close the app completely, turn on airplane mode and open it. RIGHT: it opens with your data and, in Settings, the currency converter opens too. WRONG: it stays blank or the converter doesn't open."
-   ],
-   "ca": [
-    "Tanca l’app del tot, posa el mode avió i obre-la. BÉ: s’obre amb les teves dades i, a Ajustos, el conversor de monedes també s’obre. MALAMENT: es queda en blanc o el conversor no s’obre."
-   ]
-  }
- },
- {
-  "v": "4.26.325",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Cambiar la contraseña desde el correo",
-   "en": "Changing your password from the email",
-   "ca": "Canviar la contrasenya des del correu"
-  },
-  "items": {
-   "es": [
-    "Si olvidas la contraseña, al abrir el enlace del correo siempre sale la pantalla para poner la nueva.",
-    "Si el enlace ha caducado o ya se usó, lo dice y puedes pedir otro ahí mismo."
-   ],
-   "en": [
-    "If you forget your password, opening the link in the email always brings up the screen to set a new one.",
-    "If the link has expired or was already used, it tells you and you can ask for another one right there."
-   ],
-   "ca": [
-    "Si oblides la contrasenya, en obrir l’enllaç del correu sempre surt la pantalla per posar-ne una de nova.",
-    "Si l’enllaç ha caducat o ja s’ha fet servir, t’ho diu i en pots demanar un altre allà mateix."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Cierra la app del todo y vuelve a abrirla. BIEN: entras como siempre, con tu cuenta y tus datos. MAL: te pide una contraseña nueva o sale la bienvenida."
-   ],
-   "en": [
-    "Close the app completely and open it again. RIGHT: you get in as usual, with your account and your data. WRONG: it asks for a new password or shows the welcome screen."
-   ],
-   "ca": [
-    "Tanca l’app del tot i torna-la a obrir. BÉ: hi entres com sempre, amb el teu compte i les teves dades. MALAMENT: et demana una contrasenya nova o surt la benvinguda."
-   ]
-  }
- },
- {
-  "v": "4.26.324",
-  "d": "2026-12-23",
-  "t": {
-   "es": "El ordenador avisa cuando hay versión nueva",
-   "en": "Your computer tells you when there is a new version",
-   "ca": "L’ordinador avisa quan hi ha una versió nova"
-  },
-  "items": {
-   "es": [
-    "Si usas Aely en el navegador y dejas la ventana abierta, ahora sale el aviso cuando hay una versión nueva. Se actualiza cuando lo tocas, nunca sola."
-   ],
-   "en": [
-    "If you use Aely in the browser and leave the window open, you now get a notice when there is a new version. It updates when you tap it, never on its own."
-   ],
-   "ca": [
-    "Si fas servir Aely al navegador i deixes la finestra oberta, ara surt l’avís quan hi ha una versió nova. S’actualitza quan el toques, mai sola."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Cierra la app del todo y vuelve a abrirla. BIEN: arranca como siempre y con tus datos. MAL: se queda cargando, se recarga sola o el aviso de versión nueva sale una y otra vez."
-   ],
-   "en": [
-    "Close the app completely and open it again. RIGHT: it starts as usual with your data. WRONG: it stays loading, reloads on its own, or the new version notice keeps coming back."
-   ],
-   "ca": [
-    "Tanca l’app del tot i torna-la a obrir. BÉ: arrenca com sempre i amb les teves dades. MALAMENT: es queda carregant, es recarrega sola o l’avís de versió nova surt una vegada i una altra."
-   ]
-  }
- },
- {
-  "v": "4.26.323",
+  "v": "4.26.330",
   "d": "2026-12-23",
   "t": {
    "es": "El cambio de mes cuenta una sola vez",
@@ -203,103 +34,6 @@
    "ca": [
     "Amb l’app oberta en dos mòbils, mira els saldos a Cartera en tots dos. BÉ: són els mateixos i no canvien sols. MALAMENT: són diferents o van canviant sense tocar res.",
     "A Cartera, corregeix a mà el saldo d’un compte que no estigui connectat al banc i obre l’app a l’altre mòbil. BÉ: tots dos ensenyen el que has posat. MALAMENT: surt una altra xifra en algun."
-   ]
-  }
- },
- {
-  "v": "4.26.322",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Presupuesto más sencillo y ayuda que se ve entera al escribir",
-   "en": "A simpler budget, and Help stays fully visible while you type",
-   "ca": "Pressupost més senzill i ajuda que es veu sencera en escriure"
-  },
-  "items": {
-   "es": [
-    "La hoja del presupuesto es más sencilla: solo la cifra y el botón de guardar.",
-    "En la ayuda, el botón «Preguntar» se ve entero mientras escribes, con cualquier tamaño de letra.",
-    "En Cartera, al bajar, el título ya no se mezcla con la hora y los iconos del móvil.",
-    "En Recibos, aunque no haya ninguno, puedes ver a dónde va tu sueldo."
-   ],
-   "en": [
-    "The budget sheet is simpler: just the amount and the save button.",
-    "In Help, the ask button stays fully visible while you type, at any text size.",
-    "In Portfolio, the title no longer mixes with the phone’s clock and icons as you scroll down.",
-    "In Bills, even with none added, you can see where your salary goes."
-   ],
-   "ca": [
-    "El full del pressupost és més senzill: només la xifra i el botó de desar.",
-    "A l’ajuda, el botó de preguntar es veu sencer mentre escrius, amb qualsevol mida de lletra.",
-    "A Cartera, en baixar, el títol ja no es barreja amb l’hora i les icones del mòbil.",
-    "A Rebuts, encara que no n’hi hagi cap, pots veure on va el teu sou."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Abre Inicio > presupuesto. BIEN: debajo de la cifra no hay textos, solo Guardar. MAL: sigue saliendo alguna nota.",
-    "Abre la ayuda y toca la caja para escribir. BIEN: con el teclado abierto se ve entero el botón «Preguntar». MAL: sale cortado o tapado.",
-    "En Cartera, baja un poco. BIEN: el título desaparece por debajo de la hora. MAL: se ven uno encima del otro."
-   ],
-   "en": [
-    "Open Home > budget. RIGHT: there is no text below the amount, only Save. WRONG: a note still shows.",
-    "Open Help and tap the text box. RIGHT: with the keyboard open the ask button is fully visible. WRONG: it is cut off or covered.",
-    "In Portfolio, scroll down a little. RIGHT: the title disappears below the clock. WRONG: they show on top of each other."
-   ],
-   "ca": [
-    "Obre Inici > pressupost. BÉ: sota la xifra no hi ha textos, només Desar. MALAMENT: encara surt alguna nota.",
-    "Obre l’ajuda i toca la caixa per escriure. BÉ: amb el teclat obert es veu sencer el botó de preguntar. MALAMENT: surt tallat o tapat.",
-    "A Cartera, baixa una mica. BÉ: el títol desapareix per sota de l’hora. MALAMENT: es veuen l’un sobre l’altre."
-   ]
-  }
- },
- {
-  "v": "4.26.321",
-  "d": "2026-12-22",
-  "t": {
-   "es": "La barra de abajo vuelve también en Plan",
-   "en": "The bottom bar comes back in Plan too",
-   "ca": "La barra de baix torna també a Pla"
-  },
-  "items": {
-   "es": [
-    "En Plan, la barra de abajo vuelve a salir en cuanto subes, también después de llegar al final.",
-    "En iPhone, los cuadros con un campo para escribir suben encima del teclado y sus botones quedan a la vista.",
-    "En Inicio, al bajar, el saludo ya no se mezcla con la hora y los iconos del móvil.",
-    "El aviso de la despensa dice siempre lo que queda en ese momento, también si acaba de entrar un gasto."
-   ],
-   "en": [
-    "In Plan, the bottom bar comes back as soon as you scroll up, even after reaching the end.",
-    "On iPhone, boxes with a field to type in now sit above the keyboard, with their buttons in view.",
-    "On Home, the greeting no longer mixes with the phone’s clock and icons as you scroll down.",
-    "The stash message always shows what is left right now, even if an expense has just come in."
-   ],
-   "ca": [
-    "A Pla, la barra de baix torna a sortir tan bon punt puges, també després d’arribar al final.",
-    "A l’iPhone, els quadres amb un camp per escriure pugen damunt del teclat i els botons queden a la vista.",
-    "A Inici, en baixar, la salutació ja no es barreja amb l’hora i les icones del mòbil.",
-    "L’avís del rebost diu sempre el que queda en aquell moment, també si acaba d’entrar una despesa."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Inicio, baja un poco, hasta que el saludo llegue arriba. BIEN: desaparece por debajo de la hora y los iconos del móvil. MAL: se ven unos encima de otros.",
-    "En Plan, baja hasta el final de la lista y luego sube un poco. BIEN: la barra de abajo vuelve a salir enseguida. MAL: se queda escondida.",
-    "En un iPhone, entra en Plan, Deudas, abre una deuda y toca «Amortizar». BIEN: con el teclado abierto se ven el campo y los dos botones. MAL: el teclado tapa alguno.",
-    "En Ajustes, abre «Ver el tutorial», pasa dos pasos y ciérralo; después abre Privacidad. BIEN: las dos cosas se abren y se cierran como siempre. MAL: no se abre alguna, o sale en blanco."
-   ],
-   "en": [
-    "On Home, scroll down a little, until the greeting reaches the top. RIGHT: it disappears below the phone’s clock and icons. WRONG: they show on top of each other.",
-    "In Plan, scroll down to the end of the list and then up a little. RIGHT: the bottom bar comes back straight away. WRONG: it stays hidden.",
-    "On an iPhone, go to Plan, Debts, open a debt and tap “Pay down”. RIGHT: with the keyboard open you can see the field and both buttons. WRONG: the keyboard covers any of them.",
-    "In Settings, open the tutorial, go through two steps and close it; then open Privacy. RIGHT: both open and close as usual. WRONG: either one does not open, or shows up blank."
-   ],
-   "ca": [
-    "A Inici, baixa una mica, fins que la salutació arribi a dalt. BÉ: desapareix per sota de l’hora i les icones del mòbil. MALAMENT: es veuen els uns damunt dels altres.",
-    "A Pla, baixa fins al final de la llista i després puja una mica. BÉ: la barra de baix torna a sortir de seguida. MALAMENT: es queda amagada.",
-    "En un iPhone, entra a Pla, Deutes, obre un deute i toca «Amortitza». BÉ: amb el teclat obert es veuen el camp i els dos botons. MALAMENT: el teclat en tapa algun.",
-    "A Configuració, obre el tutorial, passa dos passos i tanca’l; després obre Privacitat. BÉ: totes dues coses s’obren i es tanquen com sempre. MALAMENT: alguna no s’obre, o surt en blanc."
    ]
   }
  },
@@ -827,13 +561,16 @@
   "tandas": [],
   "pruebas": {
    "es": [
-    "Apunta un gasto y abre la lista de categorías. BIEN: salen Belleza y Mascotas. MAL: no aparecen."
+    "Apunta un gasto y abre la lista de categorías. BIEN: salen Belleza y Mascotas. MAL: no aparecen.",
+    "Con algo apartado para una meta, abre Inicio > presupuesto y súbelo. BIEN: la hoja dice cuánto está apartado y el límite que queda. MAL: el límite cambia sin explicación."
    ],
    "en": [
-    "Add an expense and open the category list. RIGHT: Beauty and Pets are there. WRONG: they are missing."
+    "Add an expense and open the category list. RIGHT: Beauty and Pets are there. WRONG: they are missing.",
+    "With something set aside for a goal, open Home > budget and raise it. RIGHT: the sheet says how much is set aside and the limit left. WRONG: the limit changes with no explanation."
    ],
    "ca": [
-    "Apunta una despesa i obre la llista de categories. BÉ: hi surten Bellesa i Mascotes. MALAMENT: no hi són."
+    "Apunta una despesa i obre la llista de categories. BÉ: hi surten Bellesa i Mascotes. MALAMENT: no hi són.",
+    "Amb alguna cosa apartada per a una meta, obre Inici > pressupost i apuja’l. BÉ: el full diu quant hi ha apartat i el límit que queda. MALAMENT: el límit canvia sense explicació."
    ]
   }
  },

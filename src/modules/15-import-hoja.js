@@ -19,10 +19,6 @@ function trozoCarga(src, nombre){
   });
   return _trozos[src];
 }
-// Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
-function trozosCalienta(lista){
-  mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
-}
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
 // Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
 function PuertaTrozo({src, comp, p}){

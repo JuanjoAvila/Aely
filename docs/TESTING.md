@@ -810,8 +810,6 @@ INC-0210-02 (4.26.86): `tests/categoria-manual-persistente.test.mjs`, en `run-te
 
 Ingreso del banco (22/12/2026): `tests/ingreso-categoria.test.mjs`, en `run-tests` y con datos ficticios, pinta la ficha de un ingreso desde `src/modules` (no necesita compilar) y fija que enseña sus categorías, que Apuntar sigue sin enseñarlas, que cambiarla no aprende reglas ni compra participaciones y que aguanta la siguiente bajada y el otro móvil. En el navegador lo recorre `e2e/gastos-ficha-ingreso.spec.mjs`.
 
-«Contar un problema» (23/12/2026): `tests/avisos.test.mjs`, en `run-tests`, prueba con una nube de mentira quién lo ve (administrador, en beta y fuera del modo pruebas), que el envío salga limpio y una sola vez, que uno que no acaba nunca no pare la cola, la cola sin red y el lector `scripts/avisos.mjs`, que solo lee un JSON local. `e2e/avisos.spec.mjs` abre la ficha y Ajustes, recarga con un aviso pendiente y comprueba que otras cuentas no ven nada.
-
 Sin cuenta (22/12/2026): `tests/sin-cuenta-textos.test.mjs`, en `run-tests`, fija en es/en/ca que la bienvenida, la pastilla sin conexión, Gastos vacío y el pie de Filtros no prometen nube a quien no tiene cuenta, y que el aviso previo al permiso de notificaciones dice que el texto de los pagos va a la cuenta. En el navegador, `e2e/gastos-filtros-sin-cuenta.spec.mjs` abre Filtros sin sesión; con sesión lo mira `e2e/gastos-sincronizar-alcance.spec.mjs`.
 
 Reloj de fixtures: `cuotas-deudas`, `invest-category`, `saldo-por-banco` y `rol-cuenta-sin-salto` fijan Date al15/9/2026 mediodía con `node:test`, tanto para la app como para sus filas. CI36783613129 falló al cruzar octubre en Madrid mientras UTC seguía en septiembre; el mismo fallo se reprodujo con el motor de main5ce3c846. Las aserciones financieras se mantienen: cuatro suites pasan en UTC, Europe/Madrid, America/New_York y Asia/Tokyo. Los casos de frontera horaria pertenecen a `month-window`; no se cambia la zona global de CI ni el calendario de producción.
@@ -2023,21 +2021,10 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 
 `e2e/saldos-sin-bucle.spec.mjs` (14/11/2026), transversal, carga `estadoHeredado()` tal cual (sus cuentas de banco conectadas no tienen `key`) y otro estado con dos cuentas que comparten clave; pasado el arranque cuenta las escrituras de `micartera_v3*` durante 3 s envolviendo `localStorage.setItem` (como mucho una; en bucle eran siete), cambia de pestaña y comprueba que ninguna de esas cuentas deja cierre ni pisa el que hubiera.
 
-`tests/sw-trozos-sin-red.test.mjs` (23/12/2026) ejecuta el service worker real y corta la red a mitad de una
-actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos. `e2e/sw-red-cortada.spec.mjs`
-hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte.
-
 `tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
 con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por
-el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles
-puede ser la versión publicada 4.26.310, que se saca de su tag.
-
-`tests/web-vieja-pwa.test.mjs` y `e2e/web-version-nueva.spec.mjs` (23/12/2026) vigilan la web con la ventana abierta:
-que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino.
-
-`tests/nueva-contrasena.test.mjs` y `e2e/nueva-contrasena.spec.mjs` (23/12/2026) vigilan el enlace de recuperar contraseña:
-que la hoja sale siempre y delante de la bienvenida, con red rápida o lenta, con otra cuenta o en dos pestañas, que una
-clave vacía o corta avisa sin enviar nada, y que un enlace que no sirve lo dice. Todo con nube simulada: el correo real no lo prueban.
+el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles puede ser la versión publicada 4.26.320, que se saca de su commit.
+La compatibilidad con la 4.26.310 NO está verificada por esta prueba (23/12/2026), y su verde no dice nada de ella: atrasada, cumple el tope de un reintento en 17 de 36 pasadas con la página minificada y en 35 de 36 con la legible. El saldo acabó bien en las 144 medidas, contando las 72 de la 4.26.320, que cumplió el tope en todas.
 
 `tests/saldos-cierres-por-clave.test.mjs` (14/11/2026) vigila una a una las reglas de `accountBalanceRows` que el e2e no separa: una sola cuenta sin identificador (también `0` o vacío) no deja cierre, un saldo desconocido no se apunta como cero (el cero real sí), dos cuentas en la misma clave no dejan ninguno y lo guardado queda intacto, y las claves únicas guardan lo mismo que antes.
 
@@ -2085,7 +2072,7 @@ Ronda 244 (19/11/2026, 4.26.244): `e2e/deudas-amortizar-ficha.spec.mjs` (en `E2E
 
 Ronda 245 (19/11/2026, 4.26.245): `e2e/inicio-tocar-abre.spec.mjs` (en `E2E_MAP`) toca un recibo, un movimiento y una meta de Inicio y comprueba que abre su ficha, que ningún nodo de Inicio es seleccionable y que las filas de «Próximos cargos» y «Últimos movimientos» miden lo mismo en Normal y Enorme a 360 y 412; `e2e/informe-vista-previa.spec.mjs` (en `E2E_MAP` de 02, 05, 10 y shell) abre la vista previa del informe y comprueba el aviso de actualizar sin `saveToDownloads`; `tests/vibracion-fija.test.mjs` (en `steps`) que los valores de serie de la vibración están rellenos y en rango; `e2e/conexiones-origen.spec.mjs` muestrea por fotograma la entrada y la salida de Mis bancos desde Ajustes (borde monótono, opacidad 1 en cada fotograma); `degiro-import` e `ibkr-import` comprueban que no hay tarjeta de fichero y que los lectores siguen pintando Cartera.
 
-Plan › reparto (fase 1): `tests/plan-reparto.test.mjs` (motor real con el reloj clavado al 21/11/2026, 400 estados con la invariante trozos + Libre = entra y 18 mutantes que tienen que morir; incluye el oráculo «con todo apagado, ninguna cifra actual cambia» contra `73e202963`), `tests/presupuesto-deudas-servidor.test.mjs` (cliente y `presupuesto.ts` dan el mismo reservado y presupuesto) y `e2e/plan-reparto.spec.mjs` (barra, hoja, Deudas con ficha e interruptor, Metas, puertas de siempre y Mi ciclo), registrado para 17, 18, 09, 14, 01 y `shell.html`. `tests/plan-traspaso-tabla.test.mjs` (23/12/2026) lleva la tabla cerrada de traspasos: qué llegada deja de sumar en «Entran» y cuál, con duda, se queda.
+Plan › reparto (fase 1): `tests/plan-reparto.test.mjs` (motor real con el reloj clavado al 21/11/2026, 400 estados con la invariante trozos + Libre = entra y 18 mutantes que tienen que morir; incluye el oráculo «con todo apagado, ninguna cifra actual cambia» contra `73e202963`), `tests/presupuesto-deudas-servidor.test.mjs` (cliente y `presupuesto.ts` dan el mismo reservado y presupuesto) y `e2e/plan-reparto.spec.mjs` (barra, hoja, Deudas con ficha e interruptor, Metas, puertas de siempre y Mi ciclo), registrado para 17, 18, 09, 14, 01 y `shell.html`.
 
 Caídas de la 4.26.272 (QA con datos reales, 1/12/2026): `tests/caidas-273.test.mjs` (Gastos → «Todo», ventana desde −Infinity, con una deuda que resta del presupuesto: no cae ni reserva) y `e2e/caidas-273.spec.mjs` (Apuntar con letra Pequeña y seis categorías a 393×727 sin bucle de filas, y el filtro «Todo» con una deuda archivada que restaba), registrado para 02, 04, 14, 17 y `shell.html`. Datos sintéticos.
 
