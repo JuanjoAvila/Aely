@@ -250,6 +250,12 @@ await carrera("cuenta la hora en que se pidió la lectura, no la de la respuesta
   ahora += MIN; cli.bankRenuevaFalla(cli.bankRenuevaMarca().i, ahora); suelta(DOS);
   assert.equal(await dicho, "genérico");
 });
+await carrera("sin sitio para guardar la salida, no vale la marca del viaje anterior", async () => {
+  await viaja("CaixaBank"); ahora += 2 * MIN; const pon = cli.localStorage.setItem;
+  cli.localStorage.setItem = () => { throw new Error("lleno"); };
+  try { await viaja("Revolut"); } finally { cli.localStorage.setItem = pon; }
+  assert.equal(await vuelveMal(), "genérico"); ahora += 11 * MIN; assert.equal(enCartera(), null);
+});
 nube.session = sesion; cli.Date = relojApp;
 nube.bankLinks = antes.l; nube.bankConnect = antes.c; cli.setTimeout = reloj;
 
