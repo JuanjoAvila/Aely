@@ -2859,7 +2859,8 @@ function puenteTrEncendido(s){
 function applyBankBalances(s, links){
   const solo=obSoloDe(links);
   if(!s || !Array.isArray(links) || !links.length) return { state:s, changed:false, synced:[], obAccounts:(s&&s.obAccounts)||[] };
-  const now=new Date(), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
+  // El mismo día con el que se pinta el saldo (`ahoraDelSaldo`, 01): puede no ser hoy si otro móvil ya cerró el mes.
+  const now=ahoraDelSaldo(s), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
   const accounts=(s.accounts||[]).slice();
   let changed=false; const synced=[]; const obAccts=[]; const usedPrimary={};
   /* LO QUE EL BANCO TIENE Y NUNCA HA DADO (22/12/2026). Una cuenta con uso lo lleva puesto
@@ -2875,7 +2876,7 @@ function applyBankBalances(s, links){
   };
   // Gasto del mes por banco UNA vez (misma lista que al pintar). Si se recalcula dentro del
   // bucle con `spentM` global, un segundo banco diario/ambos se come los gastos ajenos.
-  const monthStart=startOfMonth();
+  const monthStart=startOfMonth(now);
   /* LA MISMA PUERTA QUE AL PINTAR, ENTERA (`expenseCountsCash`, ronda 240). Lo que aquí cuenta y
      al pintar no deja el saldo por encima del banco justo después de sincronizar. Se copiaban a
      mano las exclusiones una a una —el cargo de un recibo (12/10/2026: banco 1848 → pantalla 2000)
@@ -3008,7 +3009,7 @@ function applyBankBalances(s, links){
         } else {
           const ruMv=recompensasEstimadas(s, a, monthExp, +monthStart, true).ru;
           const miMv=a.monthlyInvest||0;
-          const injMv=nominaYaEntro()?accInject(a):0;
+          const injMv=nominaYaEntro(now)?accInject(a):0;
           newBase=valueDesdeSaldo({
             shown:bal, injTR:injMv, spentOwn:porBanco[ent]||0,
             roundup:ruMv, monthlyInvest:miMv,
