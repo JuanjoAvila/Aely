@@ -1,0 +1,5 @@
+{
+  "que": "El mes se cierra una sola vez entre dos móviles, el saldo del atrasado se cuenta desde el mes nuevo y el histórico guarda cada día en su sitio",
+  "e2e": ["dos-moviles-medianoche", "dos-moviles-relojes", "dos-moviles-convergen", "saldos-sin-bucle", "fin04-first-pull", "persistencia", "otra-cuenta"],
+  "node": ["historico-medianoche", "dinero-240-clientes", "efectivo-cierre", "efectivo", "recibo-invariante", "recibos-238-fijos-dobles", "recibos-240-saldo", "recompensas-tr", "saldos-240", "tr-open-banking"]
+}

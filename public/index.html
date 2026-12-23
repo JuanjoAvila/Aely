@@ -5998,13 +5998,22 @@ const store = {
    en local — pero los recupera del primer sync, porque la tabla `expenses` de la nube es la fuente
    de verdad. */
 const EXP_SUFFIX="_exp";
+/* Dentro de cada lista los días van en orden. Un punto que llega DESPUÉS de uno posterior lo ha puesto
+   una versión de antes en un móvil al que aún no le había llegado la medianoche (23, 24, 23). Si trae la
+   misma cifra que el posterior es su eco y no pisa el cierre; si trae otra, se corrigió allí y vale
+   (23/12/2026, la misma regla que `recordAccountBalances`). */
 function mergeAccountBalanceHistory(local, incoming){
   local=local||{};incoming=incoming||{};if(local===incoming)return local;
   let out=local,changed=false;
   Object.keys(incoming).forEach(function(key){
     const before=Array.isArray(local[key])?local[key]:[],by={};
-    before.concat(Array.isArray(incoming[key])?incoming[key]:[]).forEach(function(p){
-      if(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value))by[p.day]=p;
+    [before,Array.isArray(incoming[key])?incoming[key]:[]].forEach(function(l){
+      let max="";
+      l.forEach(function(p){
+        if(!(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value)))return;
+        if(p.day>=max)max=p.day;else if(by[p.day]&&p.value===by[max].value)return;
+        by[p.day]=p;
+      });
     });
     const list=Object.keys(by).sort().slice(-400).map(function(day){return by[day];});
     if(list.length===before.length&&list.every(function(p,i){return p.day===before[i].day&&p.value===before[i].value&&p.born===before[i].born&&p.legacy===before[i].legacy;}))return;
@@ -11982,6 +11991,13 @@ const startOfMonth=(d)=>{ d=d||new Date(); return new Date(inicioDeMesMs(d)); };
    La nómina entra el último día LABORABLE del mes (sin falta). */
 const mk=(y,m)=> y+"-"+String(m+1).padStart(2,"0");                 // "2026-06"
 const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
+/* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
+   ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
+   enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
+function ahoraDelSaldo(s){
+  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+  return s&&s.trAnchor===mkOf(sig) ? sig : n;
+}
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
   const d=new Date(y, m+1, 0);                                      // último día del mes
   while(d.getDay()===0 || d.getDay()===6) d.setDate(d.getDate()-1);  // retrocede si cae finde
@@ -12317,12 +12333,15 @@ function insumosSaldoGasto(state){
     return ms[i]>=desde && expenseCountsCash(e, state);
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
-  const injTR=(trAcc && nominaYaEntro()) ? accInject(trAcc) : 0;
-  const rec=recompensasEstimadas(state, trAcc, thisMonthExp, +monthStart, true);
+  // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
+  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
+  const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
+  const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
+  const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
   const roundup=rec.ru, saveback=rec.sb;
   const monthlyInvest=trAcc ? (trAcc.monthlyInvest||0) : 0;
-  const now=new Date();
   const curMonth=now.getMonth()+1, curYear=now.getFullYear(), today=now.getDate();
+  const sy=dia.getFullYear(), sm=dia.getMonth()+1, sd=dia.getDate();
   // Un término por BANCO, no por cuenta: con dos cuentas de recibos del mismo banco se sumaba
   // dos veces y además cada una se lo restaba entero (ronda 238). Lo carga `cuentaDelNetoDeBanco`.
   const paidNetByBank={}, cuentaDe={};
@@ -12331,13 +12350,13 @@ function insumosSaldoGasto(state){
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
     cuentaDe[a.ent]=a.id!=null?a.id:a;
     // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237).
-    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,curYear,curMonth,today)+cobrosLeidosDelMes(state,a.ent,curYear,curMonth,today);
+    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd);
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
-  const spentByBank=gastoDelMesPorBanco(thisMonthExp, trAcc&&trAcc.ent);
+  const spentByBank=gastoDelMesPorBanco(expSaldo, trAcc&&trAcc.ent);
   // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
-  if(accounts.some(isEfectivoEnt)){ const ms=+monthStart; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
+  if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
   // Qué sobre lo resta, sin enumerar por lo mismo que `cuentaDe`.
   Object.defineProperty(spentByBank,"sobre",{value:sobreDelGasto(accounts)});
   return { trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
@@ -12642,7 +12661,9 @@ function reconcileTR(s){
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
   if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
-  s.trAnchor=cmKey;
+  // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
+  // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
+  s.trAnchor=mkOf(ahoraDelSaldo(s));
   return s;
 }
 
@@ -14941,17 +14962,26 @@ function accountBalanceRows(state, shownAcc){
   });
   return rows.filter(function(r){ return veces[r.key]===1; });
 }
-function recordAccountBalances(hist, day, rows){
+/* DOS MÓVILES A CADA LADO DE LA MEDIANOCHE (22/12/2026). Solo se miraba el último punto: con el del 24
+   ya puesto por el otro móvil, el que seguía en el 23 añadía otro 23 detrás, y los dos se respondían sin
+   parar (20 subidas en vez de 4) pisando el cierre del 23. Cada móvil escribe solo su día y en su sitio.
+   `luego` es el día que será aquí dentro de una hora: si el posterior cabe ahí, el otro ya cruzó la
+   medianoche, y la cifra que él ya apuntó en su día es un eco que no pisa el cierre de la víspera. Una
+   distinta es de aquí (corregida a mano, un gasto) y se guarda. Un posterior más lejano lo puso un reloj
+   adelantado: no congela los días de los demás (23/12/2026). */
+function recordAccountBalances(hist, day, rows, luego){
   var out=hist||{}, changed=false;
   (rows||[]).forEach(function(r){
     if(!r.key||typeof r.value!=="number"||!Number.isFinite(r.value)) return;
     const prev=out[r.key]||[], last=prev[prev.length-1];
     if(last&&last.day===day&&last.value===r.value) return;
+    const tarde=last&&last.day>day, mio=tarde&&prev.find(function(p){ return p&&p.day===day; });
+    if(mio&&(mio.value===r.value||last.day<=luego&&last.value===r.value)) return;
     if(!changed){ out=Object.assign({},out); changed=true; }
-    const list=prev.filter(function(p){ return p&&p.day&&typeof p.value==="number"&&Number.isFinite(p.value); }).slice(last&&last.day===day?-400:-399);
-    if(list.length&&list[list.length-1].day===day) list[list.length-1]={day:day,value:r.value};
-    else list.push({day:day,value:r.value});
-    out[r.key]=list;
+    const list=prev.filter(function(p){ return p&&p.day&&p.day!==day&&typeof p.value==="number"&&Number.isFinite(p.value); });
+    list.push({day:day,value:r.value});
+    if(tarde) list.sort(function(a,b){ return a.day<b.day?-1:1; });
+    out[r.key]=list.slice(-400);
   });
   return out;
 }
@@ -15108,7 +15138,7 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
 const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
@@ -26033,16 +26063,13 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
      movimientos potencialmente truncados: hasta el segundo día la ficha dice que empieza hoy. */
   React.useEffect(function(){
     if(parte!=="cuentas"||!balanceReady) return;
-    const today=netWorthDay();
+    const today=netWorthDay(), luego=netWorthDay(Date.now()+36e5);
     const rows=accountBalanceRows(state,shownAcc);
     const current=state.accountBalanceHistory||{};
-    const needs=rows.some(function(r){
-      const list=current[r.key]||[], last=list[list.length-1];
-      return !last||last.day!==today||Number(last.value)!==r.value;
-    });
-    if(!needs) return;
+    // La misma regla que escribe decide si hace falta: con otra aparte, se pedía una escritura sin fin.
+    if(recordAccountBalances(current,today,rows,luego)===current) return;
     set(function(s){
-      const all=recordAccountBalances(s.accountBalanceHistory,today,rows);
+      const all=recordAccountBalances(s.accountBalanceHistory,today,rows,luego);
       return all!==s.accountBalanceHistory?Object.assign({},s,{accountBalanceHistory:all}):s;
     },false);
   },[parte,balanceReady,state.accounts,state.obAccounts,state.accountBalanceHistory,totals]);
@@ -29771,7 +29798,8 @@ function puenteTrEncendido(s){
 function applyBankBalances(s, links){
   const solo=obSoloDe(links);
   if(!s || !Array.isArray(links) || !links.length) return { state:s, changed:false, synced:[], obAccounts:(s&&s.obAccounts)||[] };
-  const now=new Date(), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
+  // El mismo día con el que se pinta el saldo (`ahoraDelSaldo`, 01): puede no ser hoy si otro móvil ya cerró el mes.
+  const now=ahoraDelSaldo(s), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
   const accounts=(s.accounts||[]).slice();
   let changed=false; const synced=[]; const obAccts=[]; const usedPrimary={};
   /* LO QUE EL BANCO TIENE Y NUNCA HA DADO (22/12/2026). Una cuenta con uso lo lleva puesto
@@ -29787,7 +29815,7 @@ function applyBankBalances(s, links){
   };
   // Gasto del mes por banco UNA vez (misma lista que al pintar). Si se recalcula dentro del
   // bucle con `spentM` global, un segundo banco diario/ambos se come los gastos ajenos.
-  const monthStart=startOfMonth();
+  const monthStart=startOfMonth(now);
   /* LA MISMA PUERTA QUE AL PINTAR, ENTERA (`expenseCountsCash`, ronda 240). Lo que aquí cuenta y
      al pintar no deja el saldo por encima del banco justo después de sincronizar. Se copiaban a
      mano las exclusiones una a una —el cargo de un recibo (12/10/2026: banco 1848 → pantalla 2000)
@@ -29920,7 +29948,7 @@ function applyBankBalances(s, links){
         } else {
           const ruMv=recompensasEstimadas(s, a, monthExp, +monthStart, true).ru;
           const miMv=a.monthlyInvest||0;
-          const injMv=nominaYaEntro()?accInject(a):0;
+          const injMv=nominaYaEntro(now)?accInject(a):0;
           newBase=valueDesdeSaldo({
             shown:bal, injTR:injMv, spentOwn:porBanco[ent]||0,
             roundup:ruMv, monthlyInvest:miMv,
@@ -39678,7 +39706,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="de3adce945a12cf4ee2fdb906536a190d03e58463cd53c4fdeb2ae180e5e8ec0";
+var _rnSha="cd0cacae8e669e08d2706f7119edf9abcf1cfd8823e27e5fa833aac774161283";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48303,6 +48331,11 @@ function App(){
       return Promise.resolve(null);
     }
     const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
+    /* Un día repetido por un móvil sin actualizar ocupa en la nube el hueco del más antiguo de los 14 que
+       viajan: solo entonces se comparan los que quedan. Sin repetidos se miran todos, o una corrección del
+       más antiguo no subía (23/12/2026). */
+    const caben={},deNube=read.baseData&&slimForCloud(read.baseData).accountBalanceHistory||{},limpio=mergeAccountBalanceHistory({},deNube);
+    Object.keys(limpio).forEach(function(k){if(deNube[k].length>=14&&limpio[k].length<deNube[k].length)caben[k]=limpio[k].length;});
     // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
     const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     // Tras releer a otro móvil, el cache del último ACK tiene otra revisión. Un sello local
@@ -48314,6 +48347,9 @@ function App(){
       const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
+      // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
+      const hist=value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      Object.keys(caben).forEach(function(k){if(hist[k])hist[k]=hist[k].slice(-caben[k]);});
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -50953,7 +50989,7 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){
