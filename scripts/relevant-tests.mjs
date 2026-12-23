@@ -121,6 +121,8 @@ export const E2E_MAP = [
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-reparto.spec.mjs"] },
   // Varios sueldos (21/12/2026): el ciclo empieza en la nómina más antigua y el reparto las suma.
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
+  // El límite sugerido (23/12/2026): se calcula en 17 y se ve en la hoja del presupuesto.
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/presupuesto-fluido.spec.mjs"] },
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // Nómina retrasada en «Mi ciclo» (22/12/2026): lo que resta la hoja del sueldo.

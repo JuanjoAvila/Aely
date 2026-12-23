@@ -3654,7 +3654,7 @@
   .rpt-fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease);}
   .rpt-fold.open{grid-template-rows:1fr;}
   .rpt-fold>div{overflow:hidden;min-height:0;}
-  .rpt-sheet .chip{min-height:44px;}
+  .rpt-sheet .chip,.v4-budget-sheet .chip{min-height:44px;}
   @media (prefers-reduced-motion:reduce){.rpt-fold,.rpt-bar i,.rpt-lvl>i{transition-duration:.01ms !important;}}
   .v4-goal-first{margin-top:12px;min-height:48px;font-size:15px;}
   /* Deudas › herramientas (asesor, archivadas, añadir) y sus hojas: lenguaje de Inicio — tarjeta de 24 px, cabeceras
@@ -3757,6 +3757,9 @@
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
   /* El editor mensual conserva su cifra compacta; el ritmo que estrenó aquí ya es el común. */
   .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
+  /* La propuesta y su cuenta alargan la hoja: con letra Enorme en un móvil bajo, «Guardar» quedaba por debajo de la pantalla
+     (22/12/2026). Se desplaza el cuerpo y el botón se queda, con los márgenes que ya tenía la hoja. */
+  .v4-sheet.v4-budget-sheet{padding-bottom:calc(36px + var(--safe-bottom));}
   .v4-bol-fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s .3s;}
   .v4-bol-fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s;}
   .v4-bol-fold>div{overflow:hidden;min-height:0;}

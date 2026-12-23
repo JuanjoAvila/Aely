@@ -348,3 +348,96 @@ test("las demás hojas liberan el fondo al empezar a cerrarse",async({page})=>{
     .toEqual({overflow:"",locked:false});
   await expect(sheet).toHaveCount(0,{timeout:1_000});
 });
+
+/* EL LÍMITE SUGERIDO (23/12/2026): sueldos − recibos − deudas. Cifras inventadas: 2.100 € al mes, 640 € de alquiler y una
+   cuota de 300 € hacen 1.160 €. La cuenta la prueba tests/limite-sugerido.test.mjs; aquí, lo que se ve y lo que se guarda. */
+const conSueldo=(over)=>{
+  const nomina=(m)=>({id:"n"+m,date:"2026-"+m+"-28T10:00:00Z",amount:-2100,merchant:"Nómina Empresa SL",category:"ingreso",ent:"sabadell",source:"ob:sabadell"});
+  return Object.assign({
+    __seedOnce:true, budget:0,
+    accounts:[{id:"sb",ent:"sabadell",name:"Cuenta de prueba",value:3000,role:"diario",spendFrom:true}],
+    expenses:[{id:"v",date:"2026-07-01T10:00:00Z",amount:20,merchant:"Compra de prueba",category:"super",ent:"sabadell",source:"ob:sabadell"},nomina("08"),nomina("09"),nomina("10")],
+    fixed:[{id:"r1",name:"Alquiler sintético",amount:640,day:10,freq:"mes",account:"sabadell"}],
+    debts:[{id:"d1",name:"Préstamo sintético",value:12000,monthly:300,months:40,day:25,asOf:2026*12+4,account:"sabadell"}],
+    goals:[], flows:[], aportaciones:[], reservaLog:[],
+  },over||{},{settings:Object.assign({autoPrices:false,theme:"green",lang:"es",expenseBanks:["sabadell"]},over&&over.settings)});
+};
+async function entrar(page,over){
+  await page.clock.install({time:new Date("2026-11-21T11:00:00Z")});
+  await seedLoggedInDashboard(page,conSueldo(over));
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({timeout:30_000});
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  await dismissNews(page);
+}
+const presupuestoGuardado=(page)=>page.evaluate(function(){
+  const key=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";
+  return JSON.parse(localStorage.getItem(key)).budget;
+});
+
+test("sin presupuesto, la hoja abre en el límite sugerido y Guardar lo pone en Inicio",async({page})=>{
+  await entrar(page);
+  await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
+  const sheet=page.locator(".v4-budget-sheet"), cifraHoja=sheet.locator(".v4-ob-stepper .serif"), chip=sheet.getByTestId("budget-sheet-sugerido");
+  await expect(cifraHoja).toHaveText("1.160 €");
+  await expect(chip).toHaveText("Usar 1.160 €");
+  await expect(chip).toHaveAttribute("aria-pressed","true");
+  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.100 € − recibos 640 € − deudas 300 €");
+  // Con otra cifra el chip se apaga, y un toque la devuelve. Nada de eso guarda.
+  await sheet.getByRole("button",{name:"−",exact:true}).click();
+  await expect(cifraHoja).toHaveText("1.110 €");
+  await expect(chip).toHaveAttribute("aria-pressed","false");
+  await chip.click();
+  await expect(cifraHoja).toHaveText("1.160 €");
+  await expect(chip).toHaveAttribute("aria-pressed","true");
+  expect(await presupuestoGuardado(page)).toBe(0);
+  await sheet.locator(".v4-cta").click();
+  await expect(sheet).toHaveCount(0,{timeout:2_000});
+  await expect.poll(()=>presupuestoGuardado(page)).toBe(1160);
+  await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText("1.160");
+});
+
+test("con presupuesto guardado manda el guardado, y sin recibos ni deudas no se propone nada",async({page})=>{
+  await entrar(page,{budget:900});
+  const sheet=page.locator(".v4-budget-sheet");
+  await page.locator(".v4-budget").click();
+  await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("900 €");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveAttribute("aria-pressed","false");
+  await page.evaluate(function(){
+    const key=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3", s=JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key,JSON.stringify(Object.assign(s,{fixed:[],debts:[],budget:0})));
+  });
+  await page.reload();
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  await dismissNews(page);
+  await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
+  await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("700 €");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
+});
+
+for(const lang of ["es","ca"]) test(`la propuesta cabe a 360 px con la letra Enorme (${lang})`,async({page})=>{
+  await page.setViewportSize({width:360,height:640});
+  await entrar(page,{budget:900,settings:{lang,textSize:"huge"},debts:[{id:"d1",name:"Préstamo sintético",value:12000,monthly:300.45,months:40,day:25,asOf:2026*12+4,account:"sabadell",restarPres:true},
+    {id:"d2",name:"Coche sintético",value:12000,monthly:120.35,months:40,day:25,asOf:2026*12+4,account:"sabadell"}]});
+  await page.locator(".v4-budget").click();
+  const sheet=page.locator(".v4-budget-sheet");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toBeVisible();
+  await page.waitForTimeout(500); // la entrada de la hoja
+  const m=await sheet.evaluate(function(el){
+    const W=document.documentElement.clientWidth, fuera=[], cuerpo=el.querySelector(".v4-sheet-body");
+    el.querySelectorAll("button,p,.serif").forEach(function(x){
+      const r=x.getBoundingClientRect();
+      if(r.left<-1||r.right>W+1||x.scrollWidth>x.clientWidth+1) fuera.push((x.textContent||"").slice(0,30)+" "+[r.left,r.right].map(Math.round));
+    });
+    const abajo=function(s){ return el.querySelector(s).getBoundingClientRect().bottom; };
+    const guardar=abajo(".v4-cta"), chip=el.querySelector("[data-testid='budget-sheet-sugerido']").getBoundingClientRect().height;
+    cuerpo.scrollTop=cuerpo.scrollHeight; // lo que no quepa, se alcanza deslizando
+    return {fuera,ancho:cuerpo.scrollWidth-cuerpo.clientWidth,chip,guardar,alto:window.innerHeight,
+      ultima:abajo("[data-testid='budget-sheet-sugerido-cuenta']"),cuerpo:cuerpo.getBoundingClientRect().bottom};
+  });
+  expect(m.fuera).toEqual([]);
+  expect(m.ancho).toBeLessThanOrEqual(1);
+  expect(m.chip).toBeGreaterThanOrEqual(44);
+  expect(m.guardar,"«Guardar» se ve sin deslizar").toBeLessThanOrEqual(m.alto);
+  expect(m.ultima,"la última línea se alcanza").toBeLessThanOrEqual(m.cuerpo+1);
+});
