@@ -151,10 +151,12 @@ const repCosteRecibo=function(x){ return repCts(x.amount+(planChargeChanged(x)?x
    Mensual: el que cae en el ciclo; si no cae ninguno, el del mes siguiente (el del primer mes lo pagó la nómina anterior).
    Lo demás (anual, cada dos meses, puntual): lo que sale de esta nómina, también si la siguiente se retrasa.
    Dos meses seguidos no hacen un recibo mensual: un seguro anual en dos plazos, 220 el 30/11 y 300 el 1/12, son dos pagos de la misma
-   nómina, y restar solo el mayor proponía 220 de más. Fuera de «Cada mes» hacen falta más de seis meses al año (el colegio se apunta así). */
+   nómina, y restar solo el mayor proponía 220 de más. Fuera de «Cada mes» hacen falta más de seis meses al año (el colegio se apunta así).
+   Un recibo de cada mes solo cae dos veces entre dos nóminas si a uno le cambió el día, a mano o porque el banco lo cobró otro: el 29/06 y, pasado
+   al 17 solo en julio, el 17/07. Son dos pagos y cuentan los dos: con uno se proponían 120 de más (repaso del 23/12/2026). */
 function repCargosDeUnMes(state, P, aMano){
   const meses=repMesesDeCargos(P), porId={}, sale={};
-  const apunta=function(id,i,c,dentro,mensual){ (porId[id]=porId[id]||[]).push({k:id+"|"+meses[i].m,i:i,c:c,dentro:dentro,mensual:mensual}); };
+  const apunta=function(id,i,c,dentro,mensual,previo){ (porId[id]=porId[id]||[]).push({k:id+"|"+meses[i].m,i:i,c:c,dentro:dentro,mensual:mensual,previo:previo}); };
   const seguido={}, plazos={};
   (state.fixed||[]).forEach(function(f){
     if(!f) return;
@@ -169,7 +171,7 @@ function repCargosDeUnMes(state, P, aMano){
       const mensual=!!seguido[x.id]&&seguido[x.id](mm.m);
       // `dayMes`: cobrado unos días antes, en el mes anterior. En el mes natural es de su mes, se cobre cuando se cobre.
       const m=P.cycle&&x.dayMes||mm.m, y=mm.y+(m-mm.m>6?-1:m-mm.m<-6?1:0);
-      apunta(x.id,i,repCosteRecibo(x),repEnPeriodo(P,y,m,x.day,!mensual)||!mensual&&!!aMano[x.id+mm.m],mensual);
+      apunta(x.id,i,repCosteRecibo(x),repEnPeriodo(P,y,m,x.day,!mensual)||!mensual&&!!aMano[x.id+mm.m],mensual,m!==mm.m);
     });
     (state.debts||[]).forEach(function(d){
       if(d&&debtCuentaEnMes(d,mm.y,mm.m)) apunta("debt_"+d.id,i,repCts(debtCuotaIn(d,mm.y,mm.m))+repCts(debtBalloonIn(d,mm.y,mm.m)),repEnPeriodo(P,mm.y,mm.m,cleanDay(dayOf(d))),true);
@@ -178,7 +180,9 @@ function repCargosDeUnMes(state, P, aMano){
   Object.keys(porId).forEach(function(id){
     const v=porId[id], en=v.filter(function(x){ return x.dentro; });
     // Con importe y día propios en cada mes, dos en el ciclo son dos pagos distintos: cuentan los dos.
-    v.filter(function(x){ return x.dentro&&(!x.mensual||plazos[id]); }).forEach(function(x){ sale[x.k]=1; });
+    // El cobrado en el mes anterior no hace dos: el del 2/08 cobrado el 30/07 sale también como el de julio, y es un solo pago.
+    const dos=en.filter(function(x){ return x.mensual&&!x.previo; }).length>1;
+    v.filter(function(x){ return x.dentro&&(!x.mensual||plazos[id]||dos); }).forEach(function(x){ sale[x.k]=1; });
     // Con dos donde elegir, el más caro: con duda, el límite sale más bajo, nunca más alto.
     const uno=(en.length?en:v.filter(function(x){ return x.i>0; })).filter(function(x){ return x.mensual; }).sort(function(a,b){ return b.c-a.c; })[0];
     if(uno) sale[uno.k]=1;

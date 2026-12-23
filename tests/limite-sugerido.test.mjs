@@ -305,6 +305,8 @@ const SUITE=[
     // Solo los de importe variable casan con un cargo del mes de antes; los demás siguen en su día, como en el Plan.
     va({variable:true,schedule:P([10,20,220],[12,2,300])},300,"el segundo, cobrado el 30/11",[cargo("p2",30,11,300)]);
     va({variable:true,schedule:P([10,20,220],[12,1,300])},0,"el segundo, cobrado antes de la nómina",[cargo("p2",27,11,300)]);
+    // Con la nómina el día 1, el segundo se cobra antes de su mes: dos plazos son dos pagos aunque el recibo diga «cada mes».
+    pide(en(Date.parse("2026-12-01T11:00:00Z")),estado([nomina("a",1,9),nomina("b",1,10),nomina("c",1,11),cargo("p2",30,11,300)],Object.assign({fixed:[recibo(640),seg({freq:"mes",variable:true,schedule:P([11,5,220],[12,2,300])})]},ciclo)),[940,2100,1160,0],"«Cada mes» con dos plazos, el segundo cobrado el 30/11");
     // De diciembre a enero.
     const e=en(Date.parse("2027-01-05T11:00:00Z")), nav=x=>estado([nomina("a",28,10),nomina("b",28,11),nomina("c",28,12)],Object.assign({fixed:[recibo(640),seg(x)]},ciclo));
     for(const freq of ["año","anual"]){
@@ -331,6 +333,55 @@ const SUITE=[
     // Con la nómina retrasada han caído dos: un límite mensual resta uno.
     const r=en(Date.parse("2026-12-03T11:00:00Z"));
     pide(r,estado(tresMeses,{debts:[],settings:{expenseBanks:["sabadell"],budgetCycle:true},fixed:[recibo(640),recibo(100,{id:"r2",name:"Colegio sintético",freq:"bimestral",months:CURSO,day:1})]}),[1360,2100,740,0],"colegio y nómina retrasada");
+  }],
+  ["un recibo mensual movido de día: si por eso salen dos de esta nómina, cuentan los dos",(c,en)=>{
+    /* El del 29, pasado al 17 solo en julio, sale dos veces entre la nómina del 27/06 y la del 27/07. Se restaba uno: 120 € de más (repaso del 23/12/2026). */
+    const ciclo={debts:[],settings:{expenseBanks:["sabadell"],budgetCycle:true}}, Y=2026*12, en1=en(Date.parse("2026-07-01T10:00:00Z")), en20=en(Date.parse("2026-07-20T10:00:00Z"));
+    const n=[nomina("a",27,4),nomina("b",27,5),nomina("c",27,6)], luz=x=>recibo(120,Object.assign({id:"r2",name:"Luz sintética",day:29,category:"luz"},x||{})), mes=(m,o)=>({soloMes:{[Y+m]:o}});
+    const con=(x,mas,over)=>{ const s=estado(n.concat(mas||[]),Object.assign({fixed:[recibo(640),luz(x)]},ciclo,over||{})); s.expenses[0].date="2025-01-01T10:00:00Z"; return s; };
+    const va=(m,x,resta,msg,mas,over)=>pide(m,con(x,mas,over),[1460-resta,2100,640+resta,0],msg), JUL=mes(7,{day:17});
+    for(const f of [{freq:"mes"},{freq:"mensual"},{freq:"bimestral",months:[1,2,3,4,5,6,7]}]){
+      va(en1,Object.assign({},f,JUL),240,f.freq+", julio pasa al 17");
+      va(en1,f,120,f.freq+", sin mover");
+    }
+    // Lo que no mete otro cargo en el ciclo no cuenta dos: solo el importe, el mismo día, otro año, otro mes, el día de la nómina siguiente.
+    va(en1,mes(7,{amt:150}),120,"solo otro importe en julio");
+    va(en1,mes(7,{amt:150,day:17}),270,"otro importe y otro día");
+    va(en1,mes(7,{day:29}),120,"el mismo día, escrito");
+    va(en1,{soloMes:{[Y-12+7]:{day:17}}},120,"movido en julio del año pasado");
+    va(en1,mes(5,{day:17}),120,"movido en mayo");
+    va(en1,mes(7,{day:26}),240,"al último día del ciclo");
+    va(en1,mes(7,{day:27}),120,"al día de la nómina siguiente");
+    va(en1,mes(6,{day:26}),120,"el de junio, a antes de la nómina");
+    va(en1,Object.assign({day:26},mes(6,{day:28})),240,"el de junio, a después de la nómina");
+    // «Desde ahora» deja escrito el día viejo en los meses ya pagados: el movido es junio.
+    va(en1,Object.assign({day:17},mes(6,{day:29})),240,"desde ahora, el 17");
+    // En pausa ese mes no hay segundo cargo; al quitarla, vuelve.
+    va(en1,Object.assign({pausedFrom:Y+7,pausedUntil:Y+8},JUL),120,"en pausa en julio");
+    va(en1,Object.assign({pausedFrom:Y+5,pausedUntil:Y+6},JUL),240,"la pausa acabó en mayo");
+    va(en1,JUL,120,"mes natural",[],{settings:{expenseBanks:["sabadell"]}});
+    // El banco lo adelanta o lo retrasa: cuenta el día en que se cobró. El mismo pago apuntado dos veces es uno.
+    const ob=(id,d,m,x)=>mov(id,1,120,Object.assign({date:dia(d,m),category:"luz",merchant:"Luz sintética",source:"ob"},x||{})), dos=[ob("p6",29,6),ob("p7",17,7)];
+    va(en20,{},240,"cobrado el 29/6 y el 17/7",dos);
+    va(en20,JUL,240,"movido y cobrado",dos);
+    va(en1,{day:26},240,"el de junio, cobrado el 28",[ob("p6",28,6)]);
+    va(en20,JUL,240,"el de julio, también en el extracto",dos,{bankTx:[{id:"x7",ent:"sabadell",date:"2026-07-17",amount:120,merchant:"Luz sintética",status:"BOOK",category:"luz"}]});
+    // El del 2/08, cobrado el 30/07, lo reclaman julio y agosto: un pago.
+    pide(en(Date.parse("2026-08-05T10:00:00Z")),con({day:2},[nomina("d",27,7),ob("p8",30,7)]),[1340,2100,760,0],"un pago que sale en dos meses");
+    va(en1,{},120,"el de junio, dos veces en Gastos",[ob("p6",29,6),ob("w6",29,6,{source:"wallet"})]);
+    // Del 31/01 al 28/02 y de diciembre a enero.
+    const otra=(ms,l,x,resta,msg)=>{ const s=con(x); s.expenses=[s.expenses[0]].concat(l.map((q,i)=>nomina("z"+i,1,1,2100,{date:new Date(Date.UTC(q[0],q[1]-1,q[2],10)).toISOString()}))); pide(en(Date.parse(ms+"T11:00:00Z")),s,[1460-resta,2100,640+resta,0],msg); };
+    const FEB=[[2025,11,30],[2025,12,31],[2026,1,31]], f=(d,x,resta,msg)=>otra("2026-02-15",FEB,Object.assign({day:d},x||{}),resta,msg);
+    f(31,mes(2,{day:20}),240,"febrero al 20");
+    f(31,mes(2,{day:28}),120,"febrero al 28, que ya es de la siguiente");
+    f(30,mes(1,{day:31}),120,"enero al 31: entra ese y no el de febrero");
+    otra("2027-01-05",[[2026,10,27],[2026,11,27],[2026,12,27]],{soloMes:{[2027*12+1]:{day:17}}},240,"enero al 17");
+    // Con la nómina retrasada solo cuenta de más el movido.
+    const r=en(Date.parse("2026-07-29T10:00:00Z"));
+    va(r,{day:28},120,"nómina retrasada, sin mover");
+    va(r,Object.assign({day:28},JUL),240,"nómina retrasada y julio al 17");
+    // Una cuota de deuda no se mueve un solo mes: una, también con su pago final.
+    pide(en1,con({},[],{fixed:[recibo(640)],debts:[deuda({monthly:120,value:6000,day:29,asOf:Y+5})]}),[1340,2100,640,120],"cuota el 29");
   }],
   ["dos recibos o dos deudas con el mismo identificador: no se sabe cuál es cuál",c=>{
     pide(c,estado(tresMeses,{fixed:[recibo(640),recibo(200,{name:"Garaje sintético"})]}),null);
@@ -417,9 +468,9 @@ SUITE.push(["familias al azar: cuando propone, ni de más ni de menos",(c,en)=>{
 /* CICLOS AL AZAR DE 27 A 34 DÍAS, con los bordes a los dos lados (repaso del 23/12/2026): cobros a final o a principio de mes, cargos de
    cualquier día, meses naturales de control, recibos anuales, la luz cobrada antes de su día y deudas. La verdad se calcula aquí sin el
    motor: cada mensual, UNA vez; el anual, si su día cae en el ciclo. La propuesta nunca puede restar menos que eso. */
-const BORDES={n:0,propone:0,deMas:0,huecos:0,sinCuadrar:0,partidos:0};
+const BORDES={n:0,propone:0,deMas:0,huecos:0,sinCuadrar:0,partidos:0,movidos:0};
 SUITE.push(["ciclos al azar de 27 a 34 días: cada recibo y cada cuota mensual, una vez",(c,en)=>{
-  const R=azar(2312), Q=azar(104), N=1600; Object.assign(BORDES,{n:N,propone:0,deMas:0,huecos:0,sinCuadrar:0,partidos:0});
+  const R=azar(2312), Q=azar(104), Z=azar(109), N=1600; Object.assign(BORDES,{n:N,propone:0,deMas:0,huecos:0,sinCuadrar:0,partidos:0,movidos:0});
   const iso=ms=>new Date(ms).toISOString(), fin=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
   let peor="";
   for(let i=0;i<N;i++){
@@ -447,6 +498,8 @@ SUITE.push(["ciclos al azar de 27 a 34 días: cada recibo y cada cuota mensual, 
     if(R.si(.4)){
       const day=1+R.n(4), due=mediodia(y2,m2,day), cuando=due-(1+R.n(6))*D;
       fixed.push({id:"luz",name:"Luz sintética",amount:80,day,freq:"mes",account:"sabadell",category:"luz"}); mensual+=8000;
+      // Si el de este mes también cae en el ciclo y el adelanto mete el siguiente sin cambiar de mes, son dos pagos.
+      const real=new Date(cuando).getUTCDate(); if(cuando<=now&&!natural&&new Date(cuando).getUTCMonth()+1===m2&&k(y2,m2,real)<hasta&&k(y2,m2,day)>=hasta&&k(y,m,day)>=desde) mensual+=8000;
       if(cuando<=now) filas.push(mov("luz1",1,80,{date:iso(cuando),category:"luz",merchant:"Luz sintética",source:"ob"}));
     }
     /* Un pago anual partido en dos, tres o cuatro meses seguidos, cada plazo con su día y su importe: los que salen de esta nómina. Va con otro
@@ -461,16 +514,23 @@ SUITE.push(["ciclos al azar de 27 a 34 días: cada recibo y cada cuota mensual, 
       }
       fixed.push({id:"plazos",name:"Prima sintética",amount:Math.round(schedule.reduce((q,x)=>q+x.amt,0)*100)/100,day:schedule[0].day,freq:Q.de(["año","anual","semestral"]),schedule:schedule.sort((p,q)=>p.m-q.m),account:"sabadell"});
     }
+    // Un recibo de cada mes con el día cambiado solo en uno: dos si los dos caen en el ciclo y con su día de siempre no caían.
+    let movido=0;
+    if(Z.si(.5)){
+      const day=1+Z.n(31), nuevo=1+Z.n(31), enEste=Z.si(.5), eur=Z.eur(20,180), dias=[[y,m,enEste],[y2,m2,!enEste]].map(q=>[k(q[0],q[1],day),k(q[0],q[1],q[2]?nuevo:day)]), cae=x=>x>=desde&&x<hasta;
+      movido=!natural&&dias.every(x=>cae(x[1]))&&dias.some(x=>!cae(x[0]))?1:0; mensual+=Math.round(eur*100)*(1+movido);
+      fixed.push({id:"movido",name:"Gimnasio sintético",amount:eur,day,freq:"mes",account:"sabadell",soloMes:{[enEste?y*12+m:y2*12+m2]:{day:nuevo}}});
+    }
     const s=estado([],{expenses:filas,fixed,debts,settings:{expenseBanks:["sabadell"],budgetCycle:!natural}});
     const r=en(now).limiteSugerido(s); if(!r) continue;
-    BORDES.propone++; BORDES.huecos+=huecos; if(dentro>1) BORDES.partidos++;
+    BORDES.propone++; BORDES.huecos+=huecos; if(dentro>1) BORDES.partidos++; BORDES.movidos+=movido;
     const resta=r.rec+r.deudas, justo=mensual+anual;
     if(resta!==justo) BORDES.sinCuadrar++;
     if(resta<justo){ BORDES.deMas++; peor=peor||JSON.stringify({now:iso(now),cobro:iso(cobroMs),natural,resta,justo,fixed,debts}); }
   }
   assert.equal(BORDES.deMas,0,"propone de más: "+peor);
   assert.equal(BORDES.sinCuadrar,0,"y ni de menos");
-  assert.ok(BORDES.propone>300&&BORDES.huecos>40&&BORDES.partidos>40,"poca muestra: "+JSON.stringify(BORDES));
+  assert.ok(BORDES.propone>300&&BORDES.huecos>40&&BORDES.partidos>40&&BORDES.movidos>40,"poca muestra: "+JSON.stringify(BORDES));
 }]);
 
 // El motor de cada reloj se carga una vez por mutante, y solo si algún caso lo pide.
@@ -479,7 +539,7 @@ const correr=(m,etiqueta,esperaCaer)=>{
   let caidos=0;
   for(const [nombre,fn] of SUITE){
     try{ fn(m.c,m.en); if(!esperaCaer) console.log("ok  "+nombre); }
-    catch(e){ caidos++; if(!esperaCaer) console.log("MAL "+nombre+"\n    "+String(e.message).split("\n").slice(0,14).join("\n    ")); else break; }
+    catch(e){ if(esperaCaer&&e.code!=="ERR_ASSERTION") throw new Error("el mutante «"+etiqueta+"» revienta en vez de fallar una prueba: "+e.message); caidos++; if(!esperaCaer) console.log("MAL "+nombre+"\n    "+String(e.message).split("\n").slice(0,14).join("\n    ")); else break; }
   }
   return caidos;
 };
@@ -540,8 +600,11 @@ const MUTANTES=[
   ["El colegio apuntado fuera de «Cada mes» no es mensual", "||ms.length>6;", ";"],
   ["Hacen falta los doce meses", "ms.length>6", "ms.length>11"],
   ["«Mensual» no es «mes»", '||f.freq==="mensual"', ""],
-  ["De dos plazos en el ciclo, solo el mayor", "&&(!x.mensual||plazos[id])", "&&!x.mensual"],
-  ["Dos del mismo mensual en el ciclo cuentan los dos", "plazos[id])", "true)"],
+  ["De dos plazos en el ciclo, solo el mayor", "&&(!x.mensual||plazos[id]||dos)", "&&!x.mensual"],
+  ["De dos plazos con importes propios, solo el mayor", "||plazos[id]||dos)", "||dos)"],
+  ["El movido de día no cuenta aparte", "||plazos[id]||dos)", "||plazos[id])"],
+  ["Dos del mismo mensual en el ciclo cuentan siempre los dos", "x.mensual&&!x.previo; }).length>1", "x.mensual; }).length>1"],
+  ["Con uno en el ciclo ya se cuentan todos", "}).length>1;", "}).length>0;"],
   ["Mensual es solo el que también se cobra el mes de antes", "ms.indexOf(m%12+1)>=0||", ""],
   ["Mensual es solo el que también se cobra el mes siguiente", "||ms.indexOf((m+10)%12+1)>=0", ""],
   ["El cobrado en el mes anterior se lee con el mes de su recibo", "P.cycle&&x.dayMes||mm.m", "mm.m"],
