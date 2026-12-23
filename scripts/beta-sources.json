@@ -29589,7 +29589,7 @@
       },
       {
         "file": "src/modules/04-tab-gastos.js",
-        "from": "  const setCat=function(ex,newCat,dividendo){",
+        "from": "  const setCat=function(ex,newCat,dividendo,sub){",
         "to": "  const setCuota=function(ex,debtId){"
       },
       {
