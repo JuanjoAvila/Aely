@@ -4207,6 +4207,11 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     else if(viejo&&!f.reparto.length){ base.amount=it.amount; base.bankAmount=it.bankAmount; }
     return base;
   };
+  const pagadoYa=edit&&kind==="fixed"&&vivo?fixedPaymentState(state,vivo,y,m,today).paid:false;
+  /* Movido «Solo diciembre» y tocado otra vez su día de siempre: el recibo no cambia, no había nada que
+     guardar y se quedaba movido (beta 4.26.337, 23/12/2026). Pagado ya, el mes no se reescribe. */
+  const movido=edit&&kind==="fixed"&&vivo&&!pagadoYa&&occursIn(vivo,m)?fixedSoloMes(vivo,y,m):null;
+  const vuelve=!!(movido&&cleanDay(movido.day))&&!!tocado.dia&&f.mode==="rec"&&!hasSchedule(vivo)&&cleanDay(f.day)!=null&&cleanDay(f.day)===cleanDay(vivo.day);
   const cambios=edit&&kind==="fixed"?(function(){
     const d=borrador(), p={};
     let ks=[];
@@ -4225,11 +4230,11 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       if(!goalSyncEqual(a,b)) p[k]=b;
     });
     if(p.amount!=null&&rp4Cent(p.amount)===rp4Cent(it.amount)) delete p.amount;
+    if(vuelve) p.day=cleanDay(f.day);
     return p;
   })():null;
   // «Solo este mes / Desde ahora» (SPEC §7): solo si cambian importe o día de un recibo de los de
   // cada vez, que se cobra este mes y aún no se ha pagado. Pagado ya, «Desde ahora» no lo toca.
-  const pagadoYa=edit&&kind==="fixed"&&vivo?fixedPaymentState(state,vivo,y,m,today).paid:false;
   const conScope=!!cambios&&("amount" in cambios||"day" in cambios)&&f.mode==="rec"&&!hasSchedule(it)&&!(it.bankAmount>0)&&!f.reparto.length
     &&occursIn(it,m)&&occursIn(Object.assign({},it,cambios),m)&&!pagadoYa&&!("freq" in cambios)&&!("months" in cambios);
   const guardar=function(){
@@ -4292,7 +4297,9 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     } else {
       const sc=conScope?scope:"desde";
       // Un «Lo descuento» que entra, cambia o sale mueve también la cuota de esa deuda.
-      const cambio=function(s){ return deudasTrasReparto(s,fixedEditarRecibo(s,row.id,cambios,sc,y,m,today)); };
+      // Un 31 en un mes de 30 vuelve como 30, que es su día ese mes: con el 31 quedaba un «solo este mes» de más.
+      const parche=vuelve&&sc==="mes"?Object.assign({},cambios,{day:diaDelMes(cambios.day,y,m)}):cambios;
+      const cambio=function(s){ return deudasTrasReparto(s,fixedEditarRecibo(s,row.id,parche,sc,y,m,today)); };
       if(Object.keys(cambios).length){
         descuentoPregunta(state,cambio).then(function(fix){
           set(function(s){ return conDescuentoFijado(fix,cambio(s)); });
@@ -4418,7 +4425,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   const dias=function(sel,pick){
     const out=[];
     for(let d=1;d<=31;d++) out.push(React.createElement("button",{type:"button",key:d,className:"rp4-day num"+(sel===d?" on":""),"aria-pressed":sel===d?"true":"false",
-      "data-rp4-dia":d,onClick:function(){ pick(d); toca("when"); }}, d));
+      "data-rp4-dia":d,onClick:function(){ pick(d); toca("when","dia"); }}, d));
     return React.createElement("div",{className:"rp4-days",ref:diasRef}, out);
   };
   const tarjeta=function(x,i,n,soloUna){

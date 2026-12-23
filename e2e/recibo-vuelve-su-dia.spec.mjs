@@ -1,0 +1,59 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+
+/* Un recibo movido «Solo octubre» vuelve al elegir otra vez su día de siempre. La hoja lo daba por
+   «sin cambios», guardar no hacía nada y seguía movido (beta 4.26.337, 23/12/2026). */
+const YM = 2026 * 12 + 10;
+const settings = { autoPrices: false, theme: "green", lang: "es", simpleMode: false, expenseBanks: ["sabadell"] };
+const recibo = (id, name, amount, day) => ({ id, name, amount, freq: "mes", day, account: "sabadell" });
+
+async function abrePlan(page, fixed) {
+  test.info().annotations.push({ type: "own-clock" });
+  await page.clock.install({ time: new Date("2026-10-18T12:00:00+02:00") });
+  await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
+  await seedLoggedInDashboard(page, { __seedOnce: true, lastBackup: "2026-10-18", bankTx: [], debts: [], flows: [], oneoffs: [], expenses: [], settings,
+    accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 3000 }], fixed });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  return page.locator('.page-live .v4-screen > [data-seg="recibos"]');
+}
+const guardado = async (page) => { await page.waitForTimeout(400); return page.evaluate(() => mcLoadRaw(mcStateKey()).fixed); };
+const hoja = (page) => page.locator('.v4-sheet[data-sheet="recibo-pasos"]');
+const dia = (recibos, id) => recibos.getByTestId("plan-due").locator('[data-recibo="' + id + '"] .dt .d');
+
+async function pasaAlDia(page, recibos, n) {
+  await recibos.getByTestId("plan-due").locator('[data-recibo="fixed_luz"]').click();
+  await page.locator('.v4-sheet[data-sheet="recibo"] [data-act="editar"]').click();
+  await expect(hoja(page)).toHaveAttribute("data-paso", "4");
+  await hoja(page).locator('[data-rp4-paso="4"] [data-rp4-fila="2"]').click();
+  await expect(hoja(page)).toHaveAttribute("data-paso", "2");
+  await hoja(page).locator('[data-rp4-paso="2"] [data-rp4-dia="' + n + '"]').click();
+  await hoja(page).locator(".rp4-cta").click();
+  await expect(hoja(page)).toHaveAttribute("data-paso", "4");
+}
+async function soloOctubre(page) {
+  await page.getByTestId("rp4-scope").getByRole("radio", { name: "Solo octubre" }).click();
+  await hoja(page).locator(".rp4-cta").click();
+  await expect(hoja(page)).toHaveCount(0);
+}
+
+test("mover un recibo «Solo octubre» y elegir otra vez su día lo deja como estaba", async ({ page }) => {
+  const recibos = await abrePlan(page, [recibo("luz", "Luz", 50, 28), recibo("gas", "Gas", 30, 25)]);
+  const antes = await guardado(page);
+  await expect(dia(recibos, "fixed_luz")).toHaveText("28");
+
+  await pasaAlDia(page, recibos, 22);
+  await soloOctubre(page);
+  await expect(dia(recibos, "fixed_luz")).toHaveText("22");
+  expect((await guardado(page))[0].soloMes).toEqual({ [YM]: { day: 22 } });
+
+  await pasaAlDia(page, recibos, 28);
+  await expect(page.getByTestId("rp4-scope")).toBeVisible();
+  await soloOctubre(page);
+  await expect(dia(recibos, "fixed_luz")).toHaveText("28");
+  await expect(dia(recibos, "fixed_gas")).toHaveText("25");
+  expect(await guardado(page)).toEqual(antes);
+});
