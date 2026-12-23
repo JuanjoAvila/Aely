@@ -776,19 +776,25 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)]) return;
+        if(expenseIsTombstoned(e, delSet)){ tapados.push(e); return; }
         const id=tableKeys[keyOfExpense(e)];
         if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
-      if(ver.cambia.length||ver.gana.length||ver.pierde.length){
+      if(ver.cambia.length||ver.gana.length||ver.pierde.length||ver.hueco.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
-        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
+        const pon=function(f){ set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:f(prev); },false); };
+        ver.hueco.forEach(function(p){ aparte.add(p.mia); });
+        ver.cambia.concat(ver.gana).forEach(function(p){
+          aparte.add(p.mia);
+          subeVersion(p, readDu, function(){ return stateRef.current.expenses||[]; }, function(de,a){ pon(function(prev){ return adoptaHueco(prev,de,a); }); });
+        });
         backfill=backfill.filter(function(e){ return !aparte.has(e); });
         incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
-        set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);
+        pon(function(prev){ return aplicaVersiones(prev, ver); });
       }
       subirGastosEnLotes(backfill, "backfill");
       /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS (B09-D, 2026-09-08).
@@ -1888,76 +1894,31 @@ function App(){
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
-  /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
-     nuevo solo en el widget: Android congela la página y la nube seguía con el viejo. `esconde` adelanta el
-     envío pendiente (no añade otro). Lo que ya falló conserva su `hora`: esconder y volver no es red nueva, y
-     diez idas y vueltas sin red llegaban a lanzar un intento por aviso. Solo `red` la adelanta. */
-  const subidaRef=useRef(null);
-  const subidaVuelo=useRef(null);           // la promesa del envío en curso, también de un estado anterior
   useEffect(function(){
-    // `debe`: el último envío de ESTE estado falló. Otra edición u otra cuenta estrenan efecto y no lo heredan.
-    let tmr=null,vivo=true,debe=false,fallos=0,rechazos=0,plazo=0,hora=0,vuelta=false;
-    const para=function(){ clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false; };
-    // Repetirla no cambia nada: un mismo gesto llega por Capacitor y por la página.
-    const repite=function(){
-      if(!vivo||!debe) return;
-      para();
-      // Escondida no se insiste: lo hace `vuelve`. `navigator.onLine` no se mira porque con VPN miente.
-      if(document.visibilityState!=="visible"||mcSandboxTransition()) return;
-      // Agotados los rechazos queda una prueba por cada vuelta a la app.
-      if(rechazos>3&&!vuelta) return;
-      tmr=setTimeout(function(){
-        // Con una lectura en vuelo, primero lee: fusiona y puede que lo suba ella.
-        if(cloudPullRef.current||subidaVuelo.current){ hora=Date.now()+1000; repite(); } else envia();
-      },Math.max(0,Math.min(plazo,hora-Date.now())));   // el tope, por si atrasan el reloj del aparato
-    };
-    const envia=function(){
-      para();
-      if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
-      const repetido=debe; debe=vuelta=false;
-      const vuelo=pushAppState(uid,stateRef.current).then(function(r){
-        fallos=rechazos=0;
-        if(r && r.conflict){
-          // Repetir algo que sí llegó (solo se perdió la respuesta) choca con uno mismo: no es otro móvil.
-          if(!repetido) showToast(t("st_sync_conflict"));
-          syncFromCloud(sessionRef.current);
-        }
-      }).catch(function(e){
-        if(!vivo) return;
-        debe=true; fallos++; if(subidaRechazada(e)) rechazos++;
-        plazo=subidaEspera(fallos,rechazos); hora=Date.now()+plazo; repite();
-      }).then(function(){ if(subidaVuelo.current===vuelo) subidaVuelo.current=null; });
-      subidaVuelo.current=vuelo;
-    };
+    let tmr=null;
     const queue=function(){
-      para(); debe=false;
+      clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
       if(!uid||mcSandboxTransition()) return;
       cloudPushPendingRef.current=true;
-      tmr=setTimeout(envia,1200);
+      tmr=setTimeout(function(){
+        tmr=null; cloudPushPendingRef.current=false;
+        if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
+        pushAppState(uid,stateRef.current).then(function(r){
+          if(r && r.conflict){ showToast(t("st_sync_conflict")); syncFromCloud(sessionRef.current); return; }
+        }).catch(function(){});
+      }, 1200);
     };
-    const esconde=function(){
-      if(!vivo||mcSandboxTransition()) return;
-      vuelta=true;
-      if(!cloudPushPendingRef.current) return para();
-      // Con una lectura en vuelo se queda el temporizador: subir ahora sería sin haber leído.
-      if(cloudPullRef.current) return;
-      // Con otro envío en curso, el CAS chocaría con uno mismo: se espera a su acuse.
-      if(subidaVuelo.current) subidaVuelo.current.then(function(){ if(cloudPushPendingRef.current) esconde(); }); else envia();
-    };
-    // Al volver la red ya hay quien lee y fusiona; esto solo acorta la espera por si no se enteró del corte.
-    const red=function(){ if(debe&&!rechazos){ fallos=0; hora=Math.min(hora,Date.now()+1000); repite(); } };
     const transition=function(){
       if(mcSandboxTransition()){
-        para();
+        clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
         // Cerrar los escritores no autoriza escribir la cartera real: sembrar pruebas
         // debe ser un no-op sobre ella. El pagehide existente vuelca SOLO su búfer pendiente
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
       }else queue();   // un acuse fallido cancela la transición, no el guardado normal
     };
-    subidaRef.current={esconde:esconde,vuelve:repite,red:red};
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
-    return function(){ vivo=false; para(); window.removeEventListener("mc-sandbox-transition",transition); };
+    return function(){ clearTimeout(tmr); cloudPushPendingRef.current=false; window.removeEventListener("mc-sandbox-transition",transition); };
   },[uploadState,uid]);
 
   // Al volver, los gastos pueden haber cambiado en la nube aunque el pull anterior sea reciente.
@@ -2012,25 +1973,6 @@ function App(){
       off=true;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(h=>h&&h.remove&&h.remove()).catch(()=>{});
-    };
-  },[uid]);
-  // Aparte y por cuenta: colgarlos arriba volvería a suscribirse a Capacitor con cada cambio.
-  useEffect(function(){
-    if(!uid) return;
-    const avisa=function(k){ if(subidaRef.current) subidaRef.current[k](); };
-    const onVis=function(){ avisa(document.visibilityState==="visible"?"vuelve":"esconde"); };
-    const onHide=function(){ avisa("esconde"); }, onRed=function(){ avisa("red"); };
-    document.addEventListener("visibilitychange",onVis);
-    window.addEventListener("pagehide",onHide); window.addEventListener("online",onRed);
-    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
-    let sub,quitado=false;
-    if(A&&A.addListener){
-      try{ sub=Promise.resolve(A.addListener("appStateChange",function(st){ if(!quitado&&st) avisa(st.isActive?"vuelve":"esconde"); })); sub.catch(function(){}); }catch(e){}
-    }
-    return function(){
-      quitado=true; document.removeEventListener("visibilitychange",onVis);
-      window.removeEventListener("pagehide",onHide); window.removeEventListener("online",onRed);
-      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
   },[uid]);
 
