@@ -1187,10 +1187,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // EDITAR un gasto (comercio / importe / gasto↔ingreso): para corregir lo que la ingesta parsea
   // mal (financiación Cofidis que notifica el TOTAL pero TR solo cobra la cuota, bizums antiguos
   // que entraron como gasto…). En la nube la clave es fecha|importe|comercio → se hace tombstone
-  // de la fila vieja (deleted + deleteExpense) y se inserta la corregida, o el pull la resucitaría.
+  // de la clave vieja (o el pull la resucitaría) y se corrige su fila (`correctExpense`).
   const [editExp,setEditExp]=useState(null);   // {id, merchant, amount, income} — usado por el sheet de detalle
   const editCola=useRef({pend:[], fin:Promise.resolve()});   // escrituras de `saveEdit` en la nube
   const renameState=useRef(state);renameState.current=state;
+  editCola.current.lista=function(){ return renameState.current.expenses||[]; };
+  editCola.current.adopta=function(de,a){ set(function(s){ return adoptaHueco(s,de,a); }); };
   const renameSequence=useRef(0);
   const renameTimer=useRef(0), retryRef=useRef(null);
   /* Cada fallo espera antes del siguiente intento (2 s, 8 s y luego cada 30 s). Sin espera, el
@@ -1365,7 +1367,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     if(splitByEdit) separarGemelo(orig);
     let upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
     if(newDay!==origDay) upd.date=newDay;
-    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses,orig,upd);
+    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses.concat(esFilaDeBanco(orig)?borradosPorSubir(state).filter(esFilaDeBanco):[]),orig,Object.assign(upd,{cifraEditAt:Date.now()}));
     /* Al renombrar un movimiento del banco, guardar CÓMO LO LLAMABA ÉL (2026-08-17). El dedup de
        Open Banking casa por día|importe|comercio, así que sin esto el siguiente sync no reconoce
        la fila renombrada y vuelve a meter el gasto — el caso de «Movimiento» de Trade Republic,
@@ -1402,7 +1404,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
     // Lo dicho de un dividendo guarda la fecha de cada fila: con la nueva, el otro móvil la sigue encontrando.
     dividendoFecha(s,orig,upd)),orig,upd),orig,upd); });
-    // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
+    // A la nube, detrás de la edición anterior (`subeEdicionesDeGasto`).
     if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner}); subeEdicionesDeGasto(editCola.current); }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
   };
