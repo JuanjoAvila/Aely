@@ -80,3 +80,23 @@ test("«Visto en tu banco»: un cargo enlazado con otro nombre no sale; su regla
   // Aquí compartir palabra sí esconde, como antes de este arreglo (solo propone recibos nuevos).
   assert.deepEqual(vistos(estado({fixed:[Object.assign({},agua,{name:"Hidricas",amount:60})],expenses:antes.concat(control)})),["STREAMING SINTETICO"]);
 });
+
+// El hueco (23/12/2026): el calendario de Gastos deja de enseñar luz, móvil o seguros por ser recibos, así
+// que Recibos tiene que proponerlos todos, también el que se paga una vez al año. Y el que cobra un mes sí
+// y otro no se proponía como «cada mes»: el doble de lo que se paga.
+test("«Visto en tu banco»: el anual entra con su mes, el bimestral con los suyos y el semanal no",()=>{
+  const de=(name,fechas,amount,p)=>fechas.map((d,i)=>fila(name+i,d,Object.assign({amount,merchant:name},p)));
+  const seguro=de("SEGURO SINTETICO",["2024-11-03","2025-11-03"],240,{category:"seguros"}); seguro[0].amount=230;
+  const dosMeses=de("AIGUES SINTETICAS",["2026-02-20","2026-04-20","2026-06-20","2026-08-20"],30);
+  const semanal=de("REVISTA SINTETICA",["2026-09-02","2026-09-09","2026-09-16","2026-09-23"],2.5);
+  const mensuales=["UNO","DOS","TRES","CUATRO"].flatMap((n,i)=>de("CUOTA "+n,["2026-07-0"+(i+1),"2026-08-0"+(i+1),"2026-09-0"+(i+1)],50+i));
+  const s=estado({fixed:[],expenses:[...seguro,...dosMeses,...semanal]});
+  const v=JSON.parse(JSON.stringify(c.rp4VistoEnBanco(s))).map(x=>[x.name,x.amount,x.day,x.freq,x.months]);
+  assert.deepEqual(v,[["AIGUES SINTETICAS",30,20,"bimestral",[2,4,6,8,10,12]],["SEGURO SINTETICO",240,3,"año",[11]]]);
+  // Añadido con lo que propone, pesa lo que se paga: 20 y 15 al mes, no 240 y 30.
+  assert.equal(c.fixedMonthlyOf({amount:240,freq:"año",months:[11]}),20); assert.equal(c.fixedMonthlyOf({amount:30,freq:"bimestral",months:v[0][4]}),15);
+  // Con cuatro mensuales se siguen viendo tres, y el anual también.
+  assert.deepEqual([...c.rp4VistoEnBanco(estado({fixed:[],expenses:[...mensuales,...seguro]}))].map(x=>x.name),["CUOTA CUATRO","CUOTA TRES","CUOTA DOS","SEGURO SINTETICO"]);
+  // El alta de golpe del primer uso apunta «cada mes»: ahí solo entra lo de cada mes.
+  assert.deepEqual([...c.pr6Importables(s)],[]);
+});
