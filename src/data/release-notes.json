@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.327",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Lo que mueves entre tus cuentas no es un ingreso",
+   "en": "Moving money between your accounts isn't income",
+   "ca": "El que mous entre els teus comptes no és un ingrés"
+  },
+  "items": {
+   "es": [
+    "En Plan, el dinero que pasas de una cuenta tuya a otra ya no suma en «Entran». Si no está claro que el movimiento es tuyo, se sigue contando como ingreso."
+   ],
+   "en": [
+    "In Plan, money you move from one of your accounts to another no longer adds to “Coming in”. If it isn't clear that the transfer is yours, it still counts as income."
+   ],
+   "ca": [
+    "A Pla, els diners que passes d’un compte teu a un altre ja no sumen a «Entren». Si no queda clar que el moviment és teu, es continua comptant com a ingrés."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Plan › A dónde va tu sueldo. BIEN: «Entran este mes» no incluye el dinero que has pasado entre tus cuentas, y no falta ningún ingreso de verdad. MAL: falta un cobro de otra persona, o un traspaso tuyo sigue sumando.",
+    "Abre Compartido y, si tienes, un viaje. BIEN: se ven igual que antes, con las mismas cifras. MAL: tarda mucho, sale en blanco o cambia algún número."
+   ],
+   "en": [
+    "Plan › Where your pay goes. RIGHT: “Coming in this month” leaves out money you moved between your accounts, and no real income is missing. WRONG: a payment from someone else is missing, or your own transfer still counts.",
+    "Open Shared and, if you have one, a trip. RIGHT: they look the same as before, with the same figures. WRONG: it takes long, shows blank or a number changes."
+   ],
+   "ca": [
+    "Pla › On va el teu sou. BÉ: «Entren aquest mes» no inclou els diners que has passat entre els teus comptes, i no hi falta cap ingrés de debò. MALAMENT: hi falta un cobrament d’una altra persona, o un traspàs teu encara suma.",
+    "Obre Compartit i, si en tens, un viatge. BÉ: es veuen igual que abans, amb les mateixes xifres. MALAMENT: triga molt, surt en blanc o canvia algun número."
+   ]
+  }
+ },
+ {
   "v": "4.26.326",
   "d": "2026-12-23",
   "t": {
