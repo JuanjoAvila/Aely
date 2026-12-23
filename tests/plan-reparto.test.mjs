@@ -451,7 +451,7 @@ const MUTANTES=[
   ["La previsión no descuenta la cuota del presupuesto","const gasQ=lim==null?0:Math.max(0,lim-contra);","const gasQ=bud==null?0:Math.max(0,bud-reservasC-contra);"],
   ["Los otros ingresos no dan margen al límite","const contra=Math.max(0,gastado-otrosDia);","const contra=gastado;"],
   ["Un Bizum o una venta bajan lo gastado","if(esDevolucionDeCompra(e,state)){ devolucion+=c; return; }","if(true){ devolucion+=c; return; }"],
-  ["Recibos cuenta también las deudas","if(x.kind===\"debt\"||x.kind===\"balloon\"||","if(x.kind===\"balloon\"||"],
+  ["Recibos cuenta también las deudas","return x.kind!==\"debt\"&&x.kind!==\"balloon\"&&","return x.kind!==\"balloon\"&&"],
   ["Deudas resta el descuento en vez de sumarlo","propia:a+desc}","propia:Math.max(0,a-desc)}"],
   ["Una devolución cuenta como ingreso","if(nom||!repEsDevolucion(e)) entra+=c;","entra+=c;"],
   ["Sin nómina no se esconde el Libre","const esperaNomina=!nominaLlego&&nominaAntes;","const esperaNomina=false;"],
