@@ -6647,6 +6647,8 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+// El dueño de los datos solo si está confirmado; con la duda, "".
+function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
 // Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
 function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
@@ -6742,6 +6744,8 @@ function mcApartarSiAjeno(ref, set, u, du){
   expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
+  // Los bancos en pantalla también eran de la de antes: su «caduca en 4 días · Renovar» seguía puesto en la nueva.
+  if(!mcLocalEsDeDatos(antes,u,du)) try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed",{detail:"cartera"})); }catch(e){}
   return true;
 }
 /* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
@@ -7525,6 +7529,8 @@ const cloud = (function(){
       // platform:"app" → bank-callback devuelve la página puente micartera:// (vuelve a la APP,
       // no al navegador — bloqueante 3 del feedback pareja). En web, redirect normal con ?bank=.
       const native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+      // Quien tocó, que es para quien sale el permiso: al contestar el servidor la sesión ya puede ser de otra persona.
+      const toque=_bankToque, u=toque.split(" ")[0];
       // `confirm:true` (SEG-02): el banco no queda activo al volver, sino cuando ESTA app lo confirma
       // con su sesión (`bankConfirm`). Un servidor que no conozca el campo lo ignora y vuelve con
       // el `ok` de siempre, que la app sigue aceptando.
@@ -7533,7 +7539,9 @@ const cloud = (function(){
       // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
       if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
-      let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
+      let quien=""; try{ const s=(await sb.auth.getSession()).data.session; quien=s?s.user.id:""; }catch(e){}
+      // Otra persona, u otra cartera: no se la manda al banco con un permiso que no es suyo.
+      if((quien&&quien!==u)||mcDatosToque(u)!==toque) throw bankOtraCartera();
       bankVueltaAbre(u, Date.now());
       return data;   // { ok, url }
     },
@@ -7638,9 +7646,12 @@ const cloud = (function(){
       return data||[];
     },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
-    async bankLinks(){
+    // `de` sale con quién las pide y de quién son, tomado al filtrar: la cartera puede cambiar mientras llegan.
+    async bankLinks(de){
       if(!sb) return [];
-      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
+      const ses=await this.session();
+      if(de){ de.u=ses&&ses.user&&ses.user.id||""; de.o=mcDatosSeguro(de.u); }
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),ses);
       if(error) throw error;
       return data||[];
     },
@@ -11840,7 +11851,7 @@ function bankConnectOnce(aspsp_name, country, me){
     .then(function(f){
       if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
       antes=bankRenuevaMarca();
-      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u);
+      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o);
       return cloud.bankConnect(aspsp_name, country);
     })
     // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
@@ -14225,12 +14236,13 @@ function AvisosCaducidadBanco({state, onReconnect}){
   const [links,setLinks]=useState(null);
   useEffect(function(){
     if(!cloud.enabled()) return;
-    let vivo=true;
+    let vivo=true, vez=0;
     // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
     // cada sync o al renovar, que es cuando la fecha puede cambiar.
     // Con la hora a la que se PIDIÓ: con un renovar a medias, unas filas de antes no dicen cómo quedó.
-    const lee=function(){ const ini=Date.now(); bankFilasDe()
-      .then(function(x){ if(vivo) setLinks({r:x.r,t:ini,u:x.u}); }).catch(function(){}); };
+    // Al cambiar de cartera se vacía en el acto, y una lectura de la anterior que llegue tarde no cuenta.
+    const lee=function(e){ const ini=Date.now(), n=++vez; if(e&&e.detail==="cartera") setLinks(null); bankFilasDe()
+      .then(function(x){ if(vivo&&n===vez) setLinks({r:x.r,t:ini,u:x.u,o:x.o}); }).catch(function(){}); };
     const renueva=function(){ return (bankRenuevaMarca()||{}).r; };
     const h=function(e){ if(!vivo||!e||!Array.isArray(e.detail)) return;
       if(renueva()) lee(); else setLinks({r:e.detail,t:0}); };
@@ -14242,7 +14254,7 @@ function AvisosCaducidadBanco({state, onReconnect}){
     window.addEventListener("mc-bank-links",h);
     return function(){ vivo=false; document.removeEventListener("visibilitychange",vis); window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
   },[]);
-  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u);
+  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u,links.o);
   const issues=links?bancosQueCaducan(state,links.r,Date.now()).filter(function(x){ return !noren||x.aspsp!==noren.aspsp_name; }):[];
   if(noren) issues.unshift({aspsp:noren.aspsp_name, ent:entFromAspsp(noren.aspsp_name)||null, kind:"noren", link:noren});
   return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
@@ -22365,24 +22377,38 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
    del límite está en Plan, en el detalle de Gastos. */
 function BudgetSheet({open, budget, state, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
-     histórico con cada gasto. Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const sug=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
+     histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
+     Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
+  const hoy=open?madridYmdParts(Date.now()):null;
+  const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
+  // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
+  const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
-  const [b,setB]=useState(partida);
+  /* `mano` es lo elegido en esta apertura (− + o «Usar»). Sin elegir se ve `partida`, que sigue a los datos: con la hoja abierta antes de que
+     llegaran se quedaba en los 700 € de relleno y «Guardar» los guardaba (repaso del 23/12/2026). */
+  const [mano,setMano]=useState(null), b=mano==null?partida:mano;
+  const suma=function(n){ setMano(function(x){ return Math.max(100,(x==null?partida:x)+n); }); };
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open) setB(partida);
+    if(open) setMano(null);
   }
-  useEffect(function(){ if(open) setB(partida); },[open,budget]);
+  useEffect(function(){ if(open) setMano(null); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  // Los céntimos solo si los hay: la cuenta tiene que cuadrar con el Plan sin llenarse de «,00».
-  const din=function(c){ return c%100?eur(c/100):eur0(c/100); };
+  /* De dónde sale la propuesta, en una línea: sin céntimos y con el símbolo solo al final. Lo que ya apartan las metas no va aquí, porque
+     Inicio lo quita después. La palabra del ahorro es la del Plan: con los idiomas de antes en la caché, una clave nueva saldría cruda. */
+  const L=sug&&limiteCuenta(sug,DISP.k), trozos=[];
+  if(L){
+    const num=function(n){ return eur0(n/DISP.k).slice(0,-1-DISP.sym.length); };
+    [["s",L.s],["r",L.r],["d",L.d]].forEach(function(x){ if(x[1]>0) trozos.push(tf("v4_budget_sug_"+x[0],{x:num(x[1])})); });
+    if(L.a>0) trozos.push(t("rpt_aho").toLowerCase()+" "+num(L.a));
+  }
+  const cuenta=L?trozos.join(" − ")+(L.a<=0&&L.q!==Math.round(sug.c/100*DISP.k)?" = "+eur0(L.q/DISP.k):" "+DISP.sym):"";
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -22391,18 +22417,16 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
           React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
           React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
           React.createElement("div",{className:"v4-ob-stepper"},
-            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
+            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ suma(-50); }},"−"),
             React.createElement("div",{className:"serif num"}, eur0(b)),
-            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
+            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
           ),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center"}},
+          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
-              onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
-              [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
-                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
-                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
+              onClick:function(){ setMano(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
+            // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
+            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
@@ -35006,6 +35030,8 @@ function bankIssuesOf(links, dbLinks){
    CADA SALIDA ES UN INTENTO, con su id (`i`), su banco (`n`) y su titular (`u`). El error del banco vuelve
    sin decir de cuál es: el de uno llegaba con otro en marcha y se acusaba al que no había fallado. Solo se
    le pone nombre si no queda otra salida sin cerrar (`d`, su hora); con la duda, el aviso de siempre.
+   Y es de una CARTERA (`o`, el dueño de los datos): la misma sesión pasa de la suya a la compartida sin
+   salir, y el intento de una se contaba en la otra. Si no es la de ahora, o no se sabe, no se dice nada.
    `r`: había conexión que renovar. `x`: llegó a salir hacia el banco. `f`: hora del fallo. */
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
@@ -35016,15 +35042,19 @@ function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
    callada no dejaba salir al banco ni enseñaba el fallo. */
 function bankFilasPronto(){
   return Promise.race([
-    bankFilasDe().catch(function(){ return {r:[],u:""}; }),
-    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:""}); },3000); })
+    bankFilasDe().catch(function(){ return {r:[],u:"",o:""}; }),
+    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:"",o:""}); },3000); })
   ]);
 }
-// Las filas, con la cuenta de la que son.
+// Las filas, con la cuenta y la cartera de las que son. Si al llegar ya no son las de ahora, sin cartera.
 function bankFilasDe(){
-  return Promise.resolve().then(function(){
-    return Promise.all([cloud.bankLinks(), cloud.session().catch(function(){})]);
-  }).then(function(x){ return {r:x[0]||[], u:(x[1]&&x[1].user&&x[1].user.id)||""}; });
+  const de={}; let r;
+  return Promise.resolve().then(function(){ return cloud.bankLinks(de); })
+    .then(function(x){ r=x||[]; return cloud.session().catch(function(){}); })
+    .then(function(s){
+      const u=(s&&s.user&&s.user.id)||"";
+      return {r:r, u:u, o:u===de.u&&mcDatosSeguro(u)===de.o?de.o:""};
+    });
 }
 function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
 // Se borra antes de escribir: si no cabe, vale más quedarse sin marca que con la del intento anterior.
@@ -35042,10 +35072,12 @@ function bankRenuevaLlego(nombre){
   if(!p || (nombre ? p.n!==nombre : p.v&&!bankRenuevaSola(p,Date.now()))) return;
   bankRenuevaCierra(true);
 }
+// ¿Es de la cartera que se está viendo? Un intento sin dueño (o de antes de apuntarlo) no es de ninguna.
+function bankRenuevaMia(p){ return !!(p&&p.r&&p.o) && mcDatosSeguro(p.u)===p.o; }
 let _bankRenuevaN=0;
-function bankRenuevaSale(filas, aspsp, now, u){
+function bankRenuevaSale(filas, aspsp, now, u, o){
   const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; }), a=bankRenuevaMarca()||{};
-  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", t:now, d:a.x?a.t:a.d};
+  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", o:o||"", t:now, d:a.x?a.t:a.d};
   if(l){ p.r=1; p.v=l.valid_until||null; }
   bankRenuevaPon(p);
   return p.i;
@@ -35056,12 +35088,12 @@ function bankRenuevaFuera(id){
 }
 function bankRenuevaFalla(id, now){
   const p=bankRenuevaMarca();
-  if(!p||!p.r||p.i!==id) return false;
+  if(!bankRenuevaMia(p)||p.i!==id) return false;
   bankRenuevaPon(Object.assign(p,{f:now}));
   return true;
 }
-function bankNoRenovado(s, filas, now, leido, u){
-  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p&&p.r&&p.u===(u||"")?now-p.t:-1;
+function bankNoRenovado(s, filas, now, leido, u, o){
+  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=bankRenuevaMia(p)&&p.u===u&&p.o===o?now-p.t:-1;
   if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
   if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
   if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
@@ -35084,7 +35116,7 @@ function bankAvisaFallo(s, avisa, generico, e){
   // «Esta vuelta no es la de ahora» lo dice el servidor: nunca es el intento en curso.
   if(bankCanjeFalloDeRed(e)||generico==="⚠ "+t("bank_err_state")||!bankRenuevaFalla(id,ini)){ avisa(generico); return; }
   bankFilasPronto().then(function(x){
-    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u), en=l&&entFromAspsp(l.aspsp_name);
+    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u, x.o), en=l&&entFromAspsp(l.aspsp_name);
     return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
   }).catch(function(){ return generico; }).then(function(m){
     avisa(m);
@@ -37995,12 +38027,24 @@ function repSueldoHabitual(state, now){
   });
   return reenviada?null:total;
 }
-/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
+/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026), dejando un 20 % para ahorrar. Recibos y deudas son los de
    `planReparto`, para que la cuenta sea la misma que enseña el Plan. La cuota de «Restar del presupuesto» ya baja el límite en
    Inicio y en Gastos, y aquí no se resta otra vez; deuda a deuda, porque una cobrada por menos de su cuota abarataba las demás.
    null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. Tampoco con dos recibos o dos
    deudas que comparten identificador (no se sabe cuál es cuál), ni con una cuota de «Restar» que este ciclo Inicio no quita por caer
-   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos. */
+   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos.
+   EL 20 % DE LOS SUELDOS ES PARA AHORRAR (regla 50/30/20, 23/12/2026: «me está diciendo que me gaste el resto»). Lo que apartan las
+   metas ya baja el límite en Inicio, así que va dentro de ese 20 % y no se quita otra vez; si apartan más, manda lo que apartan. Cuenta
+   lo apuntado en este periodo, que es lo que resta Inicio, siga la meta activa, cumplida o borrada: mirando solo las activas, a quien
+   cumplía una meta con 630 € se le quitaba el 20 % encima (repaso del 23/12/2026). A eso se suma lo que una regla mensual aún va a
+   apartar hasta la próxima nómina, y lo dice `applyReservaMensual`, que es quien lo hará: el asiento es por MES y un ciclo pisa dos, así que
+   se le pregunta por hoy y por el día 1 que quede dentro, uno detrás de otro (la meta puede cumplirse con el primero). Previendo solo uno, la
+   propuesta cambiaba al apartarse el otro (revisión del 23/12/2026). Con la nómina retrasada no se sabe si el día 1 será de este ciclo, y no
+   se prevé. Se le pregunta con la propia propuesta como límite, porque una regla en % depende de ella. La despensa sube el límite de un mes y no entra.
+   Con un % y una meta a la que le falta poco, puede haber varias cifras que cuadren consigo mismas o ninguna: al subir el límite, el primer
+   apunte cumple la meta y el segundo ya no sale, así que de golpe se aparta menos. Bajando hasta la primera que «cabía» salían 300 €, que
+   al reabrir eran 410 (23/12/2026). Se propone la más alta que cuadra y que, con lo de hoy ya apartado, sigue siendo la más alta; si no hay, nada.
+   Si el 20 % no cabe, lo que quepa: en Inicio tienen que quedar 100 €, que es lo mínimo que se propone. */
 function limiteSugerido(state, nowMs){
   state=state||{};
   const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
@@ -38010,8 +38054,40 @@ function limiteSugerido(state, nowMs){
   if(!(r.rec>0)&&!(r.deu>0)) return null;
   if(r.deudas.some(function(x){ return x.restar&&x.c>0&&!(r.porDeuda[x.id]>0); })) return null;
   const deudas=r.deudas.reduce(function(a,x){ return a+Math.max(0,x.c+x.finalC-(r.porDeuda[x.id]||0)); },0);
-  const c=Math.floor((sueldos-r.rec-deudas)/1000)*1000; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
-  return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
+  const queda=sueldos-r.rec-deudas, diez=function(x){ return Math.floor(x/1000)*1000; }; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
+  const c=diez(queda);
+  if(!(c>=10000)) return null;
+  const restar=r.deudas.reduce(function(a,x){ return a+(r.porDeuda[x.id]||0); },0);
+  const tope=Math.max(queda-sueldos/5,10000+restar)+Math.max(0,r.reservasC+r.despensa), log=(state.reservaLog||[]).length, asientos=[now];
+  const fin=r.periodo.fin, hoy=r.periodo.hoy; // por día civil: con el móvil en otra zona, el ciclo del 1 al 1 metía el mes siguiente
+  if(fin&&fin.d>1&&hoy.y*12+hoy.m<fin.y*12+fin.m) asientos.push(inicioDeMesMs(inicioDeMesMs(now)+35*864e5));
+  // Lo que quedaría apartado guardando `x`, y si `x` es justo lo que sale de contar eso.
+  const guarda=function(s, cuando, x){ return cuando.reduce(function(a,m){ return applyReservaMensual(a,m); },Object.assign({},s,{budget:x/100})); };
+  const cuadra=function(s, x){
+    const nuevos=(guarda(s,asientos,x).reservaLog||[]).slice(log);
+    return Math.min(c,diez(tope+nuevos.reduce(function(a,y){ return a+repCts(y.amount); },0)))===x;
+  };
+  for(let x=c;x>=Math.min(c,diez(tope));x-=1000){
+    if(!cuadra(state,x)) continue;
+    const reabre=guarda(state,[now],x);
+    let otra=c;
+    while(otra>x&&!cuadra(reabre,otra)) otra-=1000;
+    if(otra===x) return {c:x,sueldos:sueldos,rec:r.rec,deudas:deudas};
+  }
+  return null;
+}
+/* La línea que explica la propuesta, en unidades enteras de la moneda que se ve (`k`): {s,r,d,a,q}, con s−r−d = q y q−a = la propuesta.
+   Cada cifra se redondea sola y podían sumar uno de más o de menos: se corrige en la que más se movió al redondear, no en la propuesta.
+   `a` es el ahorro. Si no se ha quitado nada para ahorrar (las metas ya cubren el 20 %), lo que falta hasta la propuesta es solo el
+   redondeo a 10 €: llamarlo «ahorro 9 €» engañaba, y va como total de la cuenta (23/12/2026). */
+function limiteCuenta(sug, k){
+  const x=[sug.sueldos,-sug.rec,-sug.deudas].map(function(c){ return c/100*k; }), queda=sug.sueldos-sug.rec-sug.deudas, q=Math.round(queda/100*k);
+  const n=x.map(Math.round);
+  for(let v; (v=q-n[0]-n[1]-n[2]);){
+    const u=v>0?1:-1, i=[0,1,2].sort(function(a,b){ return u*((x[b]-n[b])-(x[a]-n[a])); })[0];
+    n[i]+=u;
+  }
+  return {s:n[0], r:-n[1], d:-n[2], q:q, a:queda-sug.c<1000?0:q-Math.round(sug.c/100*k)};
 }
 
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.
@@ -39444,12 +39520,13 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
-  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } cloud.bankLinks().then(function(rows){ setLinks(rows||[]);
+  const linksVez=useRef(0);   // solo vale la última lectura: la de otra cartera puede llegar después
+  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } const n=++linksVez.current; cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links",{detail:rows||[]})); }catch(e){}
     if((rows||[]).some(function(r){return r.status==='active'||r.status==='pending';})) set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     else if((rows||[]).length===0) set(function(s){ return s.hasBankLink?Object.assign({},s,{hasBankLink:false}):s; });   // sin bancos → dejar de llamar a bank-sync
-  }).catch(function(){ setLinks([]); }); };
+  }).catch(function(){ if(n===linksVez.current) setLinks([]); }); };
   useEffect(loadLinks,[uid]);
   /* Y CADA VEZ QUE LA LISTA PUEDE HABER CAMBIADO (2026-09-12, suyo desde la app: «si conectas un
      banco… no te aparece hasta que no tires para atrás y vuelvas a entrar en la zona de bancos»).
@@ -39458,7 +39535,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      que la cierras y la abres. `runBankSync` avisa al terminar (`mc-bank-links-changed`) y aquí
      se vuelve a leer. `loadLinks` es idempotente y ya trae su propio `catch`. */
   useEffect(function(){
-    var alRefrescar=function(){ loadLinks(); };
+    var alRefrescar=function(e){ if(e&&e.detail==="cartera") setLinks(null); loadLinks(); };
     window.addEventListener("mc-bank-links-changed", alRefrescar);
     return function(){ window.removeEventListener("mc-bank-links-changed", alRefrescar); };
   },[uid]);
@@ -40316,7 +40393,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f8a843c6a74eb1787a4710acb9763c502c30d366ba28e8b4e22fe2925a098334";
+var _rnSha="540ae8e630abb35439e4d7e150ce4a5d48fb1a54ae85ae69cc9d922cda8ea2fe";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40717,7 +40794,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     if(!cloud.enabled()||!uid){ setBankLinks([]); return; }
     // Y otra vez cada vez que la lista puede haber cambiado (fin de un sync, vuelta de renovar):
     // con Conexiones ya cerrada nadie más le avisaba y la fila seguía en «pide renovar» (R2, 19/11).
-    const lee=function(){ cloud.bankLinks().then(function(rows){
+    let vez=0;
+    const lee=function(e){ const n=++vez; if(e&&e.detail==="cartera") setBankLinks(null); cloud.bankLinks().then(function(rows){
+      if(n!==vez) return;
       setBankLinks(rows||[]);
       if((rows||[]).some(function(r){ return r.status==='active'||r.status==='pending'; })){
         set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
@@ -45636,6 +45715,10 @@ function usePasosCarril(trackRef, scrollRef, paso){
 function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, totals, banks, destinos, onClose, onSaved, onEditOther, onRemove, ensayo}){
   const edit=mode==="edit";
   const y=totals.curYear, m=totals.curMonth, today=totals.today, cur=y*12+m;
+  /* El mes de «Solo <mes>»: el de abrir la hoja, aunque se guarde pasada la medianoche del día 1. Solo
+     cambia si ese mes ya no admite el cambio, y entonces se vuelve a preguntar. `marcado`: al elegirlo
+     ya estaba marcado pagado a mano. */
+  const [abierta,setAbierta]=useState({y:y,m:m,marcado:false});
   // El origen son los bancos de recibos; el destino, cualquier cuenta tuya: con solo un banco de
   // recibos la lista salía vacía y no se podía crear el traspaso (caso real del 21/11/2026).
   const bancosDestino=Array.from(new Set((destinos||[]).concat(banks)));
@@ -45774,7 +45857,10 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   };
   const [f,setF]=useState(inicial);
   const [fresh,setFresh]=useState(false);
-  const [scope,setScope]=useState("desde");
+  const [scope,setScope]=useState("desde");   // null: lo elegido dejó de valer y falta elegir otra vez
+  const [repregunta,setRepregunta]=useState(false);
+  const [escrito,setEscrito]=useState(null);
+  const hoyRef=useRef(0); hoyRef.current=cur*100+today;
   const [gone,setGone]=useState(false);
   const [padFor,setPadFor]=useState(null);
   const [tecleado,setTecleado]=useState(false);
@@ -45903,6 +45989,15 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     else if(viejo&&!f.reparto.length){ base.amount=it.amount; base.bankAmount=it.bankAmount; }
     return base;
   };
+  const otroMes=abierta.y*12+abierta.m!==y*12+m, hastaDia=otroMes?new Date(abierta.y,abierta.m,0).getDate():today;
+  const cobrado=function(s,e){ return fixedPaymentState(s,e,abierta.y,abierta.m,hastaDia).paid; };
+  const pagadoYa=edit&&kind==="fixed"&&vivo?cobrado(state,vivo):false;
+  /* Movido «Solo diciembre» y tocado otra vez su día de siempre: el recibo no cambia, no había nada que
+     guardar y se quedaba movido (beta 4.26.337, 23/12/2026). Cobrado por el banco o marcado pagado a mano,
+     el mes no se reescribe: la marca no es un cobro y `fixedPaymentState` no la ve. */
+  const cerrado=function(s,e){ return cobrado(s,e)||fixedMarcadoAMano(e,abierta.y,abierta.m)!=null; };
+  const movido=edit&&kind==="fixed"&&vivo&&occursIn(vivo,abierta.m)&&!cerrado(state,vivo)?fixedSoloMes(vivo,abierta.y,abierta.m):null;
+  const vuelve=!!(movido&&cleanDay(movido.day))&&!!tocado.dia&&f.mode==="rec"&&!hasSchedule(vivo)&&cleanDay(f.day)!=null&&cleanDay(f.day)===cleanDay(vivo.day);
   const cambios=edit&&kind==="fixed"?(function(){
     const d=borrador(), p={};
     let ks=[];
@@ -45921,15 +46016,33 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       if(!goalSyncEqual(a,b)) p[k]=b;
     });
     if(p.amount!=null&&rp4Cent(p.amount)===rp4Cent(it.amount)) delete p.amount;
+    if(vuelve) p.day=cleanDay(f.day);
     return p;
   })():null;
   // «Solo este mes / Desde ahora» (SPEC §7): solo si cambian importe o día de un recibo de los de
   // cada vez, que se cobra este mes y aún no se ha pagado. Pagado ya, «Desde ahora» no lo toca.
-  const pagadoYa=edit&&kind==="fixed"&&vivo?fixedPaymentState(state,vivo,y,m,today).paid:false;
-  const conScope=!!cambios&&("amount" in cambios||"day" in cambios)&&f.mode==="rec"&&!hasSchedule(it)&&!(it.bankAmount>0)&&!f.reparto.length
-    &&occursIn(it,m)&&occursIn(Object.assign({},it,cambios),m)&&!pagadoYa&&!("freq" in cambios)&&!("months" in cambios);
+  const importa=!!cambios&&("amount" in cambios||"day" in cambios);
+  const cabe=function(s,e,Y,M,T){ return occursIn(e,M)&&!hasSchedule(e)&&!(e.bankAmount>0)&&!fixedPaymentState(s,e,Y,M,T).paid; };
+  const pregunta=function(Y,M,T){
+    return importa&&f.mode==="rec"&&!hasSchedule(it)&&!(it.bankAmount>0)&&!f.reparto.length&&!("freq" in cambios)&&!("months" in cambios)
+      &&occursIn(it,M)&&occursIn(Object.assign({},it,cambios),M)&&cabe(state,vivo,Y,M,T);
+  };
+  const conScope=pregunta(abierta.y,abierta.m,hastaDia);
+  /* El alcance elegido no se cambia solo: con «Solo diciembre» puesto, si diciembre se cobraba antes de
+     guardar, el cambio pasaba a todos los meses (repaso del 23/12/2026). Si ya no vale, no se guarda y se
+     pregunta otra vez; también si no había nada que preguntar en diciembre y ya es enero, que sí lo tiene. */
+  const marcadoLuego=function(e){ return !abierta.marcado&&fixedMarcadoAMano(e,abierta.y,abierta.m)!=null; };
+  const caduca=importa&&(scope==="mes"?!conScope||marcadoLuego(vivo):otroMes&&!conScope&&pregunta(y,m,today));
+  const sinAlcance=caduca||importa&&scope==null;
+  const sc=importa&&scope!=="desde"?scope:"desde";
+  // Lo mismo con lo guardado AHORA. «Desde ahora» con el mes ya pagado no lo tocaba: si ese pago se deshace, sí lo tocaría.
+  const vale=function(s){
+    const e=(s.fixed||[]).find(function(x){ return x.id===row.id; });
+    if(!e||!importa) return true;
+    return sc==="mes"?cabe(s,e,abierta.y,abierta.m,hastaDia)&&!marcadoLuego(e):sc==="desde"&&(!pagadoYa||cobrado(s,e));
+  };
   const guardar=function(){
-    if(savedRef.current||!listo) return;
+    if(savedRef.current||!listo||sinAlcance) return;
     savedRef.current=true;
     const nombre=String(f.name).trim();
     if(esFlujo){
@@ -45986,14 +46099,33 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       });
       onSaved("oneoff",nombre,tf("rp4_saved",{name:nombre}));
     } else {
-      const sc=conScope?scope:"desde";
-      // Un «Lo descuento» que entra, cambia o sale mueve también la cuota de esa deuda.
-      const cambio=function(s){ return deudasTrasReparto(s,fixedEditarRecibo(s,row.id,cambios,sc,y,m,today)); };
+      const cambio=function(s){
+        const e=(s.fixed||[]).find(function(x){ return x.id===row.id; });
+        if(!e||!vale(s)) return s;
+        const p=Object.assign({},cambios), solo={};
+        // Otra vez con lo guardado AHORA: otro móvil pudo marcarlo pagado con la hoja abierta.
+        if(vuelve&&cerrado(s,e)) delete p.day;
+        // Un 31 en un mes de 30 vuelve como 30, que es su día ese mes: con el 31 quedaba un «solo este mes» de más.
+        else if(vuelve&&(sc==="mes"||otroMes)&&occursIn(e,abierta.m)) p.day=diaDelMes(p.day,abierta.y,abierta.m);
+        // Ya en otro mes, lo de «solo ese mes» va al suyo y lo demás del recibo, desde hoy.
+        if(otroMes) ["day","amount"].forEach(function(k){ if(k in p&&(sc==="mes"||k==="day"&&vuelve)){ solo[k]=p[k]; delete p[k]; } });
+        let out=s;
+        if(Object.keys(solo).length&&!cobrado(s,e)&&occursIn(e,abierta.m)) out=fixedEditarRecibo(out,row.id,solo,"mes",abierta.y,abierta.m,hastaDia);
+        if(Object.keys(p).length) out=fixedEditarRecibo(out,row.id,p,otroMes?"desde":sc,y,m,today);
+        // Un «Lo descuento» que entra, cambia o sale mueve también la cuota de esa deuda.
+        return deudasTrasReparto(s,out);
+      };
       if(Object.keys(cambios).length){
+        const alTocar=hoyRef.current;
         descuentoPregunta(state,cambio).then(function(fix){
-          set(function(s){ return conDescuentoFijado(fix,cambio(s)); });
-          onSaved("fixed",nombre,tf(sc==="mes"?"rp4_saved_mes":"rp4_saved",{name:nombre}));
-          swipe.close();
+          /* Mientras se contestaba lo de la deuda pudo entrar el cobro o pasar el día: se mira al escribir. En su
+             propio turno y sin `flushSync`: con prisa React se saltaba un cobro recién llegado sin pintar, y la
+             hoja se cerraba como guardada sin guardar nada (nube, 23/12/2026). */
+          setTimeout(function(){
+            const r={entra:false,aviso:tf(sc==="mes"&&!otroMes?"rp4_saved_mes":"rp4_saved",{name:nombre}),nombre:nombre};
+            if(hoyRef.current===alTocar) set(function(s){ r.entra=vale(s); return r.entra?conDescuentoFijado(fix,cambio(s)):s; });
+            setEscrito(r);
+          },0);
         });
         return;
       }
@@ -46001,6 +46133,18 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     }
     swipe.close();
   };
+  // Con el estado ya escrito se sabe si entró: si no, la hoja sigue abierta. Antes que lo de abajo, que mira `savedRef`.
+  useLayoutEffect(function(){
+    if(!escrito) return;
+    if(!escrito.entra){ savedRef.current=false; return; }
+    onSaved("fixed",escrito.nombre,escrito.aviso);
+    swipe.close();
+  },[escrito]);
+  useLayoutEffect(function(){
+    if(!caduca||savedRef.current) return;
+    if(otroMes) setAbierta({y:y,m:m,marcado:false});
+    setScope(null); setRepregunta(true);
+  });
   const siguiente=function(e){
     if(!ok[paso]) return;
     /* El segundo toque de un doble toque en «Siguiente»/«Listo» cae ya en el resumen (`detail` 2):
@@ -46009,7 +46153,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     ir(resumido?4:paso+1);
   };
   const ctaLabel=paso===4?(edit?t("rp4_guardar"):t("rp4_add")):(resumido?t("rp4_listo"):t("rp4_next"));
-  const ctaOn=ok[paso]&&(paso<4||listo);
+  const ctaOn=ok[paso]&&(paso<4||listo&&!sinAlcance);
   const titulos=esFlujo?[f.fk==="transfer"?"fl_t_name_tr":"fl_t_name","fl_t_amount","fl_t_when",f.fk==="transfer"?"fl_t_from":"fl_t_to",edit?"fl_t_edit":"rp4_t_sum"]
     :["rp4_t_name","rp4_t_amount","rp4_t_when","rp4_t_account",edit?"rp4_t_edit":"rp4_t_sum"];
   const bankLabel=function(b){ return b?entOf(b).label:"—"; };
@@ -46114,7 +46258,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   const dias=function(sel,pick){
     const out=[];
     for(let d=1;d<=31;d++) out.push(React.createElement("button",{type:"button",key:d,className:"rp4-day num"+(sel===d?" on":""),"aria-pressed":sel===d?"true":"false",
-      "data-rp4-dia":d,onClick:function(){ pick(d); toca("when"); }}, d));
+      "data-rp4-dia":d,onClick:function(){ pick(d); toca("when","dia"); }}, d));
     return React.createElement("div",{className:"rp4-days",ref:diasRef}, out);
   };
   const tarjeta=function(x,i,n,soloUna){
@@ -46240,7 +46384,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     .concat(traspaso?[["fl_r_dest",bankLabel(f.to),3]]:[]);
   const pausa=edit&&kind==="fixed"&&vivo?pr6PausaTxt({kind:"fixed",item:vivo},cur):"";
   const baja=edit?pr6Baja(f.name):null;
-  const mesNombre=lower(monthLong(m-1));
+  const mesNombre=lower(monthLong(abierta.m-1));
   // Más opciones › ¿Lo pagas con alguien? (SPEC §7): rejilla de personas, una fila por cada una
   // con su importe (vacío = a partes iguales) y tu parte, que es lo que queda.
   // La primera persona de un compartido de antes se lleva lo que no es tuyo: tu parte no cambia.
@@ -46368,13 +46512,15 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
           !bloqueado&&pr6Chev());
       })),
     repUI,
-    conScope&&React.createElement("div",{key:"sc",className:"rp4-scope",role:"radiogroup","aria-label":t("rp4_scope"),"data-testid":"rp4-scope"},
+    repregunta&&importa&&cerrado(state,vivo)&&React.createElement("div",{key:"scp",className:"hint",role:"status","data-testid":"rp4-scope-pagado"},
+      tf("rp4_mes_pagado",{m:pr6Cap(monthLong(abierta.m-1))})),
+    (conScope||repregunta&&importa)&&React.createElement("div",{key:"sc",className:"rp4-scope",role:"radiogroup","aria-label":t("rp4_scope"),"data-testid":"rp4-scope"},
       [["mes",tf("rp4_solo_mes",{m:mesNombre})],["desde",t("pr6_desde_ahora")]].map(function(o){
         const on=scope===o[0];
-        return React.createElement("button",{type:"button",role:"radio","aria-checked":on?"true":"false",key:o[0],className:"rp4-mode"+(on?" on":""),"data-rp4-scope":o[0],
-          onClick:function(){ setScope(o[0]); }}, o[1]);
+        return React.createElement("button",{type:"button",role:"radio","aria-checked":on?"true":"false",key:o[0],className:"rp4-mode"+(on?" on":""),"data-rp4-scope":o[0],disabled:o[0]==="mes"&&!conScope,
+          onClick:function(){ setAbierta({y:abierta.y,m:abierta.m,marcado:fixedMarcadoAMano(vivo,abierta.y,abierta.m)!=null}); setScope(o[0]); }}, o[1]);
       })),
-    conScope&&scope==="mes"&&amt>0&&React.createElement("div",{key:"scx",className:"hint","data-testid":"rp4-scope-mes"}, tf("rp4_mes_cobra",{x:eur(amt)})),
+    conScope&&scope==="mes"&&!otroMes&&amt>0&&React.createElement("div",{key:"scx",className:"hint","data-testid":"rp4-scope-mes"}, tf("rp4_mes_cobra",{x:eur(amt)})),
     pausa&&React.createElement("button",{type:"button",key:"pa",className:"pr6-btn pr6-btn-wide","data-act":"bill-resume",
       onClick:function(){ set(function(s){ return fixedPausa(s,row.id,0,0); }); }}, pr6Cap(pausa)+" · "+t("pr6_reanudar")),
     edit&&gone&&baja&&React.createElement("a",{key:"bj",className:"pr6-baja",href:baja.url,target:"_blank",rel:"noopener noreferrer"}, tf("rp4_baja_antes",{name:baja.name})),
