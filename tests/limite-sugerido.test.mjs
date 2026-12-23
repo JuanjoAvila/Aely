@@ -90,6 +90,60 @@ const SUITE=[
     // Dos sueldos de verdad, cada uno en su banco.
     pide(c,estado(tresMeses.concat([8,9,10].map(m=>taller("t"+m,28,m,900,{ent:"bbva",source:"ob:bbva"}))),bancos),[2060,3000,640,300]);
   }],
+  ["la nómina reenviada a otra cuenta del MISMO banco tampoco cuenta dos veces",c=>{
+    const A={source:"ob",obAcc:"SB-A"}, B={source:"ob",obAcc:"SB-B"}, meses=[9,10,11];
+    const yo={settings:{expenseBanks:["sabadell"],profile:{fullName:"Juan Ejemplo Prueba"}}};
+    const cobra=x=>meses.map(m=>nomina("a"+m,5,m,2100,Object.assign({extId:"a"+m},A,x||{})));
+    const llega=(eur,x,d=6)=>meses.map(m=>nomina("f"+m,d,m,eur,Object.assign({merchant:"Transferencia recibida Nómina Juan Ejemplo",extId:"f"+m},B,x||{})));
+    const sale=(eur,x)=>meses.map(m=>mov("s"+m,5,eur,Object.assign({date:dia(5,m),category:"traspaso",merchant:"Transferencia realizada",extId:"s"+m},A,x||{})));
+    const sinCuenta={obAcc:undefined};
+    pide(c,estado(cobra()),BIEN,"sola");
+    // Con otro nombre en el perfil solo queda lo que se ve: la salida, o la misma cifra.
+    const otro={settings:{expenseBanks:["sabadell"],profile:{fullName:"Nadia Prueba"}}};
+    pide(c,estado(cobra().concat(llega(1500),sale(1500)),otro),null,"una parte, con su salida");
+    pide(c,estado(cobra().concat(llega(2100)),otro),null,"entera, y el nombre no es el tuyo");
+    pide(c,estado(cobra().concat(llega(2100,{},17)),otro),null,"entera, doce días después, y el nombre no es el tuyo");
+    pide(c,estado(cobra().concat(llega(1500))),null,"una parte sin salida y sin saber cómo te llamas");
+    pide(c,estado(cobra().concat(llega(1500,{ent:"bbva",obAcc:"BB-1"}))),null,"lo mismo, a otro banco");
+    for(const quien of ["Empresa Dos SL","Empresa Dos S.L.","Empresa Dos S.A.U.","Empresa Dos GmbH"])
+      pide(c,estado(cobra().concat(llega(900,{merchant:"Transferencia recibida Nómina "+quien}))),[2060,3000,640,300],"de una sociedad: "+quien);
+    pide(c,estado(cobra().concat(llega(2100))),null,"entera, sin ver la salida");
+    pide(c,estado(cobra().concat(llega(2100,{},17))),null,"entera, doce días después");
+    pide(c,estado(cobra().concat(llega(1500)),yo),null,"una parte sin salida, con tu nombre");
+    pide(c,estado(cobra().concat(llega(1500,{merchant:"Nómina ahorro",obName:"JUAN EJEMPLO PRUEBA"})),yo),null,"con tu nombre solo en lo que dijo el banco");
+    for(const merchant of ["Nómina","Transferencia recibida nómina","Transferencia inmediata nómina","Movimiento","Nómina traspaso entre mis cuentas","Transferencia desde Sabadell"])
+      pide(c,estado(cobra().concat(llega(1500,{merchant,concept:"nómina"})),otro),null,"nadie dice quién paga: "+merchant);
+    // Si falta la cuenta de una de las dos, el banco solo no prueba que sea la misma.
+    for(const [x,y] of [[sinCuenta,{}],[{},sinCuenta],[sinCuenta,sinCuenta]]){
+      pide(c,estado(cobra(x).concat(llega(1500,y),sale(1500,x)),otro),null,"con salida, sin la cuenta");
+      pide(c,estado(cobra(x).concat(llega(2100,y)),otro),null,"entera, sin la cuenta");
+    }
+    // Lo que sacas de la cuenta donde cobras no es otro sueldo, se sepa la cuenta o no.
+    for(const x of [{},sinCuenta]) pide(c,estado(cobra(x).concat(sale(2100,x))),BIEN,"la nómina entera sale y no se ve llegar");
+  }],
+  ["dos sueldos de verdad siguen proponiendo, en la misma cuenta, en otra o en otro banco",c=>{
+    const yo={settings:{expenseBanks:["sabadell"],profile:{fullName:"Juan García Prueba"}}};
+    const a=x=>[9,10,11].map(m=>nomina("a"+m,5,m,2100,Object.assign({source:"ob",obAcc:"SB-A",extId:"a"+m},x||{})));
+    const b=(eur,x)=>[9,10,11].map(m=>taller("b"+m,6,m,eur,Object.assign({source:"ob",obAcc:"SB-B",extId:"b"+m},x||{})));
+    const DOS=[2060,3000,640,300];
+    for(const x of [{},{obAcc:"SB-A"},{obAcc:undefined},{ent:"bbva",obAcc:"BB-1"}]) pide(c,estado(a().concat(b(900,x)),yo),DOS,JSON.stringify(x));
+    pide(c,estado(a().concat(b(900,{merchant:"Nómina Taller Ejemplo"}))),DOS,"sin saber cómo te llamas, si no es una transferencia");
+    pide(c,estado(a().concat(b(900,{merchant:"Nómina García SL"})),yo),DOS,"una empresa que se apellida como tú");
+    pide(c,estado(a().concat(b(2100,{obAcc:"SB-A"})),yo),[3260,4200,640,300],"los dos iguales y en la misma cuenta: a esa no te la reenvías");
+    pide(c,estado(a().concat(b(900,{obAcc:"SB-A",merchant:"Nómina"})),yo),DOS,"en la misma cuenta, aunque una no diga quién paga");
+    pide(c,estado(a({merchant:"Nómina"})),BIEN,"una sola, sin decir quién paga");
+  }],
+  ["lo pendiente en el banco no es sueldo cobrado",c=>{
+    for(const x of [{obPending:true},{status:"PDNG"},{obPending:true,status:"PDNG"}]){
+      const T=JSON.stringify(x);
+      pide(c,estado(tresMeses.concat([9,10,11].map(m=>taller("p"+m,5,m,900,x)))),null,"otro pagador solo pendiente "+T);
+      pide(c,estado([nomina("sep",28,9),nomina("oct",28,10,2100,x)]),null,"con una cobrada no basta "+T);
+      pide(c,estado(tresMeses.concat([nomina("nov",20,11,3000,x)])),BIEN,"la subida pendiente no mueve lo cobrado "+T);
+      pide(c,estado([nomina("sep",20,9),nomina("oct",20,10),nomina("nov",20,11,2150,x)]),null,"la subida pequeña, cuando se cobre "+T);
+      pide(c,estado([nomina("sep",20,9),nomina("oct",20,10),nomina("nov",20,11,2100,x)]),BIEN,"la de este mes, igual que las demás "+T);
+    }
+    pide(c,estado(tresMeses.map(e=>Object.assign({},e,{status:"BOOK"}))),BIEN);
+  }],
   ["sin nómina ninguna: los ingresos de todos los meses del Plan; la extra de junio y diciembre no",c=>{
     const flows=[{id:"f1",kind:"income",name:"Nómina Empresa SL",amount:2100,day:28,to:"sabadell"},
       {id:"f2",kind:"income",name:"Paga extra Empresa SL",amount:2100,day:15,to:"sabadell",months:[6,12]}];
@@ -189,31 +243,42 @@ function cobro(R,regla,y,m){
 function familia(R,now){
   const desde=now-R.de([40+R.n(30),90,90,100+R.n(100),400])*D, hoy=new Date(now), filas=[Object.assign(vieja(),{date:new Date(desde).toISOString()})];
   let verdad=0;
+  /* Una de cada tres se reenvía la primera nómina, entera o en parte, a otra cuenta del mismo banco o a otro banco. */
+  const cta=ent=>R.si(.75)?{obAcc:ent}:{}, dos=R.si(.5), titular=R.si(.6), reenvia=R.si(.33)?R.de([1,1,.7,.4]):0;
+  const destino=R.si(.75)?"sabadell":"bbva", conSalida=R.si(.6), quien=R.de(["Juan Ejemplo","","Empresa A"]);
   (R.si(.3)?["Empresa A","Taller B"]:["Empresa A"]).forEach((q,i)=>{
     const sueldo=R.eur(1100,2900), regla=R.de(["28","15","laborable","1","baila"]), extra=R.si(.3)?R.de(["paga extra ",""]):null;
     verdad+=Math.round(sueldo*100);
     for(let k=9;k>=-1;k--){
       const x=new Date(Date.UTC(hoy.getUTCFullYear(),hoy.getUTCMonth()-k,1)), y=x.getUTCFullYear(), m=x.getUTCMonth()+1, ms=cobro(R,regla,y,m);
       if(ms<desde||ms>now) continue;
-      const pon=(id,quien)=>filas.push(nomina(id+i+"_"+y+"_"+m,1,1,sueldo,{date:new Date(ms).toISOString(),merchant:"Nómina "+quien}));
+      const pon=(id,quien)=>filas.push(nomina(id+i+"_"+y+"_"+m,1,1,sueldo,Object.assign({date:new Date(ms).toISOString(),merchant:"Nómina "+quien},cta(i&&dos?"SB-B":"SB-A"))));
       pon("n",q);
+      if(!i&&reenvia){
+        const eur=Math.round(sueldo*reenvia*100)/100, cuando=new Date(Math.min(now,ms+R.n(4)*D)).toISOString(), ref=y+"_"+m;
+        if(eur>=200) filas.push(nomina("f"+ref,1,1,eur,Object.assign({date:cuando,merchant:"Transferencia recibida Nómina "+quien,ent:destino,source:"ob:"+destino},cta(destino==="bbva"?"BB-1":"SB-R"))));
+        if(conSalida) filas.push(mov("s"+ref,1,eur,Object.assign({date:new Date(ms).toISOString(),category:R.de(["traspaso","otros"]),source:"ob:sabadell",merchant:"Transferencia realizada"},cta("SB-A"))));
+      }
       if(extra!=null&&(m===6||m===12)) pon("x",extra+q);
     }
   });
-  return {s:estado([],{expenses:filas,debts:[]}),verdad};
+  const settings={expenseBanks:["sabadell"],profile:titular?{fullName:"Juan Ejemplo Prueba"}:{}};
+  return {s:estado([],{expenses:filas,debts:[],settings}),verdad,reenvia};
 }
-const RESUMEN={n:0,propone:0,mas:0,menos:0};
+const RESUMEN={n:0,propone:0,mas:0,menos:0,reenvios:0,proponeConReenvio:0};
 SUITE.push(["familias al azar: cuando propone, ni de más ni de menos",(c,en)=>{
-  const R=azar(7), N=1400; Object.assign(RESUMEN,{n:N,propone:0,mas:0,menos:0});
+  const R=azar(7), N=1400; Object.assign(RESUMEN,{n:N,propone:0,mas:0,menos:0,reenvios:0,proponeConReenvio:0});
   for(let i=0;i<N;i++){
     const now=RELOJES[i%RELOJES.length], f=familia(R,now), r=en(now).limiteSugerido(f.s,now);
+    if(f.reenvia) RESUMEN.reenvios++;
     if(!r) continue;
-    RESUMEN.propone++;
+    if(f.reenvia) RESUMEN.proponeConReenvio++; else RESUMEN.propone++;
     if(r.sueldos>f.verdad) RESUMEN.mas++; else if(r.sueldos<f.verdad) RESUMEN.menos++;
   }
   assert.deepEqual([RESUMEN.mas,RESUMEN.menos],[0,0]);
   // Y que no sea callar siempre: con dos cobros o más a la vista tiene que proponer en la mayoría.
-  assert.ok(RESUMEN.propone>N*.75,"solo propone en "+RESUMEN.propone+" de "+N);
+  const sin=N-RESUMEN.reenvios;
+  assert.ok(RESUMEN.propone>sin*.75,"solo propone en "+RESUMEN.propone+" de "+sin);
 }]);
 
 // El motor de cada reloj se carga una vez por mutante, y solo si algún caso lo pide.
@@ -243,13 +308,34 @@ const MUTANTES=[
   ["La extra con nombre cuenta como un cobro más", "x:SUELDO_EXTRA_RE.test(", "x:/^$/.test("],
   ["El mes escrito en el nombre hace otro pagador", ".replace(SUELDO_RUIDO_RE,\" \")", ""],
   ["A igual cadena, la última sin mirar importes", "f.n===fin.n&&f.k>=fin.k", "f.n===fin.n"],
-  ["Un pagador sin aclarar deja la suma a medias", "return c==null?null:suma+c;", "return suma+(c||0);"],
+  ["Un pagador sin aclarar deja la suma a medias", "t=t==null||c==null?null:t+c;", "t=t+(c||0);"],
   ["Sin nóminas recientes, lo escrito en el Plan", "if(!hubo) return", "if(!nominas.length) return"],
   ["La paga extra del Plan cuenta todos los meses", "flowMonths(f).length===12", "true"],
   ["Un histórico de tres semanas basta", "now-primera<40*864e5", "now-primera<20*864e5"],
-  ["La nómina reenviada cuenta dos veces", "if(reenviada) return null;", ""],
-  ["La parte reenviada cuenta como otro sueldo", "(o.amount>0||nominas.indexOf(o)>=0)", "nominas.indexOf(o)>=0"],
-  ["La salida del propio banco parece un reenvío", "return expenseBankOf(o)!==expenseBankOf(e)&&", "return "],
+  ["La nómina reenviada cuenta dos veces", "return reenviada?null:total;", "return total;"],
+  ["La parte reenviada cuenta como otro sueldo", "(igual&&(cobro||o.amount>0))", "(igual&&cobro)"],
+  ["La salida del propio banco parece un reenvío", "if(otra===false) return false;", ""],
+  ["Dos cuentas del mismo banco son la misma", "return x&&y?x!==y:expenseBankOf(a)!==expenseBankOf(b)||null;", "return expenseBankOf(a)!==expenseBankOf(b);"],
+  ["Sin saber la cuenta, el mismo banco es la misma cuenta", "expenseBankOf(a)!==expenseBankOf(b)||null;", "expenseBankOf(a)!==expenseBankOf(b);"],
+  ["Sin saber la cuenta, toda salida es un reenvío", "(otra||paga.size>1&&o.amount>0)", "(otra||o.amount>0)"],
+  ["Sin saber la cuenta, la salida no hace dudar", "(otra||paga.size>1&&o.amount>0)", "otra"],
+  ["Reenviada entera días después, otro sueldo", "(tuya||dias<20)", "tuya"],
+  ["La que lleva tu nombre es de otro pagador", "return tu.filter(", "return false&&tu.filter("],
+  ["Sin saber cómo te llamas, no hay duda", "if(!tu.length) return", "if(!tu.length) return false&&"],
+  ["Sin saber cómo te llamas, toda nómina es tuya", "/\\btransf/.test(texto)&&", ""],
+  ["La sociedad con puntos no es sociedad", '.replace(/\\bs ([al])\\b/g,"s$1")', ""],
+  ["La transferencia de una sociedad puede ser tuya", "&&debenPersonaFisica(", "&&!!("],
+  ["Tu nombre se mira solo en el comercio", 'const dice=(q+" "+recNorm(e.obName))', "const dice=q"],
+  ["Una empresa que se apellida como tú eres tú", "Math.min(2,tu.length)", "1"],
+  ["Sin decir quién paga, otro sueldo", "if(!q||", "if("],
+  ["La que se llama traspaso, otro sueldo", "||/\\btraspasos?\\b/.test(texto)", ""],
+  ["La que manda tu banco, otro sueldo", "if((state.accounts||[]).some(", "if([].some("],
+  ["«Movimiento» es un pagador", "x&&!INGRESO_GENERICO.test(x)&&", "x&&"],
+  ["«Transferencia inmediata» es un pagador", '&&!TRASPASO_SOLO_RE.test("transf "+x)', ""],
+  ["Lo pendiente en el banco cuenta como cobrado", "!e.obPending&&(!e.status||String(e.status).toUpperCase()===\"BOOK\")", "true"],
+  ["Pendiente es solo la marca de la app", "&&(!e.status||String(e.status).toUpperCase()===\"BOOK\")", ""],
+  ["Pendiente es solo el estado del banco", "!e.obPending&&(!e.status", "(!e.status"],
+  ["Lo pendiente se quita sin dudar", "new Set())!==total) return null;", "new Set())==null) return null;"],
   ["El traspaso que reconoce el Plan cuenta como sueldo", "&&!traspasoPropioDerivado(e,state,true);", ";"],
   ["Cuenta el posible duplicado", "!!e&&!e.possibleDup&&", "!!e&&"],
   ["Cuenta lo que aún no ha llegado", "if(!(ms<=now)||!repViva", "if(!repViva"],

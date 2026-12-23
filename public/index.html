@@ -37416,10 +37416,28 @@ function planReparto(state, o){
    meses, una nómina que se adelanta al día 30 deja un mes con dos y otro con ninguna, y salían 3.600 € de sueldo por 1.800. */
 const SUELDO_EXTRA_RE=/\b(extras?|extraordinari[ao]s?|gratificacion(es)?|bonus|atrasos)\b/;
 // Lo que rodea al nombre de quien paga: con esto fuera, «Nómina octubre Empresa SL» y «Paga extra Empresa S.L.» son el mismo.
-const SUELDO_RUIDO_RE=/\b(nominas?|salarios?|sueldos?|salary|payroll|haberes|pagas?|mensual|mensualidad|abonos?|ingresos?|transferencias?|transf|recibidas?|de|del|la|el|en|a|por|mes|sepa|sl|sa|slu|sau|[a-z]|\w*\d\w*|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|gener|febrer|marc|maig|juny|juliol|agost|setembre|novembre|desembre|january|february|march|april|may|june|july|august|september|october|november|december|ene|feb|mar|abr|jun|jul|ago|sep|sept|oct|nov|dic)\b/g;
+const SUELDO_RUIDO_RE=/\b(nominas?|salarios?|sueldos?|salary|payroll|haberes|pagas?|mensual|mensualidad|abonos?|ingresos?|transferencias?|transf|recibidas?|desde|de|del|la|el|en|a|por|mes|sepa|sl|sa|slu|sau|[a-z]|\w*\d\w*|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|gener|febrer|marc|maig|juny|juliol|agost|setembre|novembre|desembre|january|february|march|april|may|june|july|august|september|october|november|december|ene|feb|mar|abr|jun|jul|ago|sep|sept|oct|nov|dic)\b/g;
 function sueldoPagador(e){
   const limpio=function(x){ return recNorm(x).replace(SUELDO_EXTRA_RE," ").replace(SUELDO_RUIDO_RE," ").replace(/\s+/g," ").trim(); };
-  return limpio(e.merchant)||limpio(e.concept)||limpio(e.note);
+  // «Movimiento» o «Transferencia inmediata» no dicen quién paga: se mira el concepto.
+  return [e.merchant,e.concept,e.note].map(limpio).find(function(x){ return x&&!INGRESO_GENERICO.test(x)&&!TRASPASO_SOLO_RE.test("transf "+x); })||"";
+}
+/* ¿Puede ser una nómina que te reenvías tú? No dice quién paga, lo llama traspaso, o lo ordenan tu nombre o tu banco. Con una sola
+   palabra igual no basta: «García SL» le paga a cualquier García. Si no sabemos cómo te llamas, una transferencia que no es de
+   una sociedad puede ser tuya. */
+function sueldoQuizaTuyo(state, e){
+  const q=sueldoPagador(e), texto=recNorm([e.merchant,e.concept,e.note].join(" "));
+  if(!q||/\btraspasos?\b/.test(texto)) return true;
+  if((state.accounts||[]).some(function(a){ return a&&a.ent&&(" "+q+" ").indexOf(" "+recNorm(entOf(a.ent).label)+" ")>=0; })) return true;
+  const tu=traspasoPalabras(state.settings&&state.settings.profile&&state.settings.profile.fullName).split(" ").filter(Boolean);
+  const dice=(q+" "+recNorm(e.obName)).split(" ");
+  if(!tu.length) return /\btransf/.test(texto)&&debenPersonaFisica(texto.replace(/\bs ([al])\b/g,"s$1"));
+  return tu.filter(function(x){ return dice.indexOf(x)>=0; }).length>=Math.min(2,tu.length);
+}
+/* ¿Llegaron a cuentas distintas? true, false, o null si falta la cuenta de alguna: el banco solo no lo dice, que en uno puedes tener dos. */
+function repOtraCuenta(a, b){
+  const x=expenseKnownIdentity(a), y=expenseKnownIdentity(b);
+  return x&&y?x!==y:expenseBankOf(a)!==expenseBankOf(b)||null;
 }
 /* El sueldo de un pagador: {d: día, c: céntimos, x: lleva «extra» en el nombre} por fecha. 0 = no cuenta (acabó hace más de 70
    días, o es una extra suelta); null = no se sabe. */
@@ -37465,25 +37483,42 @@ function repSueldoHabitual(state, now){
   if(!hubo) return flows.filter(function(f){ return flowMonths(f).length===12; }).reduce(function(a,f){ return a+repCts(f.amount); },0)||null;
   // Con menos de 40 días puede faltar por ver el cobro de otro pagador.
   if(now-primera<40*864e5) return null;
-  /* La nómina que pasas a otro banco tuyo llega allí como «Nómina» y sería un sueldo más. Aquí no se decide cuál es cuál (los
-     traspasos los reconoce `traspasoPropioDerivado`, la regla del Plan): con la misma cifra en otro banco esos días, no se propone. */
-  const reenviada=nominas.some(function(e){
+  // Un solo pagador sin aclarar deja la suma a medias: entonces no hay sueldo que decir.
+  const quien=new Map(nominas.map(function(e){ return [e,sueldoPagador(e)]; }));
+  const suma=function(filas, paga){
+    const por=new Map();
+    filas.forEach(function(e){
+      const k=quien.get(e); if(!por.has(k)) por.set(k,[]);
+      por.get(k).push({d:diaCivilDe(e),c:repCts(-e.amount),x:SUELDO_EXTRA_RE.test(recNorm([e.merchant,e.concept,e.note].join(" ")))});
+    });
+    let t=0;
+    por.forEach(function(v,k){
+      const c=sueldoDePagador(v.sort(function(a,b){ return a.d-b.d; }),hoy);
+      if(c) paga.add(k);
+      t=t==null||c==null?null:t+c;
+    });
+    return t||null;
+  };
+  const paga=new Set(), total=suma(nominas,paga);
+  if(total==null) return null;
+  // Lo pendiente en el banco aún no se ha cobrado: puede cambiar o no llegar. Si sin ello sale otro sueldo, no se sabe.
+  if(suma(nominas.filter(function(e){ return !e.obPending&&(!e.status||String(e.status).toUpperCase()==="BOOK"); }),new Set())!==total) return null;
+  /* La nómina que pasas a otra cuenta tuya, del mismo banco o de otro, llega allí como «Nómina» y sería un sueldo más. Aquí no se
+     decide cuál es cuál (los traspasos los reconoce `traspasoPropioDerivado`, la regla del Plan): con la duda, no se propone.
+     Si falta la cuenta, solo hay duda cuando hay dos pagadores que sumar. */
+  const suman=nominas.filter(function(e){ return paga.has(quien.get(e)); });
+  const reenviada=suman.some(function(e){
+    const tuya=paga.size>1&&sueldoQuizaTuyo(state,e);
     return cerca.some(function(o){
-      return expenseBankOf(o)!==expenseBankOf(e)&&repCts(Math.abs(o.amount))===repCts(-e.amount)&&
-        Math.abs(diaCivilDe(o)-diaCivilDe(e))<=TRASPASO_VENTANA_DIAS&&(o.amount>0||nominas.indexOf(o)>=0);
+      const cobro=suman.indexOf(o)>=0, ajena=cobro&&quien.get(o)!==quien.get(e), igual=o!==e&&repCts(Math.abs(o.amount))===repCts(-e.amount);
+      if(!(ajena&&tuya)&&!(igual&&(cobro||o.amount>0))) return false;
+      const otra=repOtraCuenta(o,e), dias=Math.abs(diaCivilDe(o)-diaCivilDe(e));
+      if(otra===false) return false;
+      // Entera y sin ver la salida puede llegar días después: menos de 20, que es lo que separa dos meses.
+      return ajena&&(tuya||dias<20)||dias<=TRASPASO_VENTANA_DIAS&&(otra||paga.size>1&&o.amount>0);
     });
   });
-  if(reenviada) return null;
-  const por={};
-  nominas.forEach(function(e){
-    const k="p "+sueldoPagador(e);
-    (por[k]=por[k]||[]).push({d:diaCivilDe(e),c:repCts(-e.amount),x:SUELDO_EXTRA_RE.test(recNorm([e.merchant,e.concept,e.note].join(" ")))});
-  });
-  // Un solo pagador sin aclarar deja la suma a medias: entonces no hay sueldo que decir.
-  return Object.keys(por).reduce(function(suma,k){
-    const c=suma==null?null:sueldoDePagador(por[k].sort(function(a,b){ return a.d-b.d; }),hoy);
-    return c==null?null:suma+c;
-  },0)||null;
+  return reenviada?null:total;
 }
 /* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
    `planReparto`, para que la cuenta sea la misma que enseña el Plan. La cuota de «Restar del presupuesto» ya baja el límite en
