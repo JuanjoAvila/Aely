@@ -115,5 +115,73 @@ await test("el día corregido aquí no lo deshace una lectura con la fila vieja,
   es(seVe(baja(edita(con(viejo),viejo,mio,T),[fila(viejo,T-60000)])),["Café Sol:12@03"]);
   es(seVe(baja(Object.assign(con(viejo),c.lapidaPon({},c.expenseDeletionKey(viejo),T)),[fila(viejo,T-60000)])),[]);
 });
+/* DOS COMPRAS IGUALES SON DOS (23/12/2026). Mismo día, importe y comercio en otro banco, en otra cuenta o dos
+   veces en la misma. Se corre el bloque real de la bajada contra una tabla con su clave primaria y su índice
+   único, y se comparan los ids: el total puede cuadrar con la fila equivocada. */
+const main=read("src/modules/11-app-main.js"), gastosJs=read("src/modules/04-tab-gastos.js");
+const p0=main.indexOf("      const delSet=expenseDeletedSet("), p1=main.indexOf("        const rec=reconcileObDupes",p0);
+const editaJs=gastosJs.match(/let upd=Object\.assign\(\{\},orig,\{merchant:merch[\s\S]*?if\(newDay!==origDay\) upd\.date=newDay;[^\n]*\n[^\n]*/);
+assert.ok(p0>0&&p1>p0&&editaJs,"no se encuentran los bloques reales");
+const corrige=(s,id,importe,dia)=>{ const orig=s.expenses.find(e=>e.id===id), origDay=orig.date.slice(0,10);
+  const upd=new Function("orig","merch","signed","cat","newDay","origDay","state","ranuraLibre",editaJs[0]+"\nreturn upd;")(orig,orig.merchant,importe||orig.amount,orig.category,dia||origDay,origDay,s,c.ranuraLibre);
+  return edita(s,orig,upd,T); };
+const alta=(tabla,e,ms)=>{ const f=Object.assign(fila(e,ms||T),{source:c.expenseSourceForCloud(e)});
+  if(!tabla.some(r=>r.id===f.id||Date.parse(r.fecha)===Date.parse(f.fecha)&&r.importe===f.importe&&r.comercio===f.comercio)) tabla.push(f); };
+const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.fila.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
+const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti"];
+// `subeVersion`: null es sin red. Devuelve el estado como queda en el móvil.
+function lee(s,tabla,subeVersion){
+  s=Object.assign({_historyOwner:"u1"},s); const ses={user:{id:"u1"}}, rows=JSON.parse(JSON.stringify(tabla)), altas=[];
+  const x=Object.assign({stateRef:{get current(){ return s; }},set:f=>{ s=f(s); },rows,readProof:{valid:true,userId:"u1"},readOwner:"u1",readDu:"u1",sessionRef:{current:ses},readSession:ses,
+    readStartedAt:T+60000,cloudGemelos:[],cloud:{},ps:1,wS:{current:1},unaSubida:()=>()=>{},subeVersion:subeVersion||(()=>{}),subirGastosEnLotes:l=>altas.push(...l)});
+  new Function(...NOMBRES,...Object.keys(x),main.slice(p0,p1)+"\nreturn base; },false);")(...NOMBRES.map(n=>c[n]),...Object.values(x));
+  altas.forEach(e=>alta(tabla,e)); return s; }
+const ids=s=>s.expenses.filter(e=>!c.expenseIsTombstoned(e,c.expenseDeletedSet(s))).map(e=>e.id.slice(-1)+":"+e.amount+"@"+String(e.date).slice(8,10)).sort();
+const N=n=>ID.slice(0,-1)+n, U=[["a mano",{},{}],["en otro banco",{source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"},{source:"ob",ent:"bbva",obAcc:"b1",extId:"R2"}],
+  ["en otra cuenta del mismo banco, sin referencia",{source:"ob",ent:"caixa",obAcc:"a1"},{source:"ob",ent:"caixa",obAcc:"a2"}],
+  ["en la misma cuenta, otra referencia",{source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"},{source:"ob",ent:"caixa",obAcc:"a1",extId:"R2",obOrd:2}],
+  ["en la misma cuenta, referencia solo en una",{source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"},{source:"ob",ent:"caixa",obAcc:"a1",obOrd:2}],
+  ["sin cuenta ni referencia",{source:"ob",ent:"trade_republic"},{source:"ob",ent:"trade_republic",obOrd:2}]];
+for(const [que,m1,m2] of U) for(const red of [true,false]) for(const [cambio,importe,dia,junto] of [["día",0,"2026-12-03",false],["importe",15,"",false],["día",0,"2026-12-03",true],["importe",15,"",true]])
+  await test("dos iguales "+que+": corregir el "+cambio+(junto?" de las dos":" de una hasta igualarla a la otra")+(red?"":", sin red"),()=>{
+    const uno=gasto(12,Object.assign({id:N(1)},m1)), dos=gasto(junto||dia?12:15,Object.assign({id:N(2)},m2));
+    if(!junto){ delete dos.obOrd; if(dia) dos.date=dia; }   // en su sitio no había otra: es la primera de ese día
+    else dos.date=new Date(Date.parse(dos.date)+1).toISOString();
+    const tabla=[]; [uno,dos].forEach(e=>alta(tabla,e,T-86400000)); assert.equal(tabla.length,2);
+    let A=con(...tabla.map(r=>c.expenseFromRow(r))), B=JSON.parse(JSON.stringify(A));
+    for(const id of junto?[N(1),N(2)]:[N(1)]){ A=corrige(A,id,importe,dia); if(red) sube(tabla)({fila:{id},buena:A.expenses.find(e=>e.id===id)}); }
+    const pon=sube(tabla), d=dia?"03":"20", x=importe||12, quiere=["1:"+x+"@"+d,"2:"+x+"@"+d];
+    A=lee(A,tabla,pon); A=lee(A,tabla,pon); es(ids(A),quiere);
+    es(tabla.map(r=>r.id.slice(-1)).sort(),["1","2"]);
+    B=lee(B,tabla,pon); Object.assign(B,{deleted:A.deleted,deletedAt:A.deletedAt}); B=lee(B,tabla,pon); B=lee(B,tabla,pon); es(ids(B),quiere);
+    es(ids(lee(Object.assign(con(),{deleted:A.deleted,deletedAt:A.deletedAt}),tabla,pon)),quiere);
+  });
+await test("la ranura: la misma referencia es el mismo cargo y un aviso que se funde con el banco se queda como estaba",()=>{
+  const b=m=>gasto(12,Object.assign({id:N(1),source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"},m)), otra=b({id:N(2)});
+  assert.equal(c.ranuraLibre([otra],b({date:"2026-12-03"}),b()).obOrd,undefined);
+  const aviso=gasto(12,{id:N(1),source:"macrodroid"});
+  assert.equal(c.ranuraLibre([otra],aviso,aviso),aviso);
+  // Al revés, el del banco no se funde con el aviso de OTRO banco conocido.
+  assert.equal(c.ranuraLibre([gasto(12,{id:N(2),source:"macrodroid"})],b(),b({obAcc:undefined})).obOrd,2);
+  const solo=b(); assert.equal(c.ranuraLibre([solo,gasto(9,{id:N(2)})],solo,solo),solo);
+});
+await test("con el mismo id pero otro banco, otra cuenta u otra referencia, la fila de la nube no se cambia",()=>{
+  const b=m=>gasto(12,Object.assign({source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"},m)), corregido=m=>b(Object.assign({amount:15},m));
+  const s=m=>Object.assign(con(corregido(m)),{deleted:[c.keyOfExpense(b())],deletedAt:{[c.keyOfExpense(b())]:T}}), enTabla=[Object.assign(fila(b(),T-60000),{source:c.expenseSourceForCloud(b())})];
+  for(const m of [{ent:"bbva"},{obAcc:"a2"},{extId:"R2"}]) es(que(s(m),enTabla),NADA);
+  for(const m of [{},{obAcc:undefined},{extId:undefined},{extId:"R2",obPendingRef:"R1"}]) es(que(s(m),enTabla),{cambia:[15],gana:[],pierde:[]});
+});
+await test("el repetido ya retirado no vuelve porque su fila cambie de día",()=>{
+  const b=gasto(12,{source:"ob",ent:"caixa",obAcc:"a1",extId:"R1"}), nueva=aDia(b,"03"), s=con(b);
+  s.deleted=[c.obAbsorptionKey(b)]; es(seVe(s),[]);
+  es(seVe(baja(s,[Object.assign(fila(nueva,T),{source:c.expenseSourceForCloud(nueva)})])),[]);
+});
+await test("los dos corrigen el día y la subida de aquí no sale: el de aquí se queda y se vuelve a intentar",()=>{
+  const mio=aDia(viejo,"03"), suyo=aDia(viejo,"05"), tabla=[fila(suyo,T-60000)]; let veces=0;
+  let s=edita(con(viejo),viejo,mio,T);
+  for(let i=0;i<2;i++){ s=lee(s,tabla,()=>{ veces++; }); es(ids(s),["3:12@03"]); }
+  assert.equal(veces,2); s=lee(s,tabla,sube(tabla)); s=lee(s,tabla,()=>{ veces++; });
+  es(ids(s),["3:12@03"]); assert.equal(tabla[0].fecha.slice(8,10),"03"); assert.equal(veces,2);
+});
 console.log(total+" pruebas"+(fallos?", "+fallos+" FALLOS":""));
 if(fallos) process.exit(1);

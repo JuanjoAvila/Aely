@@ -1363,8 +1363,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const cat = ed.income ? (orig.amount<0 ? orig.category : "ingreso") : (orig.category==="ingreso" ? autoCategory(merch) : orig.category);
     const splitByEdit=(signed!==orig.amount||newDay!==origDay)&&!!gemeloAutomaticoDe(state,orig);
     if(splitByEdit) separarGemelo(orig);
-    const upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
+    let upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
     if(newDay!==origDay) upd.date=newDay;
+    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses,orig,upd);
     /* Al renombrar un movimiento del banco, guardar CÓMO LO LLAMABA ÉL (2026-08-17). El dedup de
        Open Banking casa por día|importe|comercio, así que sin esto el siguiente sync no reconoce
        la fila renombrada y vuelve a meter el gasto — el caso de «Movimiento» de Trade Republic,

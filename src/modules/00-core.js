@@ -4329,6 +4329,33 @@ function lapidasAlEditar(s, keyOrig, keyUpd, ahora){
   const pon=lapidaPon(s, keyOrig, ahora);
   return pon.deleted.indexOf(keyUpd)<0 ? pon : lapidaLevanta(Object.assign({}, s, pon), keyUpd, ahora);
 }
+/* DOS COMPRAS IGUALES CORREGIDAS AL MISMO DÍA O IMPORTE SIGUEN SIENDO DOS (23/12/2026). El día elegido va
+   sin hora y el índice único de la tabla no mira banco ni cuenta: la fila vieja ya se había borrado, el alta
+   de la corregida chocaba con la otra y se ignoraba, y el gasto faltaba en el otro móvil. Sale el primer
+   milisegundo libre. En lo del banco, además, el ordinal siguiente (`obOrd`) cuando la otra ocupa el
+   suyo; con la misma referencia es el mismo cargo y se queda como estaba. Un aviso del móvil no lleva
+   ordinal (viajaría como apunte del banco): si se funde con la otra, se deja también como estaba. */
+function ranuraLibre(list, orig, upd){
+  const dia=String(upd.date).slice(0,10), otras=(list||[]).filter(function(e){
+    return e&&e.id!==orig.id&&e.amount===upd.amount&&e.merchant===upd.merchant&&String(e.date).slice(0,10)===dia; });
+  if(!otras.length) return upd;
+  let out=upd;
+  if(!isManualExpenseSource(upd.source)){
+    const ocupada=function(x){
+      const scope=expenseIdentityScopes(otras.concat([x])), k=expenseMergeKey(x,scope), banco=expenseBankOf(x);
+      return otras.some(function(e){
+        const suyo=expenseBankOf(e);
+        return (esFilaDeBanco(e)?!(e.extId&&suyo===banco&&String(e.extId)===String(x.extId)):banco&&suyo&&suyo!==banco)&&expenseMergeKey(e,scope)===k;
+      });
+    };
+    if(!esFilaDeBanco(upd)){ if(ocupada(upd)) return upd; }
+    else while(ocupada(out)) out=Object.assign({},out,{obOrd:obOrdinalOf(out)+1});
+  }
+  const ms=dateMs(upd.date); let n=0;
+  if(!Number.isFinite(ms)) return out;
+  while(otras.some(function(e){ return dateMs(e.date)===ms+n; })) n++;
+  return n?Object.assign({},out,{date:new Date(ms+n).toISOString()}):out;
+}
 function lapidasAlRenombrar(s,orig,upd){
   if(!esFilaDeBanco(orig))return lapidasAlEditar(s,keyOfExpense(orig),keyOfExpense(upd));
   const before=expenseRenameKey(orig),after=expenseRenameKey(upd);
@@ -4460,6 +4487,9 @@ function versionesDeGasto(s, faltan, rows){
     if(!fila||fila.comercio==null||!Number.isFinite(nacio)) return;
     const vieja=expenseFromRow(fila), par={fila:fila,vieja:vieja,buena:e};
     if(keyOfExpense(vieja)===keyOfExpense(e)) return;
+    // Banco, cuenta o referencia conocidos y distintos: es otro cargo, aunque comparta id. No se borra.
+    if(esFilaDeBanco(e)&&esFilaDeBanco(vieja)&&["ent","obAcc","extId"].some(function(k){
+      return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
       if(claves.some(function(k){ return at[k]>nacio; })) out.cambia.push(par);
@@ -6182,12 +6212,16 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
     /* EL DÍA CAMBIADO EN EL OTRO MÓVIL (22/12/2026). La corregida baja con el mismo id e importe, así que
        se funde con la de aquí, y se quedaba la fecha de aquí: al llegar la lápida de esa versión el gasto
        no salía ni recargando, con la fila bien puesta en la nube. En lo del banco la fecha también se
-       mueve al contabilizarse: ahí solo se adopta si la versión de aquí ya está retirada. */
+       mueve al contabilizarse: ahí solo se adopta si la versión de aquí ya está retirada, y no por ser el
+       repetido de otra: con otro día dejaría de casar con esa lápida y volvería a contar. */
     if(inc.id===loc.id&&inc.date&&String(inc.date).slice(0,10)!==String(merged.date).slice(0,10)
-      &&(isManualExpenseSource(loc.source)||(checkDeleted&&expenseIsTombstoned(merged,delSet)))){
+      &&(isManualExpenseSource(loc.source)||(checkDeleted&&!obAbsorptionMatches(merged,delSet)&&expenseIsTombstoned(merged,delSet)))){
       merged=Object.assign({},merged,{date:inc.date});
       if(inc.obOrd!==merged.obOrd){ if(inc.obOrd) merged.obOrd=inc.obOrd; else delete merged.obOrd; }
     }
+    // El importe corregido llega por la referencia; sin su ordinal caía en la ranura de otra igual y se fundían.
+    else if(inc.id===loc.id&&merged.amount!==loc.amount&&inc.amount===merged.amount&&inc.obOrd&&inc.obOrd!==merged.obOrd)
+      merged=Object.assign({},merged,{date:inc.date,obOrd:inc.obOrd});
     if(merged!==loc){ byKey[k]=merged; changed=true; }
   };
   (incoming||[]).forEach(function(inc){
