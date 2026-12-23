@@ -2605,10 +2605,9 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
   if(f||oneoffId) botones.push(React.createElement("button",{type:"button",key:"ed",className:"pr6-btn","data-act":"editar",onClick:function(){ onEdit(f?f.id:oneoffId); }},t("pr6_editar")));
   if(f) botones.push(React.createElement("button",{type:"button",key:"pa",className:"pr6-btn","data-act":"pausar","aria-expanded":pausa?"true":"false",onClick:function(){ setPausa(function(o){ return !o; }); }},t("pr6_pausar")));
   // Solo dice qué es: ni importe, ni mes, ni cuentas cambian. Con eso sale en el calendario de suscripciones.
-  if(f&&window.calSubsPuede&&window.calSubsPuede(f)) botones.push(React.createElement("button",{type:"button",key:"es-sub",className:"pr6-btn","data-act":"es-sub",onClick:function(){
-    const tenia=f.tipo, pon=function(v){ set(function(s){ return Object.assign({},s,{fixed:(s.fixed||[]).map(function(e){ if(e.id!==f.id) return e; const n=Object.assign({},e); if(v) n.tipo=v; else delete n.tipo; return n; })}); }); };
-    const msg=tf("cs_s_sub",{x:row.name});
-    pon("sub"); if(onDeshacer) onDeshacer(msg,function(){ pon(tenia); }); else if(showToast) showToast(msg);
+  if(f&&window.calSubsPuede&&window.calSubsPuede(state,f)) botones.push(React.createElement("button",{type:"button",key:"es-sub",className:"pr6-btn","data-act":"es-sub",onClick:function(){
+    const msg=tf("cs_s_sub",{x:row.name}), vuelve=window.calSubsMarca(set,f.id,"sub");
+    if(onDeshacer) onDeshacer(msg,vuelve); else if(showToast) showToast(msg);
     swipe.close();
   }},t("cs_essub")));
   const fichaPanel=React.createElement("div",{className:"pr6-step"+(paso===0?" on":""),"aria-hidden":paso===0?null:"true",inert:paso===0?undefined:""},

@@ -167,13 +167,16 @@ for (const [k, tipo, avisa] of [["sub", "sub", "Taller Barro, en Suscripciones"]
     await expect(aviso(page)).toContainText(avisa);
     await expect(ficha(page)).toHaveCount(0);
     await expect.poll(async () => (await guardado(page)).fixed.find((f) => f.name === "Taller Barro") || null)
-      .toMatchObject({ amount: 30, freq: "mes", day: 29, tipo, account: "trade_republic" });
+      .toMatchObject({ amount: 30, freq: "mes", day: 29, account: "trade_republic" });
+    // Qué es va aparte: en el propio recibo lo borraba un móvil sin actualizar.
+    await expect.poll(async () => { const s = await guardado(page), f = s.fixed.find((f) => f.name === "Taller Barro"); return (s.subsDentro || []).filter((d) => d.fijo === f.id).map((d) => d.tipo); }).toEqual([tipo]);
     await expect(globo(page)).toHaveCount(0);
     // Un recibo sale del calendario y deja de sumar; una suscripción se queda con lo mismo.
     await expect(fila(page, "Taller Barro")).toHaveCount(k === "sub" ? 1 : 0);
     await expect(gastosCifra(page)).toHaveText(k === "sub" ? "43,98 €" : "13,98 €");
     await deshaz(page);
     await expect.poll(async () => (await guardado(page)).fixed.length).toBe(3);
+    await expect.poll(async () => ((await guardado(page)).subsDentro || []).filter((d) => d.tipo).length).toBe(0);
     await expect(globo(page)).toHaveText("1");
     await expect(gastosCifra(page)).toHaveText("43,98 €");
   });
@@ -240,12 +243,13 @@ test("«Es un recibo» la pasa de lado sin tocar importe ni cuenta, y desde su f
   await accion(page, "recibos").click();
   await expect(aviso(page)).toContainText("Spotify, en Recibos");
   await expect(fila(page, "Spotify")).toHaveCount(0);
-  await expect.poll(async () => (await guardado(page)).fixed.find((f) => f.id === "sp")).toMatchObject({ ...base.fixed[2], tipo: "recibo" });
+  await expect.poll(async () => (await guardado(page)).subsDentro.filter((d) => d.fijo === "sp").map((d) => d.tipo)).toEqual(["recibo"]);
+  expect((await guardado(page)).fixed.find((f) => f.id === "sp")).toMatchObject(base.fixed[2]);
   // El camino contrario, en la ficha del recibo.
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   await page.getByTestId("plan-due").getByText("Spotify").first().click();
   await page.locator('[data-act="es-sub"]').click();
-  await expect.poll(async () => (await guardado(page)).fixed.find((f) => f.id === "sp").tipo).toBe("sub");
+  await expect.poll(async () => (await guardado(page)).subsDentro.filter((d) => d.fijo === "sp").map((d) => d.tipo)).toEqual(["sub"]);
   expect((await guardado(page)).fixed.find((f) => f.id === "sp")).toMatchObject(base.fixed[2]);
 });
 

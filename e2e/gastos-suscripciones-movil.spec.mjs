@@ -80,7 +80,8 @@ for (const [width, lang] of [[320,"es"],[360,"en"],[390,"ca"],[414,"es"]]) {
       const s = mcLoadRaw(mcStateKey()); return [s.fixed.length,(s.subsDismissed||[]).length];
     })).toEqual([1,2]);
     const saved = await page.evaluate(() => mcLoadRaw(mcStateKey()));
-    expect(saved.fixed[0]).toMatchObject({name:names[0],amount:12345.67,freq:"mes",account:"sabadell",day:15,tipo:"recibo"});
+    expect(saved.fixed[0]).toMatchObject({name:names[0],amount:12345.67,freq:"mes",account:"sabadell",day:15});
+    expect(saved.subsDentro).toMatchObject([{fijo:saved.fixed[0].id,tipo:"recibo"}]);
     expect(saved.expenses).toHaveLength(6);
   });
 }

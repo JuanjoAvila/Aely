@@ -25,6 +25,14 @@ function csTipo(nombre,cat,tipo){
 }
 
 var CS_DIA=864e5;
+/* LO QUE ÉL CONTESTÓ va en `subsDentro`, cada respuesta con su id y su hora (`en`), y manda la última: dos móviles
+   sin red que digan cosas distintas acaban con las dos respuestas en la lista, y con «la primera que aparezca»
+   ganaba quien antes sincronizaba. Lo que es un recibo (`fijo` y `tipo`) también va aquí y no en el propio recibo:
+   allí una versión de antes lo borraba al guardar, y llevar la contraria abría un aviso de choque en Plan. */
+function csUltima(s,vale){
+  return (s.subsDentro||[]).reduce(function(u,d){ return d&&vale(d)&&(!u||(d.en||0)>(u.en||0)||(d.en||0)===(u.en||0)&&String(d.id)>String(u.id))?d:u; },null);
+}
+function csTipoFijo(s,f){ const d=csUltima(s,function(d){ return d.tipo&&d.fijo===f.id; }); return csTipo(f.name,f.category,d&&d.tipo); }
 function csYm(y,m){ return y*12+m-1; }
 function csAM(ym){ return {y:Math.floor(ym/12), m:ym%12+1}; }
 function csYmDe(ds){ return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
@@ -47,10 +55,10 @@ function csDecididas(x,claves){
 }
 /* «¿Es la misma?»: lo que contestó, en `subsDentro` con `misma` (true o false) y la clave de la serie; al otro
    lado, un recibo o la clave de otra serie. → true, false o null (sin contestar). */
-function csMisma(s,x,f,y){
-  const d=(s.subsDentro||[]).find(function(d){ return d&&d.misma!=null&&csEs(x,d.clave)&&(f?d.recibo===f.id:!!d.con&&csEs(y,d.con)); });
-  return d?!!d.misma:null;
-}
+function csDicho(s,x,f,y){ return csUltima(s,function(d){ return d.misma!=null&&csEs(x,d.clave)&&(f?d.recibo===f.id:!!d.con&&csEs(y,d.con)); }); }
+function csMisma(s,x,f,y){ const d=csDicho(s,x,f,y); return d?!!d.misma:null; }
+// Qué suscripción es y dentro de qué recibo; vacío si la entrada es una respuesta y no una suscripción.
+function csDentro(d){ return d.id&&d.nombre&&d.misma==null?catKey(d.nombre)+"|"+(d.recibo||""):""; }
 // Bancos conocidos y distintos: no es la misma, se parezca lo que se parezca.
 function csOtroBanco(a,b){ return !!a&&!!b&&a!==b; }
 
@@ -69,7 +77,7 @@ function csSeries(s, subs, corte){
   const sueltas=new Map(), usadas=new Set();
   porTienda.forEach(function(l){ l.forEach(function(x){ x.filas.forEach(function(r){ usadas.add(r.e); }); }); });
   (expenses||[]).forEach(function(e){
-    if(!e||!(e.amount>0)||usadas.has(e)||e.reciboId||e.debtId||e.possibleDup||e.autoGemelo) return;
+    if(!e||!(e.amount>0)||usadas.has(e)||e.reciboId||e.debtId||e.possibleDup||e.autoGemelo||CAT_NEUTRAS[e.category]||e.category==="ingreso") return;
     const k=catKey(e.merchant); if(!porTienda.has(k)) return;
     const ms=dateMs(e.date); if(isFinite(ms)) csPone(sueltas,k,{ms:ms,amount:e.amount,e:e});
   });
@@ -159,7 +167,8 @@ function csEnlaces(s, series, hoy){
   const duda=new Map(), conSuya=new Set(filas.keys()); enlace.forEach(function(f){ conSuya.add(f.id); });
   series.forEach(function(x){
     if(enlace.has(x)) return;
-    const dicho=fijos.find(function(f){ return csMisma(s,x,f); });
+    // Si en cada móvil dijo un recibo distinto, el último que dijo.
+    const u=csUltima(s,function(d){ return d.misma&&porId.has(d.recibo)&&csDicho(s,x,porId.get(d.recibo))===d; }), dicho=u&&porId.get(u.recibo);
     if(dicho){ enlace.set(x,dicho); sobran.delete(x); conSuya.add(dicho.id); }
   });
   series.forEach(function(x){
@@ -172,10 +181,15 @@ function csEnlaces(s, series, hoy){
 }
 // El día en que suele cobrar: el mayor de los tres últimos, que un 31 cobrado el 30 vuelva al 31. Si el último cae en otra
 // parte del mes es que ha cambiado de día, y manda él (una sola vez del 1 al 4 puede ser el de fin de mes, que se retrasó).
-function csDia(filas){
-  const l=filas.slice(-3).map(function(r){ return recDay(r.e.date)||0; }), u=l[l.length-1], tarde=u<=4&&l.filter(function(x){ return x<=4; }).length===1;
-  return l.reduce(function(d,x){ return Math.abs(x-u)<=4||(tarde&&x>=26)?Math.max(d,x):d; },u)||null;
+// En lo que no es de cada mes (`lento`) basta con que uno de los seis fuera de fin de mes: el banco cobra tarde, nunca antes.
+function csDia(filas,lento){
+  const dias=function(n){ return filas.slice(-n).map(function(r){ return recDay(r.e.date)||0; }); };
+  const l=dias(3), u=l[l.length-1], tarde=u<=4&&(lento||l.filter(function(x){ return x<=4; }).length===1);
+  return (lento&&tarde?dias(6):l).reduce(function(d,x){ return Math.abs(x-u)<=4||(tarde&&x>=26)?Math.max(d,x):d; },u)||null;
 }
+// El mes que cobró la última vez: el del 31 que entró el 2 es el de antes, y de él cuentan los bimestrales y el anual.
+function csMes(filas){ const f=String(filas[filas.length-1].e.date), k=csYmDe(f); return recDay(f)<=4&&csDia(filas,true)>=26?k-1:k; }
+function csLento(x){ return x.per==="anio"||x.cada>1; }
 
 /* EL MODELO: qué suscripciones hay y qué cobra cada mes. `subs` = `detectSubscriptions(...)`, que Gastos ya
    tiene calculado. Cada mes se calcula al pedirlo y se guarda. */
@@ -189,29 +203,45 @@ function csModelo(s, subs, ahora){
     const vistas=new Set(), filas=[];
     (porFijo.get(f.id)||[]).forEach(function(x){ x.filas.forEach(function(r){ if(!vistas.has(r.e)){ vistas.add(r.e); filas.push(r); } }); });
     (en.filas.get(f.id)||[]).forEach(function(e){ if(!vistas.has(e)&&e.amount>0){ vistas.add(e); filas.push({ms:dateMs(e.date),amount:e.amount,e:e}); } });
+    // Con tres cobros al año no hay serie y el motor solo mira tres meses: los de antes, por nombre e importe.
+    if(!porFijo.has(f.id)){
+      const k=catKey(f.name), b=fixedBancoIn(f,hoy.m,hoy.y)||Number(f.amount);
+      (s.expenses||[]).forEach(function(e){
+        if(!e||vistas.has(e)||!(e.amount>0)||e.reciboId||e.debtId||e.possibleDup||e.autoGemelo||CAT_NEUTRAS[e.category]||e.category==="ingreso"||catKey(e.merchant)!==k||!recAmtClose(e.amount,b)) return;
+        vistas.add(e); filas.push({ms:dateMs(e.date),amount:e.amount,e:e});
+      });
+    }
     return filas.sort(function(a,b){ return a.ms-b.ms; });
   };
   (s.fixed||[]).forEach(function(f){
     if(!f) return;
     // Lo que ya está en Recibos y no se sabe qué es no se pregunta: es un recibo.
-    if(csTipo(f.name,f.category,f.tipo)!=="sub") return;
+    if(csTipoFijo(s,f)!=="sub") return;
     const l=porFijo.get(f.id)||[];
     items.push({key:"f:"+f.id,nombre:f.name,cat:f.category||(l[0]&&l[0].cat)||"suscripciones",fijo:f,series:l,filas:deFijo(f),
       per:f.freq==="semana"?"semana":f.freq==="anual"||f.freq==="año"?"anio":"mes",mkeys:l.map(function(x){ return x.mkey; }).concat(catKey(f.name))});
   });
+  // Un recibo de la casa sale propuesto en Recibos (`rp4VistoEnBanco`) y aquí sobra. Lo que allí no se propone (lo
+  // semanal, lo apuntado a mano, lo que se llama parecido a otro recibo) no saldría en ningún sitio: aquí, y se pregunta.
+  const propone=function(x){
+    return en.sobran.has(x)||x.per!=="semana"&&x.filas.slice(-3).every(function(r){ return esFilaDeBanco(r.e); })
+      &&!(s.fixed||[]).some(function(f){ return f&&(recNameMatch(f.name,x.nombre)||recNameMatch(x.nombre,f.name)); });
+  };
   series.forEach(function(x){
     if(en.enlace.has(x)||csDecididas(x,fuera).length) return;
     const tipo=csTipo(x.nombre,x.cat);
-    if(tipo==="recibo"||(en.sobran.has(x)&&tipo!=="sub")) return;
     const baja=csDecididas(x,Object.keys(bajas)).reduce(function(b,k){ return Math.max(b,bajas[k]); },-Infinity);
+    // Una que ya dejó sigue entre las dejadas, que es donde se deshace, sea lo que sea.
+    if(baja===-Infinity&&(tipo==="recibo"?propone(x):en.sobran.has(x)&&tipo!=="sub")) return;
     const recibo=en.duda.get(x), igual=recibo?{recibo:recibo}:x.duda?{serie:x.duda}:null;
-    items.push({key:x.key,nombre:x.nombre,cat:x.cat,serie:x,filas:x.filas,per:x.per,cada:x.cada,mkeys:[x.mkey],ojo:!tipo,duda:igual,clave:csClave(x),
+    items.push({key:x.key,nombre:x.nombre,cat:x.cat,serie:x,filas:x.filas,per:x.per,cada:x.cada,mkeys:[x.mkey],ojo:tipo!=="sub",duda:igual,clave:csClave(x),
       baja:baja>-Infinity&&!(x.lastMs>baja), vuelve:baja>-Infinity&&x.lastMs>baja, viva:x.viva});
   });
   // Lo que va dentro de un recibo. Su pareja es la misma suscripción cobrada además por separado: el nombre
   // entero, que una palabra en común no basta para decir «la pagas dos veces».
   const GENERICO=/^(video|musica|series|deporte|nube|prensa|music|sport|esports|cloud|news|premsa|nuvol)$/;
-  const dentro=(s.subsDentro||[]).filter(function(d){ return d&&d.id&&d.misma==null; }).map(function(d){
+  // La misma apuntada en dos móviles dentro del mismo recibo es una: la última.
+  const dentro=(s.subsDentro||[]).filter(function(d){ return d&&csDentro(d)&&csUltima(s,function(o){ return csDentro(o)===csDentro(d); })===d; }).map(function(d){
     const f=en.porId.get(d.recibo)||null, n=catKey(d.nombre), nn=recNorm(d.nombre);
     const par=items.find(function(it){
       if(it.baja||(it.serie&&!it.viva)) return false;
@@ -271,7 +301,7 @@ function csModelo(s, subs, ahora){
     const x=it.serie, filas=deMes(it,ym), out=filas.map(function(r){ return cobro(it,recDay(r.e.date),r.amount,true,{fila:r.e}); });
     if(ym<hoy.ym||it.baja||!x.viva) return out;
     if(x.per==="semana") return out.concat(semanas(it,ym,x.ultimo));
-    const dia=csDia(x.filas), pasan=ym-csYmDe(String(x.filas[x.filas.length-1].e.date));
+    const dia=csDia(x.filas,csLento(x)), pasan=ym-csMes(x.filas);
     if(out.length&&cubre(it,ym,filas,dia)) return out;
     if(x.per==="anio"&&pasan%12!==0||x.per==="mes"&&x.cada>1&&pasan%x.cada!==0) return out;
     return out.concat(cobro(it,Math.min(dia,csFin(ym)),x.ultimo,false));
@@ -904,9 +934,9 @@ function calLetras(){
     var vacia=!m.items.length;
     var min=React.useMemo(function(){ return m.items.reduce(function(a,it){ return it.filas.length?Math.min(a,csYmDe(String(it.filas[0].e.date))):a; },m.hoy.ym); },[m]), max=m.hoy.ym+12;
     var recibos=React.useMemo(function(){
-      return (state.fixed||[]).filter(function(f){ return f&&f.id&&csTipo(f.name,f.category,f.tipo)!=="sub"; })
+      return (state.fixed||[]).filter(function(f){ return f&&f.id&&csTipoFijo(state,f)!=="sub"; })
         .sort(function(a,b){ return (b.category==="telefonia")-(a.category==="telefonia")||(a.name<b.name?-1:1); });
-    },[state.fixed]);
+    },[state.fixed,state.subsDentro]);
 
     // `rueda`: 1, pasando de mes; 2, lo mismo pero solo la cifra (el texto llega en la llamada siguiente).
     var linea=function(k,rueda){
@@ -966,25 +996,26 @@ function calLetras(){
       pon("subsBaja",function(b){ var n=Object.assign({},b); series.forEach(function(x){ [x.key,csClave(x)].forEach(function(k){ if(!(k in viejas)) viejas[k]=n[k]; n[k]=x.lastMs; }); }); return n; });
       return function(){ pon("subsBaja",function(b){ var n=Object.assign({},b); Object.keys(viejas).forEach(function(k){ if(viejas[k]==null) delete n[k]; else n[k]=viejas[k]; }); return n; }); };
     };
-    var mete=function(x){ pon("subsDentro",function(l){ return (l||[]).filter(function(d){ return d.id!==x.id; }).concat([x]); }); };
-    var saca=function(id){ pon("subsDentro",function(l){ return (l||[]).filter(function(d){ return d.id!==id; }); }); };
+    // Con la hora de cada respuesta manda la última; al quitar una apuntada en dos móviles se van las dos.
+    var mete=function(x){ pon("subsDentro",function(l){ return (l||[]).filter(function(d){ return d.id!==x.id; }).concat([Object.assign({},x,{en:Date.now()})]); }); };
+    var saca=function(id){ pon("subsDentro",function(l){ var q=(l||[]).find(function(d){ return d.id===id; }), k=q&&csDentro(q); return (l||[]).filter(function(d){ return d.id!==id&&!(k&&csDentro(d)===k); }); }); };
     var acciones={
       // «Suscripción» o «Recibo» en una del banco es «Pasar a Recibos»: entra en Plan con lo que cobra de verdad.
       recibo:function(it,tipo){
         var txt=tf(tipo==="sub"?"cs_s_sub":"cs_s_rec",{x:it.nombre});
         if(it.fijo){
-          var id=it.fijo.id, tenia=it.fijo.tipo, cambia=function(v){ pon("fixed",function(l){ return (l||[]).map(function(f){ if(f.id!==id) return f; var n=Object.assign({},f); if(v) n.tipo=v; else delete n.tipo; return n; }); }); };
-          cambia(tipo); return avisa(txt,function(){ cambia(tenia); });
+          return avisa(txt,calSubsMarca(set,it.fijo.id,tipo));
         }
-        var x=it.serie, u=x.filas[x.filas.length-1], cs=state.accounts||[], acc=cs.find(function(a){ return accRole(a)==="fijos"; })||cs.find(function(a){ return accRole(a)==="ambos"; });
+        var x=it.serie, cs=state.accounts||[], acc=cs.find(function(a){ return accRole(a)==="fijos"; })||cs.find(function(a){ return accRole(a)==="ambos"; });
         // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.
-        var ent=(acc&&acc.ent)||(cs.length?"sabadell":"sin_banco"), m1=csAM(csYmDe(String(u.e.date))).m;
+        var ent=(acc&&acc.ent)||(cs.length?"sabadell":"sin_banco"), m1=csAM(csMes(x.filas)).m;
         // Sin categoría, como los demás creadores: con ella, el mismo cobro desde otra tarjeta y otra categoría ya no lo pagaría.
-        var n=conMesDeAlta({id:uid(),name:it.nombre,amount:x.ultimo,freq:x.per==="semana"?"semana":x.per==="anio"?"anual":x.cada===2?"bimestral":"mes",account:ent,tipo:tipo});
+        var n=conMesDeAlta({id:uid(),name:it.nombre,amount:x.ultimo,freq:x.per==="semana"?"semana":x.per==="anio"?"anual":x.cada===2?"bimestral":"mes",account:ent});
         if(x.per==="anio") n.months=[m1]; else if(x.per==="mes"&&x.cada===2) n.months=[0,1,2,3,4,5].map(function(i){ return (m1+1+2*i)%12+1; }).sort(function(a,b){ return a-b; });
-        var d=csDia(x.filas); if(x.per!=="semana"&&d) n.day=d;
+        var d=csDia(x.filas,csLento(x)); if(x.per!=="semana"&&d) n.day=d;
         pon("fixed",function(l){ return (l||[]).concat([n]); });
-        avisa(txt,function(){ mudo.current=true; quitar.remove(n.id); });
+        var desmarca=calSubsMarca(set,n.id,tipo);
+        avisa(txt,function(){ mudo.current=true; desmarca(); quitar.remove(n.id); });
       },
       suelto:function(it){
         var ks=[it.serie.key,it.clave], mias=ks.filter(function(k){ return (state.subsDismissed||[]).indexOf(k)<0; });
@@ -1064,6 +1095,13 @@ function calLetras(){
   }
   window.calSubsModelo=csModelo;
   // «Es una suscripción» en la ficha de un recibo: a la luz o al seguro no se les ofrece, salvo que se marcaran a mano como recibo.
-  window.calSubsPuede=function(f){ return csTipo(f.name,f.category,f.tipo)!=="sub"&&(f.tipo==="recibo"||csTipo(f.name,f.category==="recibos"?"":f.category)!=="recibo"); };
+  // Qué es un recibo: la respuesta nueva sustituye a las de antes, y devuelve cómo dejarlas como estaban.
+  function calSubsMarca(set,id,tipo){
+    var viejas=[], n={id:uid(),fijo:id,tipo:tipo,en:Date.now()}, es=function(d){ return !!d.tipo&&d.fijo===id; };
+    set(function(s){ var l=s.subsDentro||[]; viejas=l.filter(es); return Object.assign({},s,{subsDentro:l.filter(function(d){ return !es(d); }).concat([n])}); });
+    return function(){ set(function(s){ return Object.assign({},s,{subsDentro:(s.subsDentro||[]).filter(function(d){ return d.id!==n.id; }).concat(viejas)}); }); };
+  }
+  window.calSubsMarca=calSubsMarca;
+  window.calSubsPuede=function(s,f){ var d=csUltima(s,function(d){ return d.tipo&&d.fijo===f.id; }); return csTipoFijo(s,f)!=="sub"&&(!!d&&d.tipo==="recibo"||csTipo(f.name,f.category==="recibos"?"":f.category)!=="recibo"); };
   window.CalendarioSubs=CalendarioSubs;
 })();

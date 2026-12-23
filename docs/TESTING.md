@@ -2034,8 +2034,8 @@ hace lo mismo en el navegador, de una versión a otra, y abre sin red el convers
 librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
 
 `e2e/dos-moviles-suscripciones.spec.mjs` (23/12/2026) comprueba que un móvil atrasado (4.26.334 y 4.26.330, sacadas de su
-commit) baja, guarda y vuelve a subir sin perderlo lo que apunta el calendario de suscripciones: `tipo` en los recibos,
-`subsDentro`, `subsBaja` y `subsDismissed`. No cubre un disco sin base de sincronización: ahí `tipo` y `subsBaja` se pierden.
+commit) baja, guarda y vuelve a subir sin perderlo lo que apunta el calendario de suscripciones: `subsDentro` (qué es cada
+recibo y qué va dentro de otro), `subsBaja` y `subsDismissed`.
 
 `tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
 con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por

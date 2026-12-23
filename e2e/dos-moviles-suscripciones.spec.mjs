@@ -3,8 +3,8 @@ import {dismissNews} from "./fixtures.mjs";
 import {writeFile} from "node:fs/promises";
 import {execFileSync} from "node:child_process";
 /* LO QUE GUARDA EL CALENDARIO DE SUSCRIPCIONES, CON UN MÓVIL SIN ACTUALIZAR (23/12/2026). El calendario apunta
- * tres cosas que la app publicada no conoce: qué es cada recibo confirmado (`tipo` en `fixed`), las que van
- * dentro de otro recibo (`subsDentro`) y las que se dejaron pasar por distintas (`distinta`). Un móvil atrasado
+ * en `subsDentro`, que la app publicada no conoce, qué es cada recibo confirmado (`fijo` y `tipo`), las que van
+ * dentro de otro recibo y las que se dejaron pasar por distintas (`distinta`). Un móvil atrasado
  * las baja, las guarda y las vuelve a subir: si se las dejara por el camino, un recibo volvería a preguntarse
  * o una suscripción incluida desaparecería sin que nadie la quitara.
  * El móvil `B` es la app publicada de verdad, sacada de su commit: la beta 4.26.334 y la de producción, 4.26.330.
@@ -107,11 +107,12 @@ async function dosMoviles(browser,baseURL,info,{datos,version}){
 const MOVIL={id:'r-movil',name:'Fibra Ejemplo',amount:45,freq:'mes',day:5,account:'sabadell',category:'telefonia'};
 const LUZ={id:'r-luz',name:'Luz Ejemplo',amount:60,freq:'mes',day:31,account:'sabadell',category:'luz'};
 const MUSICA={id:'s-musica',name:'Musica Ejemplo',amount:10.99,freq:'mes',day:12,account:'sabadell',category:'suscripciones'};
-const MARCADOS=[{...MOVIL,tipo:'recibo'},LUZ,{...MUSICA,tipo:'sub'}];
-const DENTRO=[{id:'d-series',nombre:'Series Ejemplo',category:'suscripciones',recibo:'r-movil'},{id:'d-nube',nombre:'Nube Ejemplo',category:'suscripciones',recibo:'r-movil',distinta:true}];
-const DECIDIDO={fixed:MARCADOS,subsDentro:DENTRO,subsBaja:{gimnasio:1764547200000},subsDismissed:['parking ejemplo']};
+const TIPO=(id,fijo,tipo,en)=>({id,fijo,tipo,en});
+const DENTRO=[{id:'d-series',nombre:'Series Ejemplo',category:'suscripciones',recibo:'r-movil'},{id:'d-nube',nombre:'Nube Ejemplo',category:'suscripciones',recibo:'r-movil',distinta:true},
+ TIPO('t-movil','r-movil','recibo',1764547200000),TIPO('t-musica','s-musica','sub',1764547200000)];
+const DECIDIDO={fixed:[MOVIL,LUZ,MUSICA],subsDentro:DENTRO,subsBaja:{gimnasio:1764547200000},subsDismissed:['parking ejemplo']};
 const porId=xs=>copy(xs||[]).sort((a,b)=>a.id<b.id?-1:1);
-const guardado=d=>({tipos:Object.fromEntries(porId(d.fixed).map(f=>[f.id,f.tipo||null])),dentro:porId(d.subsDentro),baja:d.subsBaja,no:d.subsDismissed});
+const guardado=d=>({recibos:porId(d.fixed).map(f=>f.id),dentro:porId(d.subsDentro),baja:d.subsBaja,no:d.subsDismissed});
 const ENTERO=guardado(DECIDIDO);
 
 for(const version of Object.keys(PUBLICADAS)){
@@ -151,8 +152,8 @@ for(const version of Object.keys(PUBLICADAS)){
 
  prueba('lo que se quita no vuelve cuando guarda el atrasado',DECIDIDO,async h=>{
   const A=await h.movil('A'),B=await h.movil('B');
-  const bien={...ENTERO,dentro:[DENTRO[0]],tipos:{...ENTERO.tipos,'s-musica':'recibo'}};
-  await Promise.all([h.guarda(A,{subsDentro:[DENTRO[0]],fixed:[MARCADOS[0],LUZ,{...MUSICA,tipo:'recibo'}]}),h.guarda(B,{budget:710})]);
+  const quedan=[DENTRO[0],DENTRO[2],TIPO('t-musica-2','s-musica','recibo',1764547300000)],bien={...ENTERO,dentro:porId(quedan)};
+  await Promise.all([h.guarda(A,{subsDentro:quedan}),h.guarda(B,{budget:710})]);
   await expect.poll(()=>h.nube.row.data.budget,{timeout:20_000}).toBe(710);
   await h.iguales([A,B],bien,'lo quitado se queda quitado');
  });

@@ -96,7 +96,8 @@ test("la anual se apunta como anual, en su mes y su día", async ({ page }) => {
   await ficha(page).locator('[data-sub-accion="sub"]').click();
   await expect(ficha(page)).toHaveCount(0);
   await expect.poll(async () => (await page.evaluate(() => mcLoadRaw(mcStateKey()))).fixed.find((x) => x.name === "Antivirus Sintético") || null)
-    .toMatchObject({ amount: 39.99, freq: "anual", months: [9], day: 3, tipo: "sub" });
+    .toMatchObject({ amount: 39.99, freq: "anual", months: [9], day: 3 });
+  await expect.poll(async () => { const s = await page.evaluate(() => mcLoadRaw(mcStateKey())); return (s.subsDentro || []).filter((d) => d.fijo === s.fixed.find((x) => x.name === "Antivirus Sintético").id).map((d) => d.tipo); }).toEqual(["sub"]);
   await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveText("5");
 });
 

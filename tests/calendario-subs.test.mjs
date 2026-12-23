@@ -21,7 +21,11 @@ const fila=(merchant,date,amount,p)=>Object.assign({id:"x"+(++n),date,amount,mer
 const mensual=(merchant,dia,amount,p,meses=[5,6,7,8,9])=>meses.map(m=>fila(merchant,`2026-${String(m).padStart(2,"0")}-${String(dia).padStart(2,"0")}`,amount,p));
 const estado=(expenses,p)=>Object.assign({accounts:[{id:"sb",ent:"sabadell",role:"fijos",value:900},{id:"rv",ent:"revolut",role:"diario",value:300}],
   fixed:[],bankTx:[],debts:[],oneoffs:[],flows:[],goals:[],expenses},p);
-const modelo=s=>c.csModelo(s,c.detectSubscriptions(s.expenses),AHORA);
+// `tipo` en un recibo de estas pruebas es lo que él marcó: se guarda en `subsDentro`, no en el recibo.
+const marca=(id,tipo,en=1)=>({id:"t-"+id+en,fijo:id,tipo,en});
+const marcado=s=>{ const m=(s.fixed||[]).filter(f=>f.tipo); return m.length?Object.assign({},s,{fixed:s.fixed.map(f=>{ const n=Object.assign({},f); delete n.tipo; return n; }),subsDentro:(s.subsDentro||[]).concat(m.map(f=>marca(f.id,f.tipo)))}):s; };
+const modelo=crudo=>{ const s=marcado(crudo); return c.csModelo(s,c.detectSubscriptions(s.expenses),AHORA); };
+const modeloCrudo=s=>c.csModelo(s,c.detectSubscriptions(s.expenses),AHORA);
 const ym=(y,m)=>y*12+m-1;
 const SEP=ym(2026,9), OCT=ym(2026,10), NOV=ym(2026,11);
 // «nombre día importe estado», lo que se lee en la lista.
@@ -162,8 +166,8 @@ const f=(id,name,amount,day,p)=>Object.assign({id,name,amount,freq:"mes",day,acc
 test("en Recibos y detectada sale una vez: por nombre o por enlace; parecerse no basta y se pregunta",()=>{
   const cobros=mensual("NETFLIX.COM",10,12.99);
   igual(lee(modelo(estado(cobros,{fixed:[f("n","Netflix.com",12.99,10)]})),OCT),["Netflix.com 10 12.99 pendiente"]);
-  const marca=cobros.map((e,i)=>i===4?Object.assign({},e,{reciboId:"t"}):e);
-  igual(lee(modelo(estado(marca,{fixed:[f("t","La tele",12.99,10,{tipo:"sub"})]})),OCT),["La tele 10 12.99 pendiente"]);
+  const enlazado=cobros.map((e,i)=>i===4?Object.assign({},e,{reciboId:"t"}):e);
+  igual(lee(modelo(estado(enlazado,{fixed:[f("t","La tele",12.99,10,{tipo:"sub"})]})),OCT),["La tele 10 12.99 pendiente"]);
   const musica=mensual("GC RE MUSICA EJ SL",12,10.99,{},[5,6,7,8]);
   // Palabra, céntimos y día iguales: las dos, sumando las dos, y «¿Es la misma?». Contestar la une o deja de preguntar.
   const mia=f("m","Mi musica",10.99,12,{tipo:"sub"}), K="gc re musica ej sl#1099";
@@ -258,6 +262,42 @@ test("dentro de un recibo borrado, en pausa o que ese mes no toca",()=>{
   igual(lee(modelo(estado([],{fixed:[Object.assign({},movil,{pausedFrom:2026*12+10,pausedUntil:2026*12+11})],subsDentro:[va]})),OCT),[]);
   igual(lee(modelo(estado([],{fixed:[Object.assign({},movil,{freq:"trimestral"})],subsDentro:[va]})),NOV),[]);
   igual(lee(modelo(estado([],{fixed:[movil],subsDentro:[Object.assign({desde:NOV},va)]})),OCT),[]);
+});
+
+test("dos móviles contestan cosas distintas sin red: manda la última respuesta, se junten en el orden que se junten",()=>{
+  const cobros=mensual("GC RE MUSICA EJ SL",12,10.99,{category:"suscripciones"}), K="gc re musica ej sl#1099";
+  const base=estado(cobros,{fixed:[f("m","Mi musica",10.99,12,{category:"suscripciones"}),movil],_savedAt:100});
+  const pone=(x,t)=>Object.assign({},base,{subsDentro:[x],_savedAt:t});
+  const junta=(a,b)=>[c.fusionarEstado3(base,a,b,{}),c.fusionarEstado3(base,b,a,{})].map(r=>r.estado||r.state||r);
+  const casos=[
+    [{id:"a",clave:K,recibo:"m",misma:true,en:200},{id:"b",clave:K,recibo:"m",misma:false,en:300},M=>M.mes(OCT).total,21.98,10.99],
+    [{id:"a",fijo:"m",tipo:"sub",en:200},{id:"b",fijo:"m",tipo:"recibo",en:300},M=>M.items.filter(i=>i.fijo).length,0,1]];
+  casos.forEach(([a,b,mira,siB,siA])=>{
+    junta(pone(a,200),pone(b,300)).forEach(s=>{ assert.equal(s.subsDentro.length,2); assert.equal(mira(modelo(s)),siB); });
+    const a2=Object.assign({},a,{en:300}), b2=Object.assign({},b,{en:200});
+    junta(pone(a2,300),pone(b2,200)).forEach(s=>assert.equal(mira(modelo(s)),siA));
+  });
+  // La misma apuntada en los dos dentro del mismo recibo sale una vez.
+  junta(pone({id:"a",nombre:"Vídeo",recibo:"mo",en:200},200),pone({id:"b",nombre:"Vídeo",recibo:"mo",en:300},300)).forEach(s=>assert.equal(modelo(s).items.filter(i=>i.dentro).length,1));
+});
+
+test("un recibo que Recibos no va a proponer sale aquí y se pregunta: semanal, a mano o parecido a otro",()=>{
+  const sale=(filas,p)=>modelo(estado(filas,p)).items.filter(i=>/Agua/.test(i.nombre)).map(i=>i.ojo);
+  const agua=p=>mensual("Agua Ejemplo",10,20,Object.assign({category:"agua"},p));
+  igual(sale(agua()),[]); igual(sale(agua({source:"manual"})),[true]);
+  igual(sale(agua(),{fixed:[f("h","Agua Ejemplo del pueblo",70,2,{category:"agua"})]}),[true]);
+  const sem=[1,8,15,22].map((d,i)=>Object.assign({},agua()[0],{id:"w"+i,date:"2026-09-"+String(d).padStart(2,"0")+"T12:00:00.000Z"}));
+  igual(sale(sem),[true]);
+  // Si ya la dejó, entre las dejadas, que es donde se deshace.
+  assert.equal(modelo(estado(agua(),{subsBaja:{"agua ejemplo":c.dateMs("2026-09-28")}})).items[0].baja,true);
+});
+
+test("un bimestral de fin de mes que entró el 2 sigue contando desde su mes, y un trimestral enseña lo ya pagado",()=>{
+  const con=(n,dias)=>dias.map((d,i)=>Object.assign({},mensual(n,10,9)[0],{id:n+i,date:d+"T12:00:00.000Z"}));
+  const M=modelo(estado(con("Club Ejemplo",["2026-01-31","2026-03-31","2026-06-01","2026-08-02"])));
+  igual([SEP,OCT,NOV].map(k=>lee(M,k).length),[1,0,1]);
+  const T=modelo(estado(con("Netflix",["2026-02-10","2026-05-10","2026-08-10"]),{fixed:[f("n","Netflix",9,10,{freq:"trimestral",months:[2,5,8,11]})]}));
+  igual([ym(2026,2),ym(2026,5),ym(2026,8),NOV].map(k=>T.mes(k).cobros.map(x=>x.pag)),[[true],[true],[true],[false]]);
 });
 
 test("mirar no toca el estado",()=>{
