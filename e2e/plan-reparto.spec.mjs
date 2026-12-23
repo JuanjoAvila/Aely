@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot } from "./fixtures.mjs";
 
 /* PLAN › BARRA DE REPARTO, HOJA «A DÓNDE VA TU SUELDO», DEUDAS Y METAS NUEVAS (prototipo aprobado).
    Con el DOM real: la barra dice Libre con el reparto en su barra, la hoja suma 100 %, cada deuda y
@@ -208,4 +208,24 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
   await expect(det).toContainText("Sin aportación configurada");
   await expect(det.getByTestId("rpt-aho-sugerencia")).toContainText(/52,00/);
   await expect(det).toContainText("Fondo indexado");
+});
+
+/* «Entran» 1.620 con una nómina de 1.500 (22/12/2026): la llegada de un traspaso tuyo que el banco manda como «ingreso»
+   sumaba en el Plan y en Gastos no. Las dos mitades caen en meses distintos: la pareja se busca en todo el histórico. */
+test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", async ({ page }) => {
+  const banco = (id, ent, f, amount, merchant, category) => ({ id, ent, date: f + "T10:00:00.000Z", amount, merchant, obName: merchant, category, source: "ob", status: "BOOK" });
+  await abrePlan(page, base({ budget: 0, fixed: [{ id: "r1", name: "Comunidad", amount: 95, freq: "mes", day: 28, account: "cx" }], debts: [], goals: [], aportaciones: [],
+    settings: Object.assign({}, settings, { reservaRules: [], gTotalMode: "net", expenseBanks: ["caixabank", "trade_republic"], profile: { fullName: "Marta Vidal Ejemplo" } }),
+    accounts: [{ id: "cx", ent: "caixabank", name: "Cuenta", value: 1000, role: "ambos" }, { id: "tr", ent: "trade_republic", name: "Efectivo", value: 900, role: "diario", spendFrom: true }],
+    expenses: [banco("n", "caixabank", "2026-09-03", -1500, "NOMINA ACME SL", "ingreso"), banco("g", "caixabank", "2026-09-20", 3.2, "Panaderia Ejemplo", "super"),
+      banco("s", "caixabank", "2026-08-31", 120, "Traspaso a Trade Republic", "otros"), banco("e", "trade_republic", "2026-09-02", -120, "Marta Vidal Ejemplo", "ingreso")] }));
+  await page.getByTestId("plan-reparto-chip").click();
+  const hoja = page.getByTestId("plan-reparto-hoja");
+  await expect(page.getByTestId("plan-reparto-entra")).toContainText(/1\.500,00/);
+  await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/1\.401,80/);
+  await expect(hoja).toContainText(/Traspaso propio · no suma\s*120,00/);
+  await hoja.locator(".rpt-sx").click();
+  await expect(hoja).toHaveCount(0);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText(/entra 1\.500,00.*sale 3,20/);
 });

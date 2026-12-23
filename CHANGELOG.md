@@ -1,3 +1,14 @@
+## [4.26.327] — 2026-12-23 · Candidata de beta: los traspasos propios no suman en Plan, y tres pantallas bajan aparte
+
+- **Por qué (Plan)**: la llegada de un traspaso entre cuentas propias, que el banco manda como «ingreso», sumaba en «Entran» y subía «Libre»; en Gastos no.
+- **Plan (`planReparto`, 17; `traspasoSeguro`, 08)**: esa llegada no suma solo con prueba de que es tuya: tu nombre entero, tu banco, o un movimiento que no nombra a nadie en ninguna de las dos cuentas. Con cualquier duda el ingreso se queda, como hasta ahora.
+- **Gastos, Inicio y widget**: sin cambios; siguen con el detector de siempre.
+- **Límite**: si el banco añade o quita una inicial, «D.» o «de» en tu nombre, o lo copia en el concepto, cuenta como duda y el Plan suma la llegada.
+- **Por qué (peso)**: la portada estaba a menos de 3 KB del tope de descarga. «Revisar esta beta» (`panel-beta.js`), el modo viaje (`viaje.js`) y Compartido por dentro (`compartido.js`) salen de ella, se dejan leídos en reposo y se guardan para abrir sin red. Solo pintan: las cuentas, la foto del hogar y los veredictos no se mueven.
+- **Pruebas**: `plan-traspaso-tabla` (la tabla cerrada de casos, 164 filas y 24 mutantes), un caso nuevo en el e2e `plan-reparto` y las tres pantallas en `compartir-perezoso`, con y sin red.
+- **Orden**: va detrás de la 4.26.326 a propósito; su service worker es el que protege la llegada de los tres ficheros nuevos.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.326] — 2026-12-23 · Candidata de beta: una actualización cortada a mitad no deja pantallas sin abrir
 
 - **Por qué**: el service worker guardaba la portada nueva nada más bajar. Si la red caía antes de que llegasen los ficheros que van aparte de ella (conversor, tour, copias…), al reabrir sin conexión esas pantallas no abrían, y en la versión anterior sí.
