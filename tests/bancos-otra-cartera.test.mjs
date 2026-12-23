@@ -32,7 +32,6 @@ function montar({dueno=YO,nativo=false,callado=false}={}){
     if(u.includes('/functions/v1/bank-connect')){
       const p=JSON.parse(Buffer.from(h.get('authorization').split('.')[1]||'','base64url').toString()||'{}');
       salidas.push({yo:p.sub||null,cartera:h.get('x-aely-datos')||p.sub||null,cabeceras:[...h.keys()]});
-      await abre('banco');
       if(callado) throw new TypeError('Failed to fetch');
       return json({ok:true,url:'https://bank.invalid/'});
     }
@@ -103,18 +102,6 @@ test('★ el cambio llega mientras la librería busca el token, lo último antes
   const m=montar({nativo:true});m.cierra('puente');const v=m.pulsa();await pausa(20);
   m.espia.lee=k=>{ if(k===m.CLAVE){ m.espia.lee=null;m.c.mcDatosRecordar(YO,OTRA); } };
   m.suelta('puente');nada(m,await v);
-});
-test('★ cambia la cartera, o entra otra persona, con la petición ya en el banco: no se va allí ni queda a su nombre',async()=>{
-  for(const cambia of [m=>m.c.mcDatosRecordar(YO,OTRA),m=>{m.entra(AJENA);m.c.mcDatosRecordar(AJENA,AJENA);}]){
-    const m=montar();m.cierra('banco');const v=m.pulsa();while(!m.salidas.length) await pausa(5);
-    cambia(m);m.suelta('banco');const {e}=await v;
-    assert.equal(e&&e.code,'cartera');assert.equal(m.mem.has('mc_bk_pend'),false);assert.equal(m.marca(),null);assert.equal(m.c._bankConnectBusy,null);
-  }
-  // Sin cambio, o solo cerrando sesión: la vuelta queda a nombre de quien tocó, nunca sin titular.
-  for(const cambia of [()=>{},m=>m.entra(null)]){
-    const m=montar();m.cierra('banco');const v=m.pulsa();while(!m.salidas.length) await pausa(5);
-    cambia(m);m.suelta('banco');assert.ok((await v).d);assert.equal(JSON.parse(m.mem.get('mc_bk_pend')).u,YO);
-  }
 });
 test('un intento de antes que sigue vivo no se pierde por uno que no llegó a salir',async()=>{
   const m=montar({nativo:true});m.c.bankRenuevaPon({i:'a.1',n:'Revolut',u:YO,t:1,x:1});

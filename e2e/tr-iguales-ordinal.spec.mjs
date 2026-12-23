@@ -74,8 +74,9 @@ test("Manual: «Es el mismo» desde la ficha deja lápida y vínculo: el banco n
   await expect(filas(page).filter({ hasText: "Movimiento" })).toHaveCount(0);
   await expect(filas(page).filter({ hasText: "Decathlon" })).toHaveCount(1);
   // El estado se guarda con retardo: se espera a que el disco diga lo mismo que la pantalla.
-  await expect.poll(() => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3") || "{}"); return { lapidas: (s.deleted || []).length, gemelos: (s.gemelos || []).length }; }), { timeout: 10000 })
-    .toEqual({ lapidas: 1, gemelos: 1 });
+  // Lo apuntado a mano guarda además qué cargo era, con su banco, cuenta y referencia: el vínculo de siempre sigue siendo uno.
+  await expect.poll(() => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3") || "{}"); const g = s.gemelos || [], cargo = g.filter(x => x.banco.startsWith("expense-account|")); return { lapidas: (s.deleted || []).length, gemelos: g.length - cargo.length, cargo: cargo.map(x => x.avisoId === g[0].avisoId) }; }), { timeout: 10000 })
+    .toEqual({ lapidas: 1, gemelos: 1, cargo: [true] });
   // El banco lo trae otra vez: ni fila nueva ni pregunta.
   await sincroniza(page);
   await page.waitForTimeout(800);

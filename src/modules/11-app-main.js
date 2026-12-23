@@ -567,6 +567,8 @@ function App(){
       const value=slimForCloud(remote?Object.assign({},data,{accountBalanceHistory:mergeAccountBalanceHistory(visto,data.accountBalanceHistory)}):data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
+      // Un móvil sin actualizar quita las respuestas de `gemelos`, pero siguen en `gemelosDicho`: volver a subirlas sería un vaivén sin fin.
+      if(value.gemelos&&value.gemelosDicho)value.gemelos=value.gemelos.filter(function(g){return !(g&&g.at<0);});
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
       return obStateCanonical(value);
@@ -736,7 +738,7 @@ function App(){
       const needsGemelos=(stateRef.current.gemelos||[]).some(function(g){return g.auto;})||(stateRef.current.expenses||[]).some(function(e){return e.autoGemelo||e.gemeloSeparado;});
       return (needsGemelos?cloud.pullState():Promise.resolve(null)).then(function(pack){
       if(ps!==wS.current||sessionRef.current!==readSession) return {total:0,nuevos:0};
-      const cloudGemelos=pack&&pack.data&&Array.isArray(pack.data.gemelos)?pack.data.gemelos:[];
+      const cloudGemelos=pack&&pack.data?fusionarGemelos([],pack.data.gemelos,pack.data.gemelosDicho):[];
       return cloud.pullExpenses(readProof).then(function(rows){
       // Si otra lectura empezó después, este resultado puede ser una foto anterior aunque
       // haya llegado el último. No mezclarlo con el estado ni reenviarlo al widget (FIN-05).
@@ -1105,8 +1107,9 @@ function App(){
           baseObj.settings=Object.assign({},baseObj.settings,{reservaRules:goalSyncCopy((reserveSource.settings||{}).reservaRules||[])});
           baseObj.reservaLog=despensaJunta(goalSyncCopy(reserveSource.reservaLog||[]),sameOwner?prev.reservaLog:[],cloudState.reservaLog);
           // Una separación pertenece a su titular; la cuenta anterior de este móvil no decide aquí.
-          const gem=sameOwner?fusionarGemelos(prev.gemelos,cloudState.gemelos):(cloudState.gemelos||[]);
+          const gem=sameOwner?fusionarGemelos(prev.gemelos,cloudState.gemelos,cloudState.gemelosDicho):cloudState.gemelosDicho?fusionarGemelos([],cloudState.gemelos,cloudState.gemelosDicho):(cloudState.gemelos||[]);
           if(gem!==baseObj.gemelos) baseObj.gemelos=gem;
+          delete baseObj.gemelosDicho;   // ya van en `gemelos`: la copia es solo para la nube
           if(sameOwner){
             if(prev.deleted||cloudState.deleted) Object.assign(baseObj, lapidasUnion(prev, cloudState));
             if(prev.reciboBorrado||cloudState.reciboBorrado) Object.assign(baseObj, recibosBorradosUnion(baseObj, prev, cloudState));
