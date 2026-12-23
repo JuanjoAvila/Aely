@@ -85,7 +85,8 @@ test("no arranca y hay otra versión esperando: el «Recargar» de emergencia la
   try {
     await abre(page, s.url);
     s.nueva = true;
-    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+    // Por la puerta de verdad, volver al rato: en la primera visita un `update()` a pelo baja la nueva sin avisar, a propósito.
+    await vuelve(page, 31);
     await expect(page.locator(".update-pill")).toBeVisible({ timeout: 20_000 });
     // La que manda deja de arrancar: se queda la pantalla de carga con su botón.
     await page.addInitScript(() => { if (!sessionStorage.rota) { sessionStorage.rota = 1; Object.defineProperty(window, "React", { get() { throw new Error("rota"); }, set() {} }); } });
