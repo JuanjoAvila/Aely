@@ -10544,14 +10544,6 @@ function estadoSondeoEspera(fallos){
   const n=Math.max(0,Math.min(10,fallos|0));
   return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
 }
-/* REPETIR UNA SUBIDA QUE FALLÓ (23/12/2026). Nadie la repetía: sin red un momento, el límite nuevo se quedaba
-   en el móvil hasta el cambio siguiente y el widget en «—», porque descarta la foto de otro límite. Sin red se
-   insiste a los 5, 10, 20… s, con tope de 5 min. Un NO del servidor se repite tres veces y se deja: después
-   solo se prueba al volver a la app, y no antes de 5 s del anterior. */
-function subidaRechazada(e){ return !!(e&&(typeof e.code==="string"&&e.code||/^(ob|state)_/.test(e.message||""))); }
-function subidaEspera(fallos,rechazos){
-  return rechazos>3?5000:Math.min(STATE_PEEK_MAX_MS,5000*Math.pow(2,Math.max(0,Math.min(10,fallos-1))));
-}
 /* La puerta del sondeo, pura. Ante la duda NO se mira: lo de antes (bajar al arrancar y al chocar
    al subir) sigue funcionando sin él. Sin sesión, sin red, en pruebas, oculta, con una lectura en
    vuelo o sin una lectura válida de este titular (eso lo resuelve el camino de siempre), y con una
@@ -37219,55 +37211,6 @@ function repPorcentajes(trozos, entra, total, falta){
     .slice(0,Math.max(0,resto)).forEach(function(p){ fl[p[1]]++; });
   return fl;
 }
-// Los recibos del reparto (sin deudas, traspasos ni ingresos) y lo que cuenta cada uno, para el Plan y para el límite sugerido.
-const repEsRecibo=function(x){ return x.kind!=="debt"&&x.kind!=="balloon"&&x.kind!=="transfer"&&x.kind!=="income"&&x.amount>0; };
-/* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
-   hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
-const repCosteRecibo=function(x){ return repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0)); };
-/* LOS CARGOS DE UN MES, para el límite sugerido: {"<id>|<mes>":1}. Un límite mensual resta cada recibo y cada cuota mensual UNA vez, caiga
-   donde caiga. Mirar solo las fechas fallaba en los bordes: del 31/01 al 28/02 un alquiler del 30 no cae en ningún mes, y la luz de
-   diciembre cobrada el 30/11 se leía como 30/12; se proponía de más justo lo que costaban (repaso del 23/12/2026).
-   Mensual: el que cae en el ciclo; si no cae ninguno, el del mes siguiente (el del primer mes lo pagó la nómina anterior).
-   Lo demás (anual, cada dos meses, puntual): lo que sale de esta nómina, también si la siguiente se retrasa.
-   Dos meses seguidos no hacen un recibo mensual: un seguro anual en dos plazos, 220 el 30/11 y 300 el 1/12, son dos pagos de la misma
-   nómina, y restar solo el mayor proponía 220 de más. Fuera de «Cada mes» hacen falta más de seis meses al año (el colegio se apunta así).
-   Un recibo de cada mes solo cae dos veces entre dos nóminas si a uno le cambió el día, a mano o porque el banco lo cobró otro: el 29/06 y, pasado
-   al 17 solo en julio, el 17/07. Son dos pagos y cuentan los dos: con uno se proponían 120 de más (repaso del 23/12/2026). */
-function repCargosDeUnMes(state, P, aMano){
-  const meses=repMesesDeCargos(P), porId={}, sale={};
-  const apunta=function(id,i,c,dentro,mensual,previo){ (porId[id]=porId[id]||[]).push({k:id+"|"+meses[i].m,i:i,c:c,dentro:dentro,mensual:mensual,previo:previo}); };
-  const seguido={}, plazos={};
-  (state.fixed||[]).forEach(function(f){
-    if(!f) return;
-    const ms=chargeMonths(f), casi=f.freq==="mes"||f.freq==="mensual"||ms.length>6;
-    seguido["fixed_"+f.id]=function(m){ return casi&&(ms.indexOf(m%12+1)>=0||ms.indexOf((m+10)%12+1)>=0); };
-    plazos["fixed_"+f.id]=hasSchedule(f);
-  });
-  meses.forEach(function(mm,i){
-    const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
-    pack.pendingBills.concat(pack.paidBills).forEach(function(x){
-      if(!repEsRecibo(x)) return;
-      const mensual=!!seguido[x.id]&&seguido[x.id](mm.m);
-      // `dayMes`: cobrado unos días antes, en el mes anterior. En el mes natural es de su mes, se cobre cuando se cobre.
-      const m=P.cycle&&x.dayMes||mm.m, y=mm.y+(m-mm.m>6?-1:m-mm.m<-6?1:0);
-      apunta(x.id,i,repCosteRecibo(x),repEnPeriodo(P,y,m,x.day,!mensual)||!mensual&&!!aMano[x.id+mm.m],mensual,m!==mm.m);
-    });
-    (state.debts||[]).forEach(function(d){
-      if(d&&debtCuentaEnMes(d,mm.y,mm.m)) apunta("debt_"+d.id,i,repCts(debtCuotaIn(d,mm.y,mm.m))+repCts(debtBalloonIn(d,mm.y,mm.m)),repEnPeriodo(P,mm.y,mm.m,cleanDay(dayOf(d))),true);
-    });
-  });
-  Object.keys(porId).forEach(function(id){
-    const v=porId[id], en=v.filter(function(x){ return x.dentro; });
-    // Con importe y día propios en cada mes, dos en el ciclo son dos pagos distintos: cuentan los dos.
-    // El cobrado en el mes anterior no hace dos: el del 2/08 cobrado el 30/07 sale también como el de julio, y es un solo pago.
-    const dos=en.filter(function(x){ return x.mensual&&!x.previo; }).length>1;
-    v.filter(function(x){ return x.dentro&&(!x.mensual||plazos[id]||dos); }).forEach(function(x){ sale[x.k]=1; });
-    // Con dos donde elegir, el más caro: con duda, el límite sale más bajo, nunca más alto.
-    const uno=(en.length?en:v.filter(function(x){ return x.i>0; })).filter(function(x){ return x.mensual; }).sort(function(a,b){ return b.c-a.c; })[0];
-    if(uno) sale[uno.k]=1;
-  });
-  return sale;
-}
 /* EL REPARTO. `o.saldo` (euros) es lo que hay en tus cuentas; sin él no se dice si «lo cubre».
    Devuelve céntimos en todo menos `saldo`/`queda`, que también lo son (`*C`). Invariante, probada en
    test: trozos + libre = entra, al céntimo, en todos los estados. */
@@ -37338,14 +37281,16 @@ function planReparto(state, o){
   /* ---- Recibos (tu parte, sin deudas) ---- */
   /* `o.unMes`: solo los cargos de UN mes, para el límite sugerido. Con la nómina retrasada, o con el recibo del ciclo siguiente ya
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
-  const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
+  const hastaHoy=!o.unMes;
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
   repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
-      if(!repEsRecibo(x)) return;
-      if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
-      const c=repCosteRecibo(x);
+      if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
+      if(!(hastaHoy&&aMano[x.id+mm.m])&&!repEnPeriodo(P,mm.y,mm.m,x.day,hastaHoy)) return;
+      /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
+         hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
+      const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
     });
@@ -37356,7 +37301,7 @@ function planReparto(state, o){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
-      if(unMes?!unMes["debt_"+d.id+"|"+mm.m]:!repEnPeriodo(P,mm.y,mm.m,dy,true)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,dy,hastaHoy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
@@ -37578,17 +37523,13 @@ function repSueldoHabitual(state, now){
 /* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
    `planReparto`, para que la cuenta sea la misma que enseña el Plan. La cuota de «Restar del presupuesto» ya baja el límite en
    Inicio y en Gastos, y aquí no se resta otra vez; deuda a deuda, porque una cobrada por menos de su cuota abarataba las demás.
-   null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. Tampoco con dos recibos o dos
-   deudas que comparten identificador (no se sabe cuál es cuál), ni con una cuota de «Restar» que este ciclo Inicio no quita por caer
-   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos. */
+   null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. */
 function limiteSugerido(state, nowMs){
   state=state||{};
   const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
   if(sueldos==null) return null;
-  if([state.fixed,state.debts].some(function(l){ const ids=(l||[]).filter(Boolean).map(function(x){ return x.id==null?"":String(x.id); }); return ids.indexOf("")>=0||new Set(ids).size<ids.length; })) return null;
   const r=planReparto(state,{nowMs:now,unMes:true});
   if(!(r.rec>0)&&!(r.deu>0)) return null;
-  if(r.deudas.some(function(x){ return x.restar&&x.c>0&&!(r.porDeuda[x.id]>0); })) return null;
   const deudas=r.deudas.reduce(function(a,x){ return a+Math.max(0,x.c+x.finalC-(r.porDeuda[x.id]||0)); },0);
   const c=Math.floor((sueldos-r.rec-deudas)/1000)*1000; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
   return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
@@ -39894,7 +39835,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="36de98956d5888ff2454011fd7893514a25d2c54eeaf660c16c23fe0e66c60ee";
+var _rnSha="89dc42ca460b758a631630a1cf70c518b9802f643acef31bfb43e020333a25fe";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -49408,76 +49349,31 @@ function App(){
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
-  /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
-     nuevo solo en el widget: Android congela la página y la nube seguía con el viejo. `esconde` adelanta el
-     envío pendiente (no añade otro). Lo que ya falló conserva su `hora`: esconder y volver no es red nueva, y
-     diez idas y vueltas sin red llegaban a lanzar un intento por aviso. Solo `red` la adelanta. */
-  const subidaRef=useRef(null);
-  const subidaVuelo=useRef(null);           // la promesa del envío en curso, también de un estado anterior
   useEffect(function(){
-    // `debe`: el último envío de ESTE estado falló. Otra edición u otra cuenta estrenan efecto y no lo heredan.
-    let tmr=null,vivo=true,debe=false,fallos=0,rechazos=0,plazo=0,hora=0,vuelta=false;
-    const para=function(){ clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false; };
-    // Repetirla no cambia nada: un mismo gesto llega por Capacitor y por la página.
-    const repite=function(){
-      if(!vivo||!debe) return;
-      para();
-      // Escondida no se insiste: lo hace `vuelve`. `navigator.onLine` no se mira porque con VPN miente.
-      if(document.visibilityState!=="visible"||mcSandboxTransition()) return;
-      // Agotados los rechazos queda una prueba por cada vuelta a la app.
-      if(rechazos>3&&!vuelta) return;
-      tmr=setTimeout(function(){
-        // Con una lectura en vuelo, primero lee: fusiona y puede que lo suba ella.
-        if(cloudPullRef.current||subidaVuelo.current){ hora=Date.now()+1000; repite(); } else envia();
-      },Math.max(0,Math.min(plazo,hora-Date.now())));   // el tope, por si atrasan el reloj del aparato
-    };
-    const envia=function(){
-      para();
-      if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
-      const repetido=debe; debe=vuelta=false;
-      const vuelo=pushAppState(uid,stateRef.current).then(function(r){
-        fallos=rechazos=0;
-        if(r && r.conflict){
-          // Repetir algo que sí llegó (solo se perdió la respuesta) choca con uno mismo: no es otro móvil.
-          if(!repetido) showToast(t("st_sync_conflict"));
-          syncFromCloud(sessionRef.current);
-        }
-      }).catch(function(e){
-        if(!vivo) return;
-        debe=true; fallos++; if(subidaRechazada(e)) rechazos++;
-        plazo=subidaEspera(fallos,rechazos); hora=Date.now()+plazo; repite();
-      }).then(function(){ if(subidaVuelo.current===vuelo) subidaVuelo.current=null; });
-      subidaVuelo.current=vuelo;
-    };
+    let tmr=null;
     const queue=function(){
-      para(); debe=false;
+      clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
       if(!uid||mcSandboxTransition()) return;
       cloudPushPendingRef.current=true;
-      tmr=setTimeout(envia,1200);
+      tmr=setTimeout(function(){
+        tmr=null; cloudPushPendingRef.current=false;
+        if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
+        pushAppState(uid,stateRef.current).then(function(r){
+          if(r && r.conflict){ showToast(t("st_sync_conflict")); syncFromCloud(sessionRef.current); return; }
+        }).catch(function(){});
+      }, 1200);
     };
-    const esconde=function(){
-      if(!vivo||mcSandboxTransition()) return;
-      vuelta=true;
-      if(!cloudPushPendingRef.current) return para();
-      // Con una lectura en vuelo se queda el temporizador: subir ahora sería sin haber leído.
-      if(cloudPullRef.current) return;
-      // Con otro envío en curso, el CAS chocaría con uno mismo: se espera a su acuse.
-      if(subidaVuelo.current) subidaVuelo.current.then(function(){ if(cloudPushPendingRef.current) esconde(); }); else envia();
-    };
-    // Al volver la red ya hay quien lee y fusiona; esto solo acorta la espera por si no se enteró del corte.
-    const red=function(){ if(debe&&!rechazos){ fallos=0; hora=Math.min(hora,Date.now()+1000); repite(); } };
     const transition=function(){
       if(mcSandboxTransition()){
-        para();
+        clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
         // Cerrar los escritores no autoriza escribir la cartera real: sembrar pruebas
         // debe ser un no-op sobre ella. El pagehide existente vuelca SOLO su búfer pendiente
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
       }else queue();   // un acuse fallido cancela la transición, no el guardado normal
     };
-    subidaRef.current={esconde:esconde,vuelve:repite,red:red};
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
-    return function(){ vivo=false; para(); window.removeEventListener("mc-sandbox-transition",transition); };
+    return function(){ clearTimeout(tmr); cloudPushPendingRef.current=false; window.removeEventListener("mc-sandbox-transition",transition); };
   },[uploadState,uid]);
 
   // Al volver, los gastos pueden haber cambiado en la nube aunque el pull anterior sea reciente.
@@ -49532,25 +49428,6 @@ function App(){
       off=true;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(h=>h&&h.remove&&h.remove()).catch(()=>{});
-    };
-  },[uid]);
-  // Aparte y por cuenta: colgarlos arriba volvería a suscribirse a Capacitor con cada cambio.
-  useEffect(function(){
-    if(!uid) return;
-    const avisa=function(k){ if(subidaRef.current) subidaRef.current[k](); };
-    const onVis=function(){ avisa(document.visibilityState==="visible"?"vuelve":"esconde"); };
-    const onHide=function(){ avisa("esconde"); }, onRed=function(){ avisa("red"); };
-    document.addEventListener("visibilitychange",onVis);
-    window.addEventListener("pagehide",onHide); window.addEventListener("online",onRed);
-    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
-    let sub,quitado=false;
-    if(A&&A.addListener){
-      try{ sub=Promise.resolve(A.addListener("appStateChange",function(st){ if(!quitado&&st) avisa(st.isActive?"vuelve":"esconde"); })); sub.catch(function(){}); }catch(e){}
-    }
-    return function(){
-      quitado=true; document.removeEventListener("visibilitychange",onVis);
-      window.removeEventListener("pagehide",onHide); window.removeEventListener("online",onRed);
-      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
   },[uid]);
 
