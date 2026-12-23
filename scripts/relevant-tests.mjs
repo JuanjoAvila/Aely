@@ -1003,6 +1003,8 @@ export const CROSSCUTTING = [
   "e2e/otra-cuenta.spec.mjs",
   // El enlace de «recuperar contraseña» (23/12): lo pierde cualquier cosa que retrase el arranque o se ponga delante.
   "e2e/nueva-contrasena.spec.mjs",
+  // La sesión se cierra desde fuera (22/12): lo apuntado, corregido y borrado sin ella sigue al entrar, una vez.
+  "e2e/sin-sesion.spec.mjs",
   /* Reposo tras cargar (14/11): dos filas de saldo con la misma clave dejaban la app renderizando
      sin parar. Un bucle así puede nacer en cualquier módulo, no en una pantalla. */
   "e2e/saldos-sin-bucle.spec.mjs",

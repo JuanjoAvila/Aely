@@ -748,7 +748,7 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      const incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
@@ -774,8 +774,17 @@ function App(){
       // comprobación se resubía en CADA pull como «huérfana» (revisión 12/10/2026): él ya dijo que
       // ese apunte no cuenta, y la tabla no tiene que volver a verlo.
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
-      const backfill=[];
+      let backfill=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){ if(e.amount!==0 && !tableKeys[keyOfExpense(e)] && !tableRenames[renameCoverageKey(e)] && !expenseIsTombstoned(e, delSet)) backfill.push(e); });
+      // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
+      const ver=versionesDeGasto(stateRef.current, backfill, rows);
+      if(ver.cambia.length||ver.gana.length||ver.pierde.length){
+        const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
+        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
+        backfill=backfill.filter(function(e){ return !aparte.has(e); });
+        incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
+        set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);
+      }
       subirGastosEnLotes(backfill, "backfill");
       /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS (B09-D, 2026-09-08).
          Lo escribí y lo retiré: `addExpense` va con ignoreDuplicates y nunca cambia el `source` de
@@ -890,6 +899,14 @@ function App(){
       if(wP.current===completed&&wOwner.current===flight){
         wP.current=null;wOwner.current=null;
         if(flight.again&&sessionRef.current===readSession&&readSession&&readSession.user&&readSession.user.id===readOwner)return syncCloudExpenses();
+        /* Al volver a primer plano el SDK estrena objeto de sesión con la misma cuenta y la lectura que
+           acababa de salir se descartaba callada: lo del otro móvil no llegaba (22/12/2026). Se repite
+           con la nueva. Tras salir y entrar no: ahí manda la bajada del estado, que ya trae sus gastos. */
+        const now=sessionRef.current;
+        if(now!==readSession&&readOwner&&now&&now.user&&now.user.id===readOwner){
+          const known=cloudReadRef.current;
+          if(known&&known.ready&&known.owner===readOwner)return syncCloudExpenses();
+        }
       }
       if(failed)throw result;
       return result;
@@ -1974,13 +1991,14 @@ function App(){
       if(off||mirando) return;
       if(!puerta()) return programar(STATE_PEEK_MS);
       mirando=true;
-      const conocida=cloudUpdatedAtRef.current,s=sessionRef.current;
+      const conocida=cloudUpdatedAtRef.current;
       cloud.peekStateRevision().then(function(rev){
         fallos=0;
         // Mientras llegaba la respuesta pudo subir este móvil (su ACK mueve la revisión), empezar otra
-        // lectura o cambiar la sesión: entonces esta respuesta ya no dice nada.
-        if(off||sessionRef.current!==s||cloudUpdatedAtRef.current!==conocida||!puerta()) return;
-        if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(s,{sondeo:true});
+        // lectura o cambiar la cuenta: entonces esta respuesta ya no dice nada.
+        // La sesión renovada de la misma cuenta sí vale: `puerta` ya mira de quién es.
+        if(off||cloudUpdatedAtRef.current!==conocida||!puerta()) return;
+        if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(sessionRef.current,{sondeo:true});
       },function(){ fallos++; }).catch(function(){}).then(function(){
         mirando=false;
         if(!off) programar(estadoSondeoEspera(fallos));

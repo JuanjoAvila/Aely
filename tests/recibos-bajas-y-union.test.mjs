@@ -423,11 +423,11 @@ test("6 · editar un gasto: el alta espera al borrado, cada guardado al anterior
   assert.equal(antes.tabla.length,0);
   assert.equal(j(antes.eventos.map(ev=>[ev.kind,ev.message,ev.detail])),j([["error","addExpense",j({code:"23505",origin:"gastos-editar"})]]),"y el evento dice desde dónde");
   // La pantalla apunta la edición en la cola y la manda subir (el bloque REAL de `saveEdit`).
-  const mEdita=/if\(cloud\.enabled\(\)\)\{ editCola\.current\.pend\.push\(\{orig:orig, upd:upd\}\); subeEdicionesDeGasto\(editCola\.current\); \}/.exec(bundle);
+  const mEdita=/if\(cloud\.enabled\(\)\)\{ editCola\.current\.pend\.push\(\{orig:orig, upd:upd, owner:state\._historyOwner\}\); subeEdicionesDeGasto\(editCola\.current\); \}/.exec(bundle);
   assert.ok(mEdita,"no se encuentra la escritura en la nube de `saveEdit`");
   const n=nubeConClavePrimaria(), cola={current:{pend:[],fin:Promise.resolve()}};
-  const guarda=new Function("cloud","editCola","subeEdicionesDeGasto","orig","upd",mEdita[0]);
-  const edita=(de,a)=>guarda(vm.runInContext("cloud",n.app),cola,n.app.subeEdicionesDeGasto,de,a);
+  const guarda=new Function("cloud","editCola","subeEdicionesDeGasto","orig","upd","state",mEdita[0]);
+  const edita=(de,a)=>guarda(vm.runInContext("cloud",n.app),cola,n.app.subeEdicionesDeGasto,de,a,{});
   const foto=()=>j([n.tabla.map(f=>[f.id,f.importe]),n.eventos.map(ev=>ev.message+" "+ev.detail),cola.current.pend.length]);
   await n.app.subirGasto(orig,"gastos-apuntar");
   edita(orig,upd);
