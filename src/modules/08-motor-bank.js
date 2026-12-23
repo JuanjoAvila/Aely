@@ -5234,25 +5234,45 @@ function cuotaAliasKey(e){
 const CUOTA_ALIAS_DIAS=15;
 /* LA CUOTA PUESTA A MANO VIAJA (23/12/2026). En una fila del banco la marca va en `source`; la del aviso del
    móvil y la apuntada a mano no la pueden llevar ahí, así que el otro aparato no se enteraba y hacía otras
-   cuentas. Va en el estado, `state.cuotaMano` = {clave del gasto: deuda}, y `fusionarEstado3` la junta clave
-   a clave. → la deuda que él eligió para esa fila, o null. «Esto no es la cuota» (`cuotaNo`) manda.
+   cuentas. Va en el estado, `state.cuotaMano` = {id del gasto: deuda}, y `fusionarEstado3` la junta fila a fila.
+   POR ID y no por `keyOfExpense`: dos avisos iguales comparten clave, y enlazar uno marcaba también el otro.
+   Quitada queda {no: clave}: `cuotaNo` es una lista entera y, si dos aparatos quitan a la vez, pierde una.
    SIN TOPE, a propósito: cada entrada es un toque suyo, y un tope tiraría el enlace más antiguo sin decirlo. */
+function cuotaManoVal(s, e){
+  const m=s&&s.cuotaMano, id=String(e&&e.id||"");
+  return m&&id&&Object.prototype.hasOwnProperty.call(m,id)&&m[id]||null;
+}
+const cuotaManoNo=function(v){ return !!v&&typeof v==="object"; };
+/* ¿La quitó él? Un aparato sin actualizar solo deja `cuotaNo`, que es por clave: vale si esa clave no la puso
+   ya la quitada de otra fila igual. */
+function cuotaManoFuera(s, e){
+  const v=cuotaManoVal(s,e); if(!v||cuotaManoNo(v)) return !!v;
+  const k=keyOfExpense(e);
+  return (s.cuotaNo||[]).indexOf(k)>=0&&!Object.keys(s.cuotaMano).some(function(id){ const x=s.cuotaMano[id]; return cuotaManoNo(x)&&x.no===k; });
+}
+// → la deuda que él eligió para esa fila, o null.
 function cuotaManoDe(s, e){
-  const k=s&&s.cuotaMano&&e&&e.amount>0&&!e.possibleDup?keyOfExpense(e):null;
-  const id=k&&Object.prototype.hasOwnProperty.call(s.cuotaMano,k)&&(s.cuotaNo||[]).indexOf(k)<0?s.cuotaMano[k]:null;
-  return id&&(s.debts||[]).some(function(d){ return d&&d.id===id; })?id:null;
+  const id=e&&e.amount>0&&!e.possibleDup?cuotaManoVal(s,e):null;
+  return id&&!cuotaManoFuera(s,e)&&(s.debts||[]).some(function(d){ return d&&d.id===id; })?id:null;
 }
 const cuotaViajaEnFila=function(e){ return expenseSourceForCloud(e).indexOf("~deuda.")>=0; };
 /* Y quitarla también llega: sin esto, el aparato que la recibió se la quedaba para siempre. La categoría la
    trae la nube en la lectura siguiente, que ya no encuentra una cuota que proteger. */
 function cuotaManoQuita(s){
-  const no=new Set(s.cuotaNo||[]); let out=s.expenses||[];
-  if(no.size) out.forEach(function(e,i){
-    if(!e||!e.debtId||!e.debtManual||e.cuotaPend||cuotaViajaEnFila(e)||!no.has(keyOfExpense(e))) return;
+  let out=s.expenses||[];
+  if(s.cuotaMano) out.forEach(function(e,i){
+    if(!e||!e.debtId||!e.debtManual||e.cuotaPend||cuotaViajaEnFila(e)||!cuotaManoFuera(s,e)) return;
     if(out===s.expenses) out=out.slice();
     const y=Object.assign({}, e); delete y.debtId; delete y.debtManual; out[i]=y;
   });
   return out===s.expenses||!s.expenses?s:Object.assign({}, s, { expenses:out });
+}
+/* «Esto no es la cuota», dicho en la ficha. → lo que cambia del estado. */
+function cuotaFuera(s, e){
+  const k=keyOfExpense(e), no=s.cuotaNo||[], out={};
+  if(no.indexOf(k)<0) out.cuotaNo=no.concat([k]).slice(-200);
+  if(cuotaManoVal(s,e)||(e.debtManual&&!cuotaViajaEnFila(e))){ out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[String(e.id)]={no:k}; }
+  return out;
 }
 function cuotasDeDeudaPorMarcar(s){
   const todas=((s&&s.debts)||[]).filter(function(d){ return d && d.id; });
@@ -5275,7 +5295,7 @@ function cuotasDeDeudaPorMarcar(s){
   const cands=[], sueltos=[];
   exps.forEach(function(e){
     // Una aportación a meta ya tiene dueño: el motor no la reclama como cuota (una marca por gasto).
-    if(!e || tomado.has(e) || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
+    if(!e || tomado.has(e) || e.debtId || cuotaManoNo(cuotaManoVal(s,e)) || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
     // A mano, solo si ya está en «Deudas» (se re-deduce la deuda tras reinstalar).
     if(isManualExpenseSource(e.source) && e.category!=="deudas") return;
     // Un traspaso o una inversión no casa SOLO con una cuota… salvo que él ya enseñó ese comercio
@@ -5367,7 +5387,7 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if((s.cuotaNo||[]).indexOf(k)>=0) out.cuotaNo=(s.cuotaNo||[]).filter(function(x){ return x!==k; });
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
-  if(!cuotaViajaEnFila(e)) { out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[k]=d.id; }
+  if(!cuotaViajaEnFila(e)||cuotaManoVal(s,orig)){ out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[String(orig.id)]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
 /* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
