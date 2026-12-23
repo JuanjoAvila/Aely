@@ -155,6 +155,8 @@ function planReparto(state, o){
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
     if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
+    // El dividendo que TR reinvierte solo ni entra ni se aporta: es la misma cantidad de ida y vuelta (22/12/2026).
+    if(dividendoReinvertido(e,state)) return;
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
       if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
