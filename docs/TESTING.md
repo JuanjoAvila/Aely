@@ -2025,7 +2025,8 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 
 `tests/sw-trozos-sin-red.test.mjs` (23/12/2026) ejecuta el service worker real y corta la red a mitad de una
 actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos. `e2e/sw-red-cortada.spec.mjs`
-hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte.
+hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte. También corta la
+librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
 
 `tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
 con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por

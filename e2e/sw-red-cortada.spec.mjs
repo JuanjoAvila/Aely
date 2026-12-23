@@ -103,6 +103,39 @@ test("la red cae mientras se instala la versión nueva: la anterior no se borra 
   } finally { await context.close(); await s.cierra(); }
 });
 
+const LIBRERIA = "/vendor/supabase.min.js";
+async function abreCompartido(page) {
+  await page.locator('[data-tour="cartera"]').click();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-shared")));
+}
+test("la red cae antes de la librería de la nube: sigue la anterior y Compartido abre sin red", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    s.corta = (r) => r === LIBRERIA;
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(LIBRERIA);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await abreCompartido(otra);
+    await expect(otra.getByText("🏠 Hogar y gastos compartidos").first()).toBeVisible({ timeout: 10_000 });
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("sin la librería de la nube, Compartido avisa en vez de no hacer nada", async ({ context }) => {
+  const s = await servidor();
+  try {
+    s.corta = (r) => r === LIBRERIA;
+    const page = await abre(context, s.url);
+    await abreCompartido(page);
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+  } finally { await context.close(); await s.cierra(); }
+});
+
 test("con red de principio a fin entra la nueva, y sin red su conversor también abre", async ({ context }) => {
   test.setTimeout(90_000);
   const s = await servidor();
