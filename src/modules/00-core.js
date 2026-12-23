@@ -2017,6 +2017,8 @@ let mcDatosSinSaber=null;
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
 // El dueño de los datos solo si está confirmado; con la duda, "".
 function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
+// Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
+function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
    uno y el verificador encontraba otro: los gastos de la invitada mezclados y subidos a la tabla de X,
    el rescate por formato inválido y las claves que la fila de X no trae (quedaba el valor de ella).
@@ -2182,14 +2184,17 @@ function mcDatosFiltro(q, session){
 // Va como `global.fetch` del cliente: así la cabecera llega a tablas, RPC y `functions.invoke`.
 // Los móviles con versión vieja no la mandan y la RLS les enseña solo lo suyo (sin mezclar).
 function mcDatosFetch(input, init){
+  let me=null;
   try{
-    const h=new Headers(init&&init.headers),me=mcJwtSub(h.get("Authorization")),du=mcDataUidDe(me);
+    const h=new Headers(init&&init.headers);me=mcJwtSub(h.get("Authorization"));const du=mcDataUidDe(me);
     // `prices` y `help-assistant` no llevan datos de nadie (cotizaciones; la pregunta y el cupo son de
     // la identidad) y con su CORS desplegado rechazan la cabecera: sin ella, y no dependen de
     // redesplegarlas para que la invitada tenga precios y ayuda (medio 4 de p2b, medio 2 de verif-p2b).
     const url=String(input&&input.url||input||"");
     if(me&&du!==me&&!/\/functions\/v1\/(?:prices|help-assistant)(?:[?#/]|$)/.test(url)){ h.set("x-aely-datos",du); init=Object.assign({},init,{headers:h}); }
   }catch(e){}
+  // Último punto antes de salir y sin más esperas: el permiso del banco, solo para la cartera en la que se tocó.
+  if(/\/functions\/v1\/bank-connect(?:[?#/]|$)/.test(String(input&&input.url||input||""))&&(!_bankToque||_bankToque!==mcDatosToque(me))) return Promise.reject(bankOtraCartera());
   return (typeof fetch==="function"?fetch:window.fetch)(input, init);
 }
 
@@ -2895,7 +2900,8 @@ const cloud = (function(){
       // el `ok` de siempre, que la app sigue aceptando.
       const confirm=native ? await bankPuenteConfirma() : true;
       const {data,error}=await sb.functions.invoke('bank-connect',{ body:{ aspsp_name:aspsp_name||"Banco de Sabadell", country:(country||"ES"), platform:(native?"app":"web"), confirm:confirm } });
-      if(error) throw error;
+      // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
+      if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
       let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
       bankVueltaAbre(u, Date.now());
@@ -7187,19 +7193,37 @@ function bankConfirmToken(raw){
   const m=String(raw||"");
   return /^[A-Za-z0-9_-]{43}$/.test(m) ? m : "";
 }
-function bankConnectOnce(aspsp_name, country){
+/* El permiso sale para la cartera que se veía AL TOCAR (23/12/2026): mientras se leen las filas se podía
+   cambiar de cartera y el banco se conectaba en la otra. `me` lo da quien llama, en el mismo toque. */
+var _bankToque="";
+function bankOtraCartera(k){ const e=new Error("cartera"); e.code="cartera"; e.txt=k||"bank_error_cartera"; return e; }
+function bankOtraCarteraTxt(e){ return "⚠ "+t(bankTexto(e.txt)?e.txt:"bank_error"); }
+function bankConnectOnce(aspsp_name, country, me){
   if(_bankConnectBusy){
     const err=new Error("busy");
     err.code="busy";
     return Promise.reject(err);
   }
+  const toque=mcDatosToque(me);
+  if(!toque) return Promise.reject(bankOtraCartera("bx_e_datos_no_disponibles"));
+  _bankToque=toque;
   // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
-  let id="";
+  let id="", antes=null;
   _bankConnectBusy=bankFilasPronto()
-    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o); return cloud.bankConnect(aspsp_name, country); })
+    .then(function(f){
+      if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
+      antes=bankRenuevaMarca();
+      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o);
+      return cloud.bankConnect(aspsp_name, country);
+    })
     // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
-    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){ if(e) e.intento=id; throw e; })
-    .finally(function(){ _bankConnectBusy=null; });
+    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){
+      // No llegó a salir: no hubo intento. Solo si la marca sigue siendo la suya (cerrar sesión la quita).
+      if(e&&e.code==="cartera"){ const p=bankRenuevaMarca(); if(id&&p&&p.i===id) bankRenuevaPon(antes); }
+      else if(e) e.intento=id;
+      throw e;
+    })
+    .finally(function(){ _bankConnectBusy=null; _bankToque=""; });
   return _bankConnectBusy;
 }
 

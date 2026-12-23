@@ -152,7 +152,7 @@ cli.setTimeout = (f, ms) => setTimeout(f, ms > 4000 ? 9e6 : ms / 50);
 lector = () => new Promise(() => {});
 await espera("la lectura no contesta: se sale igual al banco, y el segundo intento también", async () => {
   nube.bankConnect = async () => ({ url: "https://bank.invalid/" });
-  for (let i = 0; i < 2; i++) assert.equal((await enSeguida(cli.bankConnectOnce("CaixaBank", "ES"))).url, "https://bank.invalid/");
+  for (let i = 0; i < 2; i++) assert.equal((await enSeguida(cli.bankConnectOnce("CaixaBank", "ES", quien))).url, "https://bank.invalid/");
 });
 await espera("la lectura no contesta tras el fallo: sale el aviso de siempre, una vez", async () => {
   sale(); let dicho = [];
@@ -170,7 +170,7 @@ await espera("la petición se queda sin respuesta: aviso de siempre, aunque la f
 });
 await espera("la lectura llega tarde: no deja marca ni repite el aviso", async () => {
   let suelta; lector = () => new Promise((ok) => { suelta = ok; });
-  await enSeguida(cli.bankConnectOnce("CaixaBank", "ES")); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
+  await enSeguida(cli.bankConnectOnce("CaixaBank", "ES", quien)); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
   assert.equal(falla(), false);
 });
 
@@ -182,7 +182,7 @@ cli.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ah
 cli.setTimeout = () => 0;
 const caixa = fila(), revolut = fila({ aspsp_name: "Revolut", accounts: [{ uid: "r1" }] }), DOS = [caixa, revolut];
 const S2 = { bankIssues: [], obAccounts: [{ aspsp: "CaixaBank", key: "c1" }, { aspsp: "Revolut", key: "r1" }], settings: {} };
-const viaja = async (n, falla) => { lector = async () => DOS; nube.bankConnect = async () => { if (falla) throw falla; return { url: "https://bank.invalid/" }; }; return cli.bankConnectOnce(n, "ES"); };
+const viaja = async (n, falla) => { lector = async () => DOS; nube.bankConnect = async () => { if (falla) throw falla; return { url: "https://bank.invalid/" }; }; return cli.bankConnectOnce(n, "ES", quien); };
 const vuelveMal = (e, txt) => new Promise((ok) => cli.bankAvisaFallo(S2, ok, txt || "genérico", e));
 const enCartera = (filas) => { const l = cli.bankNoRenovado(S2, filas || DOS, ahora, ahora, quien, cli.mcDataUidDe(quien)); return l ? l.aspsp_name : null; };
 const carrera = (nombre, fn) => espera(nombre, async () => { limpia(); ahora = T0; quien = "u1"; await enSeguida(fn()); });
@@ -214,10 +214,10 @@ await carrera("un solo viaje que falla sí dice su banco, y el que falla sin lle
 });
 await carrera("antes de tener la dirección del banco nadie ha salido: un error que llega no es suyo", async () => {
   await viaja("CaixaBank"); ahora += MIN; let deja; nube.bankConnect = () => new Promise((ok) => { deja = ok; });
-  const v = cli.bankConnectOnce("Revolut", "ES"); await new Promise((r) => setTimeout(r, 5));
+  const v = cli.bankConnectOnce("Revolut", "ES", quien); await new Promise((r) => setTimeout(r, 5));
   assert.equal(await vuelveMal(), "genérico"); assert.equal(enCartera(), null); deja({ url: "x" }); await v;
   limpia(); nube.bankConnect = () => new Promise((ok) => { deja = ok; });
-  const w = cli.bankConnectOnce("Revolut", "ES"); await new Promise((r) => setTimeout(r, 5));
+  const w = cli.bankConnectOnce("Revolut", "ES", quien); await new Promise((r) => setTimeout(r, 5));
   assert.equal(await vuelveMal(), "genérico"); assert.equal(enCartera(), null); deja({ url: "x" }); await w;
 });
 await carrera("el mismo banco dos veces: el error puede ser del primer viaje, no se afirma nada del segundo", async () => {
@@ -285,7 +285,7 @@ const fallo = () => new Promise((ok) => cli.bankAvisaFallo(SC, ok, "genérico"))
 const cartera = (nombre, de, fn) => carrera(nombre, async () => {
   quien = YO; for (const u of [YO, ELLA, OTRA]) cli.mcDatosRecordar(u, u);
   pasaA(de); lector = async (du) => TABLA[du] || []; nube.bankConnect = async () => ({ url: "https://bank.invalid/" });
-  await fn(() => cli.bankConnectOnce("CaixaBank", "ES"));
+  await fn(() => cli.bankConnectOnce("CaixaBank", "ES", quien));
 });
 for (const [n, de, a, uid] of [["de la mía a la compartida", YO, ELLA, "mia"], ["de la compartida a la mía", ELLA, YO, "suya"]]) {
   await cartera("★ " + n + ", y no vuelve del banco: el aviso no sale en la otra", de, async (sale) => {
@@ -309,9 +309,9 @@ for (const [n, de, a, uid] of [["de la mía a la compartida", YO, ELLA, "mia"], 
     await sale(); ahora += 11 * MIN; pasaA(a); let suelta; lector = (du) => new Promise((ok) => { suelta = () => ok(TABLA[du]); });
     const v = lee(); await new Promise((r) => setImmediate(r)); pasaA(de); suelta(); assert.equal((await v)(), null);
   });
-  await cartera("★ " + n + " mientras se prepara la salida: ese intento no se le apunta a ninguna", de, async (sale) => {
+  await cartera("★ " + n + " mientras se prepara la salida: no sale, y no se le apunta a ninguna", de, async (sale) => {
     let suelta; lector = (du) => new Promise((ok) => { suelta = () => ok(TABLA[du]); });
-    const v = sale(); await new Promise((r) => setImmediate(r)); pasaA(a); suelta(); await v; lector = async (du) => TABLA[du];
+    const v = sale(); await new Promise((r) => setImmediate(r)); pasaA(a); suelta(); assert.equal((await v.catch((e) => e)).code, "cartera"); assert.equal(cli.bankRenuevaMarca(), null); lector = async (du) => TABLA[du];
     ahora += 11 * MIN; assert.equal(await mira(), null); assert.equal(await fallo(), "genérico"); pasaA(de); assert.equal(await mira(), null);
   });
 }
@@ -319,8 +319,8 @@ await cartera("★ sin saber de quién son los datos no se dice nada, y al saber
   await sale(); cli.mcDatosRecordar(YO, null); ahora += MIN; assert.equal(await fallo(), "genérico"); assert.equal(cli.bankRenuevaMarca().f, undefined);
   ahora += 10 * MIN; assert.equal(await mira(), null); pasaA(YO); assert.equal(await mira(), "mia");
 });
-await cartera("★ si se salió sin saberlo, no se le apunta a nadie después", YO, async (sale) => {
-  cli.mcDatosRecordar(YO, null); await sale(); ahora += 11 * MIN;
+await cartera("★ sin saberlo no se sale, ni se le apunta a nadie después", YO, async (sale) => {
+  cli.mcDatosRecordar(YO, null); assert.equal((await sale().catch((e) => e)).code, "cartera"); ahora += 11 * MIN;
   for (const du of [YO, ELLA]) { pasaA(du); assert.equal(await mira(), null); assert.equal(await fallo(), "genérico"); }
 });
 await cartera("★ una marca de antes de este arreglo, sin dueño: nada", YO, async (sale) => {
