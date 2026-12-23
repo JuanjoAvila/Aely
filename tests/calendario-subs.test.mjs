@@ -107,8 +107,9 @@ test("día 31: vuelve a su día donde el mes lo tiene; un cobro del 1 no tapa el
 
 test("una subida en la misma cuenta: cuenta el último cobro y la serie vieja no sale como otra",()=>{
   const A={obAcc:"ES01"};
-  const una=[...mensual("NETFLIX.COM",10,12.99,A,[5,6,7,8]),fila("NETFLIX.COM","2026-09-10",13.99,A)];
+  const una=[...mensual("NETFLIX.COM",10,12.99,A,[4,5,6,7]),...mensual("NETFLIX.COM",10,13.99,A,[8,9])];
   igual(lee(modelo(estado(una)),OCT),["NETFLIX.COM 10 13.99 pendiente"]);
+  igual(lee(modelo(estado(una.slice(0,-1))),OCT),["NETFLIX.COM 10 12.99 pendiente"],"con uno solo todavía no se sabe");
   const dos=[...mensual("NETFLIX.COM",10,9.99,A,[4,5,6,7]),...mensual("NETFLIX.COM",10,14.99,A,[8,9])];
   const M=modelo(estado(dos));
   igual(lee(M,OCT),["NETFLIX.COM 10 14.99 pendiente"]); igual(lee(M,SEP),["NETFLIX.COM 10 14.99 pagada"]);
@@ -162,7 +163,7 @@ test("un cobro de otra cuenta no es de la serie: ni la paga ni le cambia el prec
   igual(pinta(estado([...n12(A1),...mensual(N,10,13.49,A2,[9])])),quieta);
   igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,13.49,A2,[8,9])])),quieta);
   // La misma cuenta escrita con espacios es la misma.
-  igual(pinta(estado([...n12({obAcc:"ES 01"}),...mensual(N,10,13.49,A1,[9])]))[1],["NETFLIX.COM 10 13.49 pendiente"]);
+  igual(pinta(estado([...n12({obAcc:"ES 01"},[4,5,6,7]),...mensual(N,10,19.99,A1,[8,9])]))[1],["NETFLIX.COM 10 19.99 pendiente"]);
 });
 
 test("en su cuenta, un cobro suelto más caro no le cambia el precio; dos seguidos, sí; una retención, nunca",()=>{
@@ -173,6 +174,40 @@ test("en su cuenta, un cobro suelto más caro no le cambia el precio; dos seguid
     igual(pinta(estado([...n12(A1),...mensual(N,10,x,Object.assign({},A1,p),[9])])),quieta);
   }));
   igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,15.99,A1,[8]),...mensual(N,10,15.99,Object.assign({status:"PDNG"},A1),[9])])),quieta);
+});
+
+// El segundo NO del repaso: el detector junta en el mismo grupo lo que no pasa del 10 %, y por ahí uno solo sí cambiaba el precio.
+test("un cobro suelto con otro precio no cambia nada, sea poco o mucho lo que cambia; dos seguidos y firmes, sí",()=>{
+  const suyas=[["misma cuenta",A1,A1],["sin saber",{},{}],["una sin saber",A1,{}]], otras=[["otra cuenta",A1,A2],["otro banco",A1,{ent:"trade_republic"}]];
+  [12.49,11.99,13.49,14.29,14.3,15.99,19.99].forEach(x=>{
+    suyas.concat(otras).forEach(([q,a,b])=>{
+      igual(pinta(estado([...n12(a),...mensual(N,10,x,b,[9])])),quieta);
+      // El de en medio que no se repite tampoco cuenta, y después todo sigue como estaba.
+      const M=modelo(estado([...n12(a,[4,5,6,7]),...mensual(N,10,x,b,[8]),...n12(a,[9])]));
+      igual([lee(M,SEP),lee(M,OCT)],[["NETFLIX.COM 10 12.99 pagada"],["NETFLIX.COM 10 12.99 pendiente"]]);
+    });
+    igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,x,A1,[8,9])])),[[`NETFLIX.COM 10 ${x} pagada`],[`NETFLIX.COM 10 ${x} pendiente`],0]);
+    otras.forEach(([q,a,b])=>igual(pinta(estado([...n12(a,[3,4,5,6,7]),...mensual(N,10,x,b,[8,9])])),quieta));
+    // Dos el mismo día no son dos meses, y uno firme con otro retenido tampoco.
+    igual(pinta(estado([...n12(A1),...mensual(N,10,x,A1,[9]),...mensual(N,10,x,A1,[9])])),quieta);
+    igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,x,A1,[8]),...mensual(N,10,x,Object.assign({obPending:true},A1),[9])])),quieta);
+  });
+  // La que cobra cada mes una cifra distinta no tiene precio que guardar: cuenta la que llega y se espera la de en medio, como en la lista de antes.
+  igual(pinta(estado([20.12,20.95,19.4,20.8,20.3].map((x,i)=>fila(N,`2026-0${i+5}-10`,x,A1)))),[["NETFLIX.COM 10 20.3 pagada"],["NETFLIX.COM 10 20.3 pendiente"],0]);
+});
+
+test("una retención no está cobrada, tampoco por el mismo importe; al firmarse, sí",()=>{
+  [A1,A2,{}].forEach(b=>[{status:"PDNG"},{status:undefined,obPending:true},{status:"PDNG",obPending:true}].forEach(p=>{
+    igual(pinta(estado([...n12(A1),...mensual(N,10,12.99,Object.assign({},b,p),[9])])),quieta);
+  }));
+  igual(pinta(estado(n12(A1,[4,5,6,7,8,9]))),[["NETFLIX.COM 10 12.99 pagada"],["NETFLIX.COM 10 12.99 pendiente"],0]);
+  // Retenida y firme el mismo mes: una vez.
+  igual(pinta(estado([...n12(A1,[4,5,6,7,8,9]),...mensual(N,10,12.99,{obAcc:"ES01",obPending:true},[9])]))[0],["NETFLIX.COM 10 12.99 pagada"]);
+  // Si todas siguen retenidas se anuncia, pero no hay nada pagado.
+  igual(pinta(estado(n12({obPending:true},[5,6,7,8,9]))),quieta);
+  // En Recibos manda el recibo, que con la retención en el extracto tampoco se da por pagado.
+  const ret=mensual(N,10,12.99,{obAcc:"ES01",status:undefined,obPending:true,extId:"R9"},[9]);
+  igual(lee(modelo(estado([...n12(A1),...ret],{bankTx:[{id:"R9",ent:"revolut",date:"2026-09-10",amount:12.99,merchant:N,status:"PDNG",acc:"ES01"}],fixed:[f("n","Netflix.com",12.99,10)]})),SEP),["Netflix.com 10 12.99 pendiente"]);
 });
 
 test("sin saberse la cuenta manda el precio de antes; con tres salen como en la lista de antes, y con su recibo no se cuentan dos veces",()=>{

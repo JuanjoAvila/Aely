@@ -68,33 +68,37 @@ function csCuenta(a,b){
   const x=accountIbanKey(a.obAcc), y=accountIbanKey(b.obAcc);
   return x&&y?x===y:null;
 }
-// Una retención puede quedarse en nada o entrar por otro importe: no enseña un precio.
+// Una retención puede quedarse en nada o entrar por otro importe: ni es un cobro ni enseña un precio.
 function csFirme(e){ return !e.obPending&&!obIsPending(e); }
-function csEstrena(filas,r){ return !filas.some(function(o){ return o!==r&&o.ms<=r.ms&&csCent(o.amount)===csCent(r.amount); }); }
-/* Los cobros de una serie sin los que solo se le parecen: `detectSubscriptions` junta por importe (10 %) sin mirar
-   la cuenta. Sobra el que estrena precio y es una retención o viene de otra cuenta, mientras la de siempre tenga
-   sus tres; con tres en la otra cuenta ya no es un cobro suelto y se queda como estaba. */
+/* Los cobros que son de la serie: `detectSubscriptions` junta por importe (10 %) sin mirar la cuenta ni si es firme.
+   Cuando los dos últimos cobraron lo mismo hay un precio, y uno suelto con otro no es suyo, cambie poco o mucho:
+   puede ser una compra (Chatin, 23/12). Hacen falta dos seguidos sin el de antes; de otra cuenta, tres. */
+function csFijo(filas){ const n=filas.length; return n>1&&csCent(filas[n-1].amount)===csCent(filas[n-2].amount); }
 function csSuyas(filas){
-  if(filas.every(function(r){ return csCent(r.amount)===csCent(filas[0].amount); })) return filas;
-  return filas.filter(function(r){
-    const otras=filas.filter(function(o){ return csCuenta(o.e,r.e)===false; });
-    if(otras.length>=3&&otras[0].ms<r.ms&&filas.length-otras.length<3&&csEstrena(otras,r)) return false;
-    return csFirme(r.e)||filas.length<4||!csEstrena(filas,r);
+  const firmes=filas.filter(function(r){ return csFirme(r.e); }), van=[], medio=CS_DIA/2;
+  // Todas retenidas: hay suscripción que anunciar y ningún cobro (`deMes`).
+  if(!firmes.length) return filas;
+  firmes.forEach(function(r){
+    const u=van[van.length-1], de=function(o){ return csCent(o.amount)===csCent(u.amount); };
+    if(!u||de(r)) return van.push(r);
+    const fijo=csFijo(van), suyos=firmes.filter(function(o){ return csCuenta(o.e,r.e)!==false; });
+    if(csCuenta(u.e,r.e)===false){
+      if(suyos.filter(function(o){ return !de(o)&&(!fijo||o.ms>=r.ms); }).length>=3) van.push(r);
+      return;
+    }
+    if(!fijo) return van.push(r);
+    const tras=suyos.filter(function(o){ return o!==r&&o.ms>=r.ms-medio&&csCuenta(u.e,o.e)!==false; });
+    const sig=tras.find(function(o){ return o.ms-r.ms>medio; });
+    if(sig&&!tras.some(function(o){ return de(o)&&o.ms<=sig.ms+medio; })) van.push(r);
   });
+  return van;
 }
-/* Lo que cobra: el último cobro, si se sabe que es suyo. Si estrena precio sin saberse la cuenta, el de en medio de
-   los tres últimos, que es lo que decía la lista de antes; con el segundo cobro igual ya es el nuevo. */
+/* Lo que cobra: el de en medio de los tres últimos, que es lo que decía la lista de antes. Lo anual, el último: no se
+   espera otro año para creérselo. */
 function csPrecio(x){
-  const f=x.filas;
-  for(let i=f.length-1;i>0;i--){
-    const r=f[i], c=csCuenta(f[i-1].e,r.e);
-    if(!csEstrena(f,r)) return r.amount;
-    if(c===false||!csFirme(r.e)) continue;
-    if(c||x.per==="anio") return r.amount;
-    const l=f.slice(Math.max(0,i-2),i+1).map(function(o){ return o.amount; }).sort(function(a,b){ return a-b; });
-    return l[Math.floor((l.length-1)/2)];
-  }
-  return f[0].amount;
+  if(x.per==="anio") return x.filas[x.filas.length-1].amount;
+  const l=x.filas.slice(-3).map(function(r){ return r.amount; }).sort(function(a,b){ return a-b; });
+  return l[Math.floor((l.length-1)/2)];
 }
 
 /* Las series del banco, con dos arreglos que a la lista de antes no le hacían falta y a un calendario sí:
@@ -112,7 +116,7 @@ function csSeries(s, subs, corte){
       filas:csSuyas((sp.todos||sp.ult).slice().sort(function(a,b){ return a.ms-b.ms; }))});
   });
   const sueltas=new Map(), usadas=new Set();
-  (subs||[]).forEach(function(sp){ (sp.todos||sp.ult).forEach(function(r){ usadas.add(r.e); }); });
+  porTienda.forEach(function(l){ l.forEach(function(x){ x.filas.forEach(function(r){ usadas.add(r.e); }); }); });
   (expenses||[]).forEach(function(e){
     if(!e||!(e.amount>0)||usadas.has(e)||e.reciboId||e.debtId||e.possibleDup||e.autoGemelo||CAT_NEUTRAS[e.category]||e.category==="ingreso") return;
     const k=catKey(e.merchant); if(!porTienda.has(k)) return;
@@ -135,7 +139,7 @@ function csSeries(s, subs, corte){
     l.sort(function(a,b){ return a.filas[0].ms-b.filas[0].ms; });
     const series=[];
     l.forEach(function(x){
-      const de=series.filter(function(v){ return v.per===x.per&&csMisma(s,x,null,v)!==false&&(csMisma(s,x,null,v)||casa(v,x.filas[0])); })
+      const de=series.filter(function(v){ return v.per===x.per&&csMisma(s,x,null,v)!==false&&(csMisma(s,x,null,v)||x.filas.length>1&&csFirme(x.filas[0].e)&&casa(v,x.filas[0])); })
         .sort(function(a,b){ return Math.abs(ult(a).amount-x.filas[0].amount)-Math.abs(ult(b).amount-x.filas[0].amount); })[0];
       if(!de) return series.push(x);
       junta(de,x);
@@ -143,7 +147,7 @@ function csSeries(s, subs, corte){
     const resto=(sueltas.get(k)||[]).sort(function(a,b){ return a.ms-b.ms; });
     resto.forEach(function(r){
       // Ese importe ya se cobraba a la vez que ella: no es su precio nuevo.
-      const de=series.filter(function(v){ return csFirme(r.e)&&casa(v,r)&&(recAmtClose(ult(v).amount,r.amount)||resto.some(function(o){ return csFirme(o.e)&&csCuenta(r.e,o.e)&&recAmtClose(o.amount,r.amount)&&pasos(v,r.ms,o.ms); }))
+      const de=series.filter(function(v){ return csFirme(r.e)&&casa(v,r)&&(recAmtClose(ult(v).amount,r.amount)&&(!csFijo(v.filas)||csCent(ult(v).amount)===csCent(r.amount))||resto.some(function(o){ return csFirme(o.e)&&csCuenta(r.e,o.e)&&recAmtClose(o.amount,r.amount)&&pasos(v,r.ms,o.ms); }))
         &&!resto.some(function(o){ return !v.filas.includes(o)&&o.ms<=ult(v).ms&&recAmtClose(o.amount,r.amount); }); })
         .sort(function(a,b){ return Math.abs(ult(a).amount-r.amount)-Math.abs(ult(b).amount-r.amount); })[0];
       if(de) de.filas.push(r);
@@ -300,7 +304,7 @@ function csModelo(s, subs, ahora){
     const o=items.find(function(o){ return o.serie===v&&!o.baja; });
     it.duda=o?{item:o}:null;
   });
-  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csYmDe(String(r.e.date))===ym; }); };
+  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(String(r.e.date))===ym; }); };
   const cobro=function(it,dia,imp,pag,mas){ return Object.assign({item:it,key:it.key,nombre:it.nombre,cat:it.cat,dia:dia,imp:imp,pag:pag,dentro:false,ojo:!!it.ojo,duda:!!it.duda,dos:!!it.dos},mas); };
   /* Un cobro que el banco apuntó del 1 al 4 cuando su día es a final de mes es el del mes de antes: el de
      este mes sigue pendiente. Solo si aquel mes no tuvo el suyo. */
