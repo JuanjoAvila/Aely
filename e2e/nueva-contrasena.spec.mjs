@@ -96,6 +96,19 @@ test("cerrarla sin ponerla: fuera no la cierra, cancelar lo dice y al volver a a
   await expect(nueva(page)).toBeVisible(); expect(x.cambios).toEqual([]);
 });
 
+test("vacía o con menos de 6 caracteres: lo dice, no se envía nada y la hoja sigue para corregirla", async ({ page, context }) => {
+  const x = await monta(context); await page.goto(enlace(ID2)); await lista(page);
+  await expect(nueva(page)).toBeVisible();
+  for (const corta of ["", "12345"]) {
+    await pon(page, corta);
+    await expect(page.locator(".toast"), "con «" + corta + "»").toContainText("Mínimo 6 caracteres"); await expect(nueva(page)).toBeVisible();
+    await expect(page.locator(".toast")).toHaveCount(0, { timeout: 15_000 });
+  }
+  expect(x.cambios, "nada sale hacia la nube").toEqual([]);
+  await pon(page, "123456"); await expect(nueva(page)).toHaveCount(0);
+  expect(x.cambios, "con 6 ya vale").toEqual([[ID2, "123456"]]);
+});
+
 test("con la sesión de otra cuenta: manda la del enlace y nada se mezcla", async ({ page, context }) => {
   const x = await monta(context), id1 = await conUno(page, x);
   await page.goto("about:blank"); await page.goto(enlace(ID2)); await lista(page);
