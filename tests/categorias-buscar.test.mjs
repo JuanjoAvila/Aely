@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 23/12/2026, pedido por la familia: no encontraban «medicinas», «podología» ni «un café». Estaban (o debían
- * estar) DENTRO de Salud y de Bares. Buscar mira dentro, por nombre y por sinónimo. Nada se pone solo.
+ * 23/12/2026, pedido por la familia: no encontraban «medicinas» ni «un café». Estaban DENTRO
+ * de Salud y de Bares. Buscar mira dentro, por nombre y por sinónimo. Nada se pone solo.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -25,17 +25,17 @@ const busca = (q, ids = IDS) => plano(cli.buscaCategorias(q, ids)).map((r) => r.
 console.log("categorias-buscar");
 
 t("las que piden están, y Farmacia conserva su id", () => {
-  for (const [c, s] of [["salud", "podologia"], ["salud", "parafarmacia"], ["salud", "farmacia"], ["bares", "tapas"], ["bares", "cafe"], ["bares", "restaurante"]])
+  for (const [c, s] of [["salud", "farmacia"], ["bares", "cafe"], ["bares", "restaurante"]])
     assert.equal(cli.resolveSub(c, s), s);
   assert.equal(cli.subName("farmacia"), "Farmacia y medicinas");
 });
 
 const CASOS = {
-  es: { medicinas: "salud/farmacia", MEDICINA: "salud/farmacia", pastillas: "salud/farmacia", "podólogo": "salud/podologia", podologa: "salud/podologia",
-    parafarmacia: "salud/parafarmacia", "caña": "bares/tapas", cervezas: "bares/tapas", tapas: "bares/tapas", "un café": "bares/cafe", desayuno: "bares/cafe",
+  es: { medicinas: "salud/farmacia", MEDICINA: "salud/farmacia", pastillas: "salud/farmacia", "podólogo": "salud", podologa: "salud",
+    parafarmacia: "salud", "caña": "bares", cervezas: "bares", tapas: "bares", "un café": "bares/cafe", desayuno: "bares/cafe",
     desayunos: "bares/cafe", bar: "bares", bares: "bares", salud: "salud", farm: "salud/farmacia" },
-  en: { medicines: "salud/farmacia", podiatrist: "salud/podologia", beer: "bares/tapas", breakfast: "bares/cafe", "a coffee": "bares/cafe" },
-  ca: { medicaments: "salud/farmacia", "podòleg": "salud/podologia", canya: "bares/tapas", esmorzar: "bares/cafe", "un cafè": "bares/cafe", tapes: "bares/tapas" },
+  en: { medicines: "salud/farmacia", podiatrist: "salud", beer: "bares", breakfast: "bares/cafe", "a coffee": "bares/cafe" },
+  ca: { medicaments: "salud/farmacia", "podòleg": "salud", canya: "bares", esmorzar: "bares/cafe", "un cafè": "bares/cafe", tapes: "bares" },
 };
 for (const l of Object.keys(CASOS)) t(`${l}: cada palabra lleva la suya la primera`, () => enIdioma(l, () => {
   for (const q in CASOS[l]) assert.equal(busca(q)[0], CASOS[l][q], q);
@@ -65,20 +65,64 @@ t("la principal que sale hoy no cambia por las palabras nuevas", () => {
   for (const m in FOTO) assert.equal(cli.categoryOfNewMerchant(m), FOTO[m], m);
 });
 t("con los idiomas de la versión anterior en caché, lo nuevo se lee y se encuentra igual", () => {
-  const quita = ["sub_tapas", "sub_podologia", "sub_parafarmacia", "cat_sinonimos"];
-  for (const [l, tapas, q] of [["es", "Bares y tapas", "medicinas"], ["en", "Bars & tapas", "medicines"], ["ca", "Bars i tapes", "medicaments"]]) {
+  for (const [l, q, pie] of [["es", "medicinas", "podólogo"], ["en", "medicines", "podiatrist"], ["ca", "medicaments", "podòleg"]]) {
     const de = LANG[l], es = LANG.es; LANG[l] = Object.assign({}, de); LANG.es = l === "es" ? LANG[l] : Object.assign({}, es);
-    for (const k of quita) { delete LANG[l][k]; delete LANG.es[k]; }
-    try { enIdioma(l, () => { assert.equal(cli.subName("tapas"), tapas); assert.equal(busca(q)[0], "salud/farmacia"); assert.equal(busca("podol")[0] || busca("podia")[0], "salud/podologia"); }); }
+    delete LANG[l].cat_sinonimos; delete LANG.es.cat_sinonimos;
+    try { enIdioma(l, () => { assert.equal(busca(q)[0], "salud/farmacia"); assert.equal(busca(pie)[0], "salud"); }); }
     finally { LANG.es = es; LANG[l] = de; }
   }
 });
-t("un móvil sin las subs nuevas no las borra al tocar otro gasto, y al volver siguen", () => {
-  const p = g("1", "Podólogo Ruiz", "salud"), f = g("2", "Farmacia Sol", "salud"), m = cli.subPon({}, p, "podologia");
-  const viejo = loadPureLogicFromFile();
-  vm.runInNewContext('SUBCATS.salud=["farmacia","dentista","optica","medico","fisio","psicologo","analisis"]', viejo);
-  assert.equal(viejo.subOf(p, { subcats: m }), null); assert.equal(viejo.subEtiqueta(p, { subcats: m }), "");
-  assert.equal(cli.subOf(p, { subcats: viejo.subPon(m, f, "farmacia") }), "podologia");
+t("ninguna búsqueda lleva a una de dentro que la 4.26.337 no tenga", () => {
+  // Un id nuevo elegido a mano se perdía al corregir ese gasto en un móvil sin actualizar.
+  assert.deepEqual(plano(ev("SUBCATS")).bares, ["cafe", "restaurante", "delivery", "comida_rapida", "copas"]);
+  assert.deepEqual(plano(ev("SUBCATS")).salud, ["farmacia", "dentista", "optica", "medico", "fisio", "psicologo", "analisis"]);
+});
+
+/* Principal y de dentro van juntas: o las dos o ninguna. Con las funciones REALES de Gastos (setSub, setCat y lo
+   que hace la hoja «Todas» de Modificar al elegir); solo se sustituyen React y la nube. */
+const gastos = fs.readFileSync("src/modules/04-tab-gastos.js", "utf8").replace(/\r\n/g, "\n");
+const entre = (a, b) => { const i = gastos.indexOf(a), j = gastos.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return gastos.slice(i, j); };
+const ancla = "items:catList,selected:exp.category,onPick:", desde = gastos.lastIndexOf(ancla) + ancla.length;
+const alElegir = gastos.slice(desde, gastos.indexOf("}}),", desde) + 1);
+const banco = (mas) => g("550e8400-e29b-41d4-a716-446655440000", "Farmacia ficticia", "salud", Object.assign({ amount: 31, source: "ob", ent: "caixabank" }, mas));
+function elige(cat, sub, { fila = banco(), sFila, subs, ocupada = "" } = {}) {
+  cli.__s = plano({ expenses: sFila === null ? [] : [sFila || fila], subcats: subs || cli.subPon({}, fila, "farmacia"), _historyOwner: "u" });
+  cli.__exp = fila; cli.__nube = []; cli.__retiradas = 0;
+  const antes = plano(cli.__s);
+  ev(`(function(){ const exp=__exp, set=function(f){ __s=f(__s); }, showToast=null, recognizeWithdrawal=function(){ __retiradas++; };
+    const withdrawalPending={current:${ocupada === "retirada" ? "{[exp.id]:true}" : "{}"}}, sourceActionBusy=function(id){ return ${ocupada === "accion"}&&id===exp.id; };
+    const subeCat=function(e,c){ __nube.push(c); };
+    ${entre("  const setSub=function(", "  // Durable en la tabla")}
+    ${entre("  const setCat=function(", "\n  };\n")}\n  };
+    return ${alElegir}; })()`)(cat, sub);
+  const e = plano(cli.__s).expenses[0];
+  return { cat: e && e.category, sub: e && cli.subOf(e, cli.__s), subcats: plano(cli.__s.subcats), igual: JSON.stringify(plano(cli.__s)) === JSON.stringify(antes), nube: plano(cli.__nube), retiradas: cli.__retiradas };
+}
+for (const ocupada of ["accion", "retirada"]) t(`con una operación en curso (${ocupada}) elegir no cambia nada: ni la principal ni la de dentro`, () => {
+  for (const [c, s] of [["bares", "cafe"], ["salud", "dentista"], ["bares", null], ["salud", null]]) {
+    const r = elige(c, s, { ocupada });
+    assert.deepEqual([r.cat, r.sub, r.igual, r.nube.length], ["salud", "farmacia", true, 0], `${c}/${s}`);
+  }
+});
+t("sin nada en curso se ponen las dos, y solo la principal limpia la de antes", () => {
+  for (const [c, s] of [["bares", "cafe"], ["salud", "dentista"], ["bares", null], ["coche", "taller"]]) {
+    const r = elige(c, s); assert.deepEqual([r.cat, r.sub, r.nube], [c, s, [c]], `${c}/${s}`); assert.equal(Object.keys(r.subcats).length, s ? 1 : 0);
+  }
+  // Volver a tocar su misma principal no quita la que ya tenía, como hasta ahora.
+  assert.equal(elige("salud", null).sub, "farmacia");
+});
+t("la de dentro se guarda en el gasto de ahora, no en el que se pintó", () => {
+  const r = elige("bares", "cafe", { sFila: banco({ merchant: "Farmacia renombrada" }), subs: {} });
+  assert.deepEqual([r.cat, r.sub], ["bares", "cafe"]); assert.equal(Object.keys(r.subcats).length, 1);
+});
+t("si el gasto ya no está, no queda apuntada ninguna de dentro", () => {
+  assert.deepEqual(elige("bares", "cafe", { sFila: null, subs: {} }).subcats, {});
+});
+t("una retirada de efectivo va por su confirmación y no toca la de dentro", () => {
+  const r = elige("traspaso", null); assert.deepEqual([r.retiradas, r.cat, r.sub, r.igual], [1, "salud", "farmacia", true]);
+});
+t("una de dentro que no es de esa principal no se guarda", () => {
+  const r = elige("bares", "dentista"); assert.deepEqual([r.cat, r.sub, Object.keys(r.subcats).length], ["bares", null, 0]);
 });
 
 if (failed) { console.error(`\n${failed} fallo(s)`); process.exit(1); }

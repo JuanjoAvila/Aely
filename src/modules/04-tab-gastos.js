@@ -845,7 +845,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     }).catch(function(){});
   };
   // `dividendo`: viene del botón de la ficha, el único sitio donde se dice que dos filas son un dividendo reinvertido.
-  const setCat=function(ex,newCat,dividendo){
+  // `sub`: la de dentro elegida a la vez, desde el buscador.
+  const setCat=function(ex,newCat,dividendo,sub){
     if(withdrawalPending.current[ex.id]||sourceActionBusy(ex.id)) return;
     if(newCat==="traspaso" && canRecognizeWithdrawal(ex)){ recognizeWithdrawal(ex); return; }
     const mkey=catKey(ex.merchant);
@@ -940,6 +941,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const fuera={expenses:exps,catOverrides:ov,catRules:rules};
       // Cambiar de principal limpia la sub (#817): una sub solo vale bajo la suya.
       if(newCat!==ex.category && subOf(ex,s)) fuera.subcats=subPon(s.subcats,ex,null);
+      /* Las dos o ninguna: puesta aparte, con una operación en curso la principal se negaba y la de dentro borraba la
+         que había (23/12/2026). Va en la fila ya cambiada, no en la que se pintó. */
+      const cambiada=sub&&exps.find(function(e){ return e.id===ex.id; });
+      if(cambiada) fuera.subcats=subPon(fuera.subcats||s.subcats,cambiada,sub);
       /* Sacar él de traspaso una salida del banco es «esto no es un traspaso mío»: sin comercio
          («Movimiento») no se aprende regla ni override y la sincronización la volvía a pasar a traspaso
          (`salidasTraspasoPropio`, re-revisión 230, P2-2). Va en `reciboNo`, que viaja entre móviles. */
@@ -4017,8 +4022,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
       )
     ),document.body);
   return React.createElement(React.Fragment,null,main,
-    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){
-      setCat(exp,id); if(sub&&setSub) setSub(Object.assign({},exp,{category:id}),sub); }}),
+    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){ setCat(exp,id,false,sub); }}),
     avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
 }
 

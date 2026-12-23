@@ -10,7 +10,7 @@ const W = 360, H = 792, TECLADO = 299;
 const gasto = (id, merchant, category, amount, dia = 22) => ({ id, merchant, category, amount, date: `2026-09-${dia}T12:00:00Z`, source: "manual", ent: "trade_republic" });
 const GASTOS = [gasto("f1", "Farmacia Antigua", "salud", 9.7), gasto("x1", "Comercio Inventado", "otros", 6), gasto("b1", "Bar Inventado", "bares", 8, 21)];
 
-async function arranca(page, lang = "es", ajustes = {}) {
+async function arranca(page, lang = "es", ajustes = {}, estado = {}) {
   await page.setViewportSize({ width: W, height: H });
   await installFixtureClock(page);
   await page.addInitScript(() => {
@@ -28,7 +28,7 @@ async function arranca(page, lang = "es", ajustes = {}) {
   });
   await seedLoggedInDashboard(page, { __seedOnce: true, budget: 500, expenses: GASTOS,
     accounts: [{ id: "d", ent: "trade_republic", name: "Diario", value: 2000, role: "diario", spendFrom: true }],
-    settings: Object.assign({ lang, autoPrices: false, expenseBanks: ["trade_republic"], gTotalMode: "split" }, ajustes) });
+    settings: Object.assign({ lang, autoPrices: false, expenseBanks: ["trade_republic"], gTotalMode: "split" }, ajustes), ...estado });
   await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);
   await page.waitForFunction(() => !document.getElementById("mc-load"));
 }
@@ -44,26 +44,27 @@ async function apuntar(page) {
   return s;
 }
 
-test("Apuntar: «podólogo» pone Salud y Podología, a la vista, y se guarda", async ({ page }) => {
+test("Apuntar: «medicinas» pone Salud y Farmacia, a la vista, y se guarda; «podólogo» lleva a Salud", async ({ page }) => {
   await arranca(page);
   const s = await apuntar(page);
   await s.locator(".v4-exp-name").fill("Consulta Inventada"); await s.locator(".v4-exp-name").press("Enter");
   await s.locator('[data-testid="ap-cat-more"]').click();
   await busca(page).fill("podólogo");
-  await expect(hoja(page).locator(".gx-cat")).toHaveCount(1);
-  await res(page, "podologia").click();
+  await expect(hoja(page).locator(".gx-cat")).toHaveCount(1); await expect(res(page, "salud")).toBeVisible();
+  await busca(page).fill("medicinas");
+  await res(page, "farmacia").click();
   await expect(hoja(page)).toHaveCount(0);
-  const chip = s.locator('[data-testid="ap-sub-podologia"]');
+  const chip = s.locator('[data-testid="ap-sub-farmacia"]');
   await expect(chip).toHaveAttribute("aria-pressed", "true");
-  // Es de las últimas de la fila: elegida desde el buscador tiene que verse entera sin arrastrar.
+  // Elegida desde el buscador tiene que verse entera sin arrastrar.
   await expect.poll(() => chip.evaluate((c) => { const a = c.getBoundingClientRect(), f = c.parentElement.getBoundingClientRect(); return a.left >= f.left - 0.5 && a.right <= f.right + 0.5; })).toBe(true);
   for (const d of "12") await s.locator(".v4-keys").getByRole("button", { name: d, exact: true }).click();
-  await foto(page, "apuntar-podologia");
+  await foto(page, "apuntar-farmacia");
   await s.locator(".v4-cta").click(); await expect(s).toHaveCount(0);
   const g = await guardado(page);
   expect(g.cats["Consulta Inventada"]).toBe("salud");
   // Lo que ya estaba guardado no se reclasifica, aunque su nombre lo diga.
-  expect(g.subs).toEqual({ "Consulta Inventada": "podologia", "Farmacia Antigua": null, "Comercio Inventado": null, "Bar Inventado": null });
+  expect(g.subs).toEqual({ "Consulta Inventada": "farmacia", "Farmacia Antigua": null, "Comercio Inventado": null, "Bar Inventado": null });
 });
 
 test("Apuntar: el nombre no pone ninguna de dentro; cambiar de principal limpia la elegida", async ({ page }) => {
@@ -72,7 +73,7 @@ test("Apuntar: el nombre no pone ninguna de dentro; cambiar de principal limpia 
   await nombre.fill("Bar Nuevo"); await nombre.press("Enter");
   await expect(s.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
   const elige = async (q, id) => { await s.locator('[data-testid="ap-cat-more"]').click(); await busca(page).fill(q); await res(page, id).click(); await expect(hoja(page)).toHaveCount(0); };
-  await elige("cañas", "tapas"); await expect(s.locator('[data-testid="ap-sub-tapas"]')).toHaveAttribute("aria-pressed", "true");
+  await elige("desayuno", "cafe"); await expect(s.locator('[data-testid="ap-sub-cafe"]')).toHaveAttribute("aria-pressed", "true");
   await elige("salud", "salud"); await expect(s.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
   await elige("bares", "bares"); await expect(s.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
   await s.locator(".v4-keys").getByRole("button", { name: "5", exact: true }).click();
@@ -95,6 +96,36 @@ test("Modificar: «un café» cambia ese gasto y ninguno más", async ({ page })
     subs: { "Farmacia Antigua": null, "Comercio Inventado": "cafe", "Bar Inventado": null } });
 });
 
+/* Con una operación de verdad a medias sobre ese gasto (la nube aún no ha contestado) la principal no se puede cambiar:
+   la de dentro tampoco, o se perdía la que había. Al contestar, elegir vuelve a poner las dos. */
+for (const op of ["banco", "retirada"]) test(`Modificar: con ${op === "banco" ? "un cambio de banco" : "una retirada"} a medias, elegir «café» no toca nada`, async ({ page }) => {
+  const ob = op === "retirada", id = "550e8400-e29b-41d4-a716-446655440000", ent = ob ? "caixabank" : "trade_republic";
+  const fila = Object.assign(gasto(id, "Botica Inventada", "salud", 31), { ent, source: ob ? "ob" : "manual" });
+  await arranca(page, "es", { expenseBanks: [ent] }, { expenses: [fila], subcats: { ["2026-09-22|31|Botica Inventada" + (ob ? "" : "|" + id)]: "farmacia" },
+    accounts: [{ id: "d", ent, name: "Diario", value: 2000, role: "diario", spendFrom: true }],
+    __cloudRows: { expenses: [{ id, user_id: "e2e-user", fecha: fila.date, comercio: fila.merchant, importe: 31, cat: "salud", source: ob ? "ob:caixabank" : "manual:trade_republic" }] } });
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await gastosRoot(page).locator(".nm").filter({ hasText: "Botica Inventada" }).click();
+  const ficha = page.getByTestId("exp", { exact: true });
+  await expect(ficha.locator('[data-testid="exp-sub-farmacia"]')).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => { window.__e2eExpenseDeferUpdate = true; });
+  if (ob) { await ficha.getByTestId("exp-withdrawal").click(); await page.locator(".askback .btn-primary").click(); }
+  else await ficha.getByTestId("exp-efectivo").click();
+  await page.waitForFunction(() => !!window.__e2eCompleteExpenseUpdate, null, { timeout: 15_000 });
+  const eligeCafe = async () => { await ficha.locator('[data-testid="exp-cat-more"]').click(); await busca(page).fill("café"); await res(page, "cafe").click(); await expect(hoja(page)).toHaveCount(0); };
+  const antes = { cats: { "Botica Inventada": "salud" }, subs: { "Botica Inventada": "farmacia" } };
+  await eligeCafe(); await page.waitForTimeout(700);
+  expect(await guardado(page)).toEqual(antes);
+  await expect(ficha.locator('[data-testid="exp-sub-farmacia"]')).toHaveAttribute("aria-pressed", "true");
+  await foto(page, `a-medias-${op}`);
+  await page.evaluate(() => { window.__e2eExpenseDeferUpdate = false; window.__e2eCompleteExpenseUpdate(); });
+  if (ob) { await expect.poll(async () => (await guardado(page)).cats["Botica Inventada"]).toBe("traspaso"); return; }
+  await expect.poll(() => page.evaluate(() => mcLoadRaw("micartera_v3").expenses[0].ent)).not.toBe("trade_republic");
+  expect(await guardado(page)).toEqual(antes);
+  await eligeCafe();
+  await expect.poll(() => guardado(page)).toEqual({ cats: { "Botica Inventada": "bares" }, subs: { "Botica Inventada": "cafe" } });
+});
+
 test("Catálogo: buscar «medicinas» filtra por esa, y sin resultado lo dice", async ({ page }) => {
   await arranca(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
@@ -109,8 +140,8 @@ test("Catálogo: buscar «medicinas» filtra por esa, y sin resultado lo dice", 
 });
 
 /* El teclado abierto, en los tres idiomas, claro y oscuro, y con la letra más grande y la más pequeña. */
-for (const [lang, theme, textSize, texto, id] of [["es", "green", "normal", "medicinas", "farmacia"], ["en", "light", "normal", "podiatrist", "podologia"],
-  ["ca", "green", "huge", "esmorzar", "cafe"], ["es", "light", "huge", "cañas", "tapas"], ["es", "light", "small", "parafarmacia", "parafarmacia"]]) {
+for (const [lang, theme, textSize, texto, id] of [["es", "green", "normal", "medicinas", "farmacia"], ["en", "light", "normal", "podiatrist", "salud"],
+  ["ca", "green", "huge", "esmorzar", "cafe"], ["es", "light", "huge", "cañas", "bares"], ["es", "light", "small", "gafas", "optica"]]) {
   test(`${lang} ${theme} ${textSize}: con el teclado abierto se ven la caja y los resultados`, async ({ page }) => {
     await arranca(page, lang, { theme, textSize });
     const s = await apuntar(page);
@@ -152,7 +183,7 @@ for (const [lang, antes, ahora, texto] of [["es", "Farmacia", "Farmacia y medici
       if (!navigator.serviceWorker.controller) return 0;
       for (const k of await caches.keys()) { const c = await caches.open(k);
         for (const l of ["es", "en", "ca"]) { const u = `./i18n/${l}.json`, r = await c.match(u); if (!r) continue;
-          const d = await r.json(); for (const x of ["sub_tapas", "sub_podologia", "sub_parafarmacia", "cat_sinonimos"]) delete d[x]; d.sub_farmacia = v[l];
+          const d = await r.json(); delete d.cat_sinonimos; d.sub_farmacia = v[l];
           await c.put(u, new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } })); n++; } }
       return n; }, { es: "Farmacia", en: "Pharmacy", ca: "Farmàcia" });
     await expect.poll(viejos, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
@@ -161,10 +192,11 @@ for (const [lang, antes, ahora, texto] of [["es", "Farmacia", "Farmacia y medici
     expect(await page.evaluate(() => LANG[CURLANG].cat_sinonimos), "el banco de pruebas sí tiene los de antes").toBe(undefined);
     let s = await apuntar(page); await s.locator('[data-testid="ap-cat-more"]').click();
     await busca(page).fill(texto); await expect(res(page, "farmacia")).toContainText(antes);
-    await busca(page).fill("tap"); await expect(res(page, "tapas")).toBeVisible();
-    await busca(page).fill("pod"); await expect(res(page, "podologia")).toBeVisible(); await foto(page, `${lang}-idiomas-de-antes`);
+    await busca(page).fill("tap"); await expect(res(page, "bares")).toBeVisible();
+    await busca(page).fill("pod"); await expect(res(page, "salud")).toBeVisible();
+    await busca(page).fill(texto); await expect(res(page, "farmacia")).toBeVisible(); await foto(page, `${lang}-idiomas-de-antes`);
     expect(await page.locator("body").innerText()).not.toMatch(/\b(sub|cat)_[a-z]/);
-    await res(page, "podologia").click(); await expect(s.locator('[data-testid="ap-sub-podologia"]')).toHaveAttribute("aria-pressed", "true");
+    await res(page, "farmacia").click(); await expect(s.locator('[data-testid="ap-sub-farmacia"]')).toHaveAttribute("aria-pressed", "true");
     expect(await s.innerText()).not.toMatch(/\b(sub|cat)_[a-z]/);
     await context.setOffline(false);
     await expect.poll(async () => { await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); return page.evaluate(() => subName("farmacia")); }, { timeout: 30_000 }).toBe(ahora);

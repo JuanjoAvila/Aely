@@ -691,8 +691,8 @@ const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la cat
    (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
    ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
    que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
-const SUBCATS={bares:["cafe","tapas","restaurante","delivery","comida_rapida","copas"],
-  salud:["farmacia","dentista","optica","medico","podologia","parafarmacia","fisio","psicologo","analisis"],
+const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
+  salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
   coche:["taller","itv","lavado","ruedas","recambios","renting"],
   hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
@@ -741,11 +741,9 @@ function subRekey(s,old,next){
 }
 /* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
    lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
-const CAT_ANTES={sub_tapas:["Bares y tapas","Bars & tapas","Bars i tapes"],sub_podologia:["Podología","Podiatry","Podologia"],
-  sub_parafarmacia:["Parafarmacia","Parapharmacy","Parafarmàcia"],
-  cat_sinonimos:["cafe:cafe desayunos;tapas:bar tapa cana cervezas;farmacia:medicinas medicamentos pastillas;podologia:podologo podologa",
-    "cafe:coffee breakfast;tapas:pub beers;farmacia:medicines medication pills;podologia:podiatrist",
-    "cafe:cafe esmorzars;tapas:bar tapa canya cerveses;farmacia:medicines medicaments pastilles;podologia:podoleg podologa"]};
+const CAT_ANTES={cat_sinonimos:["@bares:bar tapas canas cervezas;@salud:podologo podologa parafarmacia;cafe:cafe desayunos;farmacia:medicinas medicamentos pastillas",
+  "@bares:pub tapas beers;@salud:podiatrist parapharmacy;cafe:coffee breakfast;farmacia:medicines medication pills",
+  "@bares:bar tapes canyes cerveses;@salud:podoleg podologa parafarmacia;cafe:cafe esmorzars;farmacia:medicines medicaments pastilles"]};
 function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
 function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
