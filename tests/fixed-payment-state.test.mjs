@@ -299,15 +299,18 @@ function createdBill(ctx,route,merchant){
   try{
     let tree;
     if(route==="histórico")state.fixed=ctx.histFijosFromSelection([{merchant,amount:42,ent:"sabadell",date:"2026-09-25"}],[0]);
-    // «Pasar a Recibos» vive ahora en la ficha de la suscripción (GxSubFicha), cuyo onRecibos es el
-    // subARecibos de Expenses (la tanda 4 borró SubRow): se pinta Expenses de verdad y se llama a lo
-    // que recibe la ficha, con la misma suscripción que antes (4.26.169).
+    // «Recibo» y «Suscripción» viven en el calendario de Gastos: se pinta CalendarioSubs de verdad y se llama
+    // a la acción que recibe su ficha, con una serie de tres cobros.
     if(route==="suscripción"){
-      const sp={name:merchant,key:ctx.catKey(merchant),amount:42,cat:ctx.categoryOfNewMerchant(merchant),months:3,yearly:504,lastMs:Date.parse("2026-09-25T12:00:00Z"),ult:[{e:{date:"2026-09-25"}}]};
-      const page=ctx.Expenses({state,set,showToast:noop,stopSwipe:noop,cancelSwipe:noop,focusExp:null,clearFocus:noop,forceAllTs:0,onGoPlan:noop});
-      const ficha=nodes(page).find(x=>x.type===ctx.GxSubFicha);
-      assert.ok(ficha&&typeof ficha.props.onRecibos==="function","la ficha real recibe el creador de Recibos");
-      ficha.props.onRecibos(sp,"42");
+      ctx.document.head=ctx.document.head||{appendChild:noop}; const raiz=ctx.document.documentElement=ctx.document.documentElement||{}; raiz.dataset=raiz.dataset||{};
+      ["logica","hoja","subs"].forEach(n=>vm.runInNewContext(source("src/lazy/calendario-"+n+".js"),ctx));
+      const cat=ctx.categoryOfNewMerchant(merchant),filas=["07","08","09"].map(m=>({e:{id:m,date:"2026-"+m+"-25",amount:42,merchant,category:cat,source:"ob",ent:"sabadell",status:"BOOK"}}));
+      const m=ctx.window.calSubsModelo(state,[],Date.parse("2026-09-30T12:00:00+02:00"));
+      // Lo que sale es un envoltorio que evita repintar el calendario cuando no se ve; el de verdad va dentro del memo.
+      const quieto=ctx.window.CalendarioSubs({m,state,set,activa:false,lineaRef:{current:null},infoRef:{current:null},showToast:noop,l10n:"es"});
+      const ficha=nodes((quieto.type.type||quieto.type)(quieto.props)).find(x=>x.props.acciones);
+      assert.ok(ficha,"la ficha real recibe las acciones del calendario");
+      ficha.props.acciones.recibo({nombre:merchant,cat,per:"mes",serie:{key:ctx.catKey(merchant),per:"mes",cada:1,ultimo:42,filas}},"recibo");
     }
     // «conciliación» (el «✓ Confirmar y apuntar» de «¿Cuadran tus recibos con el banco?») se fue
     // con su tarjeta el 1/12/2026, por orden suya: quedan los otros tres creadores.
