@@ -1396,6 +1396,18 @@ function gemeloBancoDeCuota(s,x){
       expenseBankOf(b)===expenseBankOf(x)&&Math.round(Number(b.amount)*100)===Math.round(Number(x.amount)*100);
   })||null;
 }
+// Los gastos de una deuda, en su orden. Se pregunta por cada deuda y mes varias veces en cada pintado, y cada vez se
+// recorría el histórico entero (23/12/2026). Se guarda por la lista: si cambia un gasto, la lista es otra.
+function debtFilas(s,id){
+  var xs=s&&s.expenses; if(!Array.isArray(xs)||!id) return [];
+  var cache=debtFilas.cache||(debtFilas.cache=new WeakMap()),por=cache.get(xs);
+  if(!por){
+    por=new Map();
+    xs.forEach(function(x){ if(!x||!x.debtId) return; var l=por.get(x.debtId); if(l) l.push(x); else por.set(x.debtId,[x]); });
+    cache.set(xs,por);
+  }
+  return por.get(id)||[];
+}
 /* Una cuota vinculada ya contabilizada puede adelantarse al vencimiento. El vínculo identifica
    la deuda; el cargo cercano identifica SU mes, también al cruzar el día 1. No reanclamos el
    saldo ni el principal: el banco ya incluye el pago (feedback 2/10/2026). */
@@ -1443,7 +1455,8 @@ function debtPaymentState(s,d,y,m,today){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
   };
-  var rows=(s.expenses||[]).filter(function(x){
+  var filas=debtFilas(s,d.id);
+  var rows=filas.filter(function(x){
     if(!base(x)) return false;
     /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
        175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
@@ -1475,7 +1488,7 @@ function debtPaymentState(s,d,y,m,today){
      se quedan cortas, cuentan como lo pagado hasta ahora. Una sola a mano junto a los trozos del banco
      sigue la regla de arriba: la eligió él para esa cuota. */
   var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
-  var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
+  var trozos=x&&!x.debtManual?[]:filas.filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(String(r.date).slice(0,10)));
     return !!p&&p.key===y+"-"+m;
