@@ -393,6 +393,7 @@ const steps = [
   ["recibos-prueba-permanencia", ["node", "--test", "tests/recibos-prueba-permanencia.test.mjs"]],
   ["recibos-renombrar", ["node", "tests/recibos-renombrar.test.mjs"]],
   ["recibos-t4-book-edit-state", ["node", "--test", "tests/recibos-t4-book-edit-state.test.mjs"]],
+  ["recibo-vuelve-su-dia", ["node", "--test", "tests/recibo-vuelve-su-dia.test.mjs"]],
   ["recibos-book-rival", ["node", "tests/recibos-book-rival.test.mjs"]],
   ["recibo-domiciliado-sin-acreditar", ["node", "tests/recibo-domiciliado-sin-acreditar.test.mjs"]],
   ["recibo-invariante", ["node", "tests/recibo-invariante.test.mjs"]],

@@ -113,7 +113,9 @@ export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_ex
   "cs_c_prensa", "cs_que", "cs_q_sub", "cs_q_sub_d", "cs_q_rec", "cs_q_rec_d", "cs_q_no", "cs_q_no_d", "cs_misma",
   "cs_misma_si", "cs_misma_no", "cs_distintas", "cs_esrecibo", "cs_baja_plan", "cs_s_va", "cs_s_quitada", "cs_s_sinpar",
   "cs_s_sub", "cs_s_rec", "cs_s_no", "cs_s_baja", "cs_s_solo", "cs_s_misma", "cs_l_hoy", "cs_l_pag", "cs_l_dentro",
-  "cs_essub"];
+  "cs_essub",
+  // 4.26.341: el recibo movido «Solo este mes».
+  "rp4_mes_pagado"];
 
 /** Extrae es/en/ca a disco y devuelve el JS sin esos diccionarios (es deja ES_INLINE). */
 export function extraerIdiomasDelBundle(js, opts) {

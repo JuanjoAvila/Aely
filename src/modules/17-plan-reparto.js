@@ -497,12 +497,24 @@ function repSueldoHabitual(state, now){
   });
   return reenviada?null:total;
 }
-/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
+/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026), dejando un 20 % para ahorrar. Recibos y deudas son los de
    `planReparto`, para que la cuenta sea la misma que enseña el Plan. La cuota de «Restar del presupuesto» ya baja el límite en
    Inicio y en Gastos, y aquí no se resta otra vez; deuda a deuda, porque una cobrada por menos de su cuota abarataba las demás.
    null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. Tampoco con dos recibos o dos
    deudas que comparten identificador (no se sabe cuál es cuál), ni con una cuota de «Restar» que este ciclo Inicio no quita por caer
-   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos. */
+   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos.
+   EL 20 % DE LOS SUELDOS ES PARA AHORRAR (regla 50/30/20, 23/12/2026: «me está diciendo que me gaste el resto»). Lo que apartan las
+   metas ya baja el límite en Inicio, así que va dentro de ese 20 % y no se quita otra vez; si apartan más, manda lo que apartan. Cuenta
+   lo apuntado en este periodo, que es lo que resta Inicio, siga la meta activa, cumplida o borrada: mirando solo las activas, a quien
+   cumplía una meta con 630 € se le quitaba el 20 % encima (repaso del 23/12/2026). A eso se suma lo que una regla mensual aún va a
+   apartar hasta la próxima nómina, y lo dice `applyReservaMensual`, que es quien lo hará: el asiento es por MES y un ciclo pisa dos, así que
+   se le pregunta por hoy y por el día 1 que quede dentro, uno detrás de otro (la meta puede cumplirse con el primero). Previendo solo uno, la
+   propuesta cambiaba al apartarse el otro (revisión del 23/12/2026). Con la nómina retrasada no se sabe si el día 1 será de este ciclo, y no
+   se prevé. Se le pregunta con la propia propuesta como límite, porque una regla en % depende de ella. La despensa sube el límite de un mes y no entra.
+   Con un % y una meta a la que le falta poco, puede haber varias cifras que cuadren consigo mismas o ninguna: al subir el límite, el primer
+   apunte cumple la meta y el segundo ya no sale, así que de golpe se aparta menos. Bajando hasta la primera que «cabía» salían 300 €, que
+   al reabrir eran 410 (23/12/2026). Se propone la más alta que cuadra y que, con lo de hoy ya apartado, sigue siendo la más alta; si no hay, nada.
+   Si el 20 % no cabe, lo que quepa: en Inicio tienen que quedar 100 €, que es lo mínimo que se propone. */
 function limiteSugerido(state, nowMs){
   state=state||{};
   const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
@@ -512,8 +524,40 @@ function limiteSugerido(state, nowMs){
   if(!(r.rec>0)&&!(r.deu>0)) return null;
   if(r.deudas.some(function(x){ return x.restar&&x.c>0&&!(r.porDeuda[x.id]>0); })) return null;
   const deudas=r.deudas.reduce(function(a,x){ return a+Math.max(0,x.c+x.finalC-(r.porDeuda[x.id]||0)); },0);
-  const c=Math.floor((sueldos-r.rec-deudas)/1000)*1000; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
-  return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
+  const queda=sueldos-r.rec-deudas, diez=function(x){ return Math.floor(x/1000)*1000; }; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
+  const c=diez(queda);
+  if(!(c>=10000)) return null;
+  const restar=r.deudas.reduce(function(a,x){ return a+(r.porDeuda[x.id]||0); },0);
+  const tope=Math.max(queda-sueldos/5,10000+restar)+Math.max(0,r.reservasC+r.despensa), log=(state.reservaLog||[]).length, asientos=[now];
+  const fin=r.periodo.fin, hoy=r.periodo.hoy; // por día civil: con el móvil en otra zona, el ciclo del 1 al 1 metía el mes siguiente
+  if(fin&&fin.d>1&&hoy.y*12+hoy.m<fin.y*12+fin.m) asientos.push(inicioDeMesMs(inicioDeMesMs(now)+35*864e5));
+  // Lo que quedaría apartado guardando `x`, y si `x` es justo lo que sale de contar eso.
+  const guarda=function(s, cuando, x){ return cuando.reduce(function(a,m){ return applyReservaMensual(a,m); },Object.assign({},s,{budget:x/100})); };
+  const cuadra=function(s, x){
+    const nuevos=(guarda(s,asientos,x).reservaLog||[]).slice(log);
+    return Math.min(c,diez(tope+nuevos.reduce(function(a,y){ return a+repCts(y.amount); },0)))===x;
+  };
+  for(let x=c;x>=Math.min(c,diez(tope));x-=1000){
+    if(!cuadra(state,x)) continue;
+    const reabre=guarda(state,[now],x);
+    let otra=c;
+    while(otra>x&&!cuadra(reabre,otra)) otra-=1000;
+    if(otra===x) return {c:x,sueldos:sueldos,rec:r.rec,deudas:deudas};
+  }
+  return null;
+}
+/* La línea que explica la propuesta, en unidades enteras de la moneda que se ve (`k`): {s,r,d,a,q}, con s−r−d = q y q−a = la propuesta.
+   Cada cifra se redondea sola y podían sumar uno de más o de menos: se corrige en la que más se movió al redondear, no en la propuesta.
+   `a` es el ahorro. Si no se ha quitado nada para ahorrar (las metas ya cubren el 20 %), lo que falta hasta la propuesta es solo el
+   redondeo a 10 €: llamarlo «ahorro 9 €» engañaba, y va como total de la cuenta (23/12/2026). */
+function limiteCuenta(sug, k){
+  const x=[sug.sueldos,-sug.rec,-sug.deudas].map(function(c){ return c/100*k; }), queda=sug.sueldos-sug.rec-sug.deudas, q=Math.round(queda/100*k);
+  const n=x.map(Math.round);
+  for(let v; (v=q-n[0]-n[1]-n[2]);){
+    const u=v>0?1:-1, i=[0,1,2].sort(function(a,b){ return u*((x[b]-n[b])-(x[a]-n[a])); })[0];
+    n[i]+=u;
+  }
+  return {s:n[0], r:-n[1], d:-n[2], q:q, a:queda-sug.c<1000?0:q-Math.round(sug.c/100*k)};
 }
 
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.

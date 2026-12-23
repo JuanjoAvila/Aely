@@ -111,7 +111,8 @@ self.addEventListener("fetch", (e) => {
           if (res && res.ok) {
             const forReq = res.clone();
             const forBare = res.clone();
-            const index = isNav || /\/(index\.html)?$/.test(url.pathname) ? res.clone() : null;
+            // Solo la portada trae trozos. back.html, privacy.html… también son navegaciones y no lo son.
+            const index = PORTADA.test(bare) ? res.clone() : null;
             caches.open(CACHE).then((c) =>
               Promise.resolve(index && index.text().then((html) => conSusTrozos(c, html))).then(() => {
                 if (!conToken) c.put(e.request, forReq);

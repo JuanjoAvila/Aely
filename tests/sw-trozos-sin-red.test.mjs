@@ -59,15 +59,6 @@ test("el index pide trozos y todos están en el SHELL", () => {
   for (const f of TROZOS) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
 });
 
-for (const falta of TROZOS) test("la red cae antes de " + falta + ": al reabrir sin red sigue la versión anterior entera", async () => {
-  let hay = true;
-  const b = banco((r) => { if (!hay || r === "/" + falta) throw new TypeError("sin red"); return sirve(r); });
-  await conAnterior(b, PROPIA);
-  assert.equal(await b.abre("/", "navigate"), "index anterior entero");
-  hay = false;
-  assert.equal(await b.abre("/", "navigate"), "index anterior entero");
-});
-
 /* Dos versiones de verdad: cada fichero dice de cuál es. La de antes cambiaba portada y trozos al recargar
    y los textos por su lado: la portada nueva abría sin red con los textos viejos, y salían claves crudas. */
 const IDIOMAS = ["es", "en", "ca"].map((l) => "i18n/" + l + ".json");
@@ -131,6 +122,52 @@ test("si a la versión que manda le borran la portada, se baja el paquete entero
   const v = await versiones(a);
   for (const f of PIEZAS) if (f !== "index.html") assert.equal(v[f || "./"], "B", f || "./");
 });
+
+/* El único camino en el que un worker vuelve a guardar una portada es este: se la han borrado. Hasta el 23/12/2026
+   esta prueba la sembraba en la caché propia, salía de ahí y seguía verde sin `conSusTrozos`. */
+for (const falta of TROZOS) test("borrada la portada, la red cae antes de " + falta + ": la nueva no se guarda coja", async () => {
+  const s = servidor(), a = await instalada(s);
+  for (const u of ["./", "./index.html"]) a.cajas.get("micartera-a").delete(abs(u));
+  s.v = "B"; s.cae = (r) => r === "/" + falta;
+  assert.ok((await a.abre("/", "navigate")).endsWith("<!--B-->"), "con red, la portada llega de la red");
+  s.cae = () => true;
+  // Con `ok` y no `equal`: el index entero en el mensaje de error tarda un segundo largo en compararse.
+  assert.ok((await a.abre("/", "navigate")) === "nada", "sin red no puede abrir la portada de B sin su " + falta);
+  s.cae = () => false;
+  await a.abre("/", "navigate");
+  s.cae = () => true;
+  assert.ok((await a.abre("/", "navigate")).endsWith("<!--B-->"), "con la red de vuelta, la portada queda guardada");
+  assert.equal(await a.abre("/" + falta), "B /" + falta);
+});
+
+/* back.html es la vuelta del banco, y las otras dos se abren desde la app: navegar a ellas no es abrir la portada.
+   Se trataban igual, y sus textos y su librería de la versión publicada pisaban los de la que manda (23/12/2026). */
+for (const pagina of ["back.html?confirm=x", "privacy.html", "delete-account.html"])
+  test("sale la versión B y se abre " + pagina + ": llega de la red y el paquete sigue siendo de A", async () => {
+    const s = servidor(), a = await instalada(s);
+    s.v = "B";
+    const ruta = "/" + pagina.split("?")[0];
+    assert.equal(await a.abre("/" + pagina, "navigate"), "B " + ruta);
+    s.cae = () => true;
+    assert.equal(await a.abre("/" + pagina, "navigate"), "B " + ruta, "ya vista, abre sin red");
+    assert.deepEqual(await versiones(a), todo("A"));
+  });
+
+test("la vuelta del banco sin red y sin haberla visto cae en la portada guardada", async () => {
+  const s = servidor(), a = await instalada(s);
+  s.cae = () => true;
+  assert.ok((await a.abre("/back.html?ok=1", "navigate")).endsWith("<!--A-->"));
+});
+
+for (const forma of ["", "?tour=1", "index.html", "index.html?code=x"])
+  test("borrada la portada, abrirla como «/Aely/" + forma + "» la repone con sus trozos", async () => {
+    const s = servidor(), a = await instalada(s);
+    for (const u of ["./", "./index.html"]) a.cajas.get("micartera-a").delete(abs(u));
+    s.v = "B";
+    await a.abre("/" + forma, "navigate");
+    s.cae = () => true;
+    assert.equal(a.cajas.get("micartera-a").get(abs("./tour.js")).texto, "B /tour.js");
+  });
 
 // La librería de la nube la pide el index con su propia etiqueta: sin ella Compartido no abre sin red (la 4.26.327).
 const LIBRERIAS = [...INDEX.matchAll(/<script[^>]*\ssrc="(vendor\/[^"]+)"/g)].map((m) => m[1]);
