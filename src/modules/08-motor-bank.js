@@ -1322,9 +1322,16 @@ function fixedPaymentState(s,e,y,m,today,aMano){
    cobro que del anterior o el siguiente del mismo recibo, o un mensual se quedaría el del mes vecino.
    Hacia delante solo hasta hoy: lo que cobre el mes que viene se verá cuando llegue. → fila o null. */
 const RECIBO_VAR_DIAS=15, RECIBO_VAR_PCT=0.25;
+/* El barrido de palabras clave se recuerda por nombre: esto se pregunta por cada recibo y mes en cada pintado,
+   y al volver a la app era el sitio donde más tiempo se iba (23/12/2026). Las palabras son constantes. */
+const RECIBO_VAR_CAT=new Map();
 function fixedReciboVariable(e){
   var cats={agua:1,luz:1,gas:1};
-  return !!e&&(!!e.variable||!!cats[e.category]||!!cats[autoCategoryKw(recNorm(e.name))]);
+  if(!e) return false;
+  if(e.variable||cats[e.category]) return true;
+  var n=recNorm(e.name),v=RECIBO_VAR_CAT.get(n);
+  if(v===undefined){ if(RECIBO_VAR_CAT.size>500) RECIBO_VAR_CAT.clear(); v=!!cats[autoCategoryKw(n)]; RECIBO_VAR_CAT.set(n,v); }
+  return v;
 }
 function fixedPaymentFilasVar(s){
   var xs=s&&s.expenses; if(!Array.isArray(xs)) return new Map();

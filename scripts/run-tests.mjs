@@ -315,6 +315,7 @@ const steps = [
   ["limite-sugerido", ["node", "tests/limite-sugerido.test.mjs"]],
   ["gastos-recibo-sin-marca", ["node", "tests/gastos-recibo-sin-marca.test.mjs"]],
   ["recibo-sin-marca-cache", ["node", "tests/recibo-sin-marca-cache.test.mjs"]],
+  ["recibo-variable-memo", ["node", "tests/recibo-variable-memo.test.mjs"]],
   ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
   ["despensa", ["node", "tests/despensa.test.mjs"]],
   ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
