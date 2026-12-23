@@ -5896,3 +5896,25 @@ Object.assign(LANG.ca,{
   cd_other_phones:"Si fas servir Fuvy en un altre mòbil, actualitza'l.", cd_leave:"Sortir de la cartera compartida", cd_leave_q:"Vols sortir de la cartera compartida?",
   cd_leave_sub:"Tornaràs a la teva cartera. La compartida es queda amb qui t'ha convidat.", cd_leave_ok:"Sortir", cd_left:"Has tornat a la teva cartera"
 });
+// «¿Es la misma nómina?» (23/12/2026): la pregunta de Gastos y lo que se ve luego en la ficha.
+Object.assign(LANG.es,{
+  nq_t:"Por revisar", nq_q:"¿Es la misma nómina?", nq_q_sal:"¿Salió de aquí esa nómina?", nq_conf:"En dos móviles se contestó distinto.",
+  nq_h_e:"Llegada", nq_h_n:"Nómina", nq_h_s:"Salida", nq_ninguna:"Ninguna de estas",
+  nq_si:"Sí, es la misma", nq_no:"No, es otra", nq_si_sal:"Sí", nq_no_sal:"No",
+  nq_ok_si:"Se cuenta una sola vez", nq_ok_no:"Cuentan las dos", nq_ok_sal:"Esa salida ya no cuenta", nq_ok_sal_no:"Esa salida sigue contando",
+  nq_f_e:"Es la misma nómina del {d}: no cuenta.", nq_f_s:"Es la salida de la nómina del {d}: no cuenta.", nq_f_no:"Dijiste que es otra nómina: cuenta."
+});
+Object.assign(LANG.en,{
+  nq_t:"To review", nq_q:"Is it the same salary?", nq_q_sal:"Did that salary leave from here?", nq_conf:"Two phones gave different answers.",
+  nq_h_e:"Arrived", nq_h_n:"Salary", nq_h_s:"Left", nq_ninguna:"None of these",
+  nq_si:"Yes, the same", nq_no:"No, another one", nq_si_sal:"Yes", nq_no_sal:"No",
+  nq_ok_si:"Counted only once", nq_ok_no:"Both count", nq_ok_sal:"That payment no longer counts", nq_ok_sal_no:"That payment still counts",
+  nq_f_e:"Same salary as {d}: not counted.", nq_f_s:"Where the salary of {d} left from: not counted.", nq_f_no:"You said it is another salary: it counts."
+});
+Object.assign(LANG.ca,{
+  nq_t:"Per revisar", nq_q:"És la mateixa nòmina?", nq_q_sal:"Va sortir d'aquí aquella nòmina?", nq_conf:"En dos mòbils es va contestar diferent.",
+  nq_h_e:"Arribada", nq_h_n:"Nòmina", nq_h_s:"Sortida", nq_ninguna:"Cap d'aquestes",
+  nq_si:"Sí, és la mateixa", nq_no:"No, és una altra", nq_si_sal:"Sí", nq_no_sal:"No",
+  nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
+  nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
+});
