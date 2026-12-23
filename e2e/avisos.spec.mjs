@@ -63,9 +63,14 @@ test("desde Ajustes sin red: se guarda, sobrevive a recargar y al volver sale un
   expect(await avisos(page)).toHaveLength(1);
 });
 
+test.describe("con un arreglo publicado", () => {
+// El service worker responde con su copia de avisos-resueltos.json y se salta el page.route.
+test.use({ serviceWorkers: "block" });
 test("arreglado: dice la versión, pregunta y manda la respuesta", async ({ page }) => {
   await page.route("**/avisos-resueltos.json", (r) => r.fulfill({ json: [{ id: "av-e2e", v: "4.0.0" }] }));
   await abre(page);
+  // El build sin sellar es "dev", que no se compara con ninguna versión.
+  await page.evaluate(() => { CONFIG.APP_VERSION = "4.1.0"; });
   await page.evaluate(() => mcAvisosGuarda("e2e-user", [{ id: "av-e2e", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "3.0.0", ok: true }]));
   await abreAjustes(page);
   await page.locator(".settings-push.open .set-row", { hasText: "Contar un problema" }).click();
@@ -73,6 +78,7 @@ test("arreglado: dice la versión, pregunta y manda la respuesta", async ({ page
   await page.getByTestId("aviso-no").click();
   await expect(page.getByTestId("aviso-estado")).toHaveText("Arreglado en la versión 4.0.0 · Te sigue fallando");
   await expect.poll(async () => (await avisos(page)).map((f) => JSON.parse(f.detail)).map((d) => [d.re, d.va])).toEqual([["av-e2e", false]]);
+});
 });
 
 for (const [quien, op] of [["la beta de un familiar", { admin: false, cache: null }], ["la seña de otra cuenta", { admin: false, cache: "otra" }], ["el canal estable", { canal: "stable" }]])
