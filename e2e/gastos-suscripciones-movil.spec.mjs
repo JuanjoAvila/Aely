@@ -17,6 +17,9 @@ async function geometry(cajas) {
     if (rr.left < 0 || rr.right > innerWidth + 1) issues.push("caja fuera del viewport");
     const nm = rect(row.querySelector(".cs-nm,h1"));
     if (nm.right > amount.left + 1) issues.push("el nombre pisa el importe");
+    // La caja encoge aunque el texto se salga de ella: lo que pisa el importe es el texto.
+    const letras = document.createRange(); letras.selectNodeContents(row.querySelector(".cs-nm,h1"));
+    if (letras.getBoundingClientRect().right > nm.right + 1) issues.push("el nombre se sale de su sitio");
     if (amount.right > rr.right + 1) issues.push("importe recortado");
     const buttons = [...row.querySelectorAll("button")].map(button => {
       const r = rect(button), issues = [];
