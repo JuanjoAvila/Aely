@@ -343,7 +343,8 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
   if(!uid){
     return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
       React.createElement("div",{className:"gm-sec-h"},"🏠 "+t("hh_title")),
-      React.createElement("div",{className:"hint"}, t("hh_need_login"))
+      React.createElement("div",{className:"hint",style:{marginBottom:10}}, t("hh_need_login")),
+      React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"hh-entrar",onClick:function(){ mcPideEntrar(showToast); }}, t("ses_entrar"))
     );
   }
 

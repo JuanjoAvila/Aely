@@ -2204,6 +2204,34 @@ function mcAvisosReintenta(){
   if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
   mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
 }
+/* ¿SE HA CERRADO LA SESIÓN DE ESTE APARATO? (22/12/2026). Al cambiar la contraseña en otro móvil este se queda
+   fuera sin tocar nada, y «Mis bancos» decía «Aún no hay nada conectado»: parecía todo perdido. Se sabe así:
+     · Aquí hubo cuenta: la cartera local lleva dueño (y esa cuenta no se ha borrado).
+     · La sesión ya se ha leído y no hay ninguna.
+     · No queda sesión guardada. Sin cobertura, o mientras se renueva al abrir, la guardada sigue ahí:
+       eso NO es una sesión cerrada, y avisar entonces sería mentir. */
+let _haySesion=null;   // null = todavía no se ha leído
+function mcSesionVista(hay){
+  if(hay) store.del("mc_salida");
+  if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
+  _haySesion=!!hay;
+  try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
+}
+function mcSesionGuardada(){
+  try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
+  catch(e){ return true; }   // sin poder mirar no se afirma nada
+}
+function mcSesionCerrada(dueno){
+  if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
+  const ap=mcApartado(dueno);
+  return !(ap&&ap.borrada);
+}
+// Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
+function mcPideEntrar(showToast){
+  if(!cloud.enabled()){ showToast(t("err_cloud_off")); return; }
+  if(mcSesionGuardada()&&_haySesion!==true){ showToast(t("err_offline")); return; }
+  try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
+}
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
 // una variable global, para que otra sesión en el mismo móvil no herede la cabecera de la anterior.
@@ -2305,7 +2333,8 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
+    // «mc_salida»: ha salido él. Inicio solo avisa de la sesión que se cierra sin que nadie lo pida.
+    async signOut(){ store.set("mc_salida",1); bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },

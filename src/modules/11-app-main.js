@@ -1802,7 +1802,7 @@ function App(){
       clearTimeout(tmr);
       if(!alive) return;
       if(sessionRef.current!==s)renewPull(s);
-      setSession(sessionRef.current=s);
+      setSession(sessionRef.current=s); mcSesionVista(!!s);
       if(!s){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
       if(s){if(!resumePull&&!cloudPullRef.current)mcScheduleIdle(()=>{ if(sessionRef.current===s&&!cloudPullRef.current){ if(alive) syncFromCloud(s); } },2500,"arranque");}else boot();
     }, ()=>{ clearTimeout(tmr); boot(); });
@@ -1814,7 +1814,7 @@ function App(){
       // cancela su espera de commit, que React puede descartar sin ejecutar sus efectos.
       if(prev!==s)renewPull(s);
       if(!s||login){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
-      setSession(sessionRef.current=s);
+      setSession(sessionRef.current=s); mcSesionVista(!!s);
       // Cerrar sesión rompe la asociación implícita del extracto local con el titular. El
       // próximo login no debe heredar sus apuntes, aunque no exista cartera en la nube.
       // Otra cuenta (o ninguna): ni gastos memorizados ni hora de lectura de la anterior.
@@ -2619,7 +2619,7 @@ function App(){
   // Banner «Reconectar {banco}» de Cartera: el ÚNICO toque que lanza la autorización.
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
-    if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
+    if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
     showToast(t("bank_connecting"));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){

@@ -322,7 +322,23 @@ function BrokerSesionAvisos({dead, state}){
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */
-function AvisoBancoFranja({issues}){
+// Se entera al momento de que la sesión se ha cerrado y de que se ha vuelto a entrar (`mcSesionVista`).
+function useSesionCerrada(dueno){
+  const [,mira]=useState(0);
+  useEffect(function(){
+    const h=function(){ mira(function(n){ return n+1; }); };
+    window.addEventListener("mc-sesion",h);
+    return function(){ window.removeEventListener("mc-sesion",h); };
+  },[]);
+  return mcSesionCerrada(dueno);
+}
+function AvisoBancoFranja({issues, dueno}){
+  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno. Quien salió él mismo ya lo sabe.
+  const fuera=useSesionCerrada(dueno)&&!store.get("mc_salida");
+  if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
+    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
+    React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
+    React.createElement("span",{className:"v4-bank-strip-cta"}, t("ses_entrar")+" ›"));
   if(!issues||!issues.length) return null;
   const uno=issues.length===1;
   return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-aviso-banco",
