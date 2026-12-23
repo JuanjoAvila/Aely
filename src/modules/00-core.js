@@ -2258,7 +2258,7 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ if(sb) await sb.auth.signOut(); },
+    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -7188,7 +7188,12 @@ function bankConnectOnce(aspsp_name, country){
     err.code="busy";
     return Promise.reject(err);
   }
-  _bankConnectBusy=Promise.resolve(cloud.bankConnect(aspsp_name, country))
+  // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
+  let id="";
+  _bankConnectBusy=bankFilasPronto()
+    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u); return cloud.bankConnect(aspsp_name, country); })
+    // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
+    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){ if(e) e.intento=id; throw e; })
     .finally(function(){ _bankConnectBusy=null; });
   return _bankConnectBusy;
 }
