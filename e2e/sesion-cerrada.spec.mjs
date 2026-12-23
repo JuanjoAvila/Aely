@@ -77,6 +77,36 @@ test("quien sale por su cuenta no lleva aviso en Inicio, pero «Mis bancos» no 
   await expect(bancos(page)).not.toContainText(VACIO);
 });
 
+test("quien ya estaba fuera al actualizar no lleva aviso en Inicio, tampoco al reabrir", async ({ page, context }) => {
+  const nube = await conUnBanco(page, context);
+  await cierraDesdeFuera(page, nube, true);
+  await page.evaluate(() => localStorage.removeItem("mc_sesion")); // la versión anterior no dejaba esta marca
+  for (let i = 0; i < 2; i++) { await recarga(page); await cierraAvisos(page); await expect(franja(page)).toHaveCount(0); }
+  await abreBancos(page);
+  await expect(bancos(page).getByTestId("bk-sesion-cerrada")).toContainText(CERRADA);
+});
+
+// El service worker guarda los idiomas aparte: la página nueva puede abrirse con los de la versión anterior.
+for (const [locale, entrar] of [["es-ES", "Entrar"], ["en-GB", "Enter"], ["ca-ES", "Entra"]]) test.describe(locale, () => {
+  test.use({ locale });
+  test("con los idiomas de antes no sale ninguna clave (" + locale + ")", async ({ page, context }) => {
+    let quitados = 0;
+    await page.route("**/i18n/*.json", async (r) => {
+      const x = await r.fetch(), d = await x.json();
+      for (const k of Object.keys(d)) if (/^ses_/.test(k)) { delete d[k]; quitados++; }
+      await r.fulfill({ response: x, json: d });
+    });
+    const nube = await conUnBanco(page, context);
+    await cierraDesdeFuera(page, nube, true); await cierraAvisos(page);
+    expect(quitados).toBeGreaterThan(0);
+    await expect(raiz(page)).not.toContainText("ses_");
+    await expect(franja(page)).toHaveCount(0);
+    await abreBancos(page);
+    await expect(bancos(page).locator('[data-act="bk-entrar"]')).toHaveText(entrar);
+    await expect(bancos(page)).not.toContainText("ses_");
+  });
+});
+
 test("quien nunca tuvo cuenta ve lo de siempre, también en «Conectar»", async ({ page, context }) => {
   await nubeFalsa(context);
   await page.goto("/"); await lista(page); await empieza(page);

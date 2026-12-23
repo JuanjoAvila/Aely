@@ -2211,8 +2211,12 @@ function mcAvisosReintenta(){
      · No queda sesión guardada. Sin cobertura, o mientras se renueva al abrir, la guardada sigue ahí:
        eso NO es una sesión cerrada, y avisar entonces sería mentir. */
 let _haySesion=null;   // null = todavía no se ha leído
+/* «mc_sesion»: aquí hay una sesión que su dueño no ha cerrado. Inicio solo avisa si la marca sigue puesta cuando la
+   sesión ya no está. Es la señal de que la había y no la de que salió, porque quien salió con una versión anterior no
+   dejó ninguna y se le avisaría siempre. */
+let _saliendo=false;
 function mcSesionVista(hay){
-  if(hay) store.del("mc_salida");
+  if(hay&&!_saliendo) store.set("mc_sesion",1);   // al salir, el token puede renovarse a la vez: eso no es entrar
   if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
   _haySesion=!!hay;
   try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
@@ -2221,10 +2225,18 @@ function mcSesionGuardada(){
   try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
   catch(e){ return true; }   // sin poder mirar no se afirma nada
 }
+// Antes de crear el cliente, que borra la guardada si ya no vale: así se avisa también a quien la pierde al abrir.
+if(mcSesionGuardada()) store.set("mc_sesion",1);
 function mcSesionCerrada(dueno){
   if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
   const ap=mcApartado(dueno);
   return !(ap&&ap.borrada);
+}
+/* Recién actualizada, la página puede ser nueva y los idiomas guardados los de antes, sin estos textos: hasta que
+   lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
+function mcSesTxt(k){
+  const v=t(k);
+  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
 }
 // Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
 function mcPideEntrar(showToast){
@@ -2333,8 +2345,12 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    // «mc_salida»: ha salido él. Inicio solo avisa de la sesión que se cierra sin que nadie lo pida.
-    async signOut(){ store.set("mc_salida",1); bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
+    // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
+    async signOut(){
+      _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
+      try{ if(sb) await sb.auth.signOut(); }
+      finally{ _saliendo=false; if(mcSesionGuardada()) store.set("mc_sesion",1); }
+    },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },

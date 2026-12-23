@@ -539,7 +539,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
   const body=noSession
     ? React.createElement(React.Fragment,null,
         React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_need_login")),
-        React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"mi-entrar",style:{marginTop:10},onClick:function(){ mcPideEntrar(showToast); }},t("ses_entrar")))
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"mi-entrar",style:{marginTop:10},onClick:function(){ mcPideEntrar(showToast); }},mcSesTxt("ses_entrar")))
     : React.createElement(React.Fragment,null,
         step==="idle" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(relBlock?"mi_relogin_verify":"mi_expired")),

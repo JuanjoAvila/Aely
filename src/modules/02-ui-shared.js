@@ -334,7 +334,8 @@ function useSesionCerrada(dueno){
 }
 function AvisoBancoFranja({issues, dueno}){
   // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno. Quien salió él mismo ya lo sabe.
-  const fuera=useSesionCerrada(dueno)&&!store.get("mc_salida");
+  // Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a tener sus textos.
+  const fuera=useSesionCerrada(dueno)&&store.get("mc_sesion")&&t("ses_cerrada")!=="ses_cerrada";
   if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
     onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
     React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
