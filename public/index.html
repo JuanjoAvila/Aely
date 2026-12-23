@@ -33329,8 +33329,37 @@ function traspasoSalidaApta(s,o,destino,e,titular){
   if(benef==="movimiento") return !!(e&&titular)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note)&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });
   return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
 }
+/* PRUEBA POSITIVA, solo para «Entran» del Plan (orden del 23/12/2026). Aquí no se buscan nombres ajenos: se quita lo que
+   se sabe qué es (tu nombre entero, tu banco con su razón social, referencias y las palabras de una transferencia) y,
+   si sobra algo, es dudoso. Dudoso = el ingreso se queda en el Plan, y Gastos e Inicio siguen como estaban.
+   La lista es CERRADA: una palabra más aquí puede quitarle a alguien un cobro de verdad. */
+function traspasoSeguro(s,o,e,titular){
+  // Los dos nombres delante y, desde el 2, lo que se escribió: el concepto y cada trozo de la nota.
+  const [sale,entra]=[o,e].map(x=>[x.merchant,x.obName,x.concept].concat(String(x.note||"").split(" · ")).map(recNorm));
+  const banco=recNorm(entOf(expenseBankOf(e)).label), benef=(sale[1]||sale[0]).replace(TRASPASO_A_RE,"");
+  /* «Tu nombre» es aquí palabra por palabra, en cualquier orden: el detector de Gastos se salta las iniciales y los «de»,
+     y con una inicial de más o de menos puede ser un familiar. Y un nombre que solo repite el concepto (con «transferencia a» o sin él) lo pudo escribir quien paga: no acredita. */
+  const sin=n=>n.replace(TRASPASO_A_RE,"").replace(TRASPASO_DE_RE,"").replace(TRASPASO_COLA_RE,"");
+  const palabras=n=>n.split(" ").sort().join(" "), tuyo=n=>titular.indexOf(" ")>0&&palabras(sin(n))===palabras(recNorm(s.settings.profile.fullName));
+  const dado=(v,n)=>v.slice(2).map(sin).indexOf(sin(n))<0;
+  const alBanco=function(n){ return (n+" ").indexOf(banco+" ")===0; };
+  const limpio=function(x){
+    let n=x.replace(TRASPASO_A_RE,"");
+    if(alBanco(n)) n=n.slice(banco.length).replace(/^(?: (?:bank|banco|s ?a(?: ?u)?|s ?e|a ?g|gmbh|n ?v|plc|sucursal|en|espana|branch)\b)+/,"").trim();
+    // «SEPA» o «REF 123» sueltos valen como detrás de «transferencia»; N26 lleva cifras, pero es un banco y no una referencia.
+    return n==="movimiento"||n.indexOf("n26")<0&&(tuyo(n)||[n,"transf "+n].some(y=>traspasoTextoNeutro("",y.replace(TRASPASO_COLA_RE,""))));
+  };
+  // A tu nombre entero, el concepto es tuyo («Vacaciones») y no desmiente nada; el nombre que dio el banco, sí.
+  const mio=aNombreDelTitular(s,o)&&tuyo(benef)&&dado(sale,benef);
+  return (mio?[sale[0]]:sale).every(limpio)&&entra.every(x=>x==="ingreso"||limpio(x))&&(mio
+    ||alBanco(benef)&&dado(sale,benef)
+    ||entra.slice(0,2).some(n=>tuyo(n)&&dado(entra,n))
+    // El anónimo: nadie nombra a nadie en ninguna de las dos patas. Se deshace con «no es un traspaso».
+    ||sale.concat(entra).every(n=>n==="ingreso"||n==="movimiento"||traspasoTextoNeutro("",n)));
+}
 function traspasosPropiosCalc(s){
   const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
+  out.seguros=new Map();
   if(propios.size<2) return out;
   const deleted=expenseDeletedSet(s), titular=traspasoPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
   const porCent=new Map(), veces=new Map(), dia=new Map();
@@ -33359,6 +33388,7 @@ function traspasosPropiosCalc(s){
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
       if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
+      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;
@@ -33374,10 +33404,11 @@ function traspasosPropiosDe(s){
   return pares;
 }
 // Por id y céntimo: Gastos pinta con el estado diferido y la fila puede ser otra copia del mismo apunte.
-function traspasoPropioDerivado(e,s){
+// `seguro`: solo la llegada con prueba de que es tuya, la única que el Plan quita de «Entran».
+function traspasoPropioDerivado(e,s,seguro){
   if(!e||!s) return false;
   const pares=traspasosPropiosDe(s);
-  return pares.size>0&&pares.get(String(e.id))===ownTransferCents(e);
+  return pares.size>0&&(seguro?pares.seguros:pares).get(String(e.id))===ownTransferCents(e);
 }
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
 function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
@@ -36692,7 +36723,9 @@ function planReparto(state, o){
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
       if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
-      if(CAT_NEUTRAS[e.category]){ if(e.category==="traspaso") traspaso+=repCts(-e.amount); return; }
+      // La llegada de un traspaso entre tus bancos que el banco manda como «ingreso»: neutra solo con prueba de que es tuya.
+      const propio=traspasoPropioDerivado(e,state,true);
+      if(CAT_NEUTRAS[e.category]||propio){ if(e.category==="traspaso"||propio) traspaso+=repCts(-e.amount); return; }
       const c=repCts(-e.amount);
       /* Los otros ingresos del día a día (`esOtroIngresoDeGastos`, la regla de Gastos) son dinero que ha entrado: van a
          «Entran» enteros y NO bajan lo gastado. Solo lo baja la devolución de una compra (`esDevolucionDeCompra`, la misma de
@@ -37650,6 +37683,10 @@ function trozoCarga(src, nombre){
   });
   return _trozos[src];
 }
+// Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
+function trozosCalienta(lista){
+  mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
+}
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
 // Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
 function PuertaTrozo({src, comp, p}){
@@ -37778,225 +37815,15 @@ function viajeGastoDeBanco(e, g){
   return x;
 }
 
-function vjMoney(c){ return eur(c/100); }
-function vjOrig(o){
-  if(!o||!o.cur) return null;
-  try{ return new Intl.NumberFormat(loc(),{style:"currency",currency:o.cur,currencyDisplay:"narrowSymbol"}).format(o.amount); }catch(_){ return NF.format(o.amount)+" "+o.cur; }
-}
-function vjFecha(iso){ const d=new Date(dateMs(iso)); return isFinite(d)?d.toLocaleDateString(loc(),{day:"numeric",month:"short"}):""; }
 function vjRango(v){
   const a=vjDayMs(v.desde), b=vjDayMs(v.hasta); if(!isFinite(a)||!isFinite(b)) return "";
   const f=function(ms){ return new Date(ms).toLocaleDateString(loc(),{day:"numeric",month:"short"}); };
   return f(a)+" – "+f(b);
 }
-// La cifra grande como en Inicio: los céntimos más pequeños. Con los importes ocultos, tal cual.
-function VjHero(p){
-  const s=vjMoney(p.c), m=/^(-?[\d.,\s  ]*?)([.,]\d{2})(\s*\S+)$/.exec(s);
-  return React.createElement("div",{className:"v4-hero vj-hero"},
-    React.createElement("div",{className:"v4-micro"}, p.label),
-    React.createElement("div",{className:"v4-hero-amt","data-testid":p.testid||undefined},
-      m&&!DISP.oculto?[m[1],React.createElement("span",{key:"d",className:"vj-dec"}, m[2]+m[3])]:s),
-    p.sub&&React.createElement("div",{className:"vj-hero-sub"+(p.subTone?" "+p.subTone:"")}, p.sub));
-}
 
-function ViajeView({state, set, g, onBack, onDelete}){
-  const v=g.viaje, yo=v.yo||g.people[0], cerrado=!!v.cerrado;
-  const [tab,setTab]=useState("gastos");
-  const [sel,setSel]=useState(null);         // ids propuestos marcados (null = todos)
-  const [abierto,setAbierto]=useState(null); // gasto desplegado para cambiar el reparto o quitarlo
-  const [adding,setAdding]=useState(false);
-  const [f,setF]=useState({desc:"",amount:"",payer:yo});
-  const nombre=function(p){ return p===yo?t("vj_you"):p; };
-  const upd=function(fn){ set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).map(function(x){ return x.id===g.id?fn(x):x; })}); }); };
-  const updV=function(fn){ upd(function(x){ return Object.assign({},x,{viaje:fn(Object.assign({},x.viaje))}); }); };
-  const sb=viajeSaldos(g), prop=cerrado?{gastos:[],cobros:[]}:viajePropuestas(state,g);
-  const marcados=prop.gastos.filter(function(e){ return sel==null||sel.indexOf(e.id)>=0; });
-  const toggle=function(id){ const cur=sel==null?prop.gastos.map(function(e){ return e.id; }):sel; setSel(cur.indexOf(id)>=0?cur.filter(function(x){ return x!==id; }):cur.concat([id])); };
-  const anadir=function(){
-    if(!marcados.length) return;
-    const nuevos=marcados.map(function(e){ return viajeGastoDeBanco(e,g); });
-    upd(function(x){ return Object.assign({},x,{expenses:nuevos.concat(x.expenses||[])}); }); setSel(null);
-  };
-  const quitar=function(id){ upd(function(x){ return Object.assign({},x,{expenses:(x.expenses||[]).filter(function(e){ return e.id!==id; })}); }); setAbierto(null); };
-  const partes=function(e,p){
-    upd(function(x){ return Object.assign({},x,{expenses:(x.expenses||[]).map(function(y){
-      if(y.id!==e.id) return y;
-      const cur=(y.parts&&y.parts.length)?y.parts:x.people, has=cur.indexOf(p)>=0, nx=has?cur.filter(function(q){ return q!==p; }):cur.concat([p]);
-      return nx.length?Object.assign({},y,{parts:x.people.filter(function(q){ return nx.indexOf(q)>=0; })}):y;
-    })}); });
-  };
-  const anadirManual=function(){
-    const c=vjCents(String(f.amount).replace(",",".")); if(c<=0) return;
-    const ex={id:uid(), desc:(f.desc||"").trim()||t("sh_exp"), amount:+(c/100).toFixed(2), payer:f.payer||yo, parts:g.people.slice(), date:new Date().toISOString()};
-    upd(function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });
-    setF({desc:"",amount:"",payer:yo}); setAdding(false);
-  };
-  const cobro=function(pr,si){
-    if(si) updV(function(w){ return Object.assign(w,{pagos:(w.pagos||[]).concat([{id:uid(), de:pr.de, a:yo, amount:+(vjCents(-pr.e.amount)/100).toFixed(2), bankId:pr.e.id, date:pr.e.date}])}); });
-    else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
-  };
-  const marcarPagado=function(st){
-    askConfirm({title:tf("vj_mark_paid_q",{from:nombre(st.from),to:nombre(st.to),x:vjMoney(st.c)}), ok:t("vj_mark_paid")}).then(function(yes){
-      if(!yes) return;
-      updV(function(w){ return Object.assign(w,{pagos:(w.pagos||[]).concat([{id:uid(), de:st.from, a:st.to, amount:+(st.c/100).toFixed(2), date:new Date().toISOString()}])}); });
-    });
-  };
-  const cerrar=function(){
-    const pend=sb.cobrar+sb.pagar;
-    askConfirm({title:t("vj_close_q"), sub:pend?tf("vj_close_pending",{x:vjMoney(pend)}):t("vj_close_sub"), ok:t("vj_close")}).then(function(yes){
-      if(yes) updV(function(w){ return Object.assign(w,{cerrado:new Date().toISOString()}); });
-    });
-  };
-  const reabrir=function(){ updV(function(w){ return Object.assign(w,{cerrado:null}); }); };
-
-  const fila=function(key,tile,title,meta,am,extra,onClick,cls){
-    return React.createElement(onClick?"button":"div",{key:key,type:onClick?"button":undefined,className:"v4-mov vj-row"+(cls?" "+cls:""),onClick:onClick||undefined},
-      tile, React.createElement("div",{className:"nm"}, React.createElement("div",{className:"nm-title"}, title), meta&&React.createElement("div",{className:"meta"}, meta)),
-      am, extra||null);
-  };
-  const amEl=function(c,orig,tone){ return React.createElement("div",{className:"am vj-am"+(tone?" "+tone:"")}, vjMoney(c), orig&&React.createElement("small",null,orig)); };
-  const fechaTile=function(iso){ const d=new Date(dateMs(iso)); return React.createElement("div",{className:"tile vj-date","aria-hidden":true},
-    isFinite(d)?[React.createElement("b",{key:"d"},d.getDate()),React.createElement("small",{key:"m"},d.toLocaleDateString(loc(),{month:"short"}).replace(".",""))]:"—"); };
-  const avatar=function(p){ return React.createElement("div",{className:"tile vj-av"+(p===yo?" me":""),"aria-hidden":true}, (nombre(p)||"?").charAt(0).toUpperCase()); };
-
-  let body;
-  if(tab==="gastos"){
-    const gastos=(g.expenses||[]).slice().sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
-    body=[
-      React.createElement(VjHero,{key:"h",label:t("vj_total"),c:sb.total,testid:"viaje-total",sub:tf("vj_n_gastos",{n:gastos.length})}),
-      prop.gastos.length>0&&React.createElement("div",{key:"bh",className:"v4-sec-h vj-sec"}, t("vj_bank_h"), React.createElement("span",null, tf("vj_bank_n",{n:prop.gastos.length}))),
-      prop.gastos.length>0&&React.createElement("div",{key:"b",className:"v4-card vj-card","data-testid":"viaje-propuestos"},
-        prop.gastos.map(function(e){
-          const on=sel==null||sel.indexOf(e.id)>=0, dev=(e.amount||0)<0;
-          return fila(e.id, React.createElement("span",{className:"vj-check"+(on?" on":""),"aria-hidden":true}, on?"✓":""),
-            e.merchant||t("sh_exp"), [dev?t("vj_refund"):null, vjFecha(e.date), vjOrig(e.origCur?{amount:Math.abs(Number(e.origAmount)||0),cur:e.origCur}:null)].filter(Boolean).join(" · "),
-            amEl(vjCents(e.amount),null,dev?"pos":null), null, function(){ toggle(e.id); }, on?"on":null);
-        }),
-        React.createElement("button",{type:"button",className:"btn btn-primary btn-block vj-main","data-act":"viaje-anadir",disabled:!marcados.length,onClick:anadir},
-          marcados.length?tf("vj_add_n",{n:marcados.length}):t("vj_pick")),
-        React.createElement("div",{className:"vj-lock"}, t("vj_private"))),
-      React.createElement("div",{key:"gh",className:"v4-sec-h vj-sec"}, t("vj_gastos_h")),
-      React.createElement("div",{key:"g",className:"v4-card vj-card","data-testid":"viaje-gastos"},
-        gastos.length===0&&React.createElement("div",{className:"hint"}, t("vj_none")),
-        gastos.map(function(e){
-          const n=(e.parts&&e.parts.length)||g.people.length, quien=e.payer===yo?t("vj_paid_you"):tf("vj_paid_by",{who:e.payer});
-          const open=abierto===e.id&&!cerrado;
-          // #754: deslizar a la izquierda lo quita (el toque sigue abriendo el reparto y su «Quitar»).
-          return React.createElement(React.Fragment,{key:e.id},
-            React.createElement(AeSwipe,{off:cerrado,izq:{label:t("vj_remove"),run:function(){ quitar(e.id); }}},
-            fila(e.id, fechaTile(e.date), e.desc, quien+" · "+(n===g.people.length?tf("vj_all",{n:n}):tf("vj_some",{a:n,n:g.people.length})),
-              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); })),
-            React.createElement("div",{className:"ae-fold"+(open?" open":"")}, React.createElement("div",{inert:open?undefined:""},
-            React.createElement("div",{className:"vj-edit"},
-              React.createElement("div",{className:"mlabel"}, t("vj_split")),
-              React.createElement("div",{className:"sh-parts"}, g.people.map(function(p){ const on=!(e.parts&&e.parts.length)||e.parts.indexOf(p)>=0;
-                return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ partes(e,p); }}, nombre(p)); })),
-              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))))));
-        })),
-      !cerrado&&(adding
-        ? React.createElement("div",{key:"m",className:"add-form vj-add"},
-            React.createElement("input",{className:"ae-f",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
-            React.createElement("label",{className:"ae-f"},
-              React.createElement("input",{className:"num",inputMode:"decimal",placeholder:NF.format(0),value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
-              React.createElement("i",{"aria-hidden":"true"},"€")),
-            // Quién pagó: chips (los mismos del reparto), no el <select> del sistema (#754).
-            React.createElement("div",{className:"sh-parts vj-payer"}, g.people.map(function(p){ const on=(f.payer||yo)===p;
-              return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),"aria-pressed":on?"true":"false",onClick:function(){ setF(Object.assign({},f,{payer:p})); }}, nombre(p)); })),
-            React.createElement("button",{className:"btn btn-primary btn-block",onClick:anadirManual}, t("vj_add_manual")),
-            React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAdding(false); }}, t("sh_cancel")))
-        : React.createElement("button",{key:"m",className:"btn btn-ghost btn-block vj-add-btn",onClick:function(){ setF({desc:"",amount:"",payer:yo}); setAdding(true); }}, "+ "+t("vj_add_manual")))
-    ];
-  } else if(tab==="saldos"){
-    const mio=sb.bal[yo]||0;
-    const sub=mio>0?tf("vj_put_owed",{a:vjMoney(sb.puso[yo]||0),b:vjMoney(mio)}):mio<0?tf("vj_put_owe",{a:vjMoney(sb.puso[yo]||0),b:vjMoney(-mio)}):tf("vj_put_even",{a:vjMoney(sb.puso[yo]||0)});
-    const suma=g.people.reduce(function(a,p){ return a+(sb.bal[p]||0); },0);
-    body=[
-      React.createElement(VjHero,{key:"h",label:t("vj_your_part"),c:sb.parte[yo]||0,testid:"viaje-tu-parte",sub:sub,subTone:mio>0?"pos":mio<0?"neg":null}),
-      React.createElement("div",{key:"ph",className:"v4-sec-h vj-sec"}, t("vj_per_person"), React.createElement("span",null, tf("vj_sum",{x:vjMoney(suma)}))),
-      React.createElement("div",{key:"p",className:"v4-card vj-card","data-testid":"viaje-saldos"},
-        g.people.map(function(p){ const b=sb.bal[p]||0;
-          return fila(p, avatar(p), nombre(p), tf("vj_put",{x:vjMoney(sb.puso[p]||0)}),
-            React.createElement("div",{className:"am vj-am "+(b>0?"pos":b<0?"neg":"")}, (b>0?"+":"")+vjMoney(b)));
-        }))
-    ];
-  } else {
-    const mio=sb.cobrar>0||!sb.pagar;
-    body=[
-      React.createElement(VjHero,{key:"h",label:t(mio?"vj_to_collect":"vj_to_pay"),c:mio?sb.cobrar:sb.pagar,testid:"viaje-pendiente",sub:cerrado?t("vj_closed"):null}),
-      prop.cobros.length>0&&React.createElement("div",{key:"dh",className:"v4-sec-h vj-sec"}, t("vj_detected")),
-      prop.cobros.map(function(pr){
-        // #754: a la derecha «es del viaje», a la izquierda «no»; los dos botones siguen debajo.
-        return React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t("vj_is_trip"),run:function(){ cobro(pr,true); }},izq:{label:t("vj_not_trip"),tono:"gris",run:function(){ cobro(pr,false); }}},
-          React.createElement("div",{className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
-          React.createElement("div",{className:"vj-cobro-t"}, pr.e.merchant||pr.de),
-          React.createElement("div",{className:"meta"}, vjFecha(pr.e.date)+" · "+t("vj_is_trip_q")),
-          React.createElement("div",{className:"vj-cobro-amt pos"}, "+"+vjMoney(vjCents(-pr.e.amount))),
-          React.createElement("div",{className:"vj-cobro-btns"},
-            React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"viaje-cobro-si",onClick:function(){ cobro(pr,true); }}, t("vj_is_trip")),
-            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip")))));
-      }),
-      React.createElement("div",{key:"sh",className:"v4-sec-h vj-sec"}, t("vj_who_pays")),
-      React.createElement("div",{key:"s",className:"v4-card vj-card","data-testid":"viaje-liquidar"},
-        sb.settle.length===0&&React.createElement("div",{className:"hint"}, t("vj_all_settled")),
-        sb.settle.map(function(st,i){
-          const tuyo=st.from===yo||st.to===yo;
-          // #754: deslizar a la derecha = «Marcar pagado» (pide confirmación igual que el toque).
-          return React.createElement(AeSwipe,{key:i,off:cerrado,der:{label:t("vj_mark_paid"),run:function(){ marcarPagado(st); }}},
-            fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
-            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno"));
-        })),
-      cerrado
-        ? React.createElement("button",{key:"c",className:"btn btn-ghost btn-block vj-main",onClick:reabrir}, t("vj_reopen"))
-        : React.createElement("button",{key:"c",className:"btn btn-primary btn-block vj-main","data-act":"viaje-cerrar",onClick:cerrar}, t("vj_close"))
-    ];
-  }
-
-  return React.createElement("div",{className:"vj","data-testid":"viaje"},
-    React.createElement("button",{className:"sh-back",onClick:onBack},"‹ "+t("sh_back")),
-    React.createElement("div",{className:"vj-head"},
-      React.createElement("div",null,
-        React.createElement("h2",{className:"vj-name"}, g.name),
-        React.createElement("div",{className:"meta"}, vjRango(v)+" · "+tf("vj_people",{n:g.people.length}))),
-      React.createElement("span",{className:"vj-badge"+(cerrado?" off":"")}, "✈ "+t(cerrado?"vj_closed":"vj_badge"))),
-    React.createElement("div",{className:"v4-seg v4-plan-tabs",role:"tablist"},
-      ["gastos","saldos","cierre"].map(function(k){ return React.createElement("button",{key:k,type:"button",role:"tab","aria-selected":tab===k,className:"v4-seg-btn"+(tab===k?" on":""),"data-tab":"viaje-"+k,onClick:function(){ setTab(k); }}, t("vj_tab_"+k)); })),
-    body,
-    React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:18,color:"var(--coral)"},onClick:onDelete}, t("sh_delgroup"))
-  );
-}
-
-// Alta del viaje (en la lista de Compartido). Tú vas siempre el primero; el resto, separados por comas.
-function ViajeCrear({set, onDone, onCancel}){
-  const hoy=new Date(), iso=function(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
-  const [f,setF]=useState({name:"",desde:iso(hoy),hasta:iso(hoy),con:""});
-  const [cal,setCal]=useState(null);   // qué fecha tiene el calendario abierto: "desde" | "hasta" | null
-  const mal=vjDayMs(f.hasta)<vjDayMs(f.desde);
-  const crear=function(){
-    if(mal||!isFinite(vjDayMs(f.desde))||!isFinite(vjDayMs(f.hasta))) return;
-    const yo=t("vj_me_name"), otros=[];
-    String(f.con||"").split(/[,;\n]/).map(function(x){ return x.trim(); }).forEach(function(x){ if(x&&x!==yo&&otros.indexOf(x)<0) otros.push(x); });
-    const g={id:uid(), name:(f.name||"").trim()||t("vj_badge"), emoji:"✈️", people:[yo].concat(otros), expenses:[],
-      viaje:{desde:f.desde, hasta:f.hasta, yo:yo, pagos:[], descartados:[], cerrado:null}};
-    set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).concat([g])}); });
-    onDone(g.id);
-  };
-  const ch=function(k){ return function(e){ const o={}; o[k]=e.target.value; setF(Object.assign({},f,o)); }; };
-  return React.createElement("div",{className:"add-form vj-crear","data-testid":"viaje-crear"},
-    React.createElement("input",{className:"ae-f",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
-    /* #754: el calendario de la app, nunca el `input type="date"` (nativo de Android, rueda en iOS). Elegir la ida abre la
-       vuelta con el tramo marcado; la vuelta no deja días anteriores a la ida. */
-    React.createElement("div",{className:"ae-grid"},
-      React.createElement(AeFecha,{label:t("vj_from"),value:f.desde,attrs:{"data-vj":"desde"},rango:{desde:f.desde,hasta:f.hasta},
-        open:cal==="desde",onOpen:function(o){ setCal(o?"desde":null); },
-        onChange:function(v){ setF(Object.assign({},f,{desde:v,hasta:vjDayMs(f.hasta)<vjDayMs(v)?v:f.hasta})); setCal("hasta"); },sigue:true}),
-      React.createElement(AeFecha,{label:t("vj_to"),value:f.hasta,attrs:{"data-vj":"hasta"},rango:{desde:f.desde,hasta:f.hasta},min:f.desde,
-        open:cal==="hasta",onOpen:function(o){ setCal(o?"hasta":null); },
-        onChange:function(v){ setF(Object.assign({},f,{hasta:v})); setCal(null); },sigue:true})),
-    mal&&React.createElement("div",{className:"hint",style:{color:"var(--coral)"}}, t("vj_dates_bad")),
-    React.createElement("input",{className:"ae-f",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
-    React.createElement("button",{className:"btn btn-primary btn-block","data-act":"viaje-crear",disabled:mal,onClick:crear}, t("vj_create")),
-    React.createElement("button",{className:"btn btn-ghost btn-block",onClick:onCancel}, t("sh_cancel")));
-}
+// La pantalla y el alta van aparte (src/lazy/viaje.js): solo las abre quien tiene un viaje. Aquí quedan las cuentas.
+function ViajeView(props){ return React.createElement(PuertaTrozo,{src:"viaje.js",comp:"ViajeHoja",p:Object.assign({onClose:props.onBack},props)}); }
+function ViajeCrear(props){ return React.createElement(PuertaTrozo,{src:"viaje.js",comp:"ViajeCrearHoja",p:Object.assign({onClose:props.onCancel},props)}); }
 /* ============================================================
    APP
    ============================================================ */
@@ -38949,19 +38776,6 @@ function betaEstadoPrueba(g, prodApk, version, prodVersion){
   return estado;
 }
 function betaPruebaPendiente(g, prodApk, version, prodVersion){ return Object.keys(betaEstadoPrueba(g,prodApk,version,prodVersion)).length>0; }
-/* BOTÓN «PASAR A PRODUCCIÓN» (auditoría 11/12, punto 9). Subir a `main` exigía una cadena de
-   avisos (aely-ios → aely → él) para algo que es UN clic suyo. Las betas pendientes son las notas
-   > producción y ≤ la que corre en este móvil: `beta.yml` solo publica el bundle si su CI pasó
-   entera, así que lo que ha llegado aquí ya está en verde. Sin las dos puntas numéricas no se
-   lista nada: inventarse una cola sin saber qué hay en producción es peor que callar. */
-var PROMOTE_URL="https://github.com/JuanjoAvila/Aely/actions/workflows/promote-beta.yml";
-function betaPendientesProd(version, prodVersion){
-  var base=mcVerBase(version), prod=mcVerBase(prodVersion);
-  if(!/^\d+\.\d+\.\d+$/.test(base)||!/^\d+\.\d+\.\d+$/.test(prod)) return [];
-  if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return [];
-  return RELEASE_NOTES.filter(function(n){ return n&&n.v&&mcIsNewer(n.v,prod)&&!mcIsNewer(n.v,base); })
-    .map(function(n){ return { v:n.v, t:rnT(n.t,"es")||"" }; });
-}
 function betaChecklist(version, prodVersion, prodApk){
   var base=mcVerBase(version);
   if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return { v:base, t:"", items:[], tandas:[] };
@@ -39259,445 +39073,8 @@ function betaOlvidarVuelta(){
     localStorage.removeItem(BETA_REABIERTO_KEY);
   }catch(e){}
 }
-function BetaReviewPanel({onClose, showToast}){
-  /* Cerrar A PROPÓSITO borra la marca; que la app se muera por detrás, no. Esa es toda la
-     diferencia entre «he terminado» y «he salido a probar». */
-  const cerrarDeVerdad=function(){ gestoReal.current=null; betaOlvidarVuelta(); if(onClose) onClose(); };
-  useBackClose(true, cerrarDeVerdad);
-  const wrapRef=useRef(null);
-  const scrollPuesto=useRef(false);
-  // 15/9: NO setItem al montar — la reapertura automática no debe renovar las 2 h.
-  /* ⚠ Y EL SCROLL SOLO NO ES INTERACCIÓN (review 16/9). Devolverlo a la misma altura hace
-     `scrollTop=y`, y eso dispara `scroll` igual que si hubiera arrastrado el dedo. Con el
-     `betaMarcarAbierto()` colgado del scroll a secas, CADA reapertura automática renovaba la
-     marca y borraba `_betaPanelReabierto` — el mismo bucle de su rechazo de 4.24.2, solo que por
-     la otra puerta. Verificado con `beta-panel-reopen`: la marca cambiaba sola al restaurar.
-     Ahora la renueva el DEDO (`pointerdown`); el scroll posterior (inercia) la mantiene viva
-     mientras lee, pero un scroll sin gesto previo no cuenta. */
-  const gestoReal=useRef(false);
-  const tocar=function(){ gestoReal.current=true; betaMarcarAbierto(); };
-  const recordarScroll=function(){
-    // El último scroll del desmontaje llega después de ‹ Ajustes en algunos WebView. `null` es
-    // terminal: cerrar a propósito no puede volver a sembrar la marca que acaba de borrar.
-    if(gestoReal.current===null) return;
-    const el=wrapRef.current; if(!el) return;
-    try{ localStorage.setItem(BETA_SCROLL_KEY, String(el.scrollTop)); }catch(e){}
-    if(gestoReal.current) betaMarcarAbierto();
-  };
-  const prod=useProdVersion();
-  const [notesReady,setNotesReady]=useState(RELEASE_NOTES&&RELEASE_NOTES.length?1:0);
-  useEffect(function(){
-    var alive=true;
-    ensureReleaseNotes().then(function(){ if(alive) setNotesReady(function(n){ return n+1; }); });
-    return function(){ alive=false; };
-  },[]);
-  const proofMissing=window._mcProdDeliveryChecked===false;
-  const pack=notesReady&&!proofMissing?betaChecklist(CONFIG.APP_VERSION, prod, window._mcProdApk):{ v:mcVerBase(CONFIG.APP_VERSION), t:"", items:[], tandas:[] };
-  const yaEnProd=(proofMissing||!notesReady||!RELEASE_NOTES.length||!prod||!/^\d+\.\d+\.\d+$/.test(mcVerBase(CONFIG.APP_VERSION)))
-    ? null
-    : (!pack.tandas.length && !mcIsNewer(mcVerBase(CONFIG.APP_VERSION), prod) ? prod : false);
-  // La clave por compilación conserva el formato antiguo; la herencia se decide por huella.
-  // Repetir un texto en otra tanda no debe apropiarse de su marca o de su comentario.
-  const pendientesProd=notesReady&&!proofMissing?betaPendientesProd(CONFIG.APP_VERSION, prod):[];
-  const storeKey="_betaReview_"+CONFIG.APP_VERSION;
-  const okKey="_betaReviewOk";
-  const notaKey="_betaReviewNotas";   // Formato antiguo para rescate compatible, no identifica la tanda.
-  const heredarOk=function(){ return betaStoredMarks(pack,true); };
-  // El ledger por huella/índice manda; el legado solo se lee si el alcance sigue compatible.
-  const heredarNotas=function(){ return betaScopedMarks(pack,store.get(notaKey)||{},false,"notes",true); };
-  // {i: "ok" | "ko" | "na"} + notas de los que fallan. Lo heredado va DEBAJO de lo marcado en esta
-  // compilación: si ya has tocado algo aquí, manda lo tuyo. (Con `||` en vez de mezcla, haber
-  // marcado una sola casilla en esta beta apagaba la herencia entera.)
-  const [marks,setMarks]=useState(function(){ return Object.assign(heredarOk(), betaScopedMarks(pack,store.get(storeKey)||{},true)); });
-  const [notes,setNotes]=useState(function(){ return Object.assign(heredarNotas(), betaScopedMarks(pack,store.get(storeKey+"_n")||{},true,"notes")); });
-  const [busy,setBusy]=useState(false);
-  // Veredicto POR TANDA: {idTanda: "approved"|"rejected"}. Antes era uno solo para toda la beta,
-  // y con varias cosas en vuelo eso obliga a esperar a la más lenta para subir la más rápida.
-  const [sent,setSent]=useState(function(){ return betaSavedVerdicts(pack); });
-  // Lo aprobado ocupa solo su cabecera; abrirlo para consultar nunca cambia el veredicto.
-  // Va por huella: el id cambia al llegar la versión de producción, y la tanda abierta se replegaba sola.
-  const [expanded,setExpanded]=useState({});
-  /* UNO A UNO DENTRO DE LA TANDA (petición suya 2026-09-10, y no era una petición de estilo:
-     «si estoy haciendo pruebas en 1, no quiero tener que bajar hasta abajo del todo para dar la
-     siguiente y así sucesivamente porque si tiene 5 para probar en 1 tanda y tengo que estar
-     leyendo porque no me lo aprendo todo de memoria, te lo juro que me muero»).
-     El punto marcado se ENCOGE a una línea y el siguiente sin marcar se trae solo a la vista, así
-     que la lista mengua según prueba y el botón de aprobar sube hacia él en vez de huir.
-     ⚠ Un ✗ NUNCA se encoge: debajo tiene el «¿qué pasa exactamente?», y esconderlo sería tragarse
-     lo único que hace útil un rechazo. `itemOpen` guarda solo lo que él abre A MANO para repasar,
-     que manda sobre la regla automática. */
-  const [itemOpen,setItemOpen]=useState({});
-  const itemRefs=useRef({});
-  // Pages responde después de montar el panel. Al llegar las tandas antiguas, recuperar
-  // también sus marcas y partes; el primer useState solo conocía la versión más reciente.
-  useEffect(function(){
-    setMarks(Object.assign(heredarOk(),betaScopedMarks(pack,store.get(storeKey)||{},true)));
-    setNotes(Object.assign(heredarNotas(),betaScopedMarks(pack,store.get(storeKey+"_n")||{},true,"notes")));
-    setSent(betaSavedVerdicts(pack));
-  },[JSON.stringify(pack.tandas)]);
-  /* Devolverlo a la MISMA altura, y solo una vez. Va atado a que las tandas estén pintadas y no
-     al montaje: las notas viejas llegan de Pages después, y restaurar antes deja el scroll a
-     media página o a cero porque todavía no hay contenido que recorrer. */
-  useEffect(function(){
-    if(scrollPuesto.current || !wrapRef.current || !pack.items.length) return;
-    var y=0;
-    try{ y=parseInt(localStorage.getItem(BETA_SCROLL_KEY)||"0",10)||0; }catch(e){}
-    scrollPuesto.current=true;
-    if(y>0) requestAnimationFrame(function(){ if(wrapRef.current) wrapRef.current.scrollTop=y; });
-  },[JSON.stringify(pack.tandas), pack.items.length]);
-  // Cuántos venían ya marcados de compilaciones anteriores, para decírselo en vez de que parezca
-  // que el panel se ha inventado unos ✓ que él no ha puesto en esta ronda.
-  // Se separan los ✓/«no probable» de los ✗: el aviso de arriba no puede decir «los diste por
-  // buenos» de una cruz, y las cruces heredadas además se señalan una a una (viene de antes →
-  // compruébalo), que es la diferencia entre ahorrarle trabajo y mentirle.
-  const heredadas=useRef((function(){ var h=heredarOk(), propias=store.get(storeKey)||{}, buenos=0, ko={}, archived={}, cursor=0;
-    pack.tandas.forEach(function(g){g.items.forEach(function(){if(g.referenciaHistorica)archived[cursor]=true;cursor++;});});
-    Object.keys(h).forEach(function(i){ if(archived[i]||propias[i]!==undefined) return; if(h[i]==="ko") ko[i]=true; else buenos++; });
-    return {buenos:buenos, ko:ko, nKo:Object.keys(ko).length}; })());
-  const heredados=useRef(heredadas.current.buenos);
-  const save=function(m,n){ store.set(storeKey,m); if(n) store.set(storeKey+"_n",n); };
-  const recordarOk=function(m,n){
-    var prev=store.get(okKey)||{};
-    var ids=store.get("_betaMarksHuella")||{}, i=0, historicalItems={};
-    pack.tandas.forEach(function(g){if(g.referenciaHistorica)g.items.forEach(function(it){historicalItems[it]=true;});});
-    // Un texto legado puede repetirse: el punto nuevo usa su ledger propio sin sobrescribir el archivo.
-    pack.tandas.forEach(function(g){ g.items.forEach(function(it){
-      if(!g.referenciaHistorica&&!historicalItems[it]){if(m[i]) ids[it]=g.huella; else delete ids[it];}
-      i++;
-    }); });
-    store.set("_betaMarksHuella",ids);
-    pack.items.forEach(function(it,i){
-      if(historicalItems[it])return;
-      if(m[i]==="ok"||m[i]==="na"||m[i]==="ko") prev[it]=m[i]; else delete prev[it];
-    });
-    store.set(okKey,prev);
-    betaRememberMarks(pack,m,n===undefined?notes:n);
-  };
-  // También se mantiene el formato antiguo; setNote guarda primero la nota con su huella.
-  // Guardar al escribir evita perder la frase si Android mata la app antes de enviarla.
-  const recordarNota=function(i,txt){
-    var prev=store.get(notaKey)||{};
-    var it=pack.items[i]; if(it==null) return;
-    if(pack.tandas.some(function(g){return g.referenciaHistorica&&g.items.indexOf(it)>=0;}))return;
-    if(txt&&txt.trim()) prev[it]=txt; else delete prev[it];
-    store.set(notaKey,prev);
-  };
-  /* Traer el siguiente punto sin probar a la vista. Se hace por `ref` y no por id de DOM porque
-     el panel se remonta al llegar las tandas viejas de Pages y los ids se repetirían.
-     `block:"center"` a propósito: con `start` el punto queda pegado al borde de arriba y en el
-     móvil se lo come la barra de estado. Si ya no queda ninguno sin probar, se lleva al botón de
-     veredicto de esa tanda — que es justo el momento en que él quiere llegar abajo. */
-  const traerALaVista=function(el){
-    if(!el||!el.scrollIntoView) return;
-    try{ el.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
-  };
-  const mark=function(i,v,g){
-    betaMarcarAbierto();   // tocar un punto = interacción real (15/9)
-    setMarks(function(p){ const m=Object.assign({},p); if(m[i]===v) delete m[i]; else m[i]=v; save(m,null); recordarOk(m);
-      // Quitar el ✗ se lleva su comentario: si ya no falla, la nota es ruido en el parte siguiente.
-      if(m[i]!=="ko") recordarNota(i,"");
-      /* Solo se avanza cuando el punto queda RESUELTO y encogido (✓ o «no lo puedo probar»).
-         Con un ✗ se queda donde está: tiene que escribir qué falla. Y al DESmarcar tampoco se
-         mueve nada, porque desmarcar es volver atrás a mirar algo. */
-      if(g && (m[i]==="ok"||m[i]==="na")){
-        var sig=null;
-        for(var k=0;k<g.idx.length;k++){ var j=g.idx[k]; if(j!==i && !m[j]){ sig=j; break; } }
-        var clave=sig!==null ? sig : "fin-"+g.id;
-        // El ref se lee DENTRO del timeout: antes de repintar, el nodo del punto que se encoge
-        // todavía ocupa su altura vieja y el scroll caería en el sitio equivocado.
-        setTimeout(function(){ traerALaVista(itemRefs.current[clave]); },90);
-      }
-      return m; });
-  };
-  const setNote=function(i,txt){
-    betaMarcarAbierto();   // escribir nota = interacción real (15/9)
-    setNotes(function(p){ const n=Object.assign({},p); n[i]=txt; store.set(storeKey+"_n",n); betaRememberMarks(pack,marks,n); recordarNota(i,txt); return n; });
-  };
-
-  // La vista usa índices globales. El guardado los convierte a índices de cada tanda:
-  // mover otra fila o repetir su texto no mezcla las comprobaciones ya hechas.
-  const grupos=(function(){
-    var out=[], i=0;
-    (pack.tandas||[]).forEach(function(g){
-      var idx=g.items.map(function(){ return i++; });
-      out.push(Object.assign({},g,{idx:idx}));
-    });
-    return out;
-  })();
-  const cuenta=function(idx){
-    var r={ok:0,ko:0,na:0};
-    idx.forEach(function(i){ var m=marks[i]; if(m==="ok")r.ok++; else if(m==="ko")r.ko++; else if(m==="na")r.na++; });
-    r.pend=idx.length-r.ok-r.ko-r.na;
-    return r;
-  };
-  // No se reindexa el ledger: sólo los puntos activos intervienen en el progreso de esta revisión.
-  const activos=[];
-  grupos.forEach(function(g){if(!g.referenciaHistorica)activos.push.apply(activos,g.idx);});
-  const total=activos.length;
-  const ok=activos.filter(function(i){ return marks[i]==="ok"; }).length;
-  const ko=activos.filter(function(i){ return marks[i]==="ko"; }).length;
-  // «No se puede probar» (petición suya 2026-07-26): hay cosas que no dependen de él —que llegue
-  // la nómina, que el banco mande una notificación, un icono que solo se ve con la APK instalada—
-  // y no tenían casilla. Al no poder marcarlas, contaban como pendientes y BLOQUEABAN el aprobar,
-  // así que o mentía marcando «va bien» o la beta se quedaba sin veredicto. Esto NO bloquea.
-  const na=activos.filter(function(i){ return marks[i]==="na"; }).length;
-
-  /* EL VEREDICTO DICE TAMBIÉN QUÉ APK LLEVABA PUESTA (2026-07-26).
-     El veredicto ya viajaba con la versión web (4.12.0.27), pero no con el `versionCode` del APK,
-     y eso costó una sesión entera: «en deudas sigue igual» con los arreglos ya publicados, sin
-     forma de saber si los tenía puestos —esa noche salieron seis betas seguidas— ni si el fallo
-     era nativo (el icono) o web. Ahora lo dice el propio parte, y nadie tiene que preguntar. */
-  const [apkCode,setApkCode]=useState(null);
-  useEffect(function(){
-    const nat=natPlugin();
-    if(!nat||!nat.appInfo) return;
-    Promise.resolve(nat.appInfo()).then(function(info){
-      if(info&&info.versionCode!=null) setApkCode(String(info.versionCode));
-    }).catch(function(){});
-  },[]);
-  /* EL VEREDICTO ES DE UNA TANDA, NO DE LA BETA ENTERA.
-     El parte lleva el `id` de la tanda para que quien promociona sepa QUÉ subir: con varias cosas
-     en vuelo, «aprobada» a secas no dice nada. `scripts/errores.mjs --kind=beta` las enseña una
-     por línea. Cuando una versión no declara tandas, el id es "todo" y el parte queda igual que
-     siempre — el histórico de veredictos se sigue leyendo sin cambiar nada. */
-  const enviar=function(g, verdict){
-    if(busy||g.referenciaHistorica) return;
-    setBusy(true);
-    const c=cuenta(g.idx);
-    const fallos=g.idx.map(function(i,j){ return marks[i]==="ko" ? {item:g.items[j].slice(0,140), nota:(notes[i]||"").slice(0,300)} : null; }).filter(Boolean);
-    const conApk=CONFIG.APP_VERSION+(apkCode?" (APK "+apkCode+")":"");
-    const etiq=g.t?(" ["+g.id+"] "+g.t):"";
-    const payload={
-      verdict:verdict, version:CONFIG.APP_VERSION, apk:apkCode, notas:pack.v,
-      tanda:g.id, tandaTitulo:g.t||null, huella:g.huella,
-      probados:c.ok, fallos:c.ko, sinProbar:c.pend, noProbable:c.na, heredados:heredados.current,
-      noProbables:g.idx.map(function(i,j){ return marks[i]==="na" ? g.items[j].slice(0,140) : null; }).filter(Boolean),
-      detalle:fallos,
-      summary:(verdict==="approved" ? "✅ APROBADA " : verdict==="revoked"?"↺ RETIRADA ":"⛔ RECHAZADA ")+conApk+etiq+
-        " · "+c.ok+" ok / "+c.ko+" fallo(s) / "+c.pend+" sin probar"+(c.na?" / "+c.na+" no probable(s)":"")+
-        (fallos.length? " · "+fallos.map(function(f){ return f.nota||f.item; }).join(" | ") : "")
-    };
-    cloud.betaReport(payload)
-      .then(function(){
-        setSent(function(p){
-          const n=Object.assign({},p); n[g.id]=verdict==="revoked"?null:verdict;
-          const saved=Object.assign({},store.get(storeKey+"_v")||{},n);
-          grupos.forEach(function(x){
-            if(!saved["h:"+x.huella] && /^(approved|rejected)$/.test(p[x.id]||"")) saved["h:"+x.huella]={verdict:p[x.id],at:0};
-          });
-          saved["h:"+g.huella]={verdict:verdict,at:Date.now()}; saved._h=1;
-          store.set(storeKey+"_v",saved);   // no retirar el OK local si el servidor rechaza la retirada
-          /* 15/9: si ya no quedan tandas sin veredicto en esta compilación, no reabrir Ajustes. */
-          var activeGroups=grupos.filter(function(x){return !x.referenciaHistorica;});
-          var ids=activeGroups.length ? activeGroups.map(function(x){ return x.id; }) : ["todo"];
-          var todas=ids.every(function(id){ return n[id]==="approved"||n[id]==="rejected"; });
-          // El scroll pendiente de este gesto no debe reabrir una revisión ya terminada.
-          if(todas){ gestoReal.current=false; betaOlvidarVuelta(); }
-          return n;
-        });
-        // Encoger SIEMPRE al enviar, apruebe o rechace. Dejar la rechazada abierta era lo que le
-        // obligaba a bajar por encima de una tanda ya juzgada para llegar a la siguiente.
-        setExpanded(function(p){ return Object.assign({},p,{[g.id]:verdict==="revoked"}); });
-        showToast(verdict==="approved"?"✅ Aprobada · queda registrado":verdict==="revoked"?t("beta_revoked"):"⛔ Enviado · no se sube");
-      })
-      // El código y no el mensaje: el texto crudo del error puede traer datos de la petición y este
-      // aviso acaba en capturas que se comparten (revisión externa 234).
-      .catch(function(e){ showToast("✕ No se pudo enviar · "+mcLogCode(e)); })
-      .finally(function(){ setBusy(false); });
-  };
-
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
-  const btn=function(on,color){ return {flex:1,background:on?color:"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",
-    border:on?"none":"1px solid var(--line)",borderRadius:12,padding:"9px 6px",fontSize:13,fontWeight:800,cursor:"pointer"}; };
-
-  return React.createElement("div",{style:wrap,className:"beta-review",ref:wrapRef,onScroll:recordarScroll,onPointerDown:tocar},
-    React.createElement("div",{style:inner},
-    React.createElement(SubPushHead,{onBack:cerrarDeVerdad,title:"🧪 Revisar la beta"}),
-    // Y a la vista, no solo en el parte: si un fallo es del icono o del instalador, lo primero que
-    // hay que saber es qué APK lleva puesta — y hasta ahora aquí solo salía la versión web.
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:4}},
-      "v"+CONFIG.APP_VERSION+(apkCode?" · APK "+apkCode:"")+(pack.t?" · "+pack.t:"")),
-    React.createElement("div",{style:{color:"var(--muted-2)",fontSize:12,lineHeight:1.5,marginBottom:14}},
-      yaEnProd
-        ? "Esta versión ya está en producción, así que no hay nada pendiente ni hace falta aprobarla otra vez."
-        : t("beta_review_intro")),
-    // YA ESTÁ EN PRODUCCIÓN → no se pide veredicto (2026-07-28). Promocionar ES aprobar: pedirle
-    // que apruebe otra vez lo que él mismo subió hace horas es ruido, y encima ruido que parece
-    // trabajo pendiente cada vez que abre Ajustes.
-    yaEnProd && React.createElement("div",{style:{fontSize:13,lineHeight:1.55,marginBottom:14,padding:"12px 14px",borderRadius:14,
-      background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--mint-dim)"}},
-      React.createElement("b",null,"✅ Ya está en producción"),
-      React.createElement("div",{style:{color:"var(--muted)",marginTop:4}},
-        "La v"+yaEnProd+" es la que tienen ahora tu padre y tu pareja. Esta beta ya pasó por aquí.")),
-    // UN botón para todas: el promote sin `tandas` sube `beta` entera, que ya lleva todas las
-    // pendientes. Es un enlace al workflow y no una llamada: lanzarlo desde aquí pediría un token
-    // de escritura en el cliente de un repo público (ver la cabecera de promote-beta.yml). GitHub
-    // pide escribir SUBIR al lanzarlo, que es la confirmación que ya existía.
-    !yaEnProd && pendientesProd.length>0 && React.createElement("div",{"data-testid":"beta-promote",style:{fontSize:13,lineHeight:1.55,marginBottom:14,padding:"12px 14px",borderRadius:14,
-      background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--line-soft)"}},
-      React.createElement("b",null,"🚀 Pendiente de pasar a producción"),
-      React.createElement("div",{style:{color:"var(--muted)",marginTop:4,marginBottom:10}},
-        pendientesProd.map(function(n){ return React.createElement("div",{key:n.v},"v"+n.v+(n.t?" · "+n.t:"")); })),
-      React.createElement("a",{className:"btn btn-primary",href:PROMOTE_URL,target:"_blank",rel:"noopener noreferrer",
-        style:{display:"block",textAlign:"center",textDecoration:"none"}},
-        pendientesProd.length===1?"Pasar a producción":"Pasar las "+pendientesProd.length+" a producción")),
-    (heredados.current>0||heredadas.current.nKo>0) && !yaEnProd && React.createElement("div",{style:{fontSize:12,lineHeight:1.5,marginBottom:14,padding:"9px 12px",borderRadius:12,
-      background:"var(--surface-2)",color:"var(--muted)",border:"1px solid var(--line-soft)"}},
-      heredados.current>0 && React.createElement("div",null,
-        "✓ "+heredados.current+(heredados.current===1?" punto viene ya marcado":" puntos vienen ya marcados")+
-        " porque los diste por buenos en una compilación anterior y su texto no ha cambiado. No hace falta repetirlos; si quieres, tócalos para desmarcar."),
-      heredadas.current.nKo>0 && React.createElement("div",{style:{marginTop:heredados.current>0?7:0,color:"var(--coral)"}},
-        "✗ "+heredadas.current.nKo+(heredadas.current.nKo===1?" fallo que marcaste antes sigue aquí, con lo que escribiste":" fallos que marcaste antes siguen aquí, con lo que escribiste")+
-        ". No hace falta que lo vuelvas a teclear: si esta compilación lo arregla, tócalo y ponlo en ✓.")),
-
-    // Progreso
-    !yaEnProd && total>0 && React.createElement("div",{"data-testid":"beta-active-progress",style:{display:"flex",gap:10,alignItems:"center",marginBottom:14}},
-      React.createElement("div",{style:{flex:1,height:8,borderRadius:8,background:"var(--surface-2)",overflow:"hidden"}},
-        React.createElement("div",{style:{width:(total?Math.round((ok+ko+na)/total*100):0)+"%",height:"100%",
-          background:ko?"var(--coral)":"var(--mint)",transition:"width .25s ease"}})),
-      React.createElement("span",{style:{fontSize:12.5,fontWeight:700,color:"var(--muted)"}}, (ok+ko+na)+"/"+total)),
-
-    /* Dos casos distintos con la lista vacía, y decir el que no es despista (review de Cursor,
-       8/9): si la versión declara `tandas` es que las aprobó TODAS —el caso normal a partir de
-       ahora—; si no declara ninguna es una versión suelta sin checklist. */
-    !yaEnProd && total===0 && React.createElement("div",{"data-testid":"beta-active-empty",style:{fontSize:13,color:"var(--muted)"}},
-      proofMissing||!(RELEASE_NOTES&&RELEASE_NOTES.length) ? t("beta_notes_unavailable") :
-      grupos.some(function(g){return !!g.referenciaHistorica;})?t("beta_historical_no_active"):
-      pack.tandas.length===0 && (RELEASE_NOTES||[]).some(function(n){ return n && n.tandas; })
-        ? "✅ No queda nada por probar: has aprobado todas las tandas de esta ronda."
-        : "Esta versión no trae notas, así que no hay checklist. Prueba lo que hayas tocado."),
-
-    !RELEASE_NOTES.length && React.createElement(ReleaseNotesRetry,{onReady:function(){ setNotesReady(function(n){ return n+1; }); }}),
-    proofMissing&&React.createElement("button",{className:"btn btn-ghost",onClick:function(){ window.dispatchEvent(new CustomEvent("mc-prod-refresh")); }},t("st_cur_compare_retry")),
-
-    /* UNA SECCIÓN POR TANDA, cada una con su veredicto (petición suya 2026-07-29).
-       El punto de todo esto: que una tanda lista pueda subir HOY sin esperar a la que todavía
-       tiene un fallo. Antes el botón era uno solo para la beta entera, así que un punto rojo en
-       cualquier sitio bloqueaba lo demás — que es justo lo que le pasa en el trabajo cuando una
-       rama se queda atrás y arrastra a las otras. */
-    grupos.map(function(g){
-      const historicalDetails=g.referenciaHistorica?betaHistoricalDetails(g):null;
-      const c=cuenta(g.referenciaHistorica?[]:g.idx);
-      const v=sent[g.id];
-      const listo=c.pend===0 && c.ko===0;
-      const entrega=g.entrega||betaEstadoEntrega(g,window._mcProdApk);
-      const superficies=function(estado){ return Object.keys(entrega).filter(function(s){ return entrega[s]===estado; }).map(function(s){ return s==="native"?t("beta_android_app"):s==="edge"?t("beta_server"):s; }).join(", "); };
-      const pendientes=superficies("pending"), inciertas=superficies("unknown");
-      /* Con veredicto —APROBADA O RECHAZADA— la tanda se encoge a su cabecera. Antes solo se
-         encogían las aprobadas y él lo dijo con todas las letras (2026-09-10): «las que se
-         aprueban se encogen, las que se rechazan también se deberían poder encoger». Tenía razón
-         y el motivo es el mismo en los dos casos: una tanda ya juzgada solo estorba entre las que
-         le faltan por probar. Se sigue pudiendo abrir para repasar lo que escribió. */
-      const open=expanded[g.huella]!==undefined ? expanded[g.huella] : !v;
-      return React.createElement("div",{key:g.id,className:"beta-tanda","data-beta-historical":g.referenciaHistorica?"true":undefined},
-        React.createElement("button",{type:"button",className:"beta-tanda-h beta-tanda-toggle",
-          "aria-expanded":open,"aria-controls":"beta-body-"+g.id,
-          onClick:function(){ setExpanded(function(p){ return Object.assign({},p,{[g.huella]:!open}); }); }},
-          React.createElement("span",{className:"beta-tanda-t"}, g.t||t("beta_group")),
-          React.createElement("span",{className:"beta-tanda-n"+(v==="approved"?" ok":v==="rejected"?" ko":"")},
-            v==="approved" ? "✅ aprobada" : v==="rejected" ? "⛔ rechazada" : g.referenciaHistorica?t("beta_historical_no_verdict"):(c.ok+c.ko+c.na)+"/"+g.idx.length),
-          React.createElement("span",{className:"beta-tanda-fold"},(open?"▾ ":"▸ ")+t(open?"beta_collapse":"beta_expand"))),
-        g.referenciaHistorica && React.createElement("div",{className:"hint beta-tanda-entrega"},t("beta_historical_absent")),
-        !g.referenciaHistorica && v==="approved" && React.createElement("div",{className:"hint beta-tanda-estado"},t("beta_approved_pending")),
-        !v && (g.cambio||[]).length>0 && React.createElement("div",{className:"hint beta-tanda-estado"},tf("beta_revision_changed",{x:g.cambio.map(function(s){ return s==="native"?"Android":s==="edge"?t("beta_server"):s; }).join(", ")})),
-        (pendientes||inciertas) && React.createElement("div",{className:"hint beta-tanda-entrega"},
-          [pendientes?tf("beta_delivery_pending",{x:pendientes}):"",inciertas?tf("beta_delivery_unknown",{x:inciertas}):""].filter(Boolean).join(" ")),
-        React.createElement("div",{id:"beta-body-"+g.id,hidden:!open},
-        g.idx.map(function(i,j){
-          const it=g.items[j], m=marks[i];
-          if(g.referenciaHistorica){
-            const detail=historicalDetails[j]||{}, label=detail.mark==="ko"?"beta_historical_failed":detail.mark==="ok"?"beta_historical_ok":detail.mark==="na"?"beta_historical_na":null;
-            return React.createElement("div",{key:i,className:"beta-item","data-beta-historical-item":"true"},
-              React.createElement("div",null,it),
-              label&&React.createElement("div",{className:"hint beta-historical-mark"},t(label)),
-              detail.note?React.createElement("div",{className:"hint beta-historical-note",style:{whiteSpace:"pre-wrap"},"aria-label":t("beta_historical_note")},detail.note)
-                :React.createElement("div",{className:"hint beta-historical-note-missing"},t("beta_historical_note_missing")));
-          }
-          const borde=m==="ko"?"var(--coral)":m==="ok"?"var(--mint)":m==="na"?"var(--muted-2)":"var(--line-soft)";
-          /* Resuelto = encogido. Abierto queda lo que le falta por probar y lo que falla (que
-             lleva debajo el comentario), más lo que él abra a mano para repasar. */
-          const resuelto=(m==="ok"||m==="na");
-          const abierto=itemOpen[i]!==undefined ? itemOpen[i] : !resuelto;
-          if(!abierto){
-            return React.createElement("button",{key:i,type:"button",className:"beta-item beta-item-done",
-              ref:function(el){ itemRefs.current[i]=el; },
-              onClick:function(){ setItemOpen(function(p){ return Object.assign({},p,{[i]:true}); }); },
-              style:{display:"flex",gap:9,alignItems:"center",width:"100%",textAlign:"left",cursor:"pointer",
-                border:"1px solid "+borde,borderRadius:14,padding:"9px 12px",marginBottom:8,
-                background:"var(--sur)",color:"var(--text)",opacity:m==="na"?0.6:0.78}},
-              React.createElement("span",{style:{fontSize:13,flexShrink:0}}, m==="ok"?"✓":"—"),
-              React.createElement("span",{style:{fontSize:12.5,lineHeight:1.4,flex:1,overflow:"hidden",
-                textOverflow:"ellipsis",whiteSpace:"nowrap"}}, it),
-              React.createElement("span",{style:{fontSize:11,color:"var(--muted-2)",flexShrink:0}}, "▸"));
-          }
-          return React.createElement("div",{key:i,className:"beta-item",
-            ref:function(el){ itemRefs.current[i]=el; },
-            style:{border:"1px solid "+borde,
-            borderRadius:16,padding:"12px 14px",marginBottom:10,background:"var(--sur)",opacity:m==="na"?0.72:1}},
-            React.createElement("div",{style:{fontSize:13.5,lineHeight:1.5,marginBottom:10}}, it),
-            // Una cruz que viene de la compilación anterior se dice, para que no parezca que la
-            // acaba de poner él ni que el panel se inventa fallos. El comentario sigue debajo.
-            m==="ko" && heredadas.current.ko[i] && React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",marginTop:-4,marginBottom:9}},
-              "↩ lo marcaste en la compilación anterior · compruébalo y ponlo en ✓ si ya va"),
-            React.createElement("div",{style:{display:"flex",gap:8}},
-              React.createElement("button",{type:"button",style:btn(m==="ok","var(--mint)"),onClick:function(){ mark(i,"ok",g); }}, "✓ Va bien"),
-              React.createElement("button",{type:"button",style:btn(m==="ko","var(--coral)"),onClick:function(){ mark(i,"ko",g); }}, "✗ Falla")),
-            React.createElement("button",{type:"button",style:Object.assign({},btn(m==="na","var(--muted-2)"),{marginTop:8,width:"100%"}),
-              onClick:function(){ mark(i,"na",g); }}, "— No lo puedo probar"),
-            m==="ko" && React.createElement("input",{className:"v4-exp-note-in",style:{marginTop:10},
-              placeholder:"¿Qué pasa exactamente?",value:notes[i]||"",
-              onChange:function(e){ setNote(i,e.target.value); }}),
-            /* Si lo ha abierto A MANO para repasar algo que ya dio por bueno, hace falta una
-               salida: sin esto se le queda desplegado para siempre y vuelve el problema de la
-               lista larga. Solo sale en ese caso, no en un punto que aún no ha probado. */
-            resuelto && itemOpen[i] && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",
-              style:{marginTop:10,fontSize:12.5},
-              onClick:function(){ setItemOpen(function(p){ const n=Object.assign({},p); delete n[i]; return n; }); }},
-              "▴ Volver a encogerlo")
-          );
-        }),
-        // El veredicto de ESTA tanda. Con la versión ya en producción no se pide ninguno.
-        // El `ref` es el destino del último ✓: probado el último punto, lo que se le trae a la
-        // vista es el botón de aprobar, no un hueco.
-        React.createElement("div",{ref:function(el){ itemRefs.current["fin-"+g.id]=el; }},
-        g.referenciaHistorica ? React.createElement("div",{className:"hint beta-veredicto"},v==="rejected"?t("beta_historical_rejected"):v==="approved"?t("beta_historical_approved"):t("beta_historical_no_verdict"))
-        : yaEnProd ? null
-        : v ? React.createElement("div",{className:"beta-veredicto",style:{borderColor:v==="approved"?"var(--mint)":"var(--coral)"}},
-            React.createElement("div",{style:{fontWeight:800,fontSize:14,marginBottom:5}},
-              v==="approved" ? "✅ Aprobada" : "⛔ Rechazada"),
-            v==="rejected" && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",lineHeight:1.5}},
-              "Queda registrado con lo que falla. Esta tanda no sube; las demás pueden seguir su camino."),
-            React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:10},
-              disabled:busy,onClick:function(){ enviar(g,"revoked"); }},
-              "↺ Cambiar de opinión"))
-        : React.createElement(React.Fragment,null,
-            c.ko>0 && React.createElement("button",{type:"button",className:"v4-danger",style:{marginTop:6},disabled:busy,
-              onClick:function(){ enviar(g,"rejected"); }}, busy?"Enviando…":("⛔ Reportar "+c.ko+" fallo(s) · no subir")),
-            React.createElement("button",{type:"button",className:"v4-cta",style:{marginTop:10,opacity:listo?1:0.45},
-              disabled:busy||!listo,onClick:function(){ enviar(g,"approved"); }},
-              busy?"Enviando…":(g.t?"✅ Aprobar esta tanda":"✅ Aprobar esta beta")),
-            !listo && React.createElement("div",{style:{fontSize:12,color:"var(--muted-2)",textAlign:"center",marginTop:8,lineHeight:1.5}},
-              c.ko>0 ? "Hay algo marcado como que falla: arréglalo antes de aprobar."
-                     : "Te quedan "+c.pend+" cosa(s) por probar.")
-          )))
-      );
-    }),
-
-    React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:14},
-      disabled:busy||grupos.some(function(g){ return sent[g.id]==="approved"||sent[g.id]==="rejected"; }),
-      onClick:function(){
-        const reset={}; grupos.forEach(function(g){ reset[g.id]=null; });
-        // Reiniciar los puntos no borra la retirada: si desaparece, un OK antiguo vuelve a casar.
-        store.del(storeKey); store.del(storeKey+"_n");
-        recordarOk({},{}); pack.items.forEach(function(_,i){ recordarNota(i,""); });
-        setMarks({}); setNotes({}); setSent(reset); setExpanded({}); setItemOpen({});
-      }},
-      "↺ Empezar la revisión de cero"),
-    grupos.some(function(g){ return sent[g.id]==="approved"||sent[g.id]==="rejected"; }) &&
-      React.createElement("div",{className:"hint",style:{marginTop:8}},t(grupos.some(function(g){return !g.referenciaHistorica&&(sent[g.id]==="approved"||sent[g.id]==="rejected");})?"beta_reset_verdicts":"beta_historical_reset_locked"))
-  ));
-}
+// La pantalla va aparte (src/lazy/panel-beta.js): solo se abre en el canal beta y son 34 KB que nadie más necesita leer.
+function BetaReviewPanel(props){ return React.createElement(PuertaTrozo,{src:"panel-beta.js",comp:"BetaReviewHoja",p:props}); }
 
 // Fondo a pantalla completa y columna central de los paneles de Ajustes (Actividad, Compartido, Opinión, Copias,
 // Conversor e Importar hoja): eran seis copias del mismo objeto, una en cada panel, y se pagaban seis veces en la descarga.
@@ -39715,7 +39092,8 @@ function SharedPanel({state, set, uid, totals, showToast, meEmail, onClose}){
   useBackClose(true, onClose);
   return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:"🏠 "+t("st_shared")}),
-    React.createElement(Shared,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,meEmail:meEmail})
+    // Lo de dentro va aparte (src/lazy/compartido.js): se abre de tarde en tarde y eran 34 KB en cada arranque.
+    React.createElement(PuertaTrozo,{src:"compartido.js",comp:"Shared",p:{state:state,set:set,uid:uid,totals:totals,showToast:showToast,meEmail:meEmail,onClose:onClose}})
   ));
 }
 
@@ -39767,7 +39145,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="ce2a6c268b5e4fd89e0ddfae06c74b3843d7df8e9b21b3fd5dde5220ad3bdde8";
+var _rnSha="c1bb1ca8e96522cfe7f4fa7361b0eea37f230781ae0b4e83c181bca3920128fe";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40078,6 +39456,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     return function(){ window.removeEventListener("mc-open-history", h); };
   },[]);
   const [autoBackOpen,setAutoBackOpen]=useState(false);  // copias automáticas diarias (state_backups)
+  useEffect(function(){ trozosCalienta([["compartido.js","Shared"],["viaje.js","ViajeHoja"]].concat(!ios&&mcChannel()==="beta"?[["panel-beta.js","BetaReviewHoja"]]:[])); },[]);
   const prodVer=useProdVersion();                // Pages ahora (cruda); null mientras pregunta
   const loadEvents=function(){
     cloud.adminEvents(200).then(function(rows){
@@ -40944,233 +40323,7 @@ function AporteHogarAviso({state, set, ex, showToast, conNombre}){
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-si",onClick:function(){ aporteHogarSi(set, ex, showToast); }},t("cv_duda_si")),
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-no",onClick:function(){ aporteHogarNo(set, ex); }},t("cv_duda_no"))));
 }
-function HogarMesCard({state, set, showToast, uid:userId}){
-  const conv=convivenciaDe(state);
-  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
-  const [form,setForm]=useState(null);
-  const [wiz,setWiz]=useState(null);
-  const [cortando,setCortando]=useState(false);
-  const cfg=state.convivencia||{};
-  const bancos=(function(){ const seen={}, out=[]; (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&a.ent!=="efectivo"&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } }); return out; })();
-  const abrirForm=function(){
-    const mm=cfg.matcher||{};
-    const fl=convivenciaFlujo(state);
-    setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
-      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
-      banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
-  };
-  const guardar=function(){
-    const imp=parseFloat(String(form.importe).replace(",","."));
-    if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
-    set(function(s){
-      let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
-      const fl=convivenciaFlujo(n);
-      if(fl&&form.banco&&fl.to!==form.banco) n=convivenciaPrever(n, form.banco);
-      return n;
-    });
-    setForm(null); if(showToast) showToast(t("cv_saved"));
-  };
-  // Antes de cortar, copia del estado en la nube (`convivenciaCopiaAntes`); si falla, se pregunta.
-  const aplicar=function(){
-    const sel=Object.keys(wiz).filter(function(k){ return wiz[k]; }).map(function(k){ const p=k.split("|"); return {kind:p[0], id:p.slice(1).join("|")}; });
-    if(!sel.length){ setWiz(null); return; }
-    if(cortando) return;
-    setCortando(true);
-    const cortar=function(msg){ set(function(s){ return convivenciaCortarRepartos(s,sel); }); setWiz(null); setCortando(false); if(showToast) showToast(t(msg)); };
-    convivenciaCopiaAntes(userId, state).then(function(r){ cortar(r==="ok"?"cv_copia_ok":"cv_cut_done"); }, function(){
-      askConfirm({title:t("cv_cut_title"), sub:t("cv_copia_err"), ok:t("cv_cut_apply")}).then(function(yes){ if(yes) cortar("cv_cut_done"); else setCortando(false); });
-    });
-  };
-  const prever=function(on){
-    set(function(s){ return on?convivenciaPrever(s, cfg.banco||convivenciaBancoHabitual(s)||bancos[0]):convivenciaQuitarPrevision(s); });
-    if(showToast) showToast(t(on?"cv_prever_done":"cv_prever_off"));
-  };
-  const deshacer=function(){ set(function(s){ return convivenciaDeshacerCorte(s); }); if(showToast) showToast(t("cv_undo_done")); };
-  if(form){
-    const togCat=function(id){ setForm(Object.assign({},form,{cats:form.cats.indexOf(id)>=0?form.cats.filter(function(x){ return x!==id; }):form.cats.concat([id])})); };
-    return React.createElement("div",{className:"card add-form","data-testid":"cv-form",style:{padding:"14px 16px",marginBottom:12}},
-      React.createElement("div",{className:"gm-sec-h"}, t("cv_title")),
-      React.createElement("div",{className:"af-row"},
-        React.createElement("input",{className:"af-in",placeholder:t("cv_persona_ph"),value:form.persona,onChange:function(e){ setForm(Object.assign({},form,{persona:e.target.value})); }}),
-        React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
-      React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
-      /* #754: el calendario y el desplegable de la app (AeFecha, AeSelect), nunca el date ni el <select> del sistema. */
-      React.createElement("div",{className:"ae-grid",style:{marginTop:8}},
-        React.createElement(AeFecha,{value:form.desde,attrs:{"data-cv":"desde"},
-          onChange:function(v){ setForm(Object.assign({},form,{desde:v})); }}),
-        bancos.length>0&&React.createElement(AeSelect,{name:"cv-banco",ariaLabel:t("cv_banco"),value:form.banco,
-          options:bancos.map(function(b){ return {value:b,label:entOf(b).label}; }),
-          onChange:function(v){ setForm(Object.assign({},form,{banco:v})); }})),
-      React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
-      React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
-      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setForm(null); }}, t("sh_cancel")));
-  }
-  if(!conv) return React.createElement("button",{className:"btn btn-ghost btn-block","data-testid":"cv-activar",style:{marginBottom:12},onClick:abrirForm}, "🏠 "+t("cv_activar"));
-  if(wiz){
-    const cand=convivenciaCandidatos(state);
-    return React.createElement("div",{className:"card","data-testid":"cv-wizard",style:{padding:"14px 16px",marginBottom:12}},
-      React.createElement("div",{className:"gm-sec-h"}, t("cv_cut_title")),
-      React.createElement("div",{className:"hint",style:{marginBottom:8}}, tf("cv_cut_hint",{desde:fmtIsoCorto(conv.desde)})),
-      cand.length===0&&React.createElement("div",{className:"hint"}, t("cv_cut_none")),
-      cand.map(function(x){ const k=x.kind+"|"+x.id; return React.createElement("label",{key:k,className:"sh-exp",style:{cursor:"pointer"}},
-        React.createElement("input",{type:"checkbox",checked:!!wiz[k],onChange:function(e){ const n=Object.assign({},wiz); n[k]=e.target.checked; setWiz(n); }}),
-        React.createElement("div",{className:"sh-exp-mid"}, React.createElement("div",{className:"sh-exp-desc"}, x.name||"—")),
-        x.bankAmount?React.createElement("span",{className:"num"}, eur(x.amount)+" → "+eur(x.bankAmount)):null); }),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:cortando,onClick:aplicar}, t("cv_cut_apply")),
-      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setWiz(null); }}, t("sh_cancel")));
-  }
-  const h=hogarDelMes(state,y,m);
-  const hayCand=convivenciaCandidatos(state).length>0, hayMig=(cfg.migracion||[]).length>0;
-  const dudas=h?aporteHogarDudas(state,y,m).slice(0,3):[];
-  const prevista=!!convivenciaFlujo(state);
-  const fila=function(lab,val,extra){ return React.createElement("div",{className:"sh-settle"}, React.createElement("span",null,lab), React.createElement("span",Object.assign({className:"num"},extra||{}),val)); };
-  return React.createElement("div",{className:"card","data-testid":"cv-mes",style:{padding:"14px 16px",marginBottom:12}},
-    React.createElement("div",{className:"gm-sec-h"}, t("cv_mes_title")),
-    h?React.createElement(React.Fragment,null,
-      fila(t("cv_gastos"),eur(h.gastos)),
-      h.aporte>0?fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),"− "+eur(h.aporte))
-        :fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),tf("cv_esperado",{x:eur(h.esperado)}),{style:{opacity:.7}}),
-      h.aporte>0&&h.falta>0&&React.createElement("div",{className:"hint"}, tf("cv_falta",{x:eur(h.falta)})),
-      h.coste<0?fila(t("cv_sobra"),eur(-h.coste),{style:{color:"var(--mint)",fontWeight:700}})
-        :fila(t("cv_coste"),eur(h.coste),{style:{fontWeight:700}}),
-      h.gastos>0&&h.aporte>0&&React.createElement("div",{className:"hint"}, tf("cv_cubre",{p:h.cubre})))
-      :React.createElement("div",{className:"hint"}, t("cv_fuera")),
-    dudas.length>0&&React.createElement("div",{style:{marginTop:8}}, dudas.map(function(e){ return React.createElement(AporteHogarAviso,{key:e.id,state:state,set:set,ex:e,showToast:showToast,conNombre:true}); })),
-    React.createElement("div",{className:"af-row",style:{marginTop:8}},
-      React.createElement("button",{className:"btn btn-ghost",onClick:abrirForm}, t("cv_ajustes")),
-      React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-prever",onClick:function(){ prever(!prevista); }}, t(prevista?"cv_prever_quitar":"cv_prever")),
-      hayCand&&React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-cut",onClick:function(){ setWiz({}); }}, t("cv_cut_btn")),
-      hayMig&&React.createElement("button",{className:"btn btn-ghost",onClick:deshacer}, t("cv_undo"))));
-}
 
-function Shared({state, set, uid:userId, totals, showToast, meEmail}){
-  const groups=state.shared||[];
-  const [openId,setOpenId]=useState(null);
-  const [addingG,setAddingG]=useState(false);
-  const [gForm,setGForm]=useState({name:"",emoji:"🧳",p1:"Yo",p2:""});
-  const [addingE,setAddingE]=useState(false);
-  const [eForm,setEForm]=useState({desc:"",amount:"",payer:"",parts:[]});
-  const [newPerson,setNewPerson]=useState("");
-  const SH_EMOJIS=["🧳","🛳️","🏖️","🏠","🎉","🍽️","🚗","⛷️","🎟️","👫"];
-
-  const upd=function(id,fn){ set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).map(function(g){ return g.id===id?fn(g):g; })}); }); };
-  const addGroup=function(){
-    const ppl=[gForm.p1||"Yo"]; if(gForm.p2&&gForm.p2.trim()) ppl.push(gForm.p2.trim());
-    const g={id:uid(),name:gForm.name||t("sh_newdefault"),emoji:gForm.emoji||"🧳",people:ppl,expenses:[]};
-    set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).concat([g])}); });
-    setGForm({name:"",emoji:"🧳",p1:"Yo",p2:""}); setAddingG(false); setOpenId(g.id);
-  };
-  const delGroup=function(id){
-    askConfirm({ title:t("sh_delgroup_q"), ok:t("sh_delgroup"), danger:true }).then(function(yes){
-      if(!yes) return;
-      set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).filter(function(g){return g.id!==id;})}); }); setOpenId(null);
-    });
-  };
-  const addPerson=function(g){ const nm=(newPerson||"").trim(); if(!nm||g.people.indexOf(nm)>=0) return; upd(g.id,function(x){ return Object.assign({},x,{people:x.people.concat([nm])}); }); setNewPerson(""); };
-  const startAddE=function(g){ setEForm({desc:"",amount:"",payer:g.people[0]||"",parts:g.people.slice()}); setAddingE(true); };
-  const addExpense=function(g){
-    const amt=parseFloat(String(eForm.amount).replace(',','.'))||0; if(amt<=0) return;
-    const parts=(eForm.parts&&eForm.parts.length)?eForm.parts:g.people.slice();
-    const ex={id:uid(),desc:eForm.desc||t("sh_exp"),amount:+amt.toFixed(2),payer:eForm.payer||g.people[0],parts:parts,date:new Date().toISOString()};
-    upd(g.id,function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });
-    setAddingE(false);
-  };
-  const delExpense=function(g,eid){ upd(g.id,function(x){ return Object.assign({},x,{expenses:(x.expenses||[]).filter(function(e){return e.id!==eid;})}); }); };
-  const toggleParts=function(p){ setEForm(function(f){ const has=f.parts.indexOf(p)>=0; return Object.assign({},f,{parts:has?f.parts.filter(function(x){return x!==p;}):f.parts.concat([p])}); }); };
-
-  const open=groups.find(function(g){return g.id===openId;});
-  const [creandoViaje,setCreandoViaje]=useState(false);
-
-  // Un grupo con fechas es un viaje (VIAJE-01): pantalla propia, con lo del banco y saldos en céntimos.
-  if(open&&open.viaje) return React.createElement(ViajeView,{state:state,set:set,g:open,onBack:function(){ setOpenId(null); },onDelete:function(){ delGroup(open.id); }});
-  if(open){
-    const bb=sharedBalances(open);
-    return React.createElement("div",null,
-      React.createElement("button",{className:"sh-back",onClick:function(){ setOpenId(null); setAddingE(false); }},"‹ "+t("sh_back")),
-      React.createElement("div",{className:"total-bar"},
-        React.createElement("div",null,React.createElement("div",{className:"tl"}, open.emoji+" "+open.name),React.createElement("div",{className:"tn num"},eur(bb.total))),
-        React.createElement("div",{className:"cnt"}, open.people.length+" "+t("sh_people"))
-      ),
-      // Balances / quién debe a quién
-      React.createElement("div",{className:"card",style:{padding:"14px 16px"}},
-        React.createElement("div",{className:"gm-sec-h"}, t("sh_balances")),
-        bb.settle.length===0
-          ? React.createElement("div",{className:"hint"}, t("sh_settled"))
-          : bb.settle.map(function(st,i){ return React.createElement("div",{key:i,className:"sh-settle"},
-              React.createElement("span",null, React.createElement("b",null,st.from), " → ", React.createElement("b",null,st.to)),
-              React.createElement("span",{className:"num sh-owe"}, eur(st.amount))); })
-      ),
-      // Personas
-      React.createElement("div",{className:"card",style:{padding:"14px 16px",marginTop:12}},
-        React.createElement("div",{className:"gm-sec-h"}, t("sh_people_h")),
-        React.createElement("div",{className:"sh-people"}, open.people.map(function(p){ return React.createElement("span",{key:p,className:"sh-chip"}, p+" · "+eur0(bb.bal[p]||0)); })),
-        React.createElement("div",{className:"af-row",style:{marginTop:8}},
-          React.createElement("input",{className:"af-in",placeholder:t("sh_addperson_ph"),value:newPerson,onChange:function(e){ setNewPerson(e.target.value); }}),
-          React.createElement("button",{className:"btn btn-ghost",style:{flex:"0 0 auto"},onClick:function(){ addPerson(open); }},"+"))
-      ),
-      // Gastos del grupo
-      React.createElement("div",{className:"card",style:{padding:"14px 16px",marginTop:12}},
-        React.createElement("div",{className:"gm-sec-h"}, t("sh_expenses")),
-        (open.expenses||[]).length===0 && React.createElement("div",{className:"hint"}, t("sh_noexp")),
-        (open.expenses||[]).map(function(e){ return React.createElement("div",{key:e.id,className:"sh-exp"},
-          React.createElement("div",{className:"sh-exp-mid"},
-            React.createElement("div",{className:"sh-exp-desc"}, e.desc),
-            React.createElement("div",{className:"sh-exp-meta"}, tf("sh_paidby",{who:e.payer})+" · "+((e.parts&&e.parts.length)||open.people.length)+" "+t("sh_people"))),
-          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
-            React.createElement("span",{className:"num",style:{fontWeight:700}}, eur(e.amount)),
-            React.createElement("button",{className:"ex-del",onClick:function(){ delExpense(open,e.id); }},"✕"))
-        ); }),
-        // Un grupo cerrado por la convivencia (01/12/2026) ya no suma gastos: queda su saldo hasta saldarlo.
-        open.cerradoDesde ? React.createElement("div",{className:"hint",style:{marginTop:10}}, tf("cv_grupo_cerrado",{desde:fmtIsoCorto(open.cerradoDesde)}))
-        : addingE
-          ? React.createElement("div",{className:"add-form",style:{marginTop:10}},
-              React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:eForm.desc,onChange:function(e){ setEForm(Object.assign({},eForm,{desc:e.target.value})); }}),
-              React.createElement("div",{className:"af-row"},
-                React.createElement("input",{className:"af-in num",inputMode:"decimal",placeholder:NF.format(0)+" €",value:eForm.amount,onChange:function(e){ setEForm(Object.assign({},eForm,{amount:e.target.value})); }}),
-                React.createElement("select",{className:"af-in",value:eForm.payer,onChange:function(e){ setEForm(Object.assign({},eForm,{payer:e.target.value})); }}, open.people.map(function(p){ return React.createElement("option",{key:p,value:p},p); }))),
-              React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("sh_split")),
-              React.createElement("div",{className:"sh-parts"}, open.people.map(function(p){ const on=eForm.parts.indexOf(p)>=0; return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ toggleParts(p); }}, p); })),
-              React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:function(){ addExpense(open); }}, t("sh_addexp")),
-              React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingE(false); }}, t("sh_cancel")))
-          : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:10},onClick:function(){ startAddE(open); }}, "+ "+t("sh_addexp"))
-      ),
-      React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12,color:"var(--coral)"},onClick:function(){ delGroup(open.id); }}, t("sh_delgroup"))
-    );
-  }
-
-  // Vista de lista de grupos
-  return React.createElement("div",null,
-    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast,uid:userId}),
-    React.createElement(HogarSection,{state:state,totals:totals,uid:userId,showToast:showToast,meEmail:meEmail}),
-    React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
-    groups.length===0 && !addingG && React.createElement("div",{className:"empty"},
-      React.createElement("div",{className:"ttl"}, t("sh_empty_t")), t("sh_empty_d")),
-    groups.map(function(g){
-      // Un viaje cuenta con sus pagos ya hechos y en céntimos: con `sharedBalances` la lista decía «3 pendientes» de algo ya cobrado.
-      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
-      React.createElement("span",{className:"sh-emoji"}, g.emoji||"🧳"),
-      React.createElement("div",{style:{flex:1,minWidth:0}},
-        React.createElement("div",{className:"sh-name"}, g.name),
-        g.viaje&&React.createElement("div",{className:"sh-sub"}, vjRango(g.viaje)+(g.viaje.cerrado?" · "+t("vj_closed"):"")),
-        React.createElement("div",{className:"sh-sub"}, eur(bb.total)+" · "+g.people.length+" "+t("sh_people")+(bb.settle.length?(" · "+tf("sh_pending",{n:bb.settle.length})):" · "+t("sh_settled_short")))),
-      React.createElement("span",{className:"sh-arrow"}, "›")
-    ); }),
-    addingG
-      ? React.createElement("div",{className:"add-form",style:{marginTop:12}},
-          React.createElement("input",{className:"af-in",placeholder:t("sh_name_ph"),value:gForm.name,onChange:function(e){ setGForm(Object.assign({},gForm,{name:e.target.value})); }}),
-          React.createElement("div",{className:"emoji-pick",style:{marginTop:8}}, SH_EMOJIS.map(function(em){ return React.createElement("button",{key:em,type:"button",className:(gForm.emoji===em?"on":""),onClick:function(){ setGForm(Object.assign({},gForm,{emoji:em})); }}, em); })),
-          React.createElement("div",{className:"af-row",style:{marginTop:8}},
-            React.createElement("input",{className:"af-in",placeholder:t("sh_you"),value:gForm.p1,onChange:function(e){ setGForm(Object.assign({},gForm,{p1:e.target.value})); }}),
-            React.createElement("input",{className:"af-in",placeholder:t("sh_other_ph"),value:gForm.p2,onChange:function(e){ setGForm(Object.assign({},gForm,{p2:e.target.value})); }})),
-          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:addGroup}, t("sh_create")),
-          React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingG(false); }}, t("sh_cancel")))
-      : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup")),
-    creandoViaje
-      ? React.createElement(ViajeCrear,{set:set,onDone:function(id){ setCreandoViaje(false); setOpenId(id); },onCancel:function(){ setCreandoViaje(false); }})
-      : !addingG&&React.createElement("button",{className:"btn btn-ghost btn-block","data-act":"viaje-nuevo",style:{marginTop:8},onClick:function(){ setCreandoViaje(true); }}, "✈ "+t("vj_create"))
-  );
-}
 
 /* Airbag: si cualquier render revienta, en vez de pantalla en blanco muestra
    una pantalla de recuperación con BACKUP descargable (lee localStorage directo,
@@ -41345,239 +40498,6 @@ function mergeHouseholdSnapshots(snaps){
     expensesByCat:expensesByCat,
     members:byMember,
   };
-}
-
-function HogarSection({state, totals, uid, showToast, meEmail}){
-  const [hh,setHh]=useState(null);
-  const [snaps,setSnaps]=useState([]);
-  const [busy,setBusy]=useState(false);
-  const [joinCode,setJoinCode]=useState("");
-  const [createName,setCreateName]=useState("");
-  const [mode,setMode]=useState(null);
-  const [members,setMembers]=useState([]);
-  const [myRole,setMyRole]=useState(null);
-
-  const reload=function(){
-    if(!cloud.enabled()||!uid) return Promise.resolve();
-    setBusy(true);
-    return cloud.fetchHouseholdBundle().then(function(b){
-      setHh(b.household); setSnaps(b.snapshots||[]); setMembers(b.members||[]); setMyRole(b.myRole||null);
-    }).catch(function(e){
-      showToast(errTxt(e));
-    }).finally(function(){ setBusy(false); });
-  };
-
-  useEffect(function(){ reload(); },[uid]);
-
-  const merged=useMemo(function(){ return mergeHouseholdSnapshots(snaps); },[snaps]);
-
-  const publish=function(){
-    if(!hh) return;
-    setBusy(true);
-    const payload=buildHouseholdSnapshot(state, totals, meEmail);
-    cloud.publishHouseholdSnapshot(hh.id, payload).then(function(){
-      showToast(t("hh_pub_ok"));
-      return reload();
-    }).catch(function(e){ showToast(errTxt(e)); }).finally(function(){ setBusy(false); });
-  };
-
-  const doCreate=function(){
-    const nm=(createName||"").trim()||t("hh_default_name");
-    setBusy(true);
-    cloud.createHousehold(nm, mcInviteCode()).then(function(){
-      showToast(t("hh_created"));
-      setMode(null);
-      return reload();
-    }).catch(function(e){
-      const m=(e&&e.message)||String(e);
-      // RLS rota en la BD (caso real 2026-07-18, se arregla con la migración 0015): a la familia
-      // le decimos que no se guardó; lo de Supabase no lo puede arreglar ella (auditoría 14/11/2026).
-      if(m.indexOf("too_short")>=0){ showToast(t("hh_code_short")); return; }
-      showToast(m.indexOf("row-level security")>=0 ? ("✕ "+t("hh_rls_fix")) : errTxt(e));
-    }).finally(function(){ setBusy(false); });
-  };
-
-  const doJoin=function(){
-    const code=(joinCode||"").trim();
-    if(code.length<4){ showToast(t("hh_code_short")); return; }
-    setBusy(true);
-    cloud.joinHousehold(code).then(function(){
-      showToast(t("hh_joined"));
-      setMode(null); setJoinCode("");
-      return reload();
-    }).catch(function(e){
-      const m=(e&&e.message)||String(e);
-      showToast(m.indexOf("too_many")>=0 ? ("⚠ "+t("hh_code_wait")) : (m.indexOf("invalid")>=0?t("hh_code_bad"):errTxt(e)));
-    }).finally(function(){ setBusy(false); });
-  };
-
-  const doLeave=function(){
-    if(!hh) return;
-    askConfirm({ title:t("hh_leave_q"), sub:t("hh_leave_sub"), ok:t("hh_leave_ok"), danger:true }).then(function(yes){
-      if(!yes) return;
-      setBusy(true);
-      cloud.leaveHousehold(hh.id).then(function(){
-        showToast(t("hh_left"));
-        setHh(null); setSnaps([]);
-      }).catch(function(e){ showToast(errTxt(e)); }).finally(function(){ setBusy(false); });
-    });
-  };
-
-  /* SEG-10: el código ya no vale para siempre. Regenerarlo invalida el anterior (quien lo tuviera
-     apuntado ya no entra) y, con la migración 0028, caduca a los 30 días. */
-  const doRegen=function(){
-    if(!hh) return;
-    askConfirm({ title:t("hh_regen_q"), sub:t("hh_regen_sub"), ok:t("hh_regen") }).then(function(yes){
-      if(!yes) return;
-      setBusy(true);
-      cloud.regenHouseholdCode(hh.id, mcInviteCode()).then(function(r){
-        if(r) setHh(Object.assign({},hh,r));
-        showToast(t("hh_regen_ok"));
-      }).catch(function(e){ showToast(((e&&e.message)||"").indexOf("too_short")>=0?t("hh_code_short"):errTxt(e)); }).finally(function(){ setBusy(false); });
-    });
-  };
-  // Quitar a alguien solo lo puede el dueño, y solo con la 0028 aplicada (su política de borrado):
-  // sin ella la RLS no borra nada y lo decimos en vez de fingir que salió.
-  const doKick=function(m){
-    if(!hh||!m) return;
-    askConfirm({ title:tf("hh_kick_q",{name:m.name}), sub:t("hh_kick_sub"), ok:t("hh_kick_ok"), danger:true }).then(function(yes){
-      if(!yes) return;
-      setBusy(true);
-      cloud.kickHouseholdMember(hh.id, m.userId).then(function(){
-        showToast(t("hh_kicked"));
-        return reload();
-      }).catch(function(e){
-        const msg=(e&&e.message)||String(e);
-        showToast(msg.indexOf("not_allowed")>=0 ? ("⚠ "+t("hh_kick_no")) : errTxt(e));
-      }).finally(function(){ setBusy(false); });
-    });
-  };
-
-  if(!cloud.enabled()){
-    return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
-      React.createElement("div",{className:"gm-sec-h"},"🏠 "+t("hh_title")),
-      React.createElement("div",{className:"hint"}, t("hh_need_cloud"))
-    );
-  }
-  if(!uid){
-    return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
-      React.createElement("div",{className:"gm-sec-h"},"🏠 "+t("hh_title")),
-      React.createElement("div",{className:"hint"}, t("hh_need_login"))
-    );
-  }
-
-  if(!hh){
-    return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
-      React.createElement("div",{className:"gm-sec-h"},"🏠 "+t("hh_title")),
-      React.createElement("div",{className:"hint",style:{marginBottom:10}}, t("hh_intro")),
-      mode!=="create" && mode!=="join" && React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:8}},
-        React.createElement("button",{className:"btn btn-primary btn-block",onClick:function(){ setMode("create"); }}, t("hh_create")),
-        React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setMode("join"); }}, t("hh_join"))
-      ),
-      mode==="create" && React.createElement("div",{style:{marginTop:8}},
-        React.createElement("input",{className:"af-in",placeholder:t("hh_name_ph"),value:createName,onChange:function(e){ setCreateName(e.target.value); }}),
-        React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},onClick:doCreate,disabled:busy}, t("hh_create_go")),
-        React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setMode(null); }}, t("sh_cancel"))
-      ),
-      mode==="join" && React.createElement("div",{style:{marginTop:8}},
-        React.createElement("input",{className:"af-in",placeholder:t("hh_code_ph"),value:joinCode,onChange:function(e){ setJoinCode(e.target.value.toUpperCase()); },style:{letterSpacing:"0.15em",fontWeight:700}}),
-        React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},onClick:doJoin,disabled:busy}, t("hh_join_go")),
-        React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setMode(null); }}, t("sh_cancel"))
-      )
-    );
-  }
-
-  const maxCat=merged.expensesByCat.length?merged.expensesByCat[0].spent:1;
-  const isOwner=myRole==="owner"||(!!uid&&hh.created_by===uid);
-  const flojo=isOwner&&hhCodigoFlojo(hh);
-  const caduca=hh.invite_expires_at?new Date(hh.invite_expires_at):null;
-  // Los nombres salen de la vista que cada uno publica; quien aún no ha publicado es «Miembro».
-  const otros=isOwner?members.filter(function(m){ return m&&m.user_id&&m.user_id!==uid; }).map(function(m){
-    const s=merged.members.find(function(x){ return x.userId===m.user_id; });
-    return { userId:m.user_id, name:(s&&s.name&&s.name!=="?")?s.name:t("hh_member") };
-  }):[];
-
-  return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14},"data-hogar":"1"},
-    React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}},
-      React.createElement("div",{style:{minWidth:0}},
-        React.createElement("div",{className:"gm-sec-h"},"🏠 "+hh.name),
-        React.createElement("div",{className:"hint","data-hogar-code":"1",style:{overflowWrap:"anywhere"}}, tf("hh_code_show",{c:hh.invite_code})
-          +(caduca&&isFinite(caduca.getTime())&&!flojo?" · "+tf("hh_code_until",{d:caduca.toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"})}):""))),
-      React.createElement("button",{className:"btn btn-ghost",style:{flex:"0 0 auto",fontSize:12},onClick:doLeave}, t("hh_leave"))
-    ),
-    flojo && React.createElement("div",{"data-hogar-flojo":"1",style:{marginTop:10}},
-      React.createElement("div",{className:"hint",style:{color:"var(--coral)"}}, t("hh_code_old")),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},disabled:busy,"data-act":"hh-regen",onClick:doRegen}, t("hh_regen"))),
-    isOwner && !flojo && React.createElement("button",{className:"chip",style:{marginTop:8},disabled:busy,"data-act":"hh-regen",onClick:doRegen}, t("hh_regen")),
-    React.createElement("div",{className:"total-bar",style:{marginTop:12,marginBottom:0}},
-      React.createElement("div",null,
-        React.createElement("div",{className:"tl"}, t("hh_fused_net")),
-        React.createElement("div",{className:"tn num"}, merged.ningunSaldo?"—":eur(merged.netWorth)),
-        merged.sinLeer&&React.createElement("div",{className:"hint","data-hogar-falta":"total"}, t("hh_falta")),
-        React.createElement("div",{className:"hint"}, merged.members.length===1?t("hh_members_one"):tf("hh_members_n",{n:merged.members.length}))
-      )
-    ),
-    // Fase 2 · gasto del hogar este mes
-    React.createElement("div",{style:{marginTop:14,display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
-      React.createElement("div",{className:"metric",style:{padding:12}},
-        React.createElement("div",{className:"mlabel"}, t("hh_spent_m")),
-        React.createElement("div",{className:"num",style:{fontWeight:800,fontSize:18}}, eur0(merged.thisMonthSpent))),
-      React.createElement("div",{className:"metric",style:{padding:12}},
-        React.createElement("div",{className:"mlabel"}, t("hh_fixed_m")),
-        React.createElement("div",{className:"num",style:{fontWeight:800,fontSize:18}}, eur0(merged.fixedMonthly)))
-    ),
-    merged.expensesByCat.length>0 && React.createElement("div",{style:{marginTop:14}},
-      React.createElement("div",{className:"gm-sec-h"}, t("hh_cats")),
-      merged.expensesByCat.slice(0,6).map(function(c){
-        const cat=catOf(c.id);
-        const pct=Math.max(4, Math.round(100*c.spent/maxCat));
-        return React.createElement("div",{key:c.id,style:{marginTop:8}},
-          React.createElement("div",{style:{display:"flex",justifyContent:"space-between",fontSize:13}},
-            React.createElement("span",null, (cat.icon||"")+" "+catName(c.id)),
-            React.createElement("span",{className:"num",style:{fontWeight:700}}, eur0(c.spent))),
-          React.createElement("div",{className:"bar",style:{marginTop:4}},
-            React.createElement("i",{style:{width:pct+"%",background:cat.color||"var(--mint)"}}))
-        );
-      })
-    ),
-    merged.members.map(function(m,i){
-      return React.createElement("div",{key:m.userId||i,style:{marginTop:12,paddingTop:12,borderTop:"1px solid var(--line-soft)"}},
-        React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center"}},
-          React.createElement("span",{style:{fontWeight:700}}, m.name),
-          React.createElement("span",{className:"num",style:{fontWeight:700}}, m.ningunSaldo?"—":eur(m.netWorth))),
-        m.sinLeer&&React.createElement("div",{className:"hint","data-hogar-falta":"persona",style:{marginTop:4}}, t("hh_falta")),
-        React.createElement("div",{className:"hint",style:{marginTop:4}},
-          t("hh_spent_m")+": "+eur0(m.thisMonthSpent)+" · "+t("hh_fixed_m")+": "+eur0(m.fixedMonthly)),
-        (m.accounts||[]).slice(0,6).map(function(a,j){
-          return React.createElement("div",{key:j,className:"liqrow",style:{fontSize:12.5,marginTop:4}},
-            React.createElement("span",{className:"muted"}, (a.label||a.name)),
-            // La que su banco aún no ha dado no vale cero.
-            React.createElement("span",{className:"num"}, a.sinLeer&&!DISP.oculto?"—":eur0(a.value)));
-        }),
-        (m.fixedTop||[]).length>0 && React.createElement("div",{style:{marginTop:6}},
-          React.createElement("div",{className:"hint",style:{fontSize:11}}, t("hh_fixed_top")),
-          m.fixedTop.map(function(f,j){
-            return React.createElement("div",{key:j,className:"liqrow",style:{fontSize:12,marginTop:2}},
-              React.createElement("span",{className:"muted"}, f.name),
-              React.createElement("span",{className:"num"}, eur0(f.amount)));
-          })
-        ),
-        m.publishedAt && React.createElement("div",{className:"hint",style:{fontSize:11,marginTop:4}},
-          // Sin segundos ni año: «Actualizado 18 nov, 11:00» (filtro de diseño, ronda F).
-          t("hh_updated")+" "+new Date(m.publishedAt).toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))
-      );
-    }),
-    otros.length>0 && React.createElement("div",{"data-hogar-miembros":"1",style:{marginTop:14,paddingTop:12,borderTop:"1px solid var(--line-soft)"}},
-      React.createElement("div",{className:"gm-sec-h"}, t("hh_members")),
-      otros.map(function(m){
-        return React.createElement("div",{key:m.userId,className:"liqrow","data-hogar-miembro":m.userId,style:{alignItems:"center",gap:8,marginTop:6}},
-          React.createElement("span",{style:{minWidth:0,overflowWrap:"anywhere"}}, m.name),
-          React.createElement("button",{className:"chip",style:{flex:"0 0 auto"},disabled:busy,onClick:function(){ doKick(m); }}, t("hh_kick")));
-      })),
-    React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:14},onClick:publish,disabled:busy},
-      busy?t("hh_pub_busy"):t("hh_publish")),
-    React.createElement("div",{className:"hint",style:{marginTop:8}}, t("hh_pub_hint"))
-  );
 }
 /* COMPARTIR CARTERA CON OTRO CORREO: solo la puerta. La hoja (invitar, unirse, miembros, salir) vive en
    src/lazy/compartir-datos.js → public/compartir-datos.js, fuera del index (i307, 20/12): ~3 KiB gzip
