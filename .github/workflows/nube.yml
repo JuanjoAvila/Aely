@@ -1,0 +1,70 @@
+# TEMPORAL: pruebas en la nube (WebKit y Chromium). Solo en ramas claude/nube-*; no llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+concurrency:
+  group: nube-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        modo: [gemela-beta, gemela-rama, android-y-unitarias]
+    name: ${{ matrix.modo }}
+    env:
+      MODO: ${{ matrix.modo }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Navegadores
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/google*.list /etc/apt/sources.list.d/google*.sources || true
+          npx playwright install chromium webkit --with-deps
+      - name: Build
+        run: |
+          if [ "$MODO" = gemela-beta ]; then git checkout HEAD~1 -- src; fi
+          npm run build
+      - name: Trabajo
+        run: |
+          set +e
+          S="$RUNNER_TEMP/salida.txt"; : > "$S"
+          pw() { npx playwright test "$@" --retries=0 --workers=2 2>&1 | tee -a "$S"; return ${PIPESTATUS[0]}; }
+          W=--config=.github/nube/webkit.config.mjs; T="e2e/dialogo-teclado.spec.mjs e2e/hojas-con-teclado.spec.mjs"
+          case "$MODO" in
+            gemela-beta) pw $T $W; e=$? ;;
+            gemela-rama)
+              pw $T $W; a=$?; rm -rf /tmp/gem; cp -r test-results /tmp/gem 2>/dev/null
+              pw e2e/hojas-zona-segura.spec.mjs $W; b=$?
+              pw $T e2e/hojas-zona-segura.spec.mjs --project=chromium; c=$?
+              mkdir -p test-results; cp -r /tmp/gem test-results/gemela
+              echo "GEMELA $a ZONA-WEBKIT $b CHROMIUM $c" | tee -a "$S"; e=$((a+b+c)) ;;
+            android-y-unitarias)
+              timeout 1200 node .github/nube/android.mjs 2>&1 | tee -a "$S"; a=${PIPESTATUS[0]}
+              node .github/nube/unit.mjs 2>&1 | tee -a "$S"; u=${PIPESTATUS[0]}
+              echo "ANDROID $a UNITARIAS $u" | tee -a "$S"; e=$((a+u)) ;;
+            beta-sources)
+              for i in 1 2 3 4; do (BETA_SOURCES_SHARD=$i/4 timeout 2300 node tests/beta-sources.test.mjs > /tmp/b$i.txt 2>&1; echo "TROZO $i/4 EXIT $?" >> /tmp/b$i.txt) & done; wait
+              cat /tmp/b?.txt | tee -a "$S"; e=$(grep -c "^TROZO .* EXIT [^0]" "$S") ;;
+          esac
+          mkdir -p test-results; cp "$S" test-results/
+          echo "EXIT $MODO $e" | tee test-results/exit.txt
+          exit $e
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.modo }}
+          path: test-results
+          retention-days: 3

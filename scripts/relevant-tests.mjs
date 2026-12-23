@@ -1072,6 +1072,8 @@ export const CROSSCUTTING = [
   /* Igual de transversal: el teclado de Apuntar cabe o no según el CSS global de las hojas, y el
      contraste de `--muted-2` y del menta de Claro sale de los tokens de `shell.html`. */
   "e2e/apuntar-teclado-visible.spec.mjs",
+  /* El tope de alto de las hojas en iPhone es CSS global y lo usan todas (23/12/2026). */
+  "e2e/hojas-zona-segura.spec.mjs",
   /* Rediseño de Apuntar (auditoría 15/11): importe, alto de la hoja y letra Enorme dependen del
      CSS global de las hojas y del zoom del body, no solo de la pantalla de Gastos. */
   "e2e/apuntar-rediseno.spec.mjs",

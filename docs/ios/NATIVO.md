@@ -93,5 +93,6 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
 - La letra (`zoom` en body): el WebKit de iOS 18.5 no multiplica `dvh` por el zoom, al revés que
   Chromium y el WebKit de escritorio. Lo que compense el zoom dividiendo un `dvh` sale mal en iOS;
   la altura de `.app` ya va en % allí (`src/shell.html`, bloque `@supports (-webkit-touch-callout)`).
-  Pendiente: las hojas con `calc(NNdvh / var(--zoom))` salen en iOS un 8 % más altas con la letra
-  Normal (tope, no alto fijo); no se ha comprobado si alguna llega a tocar la barra de estado.
+  Las hojas dividen por `var(--zoom-dvh,var(--zoom,1))`; `mc-dvh-fijo` (medida en iPhone, iPad y
+  maqueta ancha) deja el divisor en 1 donde el motor no multiplica. Vigilado en
+  `e2e/hojas-zona-segura.spec.mjs`; falta verlo en aparato.
