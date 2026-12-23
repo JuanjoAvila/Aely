@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {test} from "node:test";
 import {loadPureLogic} from "../scripts/load-pure-logic.mjs";
+// La app cuenta los meses con la hora de Madrid: en la nube, que va en UTC, las 23:55 de aquí ya eran el mes siguiente.
+process.env.TZ="Europe/Madrid";
 const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
 const js=JSON.parse(read("src/build-order.json")).map(f=>read("src/modules/"+f)).join("\n");
 const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js));
