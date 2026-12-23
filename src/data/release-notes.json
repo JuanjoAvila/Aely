@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.332",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Al apuntar un recibo, la categoría se pone sola",
+   "en": "Add a bill and its category fills itself in",
+   "ca": "En apuntar un rebut, la categoria es posa sola"
+  },
+  "items": {
+   "es": [
+    "Al apuntar a mano un recibo que ya está en Recibos, con su nombre, importe y banco, la categoría se pone sola y cuenta una sola vez. Se puede cambiar.",
+    "Si el banco ya había cobrado ese recibo, lo que se apunta después cuenta como otro gasto.",
+    "El gasto de meses pasados puede cambiar: un recibo de Luz, Gas o IBI apuntado a mano se contaba dos veces, y uno apuntado después del cobro podía no contarse."
+   ],
+   "en": [
+    "When you add by hand something already in Bills, with the same name, amount and bank, its category fills itself in and it counts only once. You can change it.",
+    "If the bank had already charged that bill, anything added later counts as another expense.",
+    "Spending in past months may change: a bill named Luz, Gas or IBI added by hand was counted twice, and one added after the charge could be left out."
+   ],
+   "ca": [
+    "En apuntar a mà un rebut que ja és a Rebuts, amb el mateix nom, import i banc, la categoria es posa sola i compta una sola vegada. Es pot canviar.",
+    "Si el banc ja havia cobrat aquell rebut, el que s'apunta després compta com una altra despesa.",
+    "La despesa de mesos passats pot canviar: un rebut de Luz, Gas o IBI apuntat a mà es comptava dues vegades, i un d'apuntat després del cobrament podia no comptar-se."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, apunta un recibo que el banco aún no haya cobrado este mes, con su nombre, importe y banco, sin tocar la categoría. BIEN: la categoría cambia sola a la del recibo y, al guardar, lo gastado no sube. MAL: se queda en Súper o suma dos veces.",
+    "Apunta otra vez lo mismo, pero elige tú Ocio. BIEN: se queda en Ocio y cuenta como gasto. MAL: la categoría cambia sola o el gasto no suma.",
+    "Si tenías un recibo de Luz, Gas o IBI apuntado a mano con su categoría, mira ese mes en Gastos. BIEN: el recibo cuenta una vez, así que el total puede ser más bajo que antes. MAL: falta una compra que no era ese recibo."
+   ],
+   "en": [
+    "In Spending, add a bill the bank hasn't charged yet this month, with its name, amount and bank, without touching the category. RIGHT: the category changes to the bill's by itself and, once saved, your spending doesn't go up. WRONG: it stays on the first category or counts twice.",
+    "Add the same thing again, but choose Leisure yourself. RIGHT: it stays on Leisure and counts as spending. WRONG: the category changes by itself or the expense isn't added.",
+    "If you had added a bill named Luz, Gas or IBI by hand with its category, look at that month in Spending. RIGHT: the bill counts once, so the total may be lower than before. WRONG: a purchase that wasn't that bill is missing."
+   ],
+   "ca": [
+    "A Despeses, apunta un rebut que el banc encara no hagi cobrat aquest mes, amb el seu nom, import i banc, sense tocar la categoria. BÉ: la categoria canvia sola a la del rebut i, en desar, el que has gastat no puja. MALAMENT: es queda a la primera categoria o suma dues vegades.",
+    "Torna a apuntar el mateix, però tria tu Oci. BÉ: es queda a Oci i compta com a despesa. MALAMENT: la categoria canvia sola o la despesa no suma.",
+    "Si tenies un rebut de Luz, Gas o IBI apuntat a mà amb la seva categoria, mira aquell mes a Despeses. BÉ: el rebut compta una vegada, així que el total pot ser més baix que abans. MALAMENT: falta una compra que no era aquell rebut."
+   ]
+  }
+ },
+ {
   "v": "4.26.331",
   "d": "2026-12-23",
   "t": {

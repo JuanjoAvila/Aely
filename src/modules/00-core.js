@@ -4493,7 +4493,15 @@ function lapidasUnion(local, nube){
    `auto`, `ent`, `at` y `separado`: separar guarda una decisión con hora sobre el mismo vínculo. */
 const GEMELOS_MAX=500;
 function gemeloAvisoKey(e){ return keyOfExpense(e); }
-function gemeloDe(aviso, filaBanco){ return { avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; }
+/* La referencia del banco viaja en el vínculo (23/12/2026): la fila se borra con «es el mismo» y, sin ella, otro móvil no
+   distinguía el cargo que pagó un recibo de otro igual. La de un pendiente no, que cambia al contabilizarse. Con ella, su
+   banco y su cuenta: hay bancos que repiten la referencia en dos cuentas. */
+function gemeloDe(aviso, filaBanco){
+  const g={ avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco), ent:expenseBankOf(filaBanco)||"" };
+  if(filaBanco.extId&&!filaBanco.obPending){ g.bankRef=String(filaBanco.extId); g.bankRefV=2; g.bankRefSign=obPolarity(filaBanco.amount); }
+  if(filaBanco.obAcc) g.acc=String(filaBanco.obAcc);
+  return g;
+}
 function pushGemelos(list, nuevos){
   const base=(list||[]).filter(function(g){ return g && typeof g.aviso==="string"; });
   const firma=function(g){ return (g.avisoId||g.aviso)+"\u0000"+g.banco; };
@@ -4506,15 +4514,17 @@ function pushGemelos(list, nuevos){
     if(ya[k]){
       const i=out.findIndex(function(x){ return firma(x)===k; }), old=out[i];
       if(g.bankRef&&!old.bankRef){if(out===base)out=base.slice();out[i]=Object.assign({},old,{bankRef:String(g.bankRef),ent:g.ent||old.ent,...(g.bankRefV===2&&[-1,0,1].includes(g.bankRefSign)?{bankRefV:2,bankRefSign:g.bankRefSign}:{})});}
+      if(g.acc&&!old.acc&&(!old.bankRef||old.bankRef===g.bankRef)){if(out===base)out=base.slice();out[i]=Object.assign({},out[i],{ent:g.ent||old.ent||"",acc:String(g.acc)});}
       if(!g.auto||at<(old.at||0)||(at===(old.at||0)&&(!g.separado||old.separado))) return;
       if(out===base) out=base.slice();
-      out[i]=Object.assign({},old,{auto:true,at:at,separado:!!g.separado,ent:g.ent||old.ent});
+      out[i]=Object.assign({},out[i],{auto:true,at:at,separado:!!g.separado,ent:g.ent||old.ent});
       return;
     }
     ya[k]=1;
     if(out===base) out=base.slice();
     const it={aviso:g.aviso, banco:g.banco};
     if(g.bankRef){it.bankRef=String(g.bankRef);it.ent=g.ent||"";if(g.bankRefV===2&&[-1,0,1].includes(g.bankRefSign)){it.bankRefV=2;it.bankRefSign=g.bankRefSign;}}
+    if(g.acc){ it.ent=g.ent||""; it.acc=String(g.acc); }
     if(g.avisoId) it.avisoId=String(g.avisoId);
     if(g.auto){ it.auto=true; it.at=at; if(g.ent) it.ent=g.ent; if(g.separado) it.separado=true; }
     out.push(it);
