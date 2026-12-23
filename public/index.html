@@ -4979,6 +4979,7 @@ function errTxt(e,generica){
     :/email not confirmed/i.test(m)?"err_unconfirmed"
     :/signups? not allowed|signup_disabled|email signups are disabled|email_provider_disabled/i.test(m+" "+c)?"err_signup_off"
     :/rate limit|over_(email_send|request|sms_send)_rate_limit|only request this after|too many requests/i.test(m+" "+c)?"err_ratelimit"
+    :c==="same_password"?"err_samepass"
     :/captcha/i.test(m+" "+c)?"err_captcha"
     :/failed to fetch|network|load failed/i.test(m)||mcSinRed()?"err_offline"
     :generica||"err_generic";
@@ -6777,18 +6778,41 @@ function captchaToken(key){
   });
 }
 
+/* Vuelta de un enlace del correo. La librería avisa de «recuperar contraseña» UNA vez, en cuanto valida el
+   enlace, y con buena red eso pasa antes de que la app escuche: salía la bienvenida y nunca se pedía la
+   contraseña (23/12/2026). Se apunta de quién es (sin el token) hasta que la cambie o salga, así tampoco se
+   pierde al recargar. La librería ya ha leído la dirección cuando esto corre: el token se quita de la barra y
+   del historial sin esperar a la red. */
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
+  function mcVueltaCorreo(auth){
+    const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
+    // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
+    const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
+    if(enlace){
+      ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
+      history.replaceState(history.state,"",u.pathname+u.search);
+    }
+    auth.onAuthStateChange(function(ev,s){
+      if(ev==="PASSWORD_RECOVERY"&&s) store.set(K,s.user.id);
+      else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
+    });
+    return function(s,cb){
+      if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
+      else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
+    };
+  }
   try {
     if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
       sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global:{ fetch:mcDatosFetch } });
+      try{ sb.mcVuelta=mcVueltaCorreo(sb.auth); }catch(e){}
     }
   } catch(e){ sb = null; }
   return {
     enabled(){ return !!sb; },
     async session(){ if(!sb) return null; const {data}=await sb.auth.getSession(); return data.session; },
-    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
+    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); if(ev==="INITIAL_SESSION"&&sb.mcVuelta) sb.mcVuelta(s,cb); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
     async signIn(email){
       if(!sb) throw new Error("nube no disponible");
       const K=CONFIG.TURNSTILE_SITE_KEY;
@@ -38129,10 +38153,11 @@ function LockScreen({onUnlock}){
 function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const ios=bio.nativeIOS();
   const uid = session && session.user ? session.user.id : null;
+  const roto=startMode==="roto";   // vuelta de un enlace del correo caducado o ya usado
   // startMode: "up" abre directo en "Crear cuenta" (onboarding → registro sin pasar por login;
   // feedback pareja 2026-07-10, punto 5). Por defecto "in" (iniciar sesión), como siempre.
-  const [mode,setMode]=useState(recovery?"newpass":(startMode||"in"));
-  const [email,setEmail]=useState((session&&session.user&&session.user.email)||"");
+  const [mode,setMode]=useState(recovery?"newpass":roto?"reset":(startMode||"in"));
+  const [email,setEmail]=useState((!roto&&session&&session.user&&session.user.email)||"");
   const [pass,setPass]=useState("");
   const [busy,setBusy]=useState(false);
   const enviando=useRef(false);
@@ -38184,7 +38209,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!email){ showToast(t("au_need_email")); return; }
     setBusy(true);
     cloud.resetPassword(email.trim())
-      .then(function(){ showToast(t("au_reset_sent")); setMode("in"); })
+      .then(function(){ showToast(t("au_reset_sent")); if(uid) onClose(); else setMode("in"); })
       .catch(function(e){ showToast(errTxt(e)); })
       .then(function(){ setBusy(false); });
   };
@@ -38198,16 +38223,18 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   };
   // Recuperación: poner contraseña nueva (se llega desde el enlace del email; ya hay sesión temporal).
   if(mode==="newpass"){
-    return React.createElement("div",{style:overlay,onClick:onClose},
-      React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{className:"serif",style:title}, t("au_newpass_title")),
+    // Tocar fuera no la cierra, y cancelar dice cómo queda: cerrarla sin querer dejaba dentro con una contraseña que no se sabe.
+    return React.createElement("div",{style:overlay},
+      React.createElement("div",{style:card,"data-testid":"auth-nueva"},
+        React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})}, t("au_newpass_title")),
+        React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"10px"}},session&&session.user.email),
         React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:"new-password",onChange:function(e){ setPass(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:saveNewPass}, busy?"…":t("au_newpass_save")),
-        React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
+        React.createElement("button",{style:linkSoft,onClick:function(){ showToast(t("au_newpass_later")); onClose(); }},t("au_cancel"))
       )
     );
   }
-  if(uid){
+  if(uid&&mode!=="reset"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
         React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
@@ -38234,10 +38261,11 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   if(mode==="reset"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{className:"serif",style:title}, t("au_reset_title")),
+        React.createElement("div",{className:"serif",style:title}, t(roto?"au_roto_title":"au_reset_title")),
+        roto && React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px",lineHeight:1.45,marginBottom:"10px"}}, t("au_roto_sub")),
         React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:sendReset}, busy?"…":t("au_reset_send")),
-        React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
+        !uid && React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
       )
     );
@@ -39739,7 +39767,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="6d15367ad633a517d39607498d49061a49c0f188e4b1d26da17be48e8600496f";
+var _rnSha="817c6e2339e4e73925b80507e21f905ef9e5067f101ae9ded2c2d910f57f4db5";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -49641,6 +49669,9 @@ function App(){
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
+      // Contraseña ya puesta, aquí o en otra pestaña: la hoja sobra.
+      if(ev==="USER_UPDATED"){ setRecovery(false); setShowAuth(false); }
+      if(ev==="ENLACE_ROTO"){ setAuthStart("roto"); setShowAuth(true); }
       // login ya acredita otro titular si había sesión; dropTx no debe releer esos IDs.
       /* Abrir la app con la sesión ya puesta NO es un login: aquí llega igual (INITIAL_SESSION o
          TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
@@ -52867,11 +52898,13 @@ function App(){
     style:{position:"fixed",top:0,left:0,right:0,zIndex:2147483647,padding:"16px",background:"var(--bg)",color:"var(--text)",borderBottom:"2px solid var(--accent)",fontSize:14}},t("mode_change_reopen"));
   // Con su propio AskHost: la salida de emergencia del candado («No puedo usar la huella») es un
   // askConfirm, y sin host caía al confirm nativo de Android (y ahora, a cancelar).
+  // `key`: con la hoja de entrar ya abierta, el enlace tiene que cambiarla por la de la contraseña nueva.
+  const authHoja=showAuth && React.createElement(AuthPanel,{key:recovery?"nueva":authStart,session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart});
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
     React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
-    showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
+    authHoja,
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
 
@@ -52933,7 +52966,7 @@ function App(){
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
-    showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
+    authHoja,
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
     React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,

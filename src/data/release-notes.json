@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.325",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Cambiar la contraseña desde el correo",
+   "en": "Changing your password from the email",
+   "ca": "Canviar la contrasenya des del correu"
+  },
+  "items": {
+   "es": [
+    "Si olvidas la contraseña, al abrir el enlace del correo siempre sale la pantalla para poner la nueva.",
+    "Si el enlace ha caducado o ya se usó, lo dice y puedes pedir otro ahí mismo."
+   ],
+   "en": [
+    "If you forget your password, opening the link in the email always brings up the screen to set a new one.",
+    "If the link has expired or was already used, it tells you and you can ask for another one right there."
+   ],
+   "ca": [
+    "Si oblides la contrasenya, en obrir l’enllaç del correu sempre surt la pantalla per posar-ne una de nova.",
+    "Si l’enllaç ha caducat o ja s’ha fet servir, t’ho diu i en pots demanar un altre allà mateix."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo y vuelve a abrirla. BIEN: entras como siempre, con tu cuenta y tus datos. MAL: te pide una contraseña nueva o sale la bienvenida."
+   ],
+   "en": [
+    "Close the app completely and open it again. RIGHT: you get in as usual, with your account and your data. WRONG: it asks for a new password or shows the welcome screen."
+   ],
+   "ca": [
+    "Tanca l’app del tot i torna-la a obrir. BÉ: hi entres com sempre, amb el teu compte i les teves dades. MALAMENT: et demana una contrasenya nova o surt la benvinguda."
+   ]
+  }
+ },
+ {
   "v": "4.26.324",
   "d": "2026-12-23",
   "t": {

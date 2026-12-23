@@ -1,3 +1,13 @@
+## [4.26.325] — 2026-12-23 · Candidata de beta: el enlace de «¿Olvidaste tu contraseña?» pide siempre la nueva
+
+- **Por qué**: con buena red, el aviso de la librería llegaba antes de que la app escuchase y se perdía: salía la bienvenida en vez de la hoja de la contraseña nueva.
+- **Vuelta del correo (`mcVueltaCorreo`, 00)**: se escucha desde que nace el cliente y se entrega a la app cuando está lista; una recarga a medias tampoco lo pierde.
+- **Hoja (`AuthPanel`, 10; `App`, 11)**: va delante de la bienvenida y dice de qué cuenta es. Tocar fuera no la cierra; cancelar avisa de que la contraseña no ha cambiado y se vuelve a pedir al abrir.
+- **Enlace que no sirve**: si ha caducado o ya se usó, lo dice y deja pedir otro ahí mismo. Repetir la contraseña que ya había tiene su propio mensaje.
+- **Pruebas**: `nueva-contrasena` en Node (con la librería real) y en e2e; el e2e falla con el código de antes.
+- **Sin cubrir**: el correo real, que abre la web de producción; se comprueba al promocionar.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.324] — 2026-12-23 · Candidata de beta: la web abierta se entera de que hay versión nueva
 
 - **Por qué**: en el navegador el service worker solo se comprobaba al cargar la página. Una ventana del PC que no se cierra nunca seguía días en la versión vieja, sin aviso.
