@@ -45,6 +45,11 @@ t("solo ofrece las principales de quien pregunta; vacío y desconocido no dan na
   assert.deepEqual(busca("medicinas", ["bares"]), []);
   for (const q of ["", "   ", "¿?", "zzzz", "[", "\\"]) assert.deepEqual(busca(q), [], q);
 });
+t("con varias palabras tienen que casar todas, y un trozo de en medio pide tres letras", () => {
+  assert.deepEqual(busca("medicinas zzzz"), []);
+  assert.ok(busca("mercado").includes("super"));
+  assert.ok(!busca("er").includes("super"));
+});
 t("los sinónimos apuntan a ids que existen, en los tres idiomas y con los mismos ids", () => {
   const claves = {};
   for (const l of ["es", "en", "ca"]) enIdioma(l, () => { claves[l] = Object.keys(cli.catSinonimos()).sort(); });
