@@ -376,6 +376,7 @@ function errTxt(e,generica){
     :/email not confirmed/i.test(m)?"err_unconfirmed"
     :/signups? not allowed|signup_disabled|email signups are disabled|email_provider_disabled/i.test(m+" "+c)?"err_signup_off"
     :/rate limit|over_(email_send|request|sms_send)_rate_limit|only request this after|too many requests/i.test(m+" "+c)?"err_ratelimit"
+    :c==="same_password"?"err_samepass"
     :/captcha/i.test(m+" "+c)?"err_captcha"
     :/failed to fetch|network|load failed/i.test(m)||mcSinRed()?"err_offline"
     :generica||"err_generic";
@@ -2161,18 +2162,41 @@ function captchaToken(key){
   });
 }
 
+/* Vuelta de un enlace del correo. La librería avisa de «recuperar contraseña» UNA vez, en cuanto valida el
+   enlace, y con buena red eso pasa antes de que la app escuche: salía la bienvenida y nunca se pedía la
+   contraseña (23/12/2026). Se apunta de quién es (sin el token) hasta que la cambie o salga, así tampoco se
+   pierde al recargar. La librería ya ha leído la dirección cuando esto corre: el token se quita de la barra y
+   del historial sin esperar a la red. */
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
+  function mcVueltaCorreo(auth){
+    const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
+    // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
+    const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
+    if(enlace){
+      ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
+      history.replaceState(history.state,"",u.pathname+u.search);
+    }
+    auth.onAuthStateChange(function(ev,s){
+      if(ev==="PASSWORD_RECOVERY"&&s) store.set(K,s.user.id);
+      else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
+    });
+    return function(s,cb){
+      if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
+      else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
+    };
+  }
   try {
     if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
       sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global:{ fetch:mcDatosFetch } });
+      try{ sb.mcVuelta=mcVueltaCorreo(sb.auth); }catch(e){}
     }
   } catch(e){ sb = null; }
   return {
     enabled(){ return !!sb; },
     async session(){ if(!sb) return null; const {data}=await sb.auth.getSession(); return data.session; },
-    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
+    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); if(ev==="INITIAL_SESSION"&&sb.mcVuelta) sb.mcVuelta(s,cb); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
     async signIn(email){
       if(!sb) throw new Error("nube no disponible");
       const K=CONFIG.TURNSTILE_SITE_KEY;

@@ -1,0 +1,2 @@
+{"rojos":["e2e/nueva-contrasena.spec.mjs"],
+ "verdes":["e2e/nueva-contrasena.spec.mjs","e2e/otra-cuenta.spec.mjs","e2e/persistencia.spec.mjs","e2e/inicio-offline.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/sin-red-al-volver.spec.mjs","e2e/auth-disposal.spec.mjs e2e/ajustes-entrar.spec.mjs e2e/delete-account.spec.mjs","e2e/primer-dia.spec.mjs e2e/app-vacia.spec.mjs e2e/csp.spec.mjs"]}
