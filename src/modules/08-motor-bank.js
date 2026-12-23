@@ -4892,6 +4892,9 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
    `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
    entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
 const RECIBOS_SIN_MARCA=new WeakMap();
+/* El límite no decide qué cargo es de qué recibo, y va fuera de la clave: el gasto medio y el mes cerrado preguntan con
+   el límite de CADA mes (`closedMonthBudgetStats`) y tiraban la cuenta una vez por mes, ida y vuelta (23/12/2026). */
+const RECIBOS_SIN_MARCA_STATE=BUDGET_STATE.filter(function(k){ return k!=="budget"; });
 /* EL RECIBO QUE ÉL TAMBIÉN APUNTÓ A MANO ES UN SOLO PAGO (22/12/2026). Un alquiler de 500 apuntado con su nombre
    contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
    (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
@@ -4914,7 +4917,7 @@ function recibosSinMarcaDeMes(s, ym){
   // Los campos del estado se comparan sin montar otra lista: Gastos lo pregunta varias veces por fila y en «Todo» era un tercio de la espera (22/12/2026).
   const h=Math.floor(Date.now()/36e5), a=settingsDeps(s.settings,BUDGET_SETTINGS);
   let c=RECIBOS_SIN_MARCA.get(s.expenses);
-  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || BUDGET_STATE.some(function(k){ return s[k]!==c.s[k]; })){
+  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || RECIBOS_SIN_MARCA_STATE.some(function(k){ return s[k]!==c.s[k]; })){
     c={h:h,r:USER_CAT_RULES,s:Object.assign({},s),a:a,meses:new Map(),estados:new Map(),memo:new Map(),filas:null};
     RECIBOS_SIN_MARCA.set(s.expenses,c);
   }
