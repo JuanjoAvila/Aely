@@ -50,7 +50,7 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
   vm.runInContext(lee("src/lazy/paneles.js"), c);
   x.corre = (s) => vm.runInContext(s, c);
   x.corre("mcMiUid=" + JSON.stringify(uid));
-  x.pon = (a, de = uid) => x.corre(`mcAvisosGuarda(${JSON.stringify(de)},[${JSON.stringify(a)}].concat(mcAvisosLee(${JSON.stringify(de)})))`);
+  x.pon = (a, de = uid) => x.corre(`mcAvisoGuarda(${JSON.stringify(de)},${JSON.stringify(a)})`);
   x.cola = (de = uid) => JSON.parse(x.corre(`JSON.stringify(mcAvisosLee(${JSON.stringify(de)}))`));
   x.pasa = (ms) => { x.hora += ms; x.seguido += ms; };   // tiempo de verdad; `hora` a secas es que ajustan el reloj
   // Lo que otra pestaña leyó de la cola, y esa misma lectura escrita encima más tarde.
@@ -165,10 +165,10 @@ await t("con el formulario abierto, lo que guardó otra pestaña no se pierde", 
   const ids = x.cola().map((a) => a.id);
   assert.ok(ids.includes("av-1") && ids.includes("av-2") && ids.length === 3, ids.join());
 });
-await t("si otra pestaña pisa la cola con una lectura vieja, el aviso nuevo se repone y sale una vez", async () => {
+await t("si otra pestaña pisa la cola con una lectura vieja, el aviso nuevo sigue y sale una vez", async () => {
   const x = app(); x.pon(aviso("av-1")); const vieja = x.foto(); x.hoja("Nueva idea")(); x.pisa(vieja);
   assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.cola().length, x.cola().every((a) => a.ok)], [2, 2, true]);
-  // Cuenta olvidada: lo repuesto no puede resucitarla.
+  // Cuenta olvidada: nada puede resucitarla.
   const y = app(); y.hoja("Otra")(); y.corre(`mcOlvidaCuenta(${JSON.stringify(YO)})`);
   assert.equal(await y.vacia(), true); assert.deepEqual([y.cola().length, y.inserts], [0, 0]);
 });

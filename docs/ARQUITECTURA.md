@@ -942,10 +942,10 @@ hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en 
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
-fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage.micartera_avisos`, por uid
-y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):
+fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage`, cada uno en su clave
+(`micartera_aviso:<uid>:<id>`, para que una pestaña no pise lo de otra) y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):
 busca su id antes de insertar y exige la fila devuelta. La tabla no tiene clave única, así que el intento se apunta en la
-cola justo antes del insert y, sin respuesta, no se manda otro en 2 minutos: solo se busca la fila. Entre pestañas, Web
+cola justo antes del insert y, sin respuesta, no se manda otro en 2 minutos (contados con `performance.now()`: la hora del móvil salta): solo se busca la fila. Entre pestañas, Web
 Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, al abrir la hoja y solo, de 1 a 30 min.
 `mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
 «Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que

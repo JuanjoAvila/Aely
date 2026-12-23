@@ -6720,28 +6720,32 @@ function mcOlvidaCuenta(de){
   const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
   todos[de]={borrada:true}; store.set(key,todos);
   if(typeof brkOlvida==="function") brkOlvida(de);
-  mcAvisosGuarda(de,null);
+  mcAvisosClaves(de).forEach(function(k){ localStorage.removeItem(k); });
 }
 /* «Contar un problema» (orden 69). Lo ve solo el administrador y en beta: su familia también puede tener la
    beta, así que el canal por sí solo no basta. `mcMiUid` es la sesión que pinta App; la seña de administrador
    es la misma que guarda Ajustes para «Actividad», y al enviar la vuelve a preguntar la nube.
-   La cola va por persona y fuera del estado: no viaja con la cartera ni llega a quien la comparte. */
-const MC_AVISOS="micartera_avisos";
+   La cola va por persona y fuera del estado: no viaja con la cartera ni llega a quien la comparte. Cada aviso en su
+   clave: con una lista única, la pestaña que guardaba su lectura vieja borraba lo recién escrito en otra (23/12/2026). */
+const MC_AVISO="micartera_aviso:";
 let mcMiUid=null;
 function mcAvisosDe(){
   if(!mcMiUid||mcSandbox()||mcChannel()!=="beta") return null;
   try{ const x=JSON.parse(localStorage.getItem("_mcAdminProfile")); return x&&x.uid===mcMiUid&&x.isAdmin===true?mcMiUid:null; }catch(e){ return null; }
 }
+function mcAvisosClaves(de){
+  const r=[];
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.indexOf(MC_AVISO+de+":")===0) r.push(k); } }catch(e){}
+  return r;
+}
+// Del más nuevo al más viejo. Uno ilegible no tapa a los demás.
 function mcAvisosLee(de){
-  try{ const x=(JSON.parse(localStorage.getItem(MC_AVISOS))||{})[de]; return Array.isArray(x)?x:[]; }catch(e){ return []; }
+  return mcAvisosClaves(de).map(function(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } })
+    .filter(function(a){ return a&&a.id; }).sort(function(a,b){ return a.at<b.at?1:a.at>b.at?-1:0; });
 }
 // `false` si no cabe: quien escribe tiene que saberlo, y `store` se lo tragaría.
-function mcAvisosGuarda(de,lista){
-  try{
-    const x=JSON.parse(localStorage.getItem(MC_AVISOS))||{};
-    if(lista&&lista.length) x[de]=lista; else delete x[de];
-    localStorage.setItem(MC_AVISOS,JSON.stringify(x)); return true;
-  }catch(e){ return false; }
+function mcAvisoGuarda(de,a){
+  try{ localStorage.setItem(MC_AVISO+de+":"+a.id,JSON.stringify(a)); return true; }catch(e){ return false; }
 }
 /* Lo que viaja, siempre JSON entero y dentro del tope de la tabla (16.000): cortar el texto ya serializado lo dejaba
    ilegible. 2.000 caracteres ocupan como mucho 12.000 escapados, así que lo escrito cabe siempre; cae antes lo demás. */
@@ -39216,7 +39220,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="30ba8f39044342b83ee006c0bf8d0c8412540f5526cb652da32ebc89814286d9";
+var _rnSha="9694afd627ef2593928da1935a95a0991407a976908c5bdeee62c7bb5a4776ee";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

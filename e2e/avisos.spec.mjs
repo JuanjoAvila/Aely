@@ -71,7 +71,7 @@ test("dos pestañas: ninguna pisa el aviso de la otra y cada uno sale una sola v
   await page.locator(".settings-push.open .set-row", { hasText: "Contar un problema" }).click();
   await page.getByTestId("aviso-idea").click();
   // Con el formulario ya abierto, la otra pestaña guarda el suyo.
-  await otra.evaluate(() => mcAvisosGuarda("e2e-user", [{ id: "av-otra", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "4.0.0" }].concat(mcAvisosLee("e2e-user"))));
+  await otra.evaluate(() => mcAvisoGuarda("e2e-user", { id: "av-otra", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "4.0.0" }));
   await page.getByTestId("aviso-enviar").click();
   await expect(page.getByTestId("aviso-estado")).toHaveText(["Pendiente de enviar", "Pendiente de enviar"]);
   await otra.evaluate(() => trozoCarga("paneles.js", "AvisosHoja"));
@@ -90,7 +90,7 @@ test("arreglado: dice la versión, pregunta y manda la respuesta", async ({ page
   await abre(page);
   // El build sin sellar es "dev", que no se compara con ninguna versión.
   await page.evaluate(() => { CONFIG.APP_VERSION = "4.1.0"; });
-  await page.evaluate(() => mcAvisosGuarda("e2e-user", [{ id: "av-e2e", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "3.0.0", ok: true }]));
+  await page.evaluate(() => mcAvisoGuarda("e2e-user", { id: "av-e2e", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "3.0.0", ok: true }));
   await abreAjustes(page);
   await page.locator(".settings-push.open .set-row", { hasText: "Contar un problema" }).click();
   await expect(page.getByTestId("aviso-estado")).toHaveText("Arreglado en la versión 4.0.0");

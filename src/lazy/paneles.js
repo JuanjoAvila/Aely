@@ -118,7 +118,14 @@ function avisoId(){
    mientras no pasen estos 2 minutos, solo se busca su fila; no se manda otra. Vale también tras cerrar la app y entre
    pestañas. AVISO_LIBRE ocupa lo mismo que una fecha: apuntar el intento no necesita sitio con el móvil lleno. */
 const AVISO_GRACIA=120000, AVISO_LIBRE=1e12;
-var _avisosYendo=null, _avisosNuevos={}, _avisosReloj=0, _avisosEspera=60000;
+var _avisosYendo=null, _avisosVivos={}, _avisosVisto={}, _avisosReloj=0, _avisosEspera=60000;
+/* Cuánto hace del intento. La hora del móvil se ajusta sola y un salto de 3 minutos soltaba un segundo envío con el
+   primero en marcha: solo cuenta para lo pasado antes de ver la marca (app reabierta); desde ahí, el reloj que no salta. */
+function avisoHace(id, intento){
+  let v=_avisosVisto[id];
+  if(!v||v.i!==intento) v=_avisosVisto[id]={i:intento,h:Math.max(0,Date.now()-intento),m:performance.now()};
+  return v.h+performance.now()-v.m;
+}
 /* Envía lo pendiente, de uno en uno. `true` = no queda nada. Una sola tanda a la vez: arranque, vuelta de la
    red y botón pueden coincidir. */
 function avisosVacia(){
@@ -141,24 +148,18 @@ async function avisosTurno(){
 }
 // Siempre sobre lo que hay AHORA en el disco: otra pestaña puede haber guardado desde que se pintó la lista.
 function avisoPon(de, id, mas){
-  return mcAvisosGuarda(de,mcAvisosLee(de).map(function(x){
-    return x.id===id?Object.assign({},x,mas):x.va&&x.va.id===id?Object.assign({},x,{va:Object.assign({},x.va,mas)}):x;
-  }).filter(function(x,i){ return i<40||mcAvisoPendiente(x); }));
-}
-// Dos pestañas que escriben en el mismo instante: la que pierde repone lo suyo en su siguiente tanda.
-function avisosRepon(de){
-  Object.keys(_avisosNuevos).forEach(function(id){
-    const n=_avisosNuevos[id]; if(n.de!==de) return;
-    const lista=mcAvisosLee(de), borrada=(mcApartado(de)||{}).borrada;
-    if(borrada||lista.some(function(x){ return x.id===id; })||mcAvisosGuarda(de,[n.a].concat(lista))) delete _avisosNuevos[id];
-  });
+  const x=mcAvisosLee(de).find(function(y){ return y.id===id||!!y.va&&y.va.id===id; });
+  return !!x&&mcAvisoGuarda(de,Object.assign({},x,x.id===id?mas:{va:Object.assign({},x.va,mas)}));
 }
 async function avisosTanda(){
   const vistos={}; let todo=true;
   for(;;){
     const de=mcAvisosDe(); if(!de) return false;
-    avisosRepon(de);
-    const a=mcAvisosLee(de).find(function(x){ return mcAvisoPendiente(x)&&!vistos[x.ok?x.va.id:x.id]; }); if(!a) return todo;
+    const a=mcAvisosLee(de).find(function(x){ return mcAvisoPendiente(x)&&!vistos[x.ok?x.va.id:x.id]; });
+    if(!a){
+      mcAvisosLee(de).slice(40).forEach(function(x){ if(!mcAvisoPendiente(x)) localStorage.removeItem(MC_AVISO+de+":"+x.id); });
+      return todo;
+    }
     const va=a.ok?a.va:null, id=va?va.id:a.id;
     const m=va?{id:id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined,intento:undefined});
     vistos[id]=1;
@@ -167,11 +168,17 @@ async function avisosTanda(){
     const marca=function(){
       if(vencido||mcSandboxTransition()||mcAvisosDe()!==de) return false;
       const x=mcAvisosLee(de).find(function(y){ return y.id===a.id; }), y=va?x&&x.va:x;
-      if(!y||y.id!==id||y.ok||Math.abs(Date.now()-(y.intento||0))<AVISO_GRACIA) return false;
-      return marcado=avisoPon(de,id,{intento:Date.now()});
+      if(!y||y.id!==id||y.ok||_avisosVivos[id]||avisoHace(id,y.intento||0)<AVISO_GRACIA) return false;
+      const ya=Date.now(); marcado=avisoPon(de,id,{intento:ya});
+      if(marcado){ _avisosVivos[id]=1; avisoHace(id,ya); }
+      return marcado;
     };
     // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app.
-    try{ salio=await Promise.race([cloud.aviso(de,m,marca,corte&&corte.signal),new Promise(function(r){ reloj=setTimeout(function(){ vencido=true; if(corte) corte.abort(); r(); },20000); })]); }catch(e){}
+    try{
+      const envio=cloud.aviso(de,m,marca,corte&&corte.signal), fin=function(){ if(marcado) delete _avisosVivos[id]; };
+      envio.then(fin,fin);
+      salio=await Promise.race([envio,new Promise(function(r){ reloj=setTimeout(function(){ vencido=true; if(corte) corte.abort(); r(); },20000); })]);
+    }catch(e){}
     clearTimeout(reloj);
     if(salio===undefined) return false;   // sin red o sin respuesta: a los demás les pasaría igual
     if(salio!==true){ todo=false; if(salio===false&&marcado) avisoPon(de,id,{intento:AVISO_LIBRE}); continue; }
@@ -239,8 +246,7 @@ function AvisosHoja({exp, state, showToast, onClose}){
     if(mcAvisosDe()!==de){ showToast(t("err_generic")); return; }
     const a=Object.assign({id:avisoId(),tipo:tipo,texto:txt.trim(),at:new Date().toISOString(),ver:CONFIG.APP_VERSION,donde:exp?"movimiento":"ajustes",intento:AVISO_LIBRE},
       exp&&propia&&mcDataUidDe(de)===de&&!mcDatosDudoso(de)?avisoMov(state,exp):null);
-    if(!mcAvisosGuarda(de,[a].concat(mcAvisosLee(de)))){ showToast(t("av_full")); return; }
-    _avisosNuevos[a.id]={de:de,a:a};
+    if(!mcAvisoGuarda(de,a)){ showToast(t("av_full")); return; }
     candado.current=true; setYendo(true); setTipo(null); setTxt("");
     avisosVacia().then(function(ok){ candado.current=false; setYendo(false); showToast(t(ok?"av_sent":"av_saved")); });
   };
