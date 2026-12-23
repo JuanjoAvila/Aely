@@ -739,49 +739,11 @@ function subRekey(s,old,next){
   const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
   return Object.assign({},s,{subcats:out});
 }
-/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
-   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
-const CAT_ANTES={cat_sinonimos:["@bares:bar tapas canas cervezas;@salud:podologo podologa parafarmacia;cafe:cafe desayunos;farmacia:medicinas medicamentos pastillas",
-  "@bares:pub tapas beers;@salud:podiatrist parapharmacy;cafe:coffee breakfast;farmacia:medicines medication pills",
-  "@bares:bar tapes canyes cerveses;@salud:podoleg podologa parafarmacia;cafe:cafe esmorzars;farmacia:medicines medicaments pastilles"]};
-function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
-function subName(id){ return catTexto("sub_"+id); }
+function subName(id){ return t("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
-
-/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
-   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
-   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
-const _sinCat={txt:null,m:null};
-function catSinonimos(){
-  const txt=catTexto("cat_sinonimos");
-  if(_sinCat.txt!==txt){
-    const m={};
-    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
-    _sinCat.txt=txt; _sinCat.m=m;
-  }
-  return _sinCat.m;
-}
-const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
-/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
-   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
-function buscaCategorias(q, ids){
-  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
-  const todas=palabras(q); if(!todas.length) return [];
-  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
-  const junto=pide.join(" "), sin=catSinonimos(), out=[];
-  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
-  const mira=function(cat,sub){
-    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
-    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
-    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
-    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
-  };
-  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
-  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
-}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -2296,7 +2258,7 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
+    async signOut(){ if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -4611,7 +4573,7 @@ function expenseRenameAck(s,orig,intent,ack){
     if(!e.notePending&&(e.noteEditAt||0)===(orig.noteEditAt||0)&&e.note===orig.note&&ack.nota_edit){after.note=ack.nota||undefined;after.noteEdited=true;}
     return after;
   });
-  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after),nominaEdita(s,before,after)),before,after),before,after):s;
+  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after)),before,after),before,after):s;
 }
 // → {deleted[, deletedAt]}. La lista local, tal cual, si la nube no aporta nada: la leen los `useMemo`.
 function lapidasUnion(local, nube){
@@ -6203,8 +6165,130 @@ function uniqueExpenseUuids(rows,delSet,index){
   });
   return changed?out:rows;
 }
-function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope){
-  const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==prevList;
+/* EL BANCO CORRIGE LA CUENTA DE UNA FILA (23/12/2026). La clave lleva la cuenta: la corregida entraba como otra
+   y el gasto contaba dos veces. Es la misma fila si coinciden id, banco, comercio, importe y ordinal y no se
+   contradicen las referencias: adopta la cuenta y el día de la nube y conserva todo lo demás. El día también, porque
+   con el de antes la de la nube entraba como otra fila con el mismo id y se guardaba 50 por 25; solo se queda el de
+   aquí si lo puso él. Si el móvil ya guardaba varias copias de ese id, pasan todas y se juntan en una sin perder lo
+   suyo; con una sola que no case no se toca ninguna, porque elegir copiaba la categoría y la nota de una compra en
+   otra, hasta de otro banco. Tampoco si la nube da ese id en dos cuentas ni si en la cuenta de antes, en la
+   corregida o sin cuenta hay otro movimiento con la misma referencia: pasarían a ser uno.
+   CON OTRA COMPRA IGUAL NO SE CAMBIA (23/12/2026): mismo día, importe y nombre, en la cuenta que sea, con el
+   ordinal que sea y aunque sea un aviso o de otro banco. Al irse una, otra igual heredaba su ordinal y la lápida
+   de una tercera la tapaba, aunque llegara después: se veían dos compras de tres. Si la igual aparece cuando ya
+   se cambió, `separaIguales` lo deshace.
+   LA LÁPIDA DE OTRA COMPRA NO LA TAPA (23/12/2026). La lápida dice cuenta, día, importe y comercio, no de cuál de
+   dos compras iguales era: al pasar a una cuenta donde se había borrado una igual, el único gasto real dejaba de
+   contar. Solo se cambia de cuenta si allí no queda tapada. Y la lápida puede llegar después (al volver a la app se
+   leen los gastos, no el estado): `obAccAntes`, solo local, guarda las cuentas de las que viene, con el nombre y el
+   día que tenía en cada una (y el de la nube, si aquí se quedó otro), y si la nube aún tiene la fila y aquí ha quedado tapada, también se deshace. Borrada de
+   verdad ya no está en la nube. */
+// El comercio, como lo dijo el banco: si él renombró el gasto, sigue siendo la misma fila.
+function comercioDelBanco(e){ return e.obName!=null?e.obName:(e.merchant||""); }
+// Lo que comparten dos compras iguales: con el nombre de él (por ese se borra) y con el del banco (por ese se reparten los ordinales).
+function clavesDeIgual(e){ return [e.merchant||"",comercioDelBanco(e)].map(function(m){ return keyOfExpenseLegacy(Object.assign({},e,{merchant:m})); }); }
+// Las de los días en los que estuvo antes de que la nube le cambiara también el día.
+function clavesDeAntes(e){ return [].concat.apply([],(e.obAccAntes||[]).filter(function(a){ return a[2]; }).map(function(a){ return clavesDeIgual(Object.assign({},e,{merchant:a[1],date:a[2]})); })); }
+// De quién es cada clave: su id, o null si es de más de uno.
+function duenoDeClave(rows,claves){
+  const de=new Map();
+  rows.forEach(function(x){ if(!x||isManualExpenseSource(x.source)) return; claves(x).forEach(function(k){ const id=de.get(k); de.set(k,id===undefined||id===x.id?x.id:null); }); });
+  return de;
+}
+/* Una fila que ya cambió de cuenta y ahora tiene otra igual (o la va a tener, con el nombre o el día que trae la
+   nube), o que ha quedado tapada y sigue en la nube: la lista vuelve a ser la que habría sin el cambio. En su sitio,
+   una copia por cada cuenta que tuvo, y ella al final, que es donde la habría puesto la nube: así cada una recupera
+   su ordinal al repartirse, y la tapada guarda su hueco (sin ella el banco no dejaba entrar otra compra igual).
+   `leidas`: la lectura entera de la nube; `incoming` llega de la app sin las filas con lápida. */
+function separaIguales(rows,incoming,delSet,leidas){
+  const importes=new Set(), movidas=new Map(), sigue=new Map();
+  (rows||[]).forEach(function(e){ if(e&&e.obAccAntes){ importes.add(e.amount); movidas.set(e.id,[]); } });
+  if(!importes.size) return rows;
+  (incoming||[]).forEach(function(n){ const suyas=n&&movidas.get(n.id); if(suyas){ importes.add(n.amount); clavesDeIgual(n).forEach(function(k){ suyas.push(k); }); } });
+  if(delSet) (leidas||incoming||[]).forEach(function(n){ if(n&&movidas.has(n.id)) sigue.set(n.id,n); });
+  const tapada=function(e){ const n=sigue.get(e.id); return n&&expenseIsTombstoned(e,delSet)&&expenseIsTombstoned(refreshExpenseFromCloud(e,n),delSet); };
+  // Solo lo de esos importes: esto corre en cada vuelta a la app con todo el histórico.
+  const de=duenoDeClave(rows.concat(incoming||[]).filter(function(x){ return x&&importes.has(x.amount); }),clavesDeIgual);
+  const out=[], alFinal=[]; let cambia=false;
+  rows.forEach(function(e){
+    if(!e||!e.obAccAntes||!tapada(e)&&!clavesDeIgual(e).concat(movidas.get(e.id)).concat(clavesDeAntes(e)).some(function(k){ return de.has(k)&&de.get(k)!==e.id; })){ out.push(e); return; }
+    cambia=true;
+    // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
+    const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
+    e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
+      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes;
+      if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
+      (i<e.obAccAntes.length?out:alFinal).push(x);
+    });
+  });
+  return cambia?out.concat(alFinal):rows;
+}
+function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
+  const nube=new Map();
+  const deBanco=function(e){ return e&&e.id&&e.obAcc&&!isManualExpenseSource(e.source)&&expenseBankOf(e); };
+  const casa=function(e,n){ return expenseBankOf(e)===expenseBankOf(n)&&e.amount===n.amount&&comercioDelBanco(e)===comercioDelBanco(n); };
+  const dia=function(e){ return String(e.date).slice(0,10); };
+  (incoming||[]).forEach(function(e){
+    if(!deBanco(e)) return;
+    const otra=nube.get(e.id);
+    nube.set(e.id,otra===undefined||otra&&String(otra.obAcc)===String(e.obAcc)?e:null);
+  });
+  if(!nube.size) return rows;
+  let out=rows, copias=null, sitios=null;
+  const suya=function(e){ return expenseBankOf(e)+"|"+e.id; }, vistas=new Set();
+  // Otra igual, o la misma referencia en una de sus cuentas o sin cuenta: la app daría las dos por una.
+  const sitio=function(e,acc){ return clavesDeIgual(e).concat(e.extId?[JSON.stringify([expenseBankOf(e),acc?String(acc):"","r",e.extId])]:[]); };
+  const ocupa=function(k){ const id=sitios.get(k); return id!==undefined&&id!==this.id; };
+  const esElla=function(e,n){
+    return deBanco(e)&&isExpenseUuid(e.id)&&casa(e,n)&&obOrdinalOf(e)===obOrdinalOf(n)
+      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef);
+  };
+  (rows||[]).forEach(function(e){
+    const n=e&&nube.get(e.id);
+    if(!n||String(n.obAcc)===String(e.obAcc)||vistas.has(n)||!esElla(e,n)) return;
+    vistas.add(n);
+    // El banco puede renombrar la cuenta entera: se agrupan una vez, no una pasada por fila.
+    if(!copias){ copias=new Map(); rows.forEach(function(x,i){ if(x){ const k=suya(x), l=copias.get(k); if(l) l.push(i); else copias.set(k,[i]); } }); }
+    const donde=copias.get(suya(e)), ellas=donde.map(function(i){ return rows[i]; });
+    if(!ellas.every(function(x){ return esElla(x,n); })) return;
+    // Si el día de aquí lo puso él, la versión de la nube está retirada en la cuenta de aquí: su día se queda.
+    const mia=delSet&&ellas.find(function(x){ return dia(x)!==dia(n)&&expenseIsTombstoned(Object.assign({},n,{obAcc:x.obAcc}),delSet); });
+    const buena=mia||n, antes=[];
+    ellas.forEach(function(x){
+      (x.obAccAntes||[]).concat([[x.obAcc,x.merchant]]).forEach(function(a){
+        const de=a[2]||dia(x)===dia(buena)?a:[a[0],a[1],x.date];
+        // La cuenta a la que vuelve solo se apunta si allí tenía otro día.
+        if(antes.some(function(b){ return b[0]===a[0]; })||a[0]===n.obAcc&&(!de[2]||dia({date:de[2]})===dia(buena))) return;
+        antes.push(de);
+      });
+    });
+    // Con el día de aquí, el de la nube también se apunta: es con el que ella la habría puesto en esa cuenta.
+    if(mia&&!antes.some(function(b){ return b[0]===n.obAcc; })) antes.push([n.obAcc,n.merchant,n.date]);
+    // Al juntar varias manda la referencia de la que ya estaba en esa cuenta: con la de otra, un renombrado de otro móvil no la reconocía y sumaba una más.
+    const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
+    const nuevas=ellas.map(function(x){
+      const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
+      if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
+      return y;
+    });
+    // Lo que quedaría tras la fusión (`refresca`): el nombre nuevo de la nube no lo tapa la lápida del viejo.
+    if(delSet&&nuevas.some(function(x){ return expenseIsTombstoned(refreshExpenseFromCloud(x,n),delSet); })) return;
+    if(!sitios) sitios=duenoDeClave(rows.concat(incoming),function(x){ return sitio(x,x.obAcc); });
+    if(ellas.some(function(x){ return clavesDeAntes(x).some(ocupa,x)||[x.obAcc,n.obAcc,""].some(function(acc){ return sitio(x,acc).concat(sitio(n,acc)).some(ocupa,x); }); })) return;
+    if(out===rows) out=rows.slice();
+    donde.forEach(function(i,j){
+      let x=nuevas[j];
+      if(ownTransferRecent.has(ellas[j])) ownTransferRecent.set(x,ownTransferRecent.get(ellas[j]));
+      // Con varias copias, `uniqueExpenseUuids` las deja en una: lo que solo era una lectura vieja no puede pasar por elección suya.
+      if(fusion&&donde.length>1) x=refreshExpenseFromCloud(x,n,readStartedAt);
+      out[i]=x;
+    });
+  });
+  return out;
+}
+function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope,leidas){
+  const antes=prevList; prevList=cuentasDeLaNube(separaIguales(prevList,incoming,delSet,leidas),incoming,delSet,true,readStartedAt);
+  const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==antes;
   prevList=unique;
   const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet);
   const scope=identityScope&&!deduped&&combined===all&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:expenseIdentityScopes(combined);
@@ -6350,10 +6434,13 @@ function ackCategoryWrite(list, row, cat, at){
 }
 function keepCategoryChoices(prevList, incoming, readStartedAt,identityScope){
   const out={ prev:prevList, incoming:incoming, recat:[] };
+  // La cuenta corregida solo sirve aquí para casar la fila con la de la nube: cambiarla lo decide la fusión, que ve las lápidas.
+  const antes=prevList; prevList=cuentasDeLaNube(prevList,incoming);
   let scope=identityScope&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:null;
   const mergeKey=function(e){if(!scope)scope=expenseIdentityScopes(prevList,incoming);return expenseMergeKey(e,scope);};
+  // De una compra guardada en dos filas manda la que lleva lo que él puso: la otra pudo quedarse con la categoría vieja y la marca.
   const stale={}; let hayStale=false;
-  (prevList||[]).forEach(function(e,i){ if(e && e.catStale){ stale[mergeKey(e)]=i; hayStale=true; } });
+  (prevList||[]).forEach(function(e,i){ if(e && e.catStale){ const k=mergeKey(e); if(stale[k]==null||e.catStale.indexOf(e.category)<0) stale[k]=i; hayStale=true; } });
   let minAt=Infinity;
   for(const k in USER_CAT_RULES){ const at=USER_CAT_RULES[k]&&USER_CAT_RULES[k].at; if(Number.isFinite(at) && at<minAt) minAt=at; }
   if(!hayStale && minAt===Infinity) return out;
@@ -6366,7 +6453,7 @@ function keepCategoryChoices(prevList, incoming, readStartedAt,identityScope){
   };
   const swap=function(i, row){ if(out.incoming===incoming) out.incoming=incoming.slice(); out.incoming[i]=row; };
   const soltar=function(at, loc){
-    if(out.prev===prevList) out.prev=prevList.slice();
+    if(out.prev===antes) out.prev=(antes||[]).slice();
     const libre=Object.assign({},loc); delete libre.catStale; delete libre.catAckAt;
     if(ownTransferRecent.has(loc))ownTransferRecent.set(libre,ownTransferRecent.get(loc));
     out.prev[at]=libre;
@@ -7226,12 +7313,7 @@ function bankConnectOnce(aspsp_name, country){
     err.code="busy";
     return Promise.reject(err);
   }
-  // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
-  let id="";
-  _bankConnectBusy=bankFilasPronto()
-    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u); return cloud.bankConnect(aspsp_name, country); })
-    // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
-    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){ if(e) e.intento=id; throw e; })
+  _bankConnectBusy=Promise.resolve(cloud.bankConnect(aspsp_name, country))
     .finally(function(){ _bankConnectBusy=null; });
   return _bankConnectBusy;
 }
