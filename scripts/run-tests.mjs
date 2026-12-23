@@ -303,6 +303,7 @@ const steps = [
   ["fecha-icu72", ["node", "tests/fecha-icu72.test.mjs"]],
   ["presupuesto-servidor", ["node", "tests/presupuesto-servidor.test.mjs"]],
   ["plan-reparto", ["node", "tests/plan-reparto.test.mjs"]],
+  ["limite-sugerido", ["node", "tests/limite-sugerido.test.mjs"]],
   ["gastos-recibo-sin-marca", ["node", "tests/gastos-recibo-sin-marca.test.mjs"]],
   ["recibo-sin-marca-cache", ["node", "tests/recibo-sin-marca-cache.test.mjs"]],
   ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
