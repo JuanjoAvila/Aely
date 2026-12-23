@@ -166,3 +166,31 @@ test("Compartido y un viaje no van en el index y abren sin red la primera vez, i
   await expect(page.getByTestId("viaje-total")).toContainText("412");
   expect(errores).toEqual([]);
 });
+
+/* Red colgada (Chatin, 23/12/2026): la petición no contesta ni bien ni mal. Sin service worker, para tener la petición en
+   la mano; las demás pantallas que van aparte, con la misma puerta, en tests/puerta-trozo. */
+test.describe("con la red colgada", () => {
+  test.use({ serviceWorkers: "block" });
+  test("avisa y cierra, al volver a tocar abre, y lo que llega tarde no cambia la hoja abierta", async ({ page }) => {
+    const errores = [], pedidas = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.route(/\/compartir-datos\.js/, (r) => { pedidas.push(r); if (pedidas.length > 1) return r.continue(); });
+    await abrirAjustes(page);
+    const fila = await filaCompartir(page), hoja = page.locator('[data-sheet="compartir-datos"]');
+    await fila.click();
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")), { timeout: 12_000 });
+    await expect(hoja).toHaveCount(0);
+    expect(pedidas.length).toBe(1);
+    await fila.click();
+    await expect(hoja).toBeVisible({ timeout: 5_000 });
+    await page.evaluate(() => { window._hoja = CompartirDatosHoja; });
+    // La primera contesta ahora: si se ejecutara, la función sería otra y la hoja abierta volvería a empezar.
+    await pedidas[0].continue().catch(() => {});
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate(() => window._hoja === CompartirDatosHoja), "sigue siendo la misma").toBe(true);
+    await expect(hoja).toBeVisible();
+    expect(await page.locator('script[src^="compartir-datos.js"]').count()).toBe(1);
+    expect(pedidas.length).toBe(2);
+    expect(errores).toEqual([]);
+  });
+});
