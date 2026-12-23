@@ -6,7 +6,8 @@
 // enlace es del usuario que llama. Así, una URL de banco lanzada por otra cuenta y autorizada
 // por la víctima nunca llega a leer sus movimientos: la víctima recibe el token, pero el enlace
 // no es suyo; el dueño del enlace es el que nunca recibe el token.
-// No llama al banco ni toca expenses: solo cambia `status` y gasta la huella.
+// No llama al banco ni toca expenses: solo cambia `status` y gasta la huella. Si se renovaba un
+// enlace que funciona, el permiso nuevo espera en `renov` y aquí sustituye al viejo de una vez.
 // ============================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
@@ -54,20 +55,31 @@ Deno.serve(withCors(async (req: Request) => {
 
     const huella = await huellaConfirmacion(String(input.body.token));
     const { data: link, error } = await admin.from("bank_links")
-      .select("id,user_id,aspsp_name,state,state_issued_at,status").eq("state", huella).maybeSingle();
+      .select("id,user_id,aspsp_name,state,state_issued_at,status,renov").eq("state", huella).maybeSingle();
     if (error) return await falla("error", 500);
     // Enlace de otra cuenta: la misma respuesta que «no existe», para no confirmar nada a nadie.
     // El evento queda en la cuenta de quien llama, que es la posible víctima.
     if (!link) return await falla("state", 400);
     if (link.user_id !== datosUid) return await falla("ajeno", 400, "state");
-    if (confirmacionCaducada(link.state_issued_at, Date.now())) return await falla("caducado", 400);
+    // `para` ata el permiso guardado a ESTA huella: uno de una renovación anterior no se activa.
+    const renov = link.renov && link.renov.para === huella ? link.renov : null;
+    if (confirmacionCaducada(renov ? renov.emitido : link.state_issued_at, Date.now())) return await falla("caducado", 400);
 
     // Mismo patrón que el callback: solo activa la generación que se leyó. Si entretanto se
     // reconectó (bank-connect renueva state y emisión), cero filas y no se activa nada.
-    const done = await admin.from("bank_links")
-      .update({ status: "active", state: null, updated_at: new Date().toISOString() })
-      .eq("id", link.id).eq("user_id", datosUid).eq("state", huella)
-      .eq("state_issued_at", link.state_issued_at).select("id");
+    const ahora = new Date().toISOString();
+    let save = admin.from("bank_links")
+      .update({
+        status: "active", state: null, updated_at: ahora, renov: null, renov_issued_at: null,
+        // Otra generación: un acuse o una lectura del permiso viejo no pueden mover este cursor.
+        ...(renov ? {
+          session_id: renov.session_id, account_uid: renov.account_uid, iban: renov.iban, accounts: renov.accounts,
+          valid_until: renov.valid_until, state_issued_at: ahora, ...(renov.conserva ? {} : { last_sync: null }),
+        } : {}),
+      })
+      .eq("id", link.id).eq("user_id", datosUid).eq("state", huella);
+    save = link.state_issued_at == null ? save.is("state_issued_at", null) : save.eq("state_issued_at", link.state_issued_at);
+    const done = await save.select("id");
     if (done?.error || !Array.isArray(done?.data) || done.data.length !== 1 || done.data[0]?.id !== link.id) {
       return await falla("error", 409);
     }

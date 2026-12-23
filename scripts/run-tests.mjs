@@ -233,6 +233,7 @@ const steps = [
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
   ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
+  ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
@@ -264,6 +265,8 @@ const steps = [
   ["bank-sync-acuse", ["node", "tests/bank-sync-acuse.test.mjs"]],
   ["subida-ob", ["node", "--test", "--test-concurrency=1", "tests/subida-ob.test.mjs"]],
   ["bank-reconnect", ["node", "tests/bank-reconnect.test.mjs"]],
+  ["bank-reconnect-vivo", ["node", "tests/bank-reconnect.test.mjs", "--vivo"]],
+  ["bank-renovar", ["node", "tests/bank-renovar.test.mjs"]],
   ["bank-revoke-callback-race", ["node", "tests/bank-revoke-callback-race.test.mjs"]],
   ["ob-hueco-sync", ["node", "tests/ob-hueco-sync.test.mjs"]],
   ["ob-hueco-recuperado", ["node", "tests/ob-hueco-recuperado.test.mjs"]],

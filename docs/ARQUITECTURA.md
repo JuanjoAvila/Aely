@@ -1076,6 +1076,15 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   (`11-app-main.js`), que solo confirma si este móvil salió a conectar. Repetir la vuelta del
   banco no da falsa alarma (22/12/2026): del último token aceptado queda en el móvil su huella
   (`mc_bk_hecho`), y con ella la vuelta repetida ni avisa ni llama al servidor.
+- **Renovar no toca lo que funciona (23/12).** Pulsar «Renovar» ponía el enlace en `pending`: si el
+  banco fallaba o la vuelta caía en otro navegador, se paraban saldo y movimientos de un permiso
+  todavía vivo. Con el enlace `active` y con sesión, `bank-connect` solo guarda el `state` y su hora
+  en `renov_issued_at`. El permiso nuevo espera en `renov` y `bank-confirm` lo cambia todo de una
+  vez (sesión, cuentas, vigencia y `state_issued_at`); sin modo confirmación lo hace `bank-callback`.
+  Si no llega, o vuelve sin cuentas legibles, el enlace sigue como estaba. Un enlace nuevo, caducado
+  o a medias pasa por `pending`, como siempre. Quitar el banco o borrar la cuenta cierran también el
+  permiso que esperaba; al borrar la cuenta va después de los activos y con tope propio, sin quitarles
+  sitio. Lo vigilan `tests/bank-renovar.test.mjs` y `delete-account/revocacion.test.ts`.
 - Un cliente que no manda `recoverGaps` recibe solo la ventana; con hueco, su `last_sync` no sube
   para no quemar el tramo que un cliente nuevo sí puede guardar.
 - **Acuse (12/10).** El cursor se escribía al leer del banco, antes de que el móvil tuviera las
@@ -1104,7 +1113,8 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   - **El banco de pruebas no acusa.** Allí `obAckLoad` devuelve vacío y `obAckSave` no escribe:
     `acks` viaja vacío, el servidor espera y el cursor real no se mueve (lo vigila `security`).
   - **Reconectar invalida los acuses anteriores.** La clave del enlace (`ackLinkKey`) es su id
-    y su `state_issued_at`, que `bank-connect` renueva en cada autorización. Tras reconectar,
+    y su `state_issued_at`, que cambia con cada autorización: al pulsar si el enlace no funcionaba,
+    y al entrar el permiso nuevo si se renovaba uno activo. Tras reconectar,
     el cursor lo decide solo `bank-callback` (conservado o null) y un acuse emitido antes no
     lo mueve: lo que ese móvil tuviera de más se lee otra vez y se deduplica por `ext_id`.
   - Quitar un banco borra su acuse (`obAckDrop`).
@@ -1626,7 +1636,8 @@ que repetir un botón no vuelva a gastar peticiones durante la ventana indicada 
 CHANGELOG 4.1.0 y en el comentario del propio código.
 
 **El `state` del OAuth (v4.10.0).** `bank-connect` genera un `state` (uuid, con sufijo `.app` si la
-petición viene de la APK) y lo guarda en `bank_links` junto a `state_issued_at`. `bank-callback`
+petición viene de la APK) y lo guarda en `bank_links` junto a su hora (`state_issued_at`, o
+`renov_issued_at` si renueva un enlace activo). `bank-callback`
 —que no tiene sesión— localiza al usuario por ese `state`, y es lo ÚNICO que ata la vuelta del banco
 con una cuenta. Como viaja en la URL de vuelta (historial del navegador, Referer, logs por el
 camino), ahora **caduca a los 30 minutos** y **se gasta**: se pone a `null` ANTES de canjear el
