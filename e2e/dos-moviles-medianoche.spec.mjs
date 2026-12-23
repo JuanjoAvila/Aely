@@ -7,10 +7,14 @@ import {execFileSync} from "node:child_process";
  * repetido (23, 24, 23) y su cierre pisado. `dos-moviles-relojes` solo lo cruzaba si corría a las 23:58.
  * Aquí la hora va FIJADA: `atras` empieza a las 23:50 de la víspera y `adelante` a las 00:05 del día
  * siguiente, corra cuando corra. El móvil `viejo` es la app publicada de verdad, sacada de su commit: la
- * 4.26.320 y la 4.26.310, que fue la publicada hasta el 22/12. El arreglo no puede exigir que los dos
- * estén actualizados.
+ * 4.26.320. El arreglo no puede exigir que los dos estén actualizados.
+ * LA 4.26.310 NO ESTÁ VERIFICADA AQUÍ (23/12/2026): fue la publicada hasta el 22/12 y puede quedar algún móvil
+ * con ella, pero atrasada no cumple siempre el tope de un reintento y sin tope la prueba no vería un bucle de
+ * subidas rechazadas. Medida en la nube, atrasada: dentro del tope 17 de 36 con la página minificada y 35 de 36
+ * con la legible; el saldo acabó bien en las 144 pasadas, contando las 72 de la 4.26.320, que lo cumplió en
+ * todas. Que esto salga verde no dice nada de la 4.26.310.
  * Arnés: copia del de e2e/dos-moviles-relojes.spec.mjs. */
-const PUBLICADAS={'4.26.320':'cd70f032d5b3bfbb3b0bab576793e63ddc97cf73','4.26.310':'2fcdd02c1e5c1d5819ddf4103a4b086f390ffd9b'};
+const PUBLICADAS={'4.26.320':'cd70f032d5b3bfbb3b0bab576793e63ddc97cf73'};
 const REPO=new URL('..',import.meta.url);
 const viejos=new Map();
 function deLaVieja(version,ruta){
@@ -104,7 +108,7 @@ const CORTES={
  ano:{medianoche:'2026-12-31T23:00:00.000Z',dias:['2026-12-30','2026-12-31','2027-01-01']},
 };
 /* A corrige el saldo a 1.234 y B, después, a 5.678. `adelante` es quién está ya en el día nuevo. */
-async function medianoche(browser,baseURL,info,{corte,adelante,vieja,version,sinTopeDeReintentos}){
+async function medianoche(browser,baseURL,info,{corte,adelante,vieja,version}){
  const {medianoche,dias:[antes,vispera,hoy]}=CORTES[corte],nuevos=['A','B'].filter(x=>x!==vieja);
  const h=await dosMoviles(browser,baseURL,info,{ahora:Date.parse(medianoche)-10*MIN,desfase:{[adelante]:15*MIN},vieja,version,
   historico:[{day:antes,value:900},{day:vispera,value:1000}]});
@@ -142,12 +146,8 @@ async function medianoche(browser,baseURL,info,{corte,adelante,vieja,version,sin
   const bien=[[antes,900],[vispera,adelante==='B'?1234:5678],[hoy,5678]];
   for(const x of nuevos)expect(await h.cierres(m[x]),'histórico de '+x).toEqual(bien);
   if(!vieja)expect(h.nube.row.data.accountBalanceHistory['acc:x'].map(p=>[p.day,p.value])).toEqual(bien);
-  /* Un reintento es una subida que la nube rechaza porque el otro móvil subió antes: relee y repite. Con la
-     4.26.310 atrasada no se cuentan (23/12/2026): si B abre justo antes de que A suba su copia del arranque,
-     sale un segundo reintento, y depende de décimas de segundo. Medido en la nube con la página minificada,
-     17 de 36 dentro del tope (con la legible, 35 de 36), y con la 4.26.320, 72 de 72. En las 144 el saldo
-     acabó bien y sin errores, y todo lo de arriba se le sigue exigiendo igual. */
-  if(!sinTopeDeReintentos)expect(h.requests.filter(r=>r.conflict).length).toBeLessThanOrEqual(1);
+  // Un reintento es una subida que la nube rechaza porque el otro móvil subió antes: relee y repite.
+  expect(h.requests.filter(r=>r.conflict).length).toBeLessThanOrEqual(1);
   expect(h.errors).toEqual([]);
   for(const x of ['A','B'])expect(await dia(m[x]),'la prueba no llegó a cruzar la medianoche').toBe(x===adelante?hoy:vispera);
  }finally{await h.cerrar();}
@@ -162,8 +162,6 @@ for(const caso of [
  {nombre:'cambio de año, B atrasado',corte:'ano',adelante:'A'},
  {nombre:'el atrasado sigue en la 4.26.320',corte:'dia',adelante:'B',vieja:'A',version:'4.26.320'},
  {nombre:'el adelantado sigue en la 4.26.320',corte:'dia',adelante:'B',vieja:'B',version:'4.26.320'},
- {nombre:'el atrasado sigue en la 4.26.310',corte:'dia',adelante:'B',vieja:'A',version:'4.26.310',sinTopeDeReintentos:true},
- {nombre:'el adelantado sigue en la 4.26.310',corte:'dia',adelante:'B',vieja:'B',version:'4.26.310'},
 ])test('medianoche entre los dos móviles: '+caso.nombre,async({browser,baseURL},info)=>{
  test.setTimeout(150_000);
  await medianoche(browser,baseURL,info,caso);

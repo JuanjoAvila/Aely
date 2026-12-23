@@ -2023,7 +2023,8 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 
 `tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
 con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por
-el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles puede ser la versión publicada 4.26.310, que se saca de su tag.
+el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles puede ser la versión publicada 4.26.320, que se saca de su commit.
+La compatibilidad con la 4.26.310 NO está verificada por esta prueba (23/12/2026), y su verde no dice nada de ella: atrasada, cumple el tope de un reintento en 17 de 36 pasadas con la página minificada y en 35 de 36 con la legible. El saldo acabó bien en las 144 medidas, contando las 72 de la 4.26.320, que cumplió el tope en todas.
 
 `tests/saldos-cierres-por-clave.test.mjs` (14/11/2026) vigila una a una las reglas de `accountBalanceRows` que el e2e no separa: una sola cuenta sin identificador (también `0` o vacío) no deja cierre, un saldo desconocido no se apunta como cero (el cero real sí), dos cuentas en la misma clave no dejan ninguno y lo guardado queda intacto, y las claves únicas guardan lo mismo que antes.
 
