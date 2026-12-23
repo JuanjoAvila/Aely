@@ -157,6 +157,7 @@ function planReparto(state, o){
   const cicloInc=cicloPay&&cicloPay.inc;
   const desdePrevio=P.startMs-REP_DIAS_ENTRADA_PREVIA*864e5;
   let nominaAntes=flows.length>0;
+  const contados=new Set(); // cargos que ya van en una fila del Plan
   (state.expenses||[]).forEach(function(e){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
@@ -193,7 +194,7 @@ function planReparto(state, o){
        MISMO número que el de Gastos. Antes sumaba también el cajón «otrobanco» (cargos de bancos que no son
        de gasto diario: recibos y cuotas que cobra ese banco), que ya van en Recibos y Deudas: se contaban
        dos veces (22/11: 814 € en Gastos y 1.527 € en el Plan). */
-    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; }
+    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; contados.add(e.id); }
     else if(b==="meta"){ const id=metaDeGasto(e); metaGastos[id]=(metaGastos[id]||0)+c; }
     else if(b==="neutra"&&e.category==="inversion"&&recompensaDe(e)!=="saveback"){ inversion+=c; inversionIds.push(e.id); }
   });
@@ -205,11 +206,25 @@ function planReparto(state, o){
   const esperaNomina=!nominaLlego&&nominaAntes;
   /* ---- Recibos (tu parte, sin deudas) ---- */
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
-  repMesesDeCargos(P).forEach(function(mm){
+  /* En «Mi ciclo», pagado cuenta el día que salió el dinero, que puede ser del mes de antes: el agua de diciembre
+     cobrada el 30/11 se ponía el 30/12 y el ciclo del 28/11 decía 0 € de recibos (22/12/2026). Por eso mira también el
+     mes que sigue al ciclo, y el de antes: el recibo del 30 cobrado el 2 es del ciclo en que salió el dinero (#1162). Y un cargo cuenta una sola vez: no entra si ya va en Gastos (ahí está hasta que empieza el
+     mes de su recibo) ni si ya pagó otra fila (la luz del día 1 cobrada el 30 da por pagados los dos meses).
+     El mes natural sigue yendo por el mes del recibo. */
+  const mesSig=P.cycle?[{y:P.fin.y+(P.fin.m===12?1:0),m:P.fin.m%12+1}]:[];
+  const suyos=repMesesDeCargos(P).filter(function(mm){ return !mesSig.some(function(q){ return q.m===mm.m&&q.y===mm.y; }); });
+  const mesAnt=P.cycle&&suyos.length?[{y:suyos[0].y-(suyos[0].m===1?1:0),m:(suyos[0].m+10)%12+1}]:[];
+  // Con la nómina retrasada, el mes de hoy ya puede ser ese: una vez.
+  suyos.concat(mesSig,mesAnt).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
+      const antes=P.cycle&&x.paid&&x.dayMes||0, mes=antes||mm.m, anyo=mm.y+(mes-mm.m>6?-1:mes-mm.m<-6?1:0);
+      if(!aMano[x.id+mm.m]&&!repEnPeriodo(P,anyo,mes,x.day,true)) return;
+      const suDia=x.id+"|"+mes+"|"+x.day;
+      if(antes&&(contados.has(suDia)||contados.has(x.pagadoConId))) return;
+      contados.add(suDia);
+      if(x.pagadoConId!=null) contados.add(x.pagadoConId);
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
