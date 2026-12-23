@@ -3339,7 +3339,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const teclado=useDespliegue(!!numpadOpen);
   const cols=useCatCols();
   const bodyRef=useRef(null), filaAltoRef=useRef(66);
-  // La subcategoría puede venir del buscador o del nombre: si su chip cae fuera de la fila, se trae a la vista.
+  // La subcategoría puede venir del buscador: si su chip cae fuera de la fila, se trae a la vista.
   useEffect(function(){
     const body=bodyRef.current, on=sub&&body&&body.querySelector(".v4-ficha-subs .v4-chip.on"), fila=on&&on.parentElement;
     if(!fila) return;
