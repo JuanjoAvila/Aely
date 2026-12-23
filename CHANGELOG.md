@@ -1,3 +1,28 @@
+## [4.26.344] — 2026-12-23 · Candidata de beta: Gastos se queda en la sección que se dejó
+
+- **Por qué**: con el calendario de suscripciones abierto, ir un momento a Inicio o a Plan y volver acababa en Movimientos. Gastos reiniciaba la sección a los 1,5 s de salir, para que quien entraba a ver movimientos no aterrizara en otra.
+- **La sección se queda** (`04-tab-gastos`): al salir se siguen soltando el filtro de categoría, el mes de Categorías y el ciclo elegido, pero no la sección ni el mes del calendario. No se guarda: abrir la app sigue empezando en Movimientos.
+- **Quien viene a ver movimientos lo pide** (`gastosVeMovs`, evento `mc-gastos-movs`): los dos «Ver todo» y tocar un movimiento en Inicio, el aviso de un gasto y el de Gastos, Apuntar desde otra pestaña, la ayuda y el tutorial. «Ver todo» de una cuenta, importar una hoja y el histórico de bancos ya lo pedían por su lado. En transición, para que la sección y la pestaña cambien en la misma pasada.
+- **Cambia además**: tocar el aviso de un gasto estando ya en Suscripciones lleva a Movimientos con su ficha; antes la abría encima del calendario.
+- **Medido** con la CPU a x4 y el calendario puesto, contra la 4.26.341: fotograma peor de 17 ms de mediana en los dos, al salir y al volver. Gastos ya no se repinta al salir (32 cambios antes, 0 ahora); ese repintado pasa a «Ver todo» de Inicio, también con 17 ms de mediana y 33 ms como máximo.
+- **Peso**: la descarga principal queda en __GZ__ B con gzip y __MI__ B minificada; no se toca ningún tope.
+- **Pruebas**: `gastos-seccion-queda`, nueva, en el navegador: volver desde las tres pestañas y las once puertas, cada una desde Suscripciones y desde Categorías. `gastos-v5-secciones` esperaba el reinicio y se adapta.
+- **Descriptores de beta**: __REG__
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.343] — 2026-12-23 · Candidata de beta: la despensa no se vacía al abrir otro aparato
+
+- **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.
+- **La rebaja se calcula al pintar y no se guarda** (`vista` en `11-app-main`): recorte, cierre de mes y aportación al mes siguiente salen de `despensaAlDia` sobre lo guardado. Solo un toque (usar o deshacer) escribe.
+- **Al juntar dos copias gana la mayor** (`despensaUne`), y lo abierto a lo cerrado, así que tampoco se acepta la rebaja que suba una versión anterior. Deshacer deja su marca (`deshecha`) y sí llega.
+- **La cuota enlazada a mano viaja en el estado** (`cuotaMano`): la del aviso del móvil y la apuntada a mano no pueden llevarla en `source`. Quitarla también llega. La aportación a una meta ya viajaba.
+- **`cuotaMano` va en lo que miran las cuentas guardadas** (`BUDGET_STATE`, `RECIBO_STATE`, el reparto del Plan, las metas y `repCuotasSinEnlazar`): sin eso, al enlazar una cuota a mano, Inicio y el aviso del límite se quedaban con la cifra de antes.
+- **Límites conocidos**: un aparato con una versión anterior sigue bajando la copia de la nube al abrirse, y el que ya está al día la repone al volver. Las cuotas enlazadas antes de esta versión no viajan hasta volver a tocarlas. Con la app cerrada, el widget y los avisos del servidor cuentan lo guardado, sin la rebaja pintada. Un mes cerrado enseña lo que se tocó. Deshacer en una versión anterior no deja marca, y un aparato al día con la copia vieja lo devuelve.
+- **Pruebas**: `despensa` (35 mutantes) y `cuotas-deudas` en Node; `despensa` en el navegador, con el aparato que calcula menos.
+- **Peso**: la descarga principal queda en 631.317 B con gzip y 2.228.379 B minificada; no se toca ningún tope.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían gastos o deudas suman al final lo que ahora alcanzan (173 dependencias en 104 alcances, por la cuota enlazada a mano). Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
 
 - **Por qué el hueco**: `.cs-lista` reservaba 330 px. Con una sola suscripción sobraban unos 230 px por encima del hueco de la barra: a 412 px de ancho, 338 px vacíos al bajar del todo.
