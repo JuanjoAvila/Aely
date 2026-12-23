@@ -1,3 +1,17 @@
+## [4.26.334] — 2026-12-23 · Candidata de beta: la hoja del presupuesto propone un límite
+
+- **Por qué**: la hoja abría siempre en 700 € y tocaba echar la cuenta aparte. Pedido el 21/12/2026: que salga de los sueldos menos recibos y deudas.
+- **El límite (`limiteSugerido`, 17)**: sueldos menos los Recibos y Deudas de `planReparto`, los mismos del Plan, a la baja a 10 €. Con `unMes` cuenta solo los cargos de un mes, aunque de una nómina retrasada salgan dos alquileres. La cuota con «Restar del presupuesto» no se resta otra vez.
+- **El sueldo (`repSueldoHabitual`, `sueldoDePagador`)**: por pagador y por ritmo de cobro (20-40 días), no por meses del calendario. Una nómina que se adelanta o una paga extra no lo suben.
+- **Con duda, nada**: un pagador a medias, menos de 40 días de histórico, un cobro pendiente en el banco o una nómina que puede ser reenviada a otra cuenta propia (`sueldoQuizaTuyo`, `repOtraCuenta`). Entonces la hoja abre como antes.
+- **La hoja (`BudgetSheet`, 04)**: un botón «Usar X» y la cuenta en una línea. Sin presupuesto guardado abre en la propuesta; con uno puesto manda el guardado. Nada se guarda sin «Guardar», que queda fijo abajo. Con letra Enorme la cifra ya no se parte.
+- **Lo demás no cambia**: Plan, Inicio y Gastos dan las mismas cifras.
+- **Límite conocido**: con «Mi ciclo» empezando un 29, 30 o 31 de un mes largo, la propuesta puede dejar fuera un recibo de fin de mes y salir más alta de la cuenta. Solo es una propuesta: no se guarda sola. Se corrige en la siguiente.
+- **Otros límites**: un trabajo nuevo no propone hasta el segundo cobro. Un mes con recibo anual o pago final propone menos.
+- **Pruebas**: `limite-sugerido` (25 casos y 1.400 familias inventadas) y, en el navegador, `presupuesto-fluido`.
+- **Descriptores de beta**: ninguno nuevo y el registro no cambia: lo que lee de más la hoja ya entra en los bloques vigilados.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.333] — 2026-12-23 · Candidata de beta: lo corregido en un gasto llega a los otros móviles
 
 - **Por qué**: al corregir el importe o el día de un gasto sin sesión, o sin red si la app se cerraba antes de que volviera, la nube seguía con la fila vieja. Este móvil lo enseñaba bien; en el otro, el gasto no salía.

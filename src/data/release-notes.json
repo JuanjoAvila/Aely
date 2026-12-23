@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.334",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Un límite propuesto para tu presupuesto",
+   "en": "A suggested limit for your budget",
+   "ca": "Un límit proposat per al teu pressupost"
+  },
+  "items": {
+   "es": [
+    "Al poner tu presupuesto, la app te propone un límite: tus sueldos menos recibos y deudas. Un toque y lo tienes, y se puede cambiar antes de guardar.",
+    "Si no lo tiene claro, no propone nada."
+   ],
+   "en": [
+    "When you set your budget, the app suggests a limit: your pay minus bills and debts. One tap to use it, and you can change it before saving.",
+    "If it isn't sure, it suggests nothing."
+   ],
+   "ca": [
+    "En posar el pressupost, l'app et proposa un límit: els teus sous menys rebuts i deutes. Un toc i ja el tens, i es pot canviar abans de desar.",
+    "Si no ho té clar, no proposa res."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la tarjeta del presupuesto. BIEN: debajo de la cifra sale «Usar X» con la cuenta «Sueldos − recibos − deudas», y cuadra con el Plan. Si el sueldo no está claro no sale nada, y también está bien. MAL: propone un sueldo de más o le falta un recibo.",
+    "Toca «Usar X» y cierra la hoja sin guardar. BIEN: el presupuesto sigue como estaba. MAL: ha cambiado.",
+    "Tócalo otra vez y pulsa «Guardar». BIEN: Inicio y Gastos enseñan ese límite, y los recibos y deudas del Plan no cambian. MAL: sale otra cifra en alguno."
+   ],
+   "en": [
+    "On Home, tap the budget card. RIGHT: below the figure you see “Use X” with the sum “Pay − bills − debts”, and it matches Plan. If your pay isn't clear nothing appears, and that's fine too. WRONG: it counts extra pay or misses a bill.",
+    "Tap “Use X” and close the sheet without saving. RIGHT: your budget stays as it was. WRONG: it has changed.",
+    "Tap it again and press “Save”. RIGHT: Home and Spending show that limit, and the bills and debts in Plan don't change. WRONG: a different figure appears somewhere."
+   ],
+   "ca": [
+    "A Inici, toca la targeta del pressupost. BÉ: sota la xifra surt «Fes servir X» amb el compte «Sous − rebuts − deutes», i quadra amb el Pla. Si el sou no és clar no surt res, i també està bé. MALAMENT: proposa un sou de més o hi falta un rebut.",
+    "Toca «Fes servir X» i tanca el full sense desar. BÉ: el pressupost continua com estava. MALAMENT: ha canviat.",
+    "Toca-ho un altre cop i prem «Desa». BÉ: Inici i Despeses ensenyen aquest límit, i els rebuts i deutes del Pla no canvien. MALAMENT: surt una altra xifra en algun lloc."
+   ]
+  }
+ },
+ {
   "v": "4.26.333",
   "d": "2026-12-23",
   "t": {
