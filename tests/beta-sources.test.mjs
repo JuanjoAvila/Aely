@@ -267,7 +267,9 @@ const sourceProd137Main=sourceAt("75e80a974d38da1ddede3ad8e260369b1afa24e6");
 // leen lo ganan al final de su lista. Las comparaciones con descriptores anteriores lo descuentan;
 // Catálogo122 fija en lista cerrada cuáles son.
 // 4.26.319: el gasto recurrente lee además la sesión de la nube (un ingreso del banco ya se edita). Solo ese alcance y solo al final.
-const sinSesion319=(key,u)=>key==="feature-0210-01-gasolina-taxi"&&u&&u.data==="cloud"&&u.members&&u.members.at(-1)==="session"?{...u,members:u.members.slice(0,-1)}:u;
+// 4.26.339: renovar un banco lee la sesión, y la suman igual, al final, estos dos alcances de bancos (y beta-246, que nació después de la120 y no se compara aquí).
+const SESION319=["feature-0210-01-gasolina-taxi","bancos-sin-hueco","bancos-acuse-reconexion"];
+const sinSesion319=(key,u)=>SESION319.includes(key)&&u&&u.data==="cloud"&&u.members&&u.members.at(-1)==="session"?{...u,members:u.members.slice(0,-1)}:u;
 const sinMetodo122=u=>u&&u.members?{...u,members:u.members.filter(m=>m!=="setExpenseRecibo"&&m!=="renameExpense")}:u;
 // `cloud.suggestCategory` se retiró con la IA de categorías (19/11): ya no es dependencia de nadie, y los
 // bloques que acababan en `aiBusy` (props de la ficha) se reanclan a la línea que la sustituye.
