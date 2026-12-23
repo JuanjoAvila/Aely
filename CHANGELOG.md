@@ -1,3 +1,17 @@
+## [4.26.343] — 2026-12-23 · Candidata de beta: la app pregunta qué suscripciones trae cada recibo, y una puede ir dentro de otra
+
+- **Por qué**: las suscripciones que vienen con la línea de móvil solo se podían apuntar de una en una, desde un «+» suelto, y siempre colgadas de un recibo.
+- **Se pregunta por cada recibo de móvil, internet o tele** (`csLinea`, por la categoría o el nombre; el seguro del móvil y la alarma, no), una sola vez, y se marcan varias. «No, ninguna» también queda contestado y viaja a los demás aparatos (`preg` en `subsDentro`).
+- **También si la línea solo llega como cargo del banco**, sin estar en Recibos: el día es el del cobro. Si además está en Recibos con otro nombre, es una sola pregunta (se casan por el importe más cercano), y lo contestado vale al pasarla a Recibos.
+- **Una dentro de otra** (`va` en `subsDentro`): el día lo pone el recibo del final de la cadena. Si dos aparatos sin red cierran un círculo, se corta y se vuelve a preguntar.
+- **Cambiar el nombre** desde la ficha de una incluida, y «Deshacer» en todos los cambios.
+- **Ninguna cifra se mueve**: una incluida no suma. Inicio, Plan, Gastos y Suscripciones, comparados en el navegador con la 4.26.342 en 8 casos: iguales.
+- **Límite conocido**: una versión anterior enseña la incluida en otra con su recibo, sin decir dentro de cuál va.
+- **Pruebas**: `calendario-subs` en Node; `gastos-calendario-subs`, `dos-moviles-suscripciones` y `gastos-suscripciones-deteccion` en el navegador. `fixed-payment-state` fallaba desde la 4.26.342 porque no cargaba el gancho del calendario: era la prueba, no la app.
+- **Peso**: la descarga principal queda en 630.796 B con gzip y 2.226.578 B minificada; no se toca ningún tope. `calendario-subs.js`, que baja aparte, suma 4.378 B con gzip.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
 
 - **Por qué el hueco**: `.cs-lista` reservaba 330 px. Con una sola suscripción sobraban unos 230 px por encima del hueco de la barra: a 412 px de ancho, 338 px vacíos al bajar del todo.

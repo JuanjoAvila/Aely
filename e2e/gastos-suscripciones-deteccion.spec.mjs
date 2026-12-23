@@ -42,7 +42,9 @@ async function abreAnual(page) {
 test("del extracto salen las suscripciones de verdad y ni el súper, ni la gasolina, ni el bar, ni la deuda", async ({ page }) => {
   await abre(page);
   // Apple (dos), Amazon, el gimnasio con categoría de salud, el periódico y el antivirus: se pregunta qué son.
-  await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveText("6");
+  // Y por las dos líneas de teléfono que están en Recibos, qué incluyen: una pregunta cada una.
+  await expect(panel(page).getByTestId("sub-pregunta")).toContainText(["¿Pepephone te incluye alguna?", "¿Digi te incluye alguna?"]);
+  await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveText("8");
   // En septiembre solo queda el periódico del lunes 28.
   await expect(gastosCifra(page)).toHaveText("1,99 €");
   await expect(gastosEstado(page)).toContainText("por pagar en septiembre");
@@ -98,7 +100,7 @@ test("la anual se apunta como anual, en su mes y su día", async ({ page }) => {
   await expect.poll(async () => (await page.evaluate(() => mcLoadRaw(mcStateKey()))).fixed.find((x) => x.name === "Antivirus Sintético") || null)
     .toMatchObject({ amount: 39.99, freq: "anual", months: [9], day: 3 });
   await expect.poll(async () => { const s = await page.evaluate(() => mcLoadRaw(mcStateKey())); return (s.subsDentro || []).filter((d) => d.fijo === s.fixed.find((x) => x.name === "Antivirus Sintético").id).map((d) => d.tipo); }).toEqual(["sub"]);
-  await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveText("5");
+  await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveText("7");   // una menos de las 8
 });
 
 test("la semanal sale en cada uno de sus días y su ficha lo dice", async ({ page }) => {

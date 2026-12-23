@@ -7,10 +7,11 @@ import {execFileSync} from "node:child_process";
  * dentro de otro recibo y las que se dejaron pasar por distintas (`distinta`). Un móvil atrasado
  * las baja, las guarda y las vuelve a subir: si se las dejara por el camino, un recibo volvería a preguntarse
  * o una suscripción incluida desaparecería sin que nadie la quitara.
- * El móvil `B` es la app publicada de verdad, sacada de su commit: la beta 4.26.334 y la de producción, 4.26.330.
+ * El móvil `B` es la app publicada de verdad, sacada de su commit: la beta 4.26.334 y la de producción, 4.26.330. La 4.26.341 sí
+ * conoce `subsDentro`, pero no la pregunta contestada (`preg`) ni la que va dentro de otra suscripción (`va`).
  * `A` es la de este árbol. Lo nuevo se escribe en el disco de A y se recarga: aquí se prueba el viaje, no la pantalla.
  * Arnés: copia del de e2e/dos-moviles-medianoche.spec.mjs, sin relojes. */
-const PUBLICADAS={'4.26.334':'3787de6484b49b28dc0ee4b77534b07bf41718f5','4.26.330':'ffed721008921b69897b0c7c2fe115302f948a81'};
+const PUBLICADAS={'4.26.341':'957ccdaf926e54adb7b0563e8fb086cf1dee58a3','4.26.334':'3787de6484b49b28dc0ee4b77534b07bf41718f5','4.26.330':'ffed721008921b69897b0c7c2fe115302f948a81'};
 const REPO=new URL('..',import.meta.url);
 const viejos=new Map();
 function deLaVieja(version,ruta){
@@ -109,7 +110,10 @@ const LUZ={id:'r-luz',name:'Luz Ejemplo',amount:60,freq:'mes',day:31,account:'sa
 const MUSICA={id:'s-musica',name:'Musica Ejemplo',amount:10.99,freq:'mes',day:12,account:'sabadell',category:'suscripciones'};
 const TIPO=(id,fijo,tipo,en)=>({id,fijo,tipo,en});
 const DENTRO=[{id:'d-series',nombre:'Series Ejemplo',category:'suscripciones',recibo:'r-movil'},{id:'d-nube',nombre:'Nube Ejemplo',category:'suscripciones',recibo:'r-movil',distinta:true},
- TIPO('t-movil','r-movil','recibo',1764547200000),TIPO('t-musica','s-musica','sub',1764547200000)];
+ TIPO('t-movil','r-movil','recibo',1764547200000),TIPO('t-musica','s-musica','sub',1764547200000),
+ {id:'p-movil',preg:'r-movil',en:1764547200000},{id:'d-cine',nombre:'Cine Ejemplo',category:'suscripciones',recibo:'r-movil',va:{ref:'d:d-series',r:'r-movil'},en:1764547200000},
+ // El móvil que solo se ve en el banco: la incluida va sin recibo, por la clave de su cobro, y la respuesta también.
+ {id:'d-banco',nombre:'Deporte Ejemplo',category:'suscripciones',va:{ref:'linea ejemplo#2500'},en:1764547200000},{id:'p-banco',preg:'linea ejemplo#2500',en:1764547200000}];
 const DECIDIDO={fixed:[MOVIL,LUZ,MUSICA],subsDentro:DENTRO,subsBaja:{gimnasio:1764547200000},subsDismissed:['parking ejemplo']};
 const porId=xs=>copy(xs||[]).sort((a,b)=>a.id<b.id?-1:1);
 const guardado=d=>({recibos:porId(d.fixed).map(f=>f.id),dentro:porId(d.subsDentro),baja:d.subsBaja,no:d.subsDismissed});
