@@ -37,34 +37,33 @@ const busca = (page) => hoja(page).locator('[data-testid="cat-busca"]');
 const res = (page, id) => hoja(page).locator(`[data-testid="cat-res-${id}"]`);
 const foto = async (page, n) => { if (CAPT) { await page.waitForTimeout(450); await page.screenshot({ path: `${CAPT}/${n}.png` }); } };
 const guardado = (page) => page.evaluate(() => { const s = mcLoadRaw("micartera_v3");
-  return { cats: Object.fromEntries(s.expenses.map((e) => [e.merchant, e.category])), subs: Object.fromEntries(s.expenses.map((e) => [e.merchant, (s.subcats || {})[keyOfExpense(e)] || null])) }; });
+  return { cats: Object.fromEntries(s.expenses.map((e) => [e.merchant, e.category])), subs: Object.fromEntries(s.expenses.map((e) => [e.merchant, subOf(e, s)])) }; });
 async function apuntar(page) {
   await page.locator(".botnav-fab").click();
   const s = page.locator(".v4-exp-sheet"); await expect(s).toBeVisible();
   return s;
 }
 
-test("Apuntar: «medicinas» pone Salud y Farmacia, a la vista, y se guarda; «podólogo» lleva a Salud", async ({ page }) => {
+test("Apuntar: «podólogo» pone Salud y Podología, a la vista, y se guarda", async ({ page }) => {
   await arranca(page);
   const s = await apuntar(page);
   await s.locator(".v4-exp-name").fill("Consulta Inventada"); await s.locator(".v4-exp-name").press("Enter");
   await s.locator('[data-testid="ap-cat-more"]').click();
   await busca(page).fill("podólogo");
-  await expect(hoja(page).locator(".gx-cat")).toHaveCount(1); await expect(res(page, "salud")).toBeVisible();
-  await busca(page).fill("medicinas");
-  await res(page, "farmacia").click();
+  await expect(hoja(page).locator(".gx-cat")).toHaveCount(1);
+  await res(page, "podologia").click();
   await expect(hoja(page)).toHaveCount(0);
-  const chip = s.locator('[data-testid="ap-sub-farmacia"]');
+  const chip = s.locator('[data-testid="ap-sub-podologia"]');
   await expect(chip).toHaveAttribute("aria-pressed", "true");
-  // Elegida desde el buscador tiene que verse entera sin arrastrar.
+  // Es de las últimas de la fila: elegida desde el buscador tiene que verse entera sin arrastrar.
   await expect.poll(() => chip.evaluate((c) => { const a = c.getBoundingClientRect(), f = c.parentElement.getBoundingClientRect(); return a.left >= f.left - 0.5 && a.right <= f.right + 0.5; })).toBe(true);
   for (const d of "12") await s.locator(".v4-keys").getByRole("button", { name: d, exact: true }).click();
-  await foto(page, "apuntar-farmacia");
+  await foto(page, "apuntar-podologia");
   await s.locator(".v4-cta").click(); await expect(s).toHaveCount(0);
   const g = await guardado(page);
   expect(g.cats["Consulta Inventada"]).toBe("salud");
   // Lo que ya estaba guardado no se reclasifica, aunque su nombre lo diga.
-  expect(g.subs).toEqual({ "Consulta Inventada": "farmacia", "Farmacia Antigua": null, "Comercio Inventado": null, "Bar Inventado": null });
+  expect(g.subs).toEqual({ "Consulta Inventada": "podologia", "Farmacia Antigua": null, "Comercio Inventado": null, "Bar Inventado": null });
 });
 
 test("Apuntar: el nombre no pone ninguna de dentro; cambiar de principal limpia la elegida", async ({ page }) => {
@@ -73,7 +72,7 @@ test("Apuntar: el nombre no pone ninguna de dentro; cambiar de principal limpia 
   await nombre.fill("Bar Nuevo"); await nombre.press("Enter");
   await expect(s.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
   const elige = async (q, id) => { await s.locator('[data-testid="ap-cat-more"]').click(); await busca(page).fill(q); await res(page, id).click(); await expect(hoja(page)).toHaveCount(0); };
-  await elige("desayuno", "cafe"); await expect(s.locator('[data-testid="ap-sub-cafe"]')).toHaveAttribute("aria-pressed", "true");
+  await elige("cañas", "tapas"); await expect(s.locator('[data-testid="ap-sub-tapas"]')).toHaveAttribute("aria-pressed", "true");
   await elige("salud", "salud"); await expect(s.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
   await elige("bares", "bares"); await expect(s.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
   await s.locator(".v4-keys").getByRole("button", { name: "5", exact: true }).click();
@@ -127,6 +126,22 @@ for (const op of ["banco", "retirada"]) test(`Modificar: con ${op === "banco" ? 
   await expect.poll(() => guardado(page)).toEqual({ cats: { "Botica Inventada": "bares" }, subs: { "Botica Inventada": "cafe" } });
 });
 
+/* Como lo deja un móvil sin actualizar tras corregir el importe: en la clave la que él conoce, y la marca. */
+test("Podología se sigue viendo tras corregir el gasto en un móvil sin actualizar, y al quitarla no vuelve", async ({ page }) => {
+  await arranca(page, "es", {}, { expenses: [gasto("p1", "Consulta Inventada", "salud", 32)], subcats: { "2026-09-22|32|Consulta Inventada|p1": "medico", "#p1": "podologia" } });
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  const abre = () => gastosRoot(page).locator(".nm").filter({ hasText: "Consulta Inventada" }).click();
+  await abre();
+  const ficha = page.getByTestId("exp", { exact: true }), chip = ficha.locator('[data-testid="exp-sub-podologia"]');
+  await expect(chip).toHaveAttribute("aria-pressed", "true"); await foto(page, "tras-corregir");
+  await ficha.locator('[data-testid="exp-sub-none"]').click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => page.evaluate(() => mcLoadRaw("micartera_v3").subcats)).toEqual({});
+  await page.reload(); await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator('.botnav-tab[data-tour="gastos"]').click(); await abre();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+});
+
 test("Catálogo: buscar «medicinas» filtra por esa, y sin resultado lo dice", async ({ page }) => {
   await arranca(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
@@ -141,8 +156,8 @@ test("Catálogo: buscar «medicinas» filtra por esa, y sin resultado lo dice", 
 });
 
 /* El teclado abierto, en los tres idiomas, claro y oscuro, y con la letra más grande y la más pequeña. */
-for (const [lang, theme, textSize, texto, id] of [["es", "green", "normal", "medicinas", "farmacia"], ["en", "light", "normal", "podiatrist", "salud"],
-  ["ca", "green", "huge", "esmorzar", "cafe"], ["es", "light", "huge", "cañas", "bares"], ["es", "light", "small", "gafas", "optica"]]) {
+for (const [lang, theme, textSize, texto, id] of [["es", "green", "normal", "medicinas", "farmacia"], ["en", "light", "normal", "podiatrist", "podologia"],
+  ["ca", "green", "huge", "esmorzar", "cafe"], ["es", "light", "huge", "cañas", "tapas"], ["es", "light", "small", "parafarmacia", "parafarmacia"]]) {
   test(`${lang} ${theme} ${textSize}: con el teclado abierto se ven la caja y los resultados`, async ({ page }) => {
     await arranca(page, lang, { theme, textSize });
     const s = await apuntar(page);
@@ -184,7 +199,7 @@ for (const [lang, antes, ahora, texto] of [["es", "Farmacia", "Farmacia y medici
       if (!navigator.serviceWorker.controller) return 0;
       for (const k of await caches.keys()) { const c = await caches.open(k);
         for (const l of ["es", "en", "ca"]) { const u = `./i18n/${l}.json`, r = await c.match(u); if (!r) continue;
-          const d = await r.json(); delete d.cat_sinonimos; d.sub_farmacia = v[l];
+          const d = await r.json(); for (const x of ["sub_tapas", "sub_podologia", "sub_parafarmacia", "cat_sinonimos"]) delete d[x]; d.sub_farmacia = v[l];
           await c.put(u, new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } })); n++; } }
       return n; }, { es: "Farmacia", en: "Pharmacy", ca: "Farmàcia" });
     await expect.poll(viejos, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
@@ -193,11 +208,10 @@ for (const [lang, antes, ahora, texto] of [["es", "Farmacia", "Farmacia y medici
     expect(await page.evaluate(() => LANG[CURLANG].cat_sinonimos), "el banco de pruebas sí tiene los de antes").toBe(undefined);
     let s = await apuntar(page); await s.locator('[data-testid="ap-cat-more"]').click();
     await busca(page).fill(texto); await expect(res(page, "farmacia")).toContainText(antes);
-    await busca(page).fill("tap"); await expect(res(page, "bares")).toBeVisible();
-    await busca(page).fill("pod"); await expect(res(page, "salud")).toBeVisible();
-    await busca(page).fill(texto); await expect(res(page, "farmacia")).toBeVisible(); await foto(page, `${lang}-idiomas-de-antes`);
+    await busca(page).fill("tap"); await expect(res(page, "tapas")).toBeVisible();
+    await busca(page).fill("pod"); await expect(res(page, "podologia")).toBeVisible(); await foto(page, `${lang}-idiomas-de-antes`);
     expect(await page.locator("body").innerText()).not.toMatch(/\b(sub|cat)_[a-z]/);
-    await res(page, "farmacia").click(); await expect(s.locator('[data-testid="ap-sub-farmacia"]')).toHaveAttribute("aria-pressed", "true");
+    await res(page, "podologia").click(); await expect(s.locator('[data-testid="ap-sub-podologia"]')).toHaveAttribute("aria-pressed", "true");
     expect(await s.innerText()).not.toMatch(/\b(sub|cat)_[a-z]/);
     await context.setOffline(false);
     await expect.poll(async () => { await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); return page.evaluate(() => subName("farmacia")); }, { timeout: 30_000 }).toBe(ahora);

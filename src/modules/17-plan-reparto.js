@@ -211,7 +211,7 @@ function planReparto(state, o){
   (state.expenses||[]).forEach(function(e){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
-    if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)) nominaAntes=true;
+    if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
     // El dividendo que TR reinvierte solo ni entra ni se aporta: es la misma cantidad de ida y vuelta (22/12/2026).
     if(dividendoReinvertido(e,state)) return;
@@ -505,7 +505,7 @@ function repSueldoHabitual(state, now){
 function limiteSugerido(state, nowMs){
   state=state||{};
   const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
-  if(sueldos==null||nominaEnDuda(state,now)) return null;
+  if(sueldos==null) return null;
   if([state.fixed,state.debts].some(function(l){ const ids=(l||[]).filter(Boolean).map(function(x){ return x.id==null?"":String(x.id); }); return ids.indexOf("")>=0||new Set(ids).size<ids.length; })) return null;
   const r=planReparto(state,{nowMs:now,unMes:true});
   if(!(r.rec>0)&&!(r.deu>0)) return null;

@@ -1,0 +1,3 @@
+import {arbol,movil,nubeDe,tx,empieza} from './lib.mjs'; const [,,pn,...pv]=process.argv; const N=await arbol(pn),Z=await arbol(pn); let mal=0;
+for(const p of pv){const V=await arbol(p);empieza();let nu=nubeDe(),a=movil(N,nu),b=movil(V,nu),v=()=>{a.sinc();b.sinc();};v();a.banco([tx('r','2026-12-20',31,'Podologo Ruiz')]);v();v();a.sub('Podologo Ruiz','podologia');v();v();b.sub('Podologo Ruiz','farmacia');v();v();b.sub('Podologo Ruiz',null);v();v();b=b.cambia(N);v();v();a.reinicia();b.reinicia();v();v();const z=movil(Z,nu);z.sinc();z.sinc();const r=[a,b,z].map(m=>m.dentro('Podologo Ruiz'));if(r.some(Boolean))mal++;console.log(p.split('/').pop(),r,JSON.stringify(nu.blob.subcats));}
+process.exit(mal?1:0);
