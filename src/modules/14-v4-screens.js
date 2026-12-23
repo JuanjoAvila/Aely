@@ -1416,7 +1416,7 @@ function pr6Lista(xs){
 function pr6Importables(state){
   // Con el importe del ÚLTIMO cargo, no la mediana: si subió, el recibo nuevo tiene que casar ya
   // con el cobro de este mes (revisión 31/10/2026: Netflix 12,99 → 13,99).
-  return rp4VistoEnBanco(state,0).filter(function(d){ return d.seguido&&!d.freq&&d.day!=null&&d.bank; })
+  return rp4VistoEnBanco(state,0).filter(function(d){ return d.seguido&&d.day!=null&&d.bank; })
     .map(function(d){ return d.ultimo>0?Object.assign({},d,{amount:d.ultimo}):d; });
 }
 function RecibosImportSheet({items, set, showToast, onClose}){
@@ -2604,12 +2604,6 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
   if(desenlace&&!especial) botones.push(React.createElement("button",{type:"button",key:"no",className:"pr6-btn","data-act":"no-es",onClick:function(){ setRechazo(true); setElegido(null); setOtros(false); setQ(""); setPaso(1); }},t("pr6_no_es_este")));
   if(f||oneoffId) botones.push(React.createElement("button",{type:"button",key:"ed",className:"pr6-btn","data-act":"editar",onClick:function(){ onEdit(f?f.id:oneoffId); }},t("pr6_editar")));
   if(f) botones.push(React.createElement("button",{type:"button",key:"pa",className:"pr6-btn","data-act":"pausar","aria-expanded":pausa?"true":"false",onClick:function(){ setPausa(function(o){ return !o; }); }},t("pr6_pausar")));
-  // Solo dice qué es: ni importe, ni mes, ni cuentas cambian. Con eso sale en el calendario de suscripciones.
-  if(f&&window.calSubsPuede&&window.calSubsPuede(state,f)) botones.push(React.createElement("button",{type:"button",key:"es-sub",className:"pr6-btn","data-act":"es-sub",onClick:function(){
-    const msg=tf("cs_s_sub",{x:row.name}), vuelve=window.calSubsMarca(set,f.id,"sub");
-    if(onDeshacer) onDeshacer(msg,vuelve); else if(showToast) showToast(msg);
-    swipe.close();
-  }},t("cs_essub")));
   const fichaPanel=React.createElement("div",{className:"pr6-step"+(paso===0?" on":""),"aria-hidden":paso===0?null:"true",inert:paso===0?undefined:""},
     React.createElement("div",{className:"pr6-ficha-h"},
       React.createElement("span",{className:"pr6-dt","aria-hidden":"true"},
@@ -3844,24 +3838,16 @@ function rp4VistoEnBanco(state, max){
   // Un cobro ya enlazado a un recibo con otro nombre tampoco se propone (`subsDeRecibos`, 08): el
   // agua salía aquí con su cargo del mes ya en «Ya pagados» (11/11/2026).
   const subs=detectSubscriptions(ex), enlazados=subs.length?subsDeRecibos(state):null;
-  const cuantos={}, tope=max===0?Infinity:(max||3);
   return subs.filter(function(g){
-    // Lo semanal no es un recibo del Plan. Lo anual sí, con su periodo y su mes: un antivirus de
-    // 39,99 € no son 39,99 € al mes (237), pero el seguro del coche que Gastos deja de enseñar por
-    // ser un recibo no salía propuesto en ningún sitio (23/12/2026).
-    if(!g.active||g.per==="semana"||!(g.amount>0)||!g.ult.length) return false;
+    // Solo lo mensual: lo que se propone aquí se apunta como recibo de cada mes, y un antivirus
+    // anual de 39,99 € no son 39,99 € al mes (237).
+    if(!g.active||g.per!=="mes"||!(g.amount>0)||!g.ult.length) return false;
     if(enlazados&&enlazados.has(g.mkey)) return false;
-    if(fx.some(function(f){ return recNameMatch(f.name,g.name)||recNameMatch(g.name,f.name); })) return false;
-    // El tope va por periodo: con tres mensuales, el anual no llegaba a verse.
-    cuantos[g.per]=(cuantos[g.per]||0)+1;
-    return cuantos[g.per]<=tope;
-  }).map(function(g){
-    const e=g.ult[0].e, m1=Number(String(e.date).slice(5,7));
-    // El que cobra un mes sí y otro no se proponía como «cada mes»: el doble de lo que se paga.
-    const cada=g.per==="anio"?{freq:"año",months:[m1]}:g.cada===2?{freq:"bimestral",months:[0,1,2,3,4,5].map(function(i){ return (m1+1+2*i)%12+1; }).sort(function(a,b){ return a-b; })}:null;
+    return !fx.some(function(f){ return recNameMatch(f.name,g.name)||recNameMatch(g.name,f.name); });
+  }).slice(0,max===0?Infinity:(max||3)).map(function(g){
+    const e=g.ult[0].e;
     // `seguido`: cobrado todos los meses de su primer a su último cobro (`span`), sin huecos.
-    // Del anual, lo del último año: la media de dos años no es lo que pagó nunca.
-    return Object.assign({name:String(g.name||"").trim(), amount:g.per==="anio"?Number(g.ult[0].amount):g.amount, day:recDay(e.date), bank:expenseBankOf(e), cat:g.cat&&CAT[g.cat]&&!CAT_NEUTRAS[g.cat]?g.cat:"", seguido:g.span===g.months, ultimo:Number(g.ult[0].amount)||0},cada);
+    return {name:String(g.name||"").trim(), amount:g.amount, day:recDay(e.date), bank:expenseBankOf(e), cat:g.cat&&CAT[g.cat]&&!CAT_NEUTRAS[g.cat]?g.cat:"", seguido:g.span===g.months, ultimo:Number(g.ult[0].amount)||0};
   }).filter(function(d){ return d.name; });
 }
 /* ¿Ya tienes este recibo? (SPEC §7: aviso de duplicado). Solo informa, no impide guardar.
@@ -4386,16 +4372,16 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       React.createElement("div",{className:"pr6-lbl"}, t("rp4_visto")),
       visto.map(function(d,i){
         return React.createElement("button",{type:"button",key:i,className:"pr6-cand","data-rp4-visto":i,onClick:function(){
-          upd({name:d.name,category:d.cat,amount:rp4Raw(d.amount),day:d.day,account:banks.indexOf(d.bank)>=0?d.bank:f.account,mode:"rec",freq:d.freq||"mes",months:d.months||[],variable:false});
+          upd({name:d.name,category:d.cat,amount:rp4Raw(d.amount),day:d.day,account:banks.indexOf(d.bank)>=0?d.bank:f.account,mode:"rec",freq:"mes",months:[],variable:false});
           toca("name","amount","when","account");
           ir(4);
         }},
           React.createElement("span",{className:"pr6-dt rp4-dt-s","aria-hidden":"true"},
             React.createElement("span",{className:"d serif num"}, d.day||"—"),
-            React.createElement("span",{className:"m"}, d.freq==="año"?monthShort(d.months[0]-1):t("rp4_dia"))),
+            React.createElement("span",{className:"m"}, t("rp4_dia"))),
           React.createElement("span",{className:"pr6-cand-t"},
             React.createElement("span",{className:"pr6-cand-n"}, d.name),
-            React.createElement("span",{className:"pr6-cand-s rp4-visto-bank"}, (d.freq?freqTxt(d.freq)+" · ":"")+(d.cat?catName(d.cat)+" · ":"")+bankLabel(d.bank))),
+            React.createElement("span",{className:"pr6-cand-s rp4-visto-bank"}, (d.cat?catName(d.cat)+" · ":"")+bankLabel(d.bank))),
           React.createElement("span",{className:"pr6-cand-a num"}, eur(d.amount)));
       })),
     !esFlujo&&sugs.length>0&&React.createElement("div",{key:"sg",className:"rp4-sugs"},
@@ -5211,8 +5197,6 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const guardadoRef=useRef(false);
   // Dedo puesto mientras se escribe: el blur de un toque en la hoja llega en el `mousedown`.
   const dedoRef=useRef(false);
-  const noteRef=useRef(note); noteRef.current=note;
-  const tocadaRef=useRef(tocadaAMano); tocadaRef.current=tocadaAMano;
   const bankOpts=useMemo(function(){
     const seen={}; const out=[];
     (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } });
@@ -5237,7 +5221,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(open&&!ensayo){
       guardadoRef.current=false;
       setKind("gasto"); setRaw(""); setNote(""); setCat("super"); setNc(false);
-      setTocadaAMano(false);
+      setTocadaAMano(false); deReciboRef.current=false;
       setDate(isoLocal()); setCalOpen(false); setBankOpen(false); setCurOpen(false); setAllCatsOpen(false);
       setConceptoFoco(false); setKbPad(0); setVvAlto(0); setKbVista(false); kbTokRef.current++;
       setKbPrevio(false); previoRef.current=false; tecladoVistoRef.current=false; clearTimeout(previoTmRef.current); setKbYa(false);
@@ -5251,15 +5235,25 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
       setEntryCur(String(last).toUpperCase());
     }
   },[open]);
-  /* Debounce 400 ms (brief opción A). Refs: el timer no debe pillarse el texto viejo. */
+  /* Un recibo suyo lleva la categoría del recibo (`categoriaApuntar`); si deja de ser él, vuelve la de arranque.
+     Devuelve la que queda: `save` la pide otra vez, que tocar «Apuntar» antes de los 400 ms guardaba la vieja (23/12/2026). */
+  const sugiereRef=useRef(null), deReciboRef=useRef(false);
+  sugiereRef.current=function(){
+    if(tocadaAMano) return cat;
+    const sug=categoriaApuntar(state,{ concepto:note, importe:entryCur==="EUR"?parseNumPadRaw(raw):null, banco:bank, fecha:date });
+    const queda=sug.cat||(deReciboRef.current?"super":cat);
+    if(queda!==cat) setCat(queda);
+    deReciboRef.current=!!sug.deRecibo;
+    return queda;
+  };
+  /* Debounce 400 ms (brief opción A). Ref: el timer no debe pillarse el texto viejo. */
   useEffect(function(){
     if(!open || kind!=="gasto") return undefined;
-    const tKw=setTimeout(function(){
-      const sug=sugerenciaApuntar({ concepto:String(noteRef.current||"").trim(), tocadaAMano:tocadaRef.current });
-      if(sug.kwCat) setCat(sug.kwCat);
-    }, 400);
+    const tKw=setTimeout(function(){ sugiereRef.current(); }, 400);
     return function(){ clearTimeout(tKw); };
   },[open, note, kind]);
+  // El importe, el banco y el día dicen si es ese recibo: sin espera, que lo siguiente es «Apuntar».
+  useEffect(function(){ if(open && kind==="gasto") sugiereRef.current(); },[raw, entryCur, bank, date]);
   /* Si el teclado se superpone sin encoger la WebView, lo que tapa es lo que sobra entre el alto de
      la ventana y el de visualViewport: la hoja se sube eso (como la ayuda, 16-help-assistant). Si
      la WebView se encoge, ese hueco es 0; en los dos casos el tope es el alto que queda a la vista. */
@@ -5404,14 +5398,14 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
     guardadoRef.current=true;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-    const isIn=kind==="ingreso";
+    const isIn=kind==="ingreso", catFin=isIn?"ingreso":sugiereRef.current();
     // Guardamos en € (base de la app); lo tecleado iba en entryCur.
     const amtEur=+toEurAmt(amt, entryCur, state).toFixed(2);
     const e={
       id:mcExpenseId(), date:date||isoLocal(),
       amount:isIn?-Math.abs(amtEur):Math.abs(amtEur),
-      merchant:note.trim()||(isIn?t("cat_ingreso"):catName(cat)),
-      category:isIn?"ingreso":cat, source:"manual"
+      merchant:note.trim()||(isIn?t("cat_ingreso"):catName(catFin)),
+      category:catFin, source:"manual"
     };
     if(!isIn && nc) e.noCard=true;
     if(bank) e.ent=bank;   // banco elegido → filtro por banco en Gastos (y viaja en source)
