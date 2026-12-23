@@ -1,5 +1,81 @@
 [
  {
+  "v": "4.26.344",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Gastos se queda donde lo dejaste",
+   "en": "Spending stays where you left it",
+   "ca": "Despeses es queda on ho vas deixar"
+  },
+  "items": {
+   "es": [
+    "En Gastos, si estabas en el calendario de suscripciones o en Categorías y pasas un momento a otra pestaña, al volver sigues donde estabas."
+   ],
+   "en": [
+    "In Spending, if you were on the subscriptions calendar or in Categories and pop over to another tab, you come back to where you were."
+   ],
+   "ca": [
+    "A Despeses, si eres al calendari de subscripcions o a Categories i passes un moment a una altra pestanya, en tornar continues on eres."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, pasa a otro mes del calendario. Ve a Plan o a Inicio, espera unos segundos y vuelve, tocando abajo o deslizando. BIEN: sigue el calendario, en ese mes. MAL: sale Movimientos u otro mes.",
+    "Con el calendario abierto en Gastos, ve a Inicio y toca «Ver todo». BIEN: se abre la lista de movimientos. MAL: sale el calendario."
+   ],
+   "en": [
+    "In Spending → Subscriptions, move to another month of the calendar. Go to Plan or Home, wait a few seconds and come back, tapping below or swiping. RIGHT: the calendar is still there, on that month. WRONG: you get Transactions or another month.",
+    "With the calendar open in Spending, go to Home and tap “See all”. RIGHT: the list of transactions opens. WRONG: you get the calendar."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, passa a un altre mes del calendari. Ves a Pla o a Inici, espera uns segons i torna, tocant a baix o lliscant. BÉ: continua el calendari, en aquell mes. MALAMENT: surt Moviments o un altre mes.",
+    "Amb el calendari obert a Despeses, ves a Inici i toca «Veure-ho tot». BÉ: s'obre la llista de moviments. MALAMENT: surt el calendari."
+   ]
+  }
+ },
+ {
+  "v": "4.26.343",
+  "d": "2026-12-23",
+  "t": {
+   "es": "La despensa se queda como la dejas",
+   "en": "The pantry stays as you left it",
+   "ca": "El rebost es queda com el deixes"
+  },
+  "items": {
+   "es": [
+    "Lo que se añade al presupuesto desde la despensa ya no desaparece al abrir la app en otro aparato. Solo se quita al deshacerlo.",
+    "Una cuota enlazada a mano con su deuda se ve ahora también en los demás aparatos. Las enlazadas antes hay que volver a tocarlas una vez."
+   ],
+   "en": [
+    "What you add to the budget from the pantry no longer disappears when you open the app on another device. It only goes if you undo it.",
+    "An instalment linked by hand to its debt now shows on your other devices too. Ones linked earlier need to be tapped again once."
+   ],
+   "ca": [
+    "El que s'afegeix al pressupost des del rebost ja no desapareix en obrir l'app en un altre aparell. Només es treu en desfer-ho.",
+    "Una quota enllaçada a mà amb el seu deute ara també es veu als altres aparells. Les enllaçades abans s'han de tornar a tocar una vegada."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con el presupuesto agotado, toca la tarjeta de la despensa en Inicio. Abre la app en otro aparato con esta misma versión, espera a que cargue y vuelve al primero. BIEN: sigue lo añadido y la tarjeta no vuelve a salir. MAL: ha bajado o vuelve a ofrecerse.",
+    "Toca «Deshacer» en el aviso y abre el otro aparato. BIEN: se ha quitado en los dos. MAL: vuelve solo.",
+    "En Gastos, enlaza un cargo con su deuda y abre el otro aparato. BIEN: sale enlazado también allí. MAL: allí sigue suelto."
+   ],
+   "en": [
+    "With the budget used up, tap the pantry card on Home. Open the app on another device with this same version, wait for it to load and go back to the first one. RIGHT: what you added is still there and the card doesn't come back. WRONG: it has dropped or is offered again.",
+    "Tap “Undo” in the notice and open the other device. RIGHT: it's gone on both. WRONG: it comes back by itself.",
+    "In Expenses, link a charge to its debt and open the other device. RIGHT: it's linked there too. WRONG: it's still loose there."
+   ],
+   "ca": [
+    "Amb el pressupost esgotat, toca la targeta del rebost a Inici. Obre l'app en un altre aparell amb aquesta mateixa versió, espera que carregui i torna al primer. BÉ: continua el que s'ha afegit i la targeta no torna a sortir. MALAMENT: ha baixat o es torna a oferir.",
+    "Toca «Desfer» a l'avís i obre l'altre aparell. BÉ: s'ha tret als dos. MALAMENT: torna sol.",
+    "A Despeses, enllaça un càrrec amb el seu deute i obre l'altre aparell. BÉ: també hi surt enllaçat. MALAMENT: allà continua solt."
+   ]
+  }
+ },
+ {
   "v": "4.26.342",
   "d": "2026-12-23",
   "t": {
