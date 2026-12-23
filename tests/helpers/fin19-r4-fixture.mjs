@@ -69,7 +69,7 @@ export function environment(html,remote,{deleteFails=false}={}){
  const factory=vm.runInContext('(function(api){const stateRef=api.stateRef,sessionRef={current:{user:{id:"'+owner+'"}}},set=api.set;const wR={current:false},wS={current:0},wP={current:null},wC={current:[]},wRead={current:null},wOwner={current:null};const retryObAbsorbedCloud=function(){return Promise.resolve();};'+full+'return syncCloudExpenses;})',c);
  env.pull=factory(env);
  const counter=section(html,'      // "nuevo" =','      set(function(prev){');
- env.count=vm.runInContext('(function(stateRef,incoming){'+counter+'return count;})',c);
+ env.count=vm.runInContext('(function(stateRef,incoming){const preparada=null;'+counter+'return count;})',c);
  const timer=(fn,ms)=>{env.timers.push({fn,ms});return env.timers.length;};
  const del=vm.runInContext('(function(state,set,cloud,setTimeout){const keyOfE=keyOfExpense,undoTimerRef={current:null},undoDeleteRef={current:null},clearTimeout=function(){},setUndoDelete=function(){};'+section(html,'  const delExpense=function(e){','  /* Posible repetido OB')+'return {del:delExpense,undo:undoLastDelete};})',c);
  env.controls=()=>del(env.stateRef.current,env.set,cloud,timer);
