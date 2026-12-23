@@ -4,6 +4,7 @@
 // suite tiene que caer; si un mutante sobrevive, la suite no vigilaba esa regla.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import {cargarMotor,base,NOV,mov,dia,escenariosApagado} from "./helpers/plan-reparto-fixture.mjs";
 
 // Lo que dieron monthBudgetStats/dashboardBudgetStats/reservedSince en la rama de antes (73e202963), sin interruptor.
@@ -17,6 +18,18 @@ const meta=extra=>Object.assign({id:"g1",name:"Viaje",target:3000,saved:100,mont
 const rr=s=>Object.assign({},s,{settings:Object.assign({},s.settings,{reservaRules:(s.goals||[]).filter(g=>g.monthly>0).map(g=>({id:"rr"+g.id,name:"",kind:"fixed",value:g.monthly,goalId:g.id,mensual:true}))})});
 const suma=r=>r.trozos.reduce((a,x)=>a+x.c,0);
 const cargoCuota=mov("c1",5,260,{category:"otros",source:"ob:sabadell",merchant:"Cargo cuota"});
+
+/* La lista y la ficha no rehacen el reparto: lo guarda un useMemo, que solo lo tira si alguna porción de RPT_DEPS_REPARTO
+   cambia de referencia. `guardado` hace lo mismo con dos estados que solo se diferencian en lo que baja de la nube. */
+const guardado=(c,antes,ahora)=>{
+  const deps=vm.runInContext("RPT_DEPS_REPARTO",c), viejo=c.planReparto(antes,{}), a=deps(antes);
+  return deps(ahora).some((x,i)=>x!==a[i])?c.planReparto(ahora,{}):viejo;
+};
+// Dos bancos del día a día y titular conocido, para los casos en que dos filas del banco son un mismo dinero.
+const TIT="Nadia Prueba Ejemplo";
+const filaBanco=(id,ent,d,amount,merchant,category,x)=>Object.assign({id,ent,date:dia(d),amount,merchant,obName:merchant,category,source:"ob",status:"BOOK"},x||{});
+const dosBancos=(expenses,over)=>base(Object.assign({settings:{expenseBanks:["caixabank","trade_republic"],profile:{fullName:TIT}},
+  accounts:["caixabank","trade_republic"].map(ent=>({id:ent,ent,role:"ambos",spendFrom:true,value:1000})),expenses},over||{}));
 
 const SUITE=[
 ["Entra y Libre: nómina + ingreso real, sin traspasos, duplicados ni devoluciones",c=>{
@@ -46,8 +59,29 @@ const SUITE=[
   // Presupuesto 900, cuota 260: quedan 640. Gastado 700 y un Bizum de 100: contra el límite van 600, no se pasa.
   // Con lo gastado entero avisaba de 60 € de más (21/12/2026).
   const s=extra=>base({debts:[deuda()],expenses:[mov("n",1,-3000,{merchant:"Nómina"}),mov("g",5,700,{category:"super"})].concat(extra)});
-  assert.equal(c.rptRestarNums(s([mov("b",6,-100,{category:"bizum"})]),deuda()).w,"");
-  assert.notEqual(c.rptRestarNums(s([]),deuda()).w,"","sin el Bizum sí se pasa 60 €");
+  const nums=x=>c.rptRestarNums(x,deuda(),c.planReparto(x,{}));
+  assert.equal(nums(s([mov("b",6,-100,{category:"bizum"})])).w,"");
+  assert.notEqual(nums(s([])).w,"","sin el Bizum sí se pasa 60 €");
+}],
+["El interruptor de la ficha dice lo mismo que dos repartos enteros, con y sin la cuota, y no hace ninguno",c=>{
+  const eur=vm.runInContext("rptC",c), otra=extra=>deuda(Object.assign({id:"d2",monthly:90,day:12},extra||{}));
+  const gasto=[mov("n",1,-3000,{merchant:"Nómina"}),mov("g",5,700,{category:"super"})];
+  let casos=0;
+  for(const budget of [900,200,null]) for(const enc of [false,true]) for(const otras of [[],[otra()],[otra({restarPres:true})]])
+  for(const extra of [{},{goals:[meta()]},{fixed:[reciboAna]},{settings:Object.assign({},base().settings,{budgetCycle:true})}]){
+    const d=deuda(enc?{restarPres:true}:{});
+    let s=base(Object.assign({budget,expenses:gasto,debts:[d].concat(otras)},extra)); if(extra.goals) s=rr(s);
+    const r=c.planReparto(s,{}), con=on=>c.planReparto(Object.assign({},s,{debts:s.debts.map(x=>x.id==="d1"?deuda(on?{restarPres:true}:{}):x)}),{});
+    const off=con(false), on=con(true), pa=off.presupuesto||0, pb=on.presupuesto||0, pasa=on.presupuestoRaw==null?0:on.presupuestoRaw-on.contra;
+    const real=c.planReparto; let veces=0, n;
+    c.planReparto=function(){ veces++; return real.apply(this,arguments); };
+    try{ n=c.rptRestarNums(s,d,r); }finally{ c.planReparto=real; }
+    assert.equal(veces,0,"el reparto entero ya lo trae la ficha");
+    assert.deepEqual({...n},{sinPresupuesto:off.sinPresupuesto,p:pa!==pb?c.tf("rpt_gas_pasa",{a:eur(pa),b:eur(pb)}):"",
+      m:c.tf("rpt_salen",{x:eur(on.reservaDeudas-off.reservaDeudas)}),w:pasa<0?c.tf(enc?"rpt_te_pasas":"rpt_te_pasarias",{x:eur(-pasa)}):""});
+    if(n.p&&n.w) casos++;
+  }
+  assert.ok(casos>0,"algún caso baja el límite y se pasa");
 }],
 ["Sin nómina todavía: sin porcentajes ni Libre",c=>{
   const e=[mov("g1",5,120.5,{category:"super"}),mov("i2",6,-500,{merchant:"Venta sintética"})];
@@ -429,6 +463,75 @@ const SUITE=[
   const con=c.planReparto(base({aportaciones:[{id:"a1",name:"Plan",amount:100}],expenses:s.expenses}),{});
   assert.equal(con.sinAportacion,false);
 }],
+["Con el límite que propone la hoja guardado (el 20 % quitando o no), el interruptor de la ficha dice lo mismo que dos repartos enteros",c=>{
+  const eur=vm.runInContext("rptC",c);
+  const nom=mes=>mov("s"+mes,1,-2100,{date:dia(28,mes),category:"ingreso",merchant:"Nómina Empresa SL",source:"ob:sabadell"});
+  const filas=[mov("vieja",1,20,{date:dia(1,7),category:"super",source:"ob:sabadell"}),nom(8),nom(9),nom(10),mov("g",5,800,{category:"super"})];
+  const recibo={id:"r1",name:"Alquiler sintético",amount:640,day:10,freq:"mes",account:"sabadell"};
+  const otra=deuda({id:"d2",monthly:90,day:12,restarPres:true});
+  const aparta=v=>({goals:[{id:"g1",name:"Viaje",target:90000,saved:0}],
+    reservaRules:v?[{id:"k",name:"",kind:"fixed",value:v,goalId:"g1",mensual:true}]:[]});
+  let quita=0, noQuita=0, pasa=0;
+  for(const ciclo of [false,true]) for(const enc of [false,true]) for(const otras of [[],[otra]]) for(const mete of [0,150,500]){
+    const d=deuda(Object.assign({monthly:300},enc?{restarPres:true}:{})), m=aparta(mete);
+    const s0=base({budget:0,expenses:filas,fixed:[recibo],debts:[d].concat(otras),goals:m.goals,
+      settings:{expenseBanks:["sabadell"],budgetCycle:ciclo,reservaRules:m.reservaRules}});
+    const sug=c.limiteSugerido(s0), donde="ciclo "+ciclo+", restar "+enc+", otras "+otras.length+", metas "+mete;
+    assert.ok(sug,"hay propuesta: "+donde);
+    if(sug.c<Math.floor((sug.sueldos-sug.rec-sug.deudas)/1000)*1000) quita++; else noQuita++;
+    // Lo que hace la app al guardar: el presupuesto es la propuesta y las metas apartan su mes.
+    const s=c.applyReservaMensual(Object.assign({},s0,{budget:sug.c/100}));
+    const con=on=>c.planReparto(Object.assign({},s,{debts:s.debts.map(x=>{ if(x.id!=="d1") return x; const y=Object.assign({},x); if(on) y.restarPres=true; else delete y.restarPres; return y; })}),{});
+    const r=c.planReparto(s,{}), off=con(false), on=con(true), n=c.rptRestarNums(s,d,r);
+    const pa=off.presupuesto||0, pb=on.presupuesto||0, falta=on.presupuestoRaw-on.contra;
+    assert.deepEqual({...n},{sinPresupuesto:false,p:pa!==pb?c.tf("rpt_gas_pasa",{a:eur(pa),b:eur(pb)}):"",
+      m:c.tf("rpt_salen",{x:eur(on.reservaDeudas-off.reservaDeudas)}),w:falta<0?c.tf(enc?"rpt_te_pasas":"rpt_te_pasarias",{x:eur(-falta)}):""},donde);
+    if(n.p&&n.w) pasa++;
+  }
+  assert.ok(quita>0&&noQuita>0,"tiene que haber casos con el 20 % quitando y sin quitar: "+quita+"/"+noQuita);
+  assert.ok(pasa>0,"algún caso baja el límite y se pasa");
+}],
+["El reparto guardado se rehace si de la nube solo bajan las gemelas (nómina reenviada)",c=>{
+  const nom=(id,mes,x)=>filaBanco(id,"caixabank",12,-2100,"NOMINA ACME SL","ingreso",Object.assign({date:dia(12,mes),obAcc:"CX1"},x||{}));
+  const hist=[nom("np0",9),nom("np",10),nom("n",11,{extId:"N1"})];
+  const llegada=filaBanco("e","trade_republic",13,-2100,TIT,"ingreso",{concept:"NOMINA",obAcc:"TR1",extId:"E1"});
+  const salida=filaBanco("s","caixabank",13,2100,"TRANSFERENCIA A TRADE REPUBLIC","otros",{obAcc:"CX1",extId:"S1"});
+  const todo=dosBancos(hist.concat(llegada,salida));
+  const dicho=Object.assign({},todo,c.nominaDice(todo,llegada,{r:"si",n:hist[2],s:salida}));
+  // Aquí la salida aún no ha bajado: se espera. Luego llega que en el otro móvil la borraron.
+  const antes=Object.assign({},dicho,{expenses:hist.concat(llegada)}), ahora=Object.assign({},antes,{gemelos:[c.bankDeletionLink(salida)]});
+  const bueno=c.planReparto(ahora,{}).entra;
+  assert.notEqual(bueno,c.planReparto(antes,{}).entra,"el caso no distingue nada");
+  assert.equal(guardado(c,antes,ahora).entra,bueno,"«Entran» se queda con la cifra de antes");
+}],
+["El reparto guardado se rehace si de la nube solo baja una respuesta más nueva sobre el dividendo",c=>{
+  const par=[filaBanco("a","trade_republic",10,-25,"Movimiento","inversion"),filaBanco("b","trade_republic",10,25,"Movimiento","inversion")];
+  const clave=vm.runInContext("dividendoClave",c), si=clave(par,"si"), no=clave(par,"no"), t0=Date.parse("2026-11-20T10:00:00Z");
+  const antes=dosBancos(par,{reciboNo:[si,no],reciboNoAt:{[si]:t0,[no]:t0+1000}});
+  // Las mismas claves, la de «sí» contestada después: `reciboNoUnion` deja la lista con su referencia.
+  const ahora=Object.assign({},antes,c.reciboNoUnion(antes,{reciboNo:[si,no],reciboNoAt:{[si]:t0+2000,[no]:t0+1000}}));
+  assert.equal(ahora.reciboNo,antes.reciboNo,"solo cambia la hora");
+  const bueno=c.planReparto(ahora,{}).inversion;
+  assert.notEqual(bueno,c.planReparto(antes,{}).inversion,"el caso no distingue nada");
+  assert.equal(guardado(c,antes,ahora).inversion,bueno,"«Ahorro» se queda con la cifra de antes");
+}],
+["El reparto guardado se rehace si de la nube solo bajan las reglas de categoría",c=>{
+  const salida=filaBanco("s","caixabank",13,500,"TRANSFERENCIA A "+TIT.toUpperCase(),"otros",{obAcc:"CX1",extId:"S1"});
+  const antes=dosBancos([salida,filaBanco("e","trade_republic",13,-500,TIT,"ingreso",{obAcc:"TR1",extId:"E1"})]);
+  const reglas={[vm.runInContext("catRuleKey",c)(salida)]:{cat:"otros",at:Date.parse("2026-11-20T10:00:00Z")}};
+  const ahora=Object.assign({},antes,{catRules:reglas});
+  // La app guarda las reglas también en una global que lee el motor (`seedFlows`).
+  const pon=r=>{ c.reglasPrueba=r; vm.runInContext("USER_CAT_RULES=reglasPrueba",c); };
+  try{
+    pon({}); const viejo=c.planReparto(antes,{}).entra;
+    pon(reglas); const bueno=c.planReparto(ahora,{}).entra;
+    assert.notEqual(bueno,viejo,"el caso no distingue nada");
+    pon({});
+    const deps=vm.runInContext("RPT_DEPS_REPARTO",c), a=deps(antes);
+    pon(reglas);
+    assert.equal(deps(ahora).some((x,i)=>x!==a[i])?c.planReparto(ahora,{}).entra:viejo,bueno,"«Entran» se queda con la cifra de antes");
+  } finally { pon({}); }
+}],
 ];
 
 let fallos=0;
@@ -458,7 +561,7 @@ const MUTANTES=[
   ["Metas ignora lo ya movido","metC+=Math.max(ritmo,h);","metC+=ritmo;"],
   ["Ahorro cuenta lo que va a una meta","metaGastos[id]=(metaGastos[id]||0)+c; }","metaGastos[id]=(metaGastos[id]||0)+c; if(e.category===\"inversion\") inversion+=c; }"],
   ["El cargo de cuota sin enlazar cuenta como gasto","if(!sinEnlazar.has(e)) gastado+=c;","gastado+=c;"],
-  ["El interruptor no baja el límite","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-reservasC"],
+  ["El interruptor no baja el límite","limRaw=bud==null?null:repLimiteRaw(bud,reservasC,resD.total)","limRaw=bud==null?null:repLimiteRaw(bud,reservasC,0)"],
   ["Libre mal calculado","libre=entraC==null?null:entraC-total,","libre=entraC==null?null:entraC-total+1,"],
   ["Los traspasos entran como ingreso","if(CAT_NEUTRAS[e.category]||propio){","if(false){"],
   ["La llegada de un traspaso reconocido entra como ingreso","if(CAT_NEUTRAS[e.category]||propio){","if(CAT_NEUTRAS[e.category]){"],
@@ -467,7 +570,7 @@ const MUTANTES=[
   ["El saldo justo no cubre","saldoC>=quedaC","saldoC>quedaC"],
   ["El ciclo no acota recibos","return v>=k(P.ini.y,P.ini.m,P.ini.d) && (v<k(P.fin.y,P.fin.m,P.fin.d) || !!hastaHoy&&v<=k(P.hoy.y,P.hoy.m,P.hoy.d));","return true;"],
   ["El gasto con meta cuenta como gasto","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"meta\"){"],
-  ["El presupuesto ignora lo reservado","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-resD.total"],
+  ["El presupuesto ignora lo reservado","limRaw=bud==null?null:repLimiteRaw(bud,reservasC,resD.total)","limRaw=bud==null?null:repLimiteRaw(bud,0,resD.total)"],
   ["Otro banco cuenta como gasto del Plan","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"otrobanco\"){"],
   ["El importe suelto de la meta cuenta como apartado","const ritmo=repCts(metaRitmoReglas(state,g))","const ritmo=repCts(metaRitmoMensual(state,g))"],
   ["Los porcentajes no reparten los restos",".slice(0,Math.max(0,resto))",".slice(0,0)"],

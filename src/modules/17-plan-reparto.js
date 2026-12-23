@@ -30,7 +30,15 @@ function repPeriodoDe(startMs, cycleStart, nowMs){
 function repPeriodo(state, nowMs){
   const now=nowMs!=null?nowMs:Date.now();
   const payday=state&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
-  return payday?repPeriodoDe(payday.start.getTime(),payday.start,now):repPeriodoDe(inicioDeMesMs(now),null,now);
+  if(!payday) return repPeriodoDe(inicioDeMesMs(now),null,now);
+  // Cuántas nóminas abren el ciclo: una del mismo día puede salir de la ventana sin mover el inicio.
+  return Object.assign(repPeriodoDe(payday.start.getTime(),payday.start,now),{nominas:payday.incs.length});
+}
+/* Lo que envejece un reparto sin que cambien los datos: el día (el de Madrid y el del móvil, que en Canarias no coinciden)
+   y el periodo, que con «Mi ciclo» cambia a cualquier hora (la nómina deja la ventana de 45 días a su hora exacta). */
+function repClave(state){
+  const now=Date.now(), P=repPeriodo(state,now);
+  return [netWorthDay(),new Date(now).toDateString(),P.cycle,P.startMs,P.endMs,P.nominas].join("|");
 }
 /* ¿Cae este cargo (año, mes 1-12, día o null) dentro del periodo? Un cargo sin día se cuenta en el
    periodo que contiene el día 1 de su mes: una sola vez por mes, nunca en dos ciclos.
@@ -102,6 +110,8 @@ function reservaDeudasPeriodo(state, P){
   });
   return out;
 }
+// El límite de gastos que queda tras las reservas y las cuotas de «Restar del presupuesto», en céntimos; puede ser negativo.
+function repLimiteRaw(bud, reservasC, deudasC){ return bud-reservasC-deudasC; }
 /* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
    enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
 function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
@@ -354,7 +364,7 @@ function planReparto(state, o){
      lleva la cuota: enlazada es cajón «deuda» y sin enlazar la quita `sinEnlazar`), y lo que queda de presupuesto es una
      previsión aparte (`previsto`): la hoja la dice en una línea, sin mezclarla con lo que ya ha pasado. */
   const bud=typeof state.budget==="number"&&state.budget>0?repCts(state.budget):null;
-  const limRaw=bud==null?null:bud-reservasC-resD.total, lim=limRaw==null?null:Math.max(0,limRaw);
+  const limRaw=bud==null?null:repLimiteRaw(bud,reservasC,resD.total), lim=limRaw==null?null:Math.max(0,limRaw);
   const gasC=gastado;
   /* Contra el límite, los otros ingresos dan margen, como en Gastos e Inicio (`against`): sin esto la hoja decía «De más
      55,56 €» con Gastos en «84,79 € por debajo» (21/12/2026). Lo gastado que se enseña sigue siendo el entero. */
