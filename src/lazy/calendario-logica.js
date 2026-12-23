@@ -61,21 +61,58 @@ function csMisma(s,x,f,y){ const d=csDicho(s,x,f,y); return d?!!d.misma:null; }
 function csDentro(d){ return d.id&&d.nombre&&d.misma==null?catKey(d.nombre)+"|"+(d.recibo||""):""; }
 // Bancos conocidos y distintos: no es la misma, se parezca lo que se parezca.
 function csOtroBanco(a,b){ return !!a&&!!b&&a!==b; }
+/* ¿Salen de la misma cuenta? true, false o null si no se sabe. El banco no basta: con dos cuentas en el mismo, una
+   compra de 19,99 € en la otra pasaba por ser el cobro nuevo de la de 12,99 € (Chatin, 23/12). */
+function csCuenta(a,b){
+  if(csOtroBanco(expenseBankOf(a),expenseBankOf(b))) return false;
+  const x=accountIbanKey(a.obAcc), y=accountIbanKey(b.obAcc);
+  return x&&y?x===y:null;
+}
+// Una retención puede quedarse en nada o entrar por otro importe: no enseña un precio.
+function csFirme(e){ return !e.obPending&&!obIsPending(e); }
+function csEstrena(filas,r){ return !filas.some(function(o){ return o!==r&&o.ms<=r.ms&&csCent(o.amount)===csCent(r.amount); }); }
+/* Los cobros de una serie sin los que solo se le parecen: `detectSubscriptions` junta por importe (10 %) sin mirar
+   la cuenta. Sobra el que estrena precio y es una retención o viene de otra cuenta, mientras la de siempre tenga
+   sus tres; con tres en la otra cuenta ya no es un cobro suelto y se queda como estaba. */
+function csSuyas(filas){
+  if(filas.every(function(r){ return csCent(r.amount)===csCent(filas[0].amount); })) return filas;
+  return filas.filter(function(r){
+    const otras=filas.filter(function(o){ return csCuenta(o.e,r.e)===false; });
+    if(otras.length>=3&&otras[0].ms<r.ms&&filas.length-otras.length<3&&csEstrena(otras,r)) return false;
+    return csFirme(r.e)||filas.length<4||!csEstrena(filas,r);
+  });
+}
+/* Lo que cobra: el último cobro, si se sabe que es suyo. Si estrena precio sin saberse la cuenta, el de en medio de
+   los tres últimos, que es lo que decía la lista de antes; con el segundo cobro igual ya es el nuevo. */
+function csPrecio(x){
+  const f=x.filas;
+  for(let i=f.length-1;i>0;i--){
+    const r=f[i], c=csCuenta(f[i-1].e,r.e);
+    if(!csEstrena(f,r)) return r.amount;
+    if(c===false||!csFirme(r.e)) continue;
+    if(c||x.per==="anio") return r.amount;
+    const l=f.slice(Math.max(0,i-2),i+1).map(function(o){ return o.amount; }).sort(function(a,b){ return a-b; });
+    return l[Math.floor((l.length-1)/2)];
+  }
+  return f[0].amount;
+}
 
 /* Las series del banco, con dos arreglos que a la lista de antes no le hacían falta y a un calendario sí:
    · una subida de precio parte los cobros en dos series del mismo comercio: si una acaba donde empieza la
-     otra, en el mismo banco, es la misma y la vieja no se sigue anunciando. Si coinciden en el tiempo son
-     dos, cada una con sus cobros; si solo se pisan en el cambio (prorrata), dos y se pregunta;
-   · los dos primeros cobros con el precio nuevo aún no forman serie: alargan la de antes. */
+     otra, en la misma cuenta, es la misma y la vieja no se sigue anunciando. Si coinciden en el tiempo o son
+     de cuentas distintas son dos, cada una con sus cobros; si solo se pisan en el cambio (prorrata), dos y se
+     pregunta;
+   · dos cobros seguidos con el precio nuevo aún no forman serie: alargan la de antes si son de su cuenta. Uno solo
+     puede ser una compra, y no le cambia el precio. */
 function csSeries(s, subs, corte){
   const expenses=s.expenses;
   const porTienda=new Map();
   (subs||[]).forEach(function(sp){
-    csPone(porTienda,sp.mkey||sp.key,{key:sp.key,claves:[sp.key],mkey:sp.mkey||sp.key,nombre:sp.name,cat:sp.cat,per:sp.per,cada:sp.cada||1,
-      filas:(sp.todos||sp.ult).slice().sort(function(a,b){ return a.ms-b.ms; })});
+    csPone(porTienda,sp.mkey||sp.key,{key:sp.key,claves:[sp.key],mkey:sp.mkey||sp.key,nombre:sp.name,cat:sp.cat,per:sp.per,cada:sp.cada||1,visto:sp.lastMs||0,
+      filas:csSuyas((sp.todos||sp.ult).slice().sort(function(a,b){ return a.ms-b.ms; }))});
   });
   const sueltas=new Map(), usadas=new Set();
-  porTienda.forEach(function(l){ l.forEach(function(x){ x.filas.forEach(function(r){ usadas.add(r.e); }); }); });
+  (subs||[]).forEach(function(sp){ (sp.todos||sp.ult).forEach(function(r){ usadas.add(r.e); }); });
   (expenses||[]).forEach(function(e){
     if(!e||!(e.amount>0)||usadas.has(e)||e.reciboId||e.debtId||e.possibleDup||e.autoGemelo||CAT_NEUTRAS[e.category]||e.category==="ingreso") return;
     const k=catKey(e.merchant); if(!porTienda.has(k)) return;
@@ -90,10 +127,10 @@ function csSeries(s, subs, corte){
       return n>=1&&n<=3&&Math.abs((b-a)/CS_DIA-n*d(x))<=tol+n-1?n:0;
     };
     const ult=function(x){ return x.filas[x.filas.length-1]; }, cerca=function(a,b){ return b>=a*0.6&&b<=a*1.6; };
-    const casa=function(v,r){ return pasos(v,ult(v).ms,r.ms)&&cerca(ult(v).amount,r.amount)&&!csOtroBanco(expenseBankOf(ult(v).e),expenseBankOf(r.e)); };
+    const casa=function(v,r){ return pasos(v,ult(v).ms,r.ms)&&cerca(ult(v).amount,r.amount)&&csCuenta(ult(v).e,r.e); };
     const junta=function(de,x){
       de.filas=de.filas.concat(x.filas).sort(function(a,b){ return a.ms-b.ms; });
-      de.claves=x.claves.concat(de.claves); de.key=x.key; de.cada=x.cada; de.nombre=x.nombre; de.cat=x.cat;
+      de.claves=x.claves.concat(de.claves); de.key=x.key; de.cada=x.cada; de.visto=Math.max(de.visto,x.visto); de.nombre=x.nombre; de.cat=x.cat;
     };
     l.sort(function(a,b){ return a.filas[0].ms-b.filas[0].ms; });
     const series=[];
@@ -106,12 +143,13 @@ function csSeries(s, subs, corte){
     const resto=(sueltas.get(k)||[]).sort(function(a,b){ return a.ms-b.ms; });
     resto.forEach(function(r){
       // Ese importe ya se cobraba a la vez que ella: no es su precio nuevo.
-      const de=series.filter(function(v){ return casa(v,r)&&!resto.some(function(o){ return !v.filas.includes(o)&&o.ms<=ult(v).ms&&recAmtClose(o.amount,r.amount); }); })
+      const de=series.filter(function(v){ return csFirme(r.e)&&casa(v,r)&&(recAmtClose(ult(v).amount,r.amount)||resto.some(function(o){ return csFirme(o.e)&&csCuenta(r.e,o.e)&&recAmtClose(o.amount,r.amount)&&pasos(v,r.ms,o.ms); }))
+        &&!resto.some(function(o){ return !v.filas.includes(o)&&o.ms<=ult(v).ms&&recAmtClose(o.amount,r.amount); }); })
         .sort(function(a,b){ return Math.abs(ult(a).amount-r.amount)-Math.abs(ult(b).amount-r.amount); })[0];
       if(de) de.filas.push(r);
     });
     series.forEach(function(x){
-      x.lastMs=ult(x).ms; x.ultimo=ult(x).amount;
+      x.lastMs=Math.max(ult(x).ms,x.visto); x.ultimo=csPrecio(x);
       // Viva con la misma vara que `detectSubscriptions`, ya con los cobros añadidos.
       x.viva=x.per==="mes"?x.lastMs>=corte.mes:x.lastMs>=corte.hoy-(x.per==="semana"?21:400)*CS_DIA;
       out.push(x);
@@ -121,8 +159,10 @@ function csSeries(s, subs, corte){
       x.duda=series.find(function(v){
         const pisa=(v.lastMs-x.filas[0].ms)/CS_DIA/d(v);
         return v!==x&&v.per===x.per&&v.viva&&v.filas[0].ms<x.filas[0].ms&&pisa>-0.5&&pisa<1.5&&cerca(v.ultimo,x.ultimo)
-          &&!csOtroBanco(expenseBankOf(ult(v).e),expenseBankOf(ult(x).e))&&csMisma(s,x,null,v)==null;
+          &&csCuenta(ult(v).e,ult(x).e)!==false&&csMisma(s,x,null,v)==null;
       })||null;
+      // Seguidas y con un precio parecido, pero sin saberse la cuenta: no se unen, y su recibo sí las reúne (`csEnlaces`).
+      x.sigue=series.find(function(v){ return v!==x&&v.per===x.per&&pasos(v,ult(v).ms,x.filas[0].ms)&&cerca(ult(v).amount,x.filas[0].amount)&&csCuenta(ult(v).e,x.filas[0].e)==null&&csMisma(s,x,null,v)==null; })||null;
     });
   });
   return out;
@@ -162,6 +202,8 @@ function csEnlaces(s, series, hoy){
     l.forEach(function(x){ fs.forEach(function(f){ const b=fixedBancoIn(f,hoy.m,hoy.y); if(recAmtClose(b,x.ultimo)||l.length===1&&(cercaDia(f,x)||x.filas.some(function(r){ return (filas.get(f.id)||[]).indexOf(r.e)>=0; }))) pares.push([Math.abs(b-x.ultimo),x,f]); }); });
     const dados=new Set();
     pares.sort(function(a,b){ return a[0]-b[0]; }).forEach(function(p){ if(!enlace.has(p[1])&&!dados.has(p[2])){ enlace.set(p[1],p[2]); dados.add(p[2]); } });
+    // La que quizá solo cambió de precio va con su recibo, como iba: preguntada aparte se contaría dos veces.
+    l.forEach(function(x){ const v=x.sigue; if(!v||enlace.has(x)===enlace.has(v)) return; if(enlace.has(v)) enlace.set(x,enlace.get(v)); else enlace.set(v,enlace.get(x)); });
     l.forEach(function(x){ if(!enlace.has(x)) sobran.add(x); });
   });
   const duda=new Map(), conSuya=new Set(filas.keys()); enlace.forEach(function(f){ conSuya.add(f.id); });

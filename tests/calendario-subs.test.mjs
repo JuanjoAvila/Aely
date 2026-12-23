@@ -105,25 +105,26 @@ test("día 31: vuelve a su día donde el mes lo tiene; un cobro del 1 no tapa el
   igual(dias([[5,31],[6,30],[8,"03"],[9,"03"]]),["NETFLIX.COM 3 12.99 pendiente"],"dos veces seguidas a primeros ya no es un retraso");
 });
 
-test("una subida: cuenta el último cobro y la serie vieja no sale como otra",()=>{
-  const una=[...mensual("NETFLIX.COM",10,12.99,{},[5,6,7,8]),fila("NETFLIX.COM","2026-09-10",13.99)];
+test("una subida en la misma cuenta: cuenta el último cobro y la serie vieja no sale como otra",()=>{
+  const A={obAcc:"ES01"};
+  const una=[...mensual("NETFLIX.COM",10,12.99,A,[5,6,7,8]),fila("NETFLIX.COM","2026-09-10",13.99,A)];
   igual(lee(modelo(estado(una)),OCT),["NETFLIX.COM 10 13.99 pendiente"]);
-  const dos=[...mensual("NETFLIX.COM",10,9.99,{},[4,5,6,7]),...mensual("NETFLIX.COM",10,14.99,{},[8,9])];
+  const dos=[...mensual("NETFLIX.COM",10,9.99,A,[4,5,6,7]),...mensual("NETFLIX.COM",10,14.99,A,[8,9])];
   const M=modelo(estado(dos));
   igual(lee(M,OCT),["NETFLIX.COM 10 14.99 pendiente"]); igual(lee(M,SEP),["NETFLIX.COM 10 14.99 pagada"]);
-  const tres=[...mensual("NETFLIX.COM",10,9.99,{},[4,5,6]),...mensual("NETFLIX.COM",10,14.99,{},[7,8,9])];
+  const tres=[...mensual("NETFLIX.COM",10,9.99,A,[4,5,6]),...mensual("NETFLIX.COM",10,14.99,A,[7,8,9])];
   igual(lee(modelo(estado(tres)),OCT),["NETFLIX.COM 10 14.99 pendiente"]);
   // De baja con el precio viejo y sigue cobrando con el nuevo: vuelve.
   const vuelta=modelo(estado(tres,{subsBaja:{"netflix.com#999":c.dateMs("2026-06-10")}}));
   assert.equal(vuelta.items[0].vuelve,true);
   igual(lee(modelo(estado(tres,{subsDismissed:["netflix.com"]})),SEP),[]);
   // La misma tienda con dos cosas a la vez son dos, también si una empezó después.
-  assert.equal(modelo(estado([...mensual("NETFLIX.COM",10,9.99,{},[4,5,6,7,8,9]),...mensual("NETFLIX.COM",10,14.99,{},[6,7,8,9])])).mes(OCT).total,24.98);
+  assert.equal(modelo(estado([...mensual("NETFLIX.COM",10,9.99,A,[4,5,6,7,8,9]),...mensual("NETFLIX.COM",10,14.99,A,[6,7,8,9])])).mes(OCT).total,24.98);
   igual(lee(modelo(estado([...mensual("Apple Music",8,10.99),...mensual("Apple Music",8,2.99)])),OCT),["Apple Music 8 10.99 pendiente","Apple Music 8 2.99 pendiente"]);
 });
 
 test("dos precios del mismo comercio: seguidos es una, a la vez son dos, y si se pisan en el cambio se pregunta",()=>{
-  const T="TIENDA EJEMPLO", mes=(a,l,p)=>mensual(T,7,a,p,l);
+  const T="TIENDA EJEMPLO", mes=(a,l,p)=>mensual(T,7,a,Object.assign({obAcc:"ES01"},p),l);
   const dos=modelo(estado([...mes(9.99,[4,5,6,7,8,9]),...mes(14.99,[6,7,8,9])]));
   igual(lee(dos,OCT),[T+" 7 14.99 pendiente",T+" 7 9.99 pendiente"]); assert.equal(dos.items.some(x=>x.duda),false);
   igual(lee(dos,ym(2026,8)),[T+" 7 14.99 pagada",T+" 7 9.99 pagada"],"cada una con sus cobros"); igual(lee(dos,ym(2026,5)),[T+" 7 9.99 pagada"]);
@@ -144,6 +145,49 @@ test("dos precios del mismo comercio: seguidos es una, a la vez son dos, y si se
   assert.equal(modelo(estado(pisa,{subsBaja:{[vieja.clave]:c.dateMs("2026-07-07")}})).items.some(x=>x.duda),false,"con la vieja de baja no hay duda");
   // Con dos cobros nuevos aún no se sabe: el que coincidió con la vieja no la estira.
   igual(lee(modelo(estado([...mes(9.99,[4,5,6,7,8]),...mes(14.99,[8,9])])),SEP),[T+" 7 9.99 pendiente"]);
+});
+
+// Lo que rechazó el repaso del 23/12: seis cobros de 12,99 en una cuenta y una compra de 19,99 en otra del MISMO banco.
+const N="NETFLIX.COM", n12=(p,l=[4,5,6,7,8])=>mensual(N,10,12.99,p,l), A1={obAcc:"ES01"}, A2={obAcc:"ES02"};
+const pinta=(s)=>{ const M=modelo(s); return [lee(M,SEP),lee(M,OCT),M.items.filter(x=>x.duda).length]; };
+const quieta=[["NETFLIX.COM 10 12.99 pendiente"],["NETFLIX.COM 10 12.99 pendiente"],0];
+test("un cobro de otra cuenta no es de la serie: ni la paga ni le cambia el precio, con uno, dos o tres",()=>{
+  igual(pinta(estado([...n12(A1),...mensual(N,10,19.99,A2,[9])])),quieta);
+  igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,19.99,A2,[8,9])])),quieta);
+  // Con tres ya es otra suscripción: las dos, y no se pregunta lo que se sabe.
+  igual(pinta(estado([...n12(A1,[3,4,5,6,7,8,9]),...mensual(N,10,19.99,A2,[7,8,9])])),[["NETFLIX.COM 10 19.99 pagada","NETFLIX.COM 10 12.99 pagada"],["NETFLIX.COM 10 19.99 pendiente","NETFLIX.COM 10 12.99 pendiente"],0]);
+  igual(pinta(estado([...n12(A1,[2,3,4,5,6]),...mensual(N,10,19.99,A2,[7,8,9])]))[2],0);
+  assert.equal(modelo(estado([...n12(A1,[4,5,6,7]),...mensual(N,10,19.99,A2,[8,9])])).items[0].serie.ultimo,12.99,"lo que pasa a Recibos");
+  // Un importe casi igual entra en el mismo grupo del detector, y tampoco vale.
+  igual(pinta(estado([...n12(A1),...mensual(N,10,13.49,A2,[9])])),quieta);
+  igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,13.49,A2,[8,9])])),quieta);
+  // La misma cuenta escrita con espacios es la misma.
+  igual(pinta(estado([...n12({obAcc:"ES 01"}),...mensual(N,10,13.49,A1,[9])]))[1],["NETFLIX.COM 10 13.49 pendiente"]);
+});
+
+test("en su cuenta, un cobro suelto más caro no le cambia el precio; dos seguidos, sí; una retención, nunca",()=>{
+  igual(pinta(estado([...n12(A1),...mensual(N,10,19.99,A1,[9])])),quieta);
+  igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,19.99,A1,[8,9])])),[["NETFLIX.COM 10 19.99 pagada"],["NETFLIX.COM 10 19.99 pendiente"],0]);
+  igual(pinta(estado([...n12(A1,[2,3,4,5,6]),...mensual(N,10,19.99,A1,[7,8,9])])),[["NETFLIX.COM 10 19.99 pagada"],["NETFLIX.COM 10 19.99 pendiente"],0]);
+  [{status:"PDNG"},{status:undefined,obPending:true}].forEach(p=>[15.99,13.49].forEach(x=>{
+    igual(pinta(estado([...n12(A1),...mensual(N,10,x,Object.assign({},A1,p),[9])])),quieta);
+  }));
+  igual(pinta(estado([...n12(A1,[3,4,5,6,7]),...mensual(N,10,15.99,A1,[8]),...mensual(N,10,15.99,Object.assign({status:"PDNG"},A1),[9])])),quieta);
+});
+
+test("sin saberse la cuenta manda el precio de antes; con tres salen como en la lista de antes, y con su recibo no se cuentan dos veces",()=>{
+  igual(pinta(estado([...n12(),...mensual(N,10,19.99,{},[9])])),quieta);
+  igual(pinta(estado([...n12({},[3,4,5,6,7]),...mensual(N,10,19.99,{},[8,9])])),quieta);
+  igual(pinta(estado([...n12(),...mensual(N,10,13.49,{},[9])]))[1],["NETFLIX.COM 10 12.99 pendiente"]);
+  igual(pinta(estado([...n12({},[3,4,5,6,7]),...mensual(N,10,13.49,{},[8,9])]))[1],["NETFLIX.COM 10 13.49 pendiente"]);
+  // La de antes lleva tres meses sin cobrar: se queda en los suyos y solo se anuncia la nueva.
+  const tres=[...n12({},[3,4,5,6]),...mensual(N,10,19.99,{},[7,8,9])], M=modelo(estado(tres));
+  igual(lee(M,OCT),["NETFLIX.COM 10 19.99 pendiente"]); igual(lee(M,ym(2026,5)),["NETFLIX.COM 10 12.99 pagada"]);
+  // Ya en Recibos, con el precio de antes o con el nuevo: es ese recibo y no se cuenta dos veces.
+  [12.99,19.99].forEach(x=>igual(lee(modelo(estado(tres,{fixed:[f("n","Netflix.com",x,10)]})),OCT),[`Netflix.com 10 ${x} pendiente`]));
+  // Lo anual no espera otro año para creerse el precio.
+  const anual=p=>modelo(estado([fila("Adobe Ejemplo","2024-11-15",39.99),fila("Adobe Ejemplo","2025-11-15",42,p)])).items[0].serie.ultimo;
+  assert.equal(anual({}),42); assert.equal(anual({ent:"trade_republic"}),39.99);
 });
 
 test("lo que se decidió de una serie no salta a otra del mismo comercio",()=>{
