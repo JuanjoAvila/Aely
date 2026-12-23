@@ -1,0 +1,4 @@
+import fs from "node:fs";const [n,b]=process.argv.slice(2).map(f=>JSON.parse(fs.readFileSync(f)));const r={},t={};
+for(const k in n){const id=k.split("|")[0],x=n[k],y=b[k];const v=x[1]===y[1]?"identico":x[0]&&!y[0]?"mejor":!x[0]&&y[0]?"PEOR":"DISTINTO";(r[id]=r[id]||{v:{},e:[]}).v[v]=(r[id].v[v]||0)+1;if(v==="PEOR"||v==="DISTINTO")r[id].e.push(k+"\n      NUEVO "+x+"\n      335   "+y);}
+for(const id in r){const v=r[id].v,q=v.PEOR?"PEOR":v.DISTINTO?"DISTINTO":v.mejor?"mejor":"igual";t[q]=(t[q]||0)+1;if(q==="PEOR"||q==="DISTINTO")console.log(id,q,JSON.stringify(v),"\n   "+r[id].e.slice(0,3).join("\n   "));}
+console.log(JSON.stringify(t));for(const q of ["igual","mejor"])console.log(q,Object.keys(r).filter(id=>{const v=r[id].v;return !v.PEOR&&!v.DISTINTO&&(v.mejor?"mejor":"igual")===q}).join(" "));process.exitCode=t.PEOR||t.DISTINTO?1:0;
