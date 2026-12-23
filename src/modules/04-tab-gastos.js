@@ -275,6 +275,10 @@ const GX_BUSCA_DEDO={
   onTouchStart:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); },
   onTouchMove:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); }
 };
+/* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
+   sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
+   `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
+function gastosVeMovs(){ try{ window.dispatchEvent(new CustomEvent("mc-gastos-movs")); }catch(e){} }
 function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, forceAllTs, onGoPlan, onGoInversiones, onRefreshExpenses}){
   /* «Ver todo» desde una ficha puede llegar antes de que Gastos termine de montar. Conservamos
      ese destino solo durante la navegación: el estado inicial lo consume y el evento cubre el
@@ -293,9 +297,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     cycleEnabledPrev.current=cycleEnabled;
     setPreset(cycleEnabled?"cycle":"months");
   },[cycleEnabled]);
-  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: entrar en Gastos es
-     siempre venir a ver movimientos. El ref es para quien vive fuera del render (el observador
-     de la paginación, el tirón). */
+  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: abrir la app es venir a
+     ver movimientos. El ref es para quien vive fuera del render (el observador de la paginación,
+     el tirón). */
   const [secc,setSecc]=useState("movs");
   const seccRef=useRef(secc); seccRef.current=secc;
   /* EN TABLETA (`mc-ancho`) Movimientos está siempre a la derecha y la columna de la izquierda enseña
@@ -319,24 +323,27 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const cicloSelRef=useRef(cicloSel); cicloSelRef.current=cicloSel;
   const catFilRef=useRef(catFil); catFilRef.current=catFil;
   const mesSelRef=useRef(mesSel); mesSelRef.current=mesSel;
-  /* Al salir de Gastos vuelve a Movimientos, sin filtro de categoría y en el mes en curso: todas
-     las puertas de entrada (Inicio «Ver gastos», «Ver todo» de una cuenta, la notificación,
-     importar) vienen a ver movimientos, y quedarse en Categorías o filtrado haría que aterrizaran
-     en otra cosa. Se hace en un hueco libre y solo si sigue fuera: no puede costar un render en
-     mitad del gesto de cambiar de pestaña. */
+  /* Al salir de Gastos se sueltan el filtro de categoría y el mes elegido, pero la SECCIÓN se queda:
+     ir un momento a Plan desde el calendario y volver lo perdía (dueño, 23/12/2026). A Movimientos
+     lleva la puerta que viene a verlos (`gastosVeMovs`). Se hace en un hueco libre y solo si sigue
+     fuera: no puede costar un render en mitad del gesto de cambiar de pestaña. */
   useEffect(function(){
     let fuera=false;
     return mcOnGastosActive(function(active){
       fuera=!active;
-      if(active || seccRef.current==="movs" && !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
+      if(active || !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
       mcScheduleIdle(function(){
         if(!fuera) return;
-        if(seccRef.current!=="movs") setSecc("movs");
         if(catFilRef.current) setCatFil(null);
         if(mesSelRef.current) setMesSel(null);
         if(cicloSelRef.current!=null) setCicloSel(null);
       }, 1500);
     });
+  },[]);
+  useEffect(function(){
+    const h=function(){ setSecc("movs"); setCatFil(null); setMesSel(null); setCicloSel(null); };
+    window.addEventListener("mc-gastos-movs",h);
+    return function(){ window.removeEventListener("mc-gastos-movs",h); };
   },[]);
   // Tras importar una hoja: salta a "Todo" — lo importado suele traer fechas fuera del mes en
   // curso, y "Este mes" las tapaba en silencio (feedback 2026-08-01).
@@ -3938,24 +3945,38 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
    del límite está en Plan, en el detalle de Gastos. */
 function BudgetSheet({open, budget, state, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
-     histórico con cada gasto. Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const sug=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
+     histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
+     Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
+  const hoy=open?madridYmdParts(Date.now()):null;
+  const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
+  // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
+  const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
-  const [b,setB]=useState(partida);
+  /* `mano` es lo elegido en esta apertura (− + o «Usar»). Sin elegir se ve `partida`, que sigue a los datos: con la hoja abierta antes de que
+     llegaran se quedaba en los 700 € de relleno y «Guardar» los guardaba (repaso del 23/12/2026). */
+  const [mano,setMano]=useState(null), b=mano==null?partida:mano;
+  const suma=function(n){ setMano(function(x){ return Math.max(100,(x==null?partida:x)+n); }); };
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open) setB(partida);
+    if(open) setMano(null);
   }
-  useEffect(function(){ if(open) setB(partida); },[open,budget]);
+  useEffect(function(){ if(open) setMano(null); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  // Los céntimos solo si los hay: la cuenta tiene que cuadrar con el Plan sin llenarse de «,00».
-  const din=function(c){ return c%100?eur(c/100):eur0(c/100); };
+  /* De dónde sale la propuesta, en una línea: sin céntimos y con el símbolo solo al final. Lo que ya apartan las metas no va aquí, porque
+     Inicio lo quita después. La palabra del ahorro es la del Plan: con los idiomas de antes en la caché, una clave nueva saldría cruda. */
+  const L=sug&&limiteCuenta(sug,DISP.k), trozos=[];
+  if(L){
+    const num=function(n){ return eur0(n/DISP.k).slice(0,-1-DISP.sym.length); };
+    [["s",L.s],["r",L.r],["d",L.d]].forEach(function(x){ if(x[1]>0) trozos.push(tf("v4_budget_sug_"+x[0],{x:num(x[1])})); });
+    if(L.a>0) trozos.push(t("rpt_aho").toLowerCase()+" "+num(L.a));
+  }
+  const cuenta=L?trozos.join(" − ")+(L.a<=0&&L.q!==Math.round(sug.c/100*DISP.k)?" = "+eur0(L.q/DISP.k):" "+DISP.sym):"";
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -3964,18 +3985,16 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
           React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
           React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
           React.createElement("div",{className:"v4-ob-stepper"},
-            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
+            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ suma(-50); }},"−"),
             React.createElement("div",{className:"serif num"}, eur0(b)),
-            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
+            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
           ),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center"}},
+          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
-              onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
-              [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
-                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
-                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
+              onClick:function(){ setMano(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
+            // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
+            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
