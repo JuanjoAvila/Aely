@@ -29,30 +29,32 @@
     '.cs-lista.fuera{opacity:0;transform:translateY(5px);}'+
     '.cs-lista h2{font-size:15px;font-weight:800;margin:0 0 8px;padding:0 48px 0 4px;}'+
     '.cs-nueva{position:absolute;right:0;top:-11px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--muted);cursor:pointer;}'+
-    '.cs-fila{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer;}'+
+    '.cs-fila{width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:12px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer;}'+
     '.cs-ic{width:44px;height:44px;box-sizing:border-box;border-radius:22px;flex:none;display:grid;place-items:center;font-size:20px;}'+
     // Lo que ya viene dentro de un recibo: aro a rayas, sin relleno y sin importe.
     '.cs-ic.va{background:none!important;border:1.5px dashed;}'+
-    '.cs-tx{flex:1;min-width:0;display:flex;flex-direction:column;}'+
+    /* El importe va al lado mientras la palabra más larga del nombre quepa entera; si no, baja él. Lo decide la letra pintada y no
+       un ancho fijo: en Linux «Subscription» ocupa un pelo más y a 412 con Enorme se partía en la ficha (23/12/2026). */
+    '.cs-tx{flex:1 1 min-content;min-width:0;max-width:calc(100% - 58px);display:flex;flex-direction:column;}.cs-cab .cs-tx{max-width:calc(100% - 66px);}'+
     // El nombre baja de renglón entre palabras y lo que no cabe acaba en «…»: nunca «Crunchyr/oll». Entero, en su ficha.
     '.cs-nm{font-size:16px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-overflow:ellipsis;}'+
     '.cs-me{font-size:13px;line-height:1.5;color:var(--muted);}'+
     '.cs-rev{color:var(--tan);font-weight:700;}'+
-    '.cs-am{flex:none;display:flex;flex-direction:column;align-items:flex-end;}'+
+    '.cs-am{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;}'+
     ".cs-am b{font:600 19px/1.35 'Fraunces',Georgia,serif;white-space:nowrap;}"+
     '.cs-pag .cs-ic{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
     /* Con letra Enorme en un móvil de 360 el importe dejaba al nombre 74 px (23/12/2026). Como en Recibos: el nombre ocupa todo el
        ancho y el importe baja. */
-    '.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:12px;}.cs-estrecho .cs-fila .cs-ic{width:36px;height:36px;font-size:17px;grid-row:1/3;}'+
+    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila .cs-ic{width:36px;height:36px;font-size:17px;grid-row:1/3;}'+
     '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;}.cs-estrecho .cs-fila .cs-am>*{white-space:nowrap;}'+
-    '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
+    '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:14px;}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
     '.cs-ok{color:var(--mint-hi);font-weight:700;}'+
     '.cs-con{width:26px;height:26px;border-radius:13px;display:grid;place-items:center;font-size:14px;background:var(--surface-2);}'+
     ".cs-vacio{display:flex;flex-direction:column;align-items:center;gap:16px;padding:84px 20px;text-align:center;font:500 26px/1.2 'Fraunces',Georgia,serif;}"+
     '.cs-vacio div{width:76px;height:76px;border-radius:38px;display:grid;place-items:center;background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint-hi);}'+
     '.cs-ficha{display:flex;flex-direction:column;gap:14px;}'+
     '.cs-ficha h1{margin:0;font-size:20px;font-weight:700;line-height:1.35;outline:0;overflow-wrap:break-word;}'+
-    '.cs-cab{display:flex;align-items:center;gap:14px;}.cs-cab .cs-ic{width:52px;height:52px;border-radius:26px;font-size:24px;}.cs-cab .cs-am b{font-size:24px;}'+
+    '.cs-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;}.cs-cab .cs-ic{width:52px;height:52px;border-radius:26px;font-size:24px;}.cs-cab .cs-am b{font-size:24px;}'+
     '.cs-hist{background:var(--bg);border-radius:16px;padding:4px 0;}.cs-hist div{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;}.cs-hist b{font-weight:600;white-space:nowrap;padding-left:8px;}'+
     '.cs-lleva{display:flex;flex-direction:column;gap:10px;}.cs-lleva>.cs-me{padding-left:4px;}.cs-lleva.una{flex-direction:row;align-items:center;justify-content:space-between;}'+
     '.cs-pills{display:flex;flex-wrap:wrap;gap:8px;}'+

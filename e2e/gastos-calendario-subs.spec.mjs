@@ -457,7 +457,8 @@ const montados = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
     .filter(([, q]) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3).map(([b]) => a + " con " + b)));
 }));
 
-for (const textSize of ["small", "huge"]) for (const width of [320, 360, 412]) {
+// 400 con Enorme: justo por encima de donde el importe baja siempre, el sitio más apurado para la ficha.
+for (const [textSize, width] of [["small", 320], ["small", 360], ["small", 412], ["huge", 320], ["huge", 360], ["huge", 400], ["huge", 412]]) {
   test.describe(`letra ${textSize} a ${width}`, () => {
     test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
     for (const [lang, theme] of [["es", "green"], ["en", "light"], ["ca", "dark"]]) test(`ningún nombre se parte a media palabra y ningún día pisa a otro (${lang}, ${theme})`, async ({ page }) => {
