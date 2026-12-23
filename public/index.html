@@ -272,14 +272,6 @@
     .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
     .askback .ask-btns{margin-top:8px;}
   }
-  /* Teclado encima de la página (iPhone): lo que tapa lo pone AskHost. La zona segura de abajo queda detrás
-     del teclado, y con poco alto a la vista se aprieta igual que en la regla de arriba, que ahí no salta. */
-  .askback[data-kb]{padding-top:calc(var(--safe-top) + 12px + var(--ask-vt) / var(--zoom,1));padding-bottom:calc(var(--ask-kb) / var(--zoom,1));}
-  .askback.askback[data-kb]>.tabsheet{padding-bottom:14px;}
-  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in){padding-top:12px;}
-  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
-  .askback[data-kb="bajo"] .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
-  .askback[data-kb="bajo"] .ask-btns{margin-top:8px;}
   .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
@@ -1978,15 +1970,6 @@
   .v4-plan-techo{position:sticky;top:0;z-index:6;height:0;margin:0 -18px;pointer-events:none;}
   .v4-plan-techo::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));height:calc(var(--safe-top) + 18px);
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  /* Inicio y Cartera, igual, pero solo con la página bajada (22/12/2026: el saludo, la ardilla y el título se pisaban con la hora).
-     Arriba del todo no se pinta: al deslizar de pestaña la página es transparente y un trozo liso se vería sobre el degradado. Va en
-     `.page` y no dentro de Inicio porque en tableta es una rejilla y ahí `sticky` se queda en su fila. No ocupa sitio. En tableta
-     también Gastos: allí su cabecera no lleva fondo y la lista pasaba por debajo de la hora. */
-  .page:is([data-pag="dash"],[data-pag="cartera"])::before,html.mc-ancho .page[data-pag="gastos"]::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--safe-top);
-    margin:0 -18px calc(-1 * var(--safe-top));transform:translateY(calc(-1 * (var(--safe-top) + 10px)));pointer-events:none;visibility:hidden;
-    background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  .page:is([data-pag="dash"],[data-pag="cartera"])[data-bajada]::before,html.mc-ancho .page[data-pag="gastos"][data-bajada]::before{visibility:visible;}
-  html.mc-ancho .page:is([data-pag="dash"],[data-pag="cartera"],[data-pag="gastos"])::before{margin-left:-28px;margin-right:-28px;}
   .gx-head::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));bottom:0;z-index:-1;
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;
     transition:bottom .2s var(--ease),box-shadow .2s var(--ease);}
@@ -4167,8 +4150,6 @@ html:has(.aely-help-back) .askback{z-index:12001;}
 /* Con el teclado abierto la hoja ya se apoya encima de él (marginBottom del componente): la zona
    segura queda tapada y sumarla dejaba otro hueco sobre el teclado. */
 .aely-help-back[data-help-kb="1"] .aely-help-composer{padding-bottom:10px;}
-/* Escribiendo, la frase y las sugerencias sobran: quedan el título, la caja y el botón. La respuesta no se recoge. */
-.aely-help-back[data-help-kb="1"] :is(.aely-help-intro,.aely-help-remote-status,.aely-help-body>.aely-help-topics){display:none;}
 .aely-help-q{width:100%;min-height:52px;max-height:96px;padding:10px 12px;resize:none;box-sizing:border-box;font-size:16px;}
 .aely-help-send{width:100%;height:44px;border-radius:12px;font-size:14px;font-weight:700;}
 .aely-help-topics{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}
@@ -10798,51 +10779,6 @@ function validateBackupSnapshot(s){
   if(!json(s,0)) return bad("json");
   return {ok:true};
 }
-function backupFieldValue(v){
-  if(v===undefined) return undefined;
-  const sorted=function(x){
-    if(Array.isArray(x)) return x.map(sorted);
-    if(x && typeof x==="object"){
-      const out=Object.create(null); Object.keys(x).sort().forEach(function(k){ out[k]=sorted(x[k]); }); return out;
-    }
-    return x;
-  };
-  return JSON.stringify(sorted(v));
-}
-function backupChangedFields(a,b,ignored){
-  const keys=Array.from(new Set(Object.keys(a||{}).concat(Object.keys(b||{})))).sort();
-  return keys.filter(function(k){ return (!ignored || ignored.indexOf(k)<0) && backupFieldValue(a&&a[k])!==backupFieldValue(b&&b[k]); });
-}
-function compareBackupExpenses(copy,current){
-  const list=[], byId=Object.create(null), counts={same:0,changed:0,copyOnly:0,currentOnly:0,legacy:0};
-  const currentCounts=Object.create(null);
-  (current||[]).forEach(function(e){ if(e && isExpenseUuid(e.id)){ currentCounts[e.id]=(currentCounts[e.id]||0)+1; byId[e.id]=e; } });
-  const matched=Object.create(null);
-  const add=function(status,a,b,fields){ counts[status]++; list.push({status:status,copy:a||null,current:b||null,fields:fields||[]}); };
-  (copy||[]).forEach(function(e){
-    // Un UUID duplicado en la cartera actual también es ambiguo: no escoger una fila a ciegas.
-    if(!isExpenseUuid(e.id) || currentCounts[e.id]>1){ add("legacy",e,null); return; }
-    const other=byId[e.id];
-    if(!other){ add("copyOnly",e,null); return; }
-    matched[e.id]=true;
-    const fields=backupChangedFields(e,other);
-    add(fields.length?"changed":"same",e,other,fields);
-  });
-  (current||[]).forEach(function(e){
-    if(!e) return;
-    if(!isExpenseUuid(e.id) || currentCounts[e.id]>1){ add("legacy",null,e); return; }
-    if(!matched[e.id]) add("currentOnly",null,e);
-  });
-  const sum=function(rows){
-    let n=0;
-    for(const e of rows||[]){
-      if(!e || typeof e.amount!=="number" || !Number.isFinite(e.amount)) return null;
-      n+=e.amount; if(!Number.isFinite(n)) return null;
-    }
-    return n;
-  };
-  return {list:list,counts:counts,copySum:sum(copy),currentSum:sum(current)};
-}
 
 /* El perfil guarda SOLO nombre y apodo. Antes se pedían nacionalidad, dirección, teléfono,
    residencia fiscal, trabajo, sueldo, origen del patrimonio y propósito inversor (copiado de la
@@ -12238,7 +12174,7 @@ function cargoDeRecibo(e, s){
    Deducido, «No es este recibo» (`reciboNo`) lo devuelve a Gastos en el acto y en los dos móviles.
    → {f, y, m, today}: el recibo y el mes que paga, o null. */
 function reciboSinMarca(e, s){
-  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e)) return null;
+  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e) && !isManualExpenseSource(e.source)) return null;
   return recibosSinMarcaDeMes(s, String(e.date||"").slice(0,7)).get(e) || null;
 }
 /* Lo que la lista escribe junto a un cargo de recibo: «Recibo: X» si es seguro, «¿Recibo: X?» si
@@ -14330,9 +14266,273 @@ function mcDownloadJsonFile(text,fname,showToast){
   say(t("st_export_data_done"));
 }
 
-/* El tour guiado va aparte (src/lazy/tour.js): sale una vez, o al pedirlo en Ajustes. Si no llega, se cierra sin
-   darlo por visto y vuelve a salir en el siguiente arranque. */
-function Tour(props){ return React.createElement(PuertaTrozo,{src:"tour.js",comp:"TourGuiado",p:props}); }
+/* ============================================================
+   TOUR GUIADO (coach-marks) — para estrenarse sin saber de apps.
+   Ilumina elementos REALES de la pantalla con un foco y una frase llana.
+   Sale solo la primera vez (state.tourSeen=false) y desde Ajustes → Ver tutorial.
+   ============================================================ */
+var TOUR_CORTO={tour_3:1, tour_4:1, tour_5:1, tour_6:1};
+function Tour({onDone, goTab, tabIds, corto}){
+  // Tour v4. Portal a `document.body` + compensación del `zoom` de la letra (small/big/huge).
+  // Causa real del descuadre en su Oppo (medido por CDP 4/8): con `html.smalltext body{zoom:0.92}`
+  // `getBoundingClientRect` viene en px de pantalla, pero `position:fixed` left/top se interpretan
+  // en el espacio PRE-zoom del body → el foco se pintaba al 92% (Gastos ~57 px arriba). Playwright
+  // en Pixel 5 no aplica smalltext, por eso el e2e salía verde y el móvil no.
+  const bodyZoom=function(){
+    const z=parseFloat(getComputedStyle(document.body).zoom);
+    return (z&&isFinite(z)&&z>0)?z:1;
+  };
+  // Convierte coords de pantalla (getBoundingClientRect / innerWidth) al espacio del zoom.
+  const zPx=function(v){ return v/bodyZoom(); };
+  const pickVisible=function(sel){
+    const nodes=document.querySelectorAll(sel);
+    const W=window.innerWidth||400, H=window.innerHeight||700;
+    let best=null, bestArea=0;
+    for(let n=0;n<nodes.length;n++){
+      const r=nodes[n].getBoundingClientRect();
+      if(r.width<8||r.height<8) continue;
+      const visL=Math.max(0,r.left), visR=Math.min(W,r.right);
+      const visT=Math.max(0,r.top), visB=Math.min(H,r.bottom);
+      const area=Math.max(0,visR-visL)*Math.max(0,visB-visT);
+      if(area>bestArea && r.left>=-4 && r.left<W-20){ bestArea=area; best=nodes[n]; }
+    }
+    return best||null;
+  };
+  // Caja del texto real (incluye el span de decimales/€). Solo en la cifra: en botones el
+  // Range se queda en el icono/label y el foco salía más estrecho que el tab (e2e paso Gastos).
+  const boxOf=function(el){
+    if(el&&el.classList&&el.classList.contains("v4-hero-amt")){
+      try{
+        const rg=document.createRange();
+        rg.selectNodeContents(el);
+        const r=rg.getBoundingClientRect();
+        if(r.width>=8&&r.height>=8) return r;
+      }catch(_){}
+    }
+    return el.getBoundingClientRect();
+  };
+  const steps=[
+    // Solo la cifra; pad holgado para envolver € (Range + margen; no a ojo del número grande).
+    {k:"tour_1", tab:"dash", pad:18, sel:function(){ return pickVisible(".page .v4-hero-amt, [data-tour='hero-amt']"); }},
+    // Sin recorte: el gesto abre Ajustes en cualquier sitio. Sigue el velo oscuro del tutorial.
+    {k:"tour_settings", tab:"dash", tipOnly:true},
+    {k:"tour_2", tab:"gastos", sel:function(){ return document.querySelector('.botnav-tab[data-tour="gastos"]'); }},
+    {k:"tour_3", tab:null, round:true, sel:function(){ return document.querySelector(".botnav-fab"); }},
+    {k:"tour_4", tab:"plan", sel:function(){ return document.querySelector('.botnav-tab[data-tour="plan"]'); }},
+    {k:"tour_planswipe", tab:"plan", sel:function(){ return pickVisible(".page .v4-seg, .v4-seg"); }},
+    {k:"tour_5", tab:"cartera", sel:function(){ return document.querySelector('.botnav-tab[data-tour="cartera"]'); }},
+    {k:"tour_6", tab:"dash", round:true, sel:function(){ return pickVisible(".page .v4-avatar, [data-tour='avatar']"); }},
+    // Sin foco: el tirón abre el perfil en cualquier sitio de Inicio, no solo «arriba del todo».
+    {k:"tour_pulldown", tab:"dash", tipOnly:true},
+    {k:"tour_7", tab:null, sel:function(){ return document.querySelector(".botnav-row"); }},
+  ].filter(function(st){
+    /* CUENTA NUEVA: CUATRO PASOS, EMPEZANDO POR EL + (08/12, «la app vacía es horrible»). Tras tres
+       pantallas de bienvenida salían diez más de tutorial, y el primero hablaba de «tu dinero de un
+       vistazo» sin dinero y tapaba «Conecta tu banco», lo único que hay que tocar. Sin nada todavía
+       solo se enseña dónde se apunta y dónde está cada cosa; el completo sigue en Ajustes › Ver
+       tutorial (que no pasa `corto`). */
+    return !corto || TOUR_CORTO[st.k];
+  });
+  const [i,setI]=useState(0);
+  const [shown,setShown]=useState(null);
+  const spotRef=useRef(null);
+  const tipRef=useRef(null);
+  const padOf=function(st, round){
+    if(st&&st.pad!=null) return st.pad;
+    return round?8:10;
+  };
+  const tipPos=function(r, tipH, tipOnly){
+    // Todo en px de pantalla; `pintar` lo pasa a espacio zoom al escribir estilos.
+    const H=window.innerHeight||700;
+    const need=Math.max(120, tipH||156);
+    if(tipOnly||!r||r.tipOnly) return {top:Math.max(24, Math.round(H*0.28)), bottom:""};
+    const p=padOf(null, r.round), gap=16;
+    const spotTop=r.y-p, spotBot=r.y+r.h+p;
+    if(spotTop>H*0.62) return {top:Math.max(12, Math.round(H*0.10)), bottom:""};
+    const belowTop=spotBot+gap;
+    if(belowTop+need<=H-10) return {top:belowTop, bottom:""};
+    const aboveBottom=H-spotTop+gap;
+    if(spotTop-gap-need>=10) return {top:"", bottom:aboveBottom};
+    if((H-spotBot)>=spotTop) return {top:Math.min(belowTop, H-need-10), bottom:""};
+    return {top:"", bottom:Math.min(Math.max(10, aboveBottom), H-need-10)};
+  };
+  const pintar=function(r){
+    const st=steps[r.step!=null?r.step:i];
+    const tipOnly=!!(r.tipOnly||(st&&st.tipOnly));
+    const p=padOf(st, r.round);
+    const n=spotRef.current;
+    if(n){
+      if(tipOnly){
+        // Velo a pantalla completa (mismo tono que el box-shadow del foco). Antes opacity:0
+        // quitaba el oscurecido y parecía que el tutorial había terminado (feedback 4/8).
+        n.style.opacity="1";
+        n.style.left="0"; n.style.top="0";
+        n.style.width=zPx(window.innerWidth||360)+"px";
+        n.style.height=zPx(window.innerHeight||700)+"px";
+        n.style.borderRadius="0";
+      } else {
+        n.style.opacity="1";
+        n.style.borderRadius="";
+        n.style.left=zPx(r.x-p)+"px"; n.style.top=zPx(r.y-p)+"px";
+        n.style.width=zPx(r.w+p*2)+"px"; n.style.height=zPx(r.h+p*2)+"px";
+      }
+    }
+    const tip=tipRef.current;
+    if(tip){
+      // offsetHeight del tip ya está en px de pantalla (post-zoom); tipPos trabaja en pantalla.
+      const box=tipPos(r, tip.getBoundingClientRect().height||156, tipOnly);
+      tip.style.top=box.top===""?"":(zPx(box.top)+"px");
+      tip.style.bottom=box.bottom===""?"":(zPx(box.bottom)+"px");
+      tip.style.left=zPx(16)+"px"; tip.style.right=zPx(16)+"px";
+    }
+  };
+  const showNav=function(){
+    // Durante el tour la barra NO puede estar escondida: si lo está, medimos su sitio «fuera»
+    // y el foco cae en el aire (fotos Gastos/Plan/Cartera).
+    const nav=document.querySelector(".botnav");
+    if(nav){ nav.classList.remove("botnav-hidden"); }
+  };
+  const inViewport=function(r){
+    const H=window.innerHeight||700, W=window.innerWidth||400;
+    return r.width>0 && r.height>0 && r.top<H-24 && r.bottom>24 && r.left>=-2 && r.left<W-8 && r.right>8;
+  };
+  const bringIntoView=function(el){
+    try{
+      const page=el.closest&&el.closest(".page");
+      if(page){
+        const pr=page.getBoundingClientRect(), er=el.getBoundingClientRect();
+        if(er.top<pr.top+40 || er.bottom>pr.bottom-40){
+          page.scrollTop += (er.top - pr.top) - Math.min(120, pr.height*0.25);
+        }
+      } else if(typeof el.scrollIntoView==="function"){
+        el.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
+      }
+    }catch(_){}
+  };
+  const ensureTab=function(tabId){
+    if(!tabId||!goTab||!tabIds) return;
+    const idx=tabIds.indexOf(tabId);
+    if(idx>=0) try{ goTab(idx); }catch(e){}
+  };
+  const cajaDe=function(st){
+    if(!st) return null;
+    if(st.tipOnly) return {x:0,y:0,w:0,h:0,tipOnly:true,round:false};
+    const el=st.sel&&st.sel();
+    if(!el) return null;
+    const r=boxOf(el);
+    return {x:r.left,y:r.top,w:r.width,h:r.height,round:!!st.round,el:el};
+  };
+  const measure=function(idx){
+    for(let j=idx;j<steps.length;j++){
+      ensureTab(steps[j].tab);
+      showNav();
+      const c=cajaDe(steps[j]);
+      if(!c) continue;
+      if(c.tipOnly) return {j:j, r:{x:0,y:0,w:0,h:0,tipOnly:true}, round:false, tipOnly:true};
+      if(c.el) bringIntoView(c.el);
+      const r=c.el?boxOf(c.el):{left:c.x,top:c.y,width:c.w,height:c.h,bottom:c.y+c.h,right:c.x+c.w};
+      if(inViewport(r)){
+        return {j:j, r:{x:r.left,y:r.top,w:r.width,h:r.height}, round:!!steps[j].round, el:c.el||null};
+      }
+    }
+    return null;
+  };
+  useEffect(function(){
+    let cancelled=false, raf=0, esperas=0, quieto=0, vueltas=0, ultima="", traido=null, nodo=null, redondo=false, enganchado=false, tipOnly=false;
+    ensureTab(steps[i]&&steps[i].tab);
+    showNav();
+    const seguir=function(){
+      if(cancelled) return;
+      showNav();
+      let caja;
+      if(tipOnly){
+        caja={x:0,y:0,w:0,h:0,tipOnly:true,round:false,step:i};
+      } else {
+        const r=boxOf(nodo);
+        if(r.width<8||r.height<8){ traido=null; esperas=0; enganchado=false; raf=requestAnimationFrame(buscar); return; }
+        caja={x:r.left,y:r.top,w:r.width,h:r.height,round:redondo,step:i};
+      }
+      const clave=Math.round(caja.x)+","+Math.round(caja.y)+","+Math.round(caja.w)+","+Math.round(caja.h)+","+(caja.tipOnly?1:0);
+      if(clave===ultima) quieto++; else { quieto=0; ultima=clave; }
+      const fin=tipOnly || quieto>=6 || ++vueltas>180;
+      if(!enganchado){
+        enganchado=true; setShown({i:i, rect:caja, pegado:true, tipOnly:tipOnly});
+      } else if(fin){
+        setShown({i:i, rect:caja, pegado:false, tipOnly:tipOnly});
+      } else {
+        pintar(caja);
+      }
+      if(!fin) raf=requestAnimationFrame(seguir);
+    };
+    const buscar=function(){
+      if(cancelled) return;
+      const st=steps[i];
+      if(st&&st.tipOnly){ tipOnly=true; redondo=false; nodo=null; seguir(); return; }
+      tipOnly=false;
+      const el=st&&st.sel&&st.sel();
+      if(el){
+        if(el!==traido){ traido=el; bringIntoView(el); }
+        const r=boxOf(el);
+        if(inViewport(r)){ nodo=el; redondo=!!st.round; seguir(); return; }
+      }
+      if(++esperas<90){ raf=requestAnimationFrame(buscar); return; }
+      const alt=measure(i);
+      if(!alt){ onDone(); return; }
+      if(alt.j!==i){ setI(alt.j); return; }
+      if(alt.tipOnly){ tipOnly=true; redondo=false; nodo=null; seguir(); return; }
+      nodo=alt.el||(steps[i].sel&&steps[i].sel());
+      if(!nodo){ onDone(); return; }
+      redondo=!!alt.round; tipOnly=false; seguir();
+    };
+    raf=requestAnimationFrame(buscar);
+    const onR=function(){
+      quieto=0; vueltas=0; cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(tipOnly||nodo?seguir:buscar);
+    };
+    window.addEventListener("resize",onR);
+    if(window.visualViewport) window.visualViewport.addEventListener("resize",onR);
+    if(window.visualViewport) window.visualViewport.addEventListener("scroll",onR);
+    return function(){
+      cancelled=true; cancelAnimationFrame(raf);
+      window.removeEventListener("resize",onR);
+      if(window.visualViewport) window.visualViewport.removeEventListener("resize",onR);
+      if(window.visualViewport) window.visualViewport.removeEventListener("scroll",onR);
+    };
+  },[i]);
+  useEffect(function(){
+    const onKey=function(e){ if(e.key==="Escape") onDone(); };
+    window.addEventListener("keydown",onKey);
+    return function(){ window.removeEventListener("keydown",onKey); };
+  },[onDone]);
+  useLayoutEffect(function(){ if(shown) pintar(shown.rect); },[shown]);
+
+  const ui=function(){
+    if(!shown) return React.createElement("div",{className:"tour-wrap"},
+      React.createElement("div",{className:"tour-tip",style:{bottom:80,left:16,right:16}},
+        React.createElement("div",{className:"tour-txt"}, t("tour_skip")),
+        React.createElement("button",{className:"btn btn-primary btn-block",onClick:onDone}, t("tour_done"))
+      )
+    );
+    const rect=shown.rect;
+    const last=i===steps.length-1;
+    const tipOnly=!!shown.tipOnly;
+    const spotStyle=rect.round?{borderRadius:"50%"}:null;
+    return React.createElement("div",{className:"tour-wrap"},
+      React.createElement("div",{className:"tour-spot"+(shown.pegado?" pegado":"")+(tipOnly?" tiponly":""),style:spotStyle,ref:spotRef}),
+      React.createElement("div",{className:"tour-tip"+(shown.pegado?" pegado":""),ref:tipRef},
+        React.createElement("div",{className:"tour-txt"},tf(steps[shown.i].k,{
+          gastos:t("tab_gastos"), plan:t("tab_plan"), cartera:t("tab_cartera"), inicio:t("tab_dash")
+        })),
+        React.createElement("div",{className:"tour-dots"}, steps.map(function(_,d){ return React.createElement("span",{key:d,className:"td"+(d===shown.i?" on":"")}); })),
+        React.createElement("div",{className:"tour-btns"},
+          React.createElement("button",{className:"tour-skip",onClick:onDone},t("tour_skip")),
+          React.createElement("button",{className:"btn btn-primary",style:{padding:"9px 20px"},onClick:function(){ if(last) onDone(); else setI(i+1); }}, last?t("tour_done"):t("tour_next"))
+        )
+      )
+    );
+  };
+  return ReactDOM.createPortal(ui(), document.body);
+}
 
 function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storageKey, help}){
   const [open,setOpen]=useState(()=>{
@@ -17905,7 +18105,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,apartado:bud.apartado,despensa:bud.despensa,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
@@ -22030,10 +22230,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
    («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
-   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie.
-   Sin notas de lo apartado ni de la despensa: las quitó el dueño el 23/12/2026 («cuanto menos texto, mejor»). La cuenta
-   del límite está en Plan, en el detalle de Gastos. */
-function BudgetSheet({open, budget, onClose, onSave}){
+   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
+function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
   const [b,setB]=useState(budget||700);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
@@ -22047,6 +22245,7 @@ function BudgetSheet({open, budget, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
+  const nota=function(id,txt){ return React.createElement("p",{className:"hint","data-testid":"budget-sheet-"+id,style:{margin:"14px 0 0",textAlign:"center"}},txt); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -22058,6 +22257,10 @@ function BudgetSheet({open, budget, onClose, onSave}){
           React.createElement("div",{className:"serif num"}, eur0(b)),
           React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
         ),
+        /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
+           1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
+        apartado>0&&nota("reserved",tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&nota("despensa",tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
@@ -22198,37 +22401,6 @@ function AskHost(){
         const fallback=document.querySelector("[data-inv-screen] h1")||document.querySelector(".settings-push.open h1")||document.querySelector(".botnav-fab");
         if(fallback) fallback.focus();
       });
-    };
-  },[cur]);
-  /* En iPhone y en Chrome sin APK el teclado va ENCIMA de la página: no encoge la ventana, solo
-     `visualViewport`, y «Cancelar» y «Aceptar» quedaban detrás (22/12/2026). El hueco va como relleno del
-     velo, que sigue tapando la pantalla entera. En la APK encoge la ventana y el hueco es 0. */
-  useLayoutEffect(function(){
-    const vv=window.visualViewport, sheet=sheetRef.current, velo=sheet&&sheet.parentElement;
-    if(!cur||!cur.input||!vv||!velo) return undefined;
-    let puesto=0;
-    const quita=function(){
-      velo.removeAttribute("data-kb"); velo.style.removeProperty("--ask-kb"); velo.style.removeProperty("--ask-vt");
-    };
-    const sync=function(){
-      const tapa=Math.round(window.innerHeight-(vv.height+vv.offsetTop));
-      // Menos de 80 px son barras del navegador; con la página ampliada con los dedos no se sabe qué tapa.
-      const kb=tapa>80&&Math.abs(vv.scale-1)<.05?tapa:0;
-      if(kb){
-        velo.style.setProperty("--ask-kb",kb+"px"); velo.style.setProperty("--ask-vt",Math.max(0,Math.round(vv.offsetTop))+"px");
-        velo.setAttribute("data-kb",vv.height<=520?"bajo":"1");
-      } else quita();
-      /* Safari avisa una sola vez y la hoja saltaba 300 px: ese salto se anima. Si el aviso llega por
-         pasos, cada paso ya es pequeño y otra transición encima rebota (como en la ayuda). */
-      const salto=kb-puesto; puesto=kb;
-      if(Math.abs(salto)>120&&sheet.animate&&!mcReduced())
-        sheet.animate([{transform:"translateY(calc("+salto+"px / var(--zoom,1)))"},{transform:"none"}],{duration:240,easing:"cubic-bezier(.22,.61,.36,1)"});
-    };
-    sync();
-    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync); window.addEventListener("resize",sync);
-    return function(){
-      vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); window.removeEventListener("resize",sync);
-      quita();
     };
   },[cur]);
   if(!cur) return React.createElement(HelpHost,null);
@@ -27412,7 +27584,7 @@ function fixedPaymentExpenses(s,ym){
   (c.filas.get(ym)||[]).forEach(function(x){
     var bank=expenseBankOf(x);
     add(index.identity,fixedPaymentIdentity(bank,x),x);add(index.key,fixedExpenseKey(x),x);
-    if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||!bank||bank==="efectivo"||
+    if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!isManualExpenseSource(x.source)||!bank||bank==="efectivo"||
       (x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return;
     add(index.names,Math.round(Number(x.amount)*100),{row:x,name:" "+recNorm(x.obName!=null?x.obName:x.merchant)+" "});
   });
@@ -27804,6 +27976,7 @@ function fixedPaymentProof(s,e,y,m,today){
     // Sin fila local la prueba viaja entre móviles; si sí está, una edición o nueva
     // atribución de deuda no debe conservar la confirmación del cargo anterior.
     var index=fixedPaymentExpenses(s,String(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
+    rows=fixedPaymentSinCopias(rows,rows.find(function(x){ return x.id===p.expenseId; }));
     if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
     var target=fixedBancoIn(e,m,y);
@@ -27836,12 +28009,24 @@ function fixedPaymentProof(s,e,y,m,today){
   })) return null;
   return p;
 }
+/* La copia del banco marcada como repetida no le discute el recibo a lo que él apuntó a mano: esa copia ya no suma en ningún
+   sitio, y contándola como rival el apunte volvía a Gastos con el recibo aún por pagar (23/12/2026). */
+function fixedPaymentSinCopias(rows,x){ return rows.filter(function(r){ return r===x||!r.possibleDup||!x||!isManualExpenseSource(x.source); }); }
+/* ¿Lo apuntado a mano dice que es ESE recibo? El banco cobra lo que cobra, pero a mano se escribe cualquier cosa: una compra de
+   500 en Ocio, o con la nota «no es el alquiler», desaparecía de Gastos por llamarse igual (23/12/2026). Su categoría tiene que
+   ser la del recibo; si el recibo no la tiene (al crearlo no se pide), una de recibos o la que dice su nombre. El nombre y la nota
+   solo pueden decir el recibo, «recibo», «pago» o su mes. Cualquier otra palabra es una duda, y con duda cuenta en Gastos. */
+function reciboDichoAMano(x,e,ym){
+  var c=x.category||"otros",suya=/^(otros|recibos)?$/,vale=" "+recNorm([e.name,"recibo pago mes de del",ym].concat(Object.values(MON_I18N).map(function(l){ return l.long[ym.slice(5)-1]; })).join(" "))+" ";
+  return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
+    recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
+}
 function fixedExpenseEligible(s,x,e,y,m,today){
   var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
     fixedPaymentDate(x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
-    (fixedPaymentExpenses(s,String(x.date||"").slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[]).length===1&&
+    fixedPaymentSinCopias(fixedPaymentExpenses(s,String(x.date||"").slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[],x).length===1&&
     !fixedPaymentChargeOwner(s,x,e,y,m,today);
 }
 /* El BOOK de ESTE cargo aunque su identidad no case: misma ref, banco y céntimos, contabilizado de
@@ -28130,7 +28315,8 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
   if(posted&&posted.kind==="book"&&paidDay===recDay(posted.date)&&fixedPaymentBookDate(s,posted).slice(0,7)!==ym) persisted=false;
   return persisted?paidDay:null;
 }
-function fixedPaymentState(s,e,y,m,today){
+// `aMano`: la misma búsqueda por nombre, admitiendo lo apuntado a mano (`reciboApuntadoAMano`). Nunca da el recibo por pagado.
+function fixedPaymentState(s,e,y,m,today,aMano){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
   var target=fixedBancoIn(e,m,y);
   var bank=accOf(e),delMes=fixedPaymentUna(s,bank+"|"+ym+"|"+today,function(){
@@ -28172,9 +28358,9 @@ function fixedPaymentState(s,e,y,m,today){
   // nombre completo y los céntimos deben identificar un único recibo incluso en otra
   // entidad; un token genérico o importe parecido requiere confirmación expresa (10/10).
   var name=recNorm(e.name);
-  if(!proof&&!persisted&&!tx&&matches.length<2&&name.length>=4&&!fixedPaymentStoredProof(s,e,y,m)){
+  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=4){
     var rows=fixedPaymentExpenseRows(s,name,ym,target).filter(function(x){
-      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||String(x.date||"").slice(0,7)!==ym) return false;
+      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source)&&reciboDichoAMano(x,e,ym))||String(x.date||"").slice(0,7)!==ym) return false;
       if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR"||expenseBankOf(x)==="efectivo") return false;
       if(Math.round(Number(x.amount)*100)!==Math.round(Number(target)*100)) return false;
       var merchant=recNorm(x.obName!=null?x.obName:x.merchant);
@@ -31689,14 +31875,16 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
 function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
   const fijo=f && (s.fixed||[]).find(function(r){ return r && r.id===f.id; });
   if(!fijo || !x) return null;
+  // Lo apuntado a mano no paga el recibo: solo se veta, sin tocar su prueba ni su marca de pagado.
+  const solo=isManualExpenseSource(x.source) && (reciboSinMarca(x, s)||{}).f===fijo;
   const st=fixedPaymentState(s, fijo, y, m, today), identidad=reciboPagadoCon(st);
   // También el que casó por su nombre o cobrado antes (`expense`): no cuenta en Gastos, así que tiene que poder soltarse.
-  if(!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x)) return null;
+  if(!solo && (!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x))) return null;
   const claves=reciboNoClaves(fijo.id, reciboNoIdentidad(x), x.id);
-  if(claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
+  if(!solo && claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
   const ym=y*12+m;
   const fixed=(s.fixed||[]).map(function(e){
-    if(e!==fijo) return e;
+    if(solo || e!==fijo) return e;
     const n=Object.assign({}, e), proofs=Object.assign({}, e.paymentProofs);
     [ym, ym+1].forEach(function(k){ if(proofs[k] && proofs[k].identity===identidad) delete proofs[k]; });
     n.paymentProofs=proofs;
@@ -31775,6 +31963,23 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
    `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
    entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
 const RECIBOS_SIN_MARCA=new WeakMap();
+/* EL RECIBO QUE ÉL TAMBIÉN APUNTÓ A MANO ES UN SOLO PAGO (22/12/2026). Un alquiler de 500 apuntado con su nombre
+   contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
+   (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
+   sigue por pagar hasta que lo cobre el banco: aquí solo se decide que la fila no suma en Gastos.
+   Ante la duda NO se descarta el gasto, cuenta como siempre: otra categoría, otra cosa en el nombre o la nota (`reciboDichoAMano`), dos iguales, otro importe, otro mes, otro banco o efectivo,
+   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
+   sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
+function reciboApuntadoAMano(s, f, y, m, today, st, filas){
+  const p=st.proof, id=reciboPagadoCon(st);
+  filas=filas.filter(function(r){ return isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f); });
+  if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId; });
+  if(!filas.length || fixedSinCobroIn(f,y,m)) return;
+  const x=fixedPaymentState(s,f,y,m,today,true).expense;
+  // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
+  if(filas.indexOf(x)>=0 && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){
+    return r && !r.possibleDup && esFilaDeBanco(r) && (r.reciboId===f.id && String(r.date).slice(0,7)===String(x.date).slice(0,7) || id===fixedPaymentIdentity(expenseBankOf(r),r)); })) return x;
+}
 function recibosSinMarcaDeMes(s, ym){
   // La clave es lo que lee el presupuesto, que lo vigila su prueba (inicio-deps-ajustes): con un campo fuera, Gastos se quedaba con lo de antes.
   // Los campos del estado se comparan sin montar otra lista: Gastos lo pregunta varias veces por fila y en «Todo» era un tercio de la espera (22/12/2026).
@@ -31790,7 +31995,7 @@ function recibosSinMarcaDeMes(s, ym){
   if(!c.filas){
     c.filas=new Map();
     s.expenses.forEach(function(x){
-      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x)) return;
+      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x) && !isManualExpenseSource(x.source)) return;
       const k=String(x.date||"").slice(0,7), l=c.filas.get(k);
       if(l) l.push(x); else c.filas.set(k,[x]);
     });
@@ -31807,10 +32012,10 @@ function recibosSinMarcaDeMes(s, ym){
       // Cada mes se mira desde él y desde el anterior: el estado del recibo es el mismo, se calcula una vez.
       let porMes=c.estados.get(f); if(!porMes) c.estados.set(f,porMes=new Map());
       let st=porMes.get(t); if(!st) porMes.set(t,st=fixedPaymentState(s,f,Y,M,today));
-      if(st.proof && st.proof.kind==="expense") return;
-      const id=reciboPagadoCon(st);
-      const x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return filas.indexOf(r)>=0; });
-      if(!x || out.has(x) || !admiteMarcaDe(x,f)) return;
+      const id=st.proof && st.proof.kind==="expense" ? null : reciboPagadoCon(st);
+      let x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return esFilaDeBanco(r) && filas.indexOf(r)>=0; });
+      if(x ? !admiteMarcaDe(x,f) : t!==y*12+m || !(x=reciboApuntadoAMano(s,f,Y,M,today,st,filas))) return;
+      if(out.has(x)) return;
       // Solo lo que si no contaría dos veces (lo mismo que mira `expenseCountsBudget`, que pregunta aquí).
       if(CAT_NEUTRAS[x.category] || traspasoPropioDerivado(x,s) || expenseIsTombstoned(x,del) || !expenseCountsCash(x,s)) return;
       out.set(x,{f:f,y:Y,m:M,today:today});
@@ -36502,13 +36707,20 @@ function repPeriodo(state, nowMs){
   return payday?repPeriodoDe(payday.start.getTime(),payday.start,now):repPeriodoDe(inicioDeMesMs(now),null,now);
 }
 /* ¿Cae este cargo (año, mes 1-12, día o null) dentro del periodo? Un cargo sin día se cuenta en el
-   periodo que contiene el día 1 de su mes: una sola vez por mes, nunca en dos ciclos. */
-function repEnPeriodo(P, y, m, day){
+   periodo que contiene el día 1 de su mes: una sola vez por mes, nunca en dos ciclos.
+   `hastaHoy`: si la nómina se retrasa, lo que ha caído entre el fin del ciclo y hoy también sale de ESTA nómina, como
+   lo gastado (`gastoEndMs`). Sin ello un alquiler de 500 € no estaba en ningún trozo y Libre decía 940 por 440
+   (auditoría 22/12/2026, H3). La reserva del presupuesto no lo usa: el presupuesto es de un mes, incluye una cuota. */
+function repEnPeriodo(P, y, m, day, hastaHoy){
   if(!P.cycle) return y===P.y && m===P.m;
   const k=function(yy,mm,dd){ return (yy*12+mm-1)*32+dd; };
   const dd=day==null?1:Math.min(day,repDiasDe(y,m));
   const v=k(y,m,dd);
-  return v>=k(P.ini.y,P.ini.m,P.ini.d) && v<k(P.fin.y,P.fin.m,P.fin.d);
+  return v>=k(P.ini.y,P.ini.m,P.ini.d) && (v<k(P.fin.y,P.fin.m,P.fin.d) || !!hastaHoy&&v<=k(P.hoy.y,P.hoy.m,P.hoy.d));
+}
+// Los meses con cargos de este periodo: con el retraso, hoy puede estar en un tercer mes.
+function repMesesDeCargos(P){
+  return P.cycle&&P.hoy.y*12+P.hoy.m>P.fin.y*12+P.fin.m?P.meses.concat([{y:P.hoy.y,m:P.hoy.m}]):P.meses;
 }
 // «Hoy» de cada mes para el motor de recibos: el actual, el que ya pasó entero, o el que aún no ha llegado.
 function repHoyDe(P, y, m){
@@ -36613,7 +36825,7 @@ function planReparto(state, o){
   const viva=function(e){ return e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
-  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[];
+  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={};
   // El ciclo entero, no solo su primera nómina: con varios sueldos todas van a «Entran» (21/12/2026).
   const cicloPay=P.cycle&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
   const cicloInc=cicloPay&&cicloPay.inc;
@@ -36623,6 +36835,9 @@ function planReparto(state, o){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
     if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
+    // El recibo apuntado a mano sale el día que se apuntó, como el que cobra el banco: si no, entre ese día y el suyo no estaba en ningún trozo.
+    const r=ms>=desdePrevio&&isManualExpenseSource(e.source)&&reciboSinMarca(e,state);
+    if(r) aMano["fixed_"+r.f.id+r.m]=recDay(e.date);
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
@@ -36661,11 +36876,11 @@ function planReparto(state, o){
   const esperaNomina=!nominaLlego&&nominaAntes;
   /* ---- Recibos (tu parte, sin deudas) ---- */
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
-  P.meses.forEach(function(mm){
+  repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!repEnPeriodo(P,mm.y,mm.m,x.day)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,aMano[x.id+mm.m]||x.day,true)) return;
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
@@ -36675,11 +36890,11 @@ function planReparto(state, o){
   });
   /* ---- Deudas: tu parte de la cuota (banco + lo descontado de un recibo compartido) y el pago final, que es dinero que sale ---- */
   let deuC=0, deuQ=0, nDeu=0; const deudas=[];
-  P.meses.forEach(function(mm){
+  repMesesDeCargos(P).forEach(function(mm){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
-      if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,dy,true)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
@@ -36696,8 +36911,12 @@ function planReparto(state, o){
       deuC+=pagada?pagadoC:todo;
       if(pagada) nCuotasPag++;
       deuQ+=faltaC;
-      deudas.push({id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
-        parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null});
+      const x={id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
+        parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null};
+      // Con la nómina retrasada caben dos cuotas de la misma deuda: una sola línea con las dos sumadas (`una`: la última suelta).
+      const ya=deudas.find(function(z){ return z.id===d.id; });
+      if(!ya){ deudas.push(x); return; }
+      ya.una=x.c; ya.c+=x.c; ya.finalC+=x.finalC; ya.pagadoC+=x.pagadoC; ya.faltaC+=x.faltaC; ya.pagada=ya.pagada&&x.pagada; ya.parcial=x.parcial||ya.parcial;
     });
   });
   const resD=reservaDeudasPeriodo(state,P);
@@ -36913,23 +37132,6 @@ function PlanMesTap({state,totals,onOpen,children}){
   return React.createElement("button",{type:"button",className:"pr6-sum-tap","data-testid":"plan-cifras","aria-haspopup":"dialog",
     "aria-label":t("rpt_ver_reparto")+(r.falta>0?". "+t("rpt_faltan")+" "+rptC(r.falta):""),onClick:onOpen},
     children);
-}
-// El título de la cifra. En catalán, «a l'octubre» con los meses que empiezan por vocal; en los otros idiomas no toca nada.
-function planQuedaTxt(m){ return tf("v4_plan_left",{month:monthLong(m-1)}).replace(/ al (?=[aeiou])/," a l'"); }
-/* Recibos sin nada apuntado: sin la tarjeta del mes no había por dónde abrir la hoja, ni llegar desde ella a Ahorro (22/12/2026).
-   Solo sale si hay sueldo o ahorro que repartir: con la app recién estrenada la pantalla se queda con su única acción. Con cargos
-   repetidos sin importar la cifra es «—»: un «0,00 €» por pagar sería mentira. */
-function PlanSueldoVacio({state,totals,month,cifra,onOpen}){
-  const r=useReparto(state,totals);
-  if(!(r.entra>0||r.ahoPlan>0)) return null;
-  return React.createElement("div",{className:"v4-card v4-card-hero pr6-sum pr6-flat rise","data-testid":"plan-summary"},
-    React.createElement("div",{className:"pr6-vista"},
-      React.createElement("div",{className:"pr6-sum-h"},
-        React.createElement("div",{className:"plan-tit"},
-          React.createElement("div",{className:"v4-micro"}, planQuedaTxt(month)),
-          RptInfo({onClick:onOpen}))),
-      React.createElement(PlanMesTap,{state:state,totals:totals,onOpen:onOpen},
-        React.createElement("div",{className:"serif num pr6-big"}, cifra))));
 }
 /* La «i» que abre «A dónde va tu sueldo», pegada al título: es LA MISMA de «Patrimonio neto» en Inicio. La propia, en
    verde y suelta a la derecha de la cifra, se veía a media pantalla y llamaba la atención (feedback 26/11). */
@@ -37154,7 +37356,7 @@ function rptPie(principal,onEditar,onEliminar){
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
   const li=debtLeftInfo(d), hoy=madridYmdParts(Date.now());
-  const fila=r.deudas.find(function(x){ return x.id===d.id; }), cuota=fila?fila.c:repCts(d.monthly);
+  const fila=r.deudas.find(function(x){ return x.id===d.id; }), cuota=fila?fila.una||fila.c:repCts(d.monthly);
   const e=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const paso=e.pasos.find(function(x){ return x.id===d.id; });
   const day=cleanDay(dayOf(d)), desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
@@ -37260,7 +37462,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     else sub=tipo==="hecha"?(day?tf("rpt_d_dia_acaba",{d:day,m:fin!=null?rptMes(fin):"—"}):rptFinTexto(fin,li&&li.n)):(fin!=null?rptFinTexto(fin,li&&li.n):(li?tf("db_left_count",{n:li.n,tot:li.tot}):""));
     if(tipo==="hecha") l=React.createElement("div",{style:{display:"grid",placeItems:"center",color:"var(--mint-ink,var(--mint))"}},rptIcon("check",22));
     else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(mesFila).toLowerCase());
-    const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial?x.faltaC:x.c;
+    const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial||x.una?x.faltaC:x.c;
     return React.createElement(RptFila,{key:d.id,nombre:d.name,punto:React.createElement(PlanConflictDot,{record:planSyncConflict(state,"debts",d.id)}),l:l,sub:sub,subCls:subCls,subTest:subTest,am:rptC(importe),amCls:amCls,onClick:function(){ h.abrir(d); },attrs:{"data-debt-id":d.id,"data-act":"debt-open"}});
   };
   // Cada lista en SU tarjeta, como «Por pagar» de Recibos: borde, fondo propio, filas con línea fina y, a la derecha de la
@@ -38210,7 +38412,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
           t("au_accept_b"),
           React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("pv"); }}, t("au_accept_priv")))),
       React.createElement("button",{style:Object.assign({},btn,mode==="up"&&!accept?{opacity:.5}:null),disabled:busy||(mode==="up"&&!accept),onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
-      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,showToast:showToast,onClose:function(){ setLegal(null); }}), document.body),
+      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,onClose:function(){ setLegal(null); }}), document.body),
       mode==="in" && React.createElement("button",{style:link,onClick:function(){ setMode("reset"); }}, t("au_forgot")),
       React.createElement("button",{style:link,"data-act":"auth-toggle",onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
       React.createElement("button",{style:linkSoft,"data-act":"auth-cancel",onClick:onClose},t("au_cancel"))
@@ -39243,7 +39445,6 @@ function BetaReviewPanel({onClose, showToast}){
   // y con varias cosas en vuelo eso obliga a esperar a la más lenta para subir la más rápida.
   const [sent,setSent]=useState(function(){ return betaSavedVerdicts(pack); });
   // Lo aprobado ocupa solo su cabecera; abrirlo para consultar nunca cambia el veredicto.
-  // Va por huella: el id cambia al llegar la versión de producción, y la tanda abierta se replegaba sola.
   const [expanded,setExpanded]=useState({});
   /* UNO A UNO DENTRO DE LA TANDA (petición suya 2026-09-10, y no era una petición de estilo:
      «si estoy haciendo pruebas en 1, no quiero tener que bajar hasta abajo del todo para dar la
@@ -39517,11 +39718,11 @@ function BetaReviewPanel({onClose, showToast}){
          aprueban se encogen, las que se rechazan también se deberían poder encoger». Tenía razón
          y el motivo es el mismo en los dos casos: una tanda ya juzgada solo estorba entre las que
          le faltan por probar. Se sigue pudiendo abrir para repasar lo que escribió. */
-      const open=expanded[g.huella]!==undefined ? expanded[g.huella] : !v;
+      const open=expanded[g.id]!==undefined ? expanded[g.id] : !v;
       return React.createElement("div",{key:g.id,className:"beta-tanda","data-beta-historical":g.referenciaHistorica?"true":undefined},
         React.createElement("button",{type:"button",className:"beta-tanda-h beta-tanda-toggle",
           "aria-expanded":open,"aria-controls":"beta-body-"+g.id,
-          onClick:function(){ setExpanded(function(p){ return Object.assign({},p,{[g.huella]:!open}); }); }},
+          onClick:function(){ setExpanded(function(p){ return Object.assign({},p,{[g.id]:!open}); }); }},
           React.createElement("span",{className:"beta-tanda-t"}, g.t||t("beta_group")),
           React.createElement("span",{className:"beta-tanda-n"+(v==="approved"?" ok":v==="rejected"?" ko":"")},
             v==="approved" ? "✅ aprobada" : v==="rejected" ? "⛔ rechazada" : g.referenciaHistorica?t("beta_historical_no_verdict"):(c.ok+c.ko+c.na)+"/"+g.idx.length),
@@ -39631,10 +39832,43 @@ function BetaReviewPanel({onClose, showToast}){
 // Conversor e Importar hoja): eran seis copias del mismo objeto, una en cada panel, y se pagaban seis veces en la descarga.
 const PANEL_WRAP={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"},
   PANEL_INNER={maxWidth:480,margin:"0 auto"};
-/* Actividad, Privacidad y Términos, y Sugerencias van aparte (src/lazy/paneles.js): se abren de tarde en tarde y el
-   index los hacía bajar y leer en cada arranque. El service worker los guarda: abren sin red. */
-function PuertaPanel(comp){ return function(props){ return React.createElement(PuertaTrozo,{src:"paneles.js",comp:comp,p:props}); }; }
-const ActivityPanel=PuertaPanel("ActividadHoja"), PrivacyPanel=PuertaPanel("PrivacidadHoja"), FeedbackPanel=PuertaPanel("SugerenciasHoja");
+// La pantalla va en src/lazy/copias.js: solo la abre quien mantiene la app, con red, y el index va justo de peso (23/12/2026).
+function ActivityPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"ActividadHoja",p:props}); }
+
+/* Privacidad DENTRO de la app (2026-07-17): antes era window.open("privacy.html","_blank"), que en
+   el móvil abría una ventana sin safe-area (el título quedaba bajo el notch, «muy arriba») y de la
+   que «costaba tirar para atrás». Ahora es un panel con cabecera, gesto atrás y el mismo diseño que
+   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas.
+   `k` elige el texto: "pv" privacidad, "tm" términos de uso (12/12, fila 5 de la lista de salida: el
+   alta enlaza los dos sin salir de la app). `z` lo sube por encima de la hoja de cuenta (z120). */
+function PrivacyPanel({onClose, k, z}){
+  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
+  /* Claves escritas enteras (no K+"_title"): i18n-keys las busca literales para saber que se usan. */
+  const L=k==="tm"
+    ? ["📄 ",t("tm_title"),t("tm_updated"),t("tm_s1_h"),t("tm_s1"),t("tm_s2_h"),t("tm_s2"),t("tm_s3_h"),t("tm_s3"),t("tm_s4_h"),t("tm_s4")]
+    : ["🛡️ ",t("pv_title"),t("pv_updated"),t("pv_s1_h"),t("pv_s1"),t("pv_s2_h"),t("pv_s2"),t("pv_s3_h"),t("pv_s3"),t("pv_s4_h"),t("pv_s4")];
+  const wrap={position:"fixed",inset:0,zIndex:z||96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
+  const inner={maxWidth:560,margin:"0 auto"};
+  const card={background:"var(--sur)",border:"1px solid var(--line-soft)",borderRadius:18,padding:"6px 16px 14px",marginTop:14,boxShadow:"var(--shadow)"};
+  const h2={fontSize:14.5,fontWeight:800,color:"var(--mint)",margin:"16px 0 8px",letterSpacing:.2};
+  const pS={fontSize:14,lineHeight:1.6,color:"var(--text)",margin:0};
+  const sec=function(h, body){
+    return React.createElement("div",{style:card},
+      React.createElement("div",{style:Object.assign({},h2,{marginTop:8})}, h),
+      Array.isArray(body)
+        ? React.createElement("ul",{style:{margin:0,paddingLeft:"1.15em"}}, body.map(function(x,i){ return React.createElement("li",{key:i,style:{fontSize:14,lineHeight:1.6,marginBottom:6}}, x); }))
+        : React.createElement("p",{style:pS}, body)
+    );
+  };
+  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+    React.createElement(SubPushHead,{onBack:onClose,title:L[0]+L[1]}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, L[2]),
+    sec(L[3], L[4]),
+    sec(L[5], L[6]),
+    sec(L[7], L[8]),
+    sec(L[9], L[10])
+  ));
+}
 
 /* Hogar y compartido DENTRO de Ajustes (2026-07-18): con la nav v4 de 4 tabs, la pestaña
    «Compartido» (hogar + grupos de gastos) se quedó sin sitio y era inalcanzable. Mismo patrón
@@ -39647,8 +39881,44 @@ function SharedPanel({state, set, uid, totals, showToast, meEmail, onClose}){
   ));
 }
 
+/* Sugerencias con pantalla propia (2026-07-18): antes la caja vivía dentro del popup de
+   Novedades y quedaba enterrada entre versiones. Novedades queda solo como historial. */
+function FeedbackPanel({state, set, showToast, onClose}){
+  useBackClose(true, onClose);
+  const [fb,setFb]=useState("");
+  const [sending,setSending]=useState(false);
+  const notes=(state&&state.verNotes)||[];
+  const sendFb=function(){
+    const txt=fb.trim(); if(!txt||sending) return;
+    // El apunte se guarda SIEMPRE en el estado (sincroniza y se ve abajo); el envío a
+    // app_events es aparte y avisa si no pudo (sin perder nada).
+    const note={id:uid(), v:CONFIG.APP_VERSION, text:txt, date:new Date().toISOString()};
+    set(function(s){ return Object.assign({},s,{verNotes:[note].concat(s.verNotes||[])}); });
+    setSending(true);
+    Promise.resolve().then(function(){ return cloud.feedback(txt); })
+      .then(function(){ showToast(t("wn_fb_sent")); })
+      .catch(function(){ showToast(t("wn_fb_offline")); })
+      .then(function(){ setSending(false); });
+    setFb("");
+  };
+  const delNote=function(id){ set(function(s){ return Object.assign({},s,{verNotes:(s.verNotes||[]).filter(function(n){ return n.id!==id; })}); }); };
+  const inp={width:"100%",minHeight:96,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:14,fontFamily:"'Manrope',sans-serif",boxSizing:"border-box",resize:"vertical"};
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
+    React.createElement(SubPushHead,{onBack:onClose,title:t("wn_fb_title")}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}}, t("wn_fb_hint")),
+    React.createElement("textarea",{style:inp,placeholder:t("wn_fb_ph"),value:fb,onChange:function(e){ setFb(e.target.value); }}),
+    React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:!fb.trim()||sending,onClick:sendFb}, sending?"…":("💬 "+t("wn_fb_send"))),
+    notes.length>0 && React.createElement("div",{style:{marginTop:16}},
+      React.createElement("div",{style:{fontWeight:700,fontSize:12,color:"var(--muted)",marginBottom:6}}, t("wn_yours")),
+      notes.map(function(n){ return React.createElement("div",{key:n.id,style:{display:"flex",gap:8,alignItems:"flex-start",padding:"7px 0",borderTop:"1px solid var(--line)",fontSize:12,lineHeight:1.5}},
+        React.createElement("div",{style:{flex:1,overflowWrap:"anywhere"}}, React.createElement("span",{style:{color:"var(--muted-2)"}},"v"+n.v+" · "+new Date(n.date).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"})+" — "), n.text),
+        React.createElement("button",{className:"ex-del",title:"🗑",onClick:function(){ delNote(n.id); }},"🗑")); })
+    )
+  ));
+}
+
 // Va aparte (src/lazy/copias.js): solo lee, y sin red tampoco hay copias que listar.
-function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasHoja",p:props}); }
+function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasVisor",p:props}); }
 
 /* ============================================================
    ✨ NOVEDADES — popup al actualizar + histórico + sugerencias
@@ -39695,7 +39965,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="ceef94ed405bcb4d1a2915f098c4bbba2c75587868101630f58520e79629bf33";
+var _rnSha="d7847f67289235a8d40d55599819485d3b32db3ee59c4c2314dfa4e58cba50a7";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40699,8 +40969,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       })()
     }}), document.body),
     autoBackOpen && ReactDOM.createPortal(React.createElement(AutoBackupsPanel,{state:state,showToast:showToast,uid:uid,onClose:function(){ setAutoBackOpen(false); }}), document.body),
-    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{showToast:showToast,events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
-    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{showToast:showToast,onClose:function(){ setPrivOpen(false); }}), document.body),
+    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
+    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{onClose:function(){ setPrivOpen(false); }}), document.body),
     cdOpen && React.createElement(CompartirDatosSheet,{uid:uid,state:state,showToast:showToast,onClose:function(){ setCdOpen(false); }}),
     convOpen && ReactDOM.createPortal(React.createElement(CurConverterPanel,{state:state,refreshFx:refreshFx,onClose:function(){ setConvOpen(false); }}), document.body),
 
@@ -42691,7 +42961,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     React.createElement("div",{className:"pr6-vista"},
       React.createElement("div",{className:"pr6-sum-h"},
         React.createElement("div",{className:"plan-tit"},
-          React.createElement("div",{className:"v4-micro"}, sig?tf("pr6_se_van",{month:monthLong(sigM-1)}):planQuedaTxt(month)),
+          React.createElement("div",{className:"v4-micro"}, sig?tf("pr6_se_van",{month:monthLong(sigM-1)}):tf("v4_plan_left",{month:monthLong(month-1)})),
           // La hoja es del mes en curso: en la vista del siguiente no hay «i».
           !sig&&RptInfo({onClick:onAbrirReparto})),
         React.createElement("button",{type:"button",className:"pr6-mes-nav","data-testid":"plan-mes-nav",onClick:cambiarVista,
@@ -42739,7 +43009,6 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     };
     const bancos=Array.from(new Set(importables.map(function(d){ return entOf(d.bank).label; })));
     return React.createElement(React.Fragment,null,
-      React.createElement(PlanSueldoVacio,{state:state,totals:totals,month:month,onOpen:onAbrirReparto,cifra:importables.length?"—":eur(pack.pendingBillsTotal)}),
       tabs,
       React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"plan-onb"},
         // La flecha que da la vuelta es de «cargos que se repiten»; sin ninguno, el «+» de empezar uno.
@@ -47448,7 +47717,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   const [remoteAsked,setRemoteAsked]=useState(!!helpAiAsked);
   const [remoteTried,setRemoteTried]=useState(false);
   const [remoteNotice,setRemoteNotice]=useState(null);
-  const [kbPad,setKbPad]=useState(0), [vvAlto,setVvAlto]=useState(0);
+  const [kbPad,setKbPad]=useState(0);
   const requestRef=useRef(0);
   const dialogRef=useRef(null);
   const swipe=useSheetSwipe(true, onClose);
@@ -47478,7 +47747,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         var vv=window.visualViewport;
         if(!vv){ setKbPad(0); return; }
         var pad=Math.max(0, window.innerHeight-(vv.height+vv.offsetTop));
-        setKbPad(pad>24?Math.round(pad):0); setVvAlto(Math.round(vv.height));
+        setKbPad(pad>24?Math.round(pad):0);
       }catch(e){ setKbPad(0); }
     };
     sync();
@@ -47590,11 +47859,8 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   const ctaLabel=primaryBlocked?"help_show_settings":(ctaId==="accounts"&&primaryAction==="cash"&&!hasCash?"help_create_cash":HELP_ACTION_LABELS[ctaId]);
   /* `100dvh - teclado` llevaba el borde superior a 0: en Android el título quedaba debajo de la
      barra de estado. Reservar safe-top evita el recorte; no interpolamos cada resize del teclado,
-     porque perseguir una visualViewport animada con otra transición producía el rebote duro.
-     Las dos medidas van partidas por `--zoom`: son px de pantalla y la hoja vive dentro del body con el zoom del
-     tamaño de letra. Sin partir, con letra Pequeña subía 275 px de los 299 del teclado y «Preguntar» salía cortado;
-     con Grande y Enorme subía de más (23/12/2026). */
-  const sheetStyle=kbPad?{maxHeight:"calc(("+vvAlto+"px - var(--safe-top) - 8px) / var(--zoom,1))",marginBottom:"calc("+kbPad+"px / var(--zoom,1))"}:null;
+     porque perseguir una visualViewport animada con otra transición producía el rebote duro. */
+  const sheetStyle=kbPad?{maxHeight:"calc(100dvh - "+kbPad+"px - var(--safe-top) - 8px)",marginBottom:kbPad+"px"}:null;
 
   return React.createElement("div",{className:"v4-sheet-back aely-help-back",onClick:requestClose,"data-help-kb":kbPad?"1":"0"},
     React.createElement("div",Object.assign({className:"v4-sheet aely-help-sheet","data-sheet":"help",role:"dialog","aria-modal":"true","aria-labelledby":"help-title",style:sheetStyle,ref:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -48013,9 +48279,6 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
-    // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
-    // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
-    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
     if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
@@ -52059,6 +52322,12 @@ function App(){
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
+    const fingerStep=y-fingerLastY.current;
+    if(Math.abs(fingerStep)>=2){
+      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
+      fingerScrollDir.current=fingerStep<0?1:-1;
+      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
+    }
     const ddx=x-startX.current, ddy=y-startY.current;
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
@@ -52446,22 +52715,11 @@ function App(){
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
     const c=function(e){ gestRef.current.c(e); };
-    /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
-       esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
-    const d=function(e){
-      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
-      if(!dragging.current||Math.abs(paso)<2) return;
-      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
-      fingerScrollDir.current=paso<0?1:-1;
-      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
-    };
-    el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
     el.addEventListener("touchmove", m, {passive:false});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
-      el.removeEventListener("touchmove", d, true);
       el.removeEventListener("touchstart", s);
       el.removeEventListener("touchmove", m);
       el.removeEventListener("touchend", t);
@@ -52805,7 +53063,7 @@ function App(){
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),key:id,onScroll:onPageScroll},
       show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
@@ -52867,7 +53125,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
