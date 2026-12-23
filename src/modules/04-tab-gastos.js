@@ -541,8 +541,6 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const pair=gemeloAutomaticoDe(state,e);
     const paired=pair&&list.find(function(x){ return x.autoGemelo===e.id&&keyOfE(x)===pair.banco; });
     const pairedIndex=paired?list.indexOf(paired):-1;
-    // Borrar media pareja de dividendo deja a la otra contando, en el mismo paso (revisión del 23/12/2026).
-    const pareja=dividendoReinvertido(e,state), media=pareja&&!pareja.investInvId?pareja:null, vuelve=media&&(media.amount<0?"ingreso":"otros");
     const porBorrar=wasCloud?[e].concat(paired?[paired]:[]).map(function(row){ return borradoPendiente(state,row); }):[];
     // La lápida entra junto con la retirada local: si la nube refresca durante los cinco segundos,
     // no puede resucitar la fila por detrás del toast. La escritura remota sí se encadena para que
@@ -561,12 +559,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Un apunte del banco borrado A MANO deja rastro «sin aviso» (12/10/2026): así el importador
       // no confunde su lápida con un «es el mismo» antiguo y no da por reclamado ningún aviso.
       if(e.source==="ob"||e.source==="ob-hist") next.gemelos=pushGemelos(next.gemelos,[bankDeletionLink(e)]);
-      if(media) next.expenses=dividendoMueve(next.expenses,media.id,"inversion",vuelve);
       if(porBorrar.length) next.borradosPend=borradosPendPon(s.borradosPend,porBorrar);
       return next;
     });
-    const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,porBorrar:porBorrar,media:media,vuelve:vuelve};
-    if(media) subeCat(media,vuelve);
+    const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,porBorrar:porBorrar};
     porBorrar.forEach(function(b){ subirBorrado(b,set); });
     undoDeleteRef.current=pending; setUndoDelete(pending);
     undoTimerRef.current=setTimeout(function(){
@@ -589,12 +585,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         expenses.splice(Math.min(pending.pairedIndex,expenses.length),0,pending.paired);
       }
       const next=Object.assign({},s,{expenses:expenses},lapidaLevanta(s,pending.key));
-      if(pending.media) next.expenses=dividendoMueve(expenses,pending.media.id,pending.vuelve,"inversion");
       if(pending.paired) Object.assign(next,lapidaLevanta(next,expenseDeletionKey(pending.paired)));
       if(s.borradosPend) next.borradosPend=borradosPendQuita(s.borradosPend,pending.porBorrar);
       return next;
     });
-    if(pending.media) subeCat(pending.media,"inversion");
     if(pending.wasCloud){
       // El borrado que siga en vuelo (el primero o un reintento) acaba antes de volver a subirlo.
       Promise.all(pending.porBorrar.map(function(b){ return borradoEnVuelo[b.lapida+"|"+b.id]; })).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
@@ -836,16 +830,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // futuros y arregla otros gastos del mismo comercio que estuvieran en "Otros".
   // Subcategoría (#817): solo `state.subcats`; la fila del gasto y la nube no cambian.
   const setSub=function(ex,sub){ set(function(s){ return Object.assign({},s,{subcats:subPon(s.subcats,ex,sub)}); }); };
-  // Durable en la tabla: sin esto el siguiente pull —que reemplaza los gastos de la nube con
-  // lo que hay en `expenses`— devolvía la categoría vieja (2026-08-04).
-  const subeCat=function(fila,cat){
-    if(cloud.enabled()) cloud.setExpenseCat(fila,cat).then(function(n){
-      // Solo una escritura confirmada deja de protegerse (cero filas no es un error en Supabase).
-      if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, fila, cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
-    }).catch(function(){});
-  };
-  // `dividendo`: viene del botón de la ficha, el único sitio donde se dice que dos filas son un dividendo reinvertido.
-  const setCat=function(ex,newCat,dividendo){
+  const setCat=function(ex,newCat){
     if(withdrawalPending.current[ex.id]||sourceActionBusy(ex.id)) return;
     if(newCat==="traspaso" && canRecognizeWithdrawal(ex)){ recognizeWithdrawal(ex); return; }
     const mkey=catKey(ex.merchant);
@@ -878,22 +863,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // banco para un solo movimiento de dinero. Al marcar la salida como Inversión, su entrada
       // gemela va con ella — si no, sigue contando como ingreso del mes (2026-08-04, queja suya:
       // «me lo detecta duplicado en inversiones y luego como ingreso al principio del mes»).
-      // Las dos patas del dividendo reinvertido van y vuelven juntas: si no, contaría solo media pareja (22/12/2026).
-      const aInv=newCat==="inversion", div=dividendoRegistro(s), exId=String(ex.id), fila=s.expenses.find(function(e){ return e.id===ex.id; })||ex;
-      const junta=dividendo===true?dividendoPosible(fila,s)||dividendoDescartado(fila,s):null;
-      if(dividendo===true&&!junta) return s;
-      const casada=!aInv&&(div.par.get(exId)||div.medio.get(exId))||null, otraPata=junta||(casada&&casada.category==="inversion"?casada:null);
-      /* Elegir Inversión en la lista de categorías mueve esa fila y nada más (23/12/2026): si ese día entró lo mismo, ni se
-         lleva la entrada ni compra participaciones. Antes la app lo daba por dividendo aunque fuera el pago de un recibo. */
-      const enEspera=div.espera.get(exId)===true;   // de un «sí» con la otra fila sin bajar: tampoco compra
-      const gemela=aInv&&!junta&&(enEspera||s.expenses.some(function(e){ return e&&e.id!==ex.id&&sinComercioReal(e.obName!=null?e.obName:e.merchant)&&dividendoCasan(e,fila); }));
-      let twinId=null;
-      if(aInv&&!junta&&!gemela){
-        // La que ya es de una pareja no se le quita.
-        const libres=s.expenses.filter(function(e){ return e&&!div.par.has(String(e.id))&&!div.medio.has(String(e.id))&&!div.espera.has(String(e.id)); }), tw=libres[findCashbackTwin(libres,ex)];
-        twinId=tw?tw.id:null;
-      }
-      const otraCat=aInv?newCat:otraPata&&otraPata.amount<0?"ingreso":"otros";
+      const twinIdx = newCat==="inversion" ? findCashbackTwin(s.expenses, ex) : -1;
+      const twinId = twinIdx>=0 ? s.expenses[twinIdx].id : null;
       // Marcar a mano un round-up/cashback como "Inversión" (o deshacerlo) compra/vende de verdad
       // participaciones en el fondo enlazado de esa cuenta — mismo importe real del banco, ver
       // `applyInvestBuy`/`reverseInvestBuy` en 08-motor-bank.js (2026-08-03).
@@ -901,13 +872,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const exps=s.expenses.map(function(e){
         const isTarget=e.id===ex.id;
         const isTwin=!!twinId && e.id===twinId;
-        const isOtra=!!otraPata && e.id===otraPata.id, cat=isOtra?otraCat:newCat;
-        const isSibling=!isTarget && !isTwin && !isOtra && learnable && catKey(e.merchant)===mkey && e.category==="otros";
-        if(!isTarget && !isTwin && !isOtra && !isSibling) return e;
-        const wasInv=e.category==="inversion", willBeInv=cat==="inversion";
-        const upd=Object.assign({},e,{category:cat});
+        const isSibling=!isTarget && !isTwin && learnable && catKey(e.merchant)===mkey && e.category==="otros";
+        if(!isTarget && !isTwin && !isSibling) return e;
+        const wasInv=e.category==="inversion", willBeInv=newCat==="inversion";
+        const upd=Object.assign({},e,{category:newCat});
         // Lo que la nube aún puede devolver hasta que se entere (ver `keepCategoryChoices`).
-        const stale=catStaleAfter(e,cat);
+        const stale=catStaleAfter(e,newCat);
         if(stale && stale.length) upd.catStale=stale; else delete upd.catStale;
         delete upd.catAckAt;   // decisión nueva: aún nadie la ha confirmado
         // Sacarla de «Deudas» es decir «esto no es la cuota»: pierde la marca (4.21.0).
@@ -922,9 +892,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
-        } else if(!wasInv && willBeInv && (esAviso || e.amount<0 || otraPata || isTarget&&gemela)){
+        } else if(!wasInv && willBeInv && (esAviso || e.amount<0)){
           // nada: no es una compra de esta ficha, y el dinero que ENTRA no compra participaciones
-          // (lo que compró el dividendo reinvertido ya viene en la cartera)
         } else if(!wasInv && willBeInv){
           const ib=applyInvestBuy(invState, e.ent, Math.abs(e.amount));
           if(ib){ invState=ib.state; upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
@@ -934,23 +903,22 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         }
         return upd;
       });
-      subeCat(ex,newCat);
-      if(otraPata) subeCat(otraPata,otraCat);
-      if(twinId&&cloud.enabled()){ const tw=s.expenses.find(function(e){ return e.id===twinId; }); if(tw) cloud.setExpenseCat(tw,newCat).catch(function(){}); }
+      // Durable en la tabla: sin esto el siguiente pull —que reemplaza los gastos de la nube con
+      // lo que hay en `expenses`— devolvía la categoría vieja (2026-08-04).
+      if(cloud.enabled()){
+        cloud.setExpenseCat(ex,newCat).then(function(n){
+          // Solo una escritura confirmada deja de protegerse (cero filas no es un error en Supabase).
+          if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, ex, newCat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
+        }).catch(function(){});
+        if(twinId){ const tw=s.expenses.find(function(e){ return e.id===twinId; }); if(tw) cloud.setExpenseCat(tw,newCat).catch(function(){}); }
+      }
       const fuera={expenses:exps,catOverrides:ov,catRules:rules};
       // Cambiar de principal limpia la sub (#817): una sub solo vale bajo la suya.
       if(newCat!==ex.category && subOf(ex,s)) fuera.subcats=subPon(s.subcats,ex,null);
       /* Sacar él de traspaso una salida del banco es «esto no es un traspaso mío»: sin comercio
          («Movimiento») no se aprende regla ni override y la sincronización la volvía a pasar a traspaso
          (`salidasTraspasoPropio`, re-revisión 230, P2-2). Va en `reciboNo`, que viaja entre móviles. */
-      // Igual con lo que la sincronización pasa sola a Inversión (22/12/2026).
-      const sinNombre=ex.category==="inversion"&&!casada&&sinComercioReal(ex.obName!=null?ex.obName:ex.merchant);
-      if((sinNombre?newCat!=="inversion":ex.category==="traspaso"||traspasoPropioDerivado(ex,s))&&newCat!=="traspaso"&&esFilaDeBanco(ex)) Object.assign(fuera,traspasoPropioNoPon(s,ex,Date.now()));
-      // Lo dicho del dividendo queda con su hora, para que mande sobre lo que otro móvil dijera antes. Inversión elegida a
-      // mano también se apunta (`mano`), o el otro móvil la tomaría por la que movía sola la versión anterior.
-      const nombrada=dividendoNombrada(s,fila), conQuien=casada||(div.mano.has(exId)?null:dividendoPosible(fila,s)||div.pareja.get(exId)||null);
-      const dice=junta?"si":aInv?(fila.category!=="inversion"&&!div.medio.has(exId)&&!enEspera&&(nombrada||gemela)?"mano":null):nombrada||conQuien?"no":null;
-      if(dice) Object.assign(fuera,dividendoDice(Object.assign({},s,fuera,{expenses:s.expenses}),junta?[fila,junta]:dice==="no"&&conQuien&&!div.mano.has(String(conQuien.id))?[fila,conQuien]:[fila],dice));
+      if((ex.category==="traspaso"||traspasoPropioDerivado(ex,s))&&newCat!=="traspaso"&&esFilaDeBanco(ex)) Object.assign(fuera,traspasoPropioNoPon(s,ex,Date.now()));
       // «Esto no es la cuota»: lápida para que `marcarCuotasDeDeuda` no la vuelva a meter (4.21.0).
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
@@ -967,14 +935,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Las órdenes de «Pregúntame» (#938) recategorizan por aquí, no con una copia.
   useEffect(function(){ MC_ASIST.setCat=setCat; MC_ASIST.traspaso=recognizeOwnTransfer; return function(){ MC_ASIST.setCat=null; }; });
   // La pareja reconocida al leer no toca ninguna fila: decir que no es solo apuntar el veto, que viaja entre móviles.
-  // El dividendo sí tiene las dos filas en Inversión: cada una vuelve a contar donde estaba, y el aviso lo dice.
   const noEsTraspaso=function(ex){
-    if(dividendoReinvertido(ex,state)){
-      const vuelve=ex.amount<0?"ingreso":"otros";
-      setCat(ex,vuelve);
-      if(showToast) showToast(tf("f_dividendo_sigue",{cat:catName(vuelve)}));
-      return;
-    }
     set(function(s){ return Object.assign({},s,traspasoPropioNoPon(s,ex,Date.now())); });
     if(showToast) showToast(tf("v4_moved_cat",{cat:catName(ex.category)}));
   };
@@ -1059,7 +1020,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
         return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id).state;
       };
-      if(intended&&intended.e)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
+      if(intended)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
       const marcada=fixedId!=null&&marcarCargosEnlazados(linkFixedPayment(withdrawalState.current,ex.id,fixedId,y,m,today,expected),y,m,today,ex.id).subir[0];
       set(apply);
       // El enlace es local, como siempre (sin red también vale); la marca viaja aparte, como desde Plan.
@@ -1083,11 +1044,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        de verdad (`admiteMarcaDe`): con el recibo movido a otro banco no vuelve. */
     const repone=!!de&&reciboNoDe(state,fixedId,reciboNoIdentidad(ex),ex.id).length>0&&admiteMarcaDe(ex,de);
     if(!f&&!repone) return;
-    const warnings=f?fixedPaymentManualLinkWarnings(state,ex,f,y,m,today):[], soloVeto=!!f&&!!sinVetoAMano(state,ex,f);
-    const sub=repone||soloVeto?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))});
-    askConfirm({title:soloVeto?de.name:tf("f_receipt_confirm",{name:de.name}),
+    const warnings=f?fixedPaymentManualLinkWarnings(state,ex,f,y,m,today):[];
+    const sub=repone?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))});
+    askConfirm({title:tf("f_receipt_confirm",{name:de.name}),
       sub:warnings.length?React.createElement("span",null,sub,React.createElement("span",{style:{display:"block"},"data-testid":"receipt-manual-link-warning"},warnings.map(function(w){ return tf("f_receipt_possible_same",{name:w.name,date:fmtIsoCorto(w.date)}); }).join(" · "))):sub,
-      ok:t(warnings.length?"f_receipt_other_payment":soloVeto?"f_recibo_si":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
+      ok:t(warnings.length?"f_receipt_other_payment":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
   };
   /* El cargo lo dio por pagado el extracto SIN marca ni enlace a mano: la ficha no lo enseñaba y
      solo ofrecía cuotas, así que con dos recibos del mismo nombre no había forma de pasarlo al
@@ -1363,9 +1324,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const cat = ed.income ? (orig.amount<0 ? orig.category : "ingreso") : (orig.category==="ingreso" ? autoCategory(merch) : orig.category);
     const splitByEdit=(signed!==orig.amount||newDay!==origDay)&&!!gemeloAutomaticoDe(state,orig);
     if(splitByEdit) separarGemelo(orig);
-    let upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
+    const upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
     if(newDay!==origDay) upd.date=newDay;
-    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses,orig,upd);
     /* Al renombrar un movimiento del banco, guardar CÓMO LO LLAMABA ÉL (2026-08-17). El dedup de
        Open Banking casa por día|importe|comercio, así que sin esto el siguiente sync no reconoce
        la fila renombrada y vuelve a meter el gasto — el caso de «Movimiento» de Trade Republic,
@@ -1399,11 +1359,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     }
     set(function(s){ return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
       expenses:s.expenses.map(function(x){ return x.id===orig.id?upd:x; })
-    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
-    // Lo dicho de un dividendo guarda la fecha de cada fila: con la nueva, el otro móvil la sigue encontrando.
-    dividendoFecha(s,orig,upd)),orig,upd),orig,upd); });
+    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd))),orig,upd),orig,upd); });
     // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
-    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner}); subeEdicionesDeGasto(editCola.current); }
+    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd}); subeEdicionesDeGasto(editCola.current); }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
   };
 
@@ -1512,7 +1470,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         if(fil.sub!==undefined && (subOf(e,stateDef)||"")!==fil.sub) continue;
         // Los cargos de las filas grises (recibos, cuotas, metas, inversiones) no se enseñan con
         // filtro (SPEC §4.4): no suman a la categoría. Siguen en Movimientos sin filtro (los recibos, sueltos).
-        if(grisDeGasto(e, expenseBucket(e, stateDef), stateDef)) continue;
+        if(grisDeGasto(e, expenseBucket(e, stateDef))) continue;
       }
       // `debt:<id>` en la misma lista que las categorías: el chip de cada deuda (4.21.0).
       if(catSet && !catSet.has(e.category) && !(e.debtId && catSet.has("debt:"+e.debtId))) continue;
@@ -2626,12 +2584,12 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
     if(agrupa && gxPlegada(gris)){
       let g=dia.gris.find(function(x){ return x.kind===gris; });
       if(!g){ g={kind:gris, items:[], total:0}; dia.gris.push(g); }
-      g.items.push({e:e, ms:ms, sub:gris==="deuda"?(l||catName("deudas")):f.titulo?null:recibo, titulo:f.titulo});
+      g.items.push({e:e, ms:ms, sub:gris==="deuda"?(l||catName("deudas")):recibo});
       g.total+=Math.abs(e.amount||0);
       // Los traspasos van en los dos sentidos: sumar 1.550 que salen y 1.550 que entran daría
       // 3.100 € que no se han movido. El rótulo solo lleva cifra si todos van hacia el mismo lado.
       if((e.amount||0)<0) g.entra=true; else g.sale=true;
-    } else dia.rows.push({e:e, ms:ms, l:l, bucket:bucket, recibo:recibo, titulo:f.titulo});
+    } else dia.rows.push({e:e, ms:ms, l:l, bucket:bucket, recibo:recibo});
   });
   const etiquetaDia=function(d){
     if(d.k===hoyK) return t("g_today");
@@ -2697,7 +2655,7 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   tot && React.createElement("span",{className:"gx-dia-tot num","data-testid":"gastos-dia-total"},tot)),
                 d.rows.map(function(g){
                   return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, alias:comercioCodigo(g.e)?comercioVisto(g.e,state.merchantAlias):"", l:g.l, onOpen:openDetail, l10n:l10nKey,
-                    bucket:g.bucket,recibo:g.recibo,titulo:g.titulo,conBanco:variosBancos,reordenable:d.rows.length>1});
+                    bucket:g.bucket,recibo:g.recibo,conBanco:variosBancos,reordenable:d.rows.length>1});
                 }),
                 d.gris.slice().sort(function(a,b){ return GX_GRIS[a.kind].ord-GX_GRIS[b.kind].ord; }).map(function(g){
                   return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, alias:state.merchantAlias, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
@@ -2800,14 +2758,11 @@ function gxFilaInfo(e, s, l10n){
   if(c.s!==s || c.k!==l10n){ c.s=s; c.k=l10n; c.m=new WeakMap(); }
   let v=c.m.get(e);
   if(v) return v;
-  const bucket=expenseBucket(e, s), gris=grisDeGasto(e, bucket, s);
+  const bucket=expenseBucket(e, s), gris=grisDeGasto(e, bucket);
   const l=e.debtId&&filterSelLabel("debt:"+e.debtId,s.debts)||subEtiqueta(e,s)||null;
   // En una aportación, la «etiqueta» es la meta (o el bróker): la fila suelta (buscando) y la gris dicen cuál.
-  const recibo=dividendoReinvertido(e,s)?t("g_dividendo"):gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e):reciboEtiqueta(s,e);
-  // El dividendo es el TÍTULO: el banco solo dice «Movimiento», y detrás de categoría y banco se cortaba a 360 px.
-  // Con un nombre puesto por la persona manda ese nombre.
-  const titulo=recibo&&recibo===t("g_dividendo")&&!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant)&&/^movimiento$/i.test(comercioVisto(e,s.merchantAlias).trim())?recibo:null;
-  v={ms:dateMs(e.date), bucket:bucket, gris:gris, l:l, recibo:recibo, titulo:titulo};
+  const recibo=gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e):reciboEtiqueta(s,e);
+  v={ms:dateMs(e.date), bucket:bucket, gris:gris, l:l, recibo:recibo};
   c.m.set(e, v);
   return v;
 }
@@ -3065,11 +3020,9 @@ const GX_GRIS={deuda:{lab:"v4_plan_deudas",seg:"deudas",ord:1}, meta:{lab:"v4_pl
    cuota sin deuda no son inversiones, y el rótulo tiene que decir la verdad de lo que agrupa; y
    una venta o un rescate (entra dinero) no puede sumarse a un total de aportaciones. La venta
    sigue como tarjeta atenuada con su «no es un gasto»; el traspaso tiene su bloque (31/10/2026). */
-function grisDeGasto(e, bucket, s){
+function grisDeGasto(e, bucket){
   if(bucket==="recibo"||bucket==="deuda"||bucket==="meta") return bucket;
   if(bucket==="neutra" && e && e.category==="inversion" && (e.amount||0)>0) return "inversion";
-  // El dividendo reinvertido no es un traspaso: la salida va con las inversiones y la entrada, suelta y atenuada, como una venta.
-  if(bucket==="neutra" && e && dividendoReinvertido(e, s)) return (e.amount||0)>0?"inversion":null;
   // El traspaso, en los dos sentidos: las dos patas son el mismo dinero cambiando de cuenta.
   // Sin esa categoría en la fila también: la pareja reconocida al leer (`traspasoPropioDerivado`).
   // La aportación del hogar tampoco es un traspaso tuyo: va suelta, con su categoría (01/12/2026).
@@ -3093,7 +3046,7 @@ function gastosDePortada(s, n){
   });
   const orden=sortExpensesForDisplay(base, s), out=[];
   for(let i=0;i<orden.length && out.length<n;i++){
-    if(!gxPlegada(grisDeGasto(orden[i], expenseBucket(orden[i], s), s))) out.push(orden[i]);
+    if(!gxPlegada(grisDeGasto(orden[i], expenseBucket(orden[i], s)))) out.push(orden[i]);
   }
   return out;
 }
@@ -3123,7 +3076,7 @@ function GastosGris({g, alias, onOpen, onGoPlan, onGoInversiones, simple}){
           const fecha=new Date(it.ms).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"});
           return React.createElement("button",{key:e.id,type:"button",className:"gx-gris-it","data-gris-id":e.id,tabIndex:open?0:-1,onClick:function(){ onOpen(e); }},
             React.createElement("span",{className:"gx-gris-it-txt"},
-              React.createElement("span",{className:"gx-gris-it-nm"},it.titulo||nombre||"—"),
+              React.createElement("span",{className:"gx-gris-it-nm"},nombre||"—"),
               React.createElement("span",{className:"gx-gris-it-sub"},[it.sub,fecha,bk?(entOf(bk).label||entOf(bk).mono):null].filter(Boolean).join(" · "))),
             React.createElement("span",{className:"gx-gris-it-amt num"},((e.amount||0)<0?"+":"")+eur(Math.abs(e.amount||0))));
         }),
@@ -3363,14 +3316,13 @@ function gxReorden(lista, op){
    `l10n` (idioma|símbolo de moneda) es un prop a posta: catName/entOf/eur leen globales que memo
    no puede ver, así que sin él cambiar de idioma o de moneda dejaría las filas en el idioma viejo.
    `onOpen` tiene que ser ESTABLE (useCallback) o el memo no sirve de nada. */
-const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, titulo, conBanco, reordenable}){
+const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, conBanco, reordenable}){
   // `bucket` (string) lo pasa el padre: si se pasara `state` entero, el memo no acertaría nunca.
   const c=catOf(e.category);
   const isIncome=e.amount<0;
   const bk=expenseBankOf(e);
   const pendingName=!!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant);
   const shownName=pendingName?e.renamePending.merchant:(alias||e.merchant);
-  const nombre=titulo||shownName;   // «Dividendo reinvertido» en vez del «Movimiento» del banco
   const note=expenseNote(e);   // concepto del bizum / descripción del banco (2026-07-24)
   // Un ingreso NO va apagado: entra dinero, no es un gasto que se descarta. Solo se atenúan los
   // dos cajones que no mueven el presupuesto, y cada uno dice el suyo en vez de un «no afecta»
@@ -3379,7 +3331,7 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, ti
   // El recibo dice CUÁL es, y si solo lo parece lo pregunta: «no cuenta» a secas haría dudar. La
   // aportación, igual: a qué meta va.
   // Una aportación a un bróker dice adónde fue si se sabe (`inversionEtiqueta`); si no, «no es un gasto».
-  const skipTxt=!skip||titulo?"":(bucket==="recibo"||bucket==="meta"||(bucket==="neutra"&&recibo)?recibo:t("g_skip_"+bucket));
+  const skipTxt=!skip?"":(bucket==="recibo"||bucket==="meta"||(bucket==="neutra"&&recibo)?recibo:t("g_skip_"+bucket));
   /* Sin fecha: la fila siempre va bajo la cabecera de su día, y «22/9 · Sabadell» debajo de
      «mar 22 sept» repetía lo mismo (auditoría de diseño 233, DIS-13). El banco solo si en lo que
      se ve hay más de uno (`conBanco`); y si no queda nada que decir, la línea ni se pinta. */
@@ -3388,13 +3340,13 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, ti
   // Apuntar guarda la categoría como comercio si se dejó el concepto vacío.
   // Se compara lo visible (incluido el alias), sin cambiar el gasto ni su búsqueda.
   const categoria=l||catName(e.category);
-  const subCat=nombre===categoria?"":categoria;
+  const subCat=shownName===categoria?"":categoria;
   const importe=(isIncome?"+":"")+eur(Math.abs(e.amount));
   /* Sin asa (DIS-14): en un día con más de un movimiento la fila ENTERA se mantiene pulsada para
      ordenarla (`gxReorden`, que la reconoce por `data-reorden`). Como el gesto no se ve, lo dice
      el nombre accesible, y solo donde es verdad. */
   return React.createElement("button",{type:"button","data-expense-id":e.id,"data-reorden":reordenable?"1":null,
-      "aria-label":reordenable?[nombre||"—",subCat,importe,t("g_mov_reorden")].filter(Boolean).join(" · "):null,
+      "aria-label":reordenable?[shownName||"—",subCat,importe,t("g_mov_reorden")].filter(Boolean).join(" · "):null,
       className:"v4-mov"+(skip?" v4-mov-skip":""),
       onClick:function(){ onOpen(e); },style:skip?{opacity:.72}:null},
     /* La MISMA fila que «Últimos movimientos» de Inicio (237, P2-5): el color de la categoría solo
@@ -3405,7 +3357,7 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, ti
     React.createElement("div",{className:"nm"},
       // Renombrado en vuelo: la lista enseña ya el nombre nuevo, igual que la ficha, sin tocar
       // `merchant` (eso solo cambia con el ack del servidor). En cuarentena vuelve al guardado.
-      React.createElement("div",{className:"nm-title",style:titulo?{whiteSpace:"normal"}:null}, nombre||"—",
+      React.createElement("div",{className:"nm-title"}, shownName||"—",
         pendingName&&renameAvisoVisible(e.renamePending)?React.createElement("span",{"data-testid":"mov-rename-pending",role:"img",title:t("g_rename_pending"),"aria-label":t("g_rename_pending"),style:{marginLeft:6,opacity:.7}},"⏳"):null),
       note && React.createElement("div",{className:"nm-note"}, note),
       (subCat||meta.length>0)&&React.createElement("div",{className:"nm-sub"},
@@ -3698,8 +3650,6 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const [calOpen,setCalOpen]=useState(false);
   const [bankOpen,setBankOpen]=useState(false);
   const [allCatsOpen,setAllCatsOpen]=useState(false);
-  const [avisoOpen,setAvisoOpen]=useState(false);
-  useEffect(function(){ if(!abierto) setAvisoOpen(false); },[abierto]);
   const [adjustOpen,setAdjustOpen]=useState(null);
   // El teclado del importe, plegado hasta que se toca el importe (16/11).
   const [editaImporte,setEditaImporte]=useState(false);
@@ -3810,11 +3760,10 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     React.createElement("div",{style:{marginBottom:8}},tf(paymentRelation&&paymentRelation.kind==="fixed"&&paymentRelation.id===reciboDe.id?"f_recibo_marca":"f_recibo_quiza",{name:reciboMarca})),
     React.createElement("div",{className:"v4-chips wrap"},reciboSi,
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-recibo-no",onClick:function(){ quitarRecibo(exp); }},t("f_recibo_no"))));
-  const dividendo=!!dividendoReinvertido(exp,state), dividendoOfrece=!dividendo&&!!(dividendoPosible(exp,state)||dividendoDescartado(exp,state)), parDerivado=dividendo||!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
+  const parDerivado=!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
   const afterMeta=React.createElement(React.Fragment,null,
-    parDerivado&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t(dividendo?"f_dividendo":"f_traspaso_derivado")),
-    parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",style:{marginBottom:16},onClick:function(){ noEsTraspaso(exp); }},t(dividendo?"f_dividendo_no":"f_traspaso_no")),
-    dividendoOfrece&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-dividendo-si",style:{marginBottom:16},onClick:function(){ setCat(exp,"inversion",true); }},t("f_dividendo_si")),
+    parDerivado&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t("f_traspaso_derivado")),
+    parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",onClick:function(){ noEsTraspaso(exp); }},t("f_traspaso_no")),
     calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
     duplicate,paired,reciboAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
@@ -3861,7 +3810,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
      veto de uno de ellos no tenía vuelta atrás desde la ficha. */
   const receiptOptions=(state.fixed||[]).filter(function(f){
     // Bloquea solo una prueba real: un `paidYm` sin cargo detrás no puede esconder el cargo que lo paga (INC-1810-04).
-    return vetadoAqui(f)||sinVetoAMano(state,exp,f)||fixedExpenseEligible(state,exp,f,receiptYear,receiptMonth,receiptToday)&&
+    return vetadoAqui(f)||fixedExpenseEligible(state,exp,f,receiptYear,receiptMonth,receiptToday)&&
       (!fixedPaymentEvidence(fixedPaymentState(state,f,receiptYear,receiptMonth,receiptToday))||(receiptLinked&&receiptLinked.id===f.id));
   });
   // Los puntuales no se vinculan a mano; solo se ofrece el que se vetó para ESTE cargo (cuarta revisión).
@@ -3965,8 +3914,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     panelVisto && React.createElement("div",{className:"v4-ficha-fold"+(despliegue.dentro&&adjustOpen?" open":"")},
       React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},adjustOpen?null:{"aria-hidden":"true",inert:""}),panelVisto)),
     exp.notePending&&React.createElement("div",{className:"hint",role:"status","data-testid":"expense-note-pending"},
-      t("g_note_unconfirmed")," ",React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){saveNote(exp,exp.note);}},t("g_note_retry"))),
-    mcAvisosDe()&&React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-testid":"exp-aviso",style:{marginTop:12},onClick:function(){ setAvisoOpen(true); }},t("av_title"))
+      t("g_note_unconfirmed")," ",React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){saveNote(exp,exp.note);}},t("g_note_retry")))
   );
   const amountChange=auto?function(){ lockedToast(); }:function(updater){
     setEditExp(function(p){ const v=typeof updater==="function"?updater(p.amount):updater; return Object.assign({},p,{amount:v}); });
@@ -4013,55 +3961,42 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
       )
     ),document.body);
   return React.createElement(React.Fragment,null,main,
-    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}),
-    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
+    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}));
 }
 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
    («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
-   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie.
-   Sin notas de lo apartado ni de la despensa: las quitó el dueño el 23/12/2026 («cuanto menos texto, mejor»). La cuenta
-   del límite está en Plan, en el detalle de Gastos. */
-function BudgetSheet({open, budget, state, onClose, onSave}){
-  /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
-     histórico con cada gasto. Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const sug=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
-  const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
-  const [b,setB]=useState(partida);
+   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
+function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
+  const [b,setB]=useState(budget||700);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open) setB(partida);
+    if(open) setB(Math.max(100, Math.round(budget||700)));
   }
-  useEffect(function(){ if(open) setB(partida); },[open,budget]);
+  useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  // Los céntimos solo si los hay: la cuenta tiene que cuadrar con el Plan sin llenarse de «,00».
-  const din=function(c){ return c%100?eur(c/100):eur0(c/100); };
+  const nota=function(id,txt){ return React.createElement("p",{className:"hint","data-testid":"budget-sheet-"+id,style:{margin:"14px 0 0",textAlign:"center"}},txt); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
-        React.createElement("div",{className:"v4-sheet-body"},
-          React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
-          React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
-          React.createElement("div",{className:"v4-ob-stepper"},
-            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
-            React.createElement("div",{className:"serif num"}, eur0(b)),
-            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
-          ),
-          /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center"}},
-            React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
-              onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
-              [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
-                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
-                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
+        React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
+        React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
+        React.createElement("div",{className:"v4-ob-stepper"},
+          React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
+          React.createElement("div",{className:"serif num"}, eur0(b)),
+          React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
+        ),
+        /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
+           1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
+        apartado>0&&nota("reserved",tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&nota("despensa",tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

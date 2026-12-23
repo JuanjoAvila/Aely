@@ -361,35 +361,6 @@ const SUITE=[
     assert.equal(r.gastado,18050-3000,"solo super+ocio, sin otro banco, cuota, recibo ni traspaso");
   }
 }],
-/* «Entran» de 1.620 con una nómina de 1.500 (22/12/2026): la llegada de un traspaso entre tus bancos que el banco manda como
-   «ingreso» sumaba en el Plan, y Gastos ya la apartaba. La pareja se busca en todo el histórico, no solo en el periodo. */
-["El traspaso entre tus cuentas reconocido por su pareja no entra: Plan, Gastos e Inicio, por mes y por ciclo",c=>{
-  const banco=(id,ent,f,amount,merchant,category)=>({id,ent,date:f,amount,merchant,obName:merchant,category,source:"ob",status:"BOOK"});
-  const nom=banco("n","caixabank",dia(3),-1500,"NOMINA ACME SL","ingreso"), cafe=banco("g","caixabank",dia(20),3.2,"Panaderia Ejemplo","super");
-  const llega=(f,k)=>banco("e","trade_republic",f,-120,"Marta Vidal Ejemplo",k||"ingreso"), sale=(f,k)=>banco("s","caixabank",f,120,"Traspaso a Trade Republic",k||"otros");
-  const casos=[
-    ["sin traspaso",[],150000,320,0],
-    ["la pareja en el periodo",[sale(dia(15)),llega(dia(15))],150000,320,12000],
-    ["ya marcada como traspaso",[sale(dia(15),"traspaso"),llega(dia(15),"traspaso")],150000,320,12000],
-    ["salió antes de empezar el periodo",[sale(dia(1)),llega(dia(4))],150000,320,12000],
-    ["salió el mes pasado",[sale(dia(31,10)),llega(dia(3))],150000,320,12000],
-    ["llegó el mes pasado",[sale(dia(3)),llega(dia(31,10))],150000,320,0],
-    // Con una sola mitad no hay pareja: es lo que diga su categoría, igual que en Gastos.
-    ["solo la llegada",[llega(dia(15))],162000,320,0],
-    ["solo la salida",[sale(dia(15))],150000,12320,0]];
-  for(const ciclo of [false,true]) for(const [n,filas,entra,gastado,traspaso] of casos){
-    const s=base({budget:0,settings:{expenseBanks:["caixabank","trade_republic"],budgetCycle:ciclo,profile:{fullName:"Marta Vidal Ejemplo"}},
-      accounts:[{id:"cx",ent:"caixabank",role:"ambos",value:1000},{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:900}],
-      expenses:[nom,cafe].concat(filas)});
-    const donde=n+", ciclo="+ciclo, r=c.planReparto(s,{}), g=c.monthBudgetStats(s), i=c.dashboardBudgetStats(s);
-    assert.equal(r.entra,entra,donde+": Entran"); assert.equal(r.gastado,gastado,donde+": gastado");
-    assert.equal(r.libre,entra-gastado,donde+": Libre"); assert.equal(r.traspaso,traspaso,donde+": traspasos del pie");
-    [["Gastos",g],["Inicio",i]].forEach(([d,x])=>{
-      assert.equal(Math.round(x.gastado*100),r.gastado,donde+": gastado de "+d);
-      // Mi ciclo aparta la nómina que lo abre de sus ingresos; el Plan la suma.
-      assert.equal(Math.round(x.income*100)+(ciclo?150000:0),r.entra,donde+": ingresos de "+d); });
-  }
-}],
 ["Metas: un «importe mensual» suelto en la meta (sin regla) NO es «Apartas» ni resta de Libre; una regla sí",c=>{
   const g=[{id:"g1",name:"Disney",target:1743,saved:395,monthly:290},{id:"g2",name:"Mueble",target:500,saved:0}];
   const sin=c.planReparto(base({goals:g}),{});
@@ -460,12 +431,10 @@ const MUTANTES=[
   ["El cargo de cuota sin enlazar cuenta como gasto","if(!sinEnlazar.has(e)) gastado+=c;","gastado+=c;"],
   ["El interruptor no baja el límite","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-reservasC"],
   ["Libre mal calculado","libre=entraC==null?null:entraC-total,","libre=entraC==null?null:entraC-total+1,"],
-  ["Los traspasos entran como ingreso","if(CAT_NEUTRAS[e.category]||propio){","if(false){"],
-  ["La llegada de un traspaso reconocido entra como ingreso","if(CAT_NEUTRAS[e.category]||propio){","if(CAT_NEUTRAS[e.category]){"],
-  ["La llegada reconocida no sale en «entre tus cuentas»","if(e.category===\"traspaso\"||propio) traspaso","if(e.category===\"traspaso\") traspaso"],
+  ["Los traspasos entran como ingreso","if(CAT_NEUTRAS[e.category]){ if(e.category===\"traspaso\") traspaso+=repCts(-e.amount); return; }","if(false){ return; }"],
   ["Una reserva no cuenta como Meta","reservasC+=c;","reservasC+=0;"],
   ["El saldo justo no cubre","saldoC>=quedaC","saldoC>quedaC"],
-  ["El ciclo no acota recibos","return v>=k(P.ini.y,P.ini.m,P.ini.d) && (v<k(P.fin.y,P.fin.m,P.fin.d) || !!hastaHoy&&v<=k(P.hoy.y,P.hoy.m,P.hoy.d));","return true;"],
+  ["El ciclo no acota recibos","return v>=k(P.ini.y,P.ini.m,P.ini.d) && v<k(P.fin.y,P.fin.m,P.fin.d);","return true;"],
   ["El gasto con meta cuenta como gasto","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"meta\"){"],
   ["El presupuesto ignora lo reservado","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-resD.total"],
   ["Otro banco cuenta como gasto del Plan","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"otrobanco\"){"],

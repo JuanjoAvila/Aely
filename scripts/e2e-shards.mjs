@@ -19,8 +19,6 @@ export const PESOS_E2E = {
   "e2e/revisar-beta.spec.mjs": 1241,
   "e2e/otra-cuenta.spec.mjs": 944,
   "e2e/fin04-plan-three-way.spec.mjs": 832,
-  "e2e/sin-sesion.spec.mjs": 815,
-  "e2e/subida-limite.spec.mjs": 564,
   "e2e/deudas-metas-edicion-v4.spec.mjs": 501,
   "e2e/fin04-rename-note-ack.spec.mjs": 376,
   "e2e/own-transfer-confirm.spec.mjs": 365,
@@ -211,10 +209,6 @@ export const E2E_PARALELOS = [
   // 14/12/2026: pesaba 400 en la tabla, justo en MAX_SERIE_E2E, y en serie hizo 501 s y, con 12 tests
   // más, 914 (runs 49199511568 y 49287226285): el trozo 4/6 acabó 10 min después que el resto.
   "e2e/otra-cuenta.spec.mjs",
-  // 23/12/2026: 815 s de worker con sus 12 tests (run 51281330017).
-  "e2e/sin-sesion.spec.mjs",
-  // 23/12/2026: 564 s de worker con sus 21 tests (run 51282201316).
-  "e2e/subida-limite.spec.mjs",
 ];
 export const MAX_SERIE_E2E = 400;
 
