@@ -122,6 +122,10 @@ test("«Solo octubre» y se cobra justo al guardar: no pasa a todos los meses, l
     document.querySelector('.v4-sheet[data-sheet="recibo-pasos"] .rp4-cta').click();
   }, [YM]);
   await expect(page.getByTestId("rp4-scope-pagado")).toHaveText("Octubre ya está pagado");
+  // Se cerraba como guardada sin haber guardado: la hoja sigue en su sitio y no dice que guardó.
+  await page.waitForTimeout(800);
+  await expect(hoja(page)).toHaveCount(1);
+  await expect(page.getByTestId("bills-saved")).toHaveCount(0);
   await expect(alcance(page, "Solo octubre")).toBeDisabled();
   await expect(alcance(page, "Desde ahora")).toHaveAttribute("aria-checked", "false");
   const luz = (await guardado(page))[0];

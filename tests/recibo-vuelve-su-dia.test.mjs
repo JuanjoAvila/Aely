@@ -14,8 +14,8 @@ const H=lee("14-v4-screens.js"), HOJA=H.slice(H.indexOf("function ReciboPasos(")
 const CUERPO=corta(HOJA,"  const borrador=function(){\n","  const guardar=function(){\n");
 const GUARDA=corta(HOJA,"      const cambio=function(s){\n","      if(Object.keys(cambios).length){\n");
 // Lo que hace la hoja cuando lo elegido deja de valer, y lo que escribe el botón de guardar.
-const CADUCA=corta(HOJA,"    if(!caduca) return;\n","  });\n");
-const ESCRIBE=corta(HOJA,"        const alTocar=hoyRef.current;\n","        return;\n");
+const CADUCA=corta(HOJA,"    if(!caduca||savedRef.current) return;\n","  });\n");
+const ESCRIBE=corta(HOJA,"        const alTocar=hoyRef.current;\n","        return;\n"), ESCRITO=corta(HOJA,"    if(!escrito) return;\n","  },[escrito]);\n");
 // Lo que apunta el botón del día, sacado de su propio onClick.
 const TOCA=JSON.parse("["+/"data-rp4-dia":d,onClick:function\(\)\{ pick\(d\); toca\(([^)]*)\)/.exec(HOJA)[1]+"]");
 const CENT=/(?:const rp4Cent=|function rp4Cent\()[^\n]*/.exec(H)[0];
@@ -30,7 +30,7 @@ function motor(Y,M,D){
   const pinta=vm.runInNewContext("(function(h,y,m,today){var edit=true,kind='fixed',state=h.state,it=h.it,row={id:it.id},vivo=(state.fixed||[]).find(function(e){return e.id===it.id;})||it;\n"
     +"var f=h.f,tocado=h.tocado,amt=f.amount,rr=null,viejo=false,pr=null,scope=h.scope,abierta=h.abierta,repregunta=h.repregunta,cur=y*12+m,hoyRef=h.hoyRef,savedRef=h.savedRef,listo=true,nombre=f.name;hoyRef.current=cur*100+today;\n"
     +"var setAbierta=function(v){h.abierta=v;h.otra=true;},setScope=function(v){h.scope=v;h.otra=true;},setRepregunta=function(v){h.repregunta=v;};\n"
-    +"var set=function(fn){h.state=fn(h.state);},ReactDOM={flushSync:function(fn){fn();}},tf=function(k){return k;},onSaved=function(a,b,k){h.aviso=k;},swipe={close:function(){h.cerrada=true;}};\n"
+    +"var set=function(fn){h.state=fn(h.state);},setTimeout=function(fn){fn();},setEscrito=function(escrito){"+ESCRITO+"},tf=function(k){return k;},onSaved=function(a,b,k){h.aviso=k;},swipe={close:function(){h.cerrada=true;}};\n"
     +"var descuentoPregunta=function(){return {then:function(fn){if(h.alPreguntar)h.alPreguntar();fn(null);}};},conDescuentoFijado=function(fix,s){return s;};\n"
     +CENT+"\n"+CUERPO+"h.otra=false;(function(){"+CADUCA+"})();\n"
     +"h.ve={pregunta:conScope||repregunta&&importa,solo:conScope,mes:abierta.m,elegido:scope,puede:!sinAlcance};\n"

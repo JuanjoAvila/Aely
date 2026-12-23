@@ -4084,6 +4084,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   const [fresh,setFresh]=useState(false);
   const [scope,setScope]=useState("desde");   // null: lo elegido dejó de valer y falta elegir otra vez
   const [repregunta,setRepregunta]=useState(false);
+  const [escrito,setEscrito]=useState(null);
   const hoyRef=useRef(0); hoyRef.current=cur*100+today;
   const [gone,setGone]=useState(false);
   const [padFor,setPadFor]=useState(null);
@@ -4342,12 +4343,14 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       if(Object.keys(cambios).length){
         const alTocar=hoyRef.current;
         descuentoPregunta(state,cambio).then(function(fix){
-          let entra=false;
-          // Mientras se contestaba lo de la deuda pudo entrar el cobro o pasar el día: se mira al escribir.
-          if(hoyRef.current===alTocar) ReactDOM.flushSync(function(){ set(function(s){ entra=vale(s); return entra?conDescuentoFijado(fix,cambio(s)):s; }); });
-          if(!entra){ savedRef.current=false; return; }
-          onSaved("fixed",nombre,tf(sc==="mes"&&!otroMes?"rp4_saved_mes":"rp4_saved",{name:nombre}));
-          swipe.close();
+          /* Mientras se contestaba lo de la deuda pudo entrar el cobro o pasar el día: se mira al escribir. En su
+             propio turno y sin `flushSync`: con prisa React se saltaba un cobro recién llegado sin pintar, y la
+             hoja se cerraba como guardada sin guardar nada (nube, 23/12/2026). */
+          setTimeout(function(){
+            const r={entra:false,aviso:tf(sc==="mes"&&!otroMes?"rp4_saved_mes":"rp4_saved",{name:nombre}),nombre:nombre};
+            if(hoyRef.current===alTocar) set(function(s){ r.entra=vale(s); return r.entra?conDescuentoFijado(fix,cambio(s)):s; });
+            setEscrito(r);
+          },0);
         });
         return;
       }
@@ -4355,8 +4358,15 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     }
     swipe.close();
   };
+  // Con el estado ya escrito se sabe si entró: si no, la hoja sigue abierta. Antes que lo de abajo, que mira `savedRef`.
   useLayoutEffect(function(){
-    if(!caduca) return;
+    if(!escrito) return;
+    if(!escrito.entra){ savedRef.current=false; return; }
+    onSaved("fixed",escrito.nombre,escrito.aviso);
+    swipe.close();
+  },[escrito]);
+  useLayoutEffect(function(){
+    if(!caduca||savedRef.current) return;
     if(otroMes) setAbierta({y:y,m:m,marcado:false});
     setScope(null); setRepregunta(true);
   });
