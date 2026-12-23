@@ -2366,6 +2366,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
       }
     ],
     "unidades": true
@@ -4717,6 +4741,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "native": [
@@ -6898,6 +6954,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "native": [
@@ -12313,6 +12401,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "native": [
@@ -19274,6 +19394,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -21333,6 +21485,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -23499,6 +23683,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "native": [
@@ -26672,6 +26888,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -29142,6 +29418,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasoSeguro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -32978,6 +33310,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "edge": [
@@ -35957,6 +36349,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -38332,6 +38784,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -47512,6 +48024,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "native": [
@@ -49524,6 +50068,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -51690,6 +52266,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "native": [
@@ -53846,6 +54454,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
       }
     ],
     "unidades": true
@@ -55851,6 +56483,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "edge": [
@@ -58685,6 +59349,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "edge": [
@@ -64036,6 +64740,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "edge": [
@@ -71413,6 +72177,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -76769,6 +77589,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "edge": [
@@ -81445,6 +82305,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -94746,6 +95666,50 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -97221,6 +98185,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -102370,6 +103394,50 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -108677,6 +109745,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -117047,6 +118175,50 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -120466,6 +121638,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -124092,6 +125296,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -126354,6 +127590,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -129665,6 +130961,50 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -131494,6 +132834,50 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -135575,6 +136959,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "edge": [
@@ -142598,6 +144042,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -145289,6 +146793,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -147592,6 +149156,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -149890,6 +151514,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -152184,6 +153868,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -154245,6 +155989,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ownTransferCents"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -156596,6 +158376,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -158982,6 +160822,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catStaleAfter"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -161299,6 +163171,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -163704,6 +165636,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -168166,6 +170158,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -170828,6 +172880,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -179182,6 +181294,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoTope"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoEsAlias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_NO_MAX"
       }
     ],
     "edge": [
@@ -186105,6 +188261,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
       }
     ],
     "unidades": true
@@ -206544,6 +208716,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -216097,6 +218329,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -226179,6 +228471,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -229228,6 +231580,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
       }
     ],
     "unidades": true
@@ -232340,6 +234752,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -235150,6 +237622,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -238273,6 +240805,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -240572,6 +243164,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -243436,6 +246072,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -261508,6 +264204,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoMueve"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDescartado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoDice"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -268307,6 +271063,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoPosible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoFilaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoEsperadoEnPlan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoCasan"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DUDA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_TOPE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_DESDE"
       }
     ],
     "unidades": true
@@ -270455,6 +273255,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
       }
     ],
     "unidades": true
@@ -274841,6 +277657,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
       }
     ],
     "unidades": true
@@ -277311,6 +280143,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoReinvertido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "dividendoRegistro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "dividendoRegistros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DIVIDENDO_PAR"
       }
     ],
     "unidades": true
