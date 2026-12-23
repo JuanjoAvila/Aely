@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.322",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Presupuesto más sencillo y ayuda que se ve entera al escribir",
+   "en": "A simpler budget, and Help stays fully visible while you type",
+   "ca": "Pressupost més senzill i ajuda que es veu sencera en escriure"
+  },
+  "items": {
+   "es": [
+    "La hoja del presupuesto es más sencilla: solo la cifra y el botón de guardar.",
+    "En la ayuda, el botón «Preguntar» se ve entero mientras escribes, con cualquier tamaño de letra.",
+    "En Cartera, al bajar, el título ya no se mezcla con la hora y los iconos del móvil.",
+    "En Recibos, aunque no haya ninguno, puedes ver a dónde va tu sueldo."
+   ],
+   "en": [
+    "The budget sheet is simpler: just the amount and the save button.",
+    "In Help, the ask button stays fully visible while you type, at any text size.",
+    "In Portfolio, the title no longer mixes with the phone’s clock and icons as you scroll down.",
+    "In Bills, even with none added, you can see where your salary goes."
+   ],
+   "ca": [
+    "El full del pressupost és més senzill: només la xifra i el botó de desar.",
+    "A l’ajuda, el botó de preguntar es veu sencer mentre escrius, amb qualsevol mida de lletra.",
+    "A Cartera, en baixar, el títol ja no es barreja amb l’hora i les icones del mòbil.",
+    "A Rebuts, encara que no n’hi hagi cap, pots veure on va el teu sou."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre Inicio > presupuesto. BIEN: debajo de la cifra no hay textos, solo Guardar. MAL: sigue saliendo alguna nota.",
+    "Abre la ayuda y toca la caja para escribir. BIEN: con el teclado abierto se ve entero el botón «Preguntar». MAL: sale cortado o tapado.",
+    "En Cartera, baja un poco. BIEN: el título desaparece por debajo de la hora. MAL: se ven uno encima del otro."
+   ],
+   "en": [
+    "Open Home > budget. RIGHT: there is no text below the amount, only Save. WRONG: a note still shows.",
+    "Open Help and tap the text box. RIGHT: with the keyboard open the ask button is fully visible. WRONG: it is cut off or covered.",
+    "In Portfolio, scroll down a little. RIGHT: the title disappears below the clock. WRONG: they show on top of each other."
+   ],
+   "ca": [
+    "Obre Inici > pressupost. BÉ: sota la xifra no hi ha textos, només Desar. MALAMENT: encara surt alguna nota.",
+    "Obre l’ajuda i toca la caixa per escriure. BÉ: amb el teclat obert es veu sencer el botó de preguntar. MALAMENT: surt tallat o tapat.",
+    "A Cartera, baixa una mica. BÉ: el títol desapareix per sota de l’hora. MALAMENT: es veuen l’un sobre l’altre."
+   ]
+  }
+ },
+ {
   "v": "4.26.321",
   "d": "2026-12-22",
   "t": {
@@ -573,16 +620,13 @@
   "tandas": [],
   "pruebas": {
    "es": [
-    "Apunta un gasto y abre la lista de categorías. BIEN: salen Belleza y Mascotas. MAL: no aparecen.",
-    "Con algo apartado para una meta, abre Inicio > presupuesto y súbelo. BIEN: la hoja dice cuánto está apartado y el límite que queda. MAL: el límite cambia sin explicación."
+    "Apunta un gasto y abre la lista de categorías. BIEN: salen Belleza y Mascotas. MAL: no aparecen."
    ],
    "en": [
-    "Add an expense and open the category list. RIGHT: Beauty and Pets are there. WRONG: they are missing.",
-    "With something set aside for a goal, open Home > budget and raise it. RIGHT: the sheet says how much is set aside and the limit left. WRONG: the limit changes with no explanation."
+    "Add an expense and open the category list. RIGHT: Beauty and Pets are there. WRONG: they are missing."
    ],
    "ca": [
-    "Apunta una despesa i obre la llista de categories. BÉ: hi surten Bellesa i Mascotes. MALAMENT: no hi són.",
-    "Amb alguna cosa apartada per a una meta, obre Inici > pressupost i apuja’l. BÉ: el full diu quant hi ha apartat i el límit que queda. MALAMENT: el límit canvia sense explicació."
+    "Apunta una despesa i obre la llista de categories. BÉ: hi surten Bellesa i Mascotes. MALAMENT: no hi són."
    ]
   }
  },
