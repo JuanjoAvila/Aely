@@ -1522,7 +1522,7 @@ function metaAportacionMes(state, nowMs){
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
       const k=recompensaDe(e);
-      if(k&&k!=="roundup"||dividendoReinvertido(e,state)) return;
+      if(k&&k!=="roundup") return;
       const c=Math.round((Number(e.amount)||0)*100);
       if(!c) return;
       // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco

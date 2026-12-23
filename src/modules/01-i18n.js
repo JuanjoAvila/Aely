@@ -262,7 +262,7 @@ const LANG = {
     f_withdraw_sub:"Estos {x} pasarán a Traspaso y dejarán de contar como gasto. El importe y el origen bancario se conservan. No se sumará dinero al efectivo.",
     f_withdraw_ok:"Marcar como traspaso",
     f_withdraw_pending:"Confirmando la retirada…",
-    f_withdraw_done:"Traspaso: no cuenta como gasto.",f_traspaso_derivado:"Traspaso entre tus cuentas: no cuenta.",f_traspaso_no:"No es un traspaso",f_dividendo:"Dividendo reinvertido: entró y salió el mismo importe. No cuenta.",f_dividendo_no:"No es un dividendo",f_dividendo_sigue:"Vuelve a contar en {cat}", f_dividendo_si:"¿Es un dividendo reinvertido?",
+    f_withdraw_done:"Traspaso: no cuenta como gasto.",f_traspaso_derivado:"Traspaso entre tus cuentas: no cuenta.",f_traspaso_no:"No es un traspaso",
     f_withdraw_unconfirmed:"Retirada sin confirmar",
     f_withdraw_error:"No se ha confirmado el cambio. Sincroniza los movimientos y revisa la categoría antes de intentarlo otra vez.",
     f_withdraw_cash_limit:"Esta retirada no suma dinero a Efectivo: aún no se puede confirmar una única suma entre móviles. Los apuntes manuales de efectivo siguen disponibles en Cartera.",
@@ -274,8 +274,9 @@ const LANG = {
     // ir al banco todo el rato para saber lo que era»).
     v4_exp_note:"Concepto", v4_exp_note_ph:"De qué era (ej. cena del sábado)",
     v4_budget_sheet:"Tu presupuesto del mes", v4_budget_sheet_h:"Solo el día a día: súper, bares, caprichos. Los recibos van aparte.",
-    v4_budget_usar:"Usar {x}", v4_budget_sug_s:"Sueldos {x}", v4_budget_sug_r:"recibos {x}", v4_budget_sug_d:"deudas {x}",
+    v4_budget_sheet_res:"Ya tienes {r} apartados para metas y deudas: tu límite para gastar queda en {x}.",
     desp_t:"Te he guardado {x}", desp_s:"Te sobran con recibos, deudas, metas y ahorro ya apartados", desp_mas:"Ya descontados los {x} de más", desp_tapa:"Puedo tapar {x}", desp_falta:"Seguirás {x} por encima", desp_justo:"Te quedas justo en el límite", desp_usar:"Usarlos", desp_linea:"Con lo de la despensa", desp_hecho:"{x} más para gastar", desp_tapado:"{x} tapados",
+    v4_budget_sheet_desp:"La despensa ha puesto {d} este periodo: puedes gastar {x}.",
     // Estas tres estaban SOLO en inglés y catalán: en castellano (el idioma de la casa) la app
     // pintaba la clave pelada «tb_removed» / «tb_nodel» en el toast (bug encontrado 2026-07-24
     // por el test de claves i18n).
@@ -319,12 +320,6 @@ const LANG = {
     wn_older:"Ver {n} versiones anteriores",
     wn_fb_title:"💬 ¿Algo que contar?", wn_fb_hint:"Sugerencias o errores: quedan guardados y llegan con tu versión.",
     wn_fb_ph:"Escribe la sugerencia o el error que has visto…", wn_fb_send:"Enviar", wn_fb_sent:"✓ Apuntado y enviado", wn_fb_offline:"✓ Apuntado en tus notas (no se pudo enviar; se queda guardado)",
-    av_title:"Contar un problema", av_kw:"fallo error aviso avisos sugerencia idea",
-    av_hint:"Llega con tu versión. Elige qué pasa y, si quieres, cuéntalo.", av_hint_mov:"Se envía con los datos de este movimiento. Elige qué pasa y, si quieres, cuéntalo.",
-    av_hint_sin:"Se envía sin los datos del movimiento: la cartera es de otra persona.",
-    av_que:"¿Qué pasa?", av_falta:"Falta un movimiento", av_sobra:"Sobra un movimiento", av_repetido:"Está repetido", av_importe:"Importe mal", av_ajeno:"Datos que no son míos", av_carga:"No carga", av_idea:"Una idea", av_otra:"Otra cosa",
-    av_ph:"Cuéntalo si quieres…", av_sent:"✓ Enviado", av_saved:"Guardado. Se enviará en cuanto se pueda.", av_full:"No se pudo guardar: no queda sitio en este móvil.",
-    av_mine:"Tus avisos", av_st_wait:"Pendiente de enviar", av_st_sent:"Enviado", av_st_fixed:"Arreglado en la versión {v}", av_ask:"¿Te va ya?", av_yes:"Sí", av_no:"No", av_va:"Te va", av_no_va:"Te sigue fallando",
     wn_yours:"Tus apuntes", wn_close:"¡Entendido!",
     st_trnotif:"Un aviso por cada gasto apuntado", st_trnotif_hint:"Los de presupuesto llegan igual",
     st_tring:"Apuntar mis compras solas", st_tring_hint:"Trade Republic y Google Wallet de este móvil", st_tring_on:"✓ Listo · tus compras con la tarjeta de Trade Republic entrarán solas en esta cuenta", st_tring_off:"Apuntado de Trade Republic desactivado", st_tring_nornd:"✕ Este navegador no puede generar una clave segura · no se activa (mejor eso que una clave adivinable)", st_ios_shortcut:"Atajo de iPhone", st_ios_copy_url:"Copiar URL del Atajo", st_ios_copied:"URL copiada", st_ios_hint:"Pégala en el Atajo de iPhone para que tus compras con Apple Pay se apunten solas. Es personal: no la compartas.",
@@ -615,7 +610,7 @@ const LANG = {
     f_withdraw_sub:"These {x} will be marked as Transfer and stop counting as spending. The amount and bank origin stay the same. No money will be added to cash.",
     f_withdraw_ok:"Mark as transfer",
     f_withdraw_pending:"Confirming the withdrawal…",
-    f_withdraw_done:"Transfer: does not count as spending.",f_traspaso_derivado:"Transfer between your accounts: not counted.",f_traspaso_no:"Not a transfer",f_dividendo:"Reinvested dividend: the same amount came in and went out. Not counted.",f_dividendo_no:"Not a dividend",f_dividendo_sigue:"Counts again in {cat}", f_dividendo_si:"Is it a reinvested dividend?",
+    f_withdraw_done:"Transfer: does not count as spending.",f_traspaso_derivado:"Transfer between your accounts: not counted.",f_traspaso_no:"Not a transfer",
     f_withdraw_unconfirmed:"Withdrawal unconfirmed",
     f_withdraw_error:"The change has not been confirmed. Sync transactions and check the category before trying again.",
     f_withdraw_cash_limit:"This withdrawal does not add money to Cash: a single addition across phones cannot yet be confirmed. Manual cash entries remain available in Portfolio.",
@@ -625,8 +620,9 @@ const LANG = {
     f_fx_eq:"= {x} at the rate from {date}", f_undo_deleted:"Expense deleted", f_undo:"Undo",
     v4_exp_note:"Note", v4_exp_note_ph:"What it was for (e.g. Saturday dinner)",
     v4_budget_sheet:"Your monthly budget", v4_budget_sheet_h:"Day-to-day only: groceries, eating out, treats. Bills are separate.",
-    v4_budget_usar:"Use {x}", v4_budget_sug_s:"Pay {x}", v4_budget_sug_r:"bills {x}", v4_budget_sug_d:"debts {x}",
+    v4_budget_sheet_res:"{r} is already set aside for goals and debts, so your spending limit is {x}.",
     desp_t:"I've saved you {x}", desp_s:"Left over once bills, debts, goals and savings are set aside", desp_mas:"The {x} you went over is already taken off", desp_tapa:"I can cover {x}", desp_falta:"You'll still be {x} over", desp_justo:"That leaves you right at the limit", desp_usar:"Use it", desp_linea:"Including the stash", desp_hecho:"{x} more to spend", desp_tapado:"{x} covered",
+    v4_budget_sheet_desp:"Your stash added {d} for this period: you can spend {x}.",
     st_mode_hint:"Plan shows bills only: no debts or goals.",
     settings:"Settings", language:"Language", theme:"Colour theme", currency:"Display currency",
     save:"Save", backup:"Backup", st_imports:"Imports",
@@ -666,12 +662,6 @@ const LANG = {
     wn_older:"See {n} older versions",
     wn_fb_title:"💬 Anything to share?", wn_fb_hint:"Suggestions or bugs: they're saved and sent with your version.",
     wn_fb_ph:"Write your suggestion or the bug you saw…", wn_fb_send:"Send", wn_fb_sent:"✓ Saved and sent", wn_fb_offline:"✓ Saved to your notes (couldn't send; it stays stored)",
-    av_title:"Report a problem", av_kw:"bug error report reports suggestion idea",
-    av_hint:"It arrives with your version. Choose what's wrong and add details if you like.", av_hint_mov:"It is sent with this transaction's details. Choose what's wrong and add details if you like.",
-    av_hint_sin:"It is sent without the transaction's details: the portfolio belongs to someone else.",
-    av_que:"What's wrong?", av_falta:"A transaction is missing", av_sobra:"There's one too many", av_repetido:"It's duplicated", av_importe:"Wrong amount", av_ajeno:"Data that isn't mine", av_carga:"It doesn't load", av_idea:"An idea", av_otra:"Something else",
-    av_ph:"Add details if you like…", av_sent:"✓ Sent", av_saved:"Saved. It will be sent as soon as possible.", av_full:"Couldn't save it: this phone is out of space.",
-    av_mine:"Your reports", av_st_wait:"Waiting to be sent", av_st_sent:"Sent", av_st_fixed:"Fixed in version {v}", av_ask:"Does it work now?", av_yes:"Yes", av_no:"No", av_va:"Works for you", av_no_va:"Still failing for you",
     wn_yours:"Your notes", wn_close:"Got it!",
     st_trnotif:"A notification for each logged expense", st_trnotif_hint:"Budget alerts still arrive",
     st_tring:"Log my purchases automatically", st_tring_hint:"Trade Republic and Google Wallet on this phone", st_tring_on:"✓ Done · your Trade Republic card purchases will come in on their own into this account", st_tring_off:"Trade Republic logging turned off", st_tring_nornd:"✕ This browser can't generate a secure key · not enabling it (better than a guessable one)", st_ios_shortcut:"iPhone Shortcut", st_ios_copy_url:"Copy Shortcut URL", st_ios_copied:"URL copied", st_ios_hint:"Paste it into the iPhone Shortcut so your Apple Pay purchases are logged automatically. It's personal: don't share it.",
@@ -957,7 +947,7 @@ const LANG = {
     f_withdraw_sub:"Aquests {x} passaran a Traspàs i deixaran de comptar com a despesa. L'import i l'origen bancari es conserven. No se sumaran diners a l'efectiu.",
     f_withdraw_ok:"Marcar com a traspàs",
     f_withdraw_pending:"Confirmant la retirada…",
-    f_withdraw_done:"Traspàs: no compta com a despesa.",f_traspaso_derivado:"Traspàs entre els teus comptes: no compta.",f_traspaso_no:"No és un traspàs",f_dividendo:"Dividend reinvertit: va entrar i sortir el mateix import. No compta.",f_dividendo_no:"No és un dividend",f_dividendo_sigue:"Torna a comptar a {cat}", f_dividendo_si:"És un dividend reinvertit?",
+    f_withdraw_done:"Traspàs: no compta com a despesa.",f_traspaso_derivado:"Traspàs entre els teus comptes: no compta.",f_traspaso_no:"No és un traspàs",
     f_withdraw_unconfirmed:"Retirada sense confirmar",
     f_withdraw_error:"No s'ha confirmat el canvi. Sincronitza els moviments i revisa la categoria abans de tornar-ho a provar.",
     f_withdraw_cash_limit:"Aquesta retirada no suma diners a Efectiu: encara no es pot confirmar una única suma entre mòbils. Els apunts manuals d'efectiu continuen disponibles a Cartera.",
@@ -967,8 +957,9 @@ const LANG = {
     f_fx_eq:"= {x} amb el canvi del {date}", f_undo_deleted:"Despesa esborrada", f_undo:"Desfer",
     v4_exp_note:"Concepte", v4_exp_note_ph:"De què era (ex. sopar de dissabte)",
     v4_budget_sheet:"El teu pressupost del mes", v4_budget_sheet_h:"Només el dia a dia: súper, bars, capricis. Els rebuts van a part.",
-    v4_budget_usar:"Fes servir {x}", v4_budget_sug_s:"Sous {x}", v4_budget_sug_r:"rebuts {x}", v4_budget_sug_d:"deutes {x}",
+    v4_budget_sheet_res:"Ja tens {r} apartats per a metes i deutes: el teu límit per gastar queda en {x}.",
     desp_t:"T'he guardat {x}", desp_s:"Et sobren amb rebuts, deutes, metes i estalvi ja apartats", desp_mas:"Ja descomptats els {x} de més", desp_tapa:"Puc tapar {x}", desp_falta:"Continuaràs {x} per sobre", desp_justo:"Et quedes just al límit", desp_usar:"Fes-los servir", desp_linea:"Amb el del rebost", desp_hecho:"{x} més per gastar", desp_tapado:"{x} tapats",
+    v4_budget_sheet_desp:"El rebost hi ha posat {d} aquest període: pots gastar {x}.",
     st_mode_hint:"El Pla només amb rebuts: sense deutes ni metes.",
     settings:"Configuració", language:"Idioma", theme:"Tema de color", currency:"Moneda en pantalla",
     save:"Desa", backup:"Còpia de seguretat", st_imports:"Importacions",
@@ -1008,12 +999,6 @@ const LANG = {
     wn_older:"Veure {n} versions anteriors",
     wn_fb_title:"💬 Alguna cosa a dir?", wn_fb_hint:"Suggeriments o errors: queden desats i arriben amb la teva versió.",
     wn_fb_ph:"Escriu el suggeriment o l'error que has vist…", wn_fb_send:"Envia", wn_fb_sent:"✓ Apuntat i enviat", wn_fb_offline:"✓ Apuntat a les teves notes (no s'ha pogut enviar; queda desat)",
-    av_title:"Explicar un problema", av_kw:"error avís avisos suggeriment idea",
-    av_hint:"Arriba amb la teva versió. Tria què passa i, si vols, explica-ho.", av_hint_mov:"S'envia amb les dades d'aquest moviment. Tria què passa i, si vols, explica-ho.",
-    av_hint_sin:"S'envia sense les dades del moviment: la cartera és d'una altra persona.",
-    av_que:"Què passa?", av_falta:"Falta un moviment", av_sobra:"Sobra un moviment", av_repetido:"Està repetit", av_importe:"Import malament", av_ajeno:"Dades que no són meves", av_carga:"No carrega", av_idea:"Una idea", av_otra:"Una altra cosa",
-    av_ph:"Explica-ho si vols…", av_sent:"✓ Enviat", av_saved:"Desat. S'enviarà tan aviat com es pugui.", av_full:"No s'ha pogut desar: no queda espai en aquest mòbil.",
-    av_mine:"Els teus avisos", av_st_wait:"Pendent d'enviar", av_st_sent:"Enviat", av_st_fixed:"Arreglat a la versió {v}", av_ask:"Ja et va?", av_yes:"Sí", av_no:"No", av_va:"Et va", av_no_va:"Et continua fallant",
     wn_yours:"Els teus apunts", wn_close:"Entesos!",
     st_trnotif:"Un avís per cada despesa apuntada", st_trnotif_hint:"Els de pressupost arriben igual",
     st_tring:"Apuntar les meves compres soles", st_tring_hint:"Trade Republic i Google Wallet d'aquest mòbil", st_tring_on:"✓ Fet · les teves compres amb la targeta de Trade Republic entraran soles en aquest compte", st_tring_off:"Apuntat de Trade Republic desactivat", st_tring_nornd:"✕ Aquest navegador no pot generar una clau segura · no s'activa (millor això que una clau endevinable)", st_ios_shortcut:"Drecera d'iPhone", st_ios_copy_url:"Copiar URL de la drecera", st_ios_copied:"URL copiada", st_ios_hint:"Enganxa-la a la drecera d'iPhone perquè les teves compres amb Apple Pay s'apuntin soles. És personal: no la comparteixis.",
@@ -1054,9 +1039,12 @@ const LANG_SIMPLE = {
   en:{ d_networth:"All your money",     d_assets:"What you have", tab_fijos:"Bills", tab_dash:"Home" },
   ca:{ d_networth:"Els teus diners en total", d_assets:"El que tens", tab_fijos:"Rebuts", tab_dash:"Inici" },
 };
+/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y las
+   claves recién llegadas salían crudas. Cada una dice con qué textos que ya estaban se apaña hasta que lleguen los suyos. */
+const T_ANTES={au_roto_title:"au_reset_title",au_roto_sub:"err_generic",au_newpass_later:"au_newpass_title vj_pending",err_samepass:"au_newpass_title bk_field_possibleDup"};
 const t = (k)=>{
   if(SIMPLEMODE){ const v=(LANG_SIMPLE[CURLANG]&&LANG_SIMPLE[CURLANG][k])!=null?LANG_SIMPLE[CURLANG][k]:LANG_SIMPLE.es[k]; if(v!=null) return v; }
-  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || k;
+  return (LANG[CURLANG] && LANG[CURLANG][k]) || (T_ANTES[k] ? T_ANTES[k].split(" ").map(t).join(" · ") : LANG.es[k]) || k;
 };
 // textos con variables: tf("key",{name:"x"}) reemplaza {name} en la traducción
 function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"}").join(vals[v]); return s; }
@@ -2310,7 +2298,7 @@ Object.assign(LANG.es,{
   g_cycle:"Mi ciclo", g_all:"Todo", g_custom:"Rango…", g_allcats:"Todas",
   // Por qué un movimiento no se come el presupuesto (2026-08-17). Van en la línea pequeña de la
   // fila, así que cortos; el filtro usa los mismos cajones con nombre largo (g_bk_*).
-  g_dividendo:"Dividendo reinvertido", g_skip_neutra:"no es un gasto", g_skip_otrobanco:"no es del día a día",
+  g_skip_neutra:"no es un gasto", g_skip_otrobanco:"no es del día a día",
   g_skip_posible:"tócalo: ¿mismo o distinto?", g_skip_deuda:"ya cuenta en el Plan", g_recibo_de:"Recibo: {name}", g_recibo_quiza:"¿Recibo: {name}?", g_filters_debts:"Cuotas",
   g_dup_title:"¿Es el mismo movimiento?",
   g_dup_sub:"El banco lo trajo otra vez sin nombre. Si es el mismo que ya tenías, se queda el que tiene el comercio bien puesto. Si son dos cargos distintos, los dos cuentan.",
@@ -2363,7 +2351,7 @@ Object.assign(LANG.en,{
   d_saving:"Saving", 
   done:"Done ✓", drag_hint:"press and hold a card to move it",
   g_cycle:"My cycle", g_all:"All", g_custom:"Range…", g_allcats:"All",
-  g_dividendo:"Reinvested dividend", g_skip_neutra:"not spending", g_skip_otrobanco:"not day-to-day",
+  g_skip_neutra:"not spending", g_skip_otrobanco:"not day-to-day",
   g_skip_posible:"tap: same or different?", g_skip_deuda:"already in your Plan", g_recibo_de:"Bill: {name}", g_recibo_quiza:"Bill: {name}?", g_filters_debts:"Your debt payments",
   g_dup_title:"Is this the same movement?",
   g_dup_sub:"The bank brought it again with no name. If it's the same one you already have, the one with the real merchant stays. If they are two different charges, both count.",
@@ -2415,7 +2403,7 @@ Object.assign(LANG.ca,{
   d_saving:"Estalvi", 
   done:"Fet ✓", drag_hint:"mantén premuda una targeta per moure-la",
   g_cycle:"El meu cicle", g_all:"Tot", g_custom:"Rang…", g_allcats:"Totes",
-  g_dividendo:"Dividend reinvertit", g_skip_neutra:"no és una despesa", g_skip_otrobanco:"no és del dia a dia",
+  g_skip_neutra:"no és una despesa", g_skip_otrobanco:"no és del dia a dia",
   g_skip_posible:"toca'l: mateix o diferent?", g_skip_deuda:"ja compta al Pla", g_recibo_de:"Rebut: {name}", g_recibo_quiza:"Rebut: {name}?", g_filters_debts:"Quotes dels teus deutes",
   g_dup_title:"És el mateix moviment?",
   g_dup_sub:"El banc l'ha tornat a portar sense nom. Si és el mateix que ja tenies, es queda el que té el comerç ben posat. Si són dos càrrecs diferents, els dos compten.",
@@ -3500,7 +3488,7 @@ function cargoDeRecibo(e, s){
    Deducido, «No es este recibo» (`reciboNo`) lo devuelve a Gastos en el acto y en los dos móviles.
    → {f, y, m, today}: el recibo y el mes que paga, o null. */
 function reciboSinMarca(e, s){
-  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e) && !isManualExpenseSource(e.source)) return null;
+  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e)) return null;
   return recibosSinMarcaDeMes(s, String(e.date||"").slice(0,7)).get(e) || null;
 }
 /* Lo que la lista escribe junto a un cargo de recibo: «Recibo: X» si es seguro, «¿Recibo: X?» si
