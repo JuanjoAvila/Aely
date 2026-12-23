@@ -1,3 +1,15 @@
+## [4.26.343] — 2026-12-23 · Candidata de beta: la despensa no se vacía al abrir otro aparato
+
+- **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.
+- **La rebaja se calcula al pintar y no se guarda** (`vista` en `11-app-main`): recorte, cierre de mes y aportación al mes siguiente salen de `despensaAlDia` sobre lo guardado. Solo un toque (usar o deshacer) escribe.
+- **Al juntar dos copias gana la mayor** (`despensaUne`), y lo abierto a lo cerrado, así que tampoco se acepta la rebaja que suba una versión anterior. Deshacer deja su marca (`deshecha`) y sí llega.
+- **La cuota enlazada a mano viaja en el estado** (`cuotaMano`): la del aviso del móvil y la apuntada a mano no pueden llevarla en `source`. Quitarla también llega. La aportación a una meta ya viajaba.
+- **`cuotaMano` va en lo que miran las cuentas guardadas** (`BUDGET_STATE`, `RECIBO_STATE`, el reparto del Plan, las metas y `repCuotasSinEnlazar`): sin eso, al enlazar una cuota a mano, Inicio y el aviso del límite se quedaban con la cifra de antes.
+- **Límites conocidos**: un aparato con una versión anterior sigue bajando la copia de la nube al abrirse, y el que ya está al día la repone al volver. Las cuotas enlazadas antes de esta versión no viajan hasta volver a tocarlas. Con la app cerrada, el widget y los avisos del servidor cuentan lo guardado, sin la rebaja pintada. Un mes cerrado enseña lo que se tocó. Deshacer en una versión anterior no deja marca, y un aparato al día con la copia vieja lo devuelve.
+- **Pruebas**: `despensa` (35 mutantes) y `cuotas-deudas` en Node; `despensa` en el navegador, con el aparato que calcula menos.
+- **Descriptores de beta**: ninguno nuevo.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.341] — 2026-12-23 · Candidata de beta: el límite sugerido deja un 20 % para ahorrar, un recibo movido vuelve a su día y el aviso de renovar es de su cartera
 
 - **Por qué**: «Tu presupuesto del mes» proponía gastar todo lo que quedaba tras recibos y deudas. Ahora deja un 20 % de los sueldos (regla 50/30/20). El límite ya guardado no cambia.
