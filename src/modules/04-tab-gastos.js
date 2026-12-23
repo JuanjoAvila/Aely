@@ -2762,21 +2762,23 @@ function GxCatSubs({id, color, subs, abierta, onFiltra}){
    con subs la despliega como el desglose; una sub o «Ver todos» filtra Movimientos; sin subs,
    filtra directa. Solo lectura: no gestiona categorías. */
 function GxCatalogo({open, onClose, onFiltra}){
-  const swipe=useSheetSwipe(!!open,onClose);
+  const swipe=useSheetSwipe(!!open,onClose), sobreTeclado=useHojaSobreTeclado(!!open);
   useBackClose(!!open,swipe.close);
-  const [ab,setAb]=useState(null);
+  const [ab,setAb]=useState(null), [q,setQ]=useState("");
+  useEffect(function(){ if(open) setQ(""); },[open]);
   const lista=useMemo(function(){ return catalogoCategorias(); },[]);
   if(!open) return null;
   const va=function(id,sub){ swipe.close(); onFiltra(id,sub); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo","data-testid":"gastos-catalogo",ref:swipe.sheetRef,
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo"+(q.trim()?" buscando":""),style:sobreTeclado,"data-testid":"gastos-catalogo",ref:swipe.sheetRef,
         onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-section-h"},
           React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
           React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
-        React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
+        React.createElement(CatBuscador,{q:q,onQ:setQ}),
+        q.trim()?React.createElement(CatResultados,{q:q,ids:lista.map(function(c){ return c.id; }),onPick:va}):React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
           const cat=catOf(c.id), hay=c.subs.length>0, abierta=ab===c.id, ti=abierta?undefined:-1;
           return React.createElement(React.Fragment,{key:c.id},
             React.createElement("button",{type:"button",className:"v4-gastos-cat gx-cat","data-cat":c.id,"aria-expanded":hay?abierta:undefined,
@@ -3465,8 +3467,10 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
      vez (aunque ya no esté activa), para poder seguir filtrando las aportaciones que quedaron. */
   const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT],conHogar?[APORTE_HOGAR_CAT]:[]);
   const needle=qCat.trim().toLowerCase();
+  // Aquí se marcan principales: «medicinas» enseña Salud, que es donde están.
+  const casan=needle?new Set(buscaCategorias(qCat,allCats.map(function(c){ return c.id; })).map(function(r){ return r.cat; })):null;
   const cats=needle
-    ? allCats.filter(function(c){ return catName(c.id).toLowerCase().indexOf(needle)!==-1 || c.id.indexOf(needle)!==-1; })
+    ? allCats.filter(function(c){ return casan.has(c.id) || c.id.indexOf(needle)!==-1; })
     : allCats;
   const toggle=function(setter,id){
     setter(function(prev){
@@ -4013,7 +4017,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
       )
     ),document.body);
   return React.createElement(React.Fragment,null,main,
-    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}),
+    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){
+      setCat(exp,id); if(sub&&setSub) setSub(Object.assign({},exp,{category:id}),sub); }}),
     avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
 }
 
