@@ -57,3 +57,13 @@ test("una compra que se llama como el alquiler, pero de Ocio, sigue contando com
   await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/1\.000,00/);
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/(^|\D)60,00/);
 });
+
+test("nómina del último día: el recibo del 30 sale una vez, también en febrero",async({page})=>{
+  const cobro=(id,d)=>fila(id,d,640,"ALQUILER EJEMPLO","vivienda");
+  const hoja=await abreHoja(page,"2027-02-15T11:00:00Z",estado({
+    fixed:[{id:"r1",name:"Alquiler Ejemplo",amount:640,day:30,freq:"mes",account:"sabadell",category:"vivienda"}],
+    expenses:[fila("n1","2026-11-30",-1500,"Nómina Empresa SL","ingreso"),fila("n2","2026-12-31",-1500,"Nómina Empresa SL","ingreso"),fila("n3","2027-01-31",-1500,"Nómina Empresa SL","ingreso"),
+      fila("g1","2027-02-10",60,"Super Ejemplo","super"),cobro("a1","2026-11-30"),cobro("a2","2026-12-30"),cobro("a3","2027-01-30")]}));
+  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/(^|\D)640,00/);
+  await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/800,00/);
+});

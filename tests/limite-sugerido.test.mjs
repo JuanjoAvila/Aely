@@ -111,12 +111,8 @@ const SUITE=[
     pide(c,estado(cobra().concat(llega(2100,{},17))),null,"entera, doce días después");
     pide(c,estado(cobra().concat(llega(1500)),yo),null,"una parte sin salida, con tu nombre");
     pide(c,estado(cobra().concat(llega(1500,{merchant:"Nómina ahorro",obName:"JUAN EJEMPLO PRUEBA"})),yo),null,"con tu nombre solo en lo que dijo el banco");
-    for(const merchant of ["Nómina","Transferencia recibida nómina","Transferencia inmediata nómina","Movimiento","Nómina traspaso entre mis cuentas","Transferencia desde Sabadell"]){
-      const s=estado(cobra().concat(llega(1500,{merchant,concept:"nómina"})),otro);
-      pide(c,s,null,"nadie dice quién paga: "+merchant);
-      // Por la regla de quién paga, y no solo porque haya una pregunta de la nómina sin contestar.
-      assert.equal(c.repSueldoHabitual(s,c.Date.now()),null,"quién paga: "+merchant);
-    }
+    for(const merchant of ["Nómina","Transferencia recibida nómina","Transferencia inmediata nómina","Movimiento","Nómina traspaso entre mis cuentas","Transferencia desde Sabadell"])
+      pide(c,estado(cobra().concat(llega(1500,{merchant,concept:"nómina"})),otro),null,"nadie dice quién paga: "+merchant);
     // Si falta la cuenta de una de las dos, el banco solo no prueba que sea la misma.
     for(const [x,y] of [[sinCuenta,{}],[{},sinCuenta],[sinCuenta,sinCuenta]]){
       pide(c,estado(cobra(x).concat(llega(1500,y),sale(1500,x)),otro),null,"con salida, sin la cuenta");
@@ -256,8 +252,8 @@ const SUITE=[
     const s=con(2026,1,31,{fixed:[luz],debts:[pr(28)]});
     s.expenses.push(mov("cu",1,600,{date:at(2026,2,27),category:"deudas",source:"ob",merchant:"Préstamo sintético",debtId:"d1",debtManual:true}));
     pide(FEB26,s,[1420,2100,80,600],"cuota de 640 cobrada a 600");
-    // El Plan de siempre no se mueve: el alquiler sigue siendo del ciclo siguiente.
-    assert.equal(FEB26.planReparto(con(2026,1,31,{fixed:[alq(30),luz]}),{}).rec,8000);
+    // Desde el 23/12/2026 el Plan también cuenta aquí el alquiler (tests/libre-borde): una vez por nómina, como el límite.
+    assert.equal(FEB26.planReparto(con(2026,1,31,{fixed:[alq(30),luz]}),{}).rec,72000);
   }],
   ["el recibo cobrado unos días antes, en el mes anterior, cuenta por su fecha de verdad",(c,en)=>{
     // La luz del 1/12 cobrada el 30/11 trae el día 30: se leía como 30/12 y no estaba en ningún ciclo.

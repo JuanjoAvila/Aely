@@ -53,6 +53,167 @@ function repHoyDe(P, y, m){
   const a=y*12+m, b=P.hoy.y*12+P.hoy.m;
   return a===b?P.hoy.d:(a<b?31:0);
 }
+/* CADA MENSUAL, UNA VEZ POR NÓMINA (23/12/2026). Los ciclos no miden lo mismo que los meses: con la nómina el 31/01, un alquiler del
+   30 no caía entre ese día y el 28/02 y Libre decía 640 € de más; con una nómina adelantada o retrasada, el mismo ciclo sumaba dos.
+   Un vencimiento es el recibo (o la deuda) y su mes, nunca el importe ni el día en que se cobró. Cada ciclo cuenta los que caen en él
+   y no contó ya uno anterior; si no le queda ninguno, el del mes en que acaba (o el siguiente), que entonces es suyo y no se repite.
+   Solo con ciclos anteriores que de verdad van de mes en mes (REP_CADENA días entre inicios). Con la primera nómina conocida, una paga
+   suelta por medio o cobrando por quincenas no se sabe de quién es cada mes: se queda lo que cae en la ventana, sin rellenar. */
+const REP_CADENA=[20,45];
+const repDiaNum=function(y,m,d){ return Date.UTC(y,m-1,d)/864e5; };
+const _repNominasMemo=new WeakMap();
+// Las nóminas del histórico se apartan una vez por referencia; quién abre cada ciclo lo sigue decidiendo `lastPaydayOf`.
+function repNominas(state){
+  const s=state||{}, exps=s.expenses||[], del=expenseDeletedSet(state), hit=_repNominasMemo.get(exps);
+  // Con lo que lee cada pago: vetar un cargo o recibir otro del banco cambia qué mes contó cada ciclo.
+  const k=[del,s.flows,s.bankTx,s.fixed,s.debts,s.accounts,s.reciboNo,s.cuotaNo,s.cuotaAlias];
+  if(hit&&hit.k.every(function(x,i){ return x===k[i]; })) return hit;
+  const flows=nominaFlowsOf(state||{});
+  const out={del:del,k:k,xs:exps.filter(function(e){ return e&&e.amount<=-200&&esNomina(e,flows); }),cadenas:{}};
+  _repNominasMemo.set(exps,out);
+  return out;
+}
+function repInicioA(N, ms){ const p=lastPaydayOf(N.xs,ms,N.del,null,true); return p?p.start.getTime():null; }
+// Los inicios de ciclo seguidos hasta `startMs`, del más viejo al suyo, o null si no hay ninguno fiable antes.
+function repCadena(state, startMs){
+  const N=repNominas(state), hit=N.cadenas[startMs];
+  if(hit!==undefined) return hit;
+  const S=[startMs];
+  for(;;){
+    const a=repInicioA(N,S[0]-1), dias=a==null?0:Math.round((S[0]-a)/864e5);
+    if(dias<REP_CADENA[0]||dias>REP_CADENA[1]) break;
+    S.unshift(a);
+  }
+  return N.cadenas[startMs]=S.length>1?{ini:S.map(function(ms){ const d=new Date(ms); return repDiaNum(d.getFullYear(),d.getMonth()+1,d.getDate()); }),ya:new WeakMap()}:null;
+}
+const repMesDe=function(k){ return {y:Math.floor((k-1)/12),m:(k-1)%12+1}; };
+/* Cuándo vence en el mes `k` (año*12+mes): {n: día, d: el día escrito, nuevo: antes no se cobraba}, o null pasada la última
+   cuota (con la deuda aún viva, `debtCuentaEnMes` diría que sí). En pausa ocupa su sitio con cero y no se rellena con otro mes. */
+function repVence(it, deuda, k){
+  const x=repMesDe(k), y=x.y, m=x.m;
+  if(deuda){
+    if(typeof it.asOf==="number"&&it.months!=null&&k>it.asOf+it.months) return null;
+    const d=cleanDay(dayOf(it))||1;
+    return {n:repDiaNum(y,m,Math.min(d,repDiasDe(y,m))),d:d,nuevo:it.asOf>ymNow()&&k===it.asOf+1};
+  }
+  const o=fixedSoloMes(it,y,m), s=(it.schedule||[]).find(function(q){ return q.m===m; }), p=repMesDe(k-1);
+  return {n:repDiaNum(y,m,cleanDay(dayIn(it,m,y))||1),d:cleanDay(o&&o.day)||cleanDay(s?s.day:it.day)||1,nuevo:fixedEnPruebaIn(it,p.y,p.m)};
+}
+// Un ciclo: `plazo`, los suyos; `tarde`, los que han caído después con la nómina retrasada; `suelto`, el adelantado que cambió de día.
+// `sobra`: el del mes siguiente que ya no hace falta adelantar, porque el del mes anterior ha salido en este ciclo.
+function repCicloDe(it, deuda, ini, sig, ya, rellena, cargosDe, dia){
+  const a=new Date(ini*864e5), e=a.getUTCFullYear()*12+a.getUTCMonth()+2, f=repMesDe(e);
+  const fin=repDiaNum(f.y,f.m,Math.min(a.getUTCDate(),repDiasDe(f.y,f.m))), plazo=[], tarde=[];
+  for(let k=e-1;k<=e+1;k++){
+    const v=ya.has(k)?null:repVence(it,deuda,k);
+    if(v&&v.n>=ini&&v.n<fin) plazo.push(k); else if(v&&v.n>=fin&&v.n<sig) tarde.push(k);
+  }
+  let suelto=null, sobra=null;
+  if(rellena&&!plazo.length){
+    const k=!ya.has(e)?e:e+1;
+    if(ya.has(k)) return repCicloDe(it,deuda,ini,sig,new Set(),rellena,cargosDe,dia); // más de un mes por delante: se empieza de cero
+    const v=repVence(it,deuda,k), antes=repVence(it,deuda,k-1);
+    // Con el día cambiado, el mes anterior ya salió en su ciclo: solo se cuenta este si cae antes de la próxima nómina. Con el agua del 30
+    // pasada al 5 solo en noviembre, del 28/11 al 28/12 se apartaban 120 € que salen el 30/12, y el ciclo siguiente los volvía a contar (23/12/2026).
+    if(v&&!v.nuevo&&(v.d===antes.d||v.n<repDiaNum(f.y,f.m,Math.min(dia,repDiasDe(f.y,f.m))))){
+      plazo.push(k);
+      if(cargosDe(k-1).some(function(p){ return p.n>=ini&&p.n<sig; })) sobra=k;
+      if(v.d!==antes.d||sobra) suelto=k;
+    }
+  }
+  return {plazo:plazo,tarde:tarde,suelto:suelto,sobra:sobra,ya:ya};
+}
+// La cuota de un mes con todo lo cobrado hasta hoy: la del 28/06 puede salir el 2/07, y con «hoy» a fin de junio no se veía.
+function repEstadoCuota(state, d, y, m, P){
+  const h=Math.max(0,repDiaNum(P.hoy.y,P.hoy.m,P.hoy.d)-repDiaNum(y,m,1)+1), st=debtPaymentState(state,d,y,m,h);
+  /* Sin día puesto Recibos no la da nunca por pagada, y aquí sigue por pagar igual que allí. Pero su cargo dice en qué ciclo ha salido: sin
+     mirarlo, la cobrada el 1/11 faltaba en el Plan del 31/10 al 13/12 (640 de 1.280) o se sumaba a la siguiente en lo que queda (23/12/2026). */
+  const e=cleanDay(dayOf(d))==null&&debtPaymentState(state,Object.assign({},d,{day:1}),y,m,h).expense;
+  return e?Object.assign({},st,{expense:e,sinDia:true}):st;
+}
+/* Dos cargos de un recibo en el mismo mes (el 2/03 el de febrero y el 28/03 el suyo): Recibos no elige y deja los dos meses sin pagar.
+   Aquí cada cargo es del vencimiento más cercano, para saber en qué ciclo salió cada uno: contando solo uno faltaba el otro en el Plan
+   (23/12/2026). Lo mismo si el único es del mes anterior (el del 31/10 sale el 2/11). → Map mes → cargo (null: el que se le daba es de otro mes); los meses que no
+   están, sin duda ninguna, los decide Recibos. Un mes de prueba gratis no pide cargo, igual
+   que una pausa: con el banco cobrando antes de tiempo se reservaban otros 640 € y Libre decía 820 por 1.460 (23/12/2026). */
+function repCargosDudosos(state, e, desde, P){
+  const L=[], usa=new Set(), de=new Map(), out=Object.assign(new Map(),{sueltos:[]}), lejos=function(k,n){ const v=repVence(e,false,k); return v?Math.abs(v.n-n):99; }, pausa=function(k){ const x=repMesDe(k); return fixedSinCobroIn(e,x.y,x.m); };
+  for(let j=desde;j<=P.hoy.y*12+P.hoy.m;j++){
+    const x=repMesDe(j), h=repHoyDe(P,x.y,x.m);
+    // El que llega tarde puede traer la cifra del mes anterior y no la de este.
+    const a=repMesDe(j-1), c=fixedBancoIn(e,x.m,x.y), b=fixedBancoIn(e,a.m,a.y), filas=function(eur){ return fixedPaymentExpenseRows(state,recNorm(e.name),x.y+"-"+String(x.m).padStart(2,"0"),eur); };
+    const v=(b>0&&b!==c?filas(c).concat(filas(b)):filas(c)).filter(function(z){
+      return fixedExpenseEligible(state,z,e,x.y,x.m,h)&&!isManualExpenseSource(z.source)&&!reciboVetado(state,e.id,reciboNoIdentidad(z),z.id);
+    }), uno=fixedPaymentExpenseChoice(v,state);
+    (uno?[uno]:v).forEach(function(z){ L.push({j:j,z:z,c:cargoSalido({paid:true,expense:z},false)}); });
+    if(v.length&&(!uno||lejos(j-1,L[L.length-1].c.n)<lejos(j,L[L.length-1].c.n))) usa.add(j);
+  }
+  if(!usa.size) return out;
+  L.forEach(function(r){
+    const x=repMesDe(r.j), st=fixedEstadoMes(state,e,x.y,x.m,repHoyDe(P,x.y,x.m)), fijo=!!st.proof&&reciboPagadoCon(st)===r.c.id;
+    [r.j-1,r.j,r.j+1].forEach(function(k){
+      const l=fijo&&k!==r.j||pausa(k)?99:fijo?-1:lejos(k,r.c.n);
+      if(l<=15&&(r.k==null||l<r.l)){ r.k=k; r.l=l; }
+    });
+    const ya=de.get(r.k);
+    if(r.k!=null&&(!ya||r.l<ya.l)) de.set(r.k,r);
+  });
+  // Si el suyo ya tiene uno más cerca, es del otro mes al que alcanza: el 2/03 y el 3/03 con el de marzo el día 1 son marzo y febrero, y
+  // dejar suelto el segundo volvía a pedir el de febrero (Libre 460 € en negativo por 180 que quedaban, 23/12/2026).
+  L.forEach(function(r){
+    if(r.k==null||de.get(r.k)===r) return;
+    [r.j-1,r.j,r.j+1].forEach(function(k){ if(de.get(r.k)!==r&&!de.has(k)&&!pausa(k)&&lejos(k,r.c.n)<=15){ de.set(k,r); r.k=k; } });
+  });
+  // Y si a ninguno (28/02 y 1/03, los dos de febrero), se queda en el mes en que ha salido.
+  L.forEach(function(r){ if(de.get(r.k)!==r&&!de.has(r.j)&&!pausa(r.j)){ de.set(r.j,r); r.k=r.j; } });
+  // Quien cede su cargo a otro mes, o lo toma de otro, tampoco puede quedarse con lo que decía Recibos.
+  for(let n=-1;n!==usa.size;){ n=usa.size; L.forEach(function(r){ if(r.k!=null&&(usa.has(r.j)||usa.has(r.k))) usa.add(r.j).add(r.k); }); }
+  usa.forEach(function(k){
+    const r=de.get(k), x=repMesDe(k), mano=r?null:fixedMarcadoAMano(e,x.y,x.m);
+    if(r||!pausa(k)) out.set(k,r?r.c:mano!=null?{n:repDiaNum(x.y,x.m,mano),id:"mano"+k}:null);
+  });
+  /* El que no es de ningún mes (dos cobros en la prueba gratis) también ha salido de la cuenta: sin contarlo, Libre decía 1.460 por 820, o se
+     adelantaba otro mes además (23/12/2026). El aviso y el banco del mismo cobro son uno. */
+  L.forEach(function(r){
+    if(de.get(r.k)===r||L.some(function(q){ return q!==r&&fixedPaymentExpenseChoice([r.z,q.z],state); })) return;
+    const x=repMesDe(r.j);
+    out.sueltos.push({k:r.j,c:r.c,cts:repCts(occAmountIn(e,x.m,x.y)+r.z.amount-fixedBancoIn(e,x.m,x.y))});
+  });
+  return out;
+}
+/* Los meses (año*12+mes) que cuenta el ciclo de `P` para un recibo mensual o una deuda → {plan, plazo}. `plazo` son los de un
+   mes, lo que quita «Restar» y mira el límite sugerido; `plan` añade lo que ha caído con la nómina retrasada. */
+function repAsigna(state, C, it, deuda, P){
+  const n=C.ini.length, hoy=repDiaNum(P.hoy.y,P.hoy.m,P.hoy.d), a=new Date(C.ini[0]*864e5);
+  const dudosos=deuda?new Map():repCargosDudosos(state,it,a.getUTCFullYear()*12+a.getUTCMonth(),P);
+  const pagoDe=function(k){
+    if(dudosos.has(k)) return dudosos.get(k);
+    const x=repMesDe(k), h=repHoyDe(P,x.y,x.m), st=deuda?repEstadoCuota(state,it,x.y,x.m,P):fixedEstadoMes(state,it,x.y,x.m,h);
+    return cargoSalido(st,deuda,x.y,x.m);
+  };
+  /* El del 1/10 que sale el 30/09: Recibos se lo da a septiembre y deja octubre por pagar. Quitárselo aquí cambiaría lo que él ve allí; solo se
+     sabe que el de octubre puede haber salido, para no adelantar además el de noviembre: quedaban 1.280 € por pagar de un alquiler de 640 (23/12/2026). */
+  const pronto=function(k){
+    const p=pagoDe(k-1), v=p&&repVence(it,deuda,k), a=v&&repVence(it,deuda,k-1);
+    return a&&p.n<v.n&&v.n-p.n<Math.abs(p.n-a.n)?p:null;
+  };
+  const cargosDe=function(k){ return [pagoDe(k),pronto(k)].concat((dudosos.sueltos||[]).filter(function(q){ return q.k===k; }).map(function(q){ return q.c; })).filter(Boolean); };
+  // El día en que suele llegar la nómina: tras una del 31/01, la del 28/02 es de fin de mes y la próxima, del 31/03.
+  const dia=Math.max(new Date(C.ini[n-1]*864e5).getUTCDate(),new Date(C.ini[n-2]*864e5).getUTCDate());
+  let ya=C.ya.get(it);
+  if(!ya){
+    ya=new Set();
+    for(let i=0;i<n-1;i++){
+      const r=repCicloDe(it,deuda,C.ini[i],C.ini[i+1],ya,i>0,cargosDe,dia);
+      ya=r.ya;
+      r.plazo.forEach(function(k){ if(k!==r.suelto) ya.add(k); });
+    }
+    C.ya.set(it,ya);
+  }
+  const r=repCicloDe(it,deuda,C.ini[n-1],hoy+1,ya,true,cargosDe,dia);
+  const plan=new Set(r.plazo.concat(r.tarde).filter(function(k){ return k!==r.sobra; }));
+  return {plan:plan,plazo:new Set(r.plazo),dudosos:dudosos,pronto:pronto};
+}
 /* Lo que una deuda cuesta de TU bolsillo ese mes (céntimos): lo que sale del banco (`debtCuotaIn`) MÁS lo
    que descuentas de un recibo compartido (`deudaDescuentoMes`: ese dinero también es tuyo, solo que sale
    del banco dentro del recibo). Es la misma cifra que cuenta la fila de la deuda en Recibos («pagas 197 € + 53 €
@@ -86,16 +247,16 @@ function repHayInterruptor(state){ return (state&&state.debts||[]).some(function
    devuelve el presupuesto sin liberar nada a mano ni poder quedarse a medias. Solo la cuota (tu parte);
    el pago final no entra: no es una cuota que un presupuesto mensual vaya a incluir.
    → {total, porDeuda:{id:céntimos}} */
-function reservaDeudasPeriodo(state, P){
+function reservaDeudasPeriodo(state, P, cadena){
   const out={total:0,porDeuda:{}};
   if(!repHayInterruptor(state)) return out;
   (state.debts||[]).forEach(function(d){
     if(!d||d.restarPres!==true) return;
     let c=0;
-    P.meses.forEach(function(mm){
+    const suyos=cadena?Array.from(repAsigna(state,cadena,d,true,P).plazo).map(repMesDe):P.meses;
+    suyos.forEach(function(mm){
       if(!debtCuentaEnMes(d,mm.y,mm.m)) return;
-      const dy=cleanDay(dayOf(d));
-      if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
+      if(!cadena&&!repEnPeriodo(P,mm.y,mm.m,cleanDay(dayOf(d)))) return;
       c+=repCuotaPropia(state,d,mm.y,mm.m,repHoyDe(P,mm.y,mm.m)).propia;
     });
     if(c>0){ out.porDeuda[d.id]=c; out.total+=c; }
@@ -114,8 +275,10 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  if(P.endMs<=Date.now()) return {euros:0};
-  const r=reservaDeudasPeriodo(state,P);
+  // Con la nómina retrasada el ciclo sigue abierto pasado su fin, y su cuota sigue restando hasta que llegue la nueva (23/12/2026).
+  const abierto=!!P.cycle&&repInicioA(repNominas(state),Date.now())===P.startMs;
+  if(P.endMs<=Date.now()&&!abierto) return {euros:0};
+  const r=reservaDeudasPeriodo(state,P,abierto?repCadena(state,P.startMs):null);
   return {euros:r.total>0?r.total/100:0};
 }
 
@@ -195,14 +358,17 @@ function repCargosDeUnMes(state, P, aMano){
 // Un movimiento que cuenta: ni borrado, ni gemelo, ni posible duplicado. La misma regla para el reparto y para el límite sugerido.
 const repViva=function(e, delSet){ return !!e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
 function planReparto(state, o){
-  o=o||{};
-  state=state||{};
+  // Pregunta por muchos recibos y meses del mismo estado: lo que no depende del recibo se calcula una vez, como en `recibosSinMarcaDeMes`.
+  const s=state||{}, previo=fixedPaymentMemo; if(!previo||previo.s!==s) fixedPaymentMemo={s:s,m:new Map()};
+  try{ return repCalcula(s,o||{}); } finally{ fixedPaymentMemo=previo; }
+}
+function repCalcula(state, o){
   const P=o.periodo||repPeriodo(state,o.nowMs), now=o.nowMs!=null?o.nowMs:Date.now();
   const delSet=expenseDeletedSet(state), flows=nominaFlowsOf(state);
   const viva=function(e){ return repViva(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
-  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={};
+  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={}, enGastos=[];
   // El ciclo entero, no solo su primera nómina: con varios sueldos todas van a «Entran» (21/12/2026).
   const cicloPay=P.cycle&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
   const cicloInc=cicloPay&&cicloPay.inc;
@@ -211,7 +377,7 @@ function planReparto(state, o){
   (state.expenses||[]).forEach(function(e){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
-    if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)&&!nominaEsta(flows.fuera,e)) nominaAntes=true;
+    if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
     // El dividendo que TR reinvierte solo ni entra ni se aporta: es la misma cantidad de ida y vuelta (22/12/2026).
     if(dividendoReinvertido(e,state)) return;
@@ -246,7 +412,7 @@ function planReparto(state, o){
        MISMO número que el de Gastos. Antes sumaba también el cajón «otrobanco» (cargos de bancos que no son
        de gasto diario: recibos y cuotas que cobra ese banco), que ya van en Recibos y Deudas: se contaban
        dos veces (22/11: 814 € en Gastos y 1.527 € en el Plan). */
-    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; }
+    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)){ gastado+=c; enGastos.push(e); } }
     else if(b==="meta"){ const id=metaDeGasto(e); metaGastos[id]=(metaGastos[id]||0)+c; }
     else if(b==="neutra"&&e.category==="inversion"&&recompensaDe(e)!=="saveback"){ inversion+=c; inversionIds.push(e.id); }
   });
@@ -261,48 +427,112 @@ function planReparto(state, o){
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
   const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
-  repMesesDeCargos(P).forEach(function(mm){
+  /* Los meses de cada mensual en este ciclo (`repAsigna`). `antQ`: lo que contó el ciclo anterior y vence en este sin haber salido aún;
+     no se reparte otra vez, pero sigue por pagar. */
+  const cadena=P.cycle&&!unMes?repCadena(state,P.startMs):null, suyos={}, meses=repMesesDeCargos(P).slice();
+  let antQ=0;
+  /* Lo pagado va por su fecha, y un mismo cargo que da por pagados dos meses cuenta una vez. true: ha salido en este ciclo; false: en
+     otro; null: aún no ha salido (o es una marca a mano de un día que no ha llegado) y decide el reparto.
+     Sin cadena (nóminas a menos de 20 días o una sola) no se mueve nada, ni el recibo ni la cuota: mover solo lo que ya tenía cargo
+     corregía la cuota y dejaba el recibo mal, y Libre decía −1.100 por −460 (23/12/2026). */
+  const iniN=P.cycle?repDiaNum(P.ini.y,P.ini.m,P.ini.d):0, hoyN=repDiaNum(P.hoy.y,P.hoy.m,P.hoy.d), vistos={};
+  const salioAqui=function(id,p){
+    if(!cadena||!p||p.n>hoyN) return null;
+    if(p.n<iniN||p.id&&vistos[id+p.id]) return false;
+    return vistos[id+p.id]=true;
+  };
+  if(cadena) [P.ini.y*12+P.ini.m-1,P.fin.y*12+P.fin.m+1].map(repMesDe).forEach(function(mm){
+    // El mes de antes y el de después, solo por si uno de sus cargos ha salido en este ciclo.
+    if(!meses.some(function(z){ return z.y===mm.y&&z.m===mm.m; })) meses.push(mm);
+  });
+  if(cadena){
+    const mira=function(id,it,deuda){
+      const a=suyos[id]=repAsigna(state,cadena,it,deuda,P);
+      a.plan.forEach(function(k){ const mm=repMesDe(k); if(!meses.some(function(z){ return z.y===mm.y&&z.m===mm.m; })) meses.push(mm); });
+    };
+    (state.fixed||[]).forEach(function(e){ if(e&&chargeMonths(e).length===12) mira("fixed_"+e.id,e,false); });
+    (state.debts||[]).forEach(function(d){ if(d) mira("debt_"+d.id,d,true); });
+  }
+  const faltan={}, dichos={};
+  let idsGastos=null;
+  const yaEnGastos=function(id){ idsGastos=idsGastos||new Set(enGastos.map(function(e){ return fixedPaymentIdentity(expenseBankOf(e),e); })); return idsGastos.has(id); };
+  meses.forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(!repEsRecibo(x)) return;
-      if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
+      const cae=unMes?!!unMes[x.id+"|"+mm.m]:!!aMano[x.id+mm.m]||repEnPeriodo(P,mm.y,mm.m,x.day,true), a=suyos[x.id];
+      const k=mm.y*12+mm.m, dud=!!a&&a.dudosos.has(k), pago=dud?a.dudosos.get(k):x.cargo, pagado=dud?!!pago:x.paid;
+      const aqui=!unMes&&aMano[x.id+mm.m]?true:salioAqui(x.id,pago), suyo=aqui!=null?aqui:a?a.plan.has(k)||pagado&&cae:cae;
       const c=repCosteRecibo(x);
-      recC+=c; nRec++;
-      if(!x.paid) recQ+=c;
+      // Salió con la nómina de antes, pero Recibos lo sigue pidiendo este mes: aquí no puede faltar menos que allí.
+      if(!suyo&&aqui===false&&dud&&!x.paid&&cae) dichos[x.id]=(dichos[x.id]||0)+c;
+      if(!suyo&&(aqui===false||!cae)) return;
+      if(!suyo){ if(!x.paid){ if(a&&a.pronto(k)) dichos[x.id]=(dichos[x.id]||0)+c; else antQ+=c; } return; }
+      /* El cargo que Recibos no sabe de qué mes es (dos en marzo, el 1 y el 31) o el que se adelanta al mes siguiente sigue en Gastos:
+         contarlo también aquí restaba 640 € dos veces y Libre decía 820 por 1.460. Lo que queda por pagar no cambia (23/12/2026). */
+      if(!(aqui&&pago&&yaEnGastos(pago.id))){ recC+=c; nRec++; }
+      if(!pagado){ recQ+=c; faltan[x.id]=(faltan[x.id]||0)+c; }
+      else if(!x.paid&&cae) dichos[x.id]=(dichos[x.id]||0)+c;
     });
   });
+  // Los cobros que no son de ningún mes: ya han salido, y el que sigue en Gastos ya está restado.
+  if(cadena) (state.fixed||[]).forEach(function(e){
+    const id=e&&"fixed_"+e.id, a=e&&suyos[id];
+    (a&&a.dudosos.sueltos||[]).forEach(function(q){
+      if(yaEnGastos(q.c.id)||!salioAqui(id,q.c)) return;
+      recC+=q.cts; nRec++;
+    });
+  });
+  // El que ha salido y Recibos aún da por pendiente (`repCargosDudosos`) se ve pendiente allí: aquí no puede faltar menos, ni sumarse a otro.
+  Object.keys(dichos).forEach(function(id){ recQ+=Math.max(0,dichos[id]-(faltan[id]||0)); });
   /* ---- Deudas: tu parte de la cuota (banco + lo descontado de un recibo compartido) y el pago final, que es dinero que sale ---- */
-  let deuC=0, deuQ=0, nDeu=0; const deudas=[];
-  repMesesDeCargos(P).forEach(function(mm){
+  let deuC=0, deuQ=0, nDeu=0; const deudas=[], faltanD={}, vistas={};
+  meses.forEach(function(mm){
     (state.debts||[]).forEach(function(d){
-      if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
-      const dy=cleanDay(dayOf(d));
-      if(unMes?!unMes["debt_"+d.id+"|"+mm.m]:!repEnPeriodo(P,mm.y,mm.m,dy,true)) return;
+      /* Pasado el día de la última cuota la deuda ya no está activa, y la del mes anterior desaparecía del ciclo con la nómina retrasada:
+         salían dos y Libre restaba una (23/12/2026). */
+      const cuotas=d&&suyos["debt_"+d.id]&&suyos["debt_"+d.id].plan, k=mm.y*12+mm.m;
+      if(!d||!debtCuentaEnMes(d,mm.y,mm.m)&&!(cuotas&&cuotas.has(k)&&cuotas.has(k+1)&&debtUltimaViva(d,repMesDe(k+1).y,repMesDe(k+1).m))) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
-      const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
-      nDeu++;
+      const st=cadena?repEstadoCuota(state,d,mm.y,mm.m,P):debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
+      const cae=unMes?!!unMes["debt_"+d.id+"|"+mm.m]:repEnPeriodo(P,mm.y,mm.m,cleanDay(dayOf(d)),true), a=suyos["debt_"+d.id];
+      // Cobrada a trozos, cada uno es de su ciclo: aquí cuentan los que han salido y, si la cuota es de este, lo que falta.
+      const toca=a?a.plan.has(mm.y*12+mm.m):cae, filas=cadena&&(st.filas||st.parcial&&st.parcial.filas)||null;
+      const entre=function(de,hasta){ return (filas||[]).reduce(function(s,e){ const n=cargoSalido({expense:e},true).n; return n>=de&&n<=hasta?s+repCts(e.amount):s; },0); };
+      const antes=entre(0,iniN-1), dentro=entre(iniN,hoyN), trozo=!!filas&&!toca;
+      const aqui=filas?(dentro>0?true:pagada?false:null):salioAqui("debt_"+d.id,cargoSalido(st,true,mm.y,mm.m)), suya=aqui!=null?aqui:toca;
+      if(!suya&&(aqui===false&&!st.sinDia||!cae)) return;
       /* Lo pagado y lo que falta, con la regla de Recibos (`cuotaFaltaDe`): a trozos falta lo que no ha salido aún
          del banco, y cobrada entera cuenta lo que cobró (660,90 por 660,85). Deudas leía solo «pagada sí/no» y con
          195 cobrados decía «0,00 pagados» (cuadre de la 4.26.273). Con «Lo descuento» manda la cuota: el cargo del
          banco no lleva la parte que sale dentro del recibo. */
-      const todo=q.propia+bl, pagadoC=pagada?(st.paidAmount>0&&!(q.desc>0)?repCts(st.paidAmount):todo):(st.parcial?Math.min(todo,repCts(st.parcial.pagado)):0);
-      const faltaC=pagada?0:repCts(cuotaFaltaDe(todo/100,st.parcial));
+      const todo=trozo&&suya?dentro:q.propia+bl-antes, pagadoC=pagada&&!trozo?(st.paidAmount>0&&!(q.desc>0)?repCts(st.paidAmount)-antes:todo):(st.parcial||trozo?Math.min(todo,trozo?dentro:repCts(st.parcial.pagado)-antes):0);
+      let faltaC=pagada||trozo&&suya?0:repCts(cuotaFaltaDe((todo+antes)/100,st.parcial));
+      // Sin día y con su cargo: por pagar solo porque Recibos la pide, y pide una. Con dos en el ciclo no se suman.
+      if(st.sinDia){ vistas[d.id]=Math.max(vistas[d.id]||0,faltaC); faltaC=0; }
+      faltanD[d.id]=(faltanD[d.id]||0)+faltaC;
+      if(!suya){ antQ+=faltaC; return; }
+      nDeu++;
       /* Pagada, el trozo es lo cobrado (`pagadoC`), no la cuota prevista: con una cuota de 120 enlazada a un cargo
          de 80 el reparto restaba 40 € que no han salido (bug 1, 21/12/2026). Con «Lo descuento», `pagadoC` ya es
          la cuota entera. */
       deuC+=pagada?pagadoC:todo;
       if(pagada) nCuotasPag++;
       deuQ+=faltaC;
-      const x={id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
-        parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null};
+      const x={id:d.id,c:trozo?todo:pagada?Math.max(0,pagadoC-bl):q.propia-antes,finalC:trozo?0:bl,pagada:pagada||trozo,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
+        parcial:!pagada&&!trozo&&st.parcial?{pagado:st.parcial.pagado-antes/100,falta:faltaC/100,cuota:todo/100}:null};
       // Con la nómina retrasada caben dos cuotas de la misma deuda: una sola línea con las dos sumadas (`una`: la última suelta).
       const ya=deudas.find(function(z){ return z.id===d.id; });
       if(!ya){ deudas.push(x); return; }
       ya.una=x.c; ya.c+=x.c; ya.finalC+=x.finalC; ya.pagadoC+=x.pagadoC; ya.faltaC+=x.faltaC; ya.pagada=ya.pagada&&x.pagada; ya.parcial=x.parcial||ya.parcial;
     });
   });
-  const resD=reservaDeudasPeriodo(state,P);
+  Object.keys(vistas).forEach(function(id){
+    const c=Math.max(0,vistas[id]-(faltanD[id]||0)), x=deudas.find(function(z){ return String(z.id)===id; });
+    deuQ+=c; if(x) x.faltaC+=c;
+  });
+  const resD=reservaDeudasPeriodo(state,P,cadena);
   /* ---- Metas: lo mayor entre el ritmo previsto y lo ya movido (reservas + gastos con meta) ---- */
   const hecho={};
   let reservasC=0, despensaC=0;
@@ -370,7 +600,7 @@ function planReparto(state, o){
   trozos.forEach(function(x,i){ x.p=pct[i]; });
   const faltaP=falta>0&&total>0?Math.min(100,Math.max(1,Math.round(falta*100/total))):0;
   /* ---- Lo que QUEDA por pagar este mes y si tu saldo lo cubre ---- */
-  const quedaC=recQ+deuQ+gasQ+metQ+ahoQ;
+  const quedaC=recQ+deuQ+antQ+gasQ+metQ+ahoQ;
   const saldoC=o.saldo==null||!isFinite(o.saldo)?null:repCts(o.saldo);
   const pasa=resD.total>0&&limRaw!=null&&contra>limRaw;
   let st="normal";
@@ -384,7 +614,7 @@ function planReparto(state, o){
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
-    nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+    nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ+antQ};
 }
 
 /* LO QUE SE COBRA UN MES CORRIENTE, en céntimos, o null si el histórico no permite saberlo: mejor no proponer un límite que
@@ -505,7 +735,7 @@ function repSueldoHabitual(state, now){
 function limiteSugerido(state, nowMs){
   state=state||{};
   const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
-  if(sueldos==null||nominaEnDuda(state,now)) return null;
+  if(sueldos==null) return null;
   if([state.fixed,state.debts].some(function(l){ const ids=(l||[]).filter(Boolean).map(function(x){ return x.id==null?"":String(x.id); }); return ids.indexOf("")>=0||new Set(ids).size<ids.length; })) return null;
   const r=planReparto(state,{nowMs:now,unMes:true});
   if(!(r.rec>0)&&!(r.deu>0)) return null;
