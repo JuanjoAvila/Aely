@@ -5937,6 +5937,14 @@ function estadoSondeoEspera(fallos){
   const n=Math.max(0,Math.min(10,fallos|0));
   return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
 }
+/* REPETIR UNA SUBIDA QUE FALLÓ (23/12/2026). Nadie la repetía: sin red un momento, el límite nuevo se quedaba
+   en el móvil hasta el cambio siguiente y el widget en «—», porque descarta la foto de otro límite. Sin red se
+   insiste a los 5, 10, 20… s, con tope de 5 min. Un NO del servidor se repite tres veces y se deja (0): solo
+   se prueba otra vez al volver a la app. */
+function subidaRechazada(e){ return !!(e&&(typeof e.code==="string"&&e.code||/^(ob|state)_/.test(e.message||""))); }
+function subidaEspera(fallos,rechazos){
+  return rechazos>3?0:Math.min(STATE_PEEK_MAX_MS,5000*Math.pow(2,Math.max(0,Math.min(10,fallos-1))));
+}
 /* La puerta del sondeo, pura. Ante la duda NO se mira: lo de antes (bajar al arrancar y al chocar
    al subir) sigue funcionando sin él. Sin sesión, sin red, en pruebas, oculta, con una lectura en
    vuelo o sin una lectura válida de este titular (eso lo resuelve el camino de siempre), y con una

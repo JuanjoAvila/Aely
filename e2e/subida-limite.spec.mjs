@@ -166,7 +166,7 @@ con('2c. falla la subida al esconder: llega al volver a la app',async h=>{
  await subeLimite(A);
  await expect.poll(()=>h.subidas().filter(p=>p.corte&&p.budget===550).length,{timeout:5_000}).toBe(1);
  await A.evaluate(()=>{window.__congela(true);window.__ponVis('hidden');});
- h.red.A='';await espera(1000);
+ await espera(1000);h.red.A='';await espera(1000);   // lo que se intente al esconder también se corta
  expect(h.limite()).toBe(500);
  await A.evaluate(()=>{window.__congela(false);window.__ponVis('visible');});
  await expect.poll(()=>h.limite(),{timeout:3_000}).toBe(550);

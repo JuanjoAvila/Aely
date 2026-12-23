@@ -1888,31 +1888,73 @@ function App(){
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
+  /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
+     nuevo solo en el widget: Android congela la página y la nube seguía con el viejo. `esconde` adelanta el
+     envío pendiente (no añade otro) y `vuelve` repite el que falló. */
+  const subidaRef=useRef(null);
+  const subidaVuelo=useRef(null);           // la promesa del envío en curso, también de un estado anterior
   useEffect(function(){
-    let tmr=null;
+    // `debe`: el último envío de ESTE estado falló. Otra edición u otra cuenta estrenan efecto y no lo heredan.
+    let tmr=null,vivo=true,debe=false,fallos=0,rechazos=0;
+    const para=function(){ clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false; };
+    const repite=function(ms){
+      para();
+      // Escondida no se insiste: lo hace `vuelve`. `navigator.onLine` no se mira porque con VPN miente.
+      if(vivo&&ms&&document.visibilityState==="visible"&&!mcSandboxTransition()) tmr=setTimeout(function(){
+        // Con una lectura en vuelo, primero lee: fusiona y puede que lo suba ella.
+        if(cloudPullRef.current) repite(ms); else envia();
+      },ms);
+    };
+    const envia=function(){
+      const repetido=debe;
+      para(); debe=false;
+      if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
+      const vuelo=pushAppState(uid,stateRef.current).then(function(r){
+        fallos=rechazos=0;
+        if(r && r.conflict){
+          // Repetir algo que sí llegó (solo se perdió la respuesta) choca con uno mismo: no es otro móvil.
+          if(!repetido) showToast(t("st_sync_conflict"));
+          syncFromCloud(sessionRef.current);
+        }
+      }).catch(function(e){
+        if(!vivo) return;
+        debe=true; fallos++; if(subidaRechazada(e)) rechazos++;
+        repite(subidaEspera(fallos,rechazos));
+      }).then(function(){ if(subidaVuelo.current===vuelo) subidaVuelo.current=null; });
+      subidaVuelo.current=vuelo;
+    };
     const queue=function(){
-      clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
+      para(); debe=false;
       if(!uid||mcSandboxTransition()) return;
       cloudPushPendingRef.current=true;
-      tmr=setTimeout(function(){
-        tmr=null; cloudPushPendingRef.current=false;
-        if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
-        pushAppState(uid,stateRef.current).then(function(r){
-          if(r && r.conflict){ showToast(t("st_sync_conflict")); syncFromCloud(sessionRef.current); return; }
-        }).catch(function(){});
-      }, 1200);
+      tmr=setTimeout(envia,1200);
     };
+    const esconde=function(){
+      if(!vivo||mcSandboxTransition()) return;
+      if(!cloudPushPendingRef.current&&(!debe||rechazos)) return repite(0);
+      // Con una lectura en vuelo se queda el temporizador: subir ahora sería sin haber leído.
+      if(cloudPullRef.current) return;
+      // Con otro envío en curso, el CAS chocaría con uno mismo: se espera a su acuse.
+      if(subidaVuelo.current) subidaVuelo.current.then(function(){ if(cloudPushPendingRef.current) esconde(); }); else envia();
+    };
+    const vuelve=function(){
+      if(!vivo||!debe||mcSandboxTransition()) return;
+      if(cloudPullRef.current||subidaVuelo.current) repite(1000); else envia();
+    };
+    // Al volver la red ya hay quien lee y fusiona; esto solo acorta la espera por si no se enteró del corte.
+    const red=function(){ if(debe&&!rechazos){ fallos=0; repite(1000); } };
     const transition=function(){
       if(mcSandboxTransition()){
-        clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
+        para();
         // Cerrar los escritores no autoriza escribir la cartera real: sembrar pruebas
         // debe ser un no-op sobre ella. El pagehide existente vuelca SOLO su búfer pendiente
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
       }else queue();   // un acuse fallido cancela la transición, no el guardado normal
     };
+    subidaRef.current={esconde:esconde,vuelve:vuelve,red:red};
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
-    return function(){ clearTimeout(tmr); cloudPushPendingRef.current=false; window.removeEventListener("mc-sandbox-transition",transition); };
+    return function(){ vivo=false; para(); window.removeEventListener("mc-sandbox-transition",transition); };
   },[uploadState,uid]);
 
   // Al volver, los gastos pueden haber cambiado en la nube aunque el pull anterior sea reciente.
@@ -1967,6 +2009,25 @@ function App(){
       off=true;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(h=>h&&h.remove&&h.remove()).catch(()=>{});
+    };
+  },[uid]);
+  // Aparte y por cuenta: colgarlos arriba volvería a suscribirse a Capacitor con cada cambio.
+  useEffect(function(){
+    if(!uid) return;
+    const avisa=function(k){ if(subidaRef.current) subidaRef.current[k](); };
+    const onVis=function(){ avisa(document.visibilityState==="visible"?"vuelve":"esconde"); };
+    const onHide=function(){ avisa("esconde"); }, onRed=function(){ avisa("red"); };
+    document.addEventListener("visibilitychange",onVis);
+    window.addEventListener("pagehide",onHide); window.addEventListener("online",onRed);
+    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    let sub,quitado=false;
+    if(A&&A.addListener){
+      try{ sub=Promise.resolve(A.addListener("appStateChange",function(st){ if(!quitado&&st) avisa(st.isActive?"vuelve":"esconde"); })); sub.catch(function(){}); }catch(e){}
+    }
+    return function(){
+      quitado=true; document.removeEventListener("visibilitychange",onVis);
+      window.removeEventListener("pagehide",onHide); window.removeEventListener("online",onRed);
+      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
   },[uid]);
 
