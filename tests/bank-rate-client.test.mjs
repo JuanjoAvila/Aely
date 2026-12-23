@@ -28,7 +28,7 @@ async function flow(kind, lang, error, extra = {}) {
     syncCloudExpenses: async () => {}, SYNC_SIN_NUBE: {}, obAckLoad: () => ({}), navigator: { onLine: true },
     window: { dispatchEvent() {} }, CustomEvent: function () {},
     showToast: x => messages.push(x), avisoSync: { current: null }, avisaSync: (opts, x) => opts?.collect ? opts.collect.push(x) : messages.push(x),
-    t, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
+    t, bankAvisaFallo: (s, avisa, m) => avisa(m), falloBanco: x => messages.push(x), stateRef: { current: {} }, state: {}, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
   const name = kind === "panel" ? "connect" : kind === "reconnect" ? "reconnectBank" : "runBankSync";
   const body = kind === "panel" ? connect : kind === "reconnect" ? reconnect : sync;
   const fn = Function(...Object.keys(env), body + ";return " + name + ";")(...Object.values(env));
