@@ -20222,6 +20222,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSeguro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -28144,6 +28152,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -35106,6 +35122,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -38317,6 +38341,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -40924,6 +40956,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -42066,6 +42106,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ]
   },
@@ -45278,6 +45326,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -48231,6 +48287,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -52829,6 +52893,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -59741,6 +59809,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -62775,6 +62847,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -68490,6 +68566,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
       }
     ],
     "edge": [
@@ -72896,6 +72980,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -76247,6 +76339,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -82015,6 +82111,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -84375,6 +84475,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -87012,6 +87120,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -89286,6 +89402,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -90808,6 +90932,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -92318,6 +92450,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -93953,6 +94093,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -95729,6 +95873,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -97015,6 +97163,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -98675,6 +98831,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -100941,6 +101105,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -103696,6 +103864,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -105162,6 +105338,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -106932,6 +107116,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -109125,6 +109317,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -110861,6 +111057,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -112950,6 +113154,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -115804,6 +116012,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -117923,6 +118139,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -119663,6 +119883,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -121716,6 +121944,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -124510,6 +124742,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -128185,6 +128421,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
       }
     ],
     "unidades": true
@@ -132063,6 +132311,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
       }
     ],
     "unidades": true
@@ -134601,6 +134861,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -136349,6 +136617,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -138144,6 +138420,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -140157,6 +140437,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -141839,6 +142123,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -144562,6 +144854,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -146087,6 +146387,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -147689,6 +147997,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -149379,6 +149691,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -152021,6 +152341,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -154988,6 +155316,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -157567,6 +157903,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -160127,6 +160471,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -162713,6 +163065,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -167461,6 +167821,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -169991,6 +170359,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -172584,6 +172956,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -175265,6 +175645,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -180075,6 +180463,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -183017,6 +183413,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -185475,6 +185879,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -187612,6 +188020,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -190003,6 +190415,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -191987,6 +192403,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "edge": [
@@ -194646,6 +195066,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -196602,6 +197026,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -198113,6 +198545,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -201506,6 +201946,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -203007,6 +203451,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -206272,6 +206724,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -208846,6 +209306,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -211190,6 +211654,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -214222,6 +214690,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -215575,6 +216047,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -218044,6 +218524,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -220493,6 +220977,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -222327,6 +222819,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -224817,6 +225313,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
       }
     ],
     "unidades": true
@@ -226263,6 +226767,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -228198,6 +228710,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -230602,6 +231122,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -233159,6 +233687,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -235509,6 +236041,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -237871,6 +238407,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -241176,6 +241716,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -244505,6 +245053,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -247893,6 +248449,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -250983,6 +251547,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
       }
     ],
     "unidades": true
@@ -254394,6 +254966,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -256881,6 +257461,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -260018,6 +260602,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -261971,6 +262563,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -264154,6 +264754,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -265802,6 +266410,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -267900,6 +268512,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -269534,6 +270154,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -271846,6 +272470,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -273891,6 +274519,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -275612,6 +276248,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -279066,6 +279706,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -286411,6 +287059,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -288699,6 +289351,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -291110,6 +291770,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaViajaEnFila"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
       }
     ],
     "unidades": true
@@ -293341,6 +294009,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -295951,6 +296627,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -297458,6 +298142,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaManoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
