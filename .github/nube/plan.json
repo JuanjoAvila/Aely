@@ -1,0 +1,7 @@
+{"rojos":[],"verdes":[
+"e2e/gastos-seccion-queda.spec.mjs",
+"e2e/gastos-subs-hueco.spec.mjs e2e/gastos-subs-tiron.spec.mjs e2e/gastos-calendario-subs.spec.mjs e2e/gastos-v5-subs.spec.mjs e2e/gastos-suscripciones-movil.spec.mjs e2e/gastos-suscripciones-deteccion.spec.mjs",
+"e2e/gastos-v5-secciones.spec.mjs e2e/gastos-v5-filtro.spec.mjs e2e/gastos-v5-ciclos.spec.mjs e2e/gastos-fila-salto.spec.mjs e2e/swipe-pestanas.spec.mjs e2e/help-preguntar-borde.spec.mjs e2e/rendimiento-tabs.spec.mjs",
+"e2e/cartera-ficha-cuenta.spec.mjs e2e/import-hoja.spec.mjs e2e/bancos-historico-filtro.spec.mjs e2e/apuntar-sheet.spec.mjs e2e/tour-tutorial.spec.mjs e2e/despensa.spec.mjs",
+"e2e/revisar-beta.spec.mjs e2e/smoke.spec.mjs e2e/csp.spec.mjs e2e/persistencia.spec.mjs e2e/botnav-esconder.spec.mjs"],
+"maquinas":["unit"]}
