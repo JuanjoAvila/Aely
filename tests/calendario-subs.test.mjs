@@ -31,7 +31,10 @@ const igual=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
 test("qué es: manda lo marcado, luego la categoría y luego el nombre",()=>{
   const casos=[["Luz","ocio","sub","sub"],["NETFLIX.COM","ocio","recibo","recibo"],["Lo que sea","luz",null,"recibo"],["Lo que sea","seguros",null,"recibo"],
     ["Lo que sea","gaming",null,"sub"],["NETFLIX.COM","ocio",null,"sub"],["GOOGLE *YOUTUBEPREMIUM","otros",null,"sub"],["FIBRA MOVISTAR","ocio",null,"recibo"],
-    ["Movistar Plus","ocio",null,"sub"],["ACREEDOR SINTETICO","recibos",null,"recibo"],["ACREEDOR SINTETICO","ocio",null,null],["Gimnasio Ejemplo","salud",null,null],["Digitalia","ocio",null,null]];
+    ["Movistar Plus","ocio",null,"sub"],["ACREEDOR SINTETICO","recibos",null,"recibo"],["ACREEDOR SINTETICO","ocio",null,null],["Gimnasio Ejemplo","salud",null,null],["Digitalia","ocio",null,null],
+    // La marca que también cobra compras, y la categoría que contradice al nombre: se pregunta.
+    ["APPLE.COM/BILL","ocio",null,null],["ADOBE","otros",null,null],["APPLE CARE","otros",null,null],["GOOGLE","otros",null,null],["AMAZON PRIME","ocio",null,"sub"],["AMAZON","compras",null,null],
+    ["FIBRA MOVISTAR","suscripciones",null,null],["Movistar Plus","telefonia",null,null]];
   casos.forEach(([nombre,cat,tipo,r])=>assert.equal(c.csTipo(nombre,cat,tipo),r,nombre+" · "+cat));
 });
 
@@ -83,6 +86,10 @@ test("día 31: vuelve a su día donde el mes lo tiene; un cobro del 1 no tapa el
   igual(lee(d31,SEP),["NETFLIX.COM 30 12.99 pendiente"]); igual(lee(d31,OCT),["NETFLIX.COM 31 12.99 pendiente"]);
   const tarde=modelo(estado([fila("NETFLIX.COM","2026-05-28",12.99),fila("NETFLIX.COM","2026-06-28",12.99),fila("NETFLIX.COM","2026-07-28",12.99),fila("NETFLIX.COM","2026-09-01",12.99)]));
   igual(lee(tarde,SEP),["NETFLIX.COM 1 12.99 pagada","NETFLIX.COM 28 12.99 pendiente"]);
+  // Si cambia de día de verdad, manda el nuevo.
+  const dias=(l)=>lee(modelo(estado(l.map(([m,d])=>fila("NETFLIX.COM",`2026-0${m}-${d}`,12.99)))),OCT);
+  igual(dias([[6,20],[7,20],[8,20],[9,15]]),["NETFLIX.COM 15 12.99 pendiente"]);
+  igual(dias([[5,31],[6,30],[8,"03"],[9,"03"]]),["NETFLIX.COM 3 12.99 pendiente"],"dos veces seguidas a primeros ya no es un retraso");
 });
 
 test("una subida: cuenta el último cobro y la serie vieja no sale como otra",()=>{
@@ -97,23 +104,86 @@ test("una subida: cuenta el último cobro y la serie vieja no sale como otra",()
   const vuelta=modelo(estado(tres,{subsBaja:{"netflix.com#999":c.dateMs("2026-06-10")}}));
   assert.equal(vuelta.items[0].vuelve,true);
   igual(lee(modelo(estado(tres,{subsDismissed:["netflix.com"]})),SEP),[]);
-  // La misma tienda con dos cosas a la vez son dos.
+  // La misma tienda con dos cosas a la vez son dos, también si una empezó después.
+  assert.equal(modelo(estado([...mensual("NETFLIX.COM",10,9.99,{},[4,5,6,7,8,9]),...mensual("NETFLIX.COM",10,14.99,{},[6,7,8,9])])).mes(OCT).total,24.98);
   igual(lee(modelo(estado([...mensual("Apple Music",8,10.99),...mensual("Apple Music",8,2.99)])),OCT),["Apple Music 8 10.99 pendiente","Apple Music 8 2.99 pendiente"]);
+});
+
+test("dos precios del mismo comercio: seguidos es una, a la vez son dos, y si se pisan en el cambio se pregunta",()=>{
+  const T="TIENDA EJEMPLO", mes=(a,l,p)=>mensual(T,7,a,p,l);
+  const dos=modelo(estado([...mes(9.99,[4,5,6,7,8,9]),...mes(14.99,[6,7,8,9])]));
+  igual(lee(dos,OCT),[T+" 7 14.99 pendiente",T+" 7 9.99 pendiente"]); assert.equal(dos.items.some(x=>x.duda),false);
+  igual(lee(dos,ym(2026,8)),[T+" 7 14.99 pagada",T+" 7 9.99 pagada"],"cada una con sus cobros"); igual(lee(dos,ym(2026,5)),[T+" 7 9.99 pagada"]);
+  // Una sube por encima de la otra: sigue siendo ella, y la otra no se toca.
+  const cruza=modelo(estado([...mes(9.99,[4,5,6]),...mes(15.99,[7,8,9]),...mes(12.99,[4,5,6,7,8,9])]));
+  igual(lee(cruza,OCT),[T+" 7 15.99 pendiente",T+" 7 12.99 pendiente"]); igual(lee(cruza,ym(2026,5)),[T+" 7 12.99 pagada",T+" 7 9.99 pagada"]);
+  // En otro banco no es una subida.
+  assert.equal(modelo(estado([...mes(9.99,[5,6,7]),...mes(14.99,[8,9,10].map(m=>m-2),{ent:"trade_republic"})])).items.length,2);
+  const banco=modelo(estado([...mes(9.99,[4,5,6,7]),...mes(14.99,[8,9],{ent:"trade_republic"})])); igual(lee(banco,SEP),[T+" 7 9.99 pendiente"]);
+  // Se pisan un mes: las dos, y se pregunta.
+  const pisa=[...mes(9.99,[4,5,6,7]),...mes(14.99,[7,8,9])], P=modelo(estado(pisa));
+  assert.equal(P.mes(OCT).total,24.98); assert.equal(P.items.filter(x=>x.duda).length,1); assert.equal(P.ojos,2);
+  const sube=P.items.find(x=>x.duda), vieja=sube.duda.item; assert.equal(sube.clave,"tienda ejemplo#1499"); assert.equal(vieja.clave,"tienda ejemplo#999");
+  const una=modelo(estado(pisa,{subsDentro:[{id:"q",clave:sube.clave,con:vieja.clave,misma:true}]}));
+  igual(lee(una,OCT),[T+" 7 14.99 pendiente"]); assert.equal(una.mes(ym(2026,7)).total,24.98,"lo cobrado aquel mes no se pierde");
+  const son2=modelo(estado(pisa,{subsDentro:[{id:"q",clave:sube.clave,con:vieja.clave,misma:false}]}));
+  assert.equal(son2.mes(OCT).total,24.98); assert.equal(son2.items.some(x=>x.duda),false);
+  assert.equal(modelo(estado(pisa,{subsBaja:{[vieja.clave]:c.dateMs("2026-07-07")}})).items.some(x=>x.duda),false,"con la vieja de baja no hay duda");
+  // Con dos cobros nuevos aún no se sabe: el que coincidió con la vieja no la estira.
+  igual(lee(modelo(estado([...mes(9.99,[4,5,6,7,8]),...mes(14.99,[8,9])])),SEP),[T+" 7 9.99 pendiente"]);
+});
+
+test("lo que se decidió de una serie no salta a otra del mismo comercio",()=>{
+  const T="TIENDA EJEMPLO", v=mensual(T,7,9.99,{},[4,5,6,7,8,9]), nueva=mensual(T,7,14.99,{},[6,7,8,9]);
+  // Antes de la cara, la barata era la clave pelada; después lo es la cara.
+  const it=modelo(estado(v)).items[0]; assert.equal(it.key,"tienda ejemplo"); assert.equal(it.clave,"tienda ejemplo#999");
+  igual(lee(modelo(estado([...v,...nueva],{subsDismissed:[it.key,it.clave]})),OCT),[T+" 7 14.99 pendiente"]);
+  const ms=c.dateMs("2026-09-07"), b=modelo(estado([...v,...nueva],{subsBaja:{[it.key]:ms,[it.clave]:ms}}));
+  igual(lee(b,OCT),[T+" 7 14.99 pendiente"]);
+  // Lo guardado antes, sin importe, vale como siempre.
+  igual(lee(modelo(estado(v,{subsDismissed:[it.key]})),OCT),[]);
+  assert.equal(modelo(estado(v,{subsDismissed:["otra tienda#999"]})).items.length,1,"el mismo importe en otra tienda no la esconde");
+  // Dentro de un recibo: «Musica Alfa» no es «MUSICA BETA», y no se dice que la pague dos veces.
+  const d=modelo(estado(mensual("MUSICA BETA",12,10.99),{fixed:[f("mo","Movil Ejemplo",45,15)],subsDentro:[{id:"a",nombre:"Musica Alfa",recibo:"mo"}]}));
+  assert.equal(d.mes(OCT).cobros.length,2); assert.equal(d.mes(OCT).cobros.some(x=>x.dos),false);
 });
 
 const f=(id,name,amount,day,p)=>Object.assign({id,name,amount,freq:"mes",day,account:"revolut"},p);
 
-test("en Recibos y detectada sale una vez: por nombre, por enlace, y por palabra, céntimos y día",()=>{
+test("en Recibos y detectada sale una vez: por nombre o por enlace; parecerse no basta y se pregunta",()=>{
   const cobros=mensual("NETFLIX.COM",10,12.99);
   igual(lee(modelo(estado(cobros,{fixed:[f("n","Netflix.com",12.99,10)]})),OCT),["Netflix.com 10 12.99 pendiente"]);
   const marca=cobros.map((e,i)=>i===4?Object.assign({},e,{reciboId:"t"}):e);
   igual(lee(modelo(estado(marca,{fixed:[f("t","La tele",12.99,10,{tipo:"sub"})]})),OCT),["La tele 10 12.99 pendiente"]);
   const musica=mensual("GC RE MUSICA EJ SL",12,10.99,{},[5,6,7,8]);
-  igual(lee(modelo(estado(musica,{fixed:[f("m","Mi musica",10.99,12,{tipo:"sub"})]})),OCT),["Mi musica 12 10.99 pendiente"]);
+  // Palabra, céntimos y día iguales: las dos, sumando las dos, y «¿Es la misma?». Contestar la une o deja de preguntar.
+  const mia=f("m","Mi musica",10.99,12,{tipo:"sub"}), K="gc re musica ej sl#1099";
+  const parecida=modelo(estado(musica,{fixed:[mia]}));
+  igual(lee(parecida,OCT),["GC RE MUSICA EJ SL 12 10.99 pendiente","Mi musica 12 10.99 pendiente"]); assert.equal(parecida.mes(OCT).total,21.98);
+  assert.equal(parecida.mes(OCT).cobros[0].duda,true); assert.equal(parecida.items.find(x=>x.duda).duda.recibo.id,"m"); assert.equal(parecida.items.find(x=>x.duda).clave,K);
+  assert.equal(modelo(estado(mensual("GC RE MUSICA EJ SL",12,10.99,{category:"suscripciones"}),{fixed:[mia]})).ojos,1);
+  const si=modelo(estado(musica,{fixed:[mia],subsDentro:[{id:"q",clave:K,recibo:"m",misma:true}]}));
+  igual(lee(si,OCT),["Mi musica 12 10.99 pendiente"]); igual(lee(si,ym(2026,8)),["Mi musica 12 10.99 pagada"]); assert.equal(si.ojos,0);
+  const no=modelo(estado(mensual("GC RE MUSICA EJ SL",12,10.99,{category:"suscripciones"}),{fixed:[mia],subsDentro:[{id:"q",clave:K,recibo:"m",misma:false}]}));
+  assert.equal(no.mes(OCT).total,21.98); assert.equal(no.ojos,0);
   // Solo la palabra no basta: otro importe es otra suscripción.
   igual(lee(modelo(estado(musica,{fixed:[f("m","Mi musica",4.99,12,{tipo:"sub"})]})),OCT),["GC RE MUSICA EJ SL 12 10.99 pendiente","Mi musica 12 4.99 pendiente"]);
   igual(lee(modelo(estado(musica,{fixed:[f("m","Mi musica",10.99,25,{tipo:"sub"})]})),OCT),["GC RE MUSICA EJ SL 12 10.99 pendiente","Mi musica 25 10.99 pendiente"]);
   igual(lee(modelo(estado(musica,{fixed:[f("m","Netflix",10.99,12)]})),OCT),["GC RE MUSICA EJ SL 12 10.99 pendiente","Netflix 12 10.99 pendiente"],"mismo importe y día con otro nombre son dos");
+  // Dos servicios que cuestan igual el mismo día son dos: un recibo solo explica una serie.
+  const beta=mensual("MUSICA BETA",12,10.99,{},[5,6,7,8]), alfa=f("m","Musica Alfa",10.99,12,{tipo:"sub"});
+  const dosM=modelo(estado([...mensual("MUSICA ALFA",12,10.99,{},[5,6,7,8]),...beta],{fixed:[alfa]}));
+  igual(lee(dosM,OCT),["MUSICA BETA 12 10.99 pendiente","Musica Alfa 12 10.99 pendiente"]); assert.equal(dosM.mes(OCT).total,21.98);
+  assert.equal(dosM.items.some(x=>x.duda),false,"el recibo ya tiene la suya: no hay nada que preguntar");
+  // Con otro importe, otro día u otro nombre no se pregunta; ni por un recibo que ya tiene la suya, aunque haya subido.
+  [f("m","Mi musica",4.99,12,{tipo:"sub"}),f("m","Mi musica",10.99,25,{tipo:"sub"}),f("m","Netflix",10.99,12)].forEach(x=>assert.equal(modelo(estado(musica,{fixed:[x]})).items.some(i=>i.duda),false,x.name));
+  const subio=modelo(estado([...mensual("MUSICA ALFA",12,16.99,{},[5,6,7,8]),...beta],{fixed:[alfa]})); assert.equal(subio.mes(OCT).cobros.length,2); assert.equal(subio.items.some(x=>x.duda),false);
+  // En otro banco son dos, y tampoco se pregunta.
+  const otro=modelo(estado(musica.map((e)=>Object.assign({},e,{ent:"trade_republic"})),{fixed:[mia]}));
+  assert.equal(otro.mes(OCT).total,21.98); assert.equal(otro.items.some(x=>x.duda),false);
+  // El mismo nombre con otro precio, o con otro día, es ella; con las dos cosas distintas es otra.
+  const spoti=(amount,day)=>modelo(estado(mensual("Spotify",12,10.99),{fixed:[f("s","Spotify",amount,day)]})).mes(OCT).total;
+  assert.equal(spoti(8.99,12),8.99); assert.equal(spoti(10.99,25),10.99); assert.equal(spoti(49,25),59.99);
   // Dos recibos suyos con el mismo nombre son dos.
   assert.equal(modelo(estado([],{fixed:[f("a","Netflix",5,3),f("b","Netflix",5,3)]})).mes(OCT).total,10);
 });

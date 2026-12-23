@@ -6,20 +6,22 @@
 
 /* Suscripción es lo que puede dejar mañana sin que pase nada; móvil, luz, agua, seguro o alquiler son
    recibos. Manda lo que él marcó, luego la categoría si dice algo, y si es genérica el nombre: el
-   clasificador pone «ocio» a Netflix y «recibos» a una telefónica. → "sub", "recibo" o null (no se sabe). */
+   clasificador pone «ocio» a Netflix y «recibos» a una telefónica. La lista nombra servicios, no marcas que
+   también cobran compras o permanencias (Apple, Google, Adobe): esas se preguntan, igual que cuando la
+   categoría y el nombre se contradicen. → "sub", "recibo" o null (no se sabe). */
 const CS_CAT={agua:"recibo",luz:"recibo",gas:"recibo",telefonia:"recibo",seguros:"recibo",vivienda:"recibo",
   tasas:"recibo",suscripciones:"sub",gaming:"sub",ia:"sub"};
 const CS_GENERICA={ocio:1,recibos:1,otros:1};
-const CS_SUB=/\b(netflix|spotify|disney|disneyplus|hbo|hbomax|prime video|primevideo|amazon prime|amznprime|youtube|youtubepremium|icloud|itunes|apple com bill|apple music|apple tv|google one|google storage|dropbox|onedrive|microsoft 365|office 365|microsoft365|adobe|playstation|psn|xbox|nintendo|dazn|movistar plus|filmin|audible|kindle|twitch|crunchyroll|deezer|tidal|openai|chatgpt|claude ai|anthropic|canva|notion|strava|duolingo|basic fit|basicfit|mcfit|gimnasio|gym|fitness|patreon|nordvpn|1password|skyshowtime|storytel)\b/;
+const CS_SUB=/\b(netflix|spotify|disney|disneyplus|hbo|hbomax|prime video|primevideo|amazon prime|amznprime|youtube|youtubepremium|icloud|apple music|apple tv|google one|google storage|dropbox|onedrive|microsoft 365|office 365|microsoft365|playstation|psn|xbox|nintendo|dazn|movistar plus|filmin|audible|kindle|twitch|crunchyroll|deezer|tidal|openai|chatgpt|claude ai|anthropic|canva|notion|strava|duolingo|basic fit|basicfit|mcfit|gimnasio|gym|fitness|patreon|nordvpn|1password|skyshowtime|storytel)\b/;
 const CS_REC=/\b(movistar|vodafone|orange|yoigo|masmovil|pepephone|lowi|digi|o2|simyo|jazztel|euskaltel|adamo|finetwork|mapfre|linea directa|allianz|axa|mutua|generali|zurich|sanitas|adeslas|dkv|asisa|securitas|prosegur|verisure|iberdrola|endesa|naturgy|octopus|holaluz|totalenergies|aigues|aguas|alquiler|comunidad|hipoteca|ayuntamiento|ibi|seguro|seguros)\b/;
 function csTipo(nombre,cat,tipo){
   if(tipo==="sub"||tipo==="recibo") return tipo;
-  if(CS_CAT[cat]) return CS_CAT[cat];
-  if(cat&&!CS_GENERICA[cat]) return null;
   const n=recNorm(nombre);
   // «Movistar Plus» antes que «Movistar»: el nombre de la suscripción es el más largo.
-  if(CS_SUB.test(n)) return "sub";
-  return CS_REC.test(n)||cat==="recibos"?"recibo":null;
+  const dice=CS_SUB.test(n)?"sub":CS_REC.test(n)?"recibo":null;
+  if(CS_CAT[cat]) return !dice||dice===CS_CAT[cat]?CS_CAT[cat]:null;
+  if(cat&&!CS_GENERICA[cat]) return null;
+  return dice||(cat==="recibos"?"recibo":null);
 }
 
 const CS_DIA=864e5;
@@ -30,11 +32,35 @@ function csFin(ym){ const a=csAM(ym); return new Date(a.y,a.m,0).getDate(); }
 function csCent(x){ return Math.round(Number(x)*100); }
 function csPone(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
 
+/* LAS DECISIONES SON DE UNA SERIE, NO DE SU TURNO. `detectSubscriptions` da la clave pelada a la más cara del
+   comercio: si llega otra más cara se la queda ella, y un «gasto suelto» de la de 9,99 € escondía la nueva.
+   Por eso se guarda además la clave con el importe cobrado, y esa manda: es de quien haya cobrado ese importe.
+   La pelada sola (lo guardado hasta hoy, y lo que lee un móvil sin actualizar) vale como siempre. */
+function csClave(x){ return x.mkey+"#"+csCent(x.ultimo); }
+function csEs(x,clave){
+  const p=/^(.*)#(\d+)$/.exec(clave||"");
+  return x.claves.indexOf(clave)>=0||!!p&&p[1]===x.mkey&&x.filas.some(function(r){ return csCent(r.amount)===+p[2]; });
+}
+function csDecididas(x,claves){
+  const con=claves.filter(function(k){ return k.indexOf(x.mkey+"#")===0; });
+  return (con.length?con:claves).filter(function(k){ return csEs(x,k); });
+}
+/* «¿Es la misma?»: lo que contestó, en `subsDentro` con `misma` (true o false) y la clave de la serie; al otro
+   lado, un recibo o la clave de otra serie. → true, false o null (sin contestar). */
+function csMisma(s,x,f,y){
+  const d=(s.subsDentro||[]).find(function(d){ return d&&d.misma!=null&&csEs(x,d.clave)&&(f?d.recibo===f.id:!!d.con&&csEs(y,d.con)); });
+  return d?!!d.misma:null;
+}
+// Bancos conocidos y distintos: no es la misma, se parezca lo que se parezca.
+function csOtroBanco(a,b){ return !!a&&!!b&&a!==b; }
+
 /* Las series del banco, con dos arreglos que a la lista de antes no le hacían falta y a un calendario sí:
    · una subida de precio parte los cobros en dos series del mismo comercio: si una acaba donde empieza la
-     otra es la misma, y la vieja no se sigue anunciando;
+     otra, en el mismo banco, es la misma y la vieja no se sigue anunciando. Si coinciden en el tiempo son
+     dos, cada una con sus cobros; si solo se pisan en el cambio (prorrata), dos y se pregunta;
    · los dos primeros cobros con el precio nuevo aún no forman serie: alargan la de antes. */
-function csSeries(subs, expenses, corte){
+function csSeries(s, subs, corte){
+  const expenses=s.expenses;
   const porTienda=new Map();
   (subs||[]).forEach(function(sp){
     csPone(porTienda,sp.mkey||sp.key,{key:sp.key,claves:[sp.key],mkey:sp.mkey||sp.key,nombre:sp.name,cat:sp.cat,per:sp.per,cada:sp.cada||1,
@@ -56,16 +82,23 @@ function csSeries(subs, expenses, corte){
       return n>=1&&n<=3&&Math.abs((b-a)/CS_DIA-n*d(x))<=tol+n-1?n:0;
     };
     const ult=function(x){ return x.filas[x.filas.length-1]; }, cerca=function(a,b){ return b>=a*0.6&&b<=a*1.6; };
+    const casa=function(v,r){ return pasos(v,ult(v).ms,r.ms)&&cerca(ult(v).amount,r.amount)&&!csOtroBanco(expenseBankOf(ult(v).e),expenseBankOf(r.e)); };
+    const junta=function(de,x){
+      de.filas=de.filas.concat(x.filas).sort(function(a,b){ return a.ms-b.ms; });
+      de.claves=x.claves.concat(de.claves); de.key=x.key; de.cada=x.cada; de.nombre=x.nombre; de.cat=x.cat;
+    };
     l.sort(function(a,b){ return a.filas[0].ms-b.filas[0].ms; });
     const series=[];
     l.forEach(function(x){
-      const de=series.filter(function(v){ return v.per===x.per&&pasos(v,ult(v).ms,x.filas[0].ms)&&cerca(ult(v).amount,x.filas[0].amount); })
+      const de=series.filter(function(v){ return v.per===x.per&&csMisma(s,x,null,v)!==false&&(csMisma(s,x,null,v)||casa(v,x.filas[0])); })
         .sort(function(a,b){ return Math.abs(ult(a).amount-x.filas[0].amount)-Math.abs(ult(b).amount-x.filas[0].amount); })[0];
       if(!de) return series.push(x);
-      de.filas=de.filas.concat(x.filas); de.claves=x.claves.concat(de.claves); de.key=x.key; de.cada=x.cada; de.nombre=x.nombre; de.cat=x.cat;
+      junta(de,x);
     });
-    (sueltas.get(k)||[]).sort(function(a,b){ return a.ms-b.ms; }).forEach(function(r){
-      const de=series.filter(function(v){ return pasos(v,ult(v).ms,r.ms)&&cerca(ult(v).amount,r.amount); })
+    const resto=(sueltas.get(k)||[]).sort(function(a,b){ return a.ms-b.ms; });
+    resto.forEach(function(r){
+      // Ese importe ya se cobraba a la vez que ella: no es su precio nuevo.
+      const de=series.filter(function(v){ return casa(v,r)&&!resto.some(function(o){ return !v.filas.includes(o)&&o.ms<=ult(v).ms&&recAmtClose(o.amount,r.amount); }); })
         .sort(function(a,b){ return Math.abs(ult(a).amount-r.amount)-Math.abs(ult(b).amount-r.amount); })[0];
       if(de) de.filas.push(r);
     });
@@ -75,14 +108,23 @@ function csSeries(subs, expenses, corte){
       x.viva=x.per==="mes"?x.lastMs>=corte.mes:x.lastMs>=corte.hoy-(x.per==="semana"?21:400)*CS_DIA;
       out.push(x);
     });
+    // La nueva empezó cuando la vieja daba su último cobro: puede ser un cambio de precio o dos a la vez.
+    series.forEach(function(x){
+      x.duda=series.find(function(v){
+        const pisa=(v.lastMs-x.filas[0].ms)/CS_DIA/d(v);
+        return v!==x&&v.per===x.per&&v.viva&&v.filas[0].ms<x.filas[0].ms&&pisa>-0.5&&pisa<1.5&&cerca(v.ultimo,x.ultimo)
+          &&!csOtroBanco(expenseBankOf(ult(v).e),expenseBankOf(ult(x).e))&&csMisma(s,x,null,v)==null;
+      })||null;
+    });
   });
   return out;
 }
 
-/* A qué recibo corresponde cada serie. Un comercio es de un recibo si se llama igual, si alguna fila suya
-   lleva su marca o si el motor lo da por pagado con ella (lo que ya hace `subsDeRecibos`); y, sin nada de
-   eso, si comparten palabra Y céntimos Y día (±3). Solo la palabra no basta: «Google One» escondía a
-   YouTube (revisión de dinero del 11/11). → Map(serie → recibo) y el Set de series que sobran. */
+/* A qué recibo corresponde cada serie: si se llama igual, si alguna fila suya lleva su marca o si el motor lo da
+   por pagado con ella (lo que ya hace `subsDeRecibos`). Parecerse en una palabra, los céntimos y el día NO es ser
+   la misma: «Música Alfa» y «Música Beta» son dos y al unirlas se perdía una (Chatin, 23/12). Salen las dos y se
+   pregunta, salvo que ya contestara o que el banco sea otro.
+   → Map(serie → recibo), Map(serie → recibo por el que preguntar) y el Set de series que sobran. */
 function csEnlaces(s, series, hoy){
   const fijos=(s.fixed||[]).filter(Boolean), porId=new Map(), tiendas=new Map(), filas=new Map();
   fijos.forEach(function(f){ porId.set(f.id,f); csPone(tiendas,catKey(f.name),f); });
@@ -102,35 +144,46 @@ function csEnlaces(s, series, hoy){
   }
   const enlace=new Map(), sobran=new Set(), porTienda=new Map();
   series.forEach(function(x){ csPone(porTienda,x.mkey,x); });
+  const cercaDia=function(f,x){ return !!dayIn(f)&&Math.abs(dayIn(f)-csDia(x.filas))<=3; };
   porTienda.forEach(function(l,k){
     const fs=tiendas.get(k);
-    if(!fs){
-      l.forEach(function(x){
-        const dia=csDia(x.filas);
-        const f=fijos.find(function(f){ return recNameMatch(f.name,x.nombre)&&csCent(fixedBancoIn(f,hoy.m,hoy.y))===csCent(x.ultimo)&&dayIn(f)&&Math.abs(dayIn(f)-dia)<=3; });
-        if(f) enlace.set(x,f);
-      });
-      return;
-    }
-    // Un comercio que cobra dos cosas: cada serie con el recibo del importe más cercano, uno a uno.
+    if(!fs) return;
+    // Un comercio que cobra dos cosas: cada serie con el recibo del importe más cercano, uno a uno. Si solo cobra
+    // una puede haber cambiado de precio, pero con otro importe Y otro día es otra cosa.
     const pares=[];
-    l.forEach(function(x){ fs.forEach(function(f){ const b=fixedBancoIn(f,hoy.m,hoy.y); if(l.length===1||recAmtClose(b,x.ultimo)) pares.push([Math.abs(b-x.ultimo),x,f]); }); });
+    l.forEach(function(x){ fs.forEach(function(f){ const b=fixedBancoIn(f,hoy.m,hoy.y); if(recAmtClose(b,x.ultimo)||l.length===1&&(cercaDia(f,x)||x.filas.some(function(r){ return (filas.get(f.id)||[]).indexOf(r.e)>=0; }))) pares.push([Math.abs(b-x.ultimo),x,f]); }); });
     const dados=new Set();
     pares.sort(function(a,b){ return a[0]-b[0]; }).forEach(function(p){ if(!enlace.has(p[1])&&!dados.has(p[2])){ enlace.set(p[1],p[2]); dados.add(p[2]); } });
     l.forEach(function(x){ if(!enlace.has(x)) sobran.add(x); });
   });
-  return {enlace:enlace, sobran:sobran, filas:filas, porId:porId};
+  const duda=new Map(), conSuya=new Set(filas.keys()); enlace.forEach(function(f){ conSuya.add(f.id); });
+  series.forEach(function(x){
+    if(enlace.has(x)) return;
+    const dicho=fijos.find(function(f){ return csMisma(s,x,f); });
+    if(dicho){ enlace.set(x,dicho); sobran.delete(x); conSuya.add(dicho.id); }
+  });
+  series.forEach(function(x){
+    if(enlace.has(x)||sobran.has(x)) return;
+    const f=fijos.find(function(f){ return !conSuya.has(f.id)&&recNameMatch(f.name,x.nombre)&&csCent(fixedBancoIn(f,hoy.m,hoy.y))===csCent(x.ultimo)
+      &&cercaDia(f,x)&&!csOtroBanco(expenseBankOf(x.filas[x.filas.length-1].e),f.account)&&csMisma(s,x,f)==null; });
+    if(f) duda.set(x,f);
+  });
+  return {enlace:enlace, duda:duda, sobran:sobran, filas:filas, porId:porId};
 }
-// El día en que suele cobrar: el mayor de los tres últimos. Un 31 cobrado el 30 vuelve al 31.
-function csDia(filas){ return filas.slice(-3).reduce(function(d,r){ return Math.max(d,recDay(r.e.date)||0); },0)||null; }
+// El día en que suele cobrar: el mayor de los tres últimos, que un 31 cobrado el 30 vuelva al 31. Si el último cae en otra
+// parte del mes es que ha cambiado de día, y manda él (una sola vez del 1 al 4 puede ser el de fin de mes, que se retrasó).
+function csDia(filas){
+  const l=filas.slice(-3).map(function(r){ return recDay(r.e.date)||0; }), u=l[l.length-1], tarde=u<=4&&l.filter(function(x){ return x<=4; }).length===1;
+  return l.reduce(function(d,x){ return Math.abs(x-u)<=4||(tarde&&x>=26)?Math.max(d,x):d; },u)||null;
+}
 
 /* EL MODELO: qué suscripciones hay y qué cobra cada mes. `subs` = `detectSubscriptions(...)`, que Gastos ya
    tiene calculado. Cada mes se calcula al pedirlo y se guarda. */
 function csModelo(s, subs, ahora){
   const p=madridYmdParts(ahora!=null?ahora:Date.now()), hoy={y:p.y,m:p.m,d:p.d}; hoy.ym=csYm(hoy.y,hoy.m);
   const corte={hoy:new Date(hoy.y,hoy.m-1,hoy.d).getTime(), mes:new Date(hoy.y,hoy.m-3,1).getTime()};
-  const series=csSeries(subs,s.expenses,corte), en=csEnlaces(s,series,hoy);
-  const fuera=new Set(s.subsDismissed||[]), bajas=s.subsBaja||{}, items=[], porFijo=new Map();
+  const series=csSeries(s,subs,corte), en=csEnlaces(s,series,hoy);
+  const fuera=s.subsDismissed||[], bajas=s.subsBaja||{}, items=[], porFijo=new Map();
   en.enlace.forEach(function(f,x){ csPone(porFijo,f.id,x); });
   const deFijo=function(f){
     const vistas=new Set(), filas=[];
@@ -147,28 +200,36 @@ function csModelo(s, subs, ahora){
       per:f.freq==="semana"?"semana":f.freq==="anual"||f.freq==="año"?"anio":"mes",mkeys:l.map(function(x){ return x.mkey; }).concat(catKey(f.name))});
   });
   series.forEach(function(x){
-    if(en.enlace.has(x)||x.claves.some(function(k){ return fuera.has(k); })) return;
+    if(en.enlace.has(x)||csDecididas(x,fuera).length) return;
     const tipo=csTipo(x.nombre,x.cat);
     if(tipo==="recibo"||(en.sobran.has(x)&&tipo!=="sub")) return;
-    const baja=x.claves.reduce(function(b,k){ return bajas[k]!=null?Math.max(b,bajas[k]):b; },-Infinity);
-    items.push({key:x.key,nombre:x.nombre,cat:x.cat,serie:x,filas:x.filas,per:x.per,cada:x.cada,mkeys:[x.mkey],ojo:!tipo,
+    const baja=csDecididas(x,Object.keys(bajas)).reduce(function(b,k){ return Math.max(b,bajas[k]); },-Infinity);
+    const recibo=en.duda.get(x), igual=recibo?{recibo:recibo}:x.duda?{serie:x.duda}:null;
+    items.push({key:x.key,nombre:x.nombre,cat:x.cat,serie:x,filas:x.filas,per:x.per,cada:x.cada,mkeys:[x.mkey],ojo:!tipo,duda:igual,clave:csClave(x),
       baja:baja>-Infinity&&!(x.lastMs>baja), vuelve:baja>-Infinity&&x.lastMs>baja, viva:x.viva});
   });
-  // Lo que va dentro de un recibo. Su pareja es la misma suscripción cobrada además por separado.
+  // Lo que va dentro de un recibo. Su pareja es la misma suscripción cobrada además por separado: el nombre
+  // entero, que una palabra en común no basta para decir «la pagas dos veces».
   const GENERICO=/^(video|musica|series|deporte|nube|prensa|music|sport|esports|cloud|news|premsa|nuvol)$/;
-  const dentro=(s.subsDentro||[]).filter(function(d){ return d&&d.id; }).map(function(d){
-    const f=en.porId.get(d.recibo)||null, n=catKey(d.nombre);
+  const dentro=(s.subsDentro||[]).filter(function(d){ return d&&d.id&&d.misma==null; }).map(function(d){
+    const f=en.porId.get(d.recibo)||null, n=catKey(d.nombre), nn=recNorm(d.nombre);
     const par=items.find(function(it){
       if(it.baja||(it.serie&&!it.viva)) return false;
-      if(d.clave&&(it.key===d.clave||(it.serie&&it.serie.claves.indexOf(d.clave)>=0))) return true;
-      return it.mkeys.indexOf(n)>=0||!GENERICO.test(recNorm(d.nombre))&&recNameMatch(d.nombre,it.nombre);
+      if(d.clave&&(it.key===d.clave||it.serie&&csEs(it.serie,d.clave))) return true;
+      return it.mkeys.indexOf(n)>=0||!!nn&&!GENERICO.test(nn)&&(" "+recNorm(it.nombre)+" ").indexOf(" "+nn+" ")>=0;
     })||null;
     const x={key:"d:"+d.id,nombre:d.nombre,cat:d.category||"suscripciones",dentro:d,recibo:f,filas:[],par:par};
     if(par&&!d.distinta){ par.dos=x; x.dos=par; }
     return x;
   });
+  // Solo se pregunta «¿es la misma?» si la otra también está a la vista.
+  items.forEach(function(it){
+    const v=it.duda&&it.duda.serie; if(!v) return;
+    const o=items.find(function(o){ return o.serie===v&&!o.baja; });
+    it.duda=o?{item:o}:null;
+  });
   const deMes=function(it,ym){ return it.filas.filter(function(r){ return csYmDe(String(r.e.date))===ym; }); };
-  const cobro=function(it,dia,imp,pag,mas){ return Object.assign({item:it,key:it.key,nombre:it.nombre,cat:it.cat,dia:dia,imp:imp,pag:pag,dentro:false,ojo:!!it.ojo,dos:!!it.dos},mas); };
+  const cobro=function(it,dia,imp,pag,mas){ return Object.assign({item:it,key:it.key,nombre:it.nombre,cat:it.cat,dia:dia,imp:imp,pag:pag,dentro:false,ojo:!!it.ojo,duda:!!it.duda,dos:!!it.dos},mas); };
   /* Un cobro que el banco apuntó del 1 al 4 cuando su día es a final de mes es el del mes de antes: el de
      este mes sigue pendiente. Solo si aquel mes no tuvo el suyo. */
   const cubre=function(it,ym,filas,dia){
@@ -240,5 +301,5 @@ function csModelo(s, subs, ahora){
   return {hoy:hoy, mes:mes, items:todos,
     item:function(k){ return todos.find(function(it){ return it.key===k; })||null; },
     // Las que piden una respuesta: lo cuenta el globito del icono.
-    ojos:items.filter(function(it){ return !it.baja&&(it.ojo&&it.viva||it.vuelve&&it.viva||it.dos); }).length+dentro.filter(function(it){ return !it.recibo; }).length};
+    ojos:items.filter(function(it){ return !it.baja&&((it.ojo||it.vuelve||it.duda)&&it.viva||it.dos); }).length+dentro.filter(function(it){ return !it.recibo; }).length};
 }
