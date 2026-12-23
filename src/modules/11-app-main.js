@@ -2475,6 +2475,18 @@ function App(){
     });
     return function(){ try{ Promise.resolve(h).then(function(x){ x&&x.remove&&x.remove(); }); }catch(e){} };
   },[]);
+  /* En un ordenador, Escape es el «atrás» del móvil: cierra la capa de arriba. Solo unas pocas hojas lo
+     atendían; Ajustes, el perfil, Apuntar o la ficha de un gasto no (23/12/2026). En `window` llega
+     después de esas hojas, que ya cortan o marcan la tecla, y aquí no se cierra otra más. */
+  useEffect(function(){
+    const tecla=function(e){
+      if(e.key!=="Escape"||e.defaultPrevented||e.repeat||e.isComposing) return;
+      if(!document.documentElement.classList.contains("mc-pc")||document.querySelector(".tour-wrap")) return;
+      if(_mcBackCloseNative()) e.preventDefault();
+    };
+    window.addEventListener("keydown",tecla);
+    return function(){ window.removeEventListener("keydown",tecla); };
+  },[]);
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.

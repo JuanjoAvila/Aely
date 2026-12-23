@@ -125,6 +125,8 @@ export const E2E_MAP = [
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // El límite sugerido (23/12/2026): se calcula en 17 y se ve en la hoja del presupuesto.
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/presupuesto-fluido.spec.mjs"] },
+  // La hoja abierta mientras llega una lectura (23/12/2026): hoja en 04, propuesta en 17, nómina en duda en 08 y lectura en 11.
+  ...["04-tab-gastos", "08-motor-bank", "11-app-main", "17-plan-reparto"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/presupuesto-hoja-lectura.spec.mjs"] }; }),
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // Nómina retrasada en «Mi ciclo» (22/12/2026): lo que resta la hoja del sueldo.
@@ -630,6 +632,10 @@ export const E2E_MAP = [
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
+  // Volver a su día un recibo movido «Solo este mes»: la hoja (14), quien lo escribe (08) y quien lo lee (07).
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
   // QA de la beta 4.26.200: la hoja por pasos (14, su CSS y el gesto de `useEdgePageClose` en 02),
   // la ficha de una cuota de deuda que lee `debtPaymentState` (08) y los dos simuladores (14 y 08).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-recibos-qa.spec.mjs"] },
@@ -1068,6 +1074,8 @@ export const CROSSCUTTING = [
   /* Tableta a lo ancho (22/12/2026): las cuatro pestañas, Ajustes y las hojas en dos columnas, y el
      móvil sin tocar. Una fila nueva en cualquier pantalla puede romper el reparto. */
   "e2e/tableta-ancho.spec.mjs",
+  /* Y en un ordenador: anchos grandes, ventanas bajas, Escape, rueda y tabulador (23/12/2026). */
+  "e2e/pc-ancho.spec.mjs",
   /* Ramas de iPad (mc-ios, franjas, asiento WAAPI, cola sin rIC) apagadas en Chromium móvil (08/12/2026). */
   "e2e/fluidez-android-intacta.spec.mjs",
   /* Temas y temáticas (UX-07) son CSS global de `shell.html` y selección en Ajustes:
