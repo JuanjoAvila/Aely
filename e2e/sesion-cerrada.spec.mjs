@@ -50,6 +50,29 @@ for (const modo of ["con la app abierta", "con la app cerrada"])
     await expect(suBanco(page)).toHaveCount(1, { timeout: 15_000 });
   });
 
+// La lista se pidió con la sesión viva y la nube contesta cuando ya no la hay: volvía a pintar sus bancos debajo del aviso.
+test("respuesta tardía tras cerrar sesión: los bancos de antes no vuelven a pintarse", async ({ page, context }) => {
+  const nube = await conUnBanco(page, context);
+  await abreBancos(page);
+  await expect(suBanco(page)).toHaveCount(1);
+  let suelta, pedidas = 0, dadas = 0; const espera = new Promise((r) => { suelta = r; });
+  await page.route(/\/rest\/v1\/bank_links/, async (r) => {
+    if (r.request().method() !== "GET") return r.fallback();
+    pedidas++; await espera; await r.fallback(); dadas++;
+  });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-bank-links-changed")));
+  await expect.poll(() => pedidas).toBeGreaterThan(0);
+  await cierraDesdeFuera(page, nube, false);
+  const aviso = bancos(page).getByTestId("bk-sesion-cerrada");
+  await expect(aviso).toContainText(CERRADA);
+  await expect(suBanco(page)).toHaveCount(0);
+  suelta();
+  await expect.poll(() => dadas === pedidas).toBe(true);
+  await page.waitForTimeout(1500);
+  await expect(suBanco(page), "la respuesta de la sesión anterior los repinta").toHaveCount(0);
+  await expect(aviso).toBeVisible();
+});
+
 test("Inicio lo avisa con el cartel de los bancos, lleva a entrar y se va solo al entrar", async ({ page, context }) => {
   const nube = await conUnBanco(page, context);
   await cierraAvisos(page); await pestana(page, "inicio");
