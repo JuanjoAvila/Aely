@@ -119,11 +119,11 @@ test("★ sale al banco y vuelve por su cuenta, sin respuesta: al volver a la ap
     cloud.bankLinks = status ? window.__lee : () => Promise.reject(new Error("sin red"));
     document.dispatchEvent(new Event("visibilitychange"));
   }, status);
+  // Tocar la leyenda vuelve a pintar Cartera sin leer nada: con cambiar de pestaña no bastaba.
   const repinta = async () => {
-    await page.locator('.botnav-tab[data-tour="inicio"]').click();
-    await page.waitForTimeout(500);
-    await cartera(page);
     await page.waitForTimeout(1200);
+    for (let i = 0; i < 2; i++) await page.locator(".page-live .v4-legend-btn").first().click();
+    await page.waitForTimeout(300);
   };
   // Sin poder mirar, lo que recordaba de antes de irse no vale: pudo cortarse al intentarlo.
   await vuelve(null);
