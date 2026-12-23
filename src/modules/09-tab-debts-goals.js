@@ -1300,6 +1300,16 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
+/* Los sellos de guardar y sincronizar no mueven ningún gasto, y cada lectura de la nube los cambia: con el memo solo por
+   el objeto de estado, abrir la app o volver a ella rehacía los seis meses dos y tres veces (23/12/2026). Se declara lo
+   que NO se lee y no lo que se lee: un campo nuevo del estado rehace la cuenta, nunca deja una vieja. */
+const GRM_SELLOS={_savedAt:1,_stateSync:1,_goalSync:1,_planSync:1,lastSync:1};
+let _gastoRealUltimo=null;
+function grmMismoEstado(a, b){
+  for(const k in a) if(!GRM_SELLOS[k]&&a[k]!==b[k]) return false;
+  for(const k in b) if(!GRM_SELLOS[k]&&!(k in a)) return false;
+  return true;
+}
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -1352,6 +1362,13 @@ function gastoRealMedio(state, nowMs){
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
   const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
   if(hit&&hit.mesKey===mesKey) return hit.val;
+  // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
+  // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
+  const hoy=new Date().toDateString()+netWorthDay(), u=_gastoRealUltimo;
+  if(state&&u&&u.mesKey===mesKey&&u.hoy===hoy&&u.reglas===USER_CAT_RULES&&grmMismoEstado(u.s,state)){
+    _gastoRealMemo.set(state,{mesKey:mesKey,val:u.val});
+    return u.val;
+  }
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
@@ -1400,7 +1417,10 @@ function gastoRealMedio(state, nowMs){
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
     vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
-  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  if(state){
+    _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+    _gastoRealUltimo={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,val:val};
+  }
   return val;
 }
 
