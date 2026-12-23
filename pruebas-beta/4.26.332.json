@@ -1,0 +1,28 @@
+{
+  "que": "Al apuntar un recibo a mano, la hoja pone sola la categoría del recibo y cuenta una sola vez, también con nombres cortos como Luz, Gas o IBI",
+  "e2e": [
+    "apuntar-recibo-categoria",
+    "apuntar-sugerencia",
+    "apuntar-banco-reserva",
+    "recibo-cargo-en-gastos",
+    "recibo-homonimo",
+    "gastos-cajones",
+    "dinero-ciclo",
+    "plan-reparto"
+  ],
+  "node": [
+    "recibo-categoria-hoja",
+    "recibos-tabla",
+    "recibo-apuntado-a-mano",
+    "fixed-payment-state",
+    "sugerencia-apuntar",
+    "gastos-recibo-sin-marca",
+    "recibo-sin-marca-cache",
+    "retirada-bancaria",
+    "dinero-ciclo",
+    "plan-reparto",
+    "relevant-tests",
+    "i18n-keys",
+    "docs-frescura"
+  ]
+}

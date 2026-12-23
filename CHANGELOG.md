@@ -1,3 +1,17 @@
+## [4.26.332] — 2026-12-23 · Candidata de beta: al apuntar un recibo, su categoría se pone sola y cuenta una vez
+
+- **Por qué**: un recibo de Luz de 50 apuntado a mano sin tocar la categoría salía en Recibos y otra vez en Gastos: 110 en vez de 60. Lo hacía la 4.26.331 y también la 4.26.328.
+- **Primera causa, la hoja**: dejaba «Súper», o la que sugiere el nombre, y `reciboDichoAMano` pide la del recibo para no llevarse una compra de verdad. Esa regla no cambia.
+- **La categoría (`categoriaApuntar`, 08; `ApuntarSheet`, 14)**: si lo escrito es un recibo suyo, sin palabras ajenas, la hoja pone la de ese recibo, a la vista. Con su banco y sus céntimos y sin categoría propia, la sugerida si vale o «Recibos». Si el nombre, el importe o el banco dejan de cuadrar, vuelve a la de antes. Lo que toca la persona manda siempre.
+- **Segunda causa, los nombres cortos**: el motor pide cuatro letras por los textos del banco, y Luz, Gas e IBI contaban doble aun con su categoría. Ahora valen solo al buscar lo apuntado a mano (`aMano` en `fixedPaymentState`, `fixedPaymentAutoOwner` y `recFrase`); los cargos del banco siguen igual.
+- **Recibo ya cobrado (`reciboCobro`, `reciboEsLaCopia`)**: si el banco lo cobró el 26, lo apuntado el 28 con el mismo nombre es otra compra y cuenta en Gastos. Vale con el extracto, con solo la prueba guardada o con la marca del mes. Es la copia de ese cobro si lo dice un vínculo de `gemelos`, si está enlazado a mano o si es del mismo día o de antes. Sin saberlo, cuenta.
+- **Guardar deprisa**: la sugerencia espera 400 ms; `save` la recalcula con el nombre, el importe, el banco y el día de ese momento.
+- **Cambia cifras guardadas**: un Luz, Gas o IBI apuntado a mano con su categoría deja de contar doble al actualizar, también en meses pasados. Al revés, uno de cuatro letras o más (Comunidad) apuntado después del cobro vuelve a contar: antes desaparecía de Gastos.
+- **Límite**: con duda sigue contando como gasto: otra categoría elegida, otra palabra, otro importe, otro banco, dos iguales o el recibo ya cobrado antes. Lo guardado antes en «Súper» no se cambia solo; se arregla poniéndole su categoría. En un móvil sin actualizar, Luz, Gas e IBI siguen dobles.
+- **Pruebas**: `recibo-categoria-hoja` y, en el navegador, `apuntar-recibo-categoria`.
+- **Descriptores de beta**: 83 tandas suman al final 330 lecturas de lo nuevo; nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.331] — 2026-12-23 · Candidata de beta: el recibo apuntado a mano cuenta una vez, y las pantallas aparte aguantan una red lenta
 
 - **Por qué (recibos)**: un alquiler que estaba en Recibos y además apuntado a mano sumaba en los dos sitios: «te faltan 750» cuando sobraban 250.
