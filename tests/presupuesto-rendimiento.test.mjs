@@ -612,7 +612,7 @@ const PRESUPUESTO = {
   // SUBIDO en #794 (05/12/2026): ropa, seguros, deporte y comisiones (catálogo, regla de altas, i18n ×3) pasan el
   // tope por <1 KiB; gzip sigue dentro (638/640). +2 KiB, lo justo; el recorte sigue pendiente en tarea aparte.
   // BAJADO el 06/12/2026 (claude/trim-bundle, sobre la beta 4.26.285): al minificar, el bloque de la app llama a
-  // `React.createElement` a través de `_RcE` (scripts/minify-html.mjs; sin renombrar identificadores, mismo resultado).
+  // `React.createElement` a través de `_C` (scripts/minify-html.mjs; sin renombrar identificadores, mismo resultado).
   // Medido 2317 -> 2263,4 KiB minificado y 638 -> 635,4 KiB gzip. Tope = medido + 4 KiB de aire: 2267 / 639.
   // SUBIDO el 07/12/2026 (integración 4.26.286): encima del recorte entran la taxonomía (#817: 8 categorías y sus subs
   // en es/en/ca), dos correos (cliente + menores) y el resto de la ronda. Medido 2303 KiB minificado y 648 KiB gzip;
