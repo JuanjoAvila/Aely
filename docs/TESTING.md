@@ -1986,6 +1986,9 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
   modo confirmación web/APK, ataque con la víctima confirmando un enlace ajeno, `BANK_REQUIRE_CONFIRM=1`,
   caducidad y reconexión entre lectura y escritura (P2-01). Tres mutantes a mano (sin comprobar dueño,
   callback que activa directo, huella aceptada como state) lo ponen en rojo.
+- `tests/bank-renovar.test.mjs` (en `run-tests` y `STEPS_SUPABASE`): las mismas funciones y `bank-sync`
+  reales al renovar un enlace activo. Pulsar, rechazar, no volver, volver sin cuentas o en otro navegador
+  no paran la lectura; confirmar cambia el permiso de una vez; y un banco ya a medias se recupera.
 - Cupos (P2-06): `prices.test.ts`, `help-assistant`, `categorize-handler` (dos mutantes nuevos) y
   `sec02-edge-limits-replay` fijan el reparto por antigüedad de cuenta de `_shared/cupos.ts`.
 

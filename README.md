@@ -148,6 +148,7 @@ mi-cartera/
 ├── e2e/cartera-puertas.spec.mjs · e2e/banco-logos-ficha.spec.mjs · e2e/ajustes-notificaciones.spec.mjs # Cartera sin «Editar», banco con logos y Notificaciones (236)
 ├── tests/bank-callback-state.test.mjs # Consumo único de state y fallos de guardado; handler real con BD/OAuth sintéticos
 ├── tests/bank-confirm.test.mjs # P2-01: connect/callback/confirm reales; solo el usuario que inició activa el enlace
+├── tests/bank-renovar.test.mjs # renovar un banco activo no lo corta hasta guardar el permiso nuevo
 ├── supabase/functions/_shared/imports-fijos.test.ts # Deno: todo import remoto de las Edge con versión exacta (P2-03)
 ├── e2e/backclose-handover.spec.mjs · botnav-indicador.spec.mjs · metas-editar-regla.spec.mjs # Pantallas reales de110/107/108
 ├── tests/sync-memoria.test.mjs # Exportación sintética: cantidades, aviso Cloud e idempotencia; rechazo sin escrituras/borrados
