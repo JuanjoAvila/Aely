@@ -2231,6 +2231,15 @@ Object.assign(LANG.es,{gv5_cats_hint:"Toca para filtrar · mantén pulsado para 
   gv5_fil_n:"{n} movimientos", gv5_fil_n1:"1 movimiento", gv5_fil_quitar:"Quitar el filtro de {x}",
   gv5_fil_lim_poner:"Poner límite", gv5_fil_lim:"Límite {x}", gv5_fil_quedan:"quedan {x}", gv5_fil_pasado:"{x} de más"});
 // Gastos v5, tanda 4: Suscripciones como bandeja con su ficha (SPEC §6.1, §6.3 y §6.4).
+Object.assign(LANG.es,{cs_titulo:"Suscripciones", cs_aria:"Calendario de suscripciones", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes siguiente", cs_porpagar:"por pagar en {m}", cs_pagado:"pagado en {m}",
+  cs_proximas:"Próximas", cs_pagadas:"Pagadas", cs_pagada:"pagada", cs_revisar:"Por revisar", cs_vacon:"va con {x}", cs_yava:"Ya va con {x}", cs_dos:"La pagas dos veces", cs_sinrecibo:"¿En qué recibo viene?",
+  cs_vacia:"Sin suscripciones", cs_anade:"Añadir una que viene en un recibo", cs_cual:"¿Cuál viene en un recibo?", cs_dentro:"Va dentro de…", cs_elige:"Elegir el recibo que la incluye", cs_dia:"día {d}",
+  cs_c_video:"Vídeo", cs_c_musica:"Música", cs_c_series:"Series", cs_c_deporte:"Deporte", cs_c_nube:"Nube", cs_c_prensa:"Prensa",
+  cs_que:"¿Qué es?", cs_q_sub:"Suscripción", cs_q_sub_d:"opcional", cs_q_rec:"Recibo", cs_q_rec_d:"obligatorio", cs_q_no:"Gasto suelto", cs_q_no_d:"no se repite",
+  cs_misma:"¿Es la misma que «{x}»?", cs_misma_si:"Sí, la misma", cs_misma_no:"No, son dos", cs_distintas:"Son distintas", cs_esrecibo:"Es un recibo",
+  cs_baja_plan:"También se quita de tus recibos, así que cambia lo que cuenta el Plan. Los meses cerrados se quedan como están.",
+  cs_s_va:"{x} va con {y}", cs_s_quitada:"{x}, quitada", cs_s_sinpar:"{x} ya no va en un recibo", cs_s_sub:"{x}, en Suscripciones", cs_s_rec:"{x}, en Recibos", cs_s_no:"{x}, gasto suelto", cs_s_baja:"{x}, de baja", cs_s_solo:"{x}, solo con {y}", cs_s_misma:"Es la misma",
+  cs_l_hoy:"Hoy", cs_l_pag:"Pagada", cs_l_dentro:"Viene en un recibo", cs_essub:"Es una suscripción"});
 Object.assign(LANG.es,{gv5_sub_info:"Suscripciones detectadas", gv5_sub_i_que_t:"Qué aparece aquí", gv5_sub_i_que:"Cobros que se repiten y que todavía no están en Recibos.",
   gv5_sub_i_como_t:"Cómo se detectan", gv5_sub_i_como:"Mismo comercio y mismo importe, cada semana, mes o año. El súper, la gasolina y los bares no cuentan.",
   gv5_sub_i_hacer_t:"Qué puedes hacer", gv5_sub_i_hacer:"Pásala a Recibos (se apunta en tu cuenta de Recibos), márcala como dada de baja o déjala como gasto normal.", gv5_sub_i_ok:"Entendido",
@@ -2247,6 +2256,15 @@ Object.assign(LANG.es,{gv5_sub_info:"Suscripciones detectadas", gv5_sub_i_que_t:
 Object.assign(LANG.en,{gv5_cats_hint:"Tap to filter · hold to set a limit",
   gv5_fil_n:"{n} transactions", gv5_fil_n1:"1 transaction", gv5_fil_quitar:"Remove the {x} filter",
   gv5_fil_lim_poner:"Set limit", gv5_fil_lim:"Limit {x}", gv5_fil_quedan:"{x} left", gv5_fil_pasado:"{x} over"});
+Object.assign(LANG.en,{cs_titulo:"Subscriptions", cs_aria:"Subscriptions calendar", cs_mes_ant:"Previous month", cs_mes_sig:"Next month", cs_porpagar:"to pay in {m}", cs_pagado:"paid in {m}",
+  cs_proximas:"Coming up", cs_pagadas:"Paid", cs_pagada:"paid", cs_revisar:"To review", cs_vacon:"comes with {x}", cs_yava:"It already comes with {x}", cs_dos:"You're paying for it twice", cs_sinrecibo:"Which bill includes it?",
+  cs_vacia:"No subscriptions", cs_anade:"Add one that comes with a bill", cs_cual:"Which one comes with a bill?", cs_dentro:"Included in…", cs_elige:"Choose the bill that includes it", cs_dia:"day {d}",
+  cs_c_video:"Video", cs_c_musica:"Music", cs_c_series:"Series", cs_c_deporte:"Sport", cs_c_nube:"Cloud", cs_c_prensa:"News",
+  cs_que:"What is it?", cs_q_sub:"Subscription", cs_q_sub_d:"optional", cs_q_rec:"Bill", cs_q_rec_d:"a must", cs_q_no:"One-off", cs_q_no_d:"doesn't repeat",
+  cs_misma:"Is it the same as \"{x}\"?", cs_misma_si:"Yes, the same", cs_misma_no:"No, there are two", cs_distintas:"They're different", cs_esrecibo:"It's a bill",
+  cs_baja_plan:"It's also removed from your bills, so what the Plan counts will change. Closed months stay as they are.",
+  cs_s_va:"{x} comes with {y}", cs_s_quitada:"{x}, removed", cs_s_sinpar:"{x} no longer comes with a bill", cs_s_sub:"{x}, in Subscriptions", cs_s_rec:"{x}, in Bills", cs_s_no:"{x}, one-off", cs_s_baja:"{x}, cancelled", cs_s_solo:"{x}, only with {y}", cs_s_misma:"It's the same one",
+  cs_l_hoy:"Today", cs_l_pag:"Paid", cs_l_dentro:"Comes with a bill", cs_essub:"It's a subscription"});
 Object.assign(LANG.en,{gv5_sub_info:"Detected subscriptions", gv5_sub_i_que_t:"What shows up here", gv5_sub_i_que:"Charges that repeat and aren't in Bills yet.",
   gv5_sub_i_como_t:"How they're detected", gv5_sub_i_como:"Same shop and same amount, every week, month or year. Groceries, fuel and bars don't count.",
   gv5_sub_i_hacer_t:"What you can do", gv5_sub_i_hacer:"Move it to Bills (it goes on your Bills account), mark it cancelled or leave it as a normal expense.", gv5_sub_i_ok:"Got it",
@@ -2263,6 +2281,15 @@ Object.assign(LANG.en,{gv5_sub_info:"Detected subscriptions", gv5_sub_i_que_t:"W
 Object.assign(LANG.ca,{gv5_cats_hint:"Toca per filtrar · mantén premut per al límit",
   gv5_fil_n:"{n} moviments", gv5_fil_n1:"1 moviment", gv5_fil_quitar:"Treu el filtre de {x}",
   gv5_fil_lim_poner:"Posa un límit", gv5_fil_lim:"Límit {x}", gv5_fil_quedan:"en queden {x}", gv5_fil_pasado:"{x} de més"});
+Object.assign(LANG.ca,{cs_titulo:"Subscripcions", cs_aria:"Calendari de subscripcions", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes següent", cs_porpagar:"per pagar · {m}", cs_pagado:"pagat · {m}",
+  cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
+  cs_vacia:"Sense subscripcions", cs_anade:"Afegir-ne una que ve en un rebut", cs_cual:"Quina ve en un rebut?", cs_dentro:"Va dins de…", cs_elige:"Triar el rebut que la inclou", cs_dia:"dia {d}",
+  cs_c_video:"Vídeo", cs_c_musica:"Música", cs_c_series:"Sèries", cs_c_deporte:"Esport", cs_c_nube:"Núvol", cs_c_prensa:"Premsa",
+  cs_que:"Què és?", cs_q_sub:"Subscripció", cs_q_sub_d:"opcional", cs_q_rec:"Rebut", cs_q_rec_d:"obligatori", cs_q_no:"Despesa solta", cs_q_no_d:"no es repeteix",
+  cs_misma:"És la mateixa que «{x}»?", cs_misma_si:"Sí, la mateixa", cs_misma_no:"No, en són dues", cs_distintas:"Són diferents", cs_esrecibo:"És un rebut",
+  cs_baja_plan:"També es treu dels teus rebuts, així que canvia el que compta el Pla. Els mesos tancats es queden com estan.",
+  cs_s_va:"{x} va amb {y}", cs_s_quitada:"{x}, treta", cs_s_sinpar:"{x} ja no va en un rebut", cs_s_sub:"{x}, a Subscripcions", cs_s_rec:"{x}, a Rebuts", cs_s_no:"{x}, despesa solta", cs_s_baja:"{x}, de baixa", cs_s_solo:"{x}, només amb {y}", cs_s_misma:"És la mateixa",
+  cs_l_hoy:"Avui", cs_l_pag:"Pagada", cs_l_dentro:"Ve en un rebut", cs_essub:"És una subscripció"});
 Object.assign(LANG.ca,{gv5_sub_info:"Subscripcions detectades", gv5_sub_i_que_t:"Què hi apareix", gv5_sub_i_que:"Càrrecs que es repeteixen i que encara no són a Rebuts.",
   gv5_sub_i_como_t:"Com es detecten", gv5_sub_i_como:"Mateix comerç i mateix import, cada setmana, mes o any. El súper, la benzina i els bars no compten.",
   gv5_sub_i_hacer_t:"Què hi pots fer", gv5_sub_i_hacer:"Passa-la a Rebuts (s'apunta al teu compte de Rebuts), marca-la com a donada de baixa o deixa-la com a despesa normal.", gv5_sub_i_ok:"Entesos",

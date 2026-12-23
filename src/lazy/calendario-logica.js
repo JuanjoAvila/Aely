@@ -9,11 +9,11 @@
    clasificador pone «ocio» a Netflix y «recibos» a una telefónica. La lista nombra servicios, no marcas que
    también cobran compras o permanencias (Apple, Google, Adobe): esas se preguntan, igual que cuando la
    categoría y el nombre se contradicen. → "sub", "recibo" o null (no se sabe). */
-const CS_CAT={agua:"recibo",luz:"recibo",gas:"recibo",telefonia:"recibo",seguros:"recibo",vivienda:"recibo",
+var CS_CAT={agua:"recibo",luz:"recibo",gas:"recibo",telefonia:"recibo",seguros:"recibo",vivienda:"recibo",
   tasas:"recibo",suscripciones:"sub",gaming:"sub",ia:"sub"};
-const CS_GENERICA={ocio:1,recibos:1,otros:1};
-const CS_SUB=/\b(netflix|spotify|disney|disneyplus|hbo|hbomax|prime video|primevideo|amazon prime|amznprime|youtube|youtubepremium|icloud|apple music|apple tv|google one|google storage|dropbox|onedrive|microsoft 365|office 365|microsoft365|playstation|psn|xbox|nintendo|dazn|movistar plus|filmin|audible|kindle|twitch|crunchyroll|deezer|tidal|openai|chatgpt|claude ai|anthropic|canva|notion|strava|duolingo|basic fit|basicfit|mcfit|gimnasio|gym|fitness|patreon|nordvpn|1password|skyshowtime|storytel)\b/;
-const CS_REC=/\b(movistar|vodafone|orange|yoigo|masmovil|pepephone|lowi|digi|o2|simyo|jazztel|euskaltel|adamo|finetwork|mapfre|linea directa|allianz|axa|mutua|generali|zurich|sanitas|adeslas|dkv|asisa|securitas|prosegur|verisure|iberdrola|endesa|naturgy|octopus|holaluz|totalenergies|aigues|aguas|alquiler|comunidad|hipoteca|ayuntamiento|ibi|seguro|seguros)\b/;
+var CS_GENERICA={ocio:1,recibos:1,otros:1};
+var CS_SUB=/\b(netflix|spotify|disney|disneyplus|hbo|hbomax|prime video|primevideo|amazon prime|amznprime|youtube|youtubepremium|icloud|apple music|apple tv|google one|google storage|dropbox|onedrive|microsoft 365|office 365|microsoft365|playstation|psn|xbox|nintendo|dazn|movistar plus|filmin|audible|kindle|twitch|crunchyroll|deezer|tidal|openai|chatgpt|claude ai|anthropic|canva|notion|strava|duolingo|basic fit|basicfit|mcfit|gimnasio|gym|fitness|patreon|nordvpn|1password|skyshowtime|storytel)\b/;
+var CS_REC=/\b(movistar|vodafone|orange|yoigo|masmovil|pepephone|lowi|digi|o2|simyo|jazztel|euskaltel|adamo|finetwork|mapfre|linea directa|allianz|axa|mutua|generali|zurich|sanitas|adeslas|dkv|asisa|securitas|prosegur|verisure|iberdrola|endesa|naturgy|octopus|holaluz|totalenergies|aigues|aguas|alquiler|comunidad|hipoteca|ayuntamiento|ibi|seguro|seguros)\b/;
 function csTipo(nombre,cat,tipo){
   if(tipo==="sub"||tipo==="recibo") return tipo;
   const n=recNorm(nombre);
@@ -24,7 +24,7 @@ function csTipo(nombre,cat,tipo){
   return dice||(cat==="recibos"?"recibo":null);
 }
 
-const CS_DIA=864e5;
+var CS_DIA=864e5;
 function csYm(y,m){ return y*12+m-1; }
 function csAM(ym){ return {y:Math.floor(ym/12), m:ym%12+1}; }
 function csYmDe(ds){ return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
@@ -196,7 +196,7 @@ function csModelo(s, subs, ahora){
     // Lo que ya está en Recibos y no se sabe qué es no se pregunta: es un recibo.
     if(csTipo(f.name,f.category,f.tipo)!=="sub") return;
     const l=porFijo.get(f.id)||[];
-    items.push({key:"f:"+f.id,nombre:f.name,cat:f.category||(l[0]&&l[0].cat)||"suscripciones",fijo:f,filas:deFijo(f),
+    items.push({key:"f:"+f.id,nombre:f.name,cat:f.category||(l[0]&&l[0].cat)||"suscripciones",fijo:f,series:l,filas:deFijo(f),
       per:f.freq==="semana"?"semana":f.freq==="anual"||f.freq==="año"?"anio":"mes",mkeys:l.map(function(x){ return x.mkey; }).concat(catKey(f.name))});
   });
   series.forEach(function(x){
