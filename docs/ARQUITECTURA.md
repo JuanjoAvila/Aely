@@ -1280,6 +1280,11 @@ La app usa `React.createElement` directo. Meter JSX + Babel en el navegador prov
 ### 3. Service Worker stale-while-revalidate
 Caché al instante + revalidación en segundo plano. Cadena de versión sellada en CI.
 
+**Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
+abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al
+volver a primer plano, como mucho una vez cada media hora. Si hay versión esperando sale la pastilla;
+nunca recarga sola. En la APK no existe.
+
 **Android OTA (v3.107+ / 4.0.9):** chequeo de `version.json` al abrir / volver a primer plano / cada ~30 min **con la app abierta**, y además un **WorkManager** (~15 min, con red) que avisa con noti local **con la app cerrada**. Al tocar la noti se abre la app y aplica el bundle. Sin FCM (no hace falta cuenta Google ni tokens). APK nativo alineado: `versionName`/`versionCode` en `android/app/build.gradle` + `public/apk.json` → release GitHub.
 
 **Reparto del código de updates (v4.1.0):** dos capas, no mezclar.

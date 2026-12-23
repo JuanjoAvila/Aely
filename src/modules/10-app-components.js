@@ -21,6 +21,7 @@ function tabOrderOf(s){
    (descargas, notis, service worker) sigue en 12-boot.js, que publica window._mc* y avisa
    por eventos. El mapa completo:
      1) WEB (PWA):  Service Worker esperando  → evento "mc-sw-update"  → pill «actualizar».
+        El navegador solo lo mira al cargar; con la ventana abierta lo pregunta el tic.
      2) OTA (APK):  bundle web nuevo (Capgo)  → evento "mc-ota-ready"  → pill; entra solo
         al próximo arranque si no lo tocas.
      3) APK:        apk.json con versionCode mayor → evento "mc-apk-update" → instalador.
@@ -53,6 +54,8 @@ function useUpdates(){
     var tick=function(){
       if(window._mcCheckOtaUpdates) window._mcCheckOtaUpdates();
       if(window._mcCheckApkUpdate) window._mcCheckApkUpdate();
+      // Solo existe en la web. Si ya había una esperando antes de montar esto, su evento se perdió.
+      if(window._mcCheckSwUpdate&&window._mcCheckSwUpdate()) setUpdateReady(true);
     };
     setTimeout(tick, 150);
     var onVis=function(){ if(document.visibilityState==="visible") tick(); };
