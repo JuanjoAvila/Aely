@@ -267,9 +267,7 @@ const sourceProd137Main=sourceAt("75e80a974d38da1ddede3ad8e260369b1afa24e6");
 // leen lo ganan al final de su lista. Las comparaciones con descriptores anteriores lo descuentan;
 // Catálogo122 fija en lista cerrada cuáles son.
 // 4.26.319: el gasto recurrente lee además la sesión de la nube (un ingreso del banco ya se edita). Solo ese alcance y solo al final.
-// 4.26.339: renovar un banco lee la sesión, y la suman igual, al final, estos dos alcances de bancos (y beta-246, que nació después de la120 y no se compara aquí).
-const SESION319=["feature-0210-01-gasolina-taxi","bancos-sin-hueco","bancos-acuse-reconexion"];
-const sinSesion319=(key,u)=>SESION319.includes(key)&&u&&u.data==="cloud"&&u.members&&u.members.at(-1)==="session"?{...u,members:u.members.slice(0,-1)}:u;
+const sinSesion319=(key,u)=>key==="feature-0210-01-gasolina-taxi"&&u&&u.data==="cloud"&&u.members&&u.members.at(-1)==="session"?{...u,members:u.members.slice(0,-1)}:u;
 const sinMetodo122=u=>u&&u.members?{...u,members:u.members.filter(m=>m!=="setExpenseRecibo"&&m!=="renameExpense")}:u;
 // `cloud.suggestCategory` se retiró con la IA de categorías (19/11): ya no es dependencia de nadie, y los
 // bloques que acababan en `aiBusy` (props de la ficha) se reanclan a la línea que la sustituye.
@@ -312,8 +310,7 @@ const recientes287=u=>u&&u.file==="src/modules/03-tab-dash.js"&&u.from==="      
 const finSync277=u=>u&&u.file==="src/modules/11-app-main.js"&&(u.from==="      if(obAdded.length && !opts.manual)"&&u.to==="      const bankLabelOf=function(l)"||u.from==="        if(altas.length && !opts.manual && !avisado)"&&u.to==="      obAckPend.current=pend;")?{...u,from:"      if(obAdded.length && !opts.manual)",to:"      // Resultado por banco"}:u;
 // La 332 da un tercer argumento a `setCat` de Gastos (`dividendo`, el botón que confirma un dividendo reinvertido): el tramo de
 // inc-0210-02-categoria-elegida que empieza en esa línea cambia de ancla. Mismo tramo, otro `from`: se compara con el de antes.
-// La 339 le da el cuarto, `sub` (la de dentro elegida a la vez en el buscador): el ancla vuelve a cambiar y el tramo es el mismo.
-const setCat332=u=>u&&u.file==="src/modules/04-tab-gastos.js"&&u.from==="  const setCat=function(ex,newCat,dividendo,sub){"&&u.to==="  const setCuota=function(ex,debtId){"?{...u,from:"  const setCat=function(ex,newCat){"}:u;
+const setCat332=u=>u&&u.file==="src/modules/04-tab-gastos.js"&&u.from==="  const setCat=function(ex,newCat,dividendo){"&&u.to==="  const setCuota=function(ex,debtId){"?{...u,from:"  const setCat=function(ex,newCat){"}:u;
 // Integración129: la limpieza de código muerto borró unidades enteras (freqLabel, FREQ_LABEL, FREQ_OPTS,
 // el componente Fijos de motor-bank) y los textos que servían de ancla a tres bloques. Las comparaciones
 // con descriptores anteriores traducen el descriptor viejo a la ancla de hoy (o lo dan por retirado a
