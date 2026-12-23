@@ -2133,6 +2133,11 @@ Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta
 que entre en el mismo móvil ni lo vea ni se lo lleve, y que dos compras iguales sigan siendo dos. Pesa 815 s y va repartida.
 
+Borrar la cuenta o salir con otra persona entrando a la vez (23/12/2026): `tests/sesion-cerrada.test.mjs`, con la librería de sesión
+de verdad, y `e2e/borrar-con-otra-cuenta.spec.mjs`, con dos pestañas del mismo navegador (transversal). Vigilan que solo se quite la
+sesión de quien lo pidió, también si vuelve a entrar la misma persona; que la pantalla de la otra ni se cierre ni reciba avisos
+ajenos, y que una cuenta borrada quede fuera aunque la red se corte al salir.
+
 Subir al esconder la app y repetir lo que falla (23/12/2026): `tests/subida-repite.test.mjs` ejecuta el efecto de subida de App con
 reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador con dos móviles y una nube de mentira que se corta, se
 retiene o rechaza. Vigilan que haya una sola subida por cambio, que sin red no se lancen intentos en ráfaga, que nada pase a la cuenta
