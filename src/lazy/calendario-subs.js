@@ -176,7 +176,7 @@
         h("span",{className:"cs-me"},q.sinRecibo?h("span",{className:"cs-rev"},t("cs_sinrecibo")):q.dentro?tf("cs_vacon",{x:q.con})
           :!rev?f:q.dos?h("span",{className:"cs-rev"},t("cs_dos")):h(React.Fragment,null,h("span",{className:"cs-rev"},t("cs_revisar"))," · "+f))),
       h("span",{className:"cs-am"},q.dentro?h("span",{className:"cs-con","aria-hidden":true},con?con.icon:"—"):h("b",null,euros(q.imp)),
-        h("span",{className:"cs-me"+(q.pag?" cs-ok":"")},q.pag?"✓ "+t("cs_pagada"):cuando(q,p.ym,p.hoy))));
+        h("span",{className:"cs-me"+(q.pag&&!q.suelto?" cs-ok":"")},q.suelto?t("cs_aparte"):q.pag?"✓ "+t("cs_pagada"):cuando(q,p.ym,p.hoy))));
   }
 
   /* La hoja de abajo: la ficha de una, elegir cuál viene en un recibo y qué significa cada marca. `f` es una FOTO: tras decidir,
@@ -369,7 +369,7 @@
     // Dos toques seguidos no deciden dos veces: la hoja tarda en irse y el botón sigue debajo del dedo.
     var pulsada=function(){ var a=Date.now(); if(a-hecho.current<500) return true; hecho.current=a; return false; };
     var abre=function(it){
-      var q=[0,1,2,3,4,5,6,7,8,9,10,11,12].reduce(function(r,i){ return r||m.mes(m.hoy.ym+i).cobros.find(function(c){ return c.key===it.key; })||null; },null);
+      var q=[0,1,2,3,4,5,6,7,8,9,10,11,12].reduce(function(r,i){ return r||m.mes(m.hoy.ym+i).cobros.find(function(c){ return c.key===it.key&&!c.suelto; })||null; },null);
       setFicha({modo:"ficha",it:it,q:q,imp:it.fijo?q&&q.imp!=null?q.imp:Number(it.fijo.amount)||null:it.serie?it.serie.ultimo:null,abre:!!(it.dentro&&!it.recibo)});
     };
 
@@ -387,7 +387,9 @@
     mes.cobros.forEach(function(q){ if(q.dia) (porDia[q.dia]=porDia[q.dia]||[]).push(q); });
     var l=mes.cobros, titulo=alta(mesNom(k));
     if(vista.dia!=null&&porDia[vista.dia]){ l=porDia[vista.dia]; titulo=alta(fecha(k,vista.dia,{weekday:"long",day:"numeric",month:"long"})); }
-    else if(k===m.hoy.ym&&l.length){ var pte=l.filter(function(q){ return !q.pag; }); titulo=t(pte.length?"cs_proximas":"cs_pagadas"); if(pte.length) l=pte; }
+    else if(k===m.hoy.ym&&l.length){ var pte=l.filter(function(q){ return !q.pag; }); titulo=t(pte.length?"cs_proximas":"cs_pagadas");
+      // El cobro que no paga su recibo va con él: sin verlo no se entiende que siga pendiente.
+      if(pte.length) l=l.filter(function(q){ return !q.pag||q.suelto&&pte.some(function(o){ return o.key===q.key; }); }); }
     var urge=function(q){ return !q.pag&&pide(q.item)||q.sinRecibo?1:0; };
     l=l.slice().sort(function(a,b){ return urge(b)-urge(a)||(a.dia||99)-(b.dia||99); });
     return h("div",{className:"cs",ref:raiz},
@@ -407,7 +409,7 @@
           W>0&&api.current?Object.keys(porDia).map(function(d){
             var c=api.current.centro(k,+d);
             return h("button",{key:k+"-"+d,type:"button","data-d":d,"aria-pressed":dia===+d,style:{left:c.x-c.w/2,top:c.y-c.h/2,width:c.w,height:c.h},
-              "aria-label":fecha(k,+d,{day:"numeric",month:"long"})+": "+porDia[d].map(function(q){ return q.nombre+(q.dentro?", "+tf("cs_vacon",{x:q.con}):" "+euros(q.imp)+(q.pag?", "+t("cs_pagada"):q.dos?", "+t("cs_dos"):pide(q.item)?", "+t("cs_revisar"):"")); }).join("; ")});
+              "aria-label":fecha(k,+d,{day:"numeric",month:"long"})+": "+porDia[d].map(function(q){ return q.nombre+(q.dentro?", "+tf("cs_vacon",{x:q.con}):" "+euros(q.imp)+(q.suelto?", "+t("cs_aparte"):q.pag?", "+t("cs_pagada"):q.dos?", "+t("cs_dos"):pide(q.item)?", "+t("cs_revisar"):"")); }).join("; ")});
           }):null)),
       h("section",{className:"cs-lista",ref:refs.lista,"data-testid":"sub-lista"},h("h2",null,titulo),
         recibos.length>0&&h("button",{type:"button",className:"cs-nueva","aria-label":t("cs_anade"),onClick:function(){ setFicha({modo:"nueva"}); }},cruz(2.4)),

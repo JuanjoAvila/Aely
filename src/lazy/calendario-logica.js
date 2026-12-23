@@ -311,10 +311,18 @@ function csModelo(s, subs, ahora){
   const cubre=function(it,ym,filas,dia){
     return filas.some(function(r){ return !(dia>=26&&recDay(r.e.date)<=4&&!deMes(it,ym-1).length); });
   };
+  // Si un recibo está pagado lo dice Recibos (`fixedEstadoMes`, la misma regla y el mismo día que Plan), no que haya un cobro.
+  const hasta=function(ym){ return ym===hoy.ym?hoy.d:ym<hoy.ym?csFin(ym):0; };
   const pagoDe=function(f,ym){
-    const a=csAM(ym); if(ym>hoy.ym) return null;
-    const st=fixedPaymentState(s,f,a.y,a.m,ym===hoy.ym?hoy.d:csFin(ym));
+    const a=csAM(ym), st=fixedEstadoMes(s,f,a.y,a.m,hasta(ym));
     return st.paid?st:null;
+  };
+  // Con cuál de estos cobros se pagó: el que dice el motor o, si pagó con el apunte del extracto, su copia en Gastos.
+  const filaDelPago=function(st,f,ym,filas){
+    if(st.aMano) return null;
+    const a=csAM(ym), con=reciboPagadoCon(st);
+    return filas.find(function(r){ return r.e===st.expense||!!con&&fixedPaymentIdentity(expenseBankOf(r.e),r.e)===con; })
+      ||filas.find(function(r){ const q=paymentEvidenceUI(s,a.y,a.m,hasta(ym)).byExpense.get(r.e.id); return !!q&&q.kind==="fixed"&&q.id===f.id; })||null;
   };
   const semanas=function(it,ym,imp){
     const out=[], ult=it.filas[it.filas.length-1]; if(!ult) return out;
@@ -332,12 +340,20 @@ function csModelo(s, subs, ahora){
       return it.filas.length?out.concat(semanas(it,ym,mio)):[cobro(it,null,null,false)];
     }
     const dia=dayIn(f,a.m,a.y);
-    if(out.length&&cubre(it,ym,filas,dia)) return out;
     let toca=occursIn(f,a.m,a.y);
+    /* Este mes manda Recibos (23/12/2026: 13,99 € cobrados con el recibo en 13,49 €; aquí salía pagado y en Plan, pendiente).
+       El cobro que no paga el recibo se enseña aparte, sin sumar ni restar. */
+    if(out.length&&ym>=hoy.ym&&toca&&mio!=null){
+      const pago=pagoDe(f,ym), fila=pago&&filaDelPago(pago,f,ym,filas);
+      out.forEach(function(c){ if(!fila||c.fila!==fila.e){ c.suelto=true; c.imp=c.fila.amount; } });
+      if(fila||!pago&&fixedSinCobroIn(f,a.y,a.m)) return out;
+      return out.concat(cobro(it,cleanDay(pago?pago.day:dia),pago&&!compartido&&pago.paidAmount>0?Number(pago.paidAmount):mio,!!pago));
+    }
+    if(out.length) return out;
     // Anual apuntado sin mes: el del último cobro que se conoce.
     if(!toca&&it.per==="anio"&&!chargeMonths(f).length&&it.filas.length) toca=(ym-csYmDe(String(it.filas[it.filas.length-1].e.date)))%12===0;
     if(!toca||fixedSinCobroIn(f,a.y,a.m)) return out;
-    const st=!out.length&&pagoDe(f,ym);
+    const st=pagoDe(f,ym);
     if(st) return [cobro(it,cleanDay(st.day),compartido||!(st.paidAmount>0)?mio:Number(st.paidAmount),true)];
     if(ym<hoy.ym) return out;
     const anual=it.per==="anio"&&!chargeMonths(f).length?num(f.amount):mio;

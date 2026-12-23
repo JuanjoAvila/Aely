@@ -79,6 +79,27 @@ test("el mes en curso suma lo que queda por pagar; lo que va en un recibo sale s
   expect(errores).toEqual([]);
 });
 
+test("un cobro que no es el precio del recibo sale aparte y el recibo sigue por pagar, como en Plan", async ({ page }) => {
+  const errores = await abre(page, {
+    fixed: [{ id: "nf", name: "Netflix", amount: 13.49, freq: "mes", day: 20, account: "trade_republic", category: "suscripciones" }],
+    subsDentro: [],
+    expenses: [].concat(serie("nf", "Netflix", meses("20", 6, 7), 12.99, "suscripciones"),
+      cargo("nf8", "2026-08-20", 13.49, "Netflix", "suscripciones"), cargo("nf9", "2026-09-20", 13.99, "Netflix", "suscripciones")),
+  });
+  await listo(page);
+  await expect(gastosCifra(page)).toHaveText("13,49 €");
+  await expect(gastosEstado(page)).toContainText("por pagar en septiembre");
+  await expect(filas(page)).toHaveCount(2);
+  const aparte = filas(page).filter({ hasText: "13,99" }), recibo = filas(page).filter({ hasText: "13,49" });
+  await expect(aparte).toContainText("cobro aparte");
+  await expect(aparte).not.toContainText("pagada");
+  await expect(recibo).toHaveCount(1);
+  await expect(recibo).not.toContainText("pagada");
+  const plan = await page.evaluate(() => planChargesMonth(mcLoadRaw(mcStateKey()), 9, 2026, 26).pendingBills.filter((b) => String(b.id).startsWith("fixed_")).map((b) => b.amount));
+  expect(plan).toEqual([13.49]);
+  expect(errores).toEqual([]);
+});
+
 test("las flechas pasan de mes: el pasado dice lo pagado y el que viene lo que toca", async ({ page }) => {
   const errores = await abre(page);
   await listo(page);

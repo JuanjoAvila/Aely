@@ -314,6 +314,43 @@ test("un recibo a medias cuenta su parte, y pagado se ve pagado",()=>{
   igual(lee(M,OCT),["Netflix 10 6.5 pendiente"]); igual(lee(M,SEP),["Netflix 10 6.5 pagada"]);
 });
 
+/* Si un recibo está pagado lo dice Recibos (23/12/2026): con 13,99 € cobrados y el recibo en 13,49 €, el calendario lo daba
+   por pagado y Plan seguía pidiendo 13,49 €. Plan y calendario, del mismo estado, tienen que pedir lo mismo
+   por cada recibo; lo que solo está detectado se suma aparte, que Plan no lo conoce. */
+const plan=(s,m,hoy)=>{ const p=c.planChargesMonth(s,m,2026,hoy); return {falta:Math.round(p.pendingBillsTotal*100)/100,dias:p.pendingBills.map(x=>x.day)}; };
+const cuadra=(s,q)=>{ const M=modelo(s); [[SEP,9,26],[OCT,10,0],[NOV,11,0]].forEach(([k,m,hoy])=>{ const p=plan(marcado(s),m,hoy), todo=M.mes(k).cobros.filter(x=>!x.pag), faltan=todo.filter(x=>x.item.fijo), suma=l=>Math.round(l.reduce((t,x)=>t+x.imp,0)*100)/100;
+  assert.equal(suma(faltan),p.falta,q+", mes "+m); assert.equal(M.mes(k).total||0,suma(todo)); igual(faltan.map(x=>x.dia),JSON.parse(JSON.stringify(p.dias))); }); return M; };
+const precios=(...l)=>l.map((x,i)=>mensual("NETFLIX.COM",10,x,{obAcc:"a1"},[10-l.length+i])[0]);
+const rec=(x,p)=>({fixed:[f("n","NETFLIX.COM",x,10,Object.assign({tipo:"sub"},p))]});
+
+test("el cobro que no paga el recibo va aparte y el recibo sigue pendiente, como en Plan",()=>{
+  for(const l of [[12.99,12.99,12.99,13.49,13.99],[12.99,13.49,13.99]]){
+    const M=cuadra(estado(precios(...l),rec(13.49)),l.join("-")), sep=M.mes(SEP).cobros;
+    igual(lee(M,SEP),["NETFLIX.COM 10 13.99 pagada","NETFLIX.COM 10 13.49 pendiente"]); igual(sep.map(x=>!!x.suelto),[true,false]);
+    assert.equal(M.mes(SEP).total,13.49); igual(lee(M,OCT),["NETFLIX.COM 10 13.49 pendiente"]);
+  }
+  // Con el precio del recibo cobrado, una línea y pagada; y otro cobro más del mes no lo paga dos veces.
+  const M=cuadra(estado(precios(12.99,13.49,13.49),rec(13.49)),"igual");
+  igual(lee(M,SEP),["NETFLIX.COM 10 13.49 pagada"]); assert.equal(M.mes(SEP).cobros[0].suelto,undefined);
+  const dos=cuadra(estado(precios(12.99,13.49,13.49).concat(fila("NETFLIX.COM","2026-09-20",13.99,{obAcc:"a1",reciboId:"otro"})),rec(13.49)),"y otro cargo");
+  assert.equal(dos.mes(SEP).cobros.filter(x=>x.pag&&!x.suelto).length,1);
+  // Marcado pagado a mano, en Plan no se pide: aquí tampoco.
+  const mano=cuadra(estado(precios(12.99,13.49,13.99),rec(13.49,{pagadoAMano:{[2026*12+9]:12}})),"a mano");
+  igual(mano.mes(SEP).cobros.map(x=>[x.dia,x.imp,x.pag,!!x.suelto]),[[10,13.99,true,true],[12,13.49,true,false]]);
+  // El mes que viene, marcado por adelantado.
+  assert.equal(cuadra(estado(precios(12.99,12.99,12.99),rec(12.99,{pagadoAMano:{[2026*12+10]:3}})),"adelantado").mes(OCT).total,0);
+});
+
+test("calendario y Plan piden lo mismo con cualquier precio, día, cuenta, enlace y parte",()=>{
+  let casos=0;
+  for(const en of [10,12.99,13.49,13.99,45]) for(const l of [[12.99,12.99,12.99,12.99],[12.99,13.49,13.99],[13.99,13.49,12.99],[12.99,12.99,13.99,13.99],[12.99,13.99,12.99,13.99],[10,20,40]])
+    for(const dia of [2,10,28,30]) for(const p of [{},{ent:"sabadell"},{source:"manual"},{status:"PDNG"},{possibleDup:true}]) for(const r of [{},{bankAmount:en*2,shared:true},{account:"sabadell"},{freq:"bimestral",months:[1,3,5,7,9,11]},{pausedFrom:2026*12+9,pausedUntil:2026*12+10},{pagadoAMano:{[2026*12+9]:5}}]) for(const enlazado of [false,true]){
+      const filas=precios(...l).map(e=>Object.assign(e,{date:e.date.slice(0,8)+String(Math.min(dia,24)).padStart(2,"0")})); Object.assign(filas[filas.length-1],p,enlazado?{reciboId:"n"}:{});
+      cuadra(estado(filas,rec(en,Object.assign({day:dia},r))),JSON.stringify({en,l,dia,p,r,enlazado})); casos++;
+    }
+  assert.equal(casos,7200);
+});
+
 const movil=f("mo","Movil Ejemplo",45,15,{account:"sabadell"});
 test("dentro de un recibo: el día del recibo, sin importe y sin sumar; si se cobra suelta, una vez y aviso",()=>{
   const va={id:"v",nombre:"Netflix",category:"suscripciones",recibo:"mo"};

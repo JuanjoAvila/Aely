@@ -2229,7 +2229,7 @@ Object.assign(LANG.es,{gv5_cats_hint:"Toca para filtrar · mantén pulsado para 
   gv5_fil_lim_poner:"Poner límite", gv5_fil_lim:"Límite {x}", gv5_fil_quedan:"quedan {x}", gv5_fil_pasado:"{x} de más"});
 // Gastos v5, tanda 4: Suscripciones como bandeja con su ficha (SPEC §6.1, §6.3 y §6.4).
 Object.assign(LANG.es,{cs_titulo:"Suscripciones", cs_aria:"Calendario de suscripciones", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes siguiente", cs_porpagar:"por pagar en {m}", cs_pagado:"pagado en {m}",
-  cs_proximas:"Próximas", cs_pagadas:"Pagadas", cs_pagada:"pagada", cs_revisar:"Por revisar", cs_vacon:"va con {x}", cs_yava:"Ya va con {x}", cs_dos:"La pagas dos veces", cs_sinrecibo:"¿En qué recibo viene?",
+  cs_proximas:"Próximas", cs_pagadas:"Pagadas", cs_pagada:"pagada", cs_aparte:"cobro aparte", cs_revisar:"Por revisar", cs_vacon:"va con {x}", cs_yava:"Ya va con {x}", cs_dos:"La pagas dos veces", cs_sinrecibo:"¿En qué recibo viene?",
   cs_vacia:"Sin suscripciones", cs_anade:"Añadir una que viene en un recibo", cs_cual:"¿Cuál viene en un recibo?", cs_dentro:"Va dentro de…", cs_elige:"Elegir el recibo que la incluye", cs_dia:"día {d}",
   cs_c_video:"Vídeo", cs_c_musica:"Música", cs_c_series:"Series", cs_c_deporte:"Deporte", cs_c_nube:"Nube", cs_c_prensa:"Prensa",
   cs_que:"¿Qué es?", cs_q_sub:"Suscripción", cs_q_sub_d:"opcional", cs_q_rec:"Recibo", cs_q_rec_d:"obligatorio", cs_q_no:"Gasto suelto", cs_q_no_d:"no se repite",
@@ -2246,7 +2246,7 @@ Object.assign(LANG.en,{gv5_cats_hint:"Tap to filter · hold to set a limit",
   gv5_fil_n:"{n} transactions", gv5_fil_n1:"1 transaction", gv5_fil_quitar:"Remove the {x} filter",
   gv5_fil_lim_poner:"Set limit", gv5_fil_lim:"Limit {x}", gv5_fil_quedan:"{x} left", gv5_fil_pasado:"{x} over"});
 Object.assign(LANG.en,{cs_titulo:"Subscriptions", cs_aria:"Subscriptions calendar", cs_mes_ant:"Previous month", cs_mes_sig:"Next month", cs_porpagar:"to pay in {m}", cs_pagado:"paid in {m}",
-  cs_proximas:"Coming up", cs_pagadas:"Paid", cs_pagada:"paid", cs_revisar:"To review", cs_vacon:"comes with {x}", cs_yava:"It already comes with {x}", cs_dos:"You're paying for it twice", cs_sinrecibo:"Which bill includes it?",
+  cs_proximas:"Coming up", cs_pagadas:"Paid", cs_pagada:"paid", cs_aparte:"separate charge", cs_revisar:"To review", cs_vacon:"comes with {x}", cs_yava:"It already comes with {x}", cs_dos:"You're paying for it twice", cs_sinrecibo:"Which bill includes it?",
   cs_vacia:"No subscriptions", cs_anade:"Add one that comes with a bill", cs_cual:"Which one comes with a bill?", cs_dentro:"Included in…", cs_elige:"Choose the bill that includes it", cs_dia:"day {d}",
   cs_c_video:"Video", cs_c_musica:"Music", cs_c_series:"Series", cs_c_deporte:"Sport", cs_c_nube:"Cloud", cs_c_prensa:"News",
   cs_que:"What is it?", cs_q_sub:"Subscription", cs_q_sub_d:"optional", cs_q_rec:"Bill", cs_q_rec_d:"a must", cs_q_no:"One-off", cs_q_no_d:"doesn't repeat",
@@ -2263,7 +2263,7 @@ Object.assign(LANG.ca,{gv5_cats_hint:"Toca per filtrar · mantén premut per al 
   gv5_fil_n:"{n} moviments", gv5_fil_n1:"1 moviment", gv5_fil_quitar:"Treu el filtre de {x}",
   gv5_fil_lim_poner:"Posa un límit", gv5_fil_lim:"Límit {x}", gv5_fil_quedan:"en queden {x}", gv5_fil_pasado:"{x} de més"});
 Object.assign(LANG.ca,{cs_titulo:"Subscripcions", cs_aria:"Calendari de subscripcions", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes següent", cs_porpagar:"per pagar · {m}", cs_pagado:"pagat · {m}",
-  cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
+  cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_aparte:"cobrament a part", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
   cs_vacia:"Sense subscripcions", cs_anade:"Afegir-ne una que ve en un rebut", cs_cual:"Quina ve en un rebut?", cs_dentro:"Va dins de…", cs_elige:"Triar el rebut que la inclou", cs_dia:"dia {d}",
   cs_c_video:"Vídeo", cs_c_musica:"Música", cs_c_series:"Sèries", cs_c_deporte:"Esport", cs_c_nube:"Núvol", cs_c_prensa:"Premsa",
   cs_que:"Què és?", cs_q_sub:"Subscripció", cs_q_sub_d:"opcional", cs_q_rec:"Rebut", cs_q_rec_d:"obligatori", cs_q_no:"Despesa solta", cs_q_no_d:"no es repeteix",
