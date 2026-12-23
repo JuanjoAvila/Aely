@@ -4321,13 +4321,13 @@ function detectSubscriptions(expenses){
     for(let i=0;i<PERIODOS.length;i++){
       const p=PERIODOS[i];
       if(ms.length<p.min) continue;
-      let slots=1, ok=true;
+      let slots=1, ok=true, dos=true;
       for(let j=1;j<ms.length && ok;j++){
         const d=(ms[j]-ms[j-1])/864e5, k=Math.round(d/p.d);
         if(k<1 || k>p.salto || Math.abs(d-k*p.d)>p.tol+(k-1)) ok=false;
-        slots+=k;
+        slots+=k; if(k!==2) dos=false;
       }
-      if(ok && ms.length*2>=slots) return {p:p, slots:slots};
+      if(ok && ms.length*2>=slots) return {p:p, slots:slots, cada:dos?2:1};
     }
     return null;
   };
@@ -4370,7 +4370,9 @@ function detectSubscriptions(expenses){
       const active=p.viva ? nowMs-lastMs<=p.viva*864e5 : last>=activeCut;
       const porAnio=p.per==="mes"?12:p.per==="semana"?52:1;
       hallados.push({ mkey:k, name:g.name, cat:g.cat, per:p.per, amount:amount, mensual:+(amount*porAnio/12).toFixed(2),
-        yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs });
+        yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs,
+        // Para el calendario (src/lazy): todos sus cobros, por referencia, y 2 si cobra un periodo sí y otro no.
+        todos:rows, cada:r.cada });
     });
     // La clave de siempre (`catKey`, la que guardan «descartar» y «dada de baja») para la más cara;
     // si el mismo comercio cobra otra, la suya lleva el importe para no pisarse.
