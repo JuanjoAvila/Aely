@@ -1925,7 +1925,7 @@ Tanda 5 (hoja de Filtros): `e2e/gastos-v5-filtros.spec.mjs` (en el mapa de Gasto
 
 Tanda 6 (25/10, cuatro reportes del dueño): `e2e/gastos-v5-ciclos.spec.mjs` (en el mapa de Gastos y en el de `02-ui-shared.js`) comprueba que al final de Movimientos no queda pantalla vacía bajo «Hasta aquí» (ya no hay `.gx-pie`) y que con todo bajado la cabecera habla del último día; que Mi ciclo tiene su fila de ciclos fija y marcada, que cambiar a un ciclo pasado cambia lista, cifra (sin límite) y desglose y que los totales de los días suman la cifra; que el tirón de sección funciona empezando debajo de una sección vacía (comprueba que el dedo aterriza en la página y no en la sección); que con un filtro de categoría de la hoja la cifra, su desglose y el total de cada día son los de lo filtrado (con una devolución); que mantener pulsada una categoría no deja empezar una selección ni abrir el menú contextual mientras el dedo sigue puesto (y que al soltar los campos vuelven a ser seleccionables); y que a 393 px nombre y categoría de cada fila van en una línea (enteros a tamaño normal; con la letra al 130 %, recortados con «…»). `gastos-periodo-categorias` cambia de contrato: con categoría o banco filtrados la cifra de Movimientos es la de lo filtrado, la de Categorías sigue siendo la del presupuesto y la búsqueda sola no cambia nada. `gastos-v5-filtros` pasa a exigir las cinco categorías de más gasto, iguales a las cinco primeras de Categorías. `gastosBajaAlDia` (fixtures) busca por bisección el scroll que pone el día en la cabecera cuando el día está al final de la lista (lee `data-gx-vista` de `.gx-head`).
 
-Suscripciones, calendario (23/12/2026): `tests/calendario-subs.test.mjs` prueba las cuentas (qué sale, en qué día, qué suma, qué se une y qué se pregunta) y `e2e/gastos-calendario-subs.spec.mjs` la pantalla: cambiar de mes con flecha y con el dedo, la cifra de cada mes, tocar un día, la «i», las fichas, lo que escribe cada decisión y su Deshacer, ida y vuelta con Recibos, lo que viene en un recibo, «La pagas dos veces», «¿Es la misma?» y «reducir movimiento». `e2e/gastos-v5-subs.spec.mjs` se queda con lo que ya estaba guardado antes del calendario (bajas, descartes, recibos con el mismo nombre). `gastos-suscripciones-movil` mide a 320–414 px las filas y la ficha; `gastos-v5-secciones` descarta desde la ficha; `rendimiento-tabs` comprueba que la detección se adelanta. La fluidez de la hoja no la mide ningún test: los cuadros dependen de la gráfica del PC. `e2e/gastos-subs-hueco.spec.mjs` baja del todo con 0, 1 y 12 suscripciones, a 412 y 360 px, y comprueba que la página acaba donde acaba lo que hay; también en Deudas, Metas y Recibos. Y sigue por fotogramas el paso de un mes largo a uno corto: la página baja repartida en muchos cuadros, sin golpe ni rebote. `e2e/gastos-subs-tiron.spec.mjs` tira hacia abajo desde el calendario, un día, la cabecera y la lista, en el mes de hoy, uno pasado y uno futuro (con flecha y con el dedo), y comprueba que de lado solo se pasa de mes.
+Suscripciones, calendario (23/12/2026): `tests/calendario-subs.test.mjs` prueba las cuentas (qué sale, en qué día, qué suma, qué se une y qué se pregunta) y `e2e/gastos-calendario-subs.spec.mjs` la pantalla: cambiar de mes con flecha y con el dedo, la cifra de cada mes, tocar un día, la «i», las fichas, lo que escribe cada decisión y su Deshacer, ida y vuelta con Recibos, lo que viene en un recibo, «La pagas dos veces», «¿Es la misma?» y «reducir movimiento». `e2e/gastos-v5-subs.spec.mjs` se queda con lo que ya estaba guardado antes del calendario (bajas, descartes, recibos con el mismo nombre). `gastos-suscripciones-movil` mide a 320–414 px las filas y la ficha; `gastos-v5-secciones` descarta desde la ficha; `rendimiento-tabs` comprueba que la detección se adelanta. La fluidez de la hoja no la mide ningún test: los cuadros dependen de la gráfica del PC.
 
 
 
@@ -2035,7 +2035,8 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 `e2e/saldos-sin-bucle.spec.mjs` (14/11/2026), transversal, carga `estadoHeredado()` tal cual (sus cuentas de banco conectadas no tienen `key`) y otro estado con dos cuentas que comparten clave; pasado el arranque cuenta las escrituras de `micartera_v3*` durante 3 s envolviendo `localStorage.setItem` (como mucho una; en bucle eran siete), cambia de pestaña y comprueba que ninguna de esas cuentas deja cierre ni pisa el que hubiera.
 
 `tests/sw-trozos-sin-red.test.mjs` (23/12/2026) ejecuta el service worker real y corta la red a mitad de una
-actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos. `e2e/sw-red-cortada.spec.mjs`
+actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos y sus textos, nunca una
+mezcla. Lo hace con dos versiones en la subcarpeta `/Aely/`, como se publica. `e2e/sw-red-cortada.spec.mjs`
 hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte. También corta la
 librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
 
@@ -2049,7 +2050,8 @@ el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. L
 La compatibilidad con la 4.26.310 NO está verificada por esta prueba (23/12/2026), y su verde no dice nada de ella: atrasada, cumple el tope de un reintento en 17 de 36 pasadas con la página minificada y en 35 de 36 con la legible. El saldo acabó bien en las 144 medidas, contando las 72 de la 4.26.320, que cumplió el tope en todas.
 
 `tests/web-vieja-pwa.test.mjs` y `e2e/web-version-nueva.spec.mjs` (23/12/2026) vigilan la web con la ventana abierta:
-que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino.
+que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino. El e2e
+mira también que, si la versión que manda no arranca, el «Recargar» de la pantalla de carga deja entrar a la que espera.
 
 `tests/nueva-contrasena.test.mjs` y `e2e/nueva-contrasena.spec.mjs` (23/12/2026) vigilan el enlace de recuperar contraseña:
 que la hoja sale siempre y delante de la bienvenida, con red rápida o lenta, con otra cuenta o en dos pestañas, que una
@@ -2138,3 +2140,7 @@ reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador c
 retiene o rechaza. Vigilan que haya una sola subida por cambio, que sin red no se lancen intentos en ráfaga, que nada pase a la cuenta
 que entre después ni salga del modo pruebas, y que los dos móviles acaben igual. Leen `public/index.html`: hay que compilar antes.
 Pesa 564 s y va repartida.
+
+Toque que espera a su fichero (23/12/2026): `tests/toque-que-espera.test.mjs` retiene `ayuda.js` e `informe.js` y cambia
+mientras la cartera, la sesión, la pantalla o el mes; con `AELY_SOURCE_REF=<sha>` corre contra una revisión anterior.
+En el navegador, `e2e/toque-que-espera.spec.mjs` y los dos últimos casos de `e2e/otra-cuenta.spec.mjs`.

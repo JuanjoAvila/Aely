@@ -16029,19 +16029,19 @@
         "to": "\n"
       },
       {
-        "file": "src/modules/16-help-assistant.js",
+        "file": "src/lazy/ayuda.js",
         "from": "  /* El teclado móvil reduce visualViewport",
         "to": "  },[]);"
       },
       {
-        "file": "src/modules/16-help-assistant.js",
+        "file": "src/lazy/ayuda.js",
         "from": "  const sheetStyle=kbPad?",
         "to": "\"data-help-kb\":kbPad?\"1\":\"0\"},"
       },
       {
-        "file": "src/modules/16-help-assistant.js",
+        "file": "src/lazy/ayuda.js",
         "from": "        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",
-        "to": "function HelpHost(){"
+        "to": "t(busy?\"help_wait\":\"help_send\")))\n"
       }
     ]
   },
@@ -70805,7 +70805,7 @@
         "function": "Investments"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/proyeccion.js",
         "function": "Projection"
       },
       {
@@ -144576,7 +144576,7 @@
         "function": "Investments"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/proyeccion.js",
         "function": "Projection"
       },
       {
@@ -180115,8 +180115,8 @@
         "function": "closedMonthCardOf"
       },
       {
-        "file": "src/modules/02-ui-shared.js",
-        "function": "shareMonthReport"
+        "file": "src/lazy/informe.js",
+        "function": "informeMes"
       },
       {
         "file": "src/modules/00-core.js",
@@ -203022,8 +203022,8 @@
         "function": "closedMonthCardOf"
       },
       {
-        "file": "src/modules/02-ui-shared.js",
-        "function": "shareMonthReport"
+        "file": "src/lazy/informe.js",
+        "function": "informeMes"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -275647,15 +275647,15 @@
         "function": "useEdgePageClose"
       },
       {
-        "file": "src/modules/02-ui-shared.js",
-        "function": "shareMonthReport"
+        "file": "src/lazy/informe.js",
+        "function": "informeMes"
       },
       {
-        "file": "src/modules/02-ui-shared.js",
+        "file": "src/lazy/informe.js",
         "function": "monthReportPreview"
       },
       {
-        "file": "src/modules/02-ui-shared.js",
+        "file": "src/lazy/informe.js",
         "function": "saveMonthReport"
       },
       {
