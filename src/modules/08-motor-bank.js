@@ -7395,7 +7395,7 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
     const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
     if(kind){
-      out.push("⚠ "+tf(kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
+      out.push("⚠ "+tf(bankCorto(is)?"bk_issue_corto":kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
       return;
     }
     const avisos=ws.filter(function(w){ return w.key!=="bank_read_reconnect"; });
@@ -7451,20 +7451,125 @@ function bankIssuesTrasLeer(prevIssues, links, dbLinks){
     return i&&!solo.set[String(i.aspsp||"").toLowerCase()]&&!(i.ent&&solo.ents[i.ent]);
   }).concat(nuevos);
 }
+/* `corto`: a medio autorizar, pero YA tenía conexión: guarda su última lectura. Las cuentas y el IBAN no
+   lo prueban, que el banco nuevo al que solo le falta confirmar también los trae.
+   Intentar renovarlo lo dejó sin permiso: decirle «no llegó a conectarse» era mentira (23/12/2026). */
 function bankIssuesOf(links, dbLinks){
+  const corto={};
+  (dbLinks||[]).forEach(function(l){
+    if(l && l.last_sync) corto[String(l.aspsp_name||"").toLowerCase()]=true;
+  });
+  const pend=function(nm){ return Object.assign({ aspsp:nm, ent:entFromAspsp(nm), kind:"pending" }, corto[String(nm||"").toLowerCase()]?{corto:true}:null); };
   const out=(links||[]).filter(function(l){
     return l && l.ok===false && (l.expired || l.noacct || l.pending);
   }).map(function(l){
-    return { aspsp:l.aspsp, ent:entFromAspsp(l.aspsp), kind: l.pending ? "pending" : (l.expired ? "expired" : "noacct") };
+    return l.pending ? pend(l.aspsp) : { aspsp:l.aspsp, ent:entFromAspsp(l.aspsp), kind: l.expired ? "expired" : "noacct" };
   });
   const ya={}; out.forEach(function(i){ ya[String(i.aspsp||"").toLowerCase()]=1; });
   (dbLinks||[]).forEach(function(l){
     if(!l || String(l.status||"")!=="pending") return;
     const nm=l.aspsp_name||"";
     if(ya[String(nm).toLowerCase()]) return;
-    out.push({ aspsp:nm, ent:entFromAspsp(nm), kind:"pending" });
+    out.push(pend(nm));
   });
   return out;
+}
+/* RENOVAR UN BANCO QUE FUNCIONA Y NO LLEGAR AL FINAL (23/12/2026). La conexión de antes puede seguir
+   viva, y la app decía que el banco estaba a medio conectar. Al salir se guarda qué banco era y hasta
+   cuándo valía; a la vuelta se compara con su fila, que es la que manda:
+   · sigue activa con la MISMA fecha → no se renovó y sigue funcionando;
+   · fecha nueva → se renovó, aunque lo hiciera otro móvil;
+   · cualquier otro estado → no se afirma nada: de eso ya avisa `bankIssues`.
+   Si vuelve con error se sabe al momento; si no vuelve, se le da un rato por si sigue en el banco.
+   Solo vale la fila leída DESPUÉS de que el servidor atendiera la petición: puede cortar el enlace al
+   pedirla, y con la app abierta de fondo la de antes decía «sigue funcionando» de uno ya cortado.
+   CADA SALIDA ES UN INTENTO, con su id (`i`), su banco (`n`) y su titular (`u`). El error del banco vuelve
+   sin decir de cuál es: el de uno llegaba con otro en marcha y se acusaba al que no había fallado. Solo se
+   le pone nombre si no queda otra salida sin cerrar (`d`, su hora); con la duda, el aviso de siempre.
+   `r`: había conexión que renovar. `x`: llegó a salir hacia el banco. `f`: hora del fallo. */
+const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
+/* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
+   red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
+function bankTexto(k){ return t(k)!==k; }
+function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
+/* Una ayuda, no un requisito: si no contesta en 3 s se sigue sin ella. Sin tope, una red que se queda
+   callada no dejaba salir al banco ni enseñaba el fallo. */
+function bankFilasPronto(){
+  return Promise.race([
+    bankFilasDe().catch(function(){ return {r:[],u:""}; }),
+    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:""}); },3000); })
+  ]);
+}
+// Las filas, con la cuenta de la que son.
+function bankFilasDe(){
+  return Promise.resolve().then(function(){
+    return Promise.all([cloud.bankLinks(), cloud.session().catch(function(){})]);
+  }).then(function(x){ return {r:x[0]||[], u:(x[1]&&x[1].user&&x[1].user.id)||""}; });
+}
+function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
+// Se borra antes de escribir: si no cabe, vale más quedarse sin marca que con la del intento anterior.
+function bankRenuevaPon(p){ try{ localStorage.removeItem(BANK_RENUEVA_KEY); if(p) localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify(p)); }catch(e){} }
+function bankRenuevaSola(p, now){ return !!(p&&p.x) && !(now-p.d<BANK_RENUEVA_DURA); }
+// Se va el banco, pero no la hora de una salida que aún puede volver con su error (también tras cerrar sesión).
+function bankRenuevaCierra(llego){
+  const p=bankRenuevaMarca()||{}, d=llego&&bankRenuevaSola(p,Date.now())?0:p.x?p.t:p.d;
+  bankRenuevaPon(d?{d:d}:null);
+}
+/* Conectado. La confirmación dice qué banco es: si es otro, el intento en curso sigue abierto. El `ok`
+   antiguo no lo dice: con dos salidas a la vez decide la fecha de la fila. */
+function bankRenuevaLlego(nombre){
+  const p=bankRenuevaMarca();
+  if(!p || (nombre ? p.n!==nombre : p.v&&!bankRenuevaSola(p,Date.now()))) return;
+  bankRenuevaCierra(true);
+}
+let _bankRenuevaN=0;
+function bankRenuevaSale(filas, aspsp, now, u){
+  const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; }), a=bankRenuevaMarca()||{};
+  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", t:now, d:a.x?a.t:a.d};
+  if(l){ p.r=1; p.v=l.valid_until||null; }
+  bankRenuevaPon(p);
+  return p.i;
+}
+function bankRenuevaFuera(id){
+  const p=bankRenuevaMarca();
+  if(p&&p.i===id) bankRenuevaPon(Object.assign(p,{x:1}));
+}
+function bankRenuevaFalla(id, now){
+  const p=bankRenuevaMarca();
+  if(!p||!p.r||p.i!==id) return false;
+  bankRenuevaPon(Object.assign(p,{f:now}));
+  return true;
+}
+function bankNoRenovado(s, filas, now, leido, u){
+  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p&&p.r&&p.u===(u||"")?now-p.t:-1;
+  if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
+  if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
+  if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
+  return (filas||[]).find(function(l){
+    return l && l.aspsp_name===p.n && l.status==="active" && (l.valid_until||null)===p.v
+      && !(new Date(l.valid_until||NaN).getTime()<=now) && !bankLinkSinCuentas(s,l)
+      // Activo pero sin ninguna cuenta que leer no trae nada. Los enlaces antiguos solo guardan su IBAN.
+      && !!((l.accounts||[]).length ? l.accounts.some(function(a){ return a&&a.uid; }) : l.iban);
+  })||null;
+}
+function bankNoRenovadoTxt(l){
+  const d=new Date(l.valid_until||NaN);
+  return tf("bk_noren",{x:isNaN(d)?"—":d.toLocaleDateString(loc(),{day:"numeric",month:"long"})});
+}
+/* El aviso al fallar. Mira la fila antes de hablar; si no puede, dice lo genérico, que siempre es verdad.
+   Sin respuesta (`e` de red) tampoco afirma nada: la petición puede estar llegando ahora al servidor. */
+function bankAvisaFallo(s, avisa, generico, e){
+  // Se decide de qué intento es ANTES de leer, y la lectura vale por la hora en que se pidió.
+  const ini=Date.now(), m=bankRenuevaMarca(), id=(e&&e.intento)||(bankRenuevaSola(m,ini)?m.i:"");
+  // «Esta vuelta no es la de ahora» lo dice el servidor: nunca es el intento en curso.
+  if(bankCanjeFalloDeRed(e)||generico==="⚠ "+t("bank_err_state")||!bankRenuevaFalla(id,ini)){ avisa(generico); return; }
+  bankFilasPronto().then(function(x){
+    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u), en=l&&entFromAspsp(l.aspsp_name);
+    return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
+  }).catch(function(){ return generico; }).then(function(m){
+    avisa(m);
+    try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
+  });
 }
 
 /* Quitar un banco borra la fila en la nube, pero `state.bankIssues` solo se reescribe al
