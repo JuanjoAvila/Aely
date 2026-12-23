@@ -72,7 +72,7 @@
       h("div",{className:"cb-l"},l.map(function(x){
         return h("button",{key:x.key,type:"button",className:"cb-f",role:"checkbox","aria-checked":sel.indexOf(x.key)>=0,onClick:function(){
           var v=alterna(sel,x.key); ponSel(v); MC_CHAT.gesto(v.length===l.length?"contenta":"");
-        }},icono(x),h("span",{className:"cb-n"},x.nombre,h("span",{className:"num"},fuerte(tf("cb_fila",{a:eur(x.de),b:eur(x.a),p:periodo(x),m:monthLong(csAM(x.desde).m-1)})))),
+        }},icono(x),h("span",{className:"cb-n"},x.nombre,h("span",{className:"num"},fuerte(tf("cb_fila",{a:eur(x.de),b:eur(x.a),p:periodo(x),m:monthLong(csAM(x.desde).m-1)}).replace(/des de (?=[ao])/,"des d'")))),
           h("span",{className:"cb-t","aria-hidden":true},h("svg",{viewBox:"0 0 24 24"},h("path",{d:"M5 12.5l4.5 4.5L19 7.5"}))));
       })),
       h("button",{type:"button",className:"btn btn-primary"+(n?"":" cb-off"),"data-testid":"cb-quitar","aria-live":"polite",onClick:function(){ if(n){ MC_CHAT.gesto(""); ponBaja(true); } else ponFalta(true); }},
@@ -101,6 +101,8 @@
     // El permiso de avisar se pide ahora, que es cuando se entiende para qué.
     try{ var nat=natPlugin(); if(nat&&nat.ensureNotifPerm) Promise.resolve(nat.ensureNotifPerm()).catch(function(){}); }catch(e){}
   }
+  // El chat se coloca en la última pregunta, que aquí queda muy arriba: lo que se acaba de poner en vigilancia no se veía.
+  function baja(){ setTimeout(function(){ var l=document.querySelector(".ch-log"), r=l&&l.querySelectorAll(".ch-resp"), u=r&&r[r.length-1]; if(u) l.scrollTo({top:Math.max(0,u.offsetTop-16),behavior:mcReduced()?"auto":"smooth"}); },120); }
   function abreVigila(){ MC_CHAT.hoja(function(){ return h(HojaVigila); },640); }
   function abre(){
     // Se calcula al tocar: entre la respuesta y el toque pudo entrar un cobro o quitarse una.
@@ -111,13 +113,13 @@
         if(n) guarda(vig);
         (cierra||hoja.cierra)();
         MC_CHAT.di({estado:t(n?"cb_yo":"cb_sin"),gesto:n?"contenta":"",tarjeta:{titulo:n?tf("cb_en",{n:n}):t("cb_sin"),nota:tf(n===0?"cb_c0":n===1?"cb_c1":"cb_cn",{x:nombres}),
-          botones:n?[{texto:t("cb_vigilo"),fn:abreVigila}]:[]}});
+          botones:n?[{texto:t("cb_vigilo"),fn:abreVigila}]:[]}}); baja();
       }});
     },640);
   }
   // Los botones que tocan ahora: el de las que han subido o, si no hay ninguna, el de lo que se vigila.
   window.cbBotones=function(){
     var s=MC_CHAT.estado(); if(!s) return [];
-    return cbSubidas(modelo(s),s.subsVigila).length?[{texto:t("cb_ver"),fn:abre}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
+    return cbSubidas(modelo(s),s.subsVigila).length?[{texto:t("cb_ver"),fn:abre,principal:true}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
   };
 })();
