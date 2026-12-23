@@ -1629,7 +1629,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     return function(){ window.removeEventListener("mc-open-history", h); };
   },[]);
   const [autoBackOpen,setAutoBackOpen]=useState(false);  // copias automáticas diarias (state_backups)
-  useEffect(function(){ if(!ios&&mcChannel()==="beta") trozosCalienta([["panel-beta.js","BetaReviewHoja"]]); },[]);
+  useEffect(function(){ trozosCalienta([["viaje.js","ViajeHoja"]].concat(!ios&&mcChannel()==="beta"?[["panel-beta.js","BetaReviewHoja"]]:[])); },[]);
   const prodVer=useProdVersion();                // Pages ahora (cruda); null mientras pregunta
   const loadEvents=function(){
     cloud.adminEvents(200).then(function(rows){
@@ -2635,7 +2635,7 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const [creandoViaje,setCreandoViaje]=useState(false);
 
   // Un grupo con fechas es un viaje (VIAJE-01): pantalla propia, con lo del banco y saldos en céntimos.
-  if(open&&open.viaje) return React.createElement(ViajeView,{state:state,set:set,g:open,onBack:function(){ setOpenId(null); },onDelete:function(){ delGroup(open.id); }});
+  if(open&&open.viaje) return React.createElement(ViajeView,{state:state,set:set,showToast:showToast,g:open,onBack:function(){ setOpenId(null); },onDelete:function(){ delGroup(open.id); }});
   if(open){
     const bb=sharedBalances(open);
     return React.createElement("div",null,
@@ -2719,7 +2719,7 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
           React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingG(false); }}, t("sh_cancel")))
       : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup")),
     creandoViaje
-      ? React.createElement(ViajeCrear,{set:set,onDone:function(id){ setCreandoViaje(false); setOpenId(id); },onCancel:function(){ setCreandoViaje(false); }})
+      ? React.createElement(ViajeCrear,{set:set,showToast:showToast,onDone:function(id){ setCreandoViaje(false); setOpenId(id); },onCancel:function(){ setCreandoViaje(false); }})
       : !addingG&&React.createElement("button",{className:"btn btn-ghost btn-block","data-act":"viaje-nuevo",style:{marginTop:8},onClick:function(){ setCreandoViaje(true); }}, "✈ "+t("vj_create"))
   );
 }
