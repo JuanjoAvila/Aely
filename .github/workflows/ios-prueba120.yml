@@ -103,8 +103,13 @@ jobs:
             local log="humo/$1.log" json="" pid1="" pid2="" i
             echo "--- $1"
             xcrun simctl launch --console-pty "$UDID" "$ID" > "$log" 2>&1 < /dev/null &
-            sleep 5
-            pid1=$(pid_app || true)
+            # El primer arranque en un Mac recién encendido tardó 12 s un día y más de 90 otro (23/12/2026):
+            # se espera a que exista el proceso y, desde ahí, tiene que seguir siendo el mismo.
+            for i in $(seq 1 90); do
+              pid1=$(pid_app || true)
+              [ -z "$pid1" ] || break
+              sleep 2
+            done
             sleep 20
             # Un simulador recién encendido puede tardar más en cargar la página.
             for i in $(seq 1 30); do
