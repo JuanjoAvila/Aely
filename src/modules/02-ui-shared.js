@@ -221,7 +221,7 @@ function AvisosCaducidadBanco({state, onReconnect}){
     // cada sync o al renovar, que es cuando la fecha puede cambiar.
     // Con la hora a la que se PIDIÓ: con un renovar a medias, unas filas de antes no dicen cómo quedó.
     const lee=function(){ const ini=Date.now(); bankFilasDe()
-      .then(function(x){ if(vivo) setLinks({r:x.r,t:ini,u:x.u}); }).catch(function(){}); };
+      .then(function(x){ if(vivo) setLinks({r:x.r,t:ini,u:x.u,o:x.o}); }).catch(function(){}); };
     const renueva=function(){ return (bankRenuevaMarca()||{}).r; };
     const h=function(e){ if(!vivo||!e||!Array.isArray(e.detail)) return;
       if(renueva()) lee(); else setLinks({r:e.detail,t:0}); };
@@ -233,7 +233,7 @@ function AvisosCaducidadBanco({state, onReconnect}){
     window.addEventListener("mc-bank-links",h);
     return function(){ vivo=false; document.removeEventListener("visibilitychange",vis); window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
   },[]);
-  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u);
+  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u,links.o);
   const issues=links?bancosQueCaducan(state,links.r,Date.now()).filter(function(x){ return !noren||x.aspsp!==noren.aspsp_name; }):[];
   if(noren) issues.unshift({aspsp:noren.aspsp_name, ent:entFromAspsp(noren.aspsp_name)||null, kind:"noren", link:noren});
   return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});

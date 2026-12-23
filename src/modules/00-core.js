@@ -2015,6 +2015,8 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+// El dueño de los datos solo si está confirmado; con la duda, "".
+function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
    uno y el verificador encontraba otro: los gastos de la invitada mezclados y subidos a la tabla de X,
    el rescate por formato inválido y las claves que la fila de X no trae (quedaba el valor de ella).
@@ -3000,9 +3002,12 @@ const cloud = (function(){
       return data||[];
     },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
-    async bankLinks(){
+    // `de` sale con quién las pide y de quién son, tomado al filtrar: la cartera puede cambiar mientras llegan.
+    async bankLinks(de){
       if(!sb) return [];
-      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
+      const ses=await this.session();
+      if(de){ de.u=ses&&ses.user&&ses.user.id||""; de.o=mcDatosSeguro(de.u); }
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),ses);
       if(error) throw error;
       return data||[];
     },
@@ -7191,7 +7196,7 @@ function bankConnectOnce(aspsp_name, country){
   // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
   let id="";
   _bankConnectBusy=bankFilasPronto()
-    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u); return cloud.bankConnect(aspsp_name, country); })
+    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o); return cloud.bankConnect(aspsp_name, country); })
     // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
     .then(function(d){ bankRenuevaFuera(id); return d; },function(e){ if(e) e.intento=id; throw e; })
     .finally(function(){ _bankConnectBusy=null; });
