@@ -6079,6 +6079,30 @@ function esDevolucionDeCompra(e,state){
 function dashboardBudgetStats(state){
   return monthBudgetStats(state,null,null,"mes");
 }
+/* EL PRESUPUESTO DEL WIDGET NO SE RECALCULA EN CADA PINTADO (23/12/2026). App lo pide siempre que pinta, también al abrir
+   Ajustes, y recorría el histórico entero con el mismo estado. Se guarda por estado, que es nuevo en cada `set`, HASTA EL
+   INSTANTE EXACTO en que el reloj cambiaría la cifra. Un plazo fijo no vale: con un cuarto de hora, una nómina caducada a
+   las 12:07 dejaba el widget en «quedan 400» hasta las 12:15 cuando ya eran 900 (revisión del 23/12/2026).
+   Todo lo que lee el reloj ahí debajo cambia en uno de estos momentos:
+   · medianoche del móvil (fin del ciclo, «hoy» de los recibos) o de Madrid (mes, cuotas), y la hora en punto
+     (`recibosSinMarcaDeMes`), que incluye la de Madrid;
+   · el milisegundo siguiente a que caduque la nómina más antigua del grupo: abre el ciclo y es la primera en salir.
+   Con una fecha ilegible, que `dateMs` lee como «ahora», no hay instante que valga y no se guarda. Si el reloj va
+   hacia atrás o cambia el huso, tampoco. */
+const WIDGET_BUDGET=new WeakMap();
+function widgetBudgetOf(state, v2){
+  const now=Date.now(), huso=new Date(now).getTimezoneOffset(), c=WIDGET_BUDGET.get(state);
+  if(c && c.v2===v2 && c.huso===huso && c.reglas===USER_CAT_RULES && c.propias===USER_OVERRIDES && now>=c.desde && now<c.hasta) return c;
+  const bud=v2?dashboardBudgetStats(state):monthBudgetStats(state,now);
+  const pay=v2&&bud.cycle?budgetPaydayOf(state,now):null;
+  const manana=new Date(now); manana.setHours(24,0,0,0);
+  let hasta=Math.min((Math.floor(now/36e5)+1)*36e5,manana.getTime());
+  if(pay) hasta=Math.min(hasta,dateMs(pay.inc.date)+NOMINA_VIGE_MS+1);
+  if(state.expenses && !_gastosMs.has(state.expenses)) hasta=now;
+  const r={bud:bud,pay:pay,v2:v2,huso:huso,reglas:USER_CAT_RULES,propias:USER_OVERRIDES,desde:now,hasta:hasta};
+  WIDGET_BUDGET.set(state,r);
+  return r;
+}
 
 /* Desglose del mes por categoría (brief PRESUPUESTO-POR-CATEGORIA). Misma ventana y misma
    regla que monthBudgetStats (`expenseCountsBudget` + hastaMs): la suma de `spent` tiene que
@@ -7752,8 +7776,6 @@ function bankIssuesOf(links, dbLinks){
    CADA SALIDA ES UN INTENTO, con su id (`i`), su banco (`n`) y su titular (`u`). El error del banco vuelve
    sin decir de cuál es: el de uno llegaba con otro en marcha y se acusaba al que no había fallado. Solo se
    le pone nombre si no queda otra salida sin cerrar (`d`, su hora); con la duda, el aviso de siempre.
-   Y es de una CARTERA (`o`, el dueño de los datos): la misma sesión pasa de la suya a la compartida sin
-   salir, y el intento de una se contaba en la otra. Si no es la de ahora, o no se sabe, no se dice nada.
    `r`: había conexión que renovar. `x`: llegó a salir hacia el banco. `f`: hora del fallo. */
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
@@ -7764,19 +7786,15 @@ function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
    callada no dejaba salir al banco ni enseñaba el fallo. */
 function bankFilasPronto(){
   return Promise.race([
-    bankFilasDe().catch(function(){ return {r:[],u:"",o:""}; }),
-    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:"",o:""}); },3000); })
+    bankFilasDe().catch(function(){ return {r:[],u:""}; }),
+    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:""}); },3000); })
   ]);
 }
-// Las filas, con la cuenta y la cartera de las que son. Si al llegar ya no son las de ahora, sin cartera.
+// Las filas, con la cuenta de la que son.
 function bankFilasDe(){
-  const de={}; let r;
-  return Promise.resolve().then(function(){ return cloud.bankLinks(de); })
-    .then(function(x){ r=x||[]; return cloud.session().catch(function(){}); })
-    .then(function(s){
-      const u=(s&&s.user&&s.user.id)||"";
-      return {r:r, u:u, o:u===de.u&&mcDatosSeguro(u)===de.o?de.o:""};
-    });
+  return Promise.resolve().then(function(){
+    return Promise.all([cloud.bankLinks(), cloud.session().catch(function(){})]);
+  }).then(function(x){ return {r:x[0]||[], u:(x[1]&&x[1].user&&x[1].user.id)||""}; });
 }
 function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
 // Se borra antes de escribir: si no cabe, vale más quedarse sin marca que con la del intento anterior.
@@ -7794,12 +7812,10 @@ function bankRenuevaLlego(nombre){
   if(!p || (nombre ? p.n!==nombre : p.v&&!bankRenuevaSola(p,Date.now()))) return;
   bankRenuevaCierra(true);
 }
-// ¿Es de la cartera que se está viendo? Un intento sin dueño (o de antes de apuntarlo) no es de ninguna.
-function bankRenuevaMia(p){ return !!(p&&p.r&&p.o) && mcDatosSeguro(p.u)===p.o; }
 let _bankRenuevaN=0;
-function bankRenuevaSale(filas, aspsp, now, u, o){
+function bankRenuevaSale(filas, aspsp, now, u){
   const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; }), a=bankRenuevaMarca()||{};
-  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", o:o||"", t:now, d:a.x?a.t:a.d};
+  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", t:now, d:a.x?a.t:a.d};
   if(l){ p.r=1; p.v=l.valid_until||null; }
   bankRenuevaPon(p);
   return p.i;
@@ -7810,12 +7826,12 @@ function bankRenuevaFuera(id){
 }
 function bankRenuevaFalla(id, now){
   const p=bankRenuevaMarca();
-  if(!bankRenuevaMia(p)||p.i!==id) return false;
+  if(!p||!p.r||p.i!==id) return false;
   bankRenuevaPon(Object.assign(p,{f:now}));
   return true;
 }
-function bankNoRenovado(s, filas, now, leido, u, o){
-  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=bankRenuevaMia(p)&&p.u===u&&p.o===o?now-p.t:-1;
+function bankNoRenovado(s, filas, now, leido, u){
+  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p&&p.r&&p.u===(u||"")?now-p.t:-1;
   if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
   if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
   if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
@@ -7838,7 +7854,7 @@ function bankAvisaFallo(s, avisa, generico, e){
   // «Esta vuelta no es la de ahora» lo dice el servidor: nunca es el intento en curso.
   if(bankCanjeFalloDeRed(e)||generico==="⚠ "+t("bank_err_state")||!bankRenuevaFalla(id,ini)){ avisa(generico); return; }
   bankFilasPronto().then(function(x){
-    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u, x.o), en=l&&entFromAspsp(l.aspsp_name);
+    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u), en=l&&entFromAspsp(l.aspsp_name);
     return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
   }).catch(function(){ return generico; }).then(function(m){
     avisa(m);
