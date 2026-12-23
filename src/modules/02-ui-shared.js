@@ -321,7 +321,32 @@ function BrokerSesionAvisos({dead, state}){
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */
-function AvisoBancoFranja({issues}){
+// Se entera al momento de que la sesión se ha cerrado y de que se ha vuelto a entrar (`mcSesionVista`).
+function useSesionCerrada(dueno){
+  const [,mira]=useState(0);
+  useEffect(function(){
+    const h=function(){ mira(function(n){ return n+1; }); };
+    window.addEventListener("mc-sesion",h);
+    return function(){ window.removeEventListener("mc-sesion",h); };
+  },[]);
+  return mcSesionCerrada(dueno);
+}
+// Quien salió él mismo ya lo sabe. Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a sus textos.
+function useFranjaSesion(dueno){
+  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&t("ses_cerrada")!=="ses_cerrada";
+}
+// Cuelga justo encima de la franja y la pisaba. Mientras está puesta espera, sin darse por visto.
+function GlobitoArdilla({dueno, onClick}){
+  if(useFranjaSesion(dueno)) return null;
+  return React.createElement("button",{className:"globito","aria-live":"polite",onClick:onClick}, t("help_globito"));
+}
+function AvisoBancoFranja({issues, dueno}){
+  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno.
+  const fuera=useFranjaSesion(dueno);
+  if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
+    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
+    React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
+    React.createElement("span",{className:"v4-bank-strip-cta ses"}, t("ses_entrar")+" ›"));
   if(!issues||!issues.length) return null;
   const uno=issues.length===1;
   return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-aviso-banco",

@@ -1104,6 +1104,8 @@
     font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;}
   .v4-bank-strip-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .v4-bank-strip-cta{flex:0 0 auto;color:var(--tan);font-weight:800;}
+  /* En claro, `--tan` sobre el beige de la franja no llega a 3:1 y «Entrar» hay que leerlo. */
+  html[data-theme="light"] .v4-bank-strip-cta.ses{color:var(--mint-ink);}
   .v4-hero{text-align:center;padding:22px 0 8px;}
   .v4-net-current-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;}
   .v42-net{position:relative;}

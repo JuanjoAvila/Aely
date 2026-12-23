@@ -107,6 +107,7 @@ const steps = [
   ["auth-disposal", ["node", "tests/auth-disposal.test.mjs"]],
   ["auth-disposal-fit", ["node", "tests/auth-disposal-fit.test.mjs"]],
   ["nueva-contrasena", ["node", "tests/nueva-contrasena.test.mjs"]],
+  ["sesion-cerrada", ["node", "tests/sesion-cerrada.test.mjs"]],
   ["dashboard-memo-instrument", ["node", "tests/dashboard-memo-instrument.test.mjs"]],
   ["supabase-workflow", ["node", "tests/supabase-workflow.test.mjs"]],
   ["uptime", ["node", "tests/uptime.test.mjs"]],
