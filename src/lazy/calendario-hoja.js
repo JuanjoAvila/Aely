@@ -228,12 +228,16 @@ function calHoja(o){
     pos.k=k; pos.seg=null; pos.v=0; pinta(k); o.cal.dataset.mes=k;
     requestAnimationFrame(function(){ if(pos.seg==null&&motor) motor.limpia(); });
   }
-  // Lo de React (toques y lista) espera a que la hoja esté quieta: en pleno vuelo costaba el hueco.
+  /* La hoja la mueve el hilo principal: lo de React nunca cae en pleno vuelo, que es donde se notaba el tirón. Con la flecha la
+     cifra cambia justo antes de arrancar; con el dedo, en cuanto se posa. Cifra, texto y lista, cada uno en su cuadro: juntos se
+     comían tres seguidos. */
+  let dicha=null;
+  function di(k){ dicha=k; o.linea(k,1); }
   function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){
-    if(debe) refresca(); o.linea(k);
-    // La cifra y la lista, en cuadros distintos: juntas se comían tres seguidos al soltar el dedo.
-    tras=setTimeout(function(){ tras=0; o.posada(k); },48);
-  },16); }
+    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; o.posada(k); },40); };
+    if(debe) refresca(); if(!otra) return lista();
+    o.linea(k,2); tras=setTimeout(function(){ di(k); lista(); },20);
+  },0); }
   const ritmo=function(){ const f=Math.abs(meta-(pos.seg==null?pos.k:pos.seg+x0)); return f>2.2?3.2:f>1.05?2.4:1; };
   function sigue(){
     if(pos.seg==null){ if(meta===pos.k) return prepara(); if(meta>pos.k) abre(pos.k,0); else abre(pos.k-1,1); }
@@ -258,8 +262,10 @@ function calHoja(o){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;
     meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
-    if(plano()){ clearTimeout(vuelve); posa(k); o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
-    sigue(); if(!conDedo) tras=setTimeout(function(){ tras=0; o.linea(meta); o.fuera(); },24);
+    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
+    // Con otra hoja aún en el aire (varios toques seguidos), la cifra espera a la última.
+    if(!conDedo){ if(pos.seg==null) di(k); o.fuera(); }
+    sigue();
   }
 
   /* ---- Dedo ---- */

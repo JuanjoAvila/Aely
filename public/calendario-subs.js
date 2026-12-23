@@ -533,12 +533,16 @@ function calHoja(o){
     pos.k=k; pos.seg=null; pos.v=0; pinta(k); o.cal.dataset.mes=k;
     requestAnimationFrame(function(){ if(pos.seg==null&&motor) motor.limpia(); });
   }
-  // Lo de React (toques y lista) espera a que la hoja esté quieta: en pleno vuelo costaba el hueco.
+  /* La hoja la mueve el hilo principal: lo de React nunca cae en pleno vuelo, que es donde se notaba el tirón. Con la flecha la
+     cifra cambia justo antes de arrancar; con el dedo, en cuanto se posa. Cifra, texto y lista, cada uno en su cuadro: juntos se
+     comían tres seguidos. */
+  let dicha=null;
+  function di(k){ dicha=k; o.linea(k,1); }
   function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){
-    if(debe) refresca(); o.linea(k);
-    // La cifra y la lista, en cuadros distintos: juntas se comían tres seguidos al soltar el dedo.
-    tras=setTimeout(function(){ tras=0; o.posada(k); },48);
-  },16); }
+    const otra=debe||dicha!==k, lista=function(){ tras=setTimeout(function(){ tras=0; o.posada(k); },40); };
+    if(debe) refresca(); if(!otra) return lista();
+    o.linea(k,2); tras=setTimeout(function(){ di(k); lista(); },20);
+  },0); }
   const ritmo=function(){ const f=Math.abs(meta-(pos.seg==null?pos.k:pos.seg+x0)); return f>2.2?3.2:f>1.05?2.4:1; };
   function sigue(){
     if(pos.seg==null){ if(meta===pos.k) return prepara(); if(meta>pos.k) abre(pos.k,0); else abre(pos.k-1,1); }
@@ -563,8 +567,10 @@ function calHoja(o){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;
     meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
-    if(plano()){ clearTimeout(vuelve); posa(k); o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
-    sigue(); if(!conDedo) tras=setTimeout(function(){ tras=0; o.linea(meta); o.fuera(); },24);
+    if(plano()){ clearTimeout(vuelve); posa(k); dicha=k; o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
+    // Con otra hoja aún en el aire (varios toques seguidos), la cifra espera a la última.
+    if(!conDedo){ if(pos.seg==null) di(k); o.fuera(); }
+    sigue();
   }
 
   /* ---- Dedo ---- */
@@ -721,6 +727,7 @@ function calLetras(){
     '.cs-estado .sale{position:absolute;left:0;top:0;}'+
     // La cifra rueda más despacio que en Movimientos, y cada casilla un poco después que la de su derecha.
     '[data-secc="subs"] .gx-dig-tira{transition:transform .62s cubic-bezier(.3,.9,.3,1);}'+
+    '.gx-num.cs-rueda .gx-dig{transition:none;}'+
     '[data-secc="subs"] .gx-num-ent .gx-dig .gx-dig-tira{transition-delay:.105s;}'+
     '[data-secc="subs"] .gx-num-ent .gx-dig:nth-last-child(2) .gx-dig-tira{transition-delay:.07s;}'+
     '[data-secc="subs"] .gx-num-ent .gx-dig:nth-last-child(1) .gx-dig-tira{transition-delay:.035s;}'+
@@ -764,18 +771,37 @@ function calLetras(){
   }
   function cruz(n){ return h("svg",{width:20,height:20,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:n,strokeLinecap:"round","aria-hidden":true},h("path",{d:"M12 5v14M5 12h14"})); }
 
+  /* Al pasar de mes, cada casilla de la cifra se desliza a su sitio con `transform`. En Movimientos anima el ancho, y eso recoloca
+     la página en cada cuadro: aquí era un tirón de la hoja que vuela justo debajo. */
+  var luego=null;
+  function recoloca(cambia){
+    var num=document.querySelector('[data-secc="subs"] .gx-num'), x0=new Map();
+    if(!num||mcReduced()||!num.animate) return cambia();
+    var cada=function(fn){ num.querySelectorAll(".gx-dig,.gx-sep").forEach(fn); };
+    cada(function(e){ x0.set(e,e.getBoundingClientRect().left); if(e.csVa){ e.csVa.cancel(); e.csVa=null; } });
+    num.classList.add("cs-rueda"); luego=[]; try{ ReactDOM.flushSync(cambia); }finally{ var fin=luego; luego=null; }
+    var z=gxZoom(), va=[];
+    cada(function(e){ if(x0.has(e)){ var d=(x0.get(e)-e.getBoundingClientRect().left)/z; if(Math.abs(d)>.5) va.push([e,d]); } });
+    fin.forEach(function(fn){ fn(); });
+    va.forEach(function(v){ v[0].csVa=v[0].animate([{transform:"translateX("+v[1]+"px)"},{transform:"none"}],{duration:200,easing:"cubic-bezier(.22,.61,.36,1)"}); });
+  }
+
   /* El texto de debajo de la cifra se funde con el que entra y la «i» se desliza hasta su sitio nuevo. */
   function Estado(p){
     var ref=React.useRef(null), antes=React.useRef(null);
     React.useLayoutEffect(function(){
       var e=ref.current, viejo=antes.current, nuevo=e.lastElementChild; antes.current={txt:p.txt,w:nuevo.offsetWidth};
       if(!viejo||viejo.txt===p.txt||mcReduced()||!nuevo.animate) return undefined;
-      var s=document.createElement("span"); s.className="sale"; s.textContent=viejo.txt; s.setAttribute("aria-hidden","true"); e.insertBefore(s,nuevo);
-      var op={duration:300,easing:"cubic-bezier(.22,.61,.36,1)"};
-      nuevo.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],op);
-      s.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-7px)"}],Object.assign({fill:"forwards"},op));
-      var i=e.closest(".gx-status"); i=i&&i.querySelector(".gx-info");
-      if(i&&viejo.w!==antes.current.w) i.animate([{transform:"translateX("+(viejo.w-antes.current.w)+"px)"},{transform:"none"}],op);
+      var s=document.createElement("span"), dx=viejo.w-antes.current.w; s.className="sale"; s.textContent=viejo.txt; s.setAttribute("aria-hidden","true");
+      var anima=function(){
+        var op={duration:300,easing:"cubic-bezier(.22,.61,.36,1)"}; e.insertBefore(s,nuevo);
+        nuevo.animate([{opacity:0,transform:"translateY(7px)"},{opacity:1,transform:"none"}],op);
+        s.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-7px)"}],Object.assign({fill:"forwards"},op));
+        var i=e.closest(".gx-status"); i=i&&i.querySelector(".gx-info");
+        if(i&&dx) i.animate([{transform:"translateX("+dx+"px)"},{transform:"none"}],op);
+      };
+      // Escribir después de que `recoloca` haya medido: si no, la página se recoloca dos veces en el mismo cuadro.
+      if(luego) luego.push(anima); else anima();
       var id=setTimeout(function(){ s.remove(); },320);
       return function(){ clearTimeout(id); s.remove(); };
     },[p.txt]);
@@ -872,7 +898,7 @@ function calLetras(){
     var w0=React.useState(0), ancho=w0[0], setAncho=w0[1];
     var f0=React.useState(null), ficha=f0[0], setFicha=f0[1];
     var s0=React.useState(null), snack=s0[0], setSnack=s0[1];
-    var turno=React.useRef(0), hecho=React.useRef(0), mudo=React.useRef(false), trasQuitar=React.useRef(null);
+    var dicho=React.useRef(null), turno=React.useRef(0), hecho=React.useRef(0), mudo=React.useRef(false), trasQuitar=React.useRef(null);
     var vacia=!m.items.length;
     var min=React.useMemo(function(){ return m.items.reduce(function(a,it){ return it.filas.length?Math.min(a,csYmDe(String(it.filas[0].e.date))):a; },m.hoy.ym); },[m]), max=m.hoy.ym+12;
     var recibos=React.useMemo(function(){
@@ -880,9 +906,13 @@ function calLetras(){
         .sort(function(a,b){ return (b.category==="telefonia")-(a.category==="telefonia")||(a.name<b.name?-1:1); });
     },[state.fixed]);
 
-    var linea=function(k){
-      var r=mRef.current.mes(k), txt=tf(r.pasado?"cs_pagado":"cs_porpagar",{m:mesNom(k)});
-      if(pRef.current.lineaRef.current) pRef.current.lineaRef.current(mRef.current.items.length?{n:r.total,ym:null,pre:h(Estado,{txt:txt})}:{n:null,ym:null,pre:""});
+    // `rueda`: 1, pasando de mes; 2, lo mismo pero solo la cifra (el texto llega en la llamada siguiente).
+    var linea=function(k,rueda){
+      var r=mRef.current.mes(k), txt=tf(r.pasado?"cs_pagado":"cs_porpagar",{m:mesNom(k)}), di=pRef.current.lineaRef.current;
+      if(!di) return;
+      if(rueda===2&&dicho.current!=null) txt=dicho.current; dicho.current=txt;
+      var cambia=function(){ di(mRef.current.items.length?{n:r.total,ym:null,pre:h(Estado,{txt:txt})}:{n:null,ym:null,pre:""}); };
+      if(rueda) recoloca(cambia); else cambia();
     };
     var fuera=function(){ if(R.lista) R.lista.classList.add("fuera"); };
     var marca=function(d){
@@ -1029,5 +1059,7 @@ function calLetras(){
       hoja,aviso);
   }
   window.calSubsModelo=csModelo;
+  // «Es una suscripción» en la ficha de un recibo: a la luz o al seguro no se les ofrece, salvo que se marcaran a mano como recibo.
+  window.calSubsPuede=function(f){ return csTipo(f.name,f.category,f.tipo)!=="sub"&&(f.tipo==="recibo"||csTipo(f.name,f.category==="recibos"?"":f.category)!=="recibo"); };
   window.CalendarioSubs=CalendarioSubs;
 })();
