@@ -136,8 +136,9 @@ async function medianoche(browser,baseURL,info,{corte,adelante,vieja}){
   // Por corrección, la de quien corrige y, como mucho, la respuesta del otro; el viejo añade una más, la suya.
   expect(asentado-arranque).toBeLessThanOrEqual(vieja?6:4);
   expect([saldoNube(),await h.saldo(m.A,'x'),await h.saldo(m.B,'x')]).toEqual([5678,5678,5678]);
-  // Ni días perdidos, ni repetidos, ni inventados; y el cierre de la víspera sigue siendo el suyo.
-  const bien=[[antes,900],[vispera,1000],[hoy,5678]];
+  // Ni días perdidos, ni repetidos, ni inventados; y la víspera se queda con lo que corrigió a mano quien seguía
+  // en ella (A pone 1.234 y B 5.678), no con la cifra que el otro apuntó ya en el día nuevo.
+  const bien=[[antes,900],[vispera,adelante==='B'?1234:5678],[hoy,5678]];
   for(const x of nuevos)expect(await h.cierres(m[x]),'histórico de '+x).toEqual(bien);
   if(!vieja)expect(h.nube.row.data.accountBalanceHistory['acc:x'].map(p=>[p.day,p.value])).toEqual(bien);
   expect(h.requests.filter(r=>r.conflict).length).toBeLessThanOrEqual(1);

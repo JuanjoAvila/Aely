@@ -1399,8 +1399,9 @@ const store = {
    de verdad. */
 const EXP_SUFFIX="_exp";
 /* Dentro de cada lista los días van en orden. Un punto que llega DESPUÉS de uno posterior lo ha puesto
-   una versión de antes en un móvil al que aún no le había llegado la medianoche (23, 24, 23): si ese día
-   ya estaba, no le pisa el cierre (22/12/2026, ver `recordAccountBalances`). */
+   una versión de antes en un móvil al que aún no le había llegado la medianoche (23, 24, 23). Si trae la
+   misma cifra que el posterior es su eco y no pisa el cierre; si trae otra, se corrigió allí y vale
+   (23/12/2026, la misma regla que `recordAccountBalances`). */
 function mergeAccountBalanceHistory(local, incoming){
   local=local||{};incoming=incoming||{};if(local===incoming)return local;
   let out=local,changed=false;
@@ -1410,7 +1411,7 @@ function mergeAccountBalanceHistory(local, incoming){
       let max="";
       l.forEach(function(p){
         if(!(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value)))return;
-        if(p.day>=max)max=p.day;else if(by[p.day])return;
+        if(p.day>=max)max=p.day;else if(by[p.day]&&p.value===by[max].value)return;
         by[p.day]=p;
       });
     });
