@@ -11,27 +11,33 @@ const CAIXA = { aspsp_name: "CaixaBank", aspsp_country: "ES", status: "active", 
 const REVOLUT = Object.assign({}, CAIXA, { aspsp_name: "Revolut", accounts: [{ uid: "r1", iban: "ES02" }] });
 const SIGUE = "No se ha renovado. Sigue funcionando hasta el día ";
 
-async function abre(page, { fila, marca, url, fns, issues, dos, pend }) {
+// La cartera compartida: la misma sesión, con los datos de otro.
+const OTRA = "33333333-3333-4333-8333-333333333333";
+
+async function abre(page, { fila, marca, url, fns, issues, dos, pend, dueno }) {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedLoggedInDashboard(page, {
-    __cloudRows: { bank_links: [Object.assign({}, CAIXA, fila)].concat(dos ? [REVOLUT] : []) }, __cloudFns: fns || {},
+    __cloudRows: { bank_links: [Object.assign({}, CAIXA, fila)].concat(dos ? [REVOLUT] : [], Object.assign({}, CAIXA, { user_id: OTRA })) }, __cloudFns: fns || {},
+    ...(dueno ? { __cloudRpc: { datos_mi_dueno: { data: dueno, error: null } } } : {}),
     hasBankLink: true, obAccounts: [], bankTx: [], bankIssues: issues || [],
     accounts: [{ id: "cx", ent: "caixabank", name: "Nómina", value: 900, cur: "EUR", bankIban: "ES01", bankUid: "c1" }].concat(dos ? [{ id: "rv", ent: "revolut", name: "Diario", value: 50, cur: "EUR", bankIban: "ES02", bankUid: "r1" }] : []),
     settings: { autoPrices: false },
   });
-  await page.addInitScript(({ m, pend }) => {
+  await page.addInitScript(({ m, pend, dueno }) => {
+    // Quien ya usaba la app lo tiene apuntado; sin ello, al arrancar aún no se sabe de quién es la cartera.
+    if (!localStorage.getItem("mc_datos_dueno")) localStorage.setItem("mc_datos_dueno", JSON.stringify({ "e2e-user": dueno }));
     if (pend) localStorage.setItem("mc_bk_pend", JSON.stringify({ u: "e2e-user", t: Date.now() }));
     window.__avisos = [];
     new MutationObserver(() => document.querySelectorAll(".toast").forEach((e) => {
       if (window.__avisos[window.__avisos.length - 1] !== e.textContent) window.__avisos.push(e.textContent);
     })).observe(document, { childList: true, subtree: true, characterData: true });
     if (m && !sessionStorage.getItem("_e2eMarca")) { sessionStorage.setItem("_e2eMarca", "1"); localStorage.setItem("mc_bk_renueva", JSON.stringify(m)); }
-  }, { m: marca || null, pend: !!pend });
+  }, { m: marca || null, pend: !!pend, dueno: dueno || "e2e-user" });
   await page.goto(url || "/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
 }
-const salio = (v) => ({ i: "a", n: "CaixaBank", u: "e2e-user", v, t: Date.now() - 60_000, r: 1, x: 1 });
+const salio = (v) => ({ i: "a", n: "CaixaBank", u: "e2e-user", o: "e2e-user", v, t: Date.now() - 60_000, r: 1, x: 1 });
 const cartera = async (page) => { await dismissNews(page); await page.locator('.botnav-tab[data-tour="cartera"]').click(); };
 const avisos = (page) => page.evaluate(() => window.__avisos.join("|"));
 const foto = async (page, n) => { if (process.env.MC_SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: process.env.MC_SHOT + "-" + n + ".png" }); } };
@@ -112,7 +118,7 @@ test("★ sale al banco y vuelve por su cuenta, sin respuesta: al volver a la ap
   // Se va a renovar con la fila viva ya leída, y vuelve a los once minutos (el reloj de la app, adelantado).
   await page.evaluate((v) => {
     const real = Date.now;
-    localStorage.setItem("mc_bk_renueva", JSON.stringify({ i: "a", n: "CaixaBank", u: "e2e-user", v, t: real(), r: 1, x: 1 }));
+    localStorage.setItem("mc_bk_renueva", JSON.stringify({ i: "a", n: "CaixaBank", u: "e2e-user", o: "e2e-user", v, t: real(), r: 1, x: 1 }));
     Date.now = () => real() + 11 * 60_000;
     window.__lee = cloud.bankLinks;
   }, VU);
@@ -139,7 +145,7 @@ test("★ sale al banco y vuelve por su cuenta, sin respuesta: al volver a la ap
 });
 
 /* Salió a CaixaBank, volvió sin terminar y salió a Revolut; lo de CaixaBank llega ahora. */
-const marcaDos = () => ({ i: "b", n: "Revolut", u: "e2e-user", v: VU, t: Date.now() - 60_000, d: Date.now() - 180_000, r: 1, x: 1 });
+const marcaDos = () => ({ i: "b", n: "Revolut", u: "e2e-user", o: "e2e-user", v: VU, t: Date.now() - 60_000, d: Date.now() - 180_000, r: 1, x: 1 });
 const marcaDe = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem("mc_bk_renueva")) || {}).n || null);
 
 test("★ el error de un banco llega con otro en marcha: aviso de siempre y no se acusa a ninguno", async ({ page }) => {
@@ -162,4 +168,41 @@ test("el éxito del banco en marcha cierra su intento", async ({ page }) => {
   await abre(page, { dos: true, pend: true, marca: marcaDos(), url: "/?bank=confirm&t=" + "B".repeat(43), fns: { "bank-confirm": { data: { ok: true, aspsp_name: "Revolut" }, error: null } } });
   await expect.poll(() => page.evaluate(() => localStorage.getItem("mc_bk_pend"))).toBe(null);   // el servidor la aceptó
   expect(await marcaDe(page)).toBe(null);
+});
+
+test("★ el intento se hizo en la cartera propia y la que se ve es la compartida: aviso de siempre", async ({ page }) => {
+  await abre(page, { dueno: OTRA, marca: salio(VU), url: "/?bank=error&msg=error" });
+  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await cartera(page);
+  await page.waitForTimeout(1200);
+  expect(await avisos(page)).not.toMatch(/CaixaBank|Sigue funcionando/);
+  await expect(page.locator(".v4-bank-issues.soon")).toHaveCount(0);
+});
+
+test("★ una salida apuntada por la versión de antes, sin cartera: aviso de siempre", async ({ page }) => {
+  await abre(page, { marca: Object.assign(salio(VU), { o: undefined }), url: "/?bank=error&msg=error" });
+  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  expect(await avisos(page)).not.toContain("Sigue funcionando");
+});
+
+test("★ pasa a la compartida con el viaje al banco abierto: allí no sale, y al volver a la suya sí", async ({ page }) => {
+  await abre(page, {});
+  await cartera(page);
+  await page.waitForTimeout(1200);
+  await page.evaluate((v) => {
+    const real = Date.now;
+    localStorage.setItem("mc_bk_renueva", JSON.stringify({ i: "a", n: "CaixaBank", u: "e2e-user", o: "e2e-user", v, t: real(), r: 1, x: 1 }));
+    Date.now = () => real() + 11 * 60_000;
+  }, VU);
+  // Las dos carteras tienen CaixaBank activo y con la misma fecha: solo el dueño las distingue.
+  const pasaA = async (du) => {
+    await page.evaluate((du) => { mcDatosRecordar("e2e-user", du); window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }, du);
+    await page.waitForTimeout(1200);
+    for (let i = 0; i < 2; i++) await page.locator(".page-live .v4-legend-btn").first().click();
+    await page.waitForTimeout(300);
+  };
+  await pasaA(OTRA);
+  await expect(page.locator(".v4-bank-issues.soon")).toHaveCount(0);
+  await pasaA("e2e-user");
+  await expect(page.locator(".v4-bank-issues.soon .v4-bank-issue")).toContainText(SIGUE + DIA);
 });
