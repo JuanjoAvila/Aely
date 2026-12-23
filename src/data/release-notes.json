@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.343",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Las suscripciones que vienen en un recibo",
+   "en": "Subscriptions that come with a bill",
+   "ca": "Les subscripcions que vénen en un rebut"
+  },
+  "items": {
+   "es": [
+    "Si un recibo de móvil, internet o tele trae suscripciones incluidas, Gastos → Suscripciones lo pregunta y se pueden marcar varias a la vez. Salen el día de ese recibo y no suman nada.",
+    "También se puede apuntar una que va dentro de otra suscripción, y cambiarle el nombre a cualquiera de las incluidas."
+   ],
+   "en": [
+    "If a mobile, internet or TV bill includes subscriptions, Spending → Subscriptions now asks, and you can pick several at once. They show on that bill's day and add nothing to the total.",
+    "You can also add one that comes inside another subscription, and rename any of the included ones."
+   ],
+   "ca": [
+    "Si un rebut de mòbil, internet o tele porta subscripcions incloses, Despeses → Subscripcions ho pregunta i se'n poden marcar unes quantes alhora. Surten el dia d'aquell rebut i no sumen res.",
+    "També se'n pot apuntar una que va dins d'una altra subscripció, i canviar el nom de qualsevol de les incloses."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, toca la pregunta de tu recibo de móvil («¿… te incluye alguna?»), marca una o varias y pulsa «Guardar». BIEN: salen el día del recibo, con «va con» y su nombre, sin importe, y la cifra de arriba no cambia. MAL: la cifra cambia, o la pregunta vuelve o no sale.",
+    "Toca «Añadir una incluida», elige una y, en «Va dentro de…», otra suscripción. BIEN: sale el mismo día que la otra y no suma. MAL: pide un recibo o suma dinero.",
+    "Abre la ficha de una incluida y toca «Cambiar el nombre». BIEN: la lista enseña el nombre nuevo. MAL: sigue el de antes.",
+    "Tras cualquiera de esos cambios, pulsa «Deshacer». BIEN: todo queda como estaba. MAL: se queda a medias."
+   ],
+   "en": [
+    "In Spending → Subscriptions, tap the question about your mobile bill (“Does … include any?”), pick one or more and tap “Save”. RIGHT: they show on the bill's day, with “comes with” and its name, no amount, and the figure at the top doesn't change. WRONG: the figure changes, or the question comes back or never shows.",
+    "Tap “Add an included one”, pick one and, under “Included in…”, another subscription. RIGHT: it shows on the same day as the other one and adds nothing. WRONG: it asks for a bill or adds money.",
+    "Open the details of an included one and tap “Change the name”. RIGHT: the list shows the new name. WRONG: the old one stays.",
+    "After any of those changes, tap “Undo”. RIGHT: everything is as it was. WRONG: it's only half undone."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, toca la pregunta del teu rebut de mòbil («… te n'inclou alguna?»), marca'n una o unes quantes i prem «Desa». BÉ: surten el dia del rebut, amb «va amb» i el seu nom, sense import, i la xifra de dalt no canvia. MALAMENT: la xifra canvia, o la pregunta torna o no surt.",
+    "Toca «Afegir-ne una d'inclosa», tria'n una i, a «Va dins de…», una altra subscripció. BÉ: surt el mateix dia que l'altra i no suma. MALAMENT: demana un rebut o suma diners.",
+    "Obre la fitxa d'una d'inclosa i toca «Canviar el nom». BÉ: la llista ensenya el nom nou. MALAMENT: continua el d'abans.",
+    "Després de qualsevol d'aquests canvis, prem «Desfer». BÉ: tot queda com estava. MALAMENT: es queda a mitges."
+   ]
+  }
+ },
+ {
   "v": "4.26.342",
   "d": "2026-12-23",
   "t": {
