@@ -4825,6 +4825,15 @@ function admiteMarcaDe(x, f){
    ni vínculo: deshacer su veto es solo devolverle la marca, y si no la admite no hay nada que
    deshacer. → {state, e} (la fila marcada, para subirla; null si no admite marca) o null si no
    había veto que deshacer. */
+/* LO APUNTADO A MANO ES DEL RECIBO POR LO QUE DICE, NO PORQUE LO PAGUE (23/12/2026): deshacer su «no es este recibo» es
+   quitar el veto y nada más. Enlazarlo escribía un pago que nadie había dicho, y con el recibo ya pagado por el extracto
+   no cabía: el gasto se quedaba en Gastos sin vuelta atrás. → el estado sin el veto, o null si no es ese caso. */
+function sinVetoAMano(s, x, fijo, ahora){
+  const claves=x&&fijo&&isManualExpenseSource(x.source)?reciboNoDe(s, fijo.id, reciboNoIdentidad(x), x.id):[];
+  if(!claves.length) return null;
+  const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
+  return (reciboSinMarca(x, libre)||{}).f===fijo ? conSaldoMostrado(s, libre) : null;
+}
 function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahora){
   const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
   const fijo=x && (s.fixed||[]).find(function(r){ return r && r.id===fixedId; });
@@ -4836,6 +4845,8 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
   // El diálogo se contestó sobre OTRO cargo (la fila cambió mientras estaba abierto): no se toca.
   if(expected && expected.identity!==identidad) return null;
   if(!fijo && !marcar) return null;
+  const aMano=sinVetoAMano(s, x, fijo, ahora);
+  if(aMano) return { state:aMano, e:null };
   const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
   const link=fijo ? linkFixedPayment(libre, expenseId, fixedId, y, m, today, expected) : libre;
   /* Sin el veto el motor puede darlo por pagado él solo con ese cargo: también vale. Y si ni

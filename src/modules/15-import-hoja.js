@@ -6,18 +6,26 @@
    «Compartir cartera» y el conversor de monedas, i307): un solo sitio con las trampas de abajo resueltas. */
 var _trozos={};
 function trozoCarga(src, nombre){
-  if(!_trozos[src]) _trozos[src]=new Promise(function(ok,mal){
+  const pide=function(url){ return new Promise(function(ok,mal){
     var s=document.createElement("script");
-    // Sin soltar la promesa, un corte de red dejaría la pantalla rota hasta reabrir la app.
-    const falla=function(){ delete _trozos[src]; s.remove(); mal(new Error(src.replace(/\.js$/,""))); };
-    s.onerror=falla;
-    // Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload
-    // salta igual. Pintar el componente entonces tiraba la app entera a la pantalla de error.
-    s.onload=function(){ if(typeof window[nombre]==="function") ok(); else falla(); };
-    s.src=src;
+    s.onload=ok;
+    s.onerror=function(){ s.remove(); mal(new Error(src)); };
+    s.src=url;
     document.head.appendChild(s);
+  }); };
+  /* Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload salta igual; y un
+     fichero con varias pantallas puede venir de la caché de antes de que naciera la que se pide (Actividad con el
+     copias.js viejo, 23/12/2026). Pintar el componente entonces tiraba la app entera a la pantalla de error. Con red se
+     tira esa copia y se baja una vez; sin red se deja, que las otras pantallas sí las abre. */
+  const hay=function(){ if(typeof window[nombre]!=="function") throw new Error(src); };
+  const p=_trozos[src]=(_trozos[src]||pide(src)).then(hay).catch(function(e){
+    if(!window.caches||navigator.onLine===false) throw e;
+    return caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.open(k).then(function(c){ return c.delete(src,{ignoreSearch:true}); }); })); })
+      .then(function(){ return pide(src+"?v="+Date.now()); }).then(hay);
   });
-  return _trozos[src];
+  // Sin soltar la promesa, un corte de red dejaría la pantalla rota hasta reabrir la app.
+  p.catch(function(){ if(_trozos[src]===p) delete _trozos[src]; });
+  return p;
 }
 // Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
 function trozosCalienta(lista){
