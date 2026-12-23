@@ -240,9 +240,6 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
-    // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
-    // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
-    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
     if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
@@ -409,9 +406,11 @@ function App(){
   },[]);
   // El updater solo calcula: ni apunta el volcado ni arma el temporizador (ver `mcPersistCommit`).
   const set=useCallback((updater,edited=true)=>{ setStateRaw(prev=>{
+    prev=cierraMesEnCaliente(prev);   // si el mes cambió con la app abierta, se cierra antes de tocar nada
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    next=cierraMesEnCaliente(next,prev);   // y un gasto del mes ya cerrado que llega ahora se resta aquí
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -1905,7 +1904,7 @@ function App(){
     if(!uid) return;
     const onVis=function(){
       if(document.visibilityState!=="visible") return;
-      setCalendarDay(madridDay());
+      pasaDia();
       // Un ingest puede escribir mientras la app está oculta incluso tras un pull reciente.
       // Releer antes de dejar que el widget reciba el snapshot local de reentrada (FIN-05).
       const read=cloudReadRef.current;
@@ -3028,16 +3027,20 @@ function App(){
 
   const madridDay=function(){ return netWorthDay(); };
   const [calendarDay,setCalendarDay]=useState(madridDay);
+  // El día y el cierre del mes en el mismo pintado: si no, el día 1 se veía un instante el saldo sin cerrar.
+  const pasaDia=function(){ setCalendarDay(madridDay()); set(function(s){ return s; },false); };
   // Una lectura de la nube sin cambios ya no toca `state.lastSync`; el widget tiene que recibir
   // su prueba de lectura igual (FIN-05), así que la escucha aparte. Repinta App, no las pestañas.
   // Contador y no la hora: dos lecturas en el mismo milisegundo tienen que contar como dos.
   const [lecturaNube,setLecturaNube]=useState(0);
   useEffect(function(){ return mcOnLecturaNube(function(){ setLecturaNube(function(n){ return n+1; }); }); },[]);
   useEffect(function(){
-    const onVis=function(){ if(document.visibilityState==="visible") setCalendarDay(madridDay()); };
+    const onVis=function(){ if(document.visibilityState==="visible") pasaDia(); };
     document.addEventListener("visibilitychange",onVis);
     return function(){ document.removeEventListener("visibilitychange",onVis); };
   },[]);
+  // Y si la medianoche pilla la app delante, sin volver a ella.
+  useEffect(function(){ const reloj=setTimeout(pasaDia, new Date().setHours(24,0,0,500)-Date.now()); return function(){ clearTimeout(reloj); }; },[calendarDay]);
   const totals=useMemo(()=>{
     // Solo lo que sale de bancos de gasto diario (y a mano): si no, un cargo de Sabadell
     // «solo para ver» restaría del efectivo de TR (2026-08-05).
@@ -3445,7 +3448,7 @@ function App(){
     let sub=null, disposed=false;
     if(A&&A.addListener){
       try{
-        sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!disposed&&st&&st.isActive){ setCalendarDay(madridDay()); if(!cloud.enabled()) push(); } }));
+        sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!disposed&&st&&st.isActive){ pasaDia(); if(!cloud.enabled()) push(); } }));
         sub.catch(function(){});
       }catch(e){}
     }
@@ -4286,6 +4289,12 @@ function App(){
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
+    const fingerStep=y-fingerLastY.current;
+    if(Math.abs(fingerStep)>=2){
+      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
+      fingerScrollDir.current=fingerStep<0?1:-1;
+      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
+    }
     const ddx=x-startX.current, ddy=y-startY.current;
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
@@ -4673,22 +4682,11 @@ function App(){
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
     const c=function(e){ gestRef.current.c(e); };
-    /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
-       esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
-    const d=function(e){
-      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
-      if(!dragging.current||Math.abs(paso)<2) return;
-      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
-      fingerScrollDir.current=paso<0?1:-1;
-      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
-    };
-    el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
     el.addEventListener("touchmove", m, {passive:false});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
-      el.removeEventListener("touchmove", d, true);
       el.removeEventListener("touchstart", s);
       el.removeEventListener("touchmove", m);
       el.removeEventListener("touchend", t);
@@ -5032,7 +5030,7 @@ function App(){
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),key:id,onScroll:onPageScroll},
       show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
@@ -5094,7 +5092,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),

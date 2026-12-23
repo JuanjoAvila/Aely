@@ -1559,8 +1559,7 @@ function metaAportacionMes(state, nowMs){
    contaría dos veces. Un saldo en otra moneda sin cambio no suma y se dice (`desconocidas`). PURA. */
 const COLCHON_AHORRO_RE=/saving|ahorro|estalvi/i;
 function colchonCuentas(state){
-  const ins=insumosSaldoGasto(state);
-  const o={injTR:ins.injTR, spentByBank:ins.spentByBank, paidNetByBank:ins.paidNetByBank, roundup:ins.roundup, monthlyInvest:ins.monthlyInvest};
+  const o=insumosSaldoGasto(state);
   const out=[];
   ((state&&state.accounts)||[]).forEach(function(a){
     if(!a||a.id==null) return;

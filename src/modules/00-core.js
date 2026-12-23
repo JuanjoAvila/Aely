@@ -5356,22 +5356,21 @@ function saldoTrasResolverRepetido(antes, despues, ex){
   const cuenta=(antes.accounts||[]).find(function(a){ return a&&accDaily(a)&&a.ent===b; });
   if(!cuenta) return despues;
   const f=new Date(dateMs(ex.date));
-  if(saldoLeidoDelBanco(antes, b, cuenta)>=new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime()) return conSaldoMostrado(antes, despues);
+  if(saldoLeidoDelBanco(antes, b, cuenta)>=new Date(f).setHours(0,0,0,0)) return conSaldoMostrado(antes, despues);
   const key=mkOf(f);
   if(!cuenta.spendFrom || !antes.trAnchor || !(key<antes.trAnchor)) return despues;
   const viejo=!((cuenta.cierreReglas||{})[key]>=ANCLA_REGLAS);
-  const c0=gastoDelCierre(antes, cuenta, key, f.getFullYear(), f.getMonth(), viejo), c1=gastoDelCierre(despues, cuenta, key, f.getFullYear(), f.getMonth(), viejo);
-  const delta=+((c1.spent+c1.ru)-(c0.spent+c0.ru)).toFixed(2), dRu=+(c1.ru-c0.ru).toFixed(2);
+  const c0=gastoDelCierre(antes, cuenta, key, viejo), c1=gastoDelCierre(despues, cuenta, key, viejo);
+  const delta=+((c1.spent+c1.ru)-(c0.spent+c0.ru)).toFixed(2), dRu=+(c1.ru-c0.ru).toFixed(2), destino=Math.abs(dRu)>=0.005&&cuenta.rewardInv;
   if(Math.abs(delta)<0.005) return despues;
   const out=Object.assign({}, despues, {accounts:(despues.accounts||[]).map(function(a){
     if(a!==cuenta) return a;
     const n=conValor(a, +((a.value||0)-delta).toFixed(2));
     // Lo que el cierre de ese mes estimó, con la compra: el aviso real de TR lo deshará con estas cifras (`aplicarRecompensasTR`).
     const ce=a.trCierreEstimado;
-    if(Math.abs(dRu)>=0.005 && a.rewardInv && ce && ce.ym===key){
-      const x=Object.assign({eur:0,inv:a.rewardInv,c:0,sh:0}, ce.roundup);
-      const inv=(despues.investments||[]).find(function(i){ return i.id===a.rewardInv; });
-      const r=inv?compraDeRecompensa(inv, dRu, despues.fx):null;
+    if(destino && ce && ce.ym===key){
+      const x=Object.assign({eur:0,inv:destino,c:0,sh:0}, ce.roundup);
+      const inv=(despues.investments||[]).find(function(i){ return i.id===destino; }), r=inv&&compraDeRecompensa(inv, dRu, despues.fx);
       n.trCierreEstimado=Object.assign({}, ce, {roundup:{eur:+(x.eur+dRu).toFixed(2), inv:x.inv, c:+(x.c+(r?r.cInv:0)).toFixed(6), sh:+(x.sh+(r&&r.precio?r.cInv/r.precio:0)).toFixed(6)}});
     }
     return n;
@@ -5379,11 +5378,9 @@ function saldoTrasResolverRepetido(antes, despues, ex){
   /* El redondeo que ahora sale de la cuenta va a la posición destino, como en el cierre: así el patrimonio
      solo baja la compra (revisión de 240-dinero, P3: bajaba 48 en vez de 47,50). Sin destino, como el
      cierre: solo el acumulado. */
-  if(Math.abs(dRu)>=0.005 && cuenta.rewardInv){
+  if(destino){
     out.investments=(despues.investments||[]).map(function(i){
-      if(i.id!==cuenta.rewardInv) return i;
-      const r=compraDeRecompensa(i, dRu, despues.fx);
-      return Object.assign({}, i, {shares:r.shares, value:r.value, cost:r.cost});
+      return i.id===destino ? Object.assign({}, i, compraDeRecompensa(i, dRu, despues.fx).queda) : i;
     });
     out.trRewardsTotal=+(((despues.trRewardsTotal||0)+dRu)).toFixed(2);
   }
@@ -5693,7 +5690,17 @@ function fusionarEstado3(base, local, nube, opts){
    la última bajada quedan en `_stateSync.conflictos` (diagnóstico, sin UI; máx. 50). */
 function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
   const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
-  const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
+  /* Los tres en el MISMO mes (22/12/2026): el cierre es una cuenta de cada móvil, no algo que él haya cambiado.
+     Con la app abierta se cierra antes de bajar, y contra una base sin cerrar parecía una edición de aquí: ganaba
+     al saldo que tecleó el otro móvil (2.000 en vez de 1.968,89). Los tres con los gastos de aquí. */
+  const alDia=function(x){
+    const p=Object.assign({},prev,x,{expenses:prev.expenses}), vivo=_cierreVivo, c=cierraMesEnCaliente(p), out=Object.assign({},x);
+    _cierreVivo=vivo;   // cerrar una copia para comparar no es cerrar el mes aquí
+    // Solo lo que mueve el cierre: con claves prestadas de aquí, la nube parecía tener lo que no trae.
+    Object.keys(c).forEach(function(k){ if(c[k]!==p[k]&&(k in x||!(k in p))) out[k]=c[k]; });
+    return out;
+  };
+  const f=fiable&&meta?fusionarEstado3(alDia(meta.base),prev,alDia(remote),{localNewer:localNewer}):null;
   return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:estadoSyncBase(remote),conflictos:f?f.conflictos.slice(0,50):[]}};
 }
 // Tras un envío confirmado la nube es lo enviado: esa es la base nueva (como `planSyncAck`).
