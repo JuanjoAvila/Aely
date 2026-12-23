@@ -1,0 +1,12 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/gastos-misma-nomina.spec.mjs e2e/gastos-traspaso-propio.spec.mjs e2e/gastos-dividendo.spec.mjs e2e/gastos-ficha-ingreso.spec.mjs e2e/gastos-cajones.spec.mjs e2e/gastos-diario-filtro.spec.mjs e2e/gastos-concepto.spec.mjs e2e/inicio-traspasos.spec.mjs",
+  "e2e/plan-reparto.spec.mjs e2e/plan-ingresos-recibos.spec.mjs e2e/presupuesto-sin-ahorro.spec.mjs e2e/ciclo-varios-sueldos.spec.mjs e2e/widget-banco.spec.mjs e2e/persistencia.spec.mjs e2e/savedat-arranque.spec.mjs",
+  "e2e/dos-moviles-convergen.spec.mjs e2e/dos-moviles-relojes.spec.mjs e2e/otra-cuenta.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/inicio-offline.spec.mjs e2e/sin-red-al-volver.spec.mjs e2e/modo-pruebas.spec.mjs e2e/csp.spec.mjs e2e/smoke.spec.mjs"
+ ],
+ "maquinas": [
+  "node1",
+  "node2"
+ ]
+}
