@@ -3571,7 +3571,7 @@ function App(){
       // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
       // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
       const adelantadoFijo=function(e,d,amt){
-        return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+        return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d,e);
       };
       const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
       (state.fixed||[]).forEach(function(e){
@@ -3686,7 +3686,7 @@ function App(){
         if(isPaidIn(e,nm,0,ny,state)||fixedPagadoFuera(state,e,ny,nm,0)) return;
         const amt=occAmountIn(e,nm,ny)||0;
         if(!(amt>0)) return;
-        if(cobradoAdelantado(state,accOf(e),e.name,amt,cy,cm,today,d)) return;
+        if(cobradoAdelantado(state,accOf(e),e.name,amt,cy,cm,today,d,e)) return;
         if(daysLeft===1){
           const msg=messageOf(String(e.id),e.name,amt,nym);
           notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body, e.id);
