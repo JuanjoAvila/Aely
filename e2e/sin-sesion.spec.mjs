@@ -63,7 +63,7 @@ async function cifras(page) {
   const r = {};
   for (const p of ["inicio", "gastos", "plan", "cartera"]) {
     await cierraAvisos(page); await pestana(page, p); await page.waitForTimeout(1500);
-    r[p] = await page.locator('[data-pag="' + p + '"]').evaluate((v) => [...v.querySelectorAll("*")].filter((x) => !x.children.length && x.getClientRects().length)
+    r[p] = await page.locator('[data-pag="' + (p === "inicio" ? "dash" : p) + '"]').evaluate((v) => [...v.querySelectorAll("*")].filter((x) => !x.children.length && x.getClientRects().length)
       .map((x) => x.textContent.trim()).filter((x) => /€/.test(x)));
   }
   return r;
@@ -171,10 +171,21 @@ for (const como of ["vigente", "por renovar"])
     expect.soft(await estado(page), "recargado").toEqual(enNube(nube, uno));
     // Un pago que solo entra en la tabla no mueve el estado, así que el sondeo no lo ve: lo trae la lectura
     // de la vuelta, y si la sesión se renueva a mitad hay que repetirla.
-    nube.tablas.expenses.push(fila(uno, 1, "Luego", 8, { source: "macrodroid" }));
+    nube.tablas.expenses.push(fila(uno, 90, "Luego", 8, { source: "macrodroid" }));
     await alFrente(page);
     expect.soft(await estado(page), "lo que entra solo en la tabla").toEqual(enNube(nube, uno));
   });
+
+test("dos gastos iguales llevados al mismo día siguen siendo dos, aquí, en la nube y en otro móvil", async ({ page, context, browser }) => {
+  test.skip(new Date().getDate() < 4, "a primeros de mes no hay un día anterior al que llevarlos");
+  const { nube, uno } = await conGastos(page, context, [["FechaIgual", 11], ["FechaIgual", 11], ["Quieto", 50]]);
+  await corrige(page, "FechaIgual", { aDia: D1 }); await corrige(page, "FechaIgual", { aDia: D1 });
+  await alFrente(page);
+  const quiere = ["FechaIgual:11@" + D1, "FechaIgual:11@" + D1, "Quieto:50"];
+  expect.soft((await estado(page)).gastos, "este móvil").toEqual(quiere);
+  expect.soft(enNube(nube, uno).gastos, "la nube").toEqual(quiere);
+  expect.soft((await estado(await otroMovil(browser, nube))).gastos, "otro móvil").toEqual(quiere);
+});
 
 for (const ultimo of ["este", "el otro"])
   test("otro aparato toca lo mismo mientras tanto y el último en corregir es " + ultimo, async ({ page, context, browser }) => {
