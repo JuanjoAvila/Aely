@@ -6516,6 +6516,29 @@ function goalSyncEqual(a,b){
   return ak.length===bk.length && ak.every(function(k){ return Object.prototype.hasOwnProperty.call(b,k) && goalSyncEqual(a[k],b[k]); });
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
+/* LO QUE NO CAMBIA CONSERVA SU OBJETO (23/12/2026, «la primera vez que abres se laguea un montón»).
+   La primera lectura de la nube traía casi siempre lo mismo que ya había, pero en objetos nuevos: `useMemo`
+   compara por referencia, así que se rehacía la app entera justo al irse la ardilla. Aquí cada porción con el
+   contenido idéntico sigue siendo la de antes; el valor no cambia nunca, solo quién lo guarda. Las claves
+   privadas (`_goalSync`, `_planSync`…) se dejan: sus efectos SÍ tienen que enterarse de cada lectura. */
+function goalSyncKeepEqual(prev,next){
+  if(!prev||!next||prev===next) return next;
+  const hay=Object.prototype.hasOwnProperty;
+  const junta=function(a,b){
+    let out=b;
+    Object.keys(b).forEach(function(k){
+      if(k[0]==="_"||a[k]===b[k]||!hay.call(a,k)||!goalSyncEqual(a[k],b[k])) return;
+      if(out===b) out=Object.assign({},b);
+      out[k]=a[k];
+    });
+    return out;
+  };
+  const out=junta(prev,next),p=prev.settings,n=out.settings;
+  if(!p||!n||p===n) return out;
+  // Un ajuste distinto no puede arrastrar a los demás: Inicio y Plan miran cada ajuste por separado.
+  const ajustes=junta(p,n);
+  return ajustes===n?out:Object.assign({},out,{settings:ajustes});
+}
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
    Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
    delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
