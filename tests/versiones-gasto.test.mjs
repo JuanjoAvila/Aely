@@ -101,6 +101,10 @@ for(const [que,base] of [["a mano",viejo],["del aviso del móvil",gasto(12,{sour
     const otra=baja(una,[enTabla]);
     es(seVe(otra),["Café Sol:12@03"]); assert.equal(otra.cambia,false,"releer lo mismo no reescribe");
   });
+await test("un cargo del banco que se contabiliza otro día sigue en el suyo si nadie lo ha corregido",()=>{
+  const b=gasto(12,{source:"ob",ent:"trade_republic"}), nueva=aDia(b,"03");
+  es(seVe(baja(con(b),[Object.assign(fila(nueva,T),{source:c.expenseSourceForCloud(nueva)})])),["Café Sol:12@20"]);
+});
 await test("los gastos llegan antes que la lápida del otro móvil: ni desaparece ni se dobla al llegar",()=>{
   const nueva=aDia(viejo,"03"), una=baja(con(viejo),[fila(nueva,T)]);
   es(seVe(una),["Café Sol:12@03"]);
