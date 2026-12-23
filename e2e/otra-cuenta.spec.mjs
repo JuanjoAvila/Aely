@@ -44,16 +44,13 @@ async function perfil(page) {
   await raiz(page).locator(".v4-avatar").first().click();
 }
 const sesiones = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length);
-// Ajustes recuerda sus apartados abiertos mientras dura la sesión de la app: a la segunda vez «Tu cuenta» ya está
-// desplegada y tocarla la pliega. Solo se toca si está plegada (14/12/2026).
-async function abreTuCuenta(page) {
-  const cuenta = page.locator("button.set-row:visible", { hasText: "Tu cuenta" }).last();
-  if (!await cuenta.evaluate((b) => b.nextElementSibling.classList.contains("open"))) await cuenta.click();
-}
 async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesión, y confirmar
   await perfil(page);
   await page.getByRole("button", { name: /Ajustes/ }).first().click();
-  await abreTuCuenta(page);
+  // Ajustes recuerda sus apartados abiertos mientras dura la sesión de la app: a la segunda salida «Tu cuenta» ya está
+  // desplegada y tocarla la pliega. Solo se toca si está plegada (14/12/2026).
+  const cuenta = page.locator("button.set-row:visible", { hasText: "Tu cuenta" }).last();
+  if (!await cuenta.evaluate((b) => b.nextElementSibling.classList.contains("open"))) await cuenta.click();
   await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
   await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
   await expect.poll(() => sesiones(page)).toBe(0);
@@ -422,7 +419,7 @@ test("borrar la cuenta borra también su copia apartada del móvil, y no vuelve 
   await salir(page); await entrar(page, UNO);
   await perfil(page);
   await page.getByRole("button", { name: /Ajustes/ }).first().click();
-  await abreTuCuenta(page);
+  await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
   await page.locator("button:visible", { hasText: "Borrar mi cuenta" }).last().click();
   await page.getByText("Sí, borrar todo").last().click();
   await page.locator('.tabsheet input[type="password"]').fill(CLAVE);
