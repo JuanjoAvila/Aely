@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.332",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Los dividendos reinvertidos se pueden apartar",
+   "en": "Reinvested dividends can be set aside",
+   "ca": "Els dividends reinvertits es poden apartar"
+  },
+  "items": {
+   "es": [
+    "Cuando Trade Republic reinvierte un dividendo, el banco enseña un movimiento que entra y otro que sale. Al abrir uno, la app pregunta si es eso y, si se dice que sí, los dos dejan de contar.",
+    "Mientras no se conteste, los dos cuentan. Y siempre se puede volver atrás."
+   ],
+   "en": [
+    "When Trade Republic reinvests a dividend, the bank shows one transaction coming in and one going out. Open either one and the app asks if that’s what it is; say yes and neither counts.",
+    "Until it’s answered, both count. And it can always be undone."
+   ],
+   "ca": [
+    "Quan Trade Republic reinverteix un dividend, el banc ensenya un moviment que entra i un altre que surt. En obrir-ne un, l’app pregunta si és això i, si es diu que sí, tots dos deixen de comptar.",
+    "Mentre no es respongui, tots dos compten. I sempre es pot tornar enrere."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre uno de los dos «Movimiento» de Trade Republic de un dividendo y toca «¿Es un dividendo reinvertido?». BIEN: los dos pasan a llamarse «Dividendo reinvertido» y dejan de contar. MAL: solo cambia uno, o cambia el valor de la cartera.",
+    "Ábrelo otra vez y toca «No es un dividendo». BIEN: vuelven a contar los dos, uno en ingresos y otro en gastos. MAL: se queda uno sin contar.",
+    "Apártalos otra vez con «¿Es un dividendo reinvertido?» y borra uno. BIEN: el otro vuelve a contar, y con «Deshacer» se apartan los dos. MAL: el otro sigue sin contar.",
+    "Abre un movimiento de un recibo y toca «No es este recibo»; luego vuelve a ponerlo. BIEN: funciona como antes y no toca los dividendos. MAL: cambia un dividendo ya apartado."
+   ],
+   "en": [
+    "In Spending, open one of the two Trade Republic “Movimiento” entries from a dividend and tap “Is it a reinvested dividend?”. RIGHT: both are now called “Reinvested dividend” and stop counting. WRONG: only one changes, or the portfolio value changes.",
+    "Open it again and tap “Not a dividend”. RIGHT: both count again, one as income and one as spending. WRONG: one is left out.",
+    "Set both aside again with “Is it a reinvested dividend?”, then delete one. RIGHT: the other counts again, and undoing it sets both aside. WRONG: the other still doesn’t count.",
+    "Open a bill’s transaction and say it isn’t that bill; then put it back. RIGHT: it works as before and leaves dividends alone. WRONG: a dividend already set aside changes."
+   ],
+   "ca": [
+    "A Despeses, obre un dels dos «Movimiento» de Trade Republic d’un dividend i toca «És un dividend reinvertit?». BÉ: tots dos passen a dir-se «Dividend reinvertit» i deixen de comptar. MALAMENT: només en canvia un, o canvia el valor de la cartera.",
+    "Torna’l a obrir i toca «No és un dividend». BÉ: tornen a comptar tots dos, un a ingressos i l’altre a despeses. MALAMENT: en queda un sense comptar.",
+    "Aparta’ls un altre cop amb «És un dividend reinvertit?» i esborra’n un. BÉ: l’altre torna a comptar, i si es desfà s’aparten tots dos. MALAMENT: l’altre continua sense comptar.",
+    "Obre un moviment d’un rebut i digues que no és aquest rebut; després torna’l a posar. BÉ: funciona com abans i no toca els dividends. MALAMENT: canvia un dividend ja apartat."
+   ]
+  }
+ },
+ {
   "v": "4.26.331",
   "d": "2026-12-23",
   "t": {

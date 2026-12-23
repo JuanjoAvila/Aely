@@ -1,3 +1,21 @@
+## [4.26.332] — 2026-12-23 · Candidata de beta: el dividendo reinvertido de Trade Republic se aparta cuando la persona lo dice
+
+- **Por qué**: cuando Trade Republic reinvierte un dividendo, el banco manda dos «Movimiento» sin nombre, uno que entra y otro que sale por lo mismo. La sincronización pasaba solo la salida a Inversión, así que la entrada quedaba como ingreso y el mes salía de más.
+- **Nada se aparta solo**: un cobro y un pago de verdad traen las mismas dos filas, también con céntimos. Las dos cuentan hasta que la persona contesta.
+- **La pregunta (`dividendoPosible`, 08)**: la ficha dice «¿Es un dividendo reinvertido?» con menos de 200 €, el mismo día o el siguiente, desde el 1/12/2026. No sale si Plan espera un importe parecido (recibo, deuda o movimiento fijo) ni si hay otra fila igual que la haga dudosa.
+- **Decir que sí (`dividendoDice`, `dividendoRegistro`)**: solo con ese botón. Las dos patas van juntas a Inversión, sin comprar participaciones. «No es un dividendo» las devuelve a contar, y la pregunta sigue en la ficha para poder volver.
+- **Elegir Inversión en la lista de categorías** mueve esa fila y nada más, también si es el pago de un recibo: no aparta su entrada ni compra participaciones.
+- **Manda lo último que se dijo**: cada respuesta se guarda con su hora en `reciboNo` y `reciboNoAt`, con prefijo propio, y se compara por la identidad del apunte, no por su id. Dos móviles acaban igual aunque uno estuviera sin red, el banco cambie los ids o se corrija la fecha. A la misma hora y en contra, cuentan las dos y se vuelve a preguntar.
+- **Lo que ya es de un recibo o Plan espera** nunca entra en una pareja, tampoco con el recibo compartido o pagado con justificante.
+- **La que aún no ha bajado (`espera`, 08)**: si un móvil ya sabe el sí y le falta una de las dos filas, la otra queda reservada: no se ofrece con ninguna, ni al revés, ni la mueve otra regla. Al llegar la que faltaba, es la pareja que se dijo. Si se borró, queda libre; si no llega nunca, cuenta en su categoría y elegir una en su ficha la suelta.
+- **Cuál es cuál (`dividendoMisma`, 08)**: la respuesta guarda la cuenta y la referencia del banco de cada fila. Dos cuentas o dos referencias conocidas y distintas nunca son la misma fila, aunque coincidan día, importe y texto; si de una no consta, no se da por buena ni se ofrece con otra. Borrar un apunte igual de otro banco o de otra cuenta ya no suelta a la que espera, y lo que entra en una cuenta y sale de otra no es un dividendo.
+- **Borrar una**: la otra vuelve a contar en el mismo paso; «Deshacer» las aparta otra vez.
+- **Cruce con «No es este recibo»**: las claves de `reciboNo` no se pisan. Probado con las mismas filas y un recibo parecido, en el orden que sea y en dos móviles: no sale nada peor que en la 4.26.331.
+- **Límite**: con los dos móviles sin red, el orden sale del reloj de cada uno. Si las filas no traen cuenta ni referencia y el borrado viene de un móvil viejo, no hay forma de saber de cuál era: se trata como hasta ahora.
+- **Pruebas**: `dividendo-reinvertido` y, en el navegador, `gastos-dividendo`.
+- **Descriptores de beta**: las tandas suman al final las lecturas del dividendo; nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.331] — 2026-12-23 · Candidata de beta: el recibo apuntado a mano cuenta una vez, y las pantallas aparte aguantan una red lenta
 
 - **Por qué (recibos)**: un alquiler que estaba en Recibos y además apuntado a mano sumaba en los dos sitios: «te faltan 750» cuando sobraban 250.
