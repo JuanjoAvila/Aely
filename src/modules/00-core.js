@@ -7188,7 +7188,9 @@ function bankConnectOnce(aspsp_name, country){
     err.code="busy";
     return Promise.reject(err);
   }
-  _bankConnectBusy=Promise.resolve(cloud.bankConnect(aspsp_name, country))
+  // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
+  _bankConnectBusy=Promise.resolve().then(function(){ return cloud.bankLinks(); }).catch(function(){ return []; })
+    .then(function(filas){ bankRenuevaSale(filas, aspsp_name, Date.now()); return cloud.bankConnect(aspsp_name, country); })
     .finally(function(){ _bankConnectBusy=null; });
   return _bankConnectBusy;
 }

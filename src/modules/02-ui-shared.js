@@ -149,6 +149,8 @@ function HelpTip({text}){
    · «pending» = se quedó a medio autorizar en el banco. No es un permiso caducado —nunca llegó a
      haberlo— ni un enlace sin cuentas: el viaje al banco no terminó. Hasta el 11/9 este caso no
      llegaba siquiera a la app (ver `bankIssuesOf`) y su CaixaBank se quedó ahí semanas sin aviso.
+   · «pending» con `corto` = sí la tenía, y se quedó sin ella al renovar (ver `bankIssuesOf`).
+   · «noren» = se intentó renovar, no llegó al final y la conexión de antes sigue viva.
    · TRADE REPUBLIC ENTRA POR DOS PUERTAS, Y SE ROMPEN POR SEPARADO (petición suya, 10/9). Esto es
      el permiso de Open Banking (sus COMPRAS con tarjeta, se arregla con el OAuth del banco); la
      sesión con PIN + SMS de la API propia (POSICIONES y EFECTIVO) tiene su banner aparte en
@@ -159,9 +161,11 @@ function avisoBancoTxt(is){
   // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
   if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
     cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
+  if(is.kind==="noren") return { titulo:bankNoRenovadoTxt(is.link), sub:t("bk_soon_sub"),
+    cta:tf("bk_soon_cta",{bank:lbl}), btn:t("g_note_retry") };
   return {
-    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
-    sub: esTR ? t("bk_tr_ob_sub") : t(pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
+    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(is.corto?"bk_issue_corto":pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
+    sub: esTR ? t("bk_tr_ob_sub") : t(is.corto?"bk_issue_corto_sub":pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
     cta: esTR ? t("bk_tr_ob_cta") : tf("bk_issue_cta",{bank:lbl}),
     // El botón de la fila es corto; en TR no puede decir «Reconectar» como el del PIN + SMS
     // («Reconectar Trade Republic», banner de al lado): «Renovar» casa con «permiso caducado».
@@ -218,12 +222,17 @@ function AvisosCaducidadBanco({state, onReconnect}){
     const lee=function(){ Promise.resolve().then(function(){ return cloud.bankLinks(); })
       .then(function(rows){ if(vivo) setLinks(rows||[]); }).catch(function(){}); };
     const h=function(e){ if(vivo&&e&&Array.isArray(e.detail)) setLinks(e.detail); };
+    // Quien se fue a renovar y volvió por su cuenta no trae respuesta del banco: se mira al volver.
+    const vis=function(){ if(document.visibilityState==="visible"&&bankRenuevaMarca()) lee(); };
     lee();
+    document.addEventListener("visibilitychange",vis);
     window.addEventListener("mc-bank-links-changed",lee);
     window.addEventListener("mc-bank-links",h);
-    return function(){ vivo=false; window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
+    return function(){ vivo=false; document.removeEventListener("visibilitychange",vis); window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
   },[]);
-  const issues=links?bancosQueCaducan(state,links,Date.now()):[];
+  const noren=links&&bankNoRenovado(state,links,Date.now());
+  const issues=links?bancosQueCaducan(state,links,Date.now()).filter(function(x){ return !noren||x.aspsp!==noren.aspsp_name; }):[];
+  if(noren) issues.unshift({aspsp:noren.aspsp_name, ent:entFromAspsp(noren.aspsp_name)||null, kind:"noren", link:noren});
   return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
 }
 /* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se

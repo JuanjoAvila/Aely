@@ -1,0 +1,103 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+
+/* RENOVAR UN BANCO QUE FUNCIONA Y NO LLEGAR AL FINAL (23/12/2026). La app decía «se quedó a medio
+   conectar» a un banco que podía seguir leyendo. Manda su fila: si sigue activa, se dice hasta cuándo
+   vale; si se cortó, que está desconectado; «a medio conectar», solo al que nunca llegó a estarlo. */
+const en = (d) => new Date(Date.now() + d * 86400000).toISOString();
+const VU = en(30);
+const DIA = new Date(VU).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+const CAIXA = { aspsp_name: "CaixaBank", aspsp_country: "ES", status: "active", valid_until: VU, last_sync: en(-0.1), accounts: [{ uid: "c1", iban: "ES01" }] };
+const SIGUE = "No se ha renovado. Sigue funcionando hasta el día ";
+
+async function abre(page, { fila, marca, url, fns, issues }) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedLoggedInDashboard(page, {
+    __cloudRows: { bank_links: [Object.assign({}, CAIXA, fila)] }, __cloudFns: fns || {},
+    hasBankLink: true, obAccounts: [], bankTx: [], bankIssues: issues || [],
+    accounts: [{ id: "cx", ent: "caixabank", name: "Nómina", value: 900, cur: "EUR", bankIban: "ES01", bankUid: "c1" }],
+    settings: { autoPrices: false },
+  });
+  await page.addInitScript((m) => {
+    window.__avisos = [];
+    new MutationObserver(() => document.querySelectorAll(".toast").forEach((e) => {
+      if (window.__avisos[window.__avisos.length - 1] !== e.textContent) window.__avisos.push(e.textContent);
+    })).observe(document, { childList: true, subtree: true, characterData: true });
+    if (m && !sessionStorage.getItem("_e2eMarca")) { sessionStorage.setItem("_e2eMarca", "1"); localStorage.setItem("mc_bk_renueva", JSON.stringify(m)); }
+  }, marca || null);
+  await page.goto(url || "/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+}
+const salio = (v) => ({ n: "CaixaBank", v, t: Date.now() - 60_000 });
+const cartera = async (page) => { await dismissNews(page); await page.locator('.botnav-tab[data-tour="cartera"]').click(); };
+const avisos = (page) => page.evaluate(() => window.__avisos.join("|"));
+const foto = async (page, n) => { if (process.env.MC_SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: process.env.MC_SHOT + "-" + n + ".png" }); } };
+
+test("★ vuelve con error y la conexión sigue viva: hasta qué día, y Reintentar", async ({ page }) => {
+  await abre(page, { marca: salio(VU), url: "/?bank=error&msg=error" });
+  await expect.poll(() => avisos(page)).toContain("CaixaBank: " + SIGUE + DIA);
+  expect(await avisos(page)).not.toMatch(/No se pudo conectar|a medio/);
+  await cartera(page);
+  const fila = page.locator(".v4-bank-issues.soon .v4-bank-issue");
+  await expect(fila).toHaveCount(1);
+  await expect(fila).toContainText(SIGUE + DIA);
+  await expect(fila.locator(".v4-bank-issue-cta")).toHaveText("Reintentar");
+  // La fecha va al final de la frase: recortada, el aviso no dice nada.
+  expect(await fila.locator(".v4-bank-issue-t").evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+  await foto(page, "viva");
+});
+
+test("sin fecha de permiso se enseña «—»", async ({ page }) => {
+  await abre(page, { fila: { valid_until: null }, marca: salio(null), url: "/?bank=error&msg=error" });
+  await expect.poll(() => avisos(page)).toContain(SIGUE + "—");
+});
+
+test("★ «Renovar» que falla antes de salir de la app: el banco no se da por perdido", async ({ page }) => {
+  await abre(page, { fila: { valid_until: en(4) }, fns: { "bank-connect": { data: { error: "error" }, error: null } } });
+  await cartera(page);
+  await page.locator(".v4-bank-issues.soon .v4-bank-issue-cta").click();
+  await expect.poll(() => avisos(page)).toContain(SIGUE);
+  const fila = page.locator(".v4-bank-issues.soon .v4-bank-issue");
+  await expect(fila).toHaveCount(1);
+  await expect(fila.locator(".v4-bank-issue-cta")).toHaveText("Reintentar");
+});
+
+test("★ la fila se cortó al intentarlo: nunca «sigue funcionando», y Mis bancos deja reconectar", async ({ page }) => {
+  await abre(page, { fila: { status: "pending", valid_until: en(90) }, marca: salio(VU), url: "/?bank=error&msg=error",
+    issues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "pending", corto: true }] });
+  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await cartera(page);
+  const caja = page.locator(".v4-bank-issues");
+  await expect(caja).toHaveCount(1);
+  await expect(caja).toContainText("CaixaBank se ha desconectado");
+  await expect(caja).not.toContainText("medio conectar");
+  await foto(page, "cortada");
+  expect(await avisos(page)).not.toContain("Sigue funcionando");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: "CaixaBank" } })));
+  const banco = page.locator('.v4-banks .bk-row[data-aspsp="CaixaBank"]');
+  await expect(banco.locator('[data-act="bk-renovar"]')).toHaveText("Reconectar", { timeout: 10_000 });
+  await foto(page, "misbancos");
+  await banco.locator(".bk-nm").click();
+  await expect(page.locator('.bk-ficha [data-act="bk-renovar"]')).toHaveText("Reconectar");
+  await expect(page.locator('.bk-ficha [data-act="bk-quitar"]')).toBeVisible();
+  // La fecha guardada es la que se pidió, no la de un permiso que valga.
+  await expect(page.locator(".bk-ficha .bk-life")).toHaveCount(0);
+  await foto(page, "ficha");
+});
+
+test("el que nunca llegó a conectarse sigue siendo «a medio conectar»", async ({ page }) => {
+  await abre(page, { fila: { status: "pending", accounts: [], last_sync: null }, url: "/?bank=error&msg=error",
+    issues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "pending" }] });
+  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await cartera(page);
+  await expect(page.locator(".v4-bank-issues")).toContainText("CaixaBank se quedó a medio conectar");
+});
+
+test("renovado de verdad (la fila trae otra fecha): sin aviso", async ({ page }) => {
+  await abre(page, { fila: { valid_until: en(90) }, marca: Object.assign(salio(VU), { f: 1 }) });
+  await cartera(page);
+  await expect(page.locator(".v4-cartera, .page").first()).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".v4-bank-issues")).toHaveCount(0);
+});
