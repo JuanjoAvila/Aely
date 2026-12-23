@@ -287,6 +287,24 @@ const SUITE=[
     try{ for(const z of ["Europe/Madrid","Atlantic/Canary","America/New_York"]){ process.env.TZ=z; const m=en(T("2026-11-21")), s=estado(el1,metas(105)); s.settings.budgetCycle=true; va(m,s,840,735,"nómina el día 1 en "+z); } }
     finally{ if(tz==null) delete process.env.TZ; else process.env.TZ=tz; }
   }],
+  ["con un % y una meta a la que le falta poco, la cifra es la misma al guardar, el día 1 y al reabrir, o no hay cifra (23/12/2026)",(c,en)=>{
+    /* Con el 33 % y 100 € por ahorrar proponía 300; guardada y reabierta, 410; y el día 1, 370. Guardando 300 el primer apunte no llega a la meta
+       y sale un segundo; guardando 310 llega y ya no sale: ninguna cifra cuadra consigo misma. */
+    const T=x=>Date.parse(x+"T11:00:00Z"), a=en(T("2026-10-31")), b=en(T("2026-11-01")), pct=v=>({kind:"pct",value:v}), fija=v=>({kind:"fixed",value:v});
+    const caso=(alquiler,falta,reglas)=>base({budget:0,expenses:[vieja()].concat(tresMeses),fixed:[recibo(alquiler)],debts:[],goals:[Object.assign({},META,{target:falta})],
+      settings:{expenseBanks:["sabadell"],budgetCycle:true,reservaRules:reglas.map((x,i)=>Object.assign({id:"k"+i,name:"",goalId:"g1",mensual:true},x))}});
+    // [alquiler, lo que le falta a la meta, reglas, propuesta, Inicio al guardar, Inicio el día 1]
+    for(const [alq,falta,reglas,propone,hoy,dia1] of [
+      [1500,20,[pct(33)],260,174.2,174.2], [1500,240,[pct(33)],520,348.4,176.8], [1500,5000,[pct(33)],520,348.4,176.8],
+      [640,100,[pct(10)],1150,1035,1035], [1500,150,[pct(33),fija(50)],340,177.8,177.8], [1500,100,[fija(105)],280,175,175]]){
+      const s=caso(alq,falta,reglas), msg=JSON.stringify([alq,falta,reglas]);
+      va(a,s,propone,hoy,msg);
+      const sin=Object.assign({},s,{budget:propone}), g=a.applyReservaMensual(sin); va(a,sin,propone,hoy,msg+", guardada"); va(a,g,propone,hoy,msg+", reabierta");
+      va(b,g,propone,dia1,msg+", el día 1 sin apartar todavía"); va(b,b.applyReservaMensual(g),propone,dia1,msg+", el día 1");
+    }
+    va(a,caso(1500,100,[pct(33)]),null,0,"ninguna cifra cuadra");
+    va(a,caso(1300,115,[pct(15),pct(5)]),null,0,"570 cuadra, pero al reabrir sería otra");
+  }],
   ["con la nómina retrasada no se cuenta con el día 1 que viene",(c,en)=>{
     // Ciclo del 28/10 que tenía que acabar el 28/11; el 30/11 la nómina no ha llegado. Si llega antes del día 1, lo de diciembre es del ciclo nuevo.
     const N30=en(Date.parse("2026-11-30T11:00:00Z")), s=estado(tresMeses,metas(105)); s.settings.budgetCycle=true;
@@ -834,13 +852,17 @@ const MUTANTES=[
   ["Con la nómina retrasada también se prevé", "hoy.y*12+hoy.m<fin.y*12+fin.m)", "(hoy.y*12+hoy.m<fin.y*12+fin.m||now>=r.periodo.endMs))"],
   ["El ciclo del 1 al 1 mete el mes siguiente", "fin.d>1&&", ""],
   ["El fin del ciclo se mira en la hora del móvil", "fin.d>1&&hoy.y*12+hoy.m<fin.y*12+fin.m", "inicioDeMesMs(inicioDeMesMs(now)+35*864e5)<r.periodo.endMs"],
-  ["Cada mes se prevé sin el de antes", "return applyReservaMensual(s,m); }", "const y=applyReservaMensual(Object.assign({},state,{budget:c/100}),m); return Object.assign({},s,{reservaLog:(s.reservaLog||[]).concat((y.reservaLog||[]).slice(log))}); }"],
-  ["Lo que falta por apartar este mes no se prevé", "tope+nuevos.reduce(function(a,x){ return a+repCts(x.amount); },0)", "tope"],
+  ["Cada mes se prevé sin el de antes", "return applyReservaMensual(a,m); }", "const y=applyReservaMensual(Object.assign({},s,{budget:x/100}),m); return Object.assign({},a,{reservaLog:(a.reservaLog||[]).concat((y.reservaLog||[]).slice((s.reservaLog||[]).length))}); }"],
+  ["Lo que falta por apartar este mes no se prevé", "tope+nuevos.reduce(function(a,y){ return a+repCts(y.amount); },0)", "tope"],
   ["Con un apunte en el periodo ya no se prevé el de este mes", ".slice(log);", ".slice(log).filter(function(x){ return !(state.reservaLog||[]).some(function(y){ return y.ruleId===x.ruleId&&new Date(y.date).getTime()>=r.periodo.startMs; }); });"],
   ["Con algo ya apartado, las demás reglas no se prevén", ".slice(log);", ".slice(r.reservasC>0?1e9:log);"],
   ["Lo ya apuntado se cuenta otra vez como previsto", ".slice(log);", ";"],
-  ["El % se prevé con el límite guardado, no con la propuesta", "Object.assign({},state,{budget:c/100})", "state"],
-  ["El % se prevé con todo lo que queda, sin volver a mirar", "c=cabe;", "c=cabe; break;"],
+  ["El % se prevé con el límite guardado, no con la propuesta", "Object.assign({},s,{budget:x/100})", "s"],
+  ["El % se prevé con todo lo que queda, sin volver a mirar", "guarda(s,asientos,x)", "guarda(s,asientos,c)"],
+  ["No se mira qué propondrá al reabrir", "if(otra===x) return", "return"],
+  ["Vale una cifra que no cuadra si al reabrir cuadra", "if(!cuadra(state,x)) continue;", ""],
+  ["Se propone la primera en la que cabe, cuadre o no", "return Math.min(c,diez(tope+nuevos.reduce(function(a,y){ return a+repCts(y.amount); },0)))===x;", "return diez(tope+nuevos.reduce(function(a,y){ return a+repCts(y.amount); },0))>=x;"],
+  ["Al reabrir se mira sin lo que se aparta hoy", "guarda(state,[now],x)", "Object.assign({},state,{budget:x/100})"],
   ["Lo ya apartado solo cuenta si la meta sigue activa", "r.reservasC+r.despensa)", "(state.reservaLog||[]).reduce(function(a,x){ return a+(x.date>=new Date(r.periodo.startMs).toISOString()&&!esDespensa(x)&&reservaMetaActiva(state,x.goalId)?repCts(x.amount):0); },0))"],
   ["Lo devuelto al quitar la regla sigue contando", "r.reservasC+r.despensa)", "(state.reservaLog||[]).reduce(function(a,x){ return a+(x.date>=new Date(r.periodo.startMs).toISOString()&&!esDespensa(x)&&!x.releaseOf?repCts(x.amount):0); },0))"],
   ["Lo ya apartado se resta otra vez", "+Math.max(0,r.reservasC+r.despensa)", ""],
