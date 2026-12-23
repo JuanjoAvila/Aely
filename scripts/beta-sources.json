@@ -4677,10 +4677,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -6842,10 +6838,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -10052,10 +10044,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -12217,10 +12205,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -15070,10 +15054,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -19106,50 +19086,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "unidades": true
@@ -21181,10 +21117,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -23331,10 +23263,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -26472,10 +26400,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -26686,8 +26610,7 @@
           "enabled",
           "logEvent",
           "setExpenseRecibo",
-          "deleteExpense",
-          "session"
+          "deleteExpense"
         ]
       },
       {
@@ -30216,22 +30139,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "planSyncEditToken"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
       }
     ],
     "unidades": true
@@ -32710,10 +32617,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "edge": [
@@ -35665,10 +35568,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -38016,10 +37915,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -42134,18 +42029,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "planSyncEditToken"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
       }
     ],
     "unidades": true
@@ -44943,10 +44826,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -47108,10 +46987,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -51242,10 +51117,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "native": [
@@ -58129,46 +58000,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "edge": [
@@ -60112,10 +59943,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -63412,50 +63239,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "sinTrDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "edge": [
@@ -65616,10 +65399,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -70697,46 +70476,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "unidades": true
@@ -75985,46 +75724,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "edge": [
@@ -80657,10 +80356,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -96125,10 +95820,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -107301,10 +106992,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -118762,50 +118449,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankConfirmando"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "unidades": true
@@ -122340,50 +121983,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankConfirmando"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "unidades": true
@@ -124614,10 +124213,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -133443,10 +133038,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "edge": [
@@ -140402,10 +139993,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -143065,10 +142652,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -145340,10 +144923,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -147610,10 +147189,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -149876,10 +149451,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -151865,46 +151436,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "sinTrDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "unidades": true
@@ -154220,10 +153751,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -156554,46 +156081,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "sinTrDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaJunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaToques"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaPar"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaUne"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaCon"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaVisto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMs"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMismo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "despensaMes"
       }
     ],
     "unidades": true
@@ -158879,10 +158366,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -161256,10 +160739,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -165666,10 +165145,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -168300,10 +167775,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -187807,10 +187278,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -203580,10 +203047,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -212993,10 +212456,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -222955,10 +222414,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -225968,10 +225423,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -229044,10 +228495,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -231818,10 +231265,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -234897,10 +234340,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -239960,10 +239399,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -257828,10 +257263,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -262428,10 +261859,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -264495,10 +263922,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -266611,10 +266034,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
       }
     ],
     "unidades": true
@@ -268874,10 +268293,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -270941,14 +270356,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true
@@ -273379,14 +272786,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "esDespensa"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "despensaSince"
       }
     ],
     "unidades": true

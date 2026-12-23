@@ -26,7 +26,7 @@ function machine(initial,pack){
  setStateRaw:f=>{state=typeof f==="function"?f(state):f;deps.stateRef.current=state;},setSession:()=>{},
  cloud:{pullState:async()=>copy(pack),pushState:(u,s,r)=>{calls.push({u,s:copy(s),r});return new Promise(resolve=>{resolvePush=resolve;});}},
  syncCloudExpenses:async()=>{},reservaMensualAlDia:()=>{},showToast:()=>{},mcBootReady:()=>{},reconcileGemelosAutomaticos:x=>x,
- seedFlows:x=>x,fixMovInvasion:x=>x,fixRevoDupes:x=>x,fixInvAuto:x=>x,fixInvSold:x=>x,reconcileTR:x=>x,reconcileEarlyIncomeAnchors:x=>x,t:x=>x,navigator:{onLine:true}};
+ seedFlows:x=>x,fixMovInvasion:x=>x,fixRevoDupes:x=>x,fixInvAuto:x=>x,fixInvSold:x=>x,reconcileTR:x=>x,cierraMesEnCaliente:x=>x,reconcileEarlyIncomeAnchors:x=>x,t:x=>x,navigator:{onLine:true}};
   const applyState=deps.setStateRaw;deps.setStateRaw=f=>{applyState(f);commitCloudFixture(app,c,deps,state);};
  const a=app.indexOf("const set=useCallback((updater,edited=true)=>"),b=app.indexOf("},[]);",a)+"},[]);".length;
  const names=Object.keys(deps),f=vm.runInContext("(function("+names.join(",")+"){"+app.slice(a,b)+block(app,"const pushAppState=function(")+";"+block(app,"const syncFromCloud=function(")+";return {set,push:pushAppState,sync:syncFromCloud};})",c)(...names.map(k=>deps[k]));
