@@ -111,6 +111,10 @@ console.log(`  · public/paneles.js (${(paneles.length / 1024).toFixed(0)} KB, a
 const tour = fs.readFileSync(path.join(root, "src", "lazy", "tour.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "tour.js"), tour);
 console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Revisar esta beta» (23/12): solo en el canal beta (BetaReviewPanel, 10-app-components). */
+const panelBeta = fs.readFileSync(path.join(root, "src", "lazy", "panel-beta.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "panel-beta.js"), panelBeta);
+console.log(`  · public/panel-beta.js (${(panelBeta.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);

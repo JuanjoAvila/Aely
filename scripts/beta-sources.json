@@ -2445,8 +2445,8 @@
         "function": "betaOlvidarVuelta"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "BetaReviewPanel"
+        "file": "src/lazy/panel-beta.js",
+        "function": "BetaReviewHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
@@ -35784,8 +35784,8 @@
         "function": "betaOlvidarVuelta"
       },
       {
-        "file": "src/modules/10-app-components.js",
-        "function": "BetaReviewPanel"
+        "file": "src/lazy/panel-beta.js",
+        "function": "BetaReviewHoja"
       },
       {
         "file": "src/modules/10-app-components.js",
