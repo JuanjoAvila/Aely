@@ -810,7 +810,7 @@ INC-0210-02 (4.26.86): `tests/categoria-manual-persistente.test.mjs`, en `run-te
 
 Ingreso del banco (22/12/2026): `tests/ingreso-categoria.test.mjs`, en `run-tests` y con datos ficticios, pinta la ficha de un ingreso desde `src/modules` (no necesita compilar) y fija que enseña sus categorías, que Apuntar sigue sin enseñarlas, que cambiarla no aprende reglas ni compra participaciones y que aguanta la siguiente bajada y el otro móvil. En el navegador lo recorre `e2e/gastos-ficha-ingreso.spec.mjs`.
 
-«Contar un problema» (23/12/2026): `tests/avisos.test.mjs`, en `run-tests`, prueba con una nube de mentira quién lo ve (administrador, en beta y fuera del modo pruebas), que el envío salga limpio y una sola vez, la cola sin red y el lector `scripts/avisos.mjs`, que solo lee un JSON local. `e2e/avisos.spec.mjs` abre la ficha y Ajustes, recarga con un aviso pendiente y comprueba que otras cuentas no ven nada.
+«Contar un problema» (23/12/2026): `tests/avisos.test.mjs`, en `run-tests`, prueba con una nube de mentira quién lo ve (administrador, en beta y fuera del modo pruebas), que el envío salga limpio y una sola vez, que uno que no acaba nunca no pare la cola, la cola sin red y el lector `scripts/avisos.mjs`, que solo lee un JSON local. `e2e/avisos.spec.mjs` abre la ficha y Ajustes, recarga con un aviso pendiente y comprueba que otras cuentas no ven nada.
 
 Sin cuenta (22/12/2026): `tests/sin-cuenta-textos.test.mjs`, en `run-tests`, fija en es/en/ca que la bienvenida, la pastilla sin conexión, Gastos vacío y el pie de Filtros no prometen nube a quien no tiene cuenta, y que el aviso previo al permiso de notificaciones dice que el texto de los pagos va a la cuenta. En el navegador, `e2e/gastos-filtros-sin-cuenta.spec.mjs` abre Filtros sin sesión; con sesión lo mira `e2e/gastos-sincronizar-alcance.spec.mjs`.
 
@@ -2036,8 +2036,8 @@ puede ser la versión publicada 4.26.310, que se saca de su tag.
 que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino.
 
 `tests/nueva-contrasena.test.mjs` y `e2e/nueva-contrasena.spec.mjs` (23/12/2026) vigilan el enlace de recuperar contraseña:
-que la hoja sale siempre y delante de la bienvenida, con red rápida o lenta, con otra cuenta o en dos pestañas, y que un
-enlace que no sirve lo dice. Todo con nube simulada: el correo real no lo prueban.
+que la hoja sale siempre y delante de la bienvenida, con red rápida o lenta, con otra cuenta o en dos pestañas, que una
+clave vacía o corta avisa sin enviar nada, y que un enlace que no sirve lo dice. Todo con nube simulada: el correo real no lo prueban.
 
 `tests/saldos-cierres-por-clave.test.mjs` (14/11/2026) vigila una a una las reglas de `accountBalanceRows` que el e2e no separa: una sola cuenta sin identificador (también `0` o vacío) no deja cierre, un saldo desconocido no se apunta como cero (el cero real sí), dos cuentas en la misma clave no dejan ninguno y lo guardado queda intacto, y las claves únicas guardan lo mismo que antes.
 

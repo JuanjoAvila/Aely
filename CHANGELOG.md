@@ -1,3 +1,19 @@
+## [4.26.328] — 2026-12-23 · Candidata de beta: contar un problema
+
+- **Por qué**: avisar de un movimiento mal obligaba a hacer una captura y explicarlo por fuera de la app.
+- **Botones**: al final de la ficha de cada movimiento y en Ajustes, bajo el buscador. Se elige qué pasa y, si se quiere, se escribe.
+- **Quién lo ve (`mcAvisosDe`)**: hace falta ser administrador, estar en beta y fuera del modo pruebas. Sin esa seña no se pinta ni se envía nada.
+- **Envío (`cloud.aviso`)**: una fila `aviso` en `app_events`, sin migración. Busca su identificador antes de insertar y solo se da por enviado si vuelve la fila: el freno de `app_events` devuelve cero filas sin error.
+- **Sin red**: cada aviso se guarda en el móvil en su propia clave, por cuenta, y sale al volver la conexión. Dos pestañas no se pisan. «Tus avisos» vive en ese móvil: no pasa a otro ni sobrevive a borrar los datos.
+- **Reintentos**: con un envío en marcha no sale otro en 2 minutos, contados con un reloj que no depende de la hora del móvil. Si ese envío no acaba nunca, a los 2 minutos deja de frenar la cola.
+- **Límite**: si el primer envío llega después de esos 2 minutos, pueden quedar dos filas con el mismo identificador. Se prefiere a perder el aviso.
+- **Arreglados (`src/data/avisos-resueltos.json`)**: lista aparte que baja sola, como las notas. Con la versión ya instalada pregunta si va bien y manda la respuesta.
+- **Lector (`scripts/avisos.mjs`)**: junta los avisos de un JSON local. Nace apagado: sin llaves, sin red y sin tarea programada.
+- **Hojas (`useSheetSwipe`)**: el candado táctil de la ficha también deja desplazar una `.mc-panel` abierta encima.
+- **Peso**: la hoja y la cola van en `src/lazy/paneles.js`.
+- **Pruebas**: unitaria y e2e `avisos`, y en `nueva-contrasena` el aviso de clave vacía o corta. El registro de betas vigila `traspasoSeguro` (de la 4.26.327) y la cola de avisos en todas las tandas que las alcanzan.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.327] — 2026-12-23 · Candidata de beta: los traspasos propios no suman en Plan, y tres pantallas bajan aparte
 
 - **Por qué (Plan)**: la llegada de un traspaso entre cuentas propias, que el banco manda como «ingreso», sumaba en «Entran» y subía «Libre»; en Gastos no.

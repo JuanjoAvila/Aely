@@ -30,6 +30,7 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
         if (!nueva) return { data: x.filas.filter((r) => f.every(([k, v]) => r[k] === v)), error: null };
         x.inserts++;
         if (x.reten) await new Promise((r) => x.espera.push(r));
+        if (x.tarde) { x.tarde = false; x.tardia = () => x.filas.push({ id: x.filas.length + 1, ...nueva }); return { data: null, error: new Error("sin respuesta"), status: 0 }; }
         if (x.nollega) { x.nollega = false; return { data: null, error: new Error("sin respuesta"), status: 0 }; }
         if (x.rechaza === nueva.message) return { data: null, error: new Error("rechazada"), status: 400 };
         if (nueva.user_id !== x.sesion) return { data: null, error: new Error("RLS"), status: 403 };
@@ -209,6 +210,15 @@ await t("el primer envío se cuelga y no acaba nunca: pasados 2 minutos sale sol
   assert.equal(await x.vacia(), false); assert.equal(x.inserts, 2, "tercer insert con el segundo en marcha");
   x.reten = false; x.pasa(2 * MIN + 1);
   assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts, x.cola()[0].ok], [1, 3, true]);
+});
+await t("ponen el reloj justo a la hora del primer intento: el segundo también espera sus 2 minutos", async () => {
+  for (const atras of [true, false]) {
+    const x = app(), hora = x.hora; x.pon(aviso()); x.nollega = true; await x.vacia();
+    x.pasa(2 * MIN + 1); if (atras) x.hora = hora;
+    x.tarde = true; assert.equal(await x.vacia(), false); assert.equal(x.inserts, 2);
+    x.pasa(1000); assert.equal(await x.vacia(), false); assert.equal(x.inserts, 2, "tercer insert a 1 s del segundo");
+    x.tardia(); assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts], [1, 2]);
+  }
 });
 await t("el freno se reintenta solo, cada vez más espaciado, y para al salir", async () => {
   const x = app(); x.freno = true; x.pon(aviso()); await x.vacia();

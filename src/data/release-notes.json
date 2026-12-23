@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.328",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Ajustes y la ficha de un movimiento, a punto",
+   "en": "Settings and expense details, tuned up",
+   "ca": "Configuració i la fitxa d’un moviment, a punt"
+  },
+  "items": {
+   "es": [
+    "Preparamos una forma de contar un problema sin salir de la app. Se irá activando poco a poco."
+   ],
+   "en": [
+    "We are preparing a way to report a problem without leaving the app. It will be switched on gradually."
+   ],
+   "ca": [
+    "Preparem una manera d’explicar un problema sense sortir de l’app. S’anirà activant a poc a poc."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre un movimiento, baja hasta el final y toca «Contar un problema»; elige qué pasa y envíalo. BIEN: sale en «Tus avisos» como Enviado. MAL: no se abre, o se queda Pendiente de enviar con conexión.",
+    "En modo avión, abre Ajustes, toca «Contar un problema», elige «Una idea» y envíalo; después quita el modo avión. BIEN: primero dice Pendiente de enviar y luego Enviado, una sola vez. MAL: se pierde o sale repetido."
+   ],
+   "en": [
+    "In Spending, open an expense, scroll to the end and tap “Report a problem”; choose what is wrong and send it. RIGHT: it shows under “Your reports” as Sent. WRONG: it does not open, or stays Waiting to be sent while online.",
+    "In airplane mode, open Settings, tap “Report a problem”, choose “An idea” and send it; then turn airplane mode off. RIGHT: it first says Waiting to be sent and then Sent, only once. WRONG: it gets lost or shows up twice."
+   ],
+   "ca": [
+    "A Despeses, obre un moviment, baixa fins al final i toca «Explicar un problema»; tria què passa i envia’l. BÉ: surt a «Els teus avisos» com a Enviat. MALAMENT: no s’obre, o es queda Pendent d’enviar amb connexió.",
+    "En mode avió, obre Configuració, toca «Explicar un problema», tria «Una idea» i envia’l; després treu el mode avió. BÉ: primer diu Pendent d’enviar i després Enviat, una sola vegada. MALAMENT: es perd o surt repetit."
+   ]
+  }
+ },
+ {
   "v": "4.26.327",
   "d": "2026-12-23",
   "t": {

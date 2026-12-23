@@ -170,7 +170,8 @@ async function avisosTanda(){
       const x=mcAvisosLee(de).find(function(y){ return y.id===a.id; }), y=va?x&&x.va:x;
       if(!y||y.id!==id||y.ok||performance.now()-_avisosVivos[id]<AVISO_GRACIA||avisoHace(id,y.intento||0)<AVISO_GRACIA) return false;
       const ya=Date.now(); marcado=avisoPon(de,id,{intento:ya});
-      if(marcado){ sale=_avisosVivos[id]=performance.now(); avisoHace(id,ya); }
+      // Si ajustan la hora justo a la del intento anterior, la marca sale igual: la espera empieza de nuevo de todas formas.
+      if(marcado){ sale=_avisosVivos[id]=performance.now(); delete _avisosVisto[id]; avisoHace(id,ya); }
       return marcado;
     };
     // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app. Tampoco cuenta como vivo más de

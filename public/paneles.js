@@ -163,19 +163,21 @@ async function avisosTanda(){
     const va=a.ok?a.va:null, id=va?va.id:a.id;
     const m=va?{id:id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined,intento:undefined});
     vistos[id]=1;
-    let salio, reloj, vencido=false, marcado=false;
+    let salio, reloj, vencido=false, marcado=false, sale;
     const corte=typeof AbortController==="function"?new AbortController():null;
     const marca=function(){
       if(vencido||mcSandboxTransition()||mcAvisosDe()!==de) return false;
       const x=mcAvisosLee(de).find(function(y){ return y.id===a.id; }), y=va?x&&x.va:x;
-      if(!y||y.id!==id||y.ok||_avisosVivos[id]||avisoHace(id,y.intento||0)<AVISO_GRACIA) return false;
+      if(!y||y.id!==id||y.ok||performance.now()-_avisosVivos[id]<AVISO_GRACIA||avisoHace(id,y.intento||0)<AVISO_GRACIA) return false;
       const ya=Date.now(); marcado=avisoPon(de,id,{intento:ya});
-      if(marcado){ _avisosVivos[id]=1; avisoHace(id,ya); }
+      // Si ajustan la hora justo a la del intento anterior, la marca sale igual: la espera empieza de nuevo de todas formas.
+      if(marcado){ sale=_avisosVivos[id]=performance.now(); delete _avisosVisto[id]; avisoHace(id,ya); }
       return marcado;
     };
-    // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app.
+    // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app. Tampoco cuenta como vivo más de
+    // los 2 minutos: puede no acabar ni al cortarlo, y perder el aviso es peor que otra fila con su mismo id.
     try{
-      const envio=cloud.aviso(de,m,marca,corte&&corte.signal), fin=function(){ if(marcado) delete _avisosVivos[id]; };
+      const envio=cloud.aviso(de,m,marca,corte&&corte.signal), fin=function(){ if(_avisosVivos[id]===sale) delete _avisosVivos[id]; };
       envio.then(fin,fin);
       salio=await Promise.race([envio,new Promise(function(r){ reloj=setTimeout(function(){ vencido=true; if(corte) corte.abort(); r(); },20000); })]);
     }catch(e){}
