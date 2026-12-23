@@ -501,6 +501,7 @@ const steps = [
   ["expense-id-cloud", ["node", "tests/expense-id-cloud.test.mjs"]],
   ["pull-historico-entero", ["node", "tests/pull-historico-entero.test.mjs"]],
   ["pull-sin-cambios", ["node", "tests/pull-sin-cambios.test.mjs"]],
+  ["pull-a-ratos", ["node", "tests/pull-a-ratos.test.mjs"]],
   ["bank-connect-once", ["node", "tests/bank-connect-once.test.mjs"]],
   ["inv-dashboard", ["node", "tests/inv-dashboard.test.mjs"]],
   ["financing", ["node", "tests/financing.test.mjs"]],

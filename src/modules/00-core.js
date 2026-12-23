@@ -5729,11 +5729,12 @@ function expenseFromRow(r){
    `tests/pull-sin-cambios.test.mjs`) o esa columna dejaría de refrescarse. */
 const EXPENSE_ROW_COLS=["id","fecha","comercio","importe","cat","source","ingest_event_id","no_card","nota","nota_edit","importe_orig","divisa","ob_name"];
 let _expRowMemo=new Map();
+let _expRowLista=null;   // lo que dejó convertido `lecturaARatos`, para la lectura que lo pidió
 // De quién es la memoria (dueño del histórico | modo pruebas). Al cambiar se olvida entera, y
 // también la hora de la última lectura: nunca se reutiliza un gasto de otra cuenta ni del banco
 // de pruebas, aunque hoy saliera igual (revisión independiente, 19/10/2026).
 let _expRowCtx=null;
-function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowCtx=null; mcSetLecturaNube(0); }
+function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowLista=null; _expRowCtx=null; mcSetLecturaNube(0); }
 function expenseRowMemoOk(h, r){
   for(let i=0;i<EXPENSE_ROW_COLS.length;i++){ if(!Object.is(h.r[i], r[EXPENSE_ROW_COLS[i]])) return false; }
   let n=0;
@@ -5742,20 +5743,97 @@ function expenseRowMemoOk(h, r){
   return n===0 && h.e.category===resolveCategory(r.cat, r.comercio || "");
 }
 function expensesFromRows(rows, owner){
+  const l=expRowsAbre(rows, owner), lista=_expRowLista;
+  if(lista){ _expRowLista=null; if(lista.rows===rows && lista.ctx===l.ctx && lista.reglas===USER_CAT_RULES && lista.propias===USER_OVERRIDES) return lista.out; }
+  expRowsTramo(l, Infinity);
+  return expRowsCierra(l);
+}
+function expRowsAbre(rows, owner){
   const ctx=String(owner||"")+"|"+(mcSandbox()?1:0);
   if(ctx!==_expRowCtx){ if(_expRowCtx!==null) expenseRowMemoReset(); _expRowCtx=ctx; }
-  const prev=_expRowMemo, next=new Map(), out=new Array(rows.length);
-  for(let i=0;i<rows.length;i++){
+  return { ctx:ctx, rows:rows, prev:_expRowMemo, next:new Map(), out:new Array(rows.length), i:0 };
+}
+// Convierte hasta acabar o hasta que se pase la hora `tope` (se mira cada 25 filas). ¿Ha acabado?
+function expRowsTramo(l, tope){
+  const rows=l.rows, out=l.out, next=l.next;
+  for(let i=l.i;i<rows.length;i++){
+    if(i%25===0 && i>l.i && Date.now()>=tope){ l.i=i; return false; }
     const r=rows[i];
-    const h=r && r.id!=null ? prev.get(r.id) : null;
+    const h=r && r.id!=null ? l.prev.get(r.id) : null;
     if(h && expenseRowMemoOk(h, r)){ out[i]=h.e; next.set(r.id, h); continue; }
     const e=expenseFromRow(r);
     out[i]=e;
     if(r && r.id!=null) next.set(r.id, { r:EXPENSE_ROW_COLS.map(function(c){ return r[c]; }), e:e, snap:Object.assign({}, e) });
   }
+  l.i=rows.length;
+  return true;
+}
+function expRowsCierra(l){
   // Solo lo de esta lectura: lo que ya no baja se olvida y la memoria no crece con el tiempo.
-  _expRowMemo=next;
-  return out;
+  _expRowMemo=l.next;
+  return l.out;
+}
+/* Los sellos de guardar y sincronizar no mueven ningún gasto, y cada lectura de la nube los cambia. Se declara lo que NO se
+   lee y no lo que se lee: un campo nuevo del estado cuenta como cambio, nunca deja una cuenta vieja (23/12/2026). */
+const MC_SELLOS={_savedAt:1,_stateSync:1,_goalSync:1,_planSync:1,lastSync:1};
+function mcMismoEstadoSinSellos(a, b){
+  if(a===b) return true;
+  for(const k in a) if(!MC_SELLOS[k]&&a[k]!==b[k]) return false;
+  for(const k in b) if(!MC_SELLOS[k]&&!(k in a)) return false;
+  return true;
+}
+/* LA LECTURA GRANDE SE PREPARA A RATOS (23/12/2026). Con años de histórico, convertir las filas y mezclarlas iba en una
+   sola tarea y congelaba la pantalla recién levantada la cortina (170 ms con el procesador a un cuarto; más en un móvil
+   justo). Aquí se hace lo mismo por trozos, soltando el hilo entre uno y otro, y sin tocar nada: ni estado ni nube.
+   Lo preparado vale solo si al acabar el estado y las reglas de categoría son los de la foto; si él ha tocado algo
+   entre medias, quien mezcla lo calcula todo con lo de ahora, como siempre. Con la app escondida no se cede: nadie mira
+   y el navegador frena los temporizadores. → lo preparado, o null. */
+const LECTURA_A_RATOS=400, LECTURA_RATO_MS=8;
+function lecturaGrande(rows){
+  return Array.isArray(rows) && rows.length>LECTURA_A_RATOS && typeof document!=="undefined" && document.visibilityState==="visible";
+}
+function mcCedeHilo(){ return new Promise(function(sigue){ setTimeout(sigue,0); }); }
+async function lecturaARatos(rows, estado, vigente, readStartedAt){
+  const foto=estado(), reglas=USER_CAT_RULES, propias=USER_OVERRIDES;
+  const vale=function(){ return vigente() && reglas===USER_CAT_RULES && propias===USER_OVERRIDES && mcMismoEstadoSinSellos(foto, estado()); };
+  if(!Array.isArray(foto.expenses)) return null;
+  const l=expRowsAbre(rows, foto._historyOwner);
+  while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return null; }
+  const out=expRowsCierra(l), del=expenseDeletedSet(foto);
+  _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
+  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del); });
+  await mcCedeHilo(); if(!vale()) return null;
+  const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
+  await mcCedeHilo(); if(!vale()) return null;
+  const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
+  const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, scope);
+  await mcCedeHilo();
+  return { foto:foto, reglas:reglas, propias:propias, incoming:incoming, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
+}
+function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
+/* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */
+function gastosNuevosDeLectura(previousExpenses, incoming, identityScope){
+  // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
+  // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
+  // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
+  const prevIds=new Map();
+  previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
+  const missing=[];let count=0;
+  incoming.forEach(function(e){
+    const p=e&&prevIds.get(e.id);
+    if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
+      &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
+    missing.push(e);
+  });
+  identityScope.unmatched=missing;
+  if(missing.length){
+    // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
+    // acredita presencia; el resto del histórico no necesita esa clave compuesta.
+    const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
+    previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
+    missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+  }
+  return count;
 }
 
 /* La preferencia de estado no acredita una compra: exige la misma identidad y dinero.
