@@ -79,6 +79,8 @@ Cartera → Bienes incluye alta con la lista vacía y una ficha de edición con 
 
 Inicio resume hasta tres metas activas; Ver plan permite consultar todas con sus importes intactos.
 
+Buscar una categoría escribiendo: Apuntar o la ficha de un gasto → «Todas», y Gastos → Categorías → «Todas las categorías». Mira también las de dentro (medicinas → Salud › Farmacia y medicinas). Los sinónimos están en `cat_sinonimos` (`src/modules/01-i18n.js`), uno por idioma.
+
 Gasolina/Taxi: Apuntar → todas las categorías permite elegirlas por separado; Gastos comparte esos IDs en filtros y límites. Los apuntes antiguos y el límite de Transporte se conservan. [Acta histórica de preparación](docs/briefs/feature-0210-01-gasolina-taxi.md).
 
 

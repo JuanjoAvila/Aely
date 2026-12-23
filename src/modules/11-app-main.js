@@ -858,7 +858,7 @@ function App(){
         const promo=quitaPublicidadNoti(base);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
+        rec.state=subsAlBajar(reconcileGemelosAutomaticos(rec.state,prev),prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -1407,7 +1407,8 @@ function App(){
            que hoy no dio saldo conserva la hora del que sigue en pantalla. */
         const balAt=Object.assign({},prev.obBalAt);
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
-        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
+        const subs=subsAltasEstado(r.state,obAdded);   // la de dentro, solo de las altas
+        return Object.assign({}, r.state, subs, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
       });
       // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.
       // Ofrecer +€ desde cada importación podía sumarlos otra vez en otro móvil; la ficha explica
