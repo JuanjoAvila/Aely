@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+/**
+ * RENOVAR UN BANCO QUE FUNCIONA Y NO LLEGAR AL FINAL (23/12/2026).
+ *
+ * El aviso decía «se quedó a medio conectar» también al banco que seguía leyendo. Tres casos:
+ *  · la conexión sigue viva → «No se ha renovado. Sigue funcionando hasta el día X»;
+ *  · la conexión se cortó al intentarlo → se dice que ya no trae nada, nunca que sigue funcionando;
+ *  · nunca llegó a conectarse → el «a medio conectar» de siempre.
+ */
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+
+const cli = loadPureLogicFromFile();
+vm.runInContext("globalThis.__LANG=LANG;globalThis.cloud=cloud;globalThis.__idioma=function(l){CURLANG=l;};", cli);
+// El simulacro de la casa no guarda nada: sin uno que guarde, «sin aviso» saldría en verde por no haber marca.
+const guardado = new Map();
+cli.localStorage = {
+  getItem: (k) => (guardado.has(k) ? guardado.get(k) : null),
+  setItem: (k, v) => { guardado.set(k, String(v)); },
+  removeItem: (k) => { guardado.delete(k); },
+};
+const MIN = 60_000, DIA = 86_400_000, T0 = Date.UTC(2026, 11, 23, 10);
+const VU = new Date(T0 + 30 * DIA).toISOString(), LEIDO = new Date(T0 - MIN).toISOString();
+const fila = (x) => Object.assign({ aspsp_name: "CaixaBank", status: "active", valid_until: VU, last_sync: LEIDO, accounts: [{ uid: "c1" }] }, x);
+const S = { bankIssues: [], obAccounts: [{ aspsp: "CaixaBank", key: "c1" }], settings: {} };
+let fallos = 0;
+const t = (nombre, fn) => {
+  cli.bankRenuevaCierra && cli.bankRenuevaCierra();
+  try { fn(); console.log("  ✓ " + nombre); }
+  catch (e) { fallos++; console.error("  ✗ " + nombre + "\n      " + e.message); }
+};
+const sale = (filas, n) => cli.bankRenuevaSale(filas || [fila()], n || "CaixaBank", T0);
+const ve = (filas, ms, s, leido) => cli.bankNoRenovado(s || S, filas, T0 + ms, T0 + (leido === undefined ? ms : leido));
+
+console.log("renovar un banco y no llegar al final");
+t("vuelve con error y la conexión sigue viva: se avisa al momento, con su fecha", () => {
+  sale(); assert.equal(cli.bankRenuevaFalla(T0), true);
+  assert.equal(ve([fila()], MIN).valid_until, VU);
+  assert.match(cli.bankNoRenovadoTxt(fila()), /^No se ha renovado\. Sigue funcionando hasta el día 2\d /);
+});
+t("sin fecha, o con una que no se entiende: «—»", () => {
+  for (const v of [null, "", "nada"]) {
+    cli.bankRenuevaCierra(); sale([fila({ valid_until: v })]); cli.bankRenuevaFalla(T0);
+    assert.ok(ve([fila({ valid_until: v })], MIN), String(v));
+    assert.equal(cli.bankNoRenovadoTxt(fila({ valid_until: v })), "No se ha renovado. Sigue funcionando hasta el día —");
+  }
+});
+
+t("sin ninguna cuenta que leer no se dice que siga funcionando", () => {
+  sale(); cli.bankRenuevaFalla(T0);
+  for (const x of [{ accounts: [] }, { accounts: null }, { accounts: [{ iban: null }] }]) assert.equal(ve([fila(x)], 1000), null);
+  // Enlaces antiguos: sin lista de cuentas, pero con el IBAN de la única que tienen.
+  assert.ok(ve([fila({ accounts: null, iban: "ES00" })], 1000));
+});
+t("no vuelve: calla mientras puede estar en el banco y avisa después", () => {
+  sale(); assert.equal(ve([fila()], 9 * MIN), null); assert.ok(ve([fila()], 11 * MIN));
+});
+// Con la app abierta de fondo, Cartera conserva las filas de antes de salir; el servidor pudo cortarlas después.
+t("unas filas leídas antes del intento, o antes del fallo, no dicen que siga funcionando", () => {
+  sale(); for (const l of [-MIN, 0, 30_000]) assert.equal(ve([fila()], 11 * MIN, S, l), null, String(l));
+  assert.ok(ve([fila()], 11 * MIN, S, 2 * MIN));
+  assert.equal(cli.bankNoRenovado(S, [fila()], T0 + 11 * MIN), null);
+  cli.bankRenuevaFalla(T0 + 5 * MIN);
+  assert.equal(ve([fila()], 6 * MIN, S, 4 * MIN), null); assert.ok(ve([fila()], 6 * MIN, S, 5 * MIN));
+});
+t("la fila está cortada, caducada o ya no está: nunca dice que sigue funcionando", () => {
+  sale(); cli.bankRenuevaFalla(T0);
+  for (const st of ["pending", "expired", "error"]) assert.equal(ve([fila({ status: st })], MIN), null, st);
+  assert.equal(ve([], MIN), null);
+});
+t("el permiso ya venció, o la última lectura lo dio por caído: tampoco", () => {
+  sale(); cli.bankRenuevaFalla(T0);
+  assert.equal(ve([fila()], MIN, Object.assign({}, S, { bankIssues: [{ aspsp: "CaixaBank", kind: "expired" }] })), null);
+  const pasado = new Date(T0 - DIA).toISOString();
+  cli.bankRenuevaCierra(); sale([fila({ valid_until: pasado })]); cli.bankRenuevaFalla(T0);
+  assert.equal(ve([fila({ valid_until: pasado })], MIN), null);
+});
+t("renovado de verdad (fecha nueva, o la app lo confirmó): sin aviso", () => {
+  sale(); cli.bankRenuevaFalla(T0);
+  assert.equal(ve([fila({ valid_until: new Date(T0 + 90 * DIA).toISOString() })], MIN), null);
+  cli.bankRenuevaCierra(); assert.equal(ve([fila()], MIN), null);
+});
+t("el aviso dura un día", () => {
+  sale(); cli.bankRenuevaFalla(T0);
+  assert.ok(ve([fila()], 23 * 60 * MIN)); assert.equal(ve([fila()], 25 * 60 * MIN), null);
+});
+t("salir a conectar otro banco no deja que su fallo se lo apunte el primero", () => {
+  sale(); sale([fila()], "Revolut");
+  assert.equal(cli.bankRenuevaFalla(T0), false); assert.equal(ve([fila()], MIN), null);
+});
+t("un banco cortado que ya se intenta reconectar no cuenta como renovación", () => {
+  sale([fila({ status: "pending" })]);
+  assert.equal(cli.bankRenuevaFalla(T0), false);
+});
+
+t("a medio autorizar: el que tenía conexión se distingue del que nunca la tuvo", () => {
+  const de = (x) => cli.bankIssuesOf([], [Object.assign({ aspsp_name: "CaixaBank", status: "pending", accounts: [] }, x)])[0];
+  assert.equal(!!de({}).corto, false);
+  // Un banco nuevo al que solo le falta confirmar ya trae sus cuentas y su IBAN, y nunca ha leído nada.
+  assert.equal(!!de({ iban: "ES00", accounts: [{ uid: "c1" }] }).corto, false);
+  assert.equal(de({ last_sync: VU }).corto, true);
+  // También si el aviso llega por la respuesta de la lectura, que no trae las cuentas.
+  assert.equal(cli.bankIssuesOf([{ aspsp: "CaixaBank", ok: false, pending: true }], [fila({ status: "pending" })])[0].corto, true);
+  assert.equal(!!cli.bankIssuesOf([{ aspsp: "CaixaBank", ok: false, expired: true }], [fila({ status: "expired" })])[0].corto, false);
+});
+t("el resultado de sincronizar tampoco le dice «no llegó a conectarse»", () => {
+  const db = [fila({ status: "pending" })], links = [{ aspsp: "CaixaBank", ok: false, pending: true }];
+  const out = cli.filasSyncBancos(S, links, db, [], [], cli.bankIssuesOf(links, db), []).join("\n");
+  assert.match(out, /CaixaBank se ha desconectado/); assert.doesNotMatch(out, /no llegó a conectarse/);
+});
+
+// La página nueva puede abrirse con los idiomas de antes: el service worker los guarda por separado.
+t("con los idiomas de la versión anterior no sale una clave cruda: se queda en el aviso de antes", () => {
+  const db = [fila({ status: "pending" })], links = [{ aspsp: "CaixaBank", ok: false, pending: true }];
+  for (const l of ["es", "en", "ca"]) {
+    const quitadas = {}; for (const k of ["bk_noren", "bk_issue_corto", "bk_issue_corto_sub"]) { quitadas[k] = {}; for (const i of ["es", "en", "ca"]) { quitadas[k][i] = cli.__LANG[i][k]; delete cli.__LANG[i][k]; } }
+    cli.__idioma(l);
+    try {
+      cli.bankRenuevaCierra(); sale(); cli.bankRenuevaFalla(T0); assert.equal(ve([fila()], MIN), null, l);
+      const is = cli.bankIssuesOf(links, db), x = cli.avisoBancoTxt(is[0]);
+      const todo = [x.titulo, x.sub, x.cta, x.btn].concat(cli.filasSyncBancos(S, links, db, [], [], is, [])).join(" | ");
+      assert.doesNotMatch(todo, /b[kp]_/, l); assert.equal(x.titulo, cli.tf("bk_issue_pending", { bank: "CaixaBank" }));
+    } finally { for (const k in quitadas) for (const i in quitadas[k]) cli.__LANG[i][k] = quitadas[k][i]; cli.__idioma("es"); }
+  }
+});
+t("al salir de la cuenta se va la marca: la siguiente no hereda el aviso", () => {
+  sale([fila({ valid_until: null })]); cli.cloud.signOut();
+  assert.equal(ve([fila({ valid_until: null })], 11 * MIN), null);
+});
+
+/* La foto de antes de salir y la mirada de después son ayudas: si esa lectura no contesta, ni frenan
+   la salida al banco ni se comen el aviso. */
+const nube = cli.cloud, antes = { l: nube.bankLinks, c: nube.bankConnect }, reloj = cli.setTimeout;
+const espera = async (nombre, fn) => { cli.bankRenuevaCierra(); try { await fn(); console.log("  ✓ " + nombre); } catch (e) { fallos++; console.error("  ✗ " + nombre + "\n      " + e.message); } };
+const enSeguida = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("se quedó esperando")), 1500))]);
+cli.setTimeout = (f, ms) => setTimeout(f, ms > 4000 ? 9e6 : ms / 50);
+nube.bankLinks = () => new Promise(() => {});
+await espera("la lectura no contesta: se sale igual al banco, y el segundo intento también", async () => {
+  nube.bankConnect = async () => ({ url: "https://bank.invalid/" });
+  for (let i = 0; i < 2; i++) assert.equal((await enSeguida(cli.bankConnectOnce("CaixaBank", "ES"))).url, "https://bank.invalid/");
+});
+await espera("la lectura no contesta tras el fallo: sale el aviso de siempre, una vez", async () => {
+  sale(); let dicho = [];
+  await enSeguida(new Promise((ok) => cli.bankAvisaFallo(S, (m) => { dicho.push(m); ok(); }, "genérico")));
+  await new Promise((r) => setTimeout(r, 120)); assert.deepEqual(dicho, ["genérico"]);
+});
+// Fallo de red: la petición puede llegar después y cortar el enlace. Ni se afirma nada ni se da por fallada.
+await espera("la petición se queda sin respuesta: aviso de siempre, aunque la fila siga viva al mirar", async () => {
+  const red = Object.assign(new Error("Failed to send a request to the Edge Function"), { name: "FunctionsFetchError" });
+  const f = fila({ valid_until: new Date(Date.now() + 30 * DIA).toISOString() }); nube.bankLinks = async () => [f];
+  const di = (e) => enSeguida(new Promise((ok) => cli.bankAvisaFallo(S, ok, "genérico", e)));
+  cli.bankRenuevaSale([f], "CaixaBank", Date.now());
+  assert.equal(await di(red), "genérico"); assert.equal(cli.bankRenuevaMarca().f, undefined);
+  assert.match(await di(new Error("bank")), /Sigue funcionando hasta/);
+});
+await espera("la lectura llega tarde: no deja marca ni repite el aviso", async () => {
+  let suelta; nube.bankLinks = () => new Promise((ok) => { suelta = ok; });
+  await enSeguida(cli.bankConnectOnce("CaixaBank", "ES")); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
+  assert.equal(cli.bankRenuevaFalla(T0), false);
+});
+nube.bankLinks = antes.l; nube.bankConnect = antes.c; cli.setTimeout = reloj;
+
+if (fallos) { console.error(fallos + " fallo(s)"); process.exit(1); }
+console.log("bancos-no-renovado: OK");
