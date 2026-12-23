@@ -32,12 +32,13 @@ const html = readFileSync(srcPath, "utf8");
 const before = Buffer.byteLength(html);
 
 /* PESO (06/12/2026, claude/trim-bundle): la app llama ~3.600 veces a `React.createElement(` (20 bytes
-   cada una, ~70 KB del minificado). En el bloque de la app esa llamada pasa por `_RcE`, un puente
+   cada una, ~70 KB del minificado). En el bloque de la app esa llamada pasa por `_C`, un puente
    que llama SIEMPRE al `React.createElement` vigente con `this` = React: mismo resultado, y lo que
    lo envuelva en tiempo de ejecución (p. ej. los e2e que cuentan renders) sigue viéndolo todo.
    `define` de esbuild solo toca la expresión global, nunca textos ni variables locales; no se
    renombra ningún identificador. React y ReactDOM (bloques de proveedor) se minifican como antes. */
-const RCE = "_RcE";
+// Dos letras y no cuatro: sale 3.600 veces y son 0,5 KB de descarga (23/12/2026, sitio para la contraseña olvidada).
+const RCE = "_C";
 const RCE_PUENTE = "function " + RCE + "(){return React.createElement.apply(React,arguments)}";
 const esVendor = (code) => /^\s*\/\*\s*React(DOM)?\s*\*\//.test(code);
 // Primera cuenta y revisión de recibos (13/12/2026). Para que quepan sin
@@ -69,6 +70,8 @@ function referenciasApp() {
     // Sitio para el doble cierre de mes en producción sin subir el tope (23/12/2026). Solo las que ganan bytes y no miran `this`
     // (Array.from, sin receptor, da un Array). Fuera las que se cambian en marcha: almacén, DOM, eventos, fecha y azar.
     "Number.isSafeInteger": "_nz", "Number.isInteger": "_ni", "Array.from": "_af", "Object.create": "_oc", "Object.defineProperty": "_od",
+    // Contraseña olvidada en producción (23/12/2026): mismo criterio, cuatro que tampoco miran `this`.
+    "parseFloat": "_pf", "encodeURIComponent": "_eu", "Math.pow": "_pw", "Math.ceil": "_cl",
     "React.Fragment": "_F",   // constante de React: 97 usos, −1,1 KB (22/12)
   };
   for (const [metodo, nombre] of Object.entries(nativas)) {
