@@ -713,6 +713,8 @@ export const E2E_MAP = [
   { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
   { file: "src/lazy/compartido.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/hogar-endurecido.spec.mjs", "e2e/recibos-gestionar-v6.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  // «Pregúntame» (23/12): la hoja y sus respuestas; el botón y las cifras siguen en 16.
+  { file: "src/lazy/ayuda.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/help-assistant.spec.mjs", "e2e/help-preguntar-borde.spec.mjs", "e2e/hojas-con-teclado.spec.mjs", "e2e/asistente-ordenes.spec.mjs", "e2e/red-falsa-offline.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/ardilla-motor.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.

@@ -908,7 +908,7 @@ banco del movimiento ni cargan una librería o servicio externo.
 
 ## Pregúntame híbrido (4.26.3)
 
-`16-help-assistant.js` es una ayuda de una pregunta y una respuesta corta. La capa local funciona
+`16-help-assistant.js` y `src/lazy/ayuda.js` son una ayuda de una pregunta y una respuesta corta. La capa local funciona
 sin red y es la única que calcula cifras: reutiliza `monthBudgetStats`, `pendingBillsSummary`,
 `saldoCuentaMostrada` y la proyección de la cuenta marcada para recibos. Las acciones pertenecen
 a un catálogo cerrado y solo navegan a pantallas existentes; no escriben dinero ni disparan
@@ -949,7 +949,8 @@ Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/pane
 lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
 `src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
 Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
-hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en reposo,
+hogar y las cuentas siguen en 08, 10 y 13. La hoja de «Pregúntame» (`HelpAssistant` → `src/lazy/ayuda.js` →
+`public/ayuda.js`): el botón, la foto de sus cifras y `HelpHost`, en 16. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y

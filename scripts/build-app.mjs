@@ -126,6 +126,10 @@ console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, apart
 const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "compartido.js"), compartido);
 console.log(`  · public/compartido.js (${(compartido.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Pregúntame», la hoja y sus respuestas (23/12/2026). El botón y la foto de las cifras siguen en 16-help-assistant. */
+const ayuda = fs.readFileSync(path.join(root, "src", "lazy", "ayuda.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "ayuda.js"), ayuda);
+console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);

@@ -15609,19 +15609,19 @@
         "to": "\n"
       },
       {
-        "file": "src/modules/16-help-assistant.js",
+        "file": "src/lazy/ayuda.js",
         "from": "  /* El teclado móvil reduce visualViewport",
         "to": "  },[]);"
       },
       {
-        "file": "src/modules/16-help-assistant.js",
+        "file": "src/lazy/ayuda.js",
         "from": "  const sheetStyle=kbPad?",
         "to": "\"data-help-kb\":kbPad?\"1\":\"0\"},"
       },
       {
-        "file": "src/modules/16-help-assistant.js",
+        "file": "src/lazy/ayuda.js",
         "from": "        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",
-        "to": "function HelpHost(){"
+        "to": "t(busy?\"help_wait\":\"help_send\")))\n"
       }
     ]
   },
