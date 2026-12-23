@@ -9,8 +9,14 @@ import { jsonResp } from "../_shared/myinvestor.ts";
 import { withCors } from "../_shared/cors.ts";
 import { readInput } from "../_shared/request_body.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
-import { revocarSesionesGuardadas } from "../_shared/eb-revocar.ts";
+import { type Revocacion, revocarSesionesGuardadas } from "../_shared/eb-revocar.ts";
 import { estadoBorrado } from "../_shared/datos.ts";
+
+/* Permisos de una renovación sin confirmar (0039). Tope propio: no quitan sitio a los que funcionan.
+   Empiezan cuando acaban los activos o a los 4 s, y tienen 4 s: nunca pasan de los 8 s de aquellos.
+   Cada cierre se corta 200 ms antes, para que lo que falle llegue al registro. */
+const PENDIENTES_MAX = 20;
+const PENDIENTES_MS = 4000;
 
 Deno.serve(withCors(async (req: Request) => {
   try {
@@ -58,13 +64,29 @@ Deno.serve(withCors(async (req: Request) => {
        MyInvestor no tiene aquí un cierre equivalente: no consta un endpoint de logout en su API
        no oficial y no se inventa. Al borrar la fila, el keepalive deja de renovar y los tokens
        caducan solos en su lado. */
-    const { data: enlaces } = await admin.from("bank_links").select("session_id,renov").eq("user_id", user.id);
-    const sesiones = (Array.isArray(enlaces) ? enlaces : []).flatMap((l) => [l?.session_id, l?.renov?.session_id]).filter((s) => !!s).slice(0, 20);
-    if (sesiones.length) {
-      const fallos = (await revocarSesionesGuardadas(sesiones)).filter((r) => !r.ok)
-        .map((r) => r.ok ? null : { step: r.step, status: r.status, code: r.code });
-      if (fallos.length) console.error("delete-account: revocación no completada " + JSON.stringify({ total: sesiones.length, fallos }));
-    }
+    const { data: enlaces } = await admin.from("bank_links").select("session_id").eq("user_id", user.id);
+    const sesiones = (Array.isArray(enlaces) ? enlaces : []).map((l) => l?.session_id).filter((s) => !!s).slice(0, 20);
+    const activos: Promise<Revocacion[]> = sesiones.length ? revocarSesionesGuardadas(sesiones) : Promise.resolve([]);
+    const anota = (que: string, total: number, hechos: Revocacion[]) => {
+      const fallos = hechos.filter((r) => !r.ok).map((r) => r.ok ? null : { step: r.step, status: r.status, code: r.code });
+      if (fallos.length) console.error("delete-account: " + que + " " + JSON.stringify({ total, fallos }));
+    };
+    /* Hasta el 23/12 iban en la misma lista de 20 y con 11 bancos dejaban un permiso activo sin
+       cerrar. Se leen aparte: si esa columna no se puede leer, lo de arriba no se entera. */
+    const espera = (hasta: Promise<unknown>) => {
+      let reloj: ReturnType<typeof setTimeout> | undefined;
+      const tope = new Promise<void>((sigue) => { reloj = setTimeout(sigue, PENDIENTES_MS); });
+      return Promise.race([hasta, tope]).finally(() => clearTimeout(reloj));
+    };
+    await espera(activos);
+    await espera((async () => {
+      try {
+        const { data: filas } = await admin.from("bank_links").select("renov").eq("user_id", user.id);
+        const pendientes = (Array.isArray(filas) ? filas : []).map((l) => l?.renov?.session_id).filter((s) => !!s).slice(0, PENDIENTES_MAX);
+        if (pendientes.length) anota("permiso pendiente sin cerrar", pendientes.length, await revocarSesionesGuardadas(pendientes, { topeMs: PENDIENTES_MS - 200 }));
+      } catch (_) { /* lo mejor posible */ }
+    })());
+    anota("revocación no completada", sesiones.length, await activos);
 
     // Best-effort: desconectar integraciones antes del CASCADE.
     await admin.from("myinvestor_links").delete().eq("user_id", user.id);
