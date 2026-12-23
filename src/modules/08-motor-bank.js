@@ -1322,9 +1322,16 @@ function fixedPaymentState(s,e,y,m,today,aMano){
    cobro que del anterior o el siguiente del mismo recibo, o un mensual se quedaría el del mes vecino.
    Hacia delante solo hasta hoy: lo que cobre el mes que viene se verá cuando llegue. → fila o null. */
 const RECIBO_VAR_DIAS=15, RECIBO_VAR_PCT=0.25;
+/* El barrido de palabras clave se recuerda por nombre: esto se pregunta por cada recibo y mes en cada pintado,
+   y al volver a la app era el sitio donde más tiempo se iba (23/12/2026). Las palabras son constantes. */
+const RECIBO_VAR_CAT=new Map();
 function fixedReciboVariable(e){
   var cats={agua:1,luz:1,gas:1};
-  return !!e&&(!!e.variable||!!cats[e.category]||!!cats[autoCategoryKw(recNorm(e.name))]);
+  if(!e) return false;
+  if(e.variable||cats[e.category]) return true;
+  var n=recNorm(e.name),v=RECIBO_VAR_CAT.get(n);
+  if(v===undefined){ if(RECIBO_VAR_CAT.size>500) RECIBO_VAR_CAT.clear(); v=!!cats[autoCategoryKw(n)]; RECIBO_VAR_CAT.set(n,v); }
+  return v;
 }
 function fixedPaymentFilasVar(s){
   var xs=s&&s.expenses; if(!Array.isArray(xs)) return new Map();
@@ -1389,6 +1396,18 @@ function gemeloBancoDeCuota(s,x){
       expenseBankOf(b)===expenseBankOf(x)&&Math.round(Number(b.amount)*100)===Math.round(Number(x.amount)*100);
   })||null;
 }
+// Los gastos de una deuda, en su orden. Se pregunta por cada deuda y mes varias veces en cada pintado, y cada vez se
+// recorría el histórico entero (23/12/2026). Se guarda por la lista: si cambia un gasto, la lista es otra.
+function debtFilas(s,id){
+  var xs=s&&s.expenses; if(!Array.isArray(xs)||!id) return [];
+  var cache=debtFilas.cache||(debtFilas.cache=new WeakMap()),por=cache.get(xs);
+  if(!por){
+    por=new Map();
+    xs.forEach(function(x){ if(!x||!x.debtId) return; var l=por.get(x.debtId); if(l) l.push(x); else por.set(x.debtId,[x]); });
+    cache.set(xs,por);
+  }
+  return por.get(id)||[];
+}
 /* Una cuota vinculada ya contabilizada puede adelantarse al vencimiento. El vínculo identifica
    la deuda; el cargo cercano identifica SU mes, también al cruzar el día 1. No reanclamos el
    saldo ni el principal: el banco ya incluye el pago (feedback 2/10/2026). */
@@ -1436,7 +1455,8 @@ function debtPaymentState(s,d,y,m,today){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
   };
-  var rows=(s.expenses||[]).filter(function(x){
+  var filas=debtFilas(s,d.id);
+  var rows=filas.filter(function(x){
     if(!base(x)) return false;
     /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
        175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
@@ -1468,7 +1488,7 @@ function debtPaymentState(s,d,y,m,today){
      se quedan cortas, cuentan como lo pagado hasta ahora. Una sola a mano junto a los trozos del banco
      sigue la regla de arriba: la eligió él para esa cuota. */
   var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
-  var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
+  var trozos=x&&!x.debtManual?[]:filas.filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(String(r.date).slice(0,10)));
     return !!p&&p.key===y+"-"+m;
@@ -4892,6 +4912,9 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
    `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
    entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
 const RECIBOS_SIN_MARCA=new WeakMap();
+/* El límite no decide qué cargo es de qué recibo, y va fuera de la clave: el gasto medio y el mes cerrado preguntan con
+   el límite de CADA mes (`closedMonthBudgetStats`) y tiraban la cuenta una vez por mes, ida y vuelta (23/12/2026). */
+const RECIBOS_SIN_MARCA_STATE=BUDGET_STATE.filter(function(k){ return k!=="budget"; });
 /* EL RECIBO QUE ÉL TAMBIÉN APUNTÓ A MANO ES UN SOLO PAGO (22/12/2026). Un alquiler de 500 apuntado con su nombre
    contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
    (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
@@ -4914,7 +4937,7 @@ function recibosSinMarcaDeMes(s, ym){
   // Los campos del estado se comparan sin montar otra lista: Gastos lo pregunta varias veces por fila y en «Todo» era un tercio de la espera (22/12/2026).
   const h=Math.floor(Date.now()/36e5), a=settingsDeps(s.settings,BUDGET_SETTINGS);
   let c=RECIBOS_SIN_MARCA.get(s.expenses);
-  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || BUDGET_STATE.some(function(k){ return s[k]!==c.s[k]; })){
+  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || RECIBOS_SIN_MARCA_STATE.some(function(k){ return s[k]!==c.s[k]; })){
     c={h:h,r:USER_CAT_RULES,s:Object.assign({},s),a:a,meses:new Map(),estados:new Map(),memo:new Map(),filas:null};
     RECIBOS_SIN_MARCA.set(s.expenses,c);
   }
