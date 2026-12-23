@@ -62,7 +62,8 @@ caso("sin contestar no cambia nada, y se pregunta con las dos filas delante",()=
   assert.equal(ve(s),"3600/1960/3600/1600/-700/-700");
   assert.equal(pregunta(s),"llegada e n s");
   assert.equal(sug(s),null,"con la pregunta abierta no se propone un límite");
-  assert.equal(sug(estado([])).c,206000,"sin nada que preguntar, sí");
+  // La propuesta deja un 20 % para ahorrar (4.26.341): 2.100 − 420 (20 %) − 40 de la fibra = 1.640. Antes, 2.060.
+  assert.equal(sug(estado([])).c,164000,"sin nada que preguntar, sí");
 });
 caso("el contraejemplo: dice sí sin su salida; la que baja después se pregunta aunque sea la única",()=>{
   for(const ciclo of [false,true]){
@@ -70,7 +71,7 @@ caso("el contraejemplo: dice sí sin su salida; la que baja después se pregunta
     assert.equal(ve(solo),PUB+(ciclo?" 3600 n+e":"")); assert.equal(pregunta(solo),"llegada e n");
     const si=dice(solo,"e","si","n");
     assert.equal(ve(si),BIEN+fin); assert.equal(pregunta(si),"","falta la salida: nada que preguntar todavía");
-    assert.equal(sug(si).c,206000);
+    assert.equal(sug(si).c,164000);
     const baja=con(si,[llega(1500),sale(1500)]);
     assert.equal(ve(baja),TARDE+fin,"la salida cuenta como contaba"); assert.equal(pregunta(baja),"salida e n s"); assert.equal(sug(baja),null);
     const suya=dice(baja,"e","si","n","s"); assert.equal(ve(suya),BIEN+fin); assert.equal(pregunta(suya),"");
