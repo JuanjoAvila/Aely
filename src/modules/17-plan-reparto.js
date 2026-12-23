@@ -158,8 +158,8 @@ function planReparto(state, o){
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
       if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
-      // La llegada de un traspaso entre tus bancos que el banco manda como «ingreso»: neutra, como en Gastos (22/12/2026).
-      const propio=traspasoPropioDerivado(e,state);
+      // La llegada de un traspaso entre tus bancos que el banco manda como «ingreso»: neutra solo con prueba de que es tuya.
+      const propio=traspasoPropioSeguro(e,state);
       if(CAT_NEUTRAS[e.category]||propio){ if(e.category==="traspaso"||propio) traspaso+=repCts(-e.amount); return; }
       const c=repCts(-e.amount);
       /* Los otros ingresos del día a día (`esOtroIngresoDeGastos`, la regla de Gastos) son dinero que ha entrado: van a

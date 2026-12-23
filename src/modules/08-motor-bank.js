@@ -6313,8 +6313,7 @@ function aNombreDelTitular(s,e){
    · únicas en los dos sentidos, contando TODA fila viva del importe (también las que no serían aptas:
      un cobro de un tercero por lo mismo crea la duda, y con duda no se empareja);
    · la entrada, sin nombre o a nombre del titular, y sin rastro de nómina, Bizum ni de un ingreso de Plan;
-   · la salida, dirigida a ti, a ese banco o a nadie: en «Otros» y también ya marcada traspaso, porque la
-     categoría no dice a quién fue (`traspasoNombraOtro`; revisión de dinero del 22/12/2026).
+   · la salida, ya marcada traspaso, o en «Otros» y dirigida a ti, a ese banco o sin beneficiario.
    Lo que él decidió manda: «no es un traspaso» (`traspasoPropioNoPon`) rompe la pareja en los dos móviles. */
 const TRASPASO_VENTANA_DIAS=3;
 // «PAGO TRANSFERENCIAS» es como titula CaixaBank la salida sin beneficiario: no nombra a nadie, igual que «TRANSFERENCIA».
@@ -6340,38 +6339,52 @@ function traspasoEntradaApta(s,e,titular){
   const banco=expenseBankOf(e), importe=Math.abs(Number(e.amount));
   return !(s.flows||[]).some(function(f){ return f&&f.kind==="income"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });
 }
-/* ¿El texto nombra a alguien que no eres tú, o a un banco que no es ninguno de los dos? Una salida «traspaso» a
-   Marta Vidal se emparejaba con un cobro ajeno del mismo importe, y ese cobro desaparecía de tus ingresos
-   (22/12/2026). Lo que solo describe una transferencia, tu nombre a medias o cortado por el banco no es de otro.
-   Sin tu nombre en el perfil, quien salga nombrado es una duda, y con duda el ingreso no se quita. */
-const TRASPASO_GENERICA=/^(?:pagos?|transferencias?|transfer|traspasos?|transf|emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online|issued|credit|payment|orden|envio|movimientos?|ingreso|para|por|entre|mis|favor|cuentas?|cta|propias?|mismo|titular|ahorros?|inversion|concepto|ref|referencia|num|banco|bank|gmbh|sucursal|espana)$/;
-function traspasoNombraOtro(titular,bancos,x){
-  const t=titular.split(" "), w=recNorm(x).split(" ").filter(function(k){ return k.length>2&&!DEBEN_PALABRAS_NO[k]&&!/\d/.test(k)&&(t.indexOf(k)>=0||bancos.indexOf(k)<0&&!TRASPASO_GENERICA.test(k)); });
-  // Tu nombre entero y por delante basta, aunque siga el segundo apellido que no pusiste: «Marta Vidal, de <tú>» no.
-  return !(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&w.some(function(k){ return !t.some(function(p){ return p.indexOf(k)===0; }); });
-}
 function traspasoSalidaApta(s,o,destino,e,titular){
   if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;
-  const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
-  const bancos=(banco+" "+recNorm(entOf(expenseBankOf(o)).label)).split(" ");
-  // «A Trade Republic» es a ti; «A Trade Republic Marta Vidal», a ella. Una referencia con cifras no es un nombre.
-  const aTi=aNombreDelTitular(s,o)||sinPre!==benef&&banco.length>=4&&(sinPre+" ").indexOf(banco+" ")===0&&!traspasoNombraOtro(titular,bancos,sinPre);
-  const deTi=[e.merchant,e.obName].some(function(x){ return traspasoDelTitular(titular,x); });
-  if(o.category==="traspaso"){
-    // El concepto lo escribe él («Vacaciones»): si la llegada ya viene a tu nombre no la desmiente. Las filas viejas solo
-    // lo llevan en la nota, que es «concepto · tipo de operación».
-    return aTi||![o.obName,o.merchant].concat(deTi?[]:o.concept||String(o.note||"").split(" · ")[0]).some(function(x){ return traspasoNombraOtro(titular,bancos,x); });
-  }
+  if(o.category==="traspaso") return true;
   if(o.category!=="otros"||o.catAckAt!=null) return false;
   const reglas=(typeof USER_CAT_RULES!=="undefined"&&USER_CAT_RULES)||{}, rule=reglas[catRuleKey(o)], ov=s.catOverrides&&s.catOverrides[catKey(o.merchant)];
   if(rule&&rule.cat==="otros"||ov==="otros") return false;
-  if(aTi) return true;
+  if(aNombreDelTitular(s,o)) return true;
+  const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
+  if(TRASPASO_SOLO_RE.test(benef)) return traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
   /* TR nombra «Movimiento» a sus salidas: sin beneficiario solo vale si la llegada del otro banco lleva el
      nombre ENTERO del titular (una llegada también anónima, o de un tercero, no basta). */
-  return (TRASPASO_SOLO_RE.test(benef)||benef==="movimiento"&&deTi)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
+  if(benef==="movimiento") return !!(e&&titular)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note)&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });
+  return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
+}
+/* PRUEBA POSITIVA, solo para «Entran» del Plan (orden del 23/12/2026). Aquí no se buscan nombres ajenos: se quita lo que
+   se sabe qué es (tu nombre entero, tu banco con su razón social, referencias y las palabras de una transferencia) y,
+   si sobra algo, es dudoso. Dudoso = el ingreso se queda en el Plan, y Gastos e Inicio siguen como estaban.
+   La lista es CERRADA: una palabra más aquí puede quitarle a alguien un cobro de verdad. */
+const TRASPASO_SABIDA_RE=/^(?:transferencias?|transfer|traspasos?|transf|emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online|a|to|para|de|favor|ref|referencia|num|(?!n26$)[a-z]*\d[a-z0-9]*)$/;
+const TRASPASO_SOCIEDAD_RE=/ (?:bank|banco|s ?a(?: ?u)?|s ?e|a ?g|gmbh|n ?v|plc|sucursal|en|espana|branch)(?= )/g;
+function traspasoLimpio(x,titular,banco){
+  let n=" "+recNorm(x).replace(/^pagos? (?:de )?(?=transf|traspaso)/,"")+" ";
+  if(n===" movimiento ") return true;
+  if(n.indexOf(" "+banco+" ")>=0) n=n.replace(" "+banco+" "," ").replace(TRASPASO_SOCIEDAD_RE,"");
+  let w=n.split(" ").filter(Boolean);
+  const t=titular.split(" "), resto=w.slice();
+  if(t.length>1&&t.every(function(k){ const i=resto.indexOf(k); return i>=0&&resto.splice(i,1); })) w=resto.filter(function(k){ return k.length>1&&!DEBEN_PALABRAS_NO[k]; });
+  return w.every(function(k){ return TRASPASO_SABIDA_RE.test(k); });
+}
+function traspasoSeguro(s,o,e,titular){
+  const banco=recNorm(entOf(expenseBankOf(e)).label), limpio=function(x){ return traspasoLimpio(x,titular,banco); };
+  if(![o.obName,o.merchant].every(limpio)) return false;
+  // A tu nombre entero, el concepto es tuyo («Vacaciones») y no desmiente nada.
+  if(aNombreDelTitular(s,o)) return true;
+  const textos=[o.concept].concat(String(o.note||"").split(" · "));
+  if(!textos.every(limpio)) return false;
+  // Un nombre que solo repite el concepto lo pudo escribir quien paga: no acredita de quién es la cuenta.
+  const suelto=function(m,x){ const n=recNorm(x); return n===recNorm(m.concept)||n===recNorm(String(m.note||"").split(" · ")[0]); };
+  const benef=o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant, sinPre=recNorm(benef).replace(TRASPASO_A_RE,"");
+  if((sinPre+" ").indexOf(banco+" ")===0&&!(sinPre===recNorm(benef)&&suelto(o,benef))) return true;
+  if([e.merchant,e.obName].some(function(x){ return traspasoDelTitular(titular,x)&&(TRASPASO_DE_RE.test(recNorm(x))||!suelto(e,x)); })) return true;
+  // El anónimo: nadie nombra a nadie en ninguna de las dos patas. Se deshace con «no es un traspaso».
+  return [o.obName,o.merchant,e.merchant,e.obName,e.concept,e.note].concat(textos).every(function(x){ const n=recNorm(x); return !n||n==="movimiento"||n==="ingreso"||TRASPASO_SOLO_RE.test(n); });
 }
 function traspasosPropiosCalc(s){
-  const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
+  const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; })), seguros=out.seguros=new Set();
   if(propios.size<2) return out;
   const deleted=expenseDeletedSet(s), titular=traspasoPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
   const porCent=new Map(), veces=new Map(), dia=new Map();
@@ -6400,6 +6413,7 @@ function traspasosPropiosCalc(s){
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
       if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
+      if(traspasoSeguro(s,o,e,titular)) seguros.add(String(e.id));
     });
   });
   return out;
@@ -6420,6 +6434,8 @@ function traspasoPropioDerivado(e,s){
   const pares=traspasosPropiosDe(s);
   return pares.size>0&&pares.get(String(e.id))===ownTransferCents(e);
 }
+// La llegada, además, con prueba de que es tuya: la única que el Plan quita de «Entran».
+function traspasoPropioSeguro(e,s){ return traspasoPropioDerivado(e,s)&&traspasosPropiosDe(s).seguros.has(String(e.id)); }
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
 function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
 /* ============================================================
