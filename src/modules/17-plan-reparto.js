@@ -161,9 +161,6 @@ function planReparto(state, o){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
     if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
-    // El recibo apuntado a mano sale el día que se apuntó, como el que cobra el banco: si no, entre ese día y el suyo no estaba en ningún trozo.
-    const r=ms>=desdePrevio&&isManualExpenseSource(e.source)&&reciboSinMarca(e,state);
-    if(r) aMano["fixed_"+r.f.id+r.m]=recDay(e.date);
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
@@ -187,6 +184,10 @@ function planReparto(state, o){
       return;
     }
     if(!(e.amount>0)) return;
+    /* El recibo apuntado a mano DENTRO del periodo cuenta aunque su día aún no haya llegado: si no, entre ese día y el suyo no estaba
+       en ningún trozo. Apuntado antes, el recibo sigue en su día: quitarlo por eso dejaba Libre 500 € de más (23/12/2026). */
+    const r=isManualExpenseSource(e.source)&&reciboSinMarca(e,state);
+    if(r) aMano["fixed_"+r.f.id+r.m]=1;
     const b=expenseBucket(e,state), c=repCts(e.amount);
     /* UNA sola fuente con Gastos (`expenseCountsBudget`, la de `monthBudgetStats`): lo gastado del Plan es el
        MISMO número que el de Gastos. Antes sumaba también el cajón «otrobanco» (cargos de bancos que no son
@@ -208,7 +209,7 @@ function planReparto(state, o){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!repEnPeriodo(P,mm.y,mm.m,aMano[x.id+mm.m]||x.day,true)) return;
+      if(!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));

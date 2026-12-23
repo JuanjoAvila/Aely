@@ -1,6 +1,6 @@
-/* La tabla cerrada de recibos y cuotas cuando la nómina se retrasa (26 filas, 23/12/2026): lo que pintaba la 4.26.320
+/* La tabla cerrada de recibos y cuotas cuando la nómina se retrasa (30 filas, 23/12/2026): lo que pintaba la 4.26.320
    (`pub`) y lo que debe salir (`debe`), en euros. Ejecuta el código real. Datos inventados.
-   1-8: Recibos, Cuotas, Gastado y Libre del Plan. 9-26: cajón de lo apuntado a mano, Recibos, Gastado y Libre.
+   1-8: Recibos, Cuotas, Gastado y Libre del Plan. 9-30: cajón de lo apuntado a mano, Recibos, Gastado y Libre.
    TABLA_COPIA=<carpeta de la 4.26.320> pasa la tabla por esa copia y exige `pub`. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -45,7 +45,7 @@ for(const partida of [false,true]) for(const [nombre,hoy,cobro,pub,debe] of [
   ["la nómina llegó a tiempo","2026-12-26T10:00:00Z","2026-12-20T08:00:00Z",[320,65,20,995]],
 ]) caso(nombre+(partida?", cuota en dos apuntes":""),pub,debe||pub,()=>retraso(hoy,cobro,partida));
 
-/* ── 9-26: nómina del 23/10 y alquiler de 500 el día 26, con una fila apuntada a mano ── */
+/* ── 9-30: nómina del 23/10 y alquiler de 500 el día 26, con una fila apuntada a mano ── */
 const HOY="2026-11-28T11:00:00Z", ALQ={id:"r1",name:"Alquiler Ejemplo",amount:500,day:26,freq:"mes",account:"sabadell",category:"vivienda"};
 const mano=(id,dia,mas)=>fila(id,(dia||"2026-11-26")+"T10:00:00Z",500,"Alquiler Ejemplo","vivienda",{ent:"sabadell",source:"manual",...mas});
 const banco=(id,mas)=>mano(id,null,{source:"ob",extId:"x-"+id,...mas}), dudosa=mas=>banco("b",{possibleDup:true,possibleDupOf:"a",...mas});
@@ -83,8 +83,14 @@ caso("cuatro meses seguidos a mano",["cuenta×4",500,500,0],["recibo×4",500,0,0
   assert.deepEqual(["b","c","d"].map(id=>cajon(s,id)),[v[0],v[0],v[0]]); return [v[0]+"×4",...v.slice(1)];
 });
 
-test("las 26 filas de la tabla, exactas",()=>{
-  assert.equal(tabla.length,26);
+// La nómina nueva llega el 25/11 y el alquiler se apuntó a mano antes, sin cargo del banco: sigue siendo un recibo de ESTE mes.
+const cobro=fila("n2","2026-11-25T08:00:00Z",-1500,"Nomina Empresa SL","ingreso",{ent:"sabadell",source:"ob",extId:"x-n2"});
+for(const dia of ["2026-11-23","2026-11-24"]) caso("apuntado el "+dia.slice(8)+", antes de la nómina y del día del recibo",C(500,0,1000),R(500,0,1000),()=>ve(con([mano("a",dia),cobro])));
+caso("lo mismo, el día de la nómina",C(500,0,1000),R(500,0,1000),()=>ve(con([mano("a","2026-11-24"),cobro],[ALQ],"2026-11-25T11:00:00Z")));
+caso("lo mismo, y luego cobra el banco",C(500,0,1000),C(500,0,1000),()=>ve(con([mano("a","2026-11-24"),cobro,banco("b")])));
+
+test("las 30 filas de la tabla, exactas",()=>{
+  assert.equal(tabla.length,30);
   assert.deepEqual(tabla.map(f=>[f.n,f.nombre,...f.hace()]),tabla.map(f=>[f.n,f.nombre,...f[COPIA?"pub":"debe"]]));
 });
 

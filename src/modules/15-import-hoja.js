@@ -8,7 +8,8 @@ var _trozos={};
 function trozoCarga(src, nombre){
   const pide=function(url){ return new Promise(function(ok,mal){
     var s=document.createElement("script");
-    s.onload=ok;
+    // Lo que cargó sin traer la pantalla no deja su etiqueta: al reintentar quedaban dos.
+    s.onload=function(){ if(typeof window[nombre]!=="function") s.remove(); ok(); };
     s.onerror=function(){ s.remove(); mal(new Error(src)); };
     s.src=url;
     document.head.appendChild(s);

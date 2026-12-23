@@ -11,10 +11,10 @@ const PUERTA=lee("src/modules/15-import-hoja.js"), NUEVO=lee("src/lazy/copias.js
 const respira=async()=>{ for(let i=0;i<20;i++) await Promise.resolve(); };
 
 function movil({cache=null,red=true,cree=red}){
-  const M={ cache, red, pedidos:0, avisos:[], cierres:0, plazos:new Map(), t:0 }; let id=0;
+  const M={ cache, red, pedidos:0, puestos:new Set(), avisos:[], cierres:0, plazos:new Map(), t:0 }; let id=0;
   const c=vm.createContext({ navigator:{get onLine(){ return M.cree; }}, t:k=>k, console,
     setTimeout:(f,ms)=>{ M.plazos.set(++id,{f,a:M.t+ms}); return id; }, clearTimeout:i=>M.plazos.delete(i),
-    document:{createElement:()=>({remove(){}}),head:{appendChild:s=>{ M.pedidos++;
+    document:{createElement:()=>{ const s={remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.puestos.add(s);
       // Como public/sw.js: contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
       const tenia=M.cache, sirve=tenia||(M.red?NUEVO:null);
       setImmediate(()=>{ if(sirve) vm.runInContext(sirve,c); s.onload(); if(M.red) M.cache=NUEVO; });
@@ -65,4 +65,5 @@ for(const [nombre,cree] of [["sin red",false],["con wifi pero sin internet",true
 test("sin red y sin copia avisa y cierra; al volver la red abre",async()=>{
   const M=movil({red:false}); assert.equal(await M.abre("ActividadHoja"),null); avisa(M);
   M.red=M.cree=true; assert.equal(await M.abre("ActividadHoja"),"ActividadHoja"); limpio(M);
+  assert.equal(M.puestos.size,1,"el intento que no trajo nada no deja su <script>");
 });
