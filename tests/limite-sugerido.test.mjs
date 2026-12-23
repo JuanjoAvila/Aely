@@ -205,12 +205,12 @@ const SUITE=[
     va(c,estado(tresMeses,metas(420)),1160,740,"20 %");
     va(c,estado(tresMeses,metas(630)),1160,530,"30 %");
     // En % del límite: se resuelve sobre la propia propuesta, y guardada no cambia.
-    for(const budget of [0,900,820]) va(c,estado(tresMeses,metas(10,{kind:"pct"},{budget})),820,738,"10 % del límite, con "+budget);
+    for(const budget of [0,820]) va(c,estado(tresMeses,metas(10,{kind:"pct"},{budget})),820,738,"10 % del límite, con "+budget);
     va(c,estado(tresMeses,metas(50,{kind:"pct"})),1160,580,"50 % del límite");
     va(c,estado(tresMeses,metas(100,{kind:"pct"})),1160,0,"todo el límite");
     const dos=metas(60,{kind:"pct"}); dos.settings.reservaRules.push(Object.assign({},dos.settings.reservaRules[0],{id:"k2"}));
     assert.equal(c.limiteSugerido(estado(tresMeses,dos)).c,116000,"dos que suman el 120 %");
-    // Una meta cumplida o borrada ya no aparta.
+    // Sin nada apartado este mes, una meta cumplida o borrada ya no aparta.
     va(c,estado(tresMeses,metas(105,{},{goals:[Object.assign({},META,{done:true})]})),740,740,"cumplida");
     va(c,estado(tresMeses,metas(105,{},{goals:[]})),740,740,"borrada");
     // La regla por ingreso baja el límite cuando la confirmas; la de otro mes, no.
@@ -222,12 +222,48 @@ const SUITE=[
     // Con deudas y metas no caben ni el 20 % ni los 100 €: lo que quede.
     va(c,estado(tresMeses,metas(315,{},{debts:[grande(940)]})),410,95,"no cabe entero, con metas");
   }],
-  ["con la nómina retrasada lo apartado de dos meses no cuenta doble",(c,en)=>{
+  ["lo ya apartado este mes cuenta por su apunte, siga la meta como siga (repaso del 23/12/2026)",c=>{
+    /* En el orden de la app: apartar, abrir la hoja, guardar, volver a apartar y abrirla otra vez. Con la meta cumplida por ese mismo apunte
+       se restaba el 20 % encima de los 630 € ya ahorrados y en Inicio quedaban 110 en vez de 530. */
+    const orden=(s,propone,inicio,msg,luego)=>{
+      const a=(luego||(x=>x))(c.applyReservaMensual(s)); va(c,a,propone,inicio,msg);
+      const g=c.applyReservaMensual(Object.assign({},a,{budget:propone})); va(c,g,propone,inicio,msg+", guardado y reabierto");
+      return a;
+    };
+    const llena=v=>metas(v,{},{goals:[Object.assign({},META,{target:v})]});
+    assert.equal(orden(estado(tresMeses,metas(105)),840,735,"activa").goals[0].done,false);
+    assert.equal(orden(estado(tresMeses,llena(105)),840,735,"105 y cumplida").goals[0].done,true,"el caso tiene que cumplir la meta");
+    orden(estado(tresMeses,llena(630)),1160,530,"630 y cumplida");
+    orden(estado(tresMeses,llena(900)),1160,260,"900 y cumplida");
+    orden(estado(tresMeses,metas(105)),840,735,"borrada después",s=>Object.assign({},s,{goals:[]}));
+    // Quitar la regla o apagar «Restar del presupuesto» en la meta devuelve lo apartado.
+    orden(estado(tresMeses,metas(630)),740,740,"regla quitada",s=>c.removeReservaRule(s,"k"));
+    orden(estado(tresMeses,metas(105)),840,735,"quitada y puesta otra",s=>c.addReservaRule(c.removeReservaRule(s,"k"),{id:"k2",name:"",kind:"fixed",value:105,goalId:"g1",mensual:true}));
+    // Editada después de apartar: este mes vale lo apartado.
+    orden(estado(tresMeses,metas(105)),840,735,"editada a 300",s=>c.editReservaRule(s,s.settings.reservaRules[0],{name:"",kind:"fixed",value:300,goalId:"g1"}));
+    // En %, lo que se apartó con el límite de entonces: guardar otro no lo recalcula.
+    orden(estado(tresMeses,metas(10,{kind:"pct"},{budget:5000})),1160,660,"10 % de 5.000");
+    orden(estado(tresMeses,metas(10,{kind:"pct"},{budget:900})),830,740,"10 % de 900");
+    // Lo apartado y lo que falta por apartar se suman una vez cada uno.
+    const dos=metas(105); dos.goals.push(Object.assign({},META,{id:"g2"})); dos.settings.reservaRules.push({id:"k2",name:"",kind:"pct",value:10,goalId:"g2",mensual:true});
+    orden(estado(tresMeses,dos),930,732,"una apartada y otra en % sin límite todavía");
+    orden(estado(tresMeses,Object.assign(llena(630),{debts:[deuda({restarPres:true})]})),1460,530,"630 cumplida y «Restar»");
+  }],
+  ["en «Mi ciclo», lo apartado en el ciclo de antes no cuenta y lo de este mes que viene se prevé una vez",(c,en)=>{
+    const NOV30=en(Date.parse("2026-11-30T11:00:00Z")), DIC2=en(Date.parse("2026-12-02T11:00:00Z")), n=tresMeses.concat([nomina("nov",28,11)]), t10=Date.parse("2026-11-10T11:00:00Z");
+    const s=x=>{ const e=estado(n,x); e.settings.budgetCycle=true; return NOV30.applyReservaMensual(e,t10); };
+    const a=s(metas(105)), b=s(metas(630,{},{goals:[Object.assign({},META,{target:630})]}));
+    assert.deepEqual([NOV30.planReparto(a,{}).reservasC,b.goals[0].done],[0,true],"el apunte tiene que ser del ciclo de antes");
+    assert.equal(NOV30.limiteSugerido(a).c,84000);
+    va(DIC2,DIC2.applyReservaMensual(a),840,735,"apartado el de diciembre");
+    va(NOV30,b,740,740,"cumplida en el ciclo de antes");
+  }],
+  ["con la nómina retrasada los dos apuntes salen de este ciclo y cuentan los dos",(c,en)=>{
     const now=Date.parse("2026-12-03T11:00:00Z"), d=en(now), s=estado(tresMeses,metas(105));
     s.settings.budgetCycle=true;
     const t=d.applyReservaMensual(d.applyReservaMensual(s,Date.parse("2026-11-21T11:00:00Z")),now);
     assert.equal(d.planReparto(t,{}).reservasC,21000,"el caso tiene que tener los dos apartados");
-    assert.equal(d.limiteSugerido(t).c,84000);
+    va(d,t,950,740,"los dos");
   }],
   ["la despensa sube el límite de un mes y no mueve la propuesta",c=>{
     const s=estado(tresMeses,{reservaLog:[{id:"dp",amount:-80,date:dia(4),despensa:80}]});
@@ -710,12 +746,17 @@ const MUTANTES=[
   ["Lo que las metas apartan de más sube el límite", "Math.min(queda,pct<100?", "Math.min(Infinity,pct<100?"],
   ["Las metas en % se restan dos veces", "*100/(100-pct)", ""],
   ["Con más del 100 % del límite sale una cifra negativa", "pct<100?", "true?"],
+  ["Lo ya apartado solo cuenta si la meta sigue activa", "r.reservasC+r.despensa)", "(state.reservaLog||[]).reduce(function(a,x){ return a+(x.date>=new Date(P.startMs).toISOString()&&!esDespensa(x)&&reservaMetaActiva(state,x.goalId)?repCts(x.amount):0); },0))"],
+  ["Lo ya apartado cuenta además de su regla", "||apuntadas.indexOf(g.id)>=0", ""],
+  ["Lo devuelto al quitar la regla sigue contando", "r.reservasC+r.despensa)", "(state.reservaLog||[]).reduce(function(a,x){ return a+(x.date>=new Date(P.startMs).toISOString()&&!esDespensa(x)&&!x.releaseOf?repCts(x.amount):0); },0))"],
+  ["Con algo ya apartado, las demás reglas no se prevén", "apuntadas.indexOf(g.id)>=0", "apuntadas.length>0"],
   ["Una meta cumplida sigue apartando", "||!reservaMetaActiva(state,g.goalId)", ""],
   ["Una regla por ingreso cuenta sin confirmarla", "if(!g||g.mensual!==true||", "if(!g||"],
-  ["La regla por ingreso confirmada se resta dos veces", "metas+=Math.max(0,repCts(", "metas+=0*Math.max(0,repCts("],
-  ["Lo apartado este mes cuenta además de su regla", "x&&!x.mensual&&!esDespensa(x)", "x&&!esDespensa(x)"],
-  ["La despensa cuenta como si no se apartara", "x&&!x.mensual&&!esDespensa(x)", "x&&!x.mensual"],
-  ["Lo apartado otros meses también cuenta", "P.startMs,P.gastoEndMs)))", "0,P.gastoEndMs)))"],
+  ["Lo ya apartado se resta otra vez", "let metas=Math.max(", "let metas=0*Math.max("],
+  ["La regla por ingreso confirmada se resta dos veces", "r.reservasC+r.despensa)", "(state.reservaLog||[]).reduce(function(a,x){ return a+(x.date>=new Date(P.startMs).toISOString()&&x.mensual?repCts(x.amount):0); },0))"],
+  ["La despensa cuenta como si no se apartara", "r.reservasC+r.despensa", "r.reservasC"],
+  ["Lo apartado otros meses también cuenta", "r.reservasC+r.despensa)", "repCts(reservedSince({reservaLog:(state.reservaLog||[]).filter(function(x){ return !esDespensa(x); })},0,P.gastoEndMs)))"],
+  ["El apunte del ciclo de antes vale por el de este", "return ms>=P.startMs&&ms<P.gastoEndMs;", "return ms<P.gastoEndMs;"],
 ];
 const fuente=fs.readFileSync(new URL("../src/modules/17-plan-reparto.js",import.meta.url),"utf8");
 let vivos=0;
