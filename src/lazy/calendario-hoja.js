@@ -262,7 +262,7 @@ function calHoja(o){
   function elige(d){
     dia=d;
     if(d==null) o.aro.style.opacity=0;
-    else { const p=centro(meta,d), a=Math.min(48,p.w); o.aro.style.width=a+"px"; o.aro.style.marginLeft=1-a/2+"px"; o.aro.style.transform="translate("+p.x+"px,"+(p.y-1)+"px)"; o.aro.style.opacity=1; }
+    else { const p=centro(meta,d), a=Math.min(48,p.w+2); o.aro.style.width=a+"px"; o.aro.style.marginLeft=1-a/2+"px"; o.aro.style.borderRadius=Math.min(16,a/3.5)+"px"; o.aro.style.transform="translate("+p.x+"px,"+(p.y-1)+"px)"; o.aro.style.opacity=1; }
   }
   function ve(k,conDedo){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;

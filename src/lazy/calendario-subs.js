@@ -44,7 +44,7 @@
     /* Con letra Enorme en un móvil de 360 el importe dejaba al nombre 74 px (23/12/2026). Como en Recibos: el nombre ocupa todo el
        ancho y el importe baja. */
     '.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:12px;}.cs-estrecho .cs-fila .cs-ic{width:36px;height:36px;font-size:17px;grid-row:1/3;}'+
-    '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:8px;}'+
+    '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;}.cs-estrecho .cs-fila .cs-am>*{white-space:nowrap;}'+
     '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
     '.cs-ok{color:var(--mint-hi);font-weight:700;}'+
     '.cs-con{width:26px;height:26px;border-radius:13px;display:grid;place-items:center;font-size:14px;background:var(--surface-2);}'+
@@ -53,7 +53,7 @@
     '.cs-ficha{display:flex;flex-direction:column;gap:14px;}'+
     '.cs-ficha h1{margin:0;font-size:20px;font-weight:700;line-height:1.35;outline:0;overflow-wrap:break-word;}'+
     '.cs-cab{display:flex;align-items:center;gap:14px;}.cs-cab .cs-ic{width:52px;height:52px;border-radius:26px;font-size:24px;}.cs-cab .cs-am b{font-size:24px;}'+
-    '.cs-hist{background:var(--bg);border-radius:16px;padding:4px 0;}.cs-hist div{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;}.cs-hist b{font-weight:600;}'+
+    '.cs-hist{background:var(--bg);border-radius:16px;padding:4px 0;}.cs-hist div{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;}.cs-hist b{font-weight:600;white-space:nowrap;padding-left:8px;}'+
     '.cs-lleva{display:flex;flex-direction:column;gap:10px;}.cs-lleva>.cs-me{padding-left:4px;}.cs-lleva.una{flex-direction:row;align-items:center;justify-content:space-between;}'+
     '.cs-pills{display:flex;flex-wrap:wrap;gap:8px;}'+
     '.cs-pill{min-height:44px;padding:0 15px 0 12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;align-items:center;gap:8px;font:600 15px Manrope,sans-serif;text-align:left;cursor:pointer;}'+
@@ -66,6 +66,8 @@
     '.cs-que button{min-height:92px;padding:4px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 14px/1.35 Manrope,sans-serif;cursor:pointer;}'+
     '.cs-que.par button{min-height:50px;}'+
     '.cs-que i{font-style:normal;font-size:22px;line-height:1.4;}.cs-que .cs-me{font-size:12px;font-weight:500;}'+
+    // Tres tarjetas en fila no caben con la letra Enorme en un móvil de 320 (la tercera se salía): una debajo de otra.
+    '.cs-estrecho .cs-que:not(.par){grid-template-columns:1fr;}.cs-estrecho .cs-que:not(.par) button{min-height:54px;padding:6px 14px;flex-direction:row;justify-content:flex-start;gap:10px;text-align:left;}.cs-estrecho .cs-que:not(.par) .cs-me{margin-left:auto;text-align:right;}'+
     '.cs-btn{min-height:44px;width:100%;border:0;border-radius:16px;background:none;color:var(--muted);font:600 14px Manrope,sans-serif;cursor:pointer;}'+
     '.cs-btn.p{min-height:50px;background:var(--mint);color:var(--on-mint);font-weight:700;font-size:16px;}'+
     '.cs-clave{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;padding:4px 0;}.cs-clave i{width:32px;height:32px;box-sizing:border-box;border-radius:16px;display:grid;place-items:center;font-style:normal;font-weight:800;}'+
