@@ -1,13 +1,3 @@
-## [4.26.322] — 2026-12-23 · Candidata de beta: hoja del presupuesto sin textos y «Preguntar» entero con el teclado
-
-- **Hoja del presupuesto (`BudgetSheet`)**: fuera las dos notas de debajo de la cifra (`v4_budget_sheet_res`, `v4_budget_sheet_desp`) y sus props. Queda como el 19/12: título, la frase corta, la cifra y Guardar. La cuenta entera sigue en el detalle de Gastos de Plan.
-- **Ayuda con el teclado abierto**: la app cambia el tamaño de letra con `zoom` y la hoja subía los píxeles del teclado sin dividirlos por ese zoom: con letra Pequeña, 299 px se quedaban en 275 y el botón salía cortado. Ahora `marginBottom` y `maxHeight` se dividen por `--zoom` y el alto sale de `visualViewport`; con el teclado se recogen la frase y las sugerencias. La prueba de entonces solo usaba letra normal, donde los dos números coinciden.
-- **Cartera (y Gastos en tableta)**: al bajar, el título ya no se pisa con la hora y los iconos del móvil.
-- **Recibos vacío**: con sueldo o ahorro sale la cifra del mes, que abre «A dónde va tu sueldo».
-- **Pruebas**: `hojas-con-teclado` (cuatro letras, tres idiomas, teclado pintado encima como en la APK), `barra-estado-pestanas`, `plan-ahorro-sin-recibos` y `pantallas-vacias`.
-- **Sin cubrir**: las hojas de Plan, Gastos y Cartera que no escuchan el teclado siguen dependiendo de que el navegador desplace la pantalla.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.321] — 2026-12-22 · Candidata de beta: la barra de abajo vuelve en Plan y diálogos sobre el teclado
 
 - **Por qué**: en Plan, tras tocar el fondo, la barra de abajo no volvía al subir; y en iPhone el teclado tapaba los botones de los diálogos con campo.
