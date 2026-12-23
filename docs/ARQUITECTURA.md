@@ -1083,7 +1083,8 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   vez (sesión, cuentas, vigencia y `state_issued_at`); sin modo confirmación lo hace `bank-callback`.
   Si no llega, o vuelve sin cuentas legibles, el enlace sigue como estaba. Un enlace nuevo, caducado
   o a medias pasa por `pending`, como siempre. Quitar el banco o borrar la cuenta cierran también el
-  permiso que esperaba. Lo vigila `tests/bank-renovar.test.mjs`.
+  permiso que esperaba; al borrar la cuenta va después de los activos y con tope propio, sin quitarles
+  sitio. Lo vigilan `tests/bank-renovar.test.mjs` y `delete-account/revocacion.test.ts`.
 - Un cliente que no manda `recoverGaps` recibe solo la ventana; con hueco, su `last_sync` no sube
   para no quemar el tramo que un cliente nuevo sí puede guardar.
 - **Acuse (12/10).** El cursor se escribía al leer del banco, antes de que el móvil tuviera las

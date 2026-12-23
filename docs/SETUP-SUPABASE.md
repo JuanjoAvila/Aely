@@ -751,8 +751,11 @@ la app; no se añaden a ese grant.
 La migración va **antes** que las funciones: sin las columnas, `bank-connect` responde 500 al renovar
 y `bank-confirm` y `bank-disconnect` fallan. Después, una a una y por Actions: `bank-confirm` →
 `bank-callback` → `bank-disconnect` → `delete-account` → `bank-connect`, la última. Para volver atrás
-se despliegan las anteriores al revés, con `bank-connect` la primera; las columnas se quedan, porque
-las funciones de antes no las nombran.
+se despliegan las anteriores al revés, con `bank-connect` la primera, **menos `bank-confirm`, que se
+queda la nueva**: la de antes no conoce `renov` y, con un enlace conectado hace menos de una hora,
+contestaría que sí sin poner el permiso nuevo. Si la que falla es ella, primero `bank-connect` y
+`bank-callback` de antes, 75 minutos de espera (la ventana para confirmar es de 60) y entonces
+`bank-confirm`. Las columnas se quedan, porque las funciones de antes no las nombran.
 
 ### Migración 0019 — límite de peticiones y caducidad del `state` (4.10.0)
 
