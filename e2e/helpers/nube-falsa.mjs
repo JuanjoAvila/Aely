@@ -52,7 +52,14 @@ export async function nubeFalsa(context, otra) {
       const enOrden = (r) => col ? r.slice().sort((x, y) => (String(x[col]) < String(y[col]) ? -1 : 1) * (sentido === "desc" ? -1 : 1)) : r;
       if (req.method() === "GET") return da(enOrden(mias()).slice(0, tope));
       if (req.method() === "DELETE") { const r = mias(); nube.tablas[tabla] = filas.filter((f) => !r.includes(f)); return da(r); }
-      if (req.method() === "PATCH") { const r = mias(); r.forEach((f) => Object.assign(f, cuerpo())); return da(r); }
+      if (req.method() === "PATCH") {
+        const r = mias(), p = cuerpo(); if (p.created_at === "now") p.created_at = new Date().toISOString();
+        // El índice único de los gastos también manda en un UPDATE: si cae en otra fila, no se toca ninguna.
+        const terna = (f) => [f.user_id, Date.parse(f.fecha), Number(f.importe), f.comercio].join("|");
+        if (tabla === "expenses" && r.some((f) => { const t = terna(Object.assign({}, f, p)); return t !== terna(f) && filas.some((g) => g !== f && terna(g) === t); }))
+          return json(409, { code: "23505", message: "duplicate key" });
+        r.forEach((f) => Object.assign(f, p)); return da(r);
+      }
       const nuevas = [].concat(cuerpo() || []), claves = (url.searchParams.get("on_conflict") || "").split(",").filter(Boolean), ks = claves.length ? claves : (CLAVES[tabla] || ["id"]);
       // `id` es la clave primaria de la tabla: aunque el conflicto que se perdona sea otro, un id repetido se rechaza.
       const mismo = (f, n) => ks.every((k) => n[k] != null && String(f[k]) === String(n[k]));

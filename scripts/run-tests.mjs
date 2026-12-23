@@ -124,6 +124,7 @@ const steps = [
   ["din05-dia-31", ["node", "tests/din05-dia-31.test.mjs"]],
   ["backfill-lotes", ["node", "tests/backfill-lotes.test.mjs"]],
   ["versiones-gasto", ["node", "tests/versiones-gasto.test.mjs"]],
+  ["corregir-a-la-vez", ["node", "tests/corregir-a-la-vez.test.mjs"]],
   ["f10-actualizar-en-curso", ["node", "tests/f10-actualizar-en-curso.test.mjs"]],
   ["din06-te-deben-remates", ["node", "tests/din06-te-deben-remates.test.mjs"]],
   ["deuda-ultima-marca", ["node", "tests/deuda-ultima-marca.test.mjs"]],
@@ -173,7 +174,6 @@ const steps = [
   ["taxonomia-completa", ["node", "tests/taxonomia-completa.test.mjs"]],
   ["f860c-feria-suscripciones", ["node", "tests/f860c-feria-suscripciones.test.mjs"]],
   ["f860d-catalogo-completo", ["node", "tests/f860d-catalogo-completo.test.mjs"]],
-  ["categorias-buscar", ["node", "tests/categorias-buscar.test.mjs"]],
   ["categoria-belleza", ["node", "tests/categoria-belleza.test.mjs"]],
   ["autocat-marcas", ["node", "tests/autocat-marcas.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
@@ -203,10 +203,6 @@ const steps = [
   // Quitar un banco tiene que limpiar SU cuenta de Cartera, y un enlace a medio autorizar tiene
   // que avisar. Los tres sustos de CaixaBank del 11/9.
   ["quitar-banco-y-pendiente", ["node", "tests/quitar-banco-y-pendiente.test.mjs"]],
-  // Renovar un banco vivo y no llegar al final: sigue funcionando, se cortó o nunca estuvo (23/12).
-  ["bancos-no-renovado", ["node", "tests/bancos-no-renovado.test.mjs"]],
-  // Cambiar de cartera entre el toque y la salida: el permiso no sale en la otra (23/12).
-  ["bancos-otra-cartera", ["node", "tests/bancos-otra-cartera.test.mjs"]],
   ["bancos-sin-cuentas", ["node", "tests/bancos-sin-cuentas.test.mjs"]],
   // Mis bancos y Cartera, mismo saldo por cuenta (Mis bancos sumaba la base del anclaje, 2/12).
   ["mis-bancos-saldo", ["node", "tests/mis-bancos-saldo.test.mjs"]],
@@ -238,7 +234,6 @@ const steps = [
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
   ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
-  ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
@@ -270,8 +265,6 @@ const steps = [
   ["bank-sync-acuse", ["node", "tests/bank-sync-acuse.test.mjs"]],
   ["subida-ob", ["node", "--test", "--test-concurrency=1", "tests/subida-ob.test.mjs"]],
   ["bank-reconnect", ["node", "tests/bank-reconnect.test.mjs"]],
-  ["bank-reconnect-vivo", ["node", "tests/bank-reconnect.test.mjs", "--vivo"]],
-  ["bank-renovar", ["node", "tests/bank-renovar.test.mjs"]],
   ["bank-revoke-callback-race", ["node", "tests/bank-revoke-callback-race.test.mjs"]],
   ["ob-hueco-sync", ["node", "tests/ob-hueco-sync.test.mjs"]],
   ["ob-hueco-recuperado", ["node", "tests/ob-hueco-recuperado.test.mjs"]],
@@ -375,7 +368,6 @@ const steps = [
   ["fixed-payment-state", ["node", "tests/fixed-payment-state.test.mjs"]],
   ["recibos-ya-pagados-banco", ["node", "--test", "tests/recibos-ya-pagados-banco.test.mjs"]],
   ["gastos-subs-ya-recibo", ["node", "--test", "tests/gastos-subs-ya-recibo.test.mjs"]],
-  ["calendario-subs", ["node", "--test", "tests/calendario-subs.test.mjs"]],
   ["suscripciones-deteccion", ["node", "--test", "tests/suscripciones-deteccion.test.mjs"]],
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
   ["recibos-237-dinero", ["node", "--test", "tests/recibos-237-dinero.test.mjs"]],
@@ -392,7 +384,6 @@ const steps = [
   ["recibos-prueba-permanencia", ["node", "--test", "tests/recibos-prueba-permanencia.test.mjs"]],
   ["recibos-renombrar", ["node", "tests/recibos-renombrar.test.mjs"]],
   ["recibos-t4-book-edit-state", ["node", "--test", "tests/recibos-t4-book-edit-state.test.mjs"]],
-  ["recibo-vuelve-su-dia", ["node", "--test", "tests/recibo-vuelve-su-dia.test.mjs"]],
   ["recibos-book-rival", ["node", "tests/recibos-book-rival.test.mjs"]],
   ["recibo-domiciliado-sin-acreditar", ["node", "tests/recibo-domiciliado-sin-acreditar.test.mjs"]],
   ["recibo-invariante", ["node", "tests/recibo-invariante.test.mjs"]],

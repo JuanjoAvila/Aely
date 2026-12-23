@@ -367,13 +367,13 @@ test("5 · borrar, «Deshacer», «es el mismo» y editar pasan por las lápidas
   const trasCuenta=lapidaMismo(eCuenta);
   assert.equal(j([trasCuenta.deleted,typeof trasCuenta.deletedAt[claveCuenta]]),j([[claveCuenta],"number"]));
   // Editar: retira la clave vieja y levanta la nueva si constaba. 10 → 12 → 10 escondía el gasto (gastado 0).
-  const edita=/set\(function\(s\)\{ return (?:subRekey\()?rekeyFixedPaymentExpense\(Object\.assign\(\{\},s,\{\s*expenses:s\.expenses\.map\(function\(x\)\{ return x\.id===orig\.id\?upd:x; \}\)\s*\},soloNombreBanco\?lapidasAlRenombrar\(s,orig,upd\):lapidasAlEditar\(s,expenseDeletionKey\(orig\),expenseDeletionKey\(upd\)\),\s*(?:\/\/[^\n]*\n\s*)?(?:dividendoFecha|dichoAlEditar)\(s,orig,upd\)\),orig,upd\)(?:,orig,upd\))?; \}\);/.exec(bundle);
+  const edita=/set\(function\(s\)\{ return (?:subRekey\()?rekeyFixedPaymentExpense\(Object\.assign\(\{\},s,\{\s*expenses:s\.expenses\.map\(function\(x\)\{ return x\.id===orig\.id\?upd:x; \}\)\s*\},soloNombreBanco\?lapidasAlRenombrar\(s,orig,upd\):lapidasAlCorregir\(s,orig,upd,0,dudosa\),\s*(?:\/\/[^\n]*\n\s*)?dividendoFecha\(s,orig,upd\)\),orig,upd\)(?:,orig,upd\))?; \}\);/.exec(bundle);
   // #817: saveEdit envuelve en subRekey (la sub viaja con la fila editada); la lápida no cambia.
   // FIN-29/30 (4.26.191): con solo el nombre del banco cambiado, saveEdit usa el alias de renombrado (lapidasAlRenombrar) y no la clave de borrado; aquí se edita un gasto manual, así que entra la rama de lapidasAlEditar con expenseDeletionKey.
   assert.ok(edita,"no se encuentra el guardado de `saveEdit`");
   // FIN-19 (4.26.160): saveEdit pone la lápida con la clave de borrado con ámbito (expenseDeletionKey) y, al cambiar solo el nombre del banco, con la clave sin ámbito de FIN04.
-  // Aquí se edita un gasto manual (sin identidad bancaria): ambas claves son keyOfExpense, y la lápida sigue pasando por lapidasAlEditar (con hora).
-  const guarda=vm.runInContext("(function(set,orig,upd){ const soloNombreBanco=false; "+edita[0]+" })",c);
+  // Aquí se edita un gasto manual (sin identidad bancaria): ambas claves son keyOfExpense, y la lápida sigue pasando por lapidasAlEditar (con hora), ahora desde lapidasAlCorregir (23/12).
+  const guarda=vm.runInContext("(function(set,orig,upd){ const soloNombreBanco=false, dudosa=false; "+edita[0]+" })",c);
   const cafe={id:"33333333-3333-4333-8333-333333333333",date:"2026-10-05T10:00:00.000Z",merchant:"Café Sol",amount:10,category:"restaurantes",source:"manual"};
   const a12=Object.assign({},cafe,{amount:12});
   let g=estado({expenses:[cafe]});
@@ -387,11 +387,15 @@ test("5 · borrar, «Deshacer», «es el mismo» y editar pasan por las lápidas
 
 // ───── La nube con clave primaria: la tabla falsa rechaza con `23505` un alta cuyo id ya existe
 // en otra fila, como Postgres, y el borrado tarda más que el alta (es lo que abría la carrera).
-// `sinRed` hace fallar el borrado, como al editar sin conexión.
+// `sinRed` hace fallar lo que no es un alta, como al editar sin conexión.
 function nubeConClavePrimaria(){
-  const tabla=[], eventos=[], n={tabla,eventos,sinRed:false,altas:0};
+  const tabla=[], eventos=[], n={tabla,eventos,sinRed:false,altas:0,cambios:0};
   const clave=r=>[r.user_id,Date.parse(r.fecha),Number(r.importe),r.comercio].join("|");
   const vueltas=k=>new Promise(ok=>{ let i=0; const f=()=>(++i>=k?ok():setImmediate(f)); setImmediate(f); });
+  // Leer, cambiar y borrar: las tres por condiciones.
+  const porCondiciones=(tarda,hace)=>{ const conds=[], q={eq(col,v){ conds.push([col,v]); return q; },select:()=>q,
+    then(ok,ko){ return vueltas(tarda).then(()=>n.sinRed?{data:null,error:{message:"TypeError: Failed to fetch"}}:
+      {data:hace(tabla.filter(r=>conds.every(([col,v])=>r[col]===v))),error:null}).then(ok,ko); }}; return q; };
   const from=nombre=>nombre==="app_events" ? {insert:async f=>{ eventos.push(f); return {error:null}; }} : {
     upsert(f){
       n.altas++;
@@ -402,9 +406,9 @@ function nubeConClavePrimaria(){
       });
       return {then:(ok,ko)=>p.then(ok,ko),select:()=>p};
     },
-    delete(){ const conds=[]; const q={eq(col,v){ conds.push([col,v]); return q; },
-      then(ok,ko){ return vueltas(4).then(()=>{ if(n.sinRed) return {error:{message:"TypeError: Failed to fetch"}};
-        for(let i=tabla.length-1;i>=0;i--) if(conds.every(([col,v])=>tabla[i][col]===v)) tabla.splice(i,1); return {error:null}; }).then(ok,ko); }}; return q; },
+    select:()=>porCondiciones(1,l=>l.map(r=>Object.assign({},r))),
+    update:v=>porCondiciones(1,l=>{ n.cambios++; return l.map(r=>Object.assign(r,v)); }),
+    delete:()=>porCondiciones(4,l=>{ l.forEach(r=>tabla.splice(tabla.indexOf(r),1)); return l; }),
   };
   const sb=createLogicSandbox(); sb.window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{user:{id:"u1"},expires_at:9e9}},error:null}),onAuthStateChange(){ return {data:{subscription:{unsubscribe(){}}}}; }},from})};
   vm.runInNewContext(extractPureLogicSource(source("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js)),sb);
@@ -412,7 +416,7 @@ function nubeConClavePrimaria(){
   return Object.assign(n,{app:sb,reposo:()=>vueltas(40)});
 }
 
-test("6 · editar un gasto: el alta espera al borrado, cada guardado al anterior, y sin red no se lanza un alta condenada", async ()=>{
+test("6 · editar un gasto: una sola escritura sobre su fila, cada guardado espera al anterior, y sin red se queda en la cola", async ()=>{
   const orig={id:"33333333-3333-4333-8333-333333333333",date:"2026-10-05T10:00:00.000Z",merchant:"Café Sol",amount:10,category:"restaurantes",source:"manual"};
   const upd=Object.assign({},orig,{amount:12}), upd2=Object.assign({},orig,{amount:12.5});
   // El control: lanzados a la vez, como estaba. El alta choca y la nube se queda SIN el gasto.
@@ -423,11 +427,11 @@ test("6 · editar un gasto: el alta espera al borrado, cada guardado al anterior
   assert.equal(antes.tabla.length,0);
   assert.equal(j(antes.eventos.map(ev=>[ev.kind,ev.message,ev.detail])),j([["error","addExpense",j({code:"23505",origin:"gastos-editar"})]]),"y el evento dice desde dónde");
   // La pantalla apunta la edición en la cola y la manda subir (el bloque REAL de `saveEdit`).
-  const mEdita=/if\(cloud\.enabled\(\)\)\{ editCola\.current\.pend\.push\(\{orig:orig, upd:upd, owner:state\._historyOwner\}\); subeEdicionesDeGasto\(editCola\.current\); \}/.exec(bundle);
+  const mEdita=/if\(cloud\.enabled\(\)\)\{ editCola\.current\.pend\.push\(\{orig:orig, upd:upd, owner:state\._historyOwner, dudosa:dudosa\}\); subeEdicionesDeGasto\(editCola\.current\); \}/.exec(bundle);
   assert.ok(mEdita,"no se encuentra la escritura en la nube de `saveEdit`");
   const n=nubeConClavePrimaria(), cola={current:{pend:[],fin:Promise.resolve()}};
-  const guarda=new Function("cloud","editCola","subeEdicionesDeGasto","orig","upd","state",mEdita[0]);
-  const edita=(de,a)=>guarda(vm.runInContext("cloud",n.app),cola,n.app.subeEdicionesDeGasto,de,a,{});
+  const guarda=new Function("cloud","editCola","subeEdicionesDeGasto","orig","upd","state","dudosa",mEdita[0]);
+  const edita=(de,a)=>guarda(vm.runInContext("cloud",n.app),cola,n.app.subeEdicionesDeGasto,de,a,{},n.app.edicionDudosa({expenses:[de]},de,a));
   const foto=()=>j([n.tabla.map(f=>[f.id,f.importe]),n.eventos.map(ev=>ev.message+" "+ev.detail),cola.current.pend.length]);
   await n.app.subirGasto(orig,"gastos-apuntar");
   edita(orig,upd);
@@ -437,12 +441,13 @@ test("6 · editar un gasto: el alta espera al borrado, cada guardado al anterior
   edita(upd,orig); edita(orig,upd2);
   await cola.current.fin; await n.reposo();
   assert.equal(foto(),j([[[orig.id,12.5]],[],0]));
-  // Sin red el borrado falla: el alta NO se lanza (sería un `23505` seguro) y la edición espera.
+  assert.equal(j([n.altas,n.cambios]),j([1,3]),"corregir no borra ni da de alta: cambia su fila, una vez por guardado");
+  // Sin red la fila de la nube no se toca y la edición espera.
   n.sinRed=true; const altas=n.altas;
   edita(upd2,upd);
   await cola.current.fin; await n.reposo();
   assert.equal(j([n.tabla.map(f=>f.importe),n.altas-altas,cola.current.pend.length,n.eventos.map(ev=>ev.message+" "+ev.detail)]),
-    j([[12.5],0,1,["deleteExpense "+j({code:"network",origin:"gastos-editar"})]]));
+    j([[12.5],0,1,["addExpense "+j({code:"network",origin:"gastos-editar"})]]));
   // Vuelve la conexión: la edición pendiente sube, y la siguiente detrás de ella.
   n.sinRed=false;
   edita(upd,orig);
