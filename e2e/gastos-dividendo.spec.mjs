@@ -98,11 +98,12 @@ test("★ elegir Inversión en la lista de categorías mueve solo esa fila y no 
 });
 
 /* El otro móvil ya dijo que sí y aquí falta una de las dos filas (23/12/2026): la ficha ofrecía otra pareja, y al pulsarla
-   quedaba guardada aunque después llegara la buena. */
-test("★ la fila de un dividendo ya dicho no se ofrece con otra mientras la suya no baja", async ({ page }) => {
+   quedaba guardada aunque después llegara la buena. Tampoco si se borró un apunte igual de otro banco. */
+const DE_OTRO_BANCO = "expense-account|" + encodeURIComponent(JSON.stringify(["caixabank", "CX-009"])) + "|2026-12-22|-0.47|Movimiento";
+for (const [caso, deleted] of [["", []], [", ni al borrar una igual de otro banco", [DE_OTRO_BANCO]]]) test("★ la fila de un dividendo ya dicho no se ofrece con otra mientras la suya no baja" + caso, async ({ page }) => {
   const [entra, sale] = CENTIMOS, otra = fila(6, "trade_republic", 21, -0.47, "Movimiento", "ingreso"), par = [otra, sale];
   const si = "traspasoNo|dividendo|" + JSON.stringify([entra, sale].map((f) => [f.id, JSON.stringify([f.ent, f.date.slice(0, 10), f.amount, f.merchant])]).concat("si"));
-  const suelta = await abre(page, par, { reciboNo: [si], reciboNoAt: { [si]: now.getTime() - 3600000 } }), ficha = page.locator(".v4-exp-sheet");
+  const suelta = await abre(page, par, { deleted, reciboNo: [si], reciboNoAt: { [si]: now.getTime() - 3600000 } }), ficha = page.locator(".v4-exp-sheet");
   await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
   for (const f of [suelta, gastosRoot(page).locator(`button.v4-mov[data-expense-id="${sale.id}"]`)]) {
     await f.click();
