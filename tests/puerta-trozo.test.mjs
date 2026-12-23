@@ -36,6 +36,11 @@ function movil({cache=null,red=true,cree=red,src="paneles.js"}){
   vm.runInContext(PUERTA,c); M.c=c;
   // Contesta por fin la petición colgada. Como el navegador: la que ya está en otro documento no se ejecuta ni avisa.
   M.llega=async s=>{ if(!s.fuera){ vm.runInContext(NUEVO,c); if(s.onload) s.onload(); } await respira(); };
+  // Deja correr el reloj `ms` sin nada pintado, y programa cosas para el minuto que toque.
+  M.pasa=async ms=>{ for(const fin=M.t+ms;M.t<fin;){ M.t+=100; for(const [k,p] of [...M.plazos]) if(p.a<=M.t){ M.plazos.delete(k); p.f(); } await new Promise(setImmediate); await respira(); } };
+  M.a=(t,f)=>M.plazos.set(++id,{f,a:t});
+  // La precarga en reposo, colgada, en el instante 0.
+  M.precarga=async comp=>{ c.mcScheduleIdle=f=>f(); M.cuelga=true; c.trozosCalienta([[src,comp]]); await respira(); assert.equal(M.pedidos,1); };
   // Abre una pantalla y deja correr el reloj hasta `ms`. → lo que queda pintado, o null.
   M.abre=async(comp,ms=9000)=>{
     huecos=[]; const mio=huecos, pinta=()=>{ huecos=mio; i=0; return c.PuertaTrozo({src,comp,p:{showToast:x=>M.avisos.push(x),onClose:()=>{ M.cierres++; }}}); };
@@ -98,9 +103,9 @@ test("red colgada: si la primera petición llega tarde y nadie ha reintentado, s
   for(const x of ["ActividadHoja","PrivacidadHoja"]) assert.equal(await M.abre(x),x);
   limpio(M); assert.deepEqual([M.pedidos,M.puestos.size],[1,1]);
 });
-test("red colgada varias veces seguidas: una petición por toque, sin bucle, y una sola etiqueta",async()=>{
+test("red colgada varias veces seguidas: una petición por toque, sin bucle, y como mucho dos etiquetas (la primera y la última)",async()=>{
   const M=movil({}); M.cuelga=true;
-  for(let n=1;n<=4;n++){ assert.equal(await M.abre("ActividadHoja"),null); avisa(M); assert.deepEqual([M.pedidos,M.puestos.size],[n,1]); }
+  for(let n=1;n<=4;n++){ assert.equal(await M.abre("ActividadHoja"),null); avisa(M); assert.deepEqual([M.pedidos,M.puestos.size],[n,Math.min(n,2)]); }
   M.cuelga=false; assert.equal(await M.abre("ActividadHoja"),"ActividadHoja"); limpio(M);
   for(const s of M.colgados) await M.llega(s);
   assert.deepEqual([M.pedidos,M.puestos.size],[5,1]);
@@ -111,6 +116,53 @@ test("red colgada con el fichero viejo ya abierto: lo que había sigue abriendo,
   assert.equal(await M.abre("PrivacidadHoja"),"PrivacidadHoja"); limpio(M);
   M.cuelga=false; assert.equal(await M.abre("ActividadHoja"),"ActividadHoja"); limpio(M);
 });
+/* LA PRECARGA EN REPOSO NO LE RECORTA EL PLAZO A QUIEN TOCA (Chatin, 23/12/2026). El límite contaba desde la precarga: con
+   una red lenta, tocar a los 7,9 s avisaba y cerraba a la décima, aunque el fichero llegara justo después. El toque
+   tiene sus 8 s; a los 4, si lo que había en camino sigue sin contestar, se pide otra vez, una sola, sin soltar la primera. */
+for(const [src,comp] of PUERTAS) test("precarga lenta con "+comp+" ("+src+"): se toca a los 7,9 s, llega a los 8,1 y abre; colgada de verdad, abre con un reintento",async()=>{
+  let M=movil({src}); await M.precarga(comp); await M.pasa(7900);
+  M.a(8100,()=>M.llega(M.colgados[0]));
+  assert.equal(await M.abre(comp),comp); limpio(M); assert.equal(M.pedidos,1); assert.ok(M.t<=8400,"abre en cuanto llega");
+  await M.pasa(20000); limpio(M); assert.deepEqual([M.pedidos,M.puestos.size],[1,1]);
+
+  M=movil({src}); await M.precarga(comp); await M.pasa(7900); M.cuelga=false;
+  assert.equal(await M.abre(comp),comp); limpio(M); assert.equal(M.pedidos,2); assert.ok(M.t<=7900+4300);
+  const abierta=M.c[comp]; await M.llega(M.colgados[0]); await M.pasa(20000);
+  assert.equal(M.c[comp],abierta,"la vieja no pisa la abierta"); assert.deepEqual([M.pedidos,M.puestos.size],[2,1]);
+});
+for(const [src,comp] of [["compartido.js","Shared"],["viaje.js","ViajeHoja"],["panel-beta.js","BetaReviewHoja"]]){
+  test("precarga colgada y reintento sin respuesta con "+comp+": avisa una vez, a los 8 s del toque, y no pide más",async()=>{
+    const M=movil({src}); await M.precarga(comp); await M.pasa(7900);
+    assert.equal(await M.abre(comp),null); avisa(M); assert.ok(M.t>=7900+8000,"el plazo es el del toque");
+    await M.pasa(60000); limpio(M); assert.equal(M.pedidos,2);
+    M.cuelga=false; assert.equal(await M.abre(comp),comp); limpio(M); assert.equal(M.pedidos,3);
+    const abierta=M.c[comp]; for(const s of M.colgados) await M.llega(s);
+    assert.equal(M.c[comp],abierta); assert.equal(M.puestos.size,1);
+  });
+  test("con las dos peticiones en camino abre la que llegue antes, y la otra no pisa: "+comp,async()=>{
+    for(const gana of [0,1]){
+      const M=movil({src}); await M.precarga(comp); await M.pasa(7900);
+      M.a(14000,()=>M.llega(M.colgados[gana]));
+      assert.equal(await M.abre(comp),comp); limpio(M); assert.equal(M.pedidos,2);
+      const abierta=M.c[comp]; await M.llega(M.colgados[1-gana]);
+      assert.equal(M.c[comp],abierta); assert.equal(M.puestos.size,1);
+    }
+  });
+  test("precarga ya caducada: se toca a los 20 s, la primera llega a los 20,1 y abre, aunque la nueva se cuelgue: "+comp,async()=>{
+    const M=movil({src}); await M.precarga(comp); await M.pasa(20000);
+    M.a(20100,()=>M.llega(M.colgados[0]));
+    assert.equal(await M.abre(comp),comp); limpio(M); assert.deepEqual([M.pedidos,M.puestos.size],[2,1]);
+  });
+  test("la precarga falla justo después de tocar: un reintento y abre; si también falla, avisa: "+comp,async()=>{
+    for(const vuelve of [true,false]){
+      const M=movil({src}); await M.precarga(comp); await M.pasa(1000);
+      M.a(1100,()=>{ M.cuelga=!vuelve; M.colgados[0].onerror(); });
+      if(!vuelve) M.a(1500,()=>M.colgados[1].onerror());
+      assert.equal(await M.abre(comp),vuelve?comp:null); if(vuelve) limpio(M); else avisa(M);
+      assert.equal(M.pedidos,2); await M.pasa(20000); assert.equal(M.pedidos,2);
+    }
+  });
+}
 test("red colgada al dejarlos leídos en reposo (trozosCalienta): al tocar después, abre",async()=>{
   const M=movil({src:"viaje.js"}); M.c.mcScheduleIdle=f=>f(); M.cuelga=true;
   M.c.trozosCalienta([["viaje.js","ViajeHoja"]]); assert.equal(M.pedidos,1);

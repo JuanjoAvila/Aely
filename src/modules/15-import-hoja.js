@@ -4,45 +4,60 @@
    o ninguna. El service worker lo precachea y el paquete de la app lo lleva dentro: abre sin red.
    La carga y la puerta son comunes a todo lo que va en src/lazy con pantalla propia (también
    «Compartir cartera» y el conversor de monedas, i307): un solo sitio con las trampas de abajo resueltas. */
-var _trozos={}, _colgado={};
+var _trozos={};   // fichero → { camino: sus etiquetas sin contestar, la primera delante; esperan: quién lo espera; n: pedidas }
 function trozoCarga(src, nombre){
+  const T=_trozos[src]||(_trozos[src]={camino:[],esperan:[],n:0});
   const esta=function(){ return typeof window[nombre]==="function"; };
   if(esta()) return Promise.resolve();
-  let viva=true;
-  const pide=function(url){ return new Promise(function(ok,mal){
-    const s=document.createElement("script"), otro=_colgado[src];
-    if(!viva) return mal(new Error(src));
-    /* La anterior sigue sin contestar: su etiqueta se pasa a otro documento. Quitarla de este no basta, al llegar se
-       ejecutaría y cambiaría por otra la pantalla ya abierta. Y la dirección cambia, porque a la misma el navegador la
-       pone a esperar detrás de la colgada. */
-    if(otro){ otro.onload=otro.onerror=null; document.implementation.createHTMLDocument("").adoptNode(otro); url=src+"?v="+Date.now(); }
-    _colgado[src]=s;
-    // Lo que cargó sin traer la pantalla no deja su etiqueta: al reintentar quedaban dos.
-    s.onload=function(){ delete _colgado[src]; if(!esta()) s.remove(); ok(); };
-    s.onerror=function(){ delete _colgado[src]; s.remove(); mal(new Error(src)); };
-    s.src=url;
+  /* Quitar la etiqueta de este documento no basta: al llegar se ejecutaría y cambiaría por otra la pantalla ya abierta.
+     Pasada a otro documento, no se ejecuta. */
+  const fuera=function(s){ s.onload=s.onerror=null; document.implementation.createHTMLDocument("").adoptNode(s); };
+  const pide=function(otra){
+    const s=document.createElement("script");
+    const llega=function(bien){ return function(){
+      T.camino=T.camino.filter(function(x){ return x!==s; });
+      // Manda la primera que trae la pantalla. La que no la trae no deja su etiqueta: al reintentar quedaban dos.
+      if(bien&&esta()) T.camino.splice(0).forEach(fuera); else s.remove();
+      T.esperan.slice().forEach(function(f){ f(bien); });
+    }; };
+    s.onload=llega(true); s.onerror=llega(false);
+    // Como mucho dos en camino: la primera, que con una red lenta es la que va más adelantada, y la última.
+    if(T.camino.length>1) fuera(T.camino.splice(1,1)[0]);
+    // Otra dirección: a la misma, el navegador la pone a esperar detrás de la que no contesta.
+    s.src=otra||T.camino.length?src+"?v="+Date.now():src;
+    T.camino.push(s); T.n++;
     document.head.appendChild(s);
-  }); };
-  /* Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload salta igual; y un
-     fichero con varias pantallas puede venir de la caché de antes de que naciera la que se pide (CopiasVisor con el
-     copias.js viejo, 23/12/2026). Pintar el componente entonces tiraba la app entera a la pantalla de error. Con red se
-     vuelve a pedir: el service worker da la copia que tiene y baja la nueva por detrás, así que tras un respiro ya es la
-     buena. No se borra nada: si la red falla, la copia vieja sigue abriendo las demás pantallas. */
-  const mira=function(quedan){ return function(){
-    if(esta()) return undefined;
-    if(!quedan||navigator.onLine===false) throw new Error(src);
-    return new Promise(function(ok){ setTimeout(ok,700); })
-      .then(function(){ return pide(src+"?v="+Date.now()); }).then(mira(quedan-1));
-  }; };
-  /* Una red colgada no contesta nunca, ni bien ni mal (Chatin, 23/12/2026): sin límite, la petición se quedaba para siempre
-     y volver a tocar la fila no pedía nada. */
-  const p=_trozos[src]=new Promise(function(ok,mal){
-    setTimeout(function(){ viva=false; mal(new Error(src)); },8000);
-    (_trozos[src]||pide(src)).then(mira(3)).then(ok,mal);
+  };
+  /* EL PLAZO ES DE QUIEN ESPERA, no de la petición (Chatin, 23/12/2026). Una red colgada no contesta nunca, así que hace falta
+     un límite; pero contado desde la precarga en reposo, tocar a los 7,9 s avisaba y cerraba a la décima. Cada uno tiene
+     sus 8 s, y vencerlos no tira lo que está en camino: si llega tarde, se aprovecha. Quien se suma a una petición de
+     otro puede pedir UNA más: a los 4 s sin respuesta, o si aquella falla. */
+  return new Promise(function(ok,mal){
+    let quedan=3, otra=T.esperan.length>0&&T.camino.length>0, pausa=0;
+    const n=T.n, suma=otra;
+    const fin=function(){
+      clearTimeout(tope); clearTimeout(medio); clearTimeout(pausa);
+      T.esperan=T.esperan.filter(function(f){ return f!==mira; });
+      if(esta()) ok(); else mal(new Error(src));
+    };
+    /* Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload salta igual; y un
+       fichero con varias pantallas puede venir de la caché de antes de que naciera la que se pide (CopiasVisor con el
+       copias.js viejo, 23/12/2026). Pintar el componente entonces tiraba la app entera a la pantalla de error. Con red se
+       vuelve a pedir: el service worker da la copia que tiene y baja la nueva por detrás, así que tras un respiro ya es la
+       buena. No se borra nada: si la red falla, la copia vieja sigue abriendo las demás pantallas. */
+    const mira=function(bien){
+      if(esta()) return fin();
+      if(T.camino.length||pausa) return;
+      if(navigator.onLine===false||!(bien?quedan:otra)) return fin();
+      if(!bien){ otra=false; return pide(true); }
+      quedan--;
+      pausa=setTimeout(function(){ pausa=0; if(!T.camino.length) pide(true); },700);
+    };
+    const tope=setTimeout(fin,8000);
+    const medio=suma?setTimeout(function(){ if(otra&&T.camino.length&&T.n===n){ otra=false; pide(true); } },4000):0;
+    T.esperan.push(mira);
+    if(!suma) pide(false);
   });
-  // Sin soltar la promesa, un corte de red dejaría la pantalla rota hasta reabrir la app.
-  p.catch(function(){ if(_trozos[src]===p) delete _trozos[src]; });
-  return p;
 }
 // Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
 function trozosCalienta(lista){

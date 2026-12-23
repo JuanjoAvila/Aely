@@ -925,8 +925,9 @@ se presentan como una respuesta de IA. Activación, coste y límites están en
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
 `src/lazy/import-hoja.js` y se piden al tocar la fila de Ajustes. El SW lo precachea y el OTA y el APK lo
 llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fila se puede volver a tocar.
-El límite es de la carga, no solo de la puerta: a los 8 s se olvida esa petición y el siguiente toque hace otra. La colgada,
-si contesta después de reintentar, no se ejecuta (`tests/puerta-trozo`, `e2e/compartir-perezoso`).
+Los 8 s son de quien espera, no de la petición: tocar mientras la precarga en reposo sigue en camino estrena plazo, y a los 4 s
+sin respuesta (o si aquella falla) se pide una vez más. Lo que está en camino no se tira al vencer: manda la primera que
+trae la pantalla y la otra ya no se ejecuta; nunca hay más de dos (`tests/puerta-trozo`, `e2e/compartir-perezoso`).
 
 La carga (`trozoCarga`) y la puerta (`PuertaTrozo`) son comunes: desde i307 (20/12/2026) también van así
 «Compartir cartera» (`19-compartir-datos.js` → `src/lazy/compartir-datos.js` → `public/compartir-datos.js`) y el
