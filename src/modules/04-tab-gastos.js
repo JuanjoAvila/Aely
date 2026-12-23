@@ -2036,8 +2036,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     setSecc(id); setCatFil(null);
   },[]);
   useTironSeccion(rootRef,{activo:!ancho, seg:secc, orden:GX_SECC,
-    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`).
-    ignora:"[data-noswipe]",
+    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`). El calendario, solo de lado:
+    // ocupa media pantalla y tirar desde él no hacía nada (23/12/2026).
+    ignora:"[data-noswipe]:not([data-cal])",
     capa:function(id){ return seccElRef.current[id]; },
     alPasar:function(id){ setSecc(id); setCatFil(null); }});
   /* CATEGORÍAS → FILTRO (SPEC §5): tocar una categoría lleva a Movimientos con esa categoría y el
