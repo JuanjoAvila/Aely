@@ -952,7 +952,12 @@ Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.j
 hogar y las cuentas siguen en 08, 10 y 13. La hoja de «Pregúntame» (`HelpAssistant` → `src/lazy/ayuda.js` →
 `public/ayuda.js`): el botón, la foto de sus cifras y `HelpHost`, en 16. Y la proyección que se despliega al pie de
 Inversiones (`Projection` → `src/lazy/proyeccion.js` → `public/proyeccion.js`). Y el informe del
-mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`). `trozosCalienta` los deja leídos en
+mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`).
+Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
+`src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
+un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
+(`detectSubscriptions`) sigue en 01.
+`trozosCalienta` los deja leídos en
 reposo, ya arrancada la app (al premontar Ajustes o al montar `HelpHost`), para que abrirlo no tarde más que antes.
 
 La Ayuda y el informe pasan por `trozoToque` (15): se dibujan con cifras, así que lo que llega tarde se abre solo si siguen
