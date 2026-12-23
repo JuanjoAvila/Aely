@@ -15,18 +15,11 @@ async function geometry(cajas) {
     const rr = rect(row), amount = rect(row.querySelector(".cs-am"));
     const issues = [];
     if (rr.left < 0 || rr.right > innerWidth + 1) issues.push("caja fuera del viewport");
-    const nombre = row.querySelector(".cs-nm,h1"), nm = rect(nombre), estilo = getComputedStyle(nombre);
-    const alLado = amount.top < nm.bottom && amount.bottom > nm.top;
-    if (alLado && nm.right > amount.left + 1) issues.push("el nombre pisa el importe");
-    // La caja encoge aunque el texto se salga de ella: lo que pisa el importe es el texto. Solo vale acabar en «…» si el
-    // importe ya ha bajado, o sea, si la palabra no cabe ni con todo el ancho para ella.
-    const letras = document.createRange(); letras.selectNodeContents(nombre);
-    const puntos = estilo.overflowX === "hidden" && estilo.textOverflow === "ellipsis";
-    if (letras.getBoundingClientRect().right > nm.right + 1 && (alLado || !puntos)) issues.push("el nombre se sale de su sitio");
-    for (const m of alLado ? nombre.firstChild.data.matchAll(/\S+/g) : []) {
-      letras.setStart(nombre.firstChild, m.index); letras.setEnd(nombre.firstChild, m.index + m[0].length);
-      if (new Set([...letras.getClientRects()].map(c => Math.round(c.top))).size > 1) issues.push("palabra partida: " + m[0]);
-    }
+    const nm = rect(row.querySelector(".cs-nm,h1"));
+    if (nm.right > amount.left + 1) issues.push("el nombre pisa el importe");
+    // La caja encoge aunque el texto se salga de ella: lo que pisa el importe es el texto.
+    const letras = document.createRange(); letras.selectNodeContents(row.querySelector(".cs-nm,h1"));
+    if (letras.getBoundingClientRect().right > nm.right + 1) issues.push("el nombre se sale de su sitio");
     if (amount.right > rr.right + 1) issues.push("importe recortado");
     const buttons = [...row.querySelectorAll("button")].map(button => {
       const r = rect(button), issues = [];

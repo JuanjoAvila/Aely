@@ -7402,7 +7402,7 @@ function findCashbackTwin(expenses, gasto){
    va a un fondo. Mismo cálculo de "comprar participaciones" que ya usaba `reconcileTR` (01-i18n.js)
    para su simulación a ciegas, ahora con el importe REAL del banco en vez de estimado. Se llama
    desde `runBankSync` (11-app-main.js, auto al reconocer el aporte mensual exacto) y desde `setCat`
-   (04-tab-gastos.js, cuando el usuario marca a mano un round-up/cashback como Inversión). Función
+   (04-tab-gastos.js, cuando el usuario marca a mano el aporte del plan: `esAporteDelPlan`). Función
    PURA — no muta `state`. `reverseInvestBuy` deshace exactamente lo que compró esta (con los MISMOS
    `shares`/`cInv` que devolvió, no recalculados, para no descuadrar si el cambio USD se movió entre medias).*/
 function applyInvestBuy(state, ent, amountEur){
@@ -7437,6 +7437,96 @@ function reverseInvestBuy(state, invId, shares, cInv, amountEur){
   const investments=(state.investments||[]).map(function(i){ return i.id===invId?newInv:i; });
   const trRewardsTotal=Math.max(0,+(((state.trRewardsTotal||0)-(amountEur||0))).toFixed(2));
   return Object.assign({},state,{investments:investments, trRewardsTotal:trRewardsTotal});
+}
+
+/* MARCAR A MANO NO COMPRA EL FONDO DEL PLAN (23/12/2026). Elegir Inversión en cualquier cargo de la cuenta sumaba su
+   importe al fondo del plan de ahorro: 50 € de otra acción aparecían como 50 € y media participación del fondo. De un
+   cargo no se sabe qué valor compró, así que solo suma el del plan: su banco y su importe, uno al mes.
+   Lo que se suma queda apuntado en la propia posición (`compras[id de la fila]`). Viaja con ella entre móviles, y por
+   eso el libro y las cifras siempre dicen lo mismo: la fila guarda `invest*`, pero solo en el móvil que la marcó. */
+function fondoDelPlan(state, e){
+  const acc=(state.accounts||[]).find(function(a){ return a.ent===e.ent && a.rewardInv; });
+  if(!acc || !(e.amount>0) || !(acc.monthlyInvest>0) || Math.abs(e.amount-acc.monthlyInvest)>=0.01) return null;
+  const inv=(state.investments||[]).find(function(i){ return i.id===acc.rewardInv; });
+  return inv?{ acc:acc, inv:inv, ym:madridYmdParts(dateMs(e.date)).ym }:null;
+}
+// Última vez que la posición se escribió con cifras de fuera: el bróker, un fichero o, con `mano`, él mismo. → ms
+function posicionLeidaMs(state, inv, mano){
+  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
+  const src=String(inv.src||""), api=src.indexOf("api:")===0?(state.brokerApi||{})[src.slice(4)]:null;
+  return Math.max(ms(inv.brokerAt), ms(inv.fileAt), ms(api&&api.at), mano?ms(inv.manualUpdatedAt):0,
+    inv.ent==="trade_republic"?ms(state.lastTrSync):inv.ent==="myinvestor"?ms(state.lastMiSync):0);
+}
+/* ¿Compra esta fila al marcarla? Solo el plan, y solo si no está ya sumado: por el cierre de mes que lo estimó, por otra
+   fila igual de ese mes, o porque el bróker leyó la posición después del cargo (la regla de `aplicarRecompensasTR`). */
+function esAporteDelPlan(state, e){
+  const f=fondoDelPlan(state,e);
+  if(!f) return false;
+  const c=Math.round(e.amount*100), libro=f.inv.compras||{}, del=expenseDeletedSet(state), est=f.acc.trCierreEstimado;
+  if(libro[e.id] || (est && est.ym>=f.ym)) return false;
+  if(Object.keys(libro).some(function(k){ const x=libro[k]; return !x.v && x.ym===f.ym && Math.round(x.eur*100)===c; })) return false;
+  if((state.expenses||[]).some(function(x){
+    return x && x.id!==e.id && x.category==="inversion" && x.ent===e.ent && Math.round(x.amount*100)===c &&
+      madridYmdParts(dateMs(x.date)).ym===f.ym && !expenseIsTombstoned(x,del);
+  })) return false;
+  return posicionLeidaMs(state,f.inv)<dateMs(e.date);
+}
+/* Cómo estaba la posición al sumar. Si al quitarla no cuadra, alguien la reescribió entre medias (el bróker, un fichero,
+   una edición, una venta) y restar la estropearía. De Trade Republic hay sello de cada lectura; de los demás no siempre,
+   y ahí cuentan también las participaciones y el coste. */
+function selloDePosicion(state, inv){
+  return [posicionLeidaMs(state,inv,true), inv.src||"", inv.fileGone?1:0, state.soldCash||0]
+    .concat(inv.ent==="trade_republic"?[]:[inv.shares||0, inv.cost||0]).join("|");
+}
+// Apunta (o borra, sin `que`) lo de una fila en el libro de su posición. Las 24 últimas: el plan es uno al mes.
+function ponCompra(state, invId, id, que){
+  return Object.assign({},state,{investments:(state.investments||[]).map(function(i){
+    if(i.id!==invId) return i;
+    const libro=Object.assign({},i.compras); delete libro[id];
+    if(que) libro[id]=que;
+    Object.keys(libro).slice(0,-24).forEach(function(k){ delete libro[k]; });
+    const n=Object.assign({},i,{compras:libro});
+    if(!Object.keys(libro).length) delete n.compras;
+    return n;
+  })});
+}
+// Tras `applyInvestBuy`: `ib` es lo que devolvió y `state`, el que ya lleva la compra.
+function apuntaCompra(state, e, ib){
+  const inv=state.investments.find(function(i){ return i.id===ib.invId; });
+  return ponCompra(state, ib.invId, e.id, { sh:ib.shares, c:ib.cInv, eur:ib.amountEur, ym:madridYmdParts(dateMs(e.date)).ym, sello:selloDePosicion(state,inv) });
+}
+/* Sacar una fila de Inversión: devuelve lo que sumó, una vez y solo si consta que sigue ahí. En la duda no resta, y lo
+   deja dicho (`v`) para que volver a marcarla tampoco sume otra vez. */
+function quitaCompra(state, e){
+  const invs=state.investments||[], sigue=function(i,sh,c){ return (i.shares||0)+1e-6>=(sh||0) && (i.cost||0)+0.005>=(c||0); };
+  const duda=function(inv){ return ponCompra(state, inv.id, e.id, { v:1, eur:Math.abs(e.amount), ym:madridYmdParts(dateMs(e.date)).ym }); };
+  const f=fondoDelPlan(state,e);
+  let inv=invs.find(function(i){ return i.compras && i.compras[e.id]; }), id=e.id;
+  if(!inv && f && f.inv.compras && (!e.investLibro || e.investInvId)){
+    // La nube puede quedarse con la fila del otro móvil, con otro id: la compra es la de ese mes que se quedó sin fila.
+    const libro=f.inv.compras;
+    const k=Object.keys(libro).find(function(k){ const x=libro[k]; return !x.v && x.ym===f.ym && Math.abs(x.eur-e.amount)<0.01 && !(state.expenses||[]).some(function(o){ return o.id===k; }); });
+    if(k){ inv=f.inv; id=k; }
+  }
+  if(inv){
+    const x=inv.compras[id];
+    if(x.v) return state;
+    const s=ponCompra(state, inv.id, id, null);
+    if(x.sello===selloDePosicion(state,inv) && sigue(inv,x.sh,x.c)) return reverseInvestBuy(s, inv.id, x.sh, x.c, x.eur);
+    state=s;
+    return duda(inv);
+  }
+  if(e.investLibro) return state;   // se sumó con libro y ya no está: lo devolvió otro móvil, o no llegó a sumar
+  if(e.investInvId){
+    /* Sumada por una versión sin libro: no guardaba cuándo. Solo se devuelve si nadie ha escrito la posición desde antes
+       del día del cargo, que es lo único que demuestra que lo sumado sigue ahí. */
+    const vieja=invs.find(function(i){ return i.id===e.investInvId; });
+    if(!vieja) return state;
+    if(vieja.ent==="trade_republic" && !vieja.src && !vieja.fileGone && !(state.soldCash>0) && sigue(vieja,e.investShares,e.investCInv) &&
+      posicionLeidaMs(state,vieja,true)<dateMs(e.date)-12*3600e3) return reverseInvestBuy(state, e.investInvId, e.investShares, e.investCInv, e.investAmountEur);
+    return duda(vieja);
+  }
+  return f?duda(f.inv):state;   // la marcó otro móvil sin libro: no se sabe si sumó
 }
 
 /* ⚠ LA MISMA PREGUNTA PARA EL SYNC Y PARA EL HISTORICO (2026-09-12).

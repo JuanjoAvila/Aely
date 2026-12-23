@@ -774,6 +774,8 @@ export const E2E_MAP = [
   // «Abrir en Cartera ›» de la fila gris de Inversiones: el destino (`goInversiones`) y su marca en Cartera.
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
+  // Marcar a mano una compra como Inversión: la regla está en 08, la ficha en 04 y la cifra se lee en Cartera.
+  ...["04-tab-gastos", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/inversion-a-mano.spec.mjs"] })),
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
   // Fecha de Apuntar y de las copias con una sola mayúscula, y «Pregúntame» con la cifra de Inicio: se mira lo pintado.
   ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/10-app-components.js", "src/modules/14-v4-screens.js",

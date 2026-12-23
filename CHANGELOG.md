@@ -4,13 +4,13 @@
 - **La cifra**: en el mes en curso, lo que falta por pagar; en uno pasado, lo pagado; en uno futuro, lo que toca.
 - **Si también es un recibo fijo, manda Recibos**: importe y estado salen de `fixedEstadoMes`, el mismo motor que Plan. Un cobro de otro importe sale como «cobro aparte» y no paga el recibo.
 - **La ficha**: sus cobros y «¿Qué es?» (suscripción, recibo o gasto suelto), «Ya la he dado de baja», «¿Es la misma que…?» y «La pagas dos veces». Todo se deshace.
-- **Letra Enorme en pantallas de 360 y 320**: el nombre baja de renglón entre palabras y, si no cabe, acaba en «…» (entero, en su ficha). En el calendario el número va debajo del icono cuando la casilla es estrecha: antes un día tapaba al siguiente. Y si la palabra más larga del nombre no cabe junto al importe, el importe baja debajo: lo decide la letra que se pinta, no un ancho fijo, porque en otra letra «Subscription» se partía a 412.
+- **Letra Enorme en pantallas de 360 y 320**: el nombre baja de renglón entre palabras y, si no cabe, acaba en «…» (entero, en su ficha). En el calendario el número va debajo del icono cuando la casilla es estrecha: antes un día tapaba al siguiente.
 - **La que viene dentro de un recibo** se añade con «+»: va sin importe y no suma.
 - **Lo que se guarda**: `subsDentro`, nuevo, y `subsBaja` y `subsDismissed`, que ya existían. Viajan a los demás móviles.
 - **Límite conocido, se arregla antes de producción**: un recibo anual que cambia de precio sigue pidiendo el importe viejo, igual que hasta ahora en Plan.
 - **Límite conocido, se arregla antes de producción**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
 - **Peso**: el calendario va aparte, en `public/calendario-subs.js`, y se carga en reposo al entrar en Gastos. La descarga principal queda en 628.566 B con gzip y 2.220.816 B minificada; no se toca ningún tope.
-- **Pruebas**: `calendario-subs` en Node y `gastos-calendario-subs` en el navegador. `gastos-suscripciones-movil` mide lo que se pinta y no admite palabras partidas, e `inicio-v42` encuentra Inicio también en la página minificada.
+- **Pruebas**: `calendario-subs` en Node y `gastos-calendario-subs` en el navegador.
 - **Descriptores de beta**: ninguno nuevo; cinco cambian la ficha vieja por el calendario (`gastos-v5-subs` suma `accountIbanKey` y `fixedEstadoMes`).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 

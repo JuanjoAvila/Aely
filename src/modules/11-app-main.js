@@ -1360,6 +1360,7 @@ function App(){
           if(!ib) return;
           invState=ib.state;
           e.investInvId=ib.invId; e.investShares=ib.shares; e.investCInv=ib.cInv; e.investAmountEur=ib.amountEur;
+          e.investLibro=1; invState=apuntaCompra(invState,e,ib);   // para poder devolverlo desde cualquier móvil
         });
         // Las cuotas de deuda que entran ahora suben YA marcadas (4.21.0): si esperaran al efecto,
         // la actualización en la nube podría llegar antes que la fila.
