@@ -1076,6 +1076,8 @@ export const CROSSCUTTING = [
   /* Tableta a lo ancho (22/12/2026): las cuatro pestañas, Ajustes y las hojas en dos columnas, y el
      móvil sin tocar. Una fila nueva en cualquier pantalla puede romper el reparto. */
   "e2e/tableta-ancho.spec.mjs",
+  /* Y en un ordenador: anchos grandes, ventanas bajas, Escape, rueda y tabulador (23/12/2026). */
+  "e2e/pc-ancho.spec.mjs",
   /* Ramas de iPad (mc-ios, franjas, asiento WAAPI, cola sin rIC) apagadas en Chromium móvil (08/12/2026). */
   "e2e/fluidez-android-intacta.spec.mjs",
   /* Temas y temáticas (UX-07) son CSS global de `shell.html` y selección en Ajustes:
