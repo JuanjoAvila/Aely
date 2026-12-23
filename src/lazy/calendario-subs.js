@@ -25,7 +25,7 @@
     // El fondo de la cabecera termina antes de su última línea para no cortarle la cabeza; encogida la tapa como siempre.
     '[data-secc="subs"] .gx-head:not(.compact)::before{bottom:28px;}'+
     '.cs-ardilla .ard{position:absolute;inset:0;display:block;}'+
-    '.cs-lista{position:relative;margin-top:30px;min-height:330px;transition:opacity .13s linear,transform .13s linear;}'+
+    '.cs-lista{position:relative;display:flow-root;margin-top:30px;transition:opacity .13s linear,transform .13s linear;}'+
     '.cs-lista.fuera{opacity:0;transform:translateY(5px);}'+
     '.cs-lista h2{font-size:15px;font-weight:800;margin:0 0 8px;padding:0 48px 0 4px;}'+
     '.cs-nueva{position:absolute;right:0;top:-11px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--muted);cursor:pointer;}'+
@@ -251,6 +251,37 @@
         h("div",{className:"v4-sheet-handle"}),h.apply(null,[React.Fragment,null].concat(cuerpo)))),document.body);
   }
 
+  /* La página acaba donde acaba la lista. Reservar siempre 330 px dejaba media pantalla vacía con una sola suscripción
+     (23/12/2026); sin reservar nada, al pasar a un mes con menos el navegador recolocaba la página de golpe. El alto de antes se
+     aguanta solo mientras la página baja hasta su nuevo final, y con un dedo puesto espera: manda él. */
+  function Suelo(lista,caja){
+    var alto=0, raf=0, toca=false, y0=null, t0=0, tope=0;
+    var suelta=function(){ cancelAnimationFrame(raf); raf=0; lista().style.minHeight=""; };
+    var paso=function(ts){
+      raf=requestAnimationFrame(paso); if(toca){ y0=null; return; }
+      if(y0==null){ y0=caja.scrollTop; t0=ts; }
+      if(y0<=tope+1) return suelta();
+      var x=Math.min(1,(ts-t0)/Math.min(560,260+(y0-tope)*.6));
+      caja.scrollTop=y0-(y0-tope)*x*x*(3-2*x); if(x===1) suelta();
+    };
+    // El fin del toque se escucha en lo tocado: si es una fila que se va con el cambio, a la página ya no le llega.
+    var fin=function(e){ if(!e.touches.length) toca=false; };
+    var pone=function(e){ toca=true; ["touchend","touchcancel"].forEach(function(k){ e.target.addEventListener(k,fin,{once:true,passive:true}); }); };
+    var rueda=function(){ y0=null; };
+    caja.addEventListener("touchstart",pone,{passive:true}); caja.addEventListener("wheel",rueda,{passive:true});
+    return {
+      aguanta:function(){ var e=lista(); if(e&&alto&&!raf) e.style.minHeight=alto+"px"; },
+      ajusta:function(){
+        var e=lista(), u=e.lastElementChild; if(u.className==="cs-nueva") u=u.previousElementSibling;
+        var hay=u.offsetTop+u.offsetHeight+(parseFloat(getComputedStyle(u).marginBottom)||0), sobra=e.offsetHeight-hay; alto=hay;
+        tope=Math.max(0,caja.scrollHeight-sobra-caja.clientHeight); y0=null;
+        if(sobra<1||mcReduced()||caja.scrollTop<=tope+1) suelta(); else if(!raf) raf=requestAnimationFrame(paso);
+      },
+      suelta:function(){ if(lista()) suelta(); },
+      fin:function(){ cancelAnimationFrame(raf); caja.removeEventListener("touchstart",pone); caja.removeEventListener("wheel",rueda); }
+    };
+  }
+
   function Calendario(p){
     var m=p.m, state=p.state, set=p.set, activa=p.activa;
     var raiz=React.useRef(null), R=React.useRef({}).current, api=React.useRef(null), mRef=React.useRef(m), pRef=React.useRef(p);
@@ -288,11 +319,13 @@
       var capa=raiz.current.parentElement, vivo=true, o={cal:R.cal,quieta:R.quieta,anillas:R.anillas,hueco:R.hueco,ardilla:R.ardilla,aro:R.aro,
         ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:pinta, hoy:m.hoy, min:min, max:max,
         linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; setDia(null); setVista({k:k,dia:null}); }};
+      // En tableta se desliza la sección; en el móvil, la página.
+      R.suelo=Suelo(function(){ return R.lista; },raiz.current.closest(document.documentElement.classList.contains("mc-ancho")?".gx-secc":".page"));
       var a=api.current=calHoja(o); R.o=o; a.mide(); setAncho(capa.clientWidth);
       var ro=new ResizeObserver(function(){ if(capa.clientWidth){ a.mide(); setAncho(capa.clientWidth); } }); ro.observe(capa);
       if(document.fonts) Promise.all(["700 18px Manrope","500 18px Manrope"].map(function(x){ return document.fonts.load(x); })).then(function(){ if(vivo){ a.fuentes(); R.cal.dataset.listo="1"; } },function(){});
       // A cero: al volver de «sin ninguna» el ancho es el mismo, y sin cambiarlo no salían los botones de los días.
-      return function(){ vivo=false; ro.disconnect(); a.fin(); api.current=null; setAncho(0); };
+      return function(){ vivo=false; ro.disconnect(); a.fin(); R.suelo.fin(); R.suelo=null; api.current=null; setAncho(0); };
     },[vacia]);
     React.useEffect(function(){
       if(vacia) return undefined;
@@ -308,6 +341,9 @@
       if(!a.volando()) linea(a.mes());
     },[m,min,max,p.l10n]);
     React.useLayoutEffect(function(){ if(R.lista) R.lista.classList.remove("fuera"); },[vista]);
+    // Antes de que nadie mida la página con la lista nueva: medirla ya la recoloca.
+    React.useInsertionEffect(function(){ if(R.suelo) R.suelo.aguanta(); },[vista,m]);
+    React.useLayoutEffect(function(){ if(R.suelo) R.suelo[activa?"ajusta":"suelta"](); },[vista,m,activa,p.l10n]);
     React.useEffect(function(){ if(!activa) setFicha(null); },[activa]);
     React.useEffect(function(){ if(!snack) return undefined; var id=setTimeout(function(){ setSnack(null); },5000); return function(){ clearTimeout(id); }; },[snack]);
     p.infoRef.current=function(){ setFicha({modo:"info"}); };
