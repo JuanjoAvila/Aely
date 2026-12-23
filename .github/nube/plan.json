@@ -1,0 +1,13 @@
+{
+"rojos": [],
+"verdes": [
+"e2e/bancos-no-renovado.spec.mjs e2e/bancos-caduca-aviso.spec.mjs e2e/bancos-avisos-compactos.spec.mjs e2e/bancos-reconnect.spec.mjs e2e/bancos-quitar-pending.spec.mjs e2e/bancos-lista-fresca.spec.mjs e2e/bancos-acordeon.spec.mjs e2e/bancos-historico-filtro.spec.mjs e2e/mis-bancos-d1.spec.mjs e2e/quitar-banco.spec.mjs e2e/conexiones-origen.spec.mjs e2e/brokers-sesion-chip.spec.mjs e2e/cartera-ficha-cuenta.spec.mjs e2e/tr-sordo-aviso.spec.mjs e2e/listas-render.spec.mjs",
+"e2e/smoke.spec.mjs e2e/csp.spec.mjs e2e/botnav-esconder.spec.mjs e2e/persistencia.spec.mjs e2e/savedat-arranque.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/dos-moviles-relojes.spec.mjs e2e/despensa.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/inicio-offline.spec.mjs e2e/sin-red-al-volver.spec.mjs",
+"e2e/otra-cuenta.spec.mjs"
+],
+"maquinas": [
+"node",
+"mutantes",
+"idiomas"
+]
+}
