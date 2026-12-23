@@ -1093,13 +1093,17 @@ function fixedPagadoFuera(s,e,y,m,t){
    mes; quien recorre todos los recibos lo pasa con `fixedSaldoBp`. */
 function fixedSaldoBp(s,y,m,t){
   const ym=y*12+m;
-  return t!=null&&(s.fixed||[]).some(function(e){ return e.wait===ym; })?reconcileBank(s,y,m,t).paidAt:null;
+  return t!=null&&(s.fixed||[]).some(function(e){ return e.wait===ym; })?conReglaDelSaldo(function(){ return reconcileBank(s,y,m,t).paidAt; }):null;
 }
 function fixedRestaDelSaldo(s,e,y,m,t,bp){
-  const closed=(t==null);
-  if(!occursIn(e,m,y)||fixedEnPausa(s,e,y,m,closed?new Date(y,m,0).getDate():t)) return false;
-  if(bp===undefined) bp=fixedSaldoBp(s,y,m,t);
-  return (closed||!!(bp&&bp[e.id])||isPaidIn(e,m,t,y,s))&&!fixedPagadoFuera(s,e,y,m,t);
+  if(!occursIn(e,m,y)) return false;
+  // `conReglaDelSaldo` (08): el cargo cuenta en su mes de calendario, como en la versión que ancló el `value`.
+  return conReglaDelSaldo(function(){
+    const closed=(t==null);
+    if(fixedEnPausa(s,e,y,m,closed?new Date(y,m,0).getDate():t)) return false;
+    if(bp===undefined) bp=fixedSaldoBp(s,y,m,t);
+    return (closed||!!(bp&&bp[e.id])||isPaidIn(e,m,t,y,s))&&!fixedPagadoFuera(s,e,y,m,t);
+  });
 }
 /* COBRADO ANTES DE SU DÍA Y YA LEÍDO (revisión de la 237, H3). El banco cobró el Teléfono del 8 el
    día 3 y se leyó el 4: ese saldo ya lo lleva, pero `paidNet` (la regla de arriba) lo resta al llegar
@@ -1194,7 +1198,9 @@ function cargosBookDelBanco(s, ent){
   return porBanco[ent]||[];
 }
 function puedeHaberloCobrado(s,e,y,m,t,target,rd){
-  if(e.paymentProofs&&e.paymentProofs[y*12+m]) return true;
+  // La prueba de este mes puede estar en el cajón siguiente (`fixedPaymentStoredProof`). El saldo solo mira el suyo, como la
+  // versión que ancló el `value` (`conReglaDelSaldo`, 08): mirando también el otro, un móvil pintaba 50 € más que el de al lado.
+  if(e.paymentProofs&&(e.paymentProofs[y*12+m]||!fixedReglaSaldo&&(e.paymentProofs[y*12+m+1]||fixedPaymentApartadas(e).length))) return true;
   const lista=cargosBookDelBanco(s,accOf(e)), dd=dayIn(e,m,y), porImporte=t==null||dd!=null&&dd<=t;
   const mes=y+"-"+String(m).padStart(2,"0")+"-", hasta=mes+String(rd).padStart(2,"0");
   // Sin su nombre, `fixedPaymentPorImporte` exige el céntimo y el día a ±`CUOTA_DIAS` de su ventana: un
@@ -1236,9 +1242,24 @@ function diaDelCargoQuePaga(s,e,y,m,t){
     let sig=nodo.get(o); if(!sig){ sig=new WeakMap(); nodo.set(o,sig); } nodo=sig;
   });
   let porRecibo=nodo.get(e); if(!porRecibo){ porRecibo=new Map(); nodo.set(e,porRecibo); }
-  const k=y+"|"+m+"|"+t;
+  const k=y+"|"+m+"|"+t+"|"+fixedReglaSaldo;
   if(!porRecibo.has(k)){ const st=fixedPaymentState(s,e,y,m,t); porRecibo.set(k, st.paid?Number(fixedPaymentDerivedDay(s,st))||0:0); }
   return porRecibo.get(k);
+}
+/* ¿Le devuelve el saldo a este recibo lo que `paidNet` resta por calendario? Lo cobró antes de su día un cargo que la
+   lectura `r` ya traía. Con la regla del saldo: el gimnasio del 30 cobrado el 2 y leído el 10 no baja otra vez el 30. */
+function fixedDevueltoAlSaldo(s,e,y,m,t,r,bp){
+  if(!(r>0)) return false;
+  const l=new Date(r), ym=y*12+m, rd=l.getDate();
+  if(l.getFullYear()*12+l.getMonth()+1!==ym||e.paidYm===ym||e.wait===ym) return false;
+  const dd=dayIn(e,m,y);
+  if(t==null ? (dd!=null&&dd<=rd) : (dd==null||dd<=rd||dd>t)) return false;
+  return conReglaDelSaldo(function(){
+    // Lo barato primero: casi nunca hay un cargo anterior a la lectura que lo pague.
+    if(fixedCobradoAntesDeLeer(s,e,y,m,t,r)==null) return false;
+    const p=fixedPaymentProof(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
+    return !(p&&p.kind==="expense"&&fixedPaymentDerivedDay(s,{proof:p}))&&fixedRestaDelSaldo(s,e,y,m,t,bp);
+  });
 }
 // Lo que hay que devolverle a `paidNet` de un banco (t null = mes cerrado). Ver arriba.
 /* Recordado por los arrays que lee y por la lectura de la marca (que ya dice si vale con el `value` de
@@ -1260,20 +1281,8 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   const fijas=(s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length;
   const clave=[ent,y,m,t,r,fijas].join("|");
   if(porClave.has(clave)) return porClave.get(clave);
-  const rd=l.getDate();
-  let bp, conBp=false, devuelve=0;
-  (s.fixed||[]).forEach(function(e){
-    if(accOf(e)!==ent||e.paidYm===ym||e.wait===ym) return;
-    const dd=dayIn(e,m,y);
-    if(t==null ? (dd!=null&&dd<=rd) : (dd==null||dd<=rd||dd>t)) return;
-    // Lo barato primero: casi nunca hay un cargo anterior a la lectura que lo pague.
-    if(fixedCobradoAntesDeLeer(s,e,y,m,t,r)==null) return;
-    const p=fixedPaymentProof(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
-    if(p&&p.kind==="expense"&&fixedPaymentDerivedDay(s,{proof:p})) return;
-    if(!conBp){ bp=fixedSaldoBp(s,y,m,t); conBp=true; }
-    if(!fixedRestaDelSaldo(s,e,y,m,t,bp)) return;
-    devuelve+=occAmountIn(e,m,y);
-  });
+  let devuelve=0;
+  (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent&&fixedDevueltoAlSaldo(s,e,y,m,t,r)) devuelve+=occAmountIn(e,m,y); });
   porClave.set(clave, devuelve);
   return devuelve;
 }
@@ -1292,7 +1301,9 @@ function fixedEnSaldoMostrado(s,e,y,m,t,leidoMs,bp){
   if(!(s.accounts||[]).some(function(a){ return a&&a.ent===accOf(e)&&accFixed(a); })||!fixedRestaDelSaldo(s,e,y,m,t,bp)) return false;
   if(!(leidoMs>0)) return true;
   const l=new Date(leidoMs),lm=l.getFullYear()*12+l.getMonth()+1;
-  const dd=isPaidIn(e,m,t,y,s)?dayIn(e,m,y):(bp&&bp[e.id])||dayIn(e,m,y);
+  // Lo que el saldo devuelve no está restado, aunque el recibo siga sin cobrar: aquel cargo era del mes de al lado.
+  if(fixedDevueltoAlSaldo(s,e,y,m,t,lecturaDeSusRecibos(s,accOf(e)),bp)) return false;
+  const dd=conReglaDelSaldo(function(){ return isPaidIn(e,m,t,y,s); })?dayIn(e,m,y):(bp&&bp[e.id])||dayIn(e,m,y);
   return !(lm>y*12+m||lm===y*12+m&&dd!=null&&dd<=l.getDate());
 }
 const isPaidThisMonth=(e,today)=>{ const d=dayOf(e); return d!=null && d<=today; };

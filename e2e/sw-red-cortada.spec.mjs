@@ -3,7 +3,6 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { comprobarCsp, sellarCsp } from "../scripts/csp-sellar.mjs";
 
 /* La red se corta a mitad de una actualización (Chatin, 23/12/2026). El index nuevo se guardaba antes que
    sus trozos: al reabrir sin red, la pantalla que va aparte no abría y en la versión anterior sí. Aquí se
@@ -15,7 +14,6 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 
 async function servidor() {
   const raiz = path.resolve("public"), s = { nueva: false, corta: () => false, dadas: [], cortadas: [] };
-  const sellada = !comprobarCsp(fs.readFileSync(path.join(raiz, "index.html"), "utf8")).length;
   const srv = http.createServer((req, res) => {
     let ruta = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (ruta.endsWith("/")) ruta += "index.html";
@@ -25,9 +23,6 @@ async function servidor() {
     let cuerpo = fs.readFileSync(f);
     if (s.nueva && (ruta === "/sw.js" || ruta === "/index.html")) cuerpo = cuerpo.toString("utf8")
       .replace(/const VERSION = "[^"]+";/, `const VERSION = "${NUEVA}";`).replace(/(["'](?:\.\/)?)conversor\.js(["'])/g, "$1conversor-nuevo.js$2");
-    // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
-    // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
-    if (s.nueva && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
     s.dadas.push(ruta);
     res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
     res.end(cuerpo);
