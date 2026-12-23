@@ -21185,6 +21185,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -26476,6 +26480,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -32714,6 +32722,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "edge": [
@@ -35669,6 +35681,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -38020,6 +38036,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -44947,6 +44967,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -49096,6 +49128,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -55359,6 +55403,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "edge": [
@@ -58169,6 +58225,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "edge": [
@@ -60116,6 +60176,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -63456,6 +63528,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "edge": [
@@ -65620,6 +65696,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -67674,6 +67762,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -70737,6 +70829,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -72398,6 +72494,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -73355,6 +73463,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrSinEfectivo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -76025,6 +76145,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "edge": [
@@ -80661,6 +80785,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -88942,6 +89070,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -91756,6 +91896,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -96129,6 +96281,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -99233,6 +99389,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -104763,6 +104931,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -107305,6 +107485,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -109352,6 +109536,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -112997,6 +113193,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -118806,6 +119014,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -122384,6 +122596,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -124618,6 +124834,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -131028,6 +131248,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -133447,6 +133679,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "edge": [
@@ -140406,6 +140642,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -143069,6 +143309,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -145344,6 +145588,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -147614,6 +147862,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -149880,6 +150132,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -151905,6 +152161,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -154224,6 +154484,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -156594,6 +156858,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "despensaMes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -158883,6 +159151,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -161260,6 +161532,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -165670,6 +165946,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -168304,6 +168584,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -170610,6 +170894,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -172675,6 +172971,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -174914,6 +175222,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -179057,6 +179377,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -180861,6 +181193,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -185533,6 +185877,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -190079,6 +190427,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -192501,6 +192861,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -194781,6 +195153,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -197733,6 +198109,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -201395,6 +201783,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -203584,6 +203984,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -205346,6 +205750,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -207684,6 +208100,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -210853,6 +211281,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -212997,6 +213437,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -215402,6 +215846,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -217680,6 +218136,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -219970,6 +220438,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -222959,6 +223439,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -225972,6 +226456,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -229048,6 +229536,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -231822,6 +232314,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -234901,6 +235397,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -237128,6 +237628,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -239964,6 +240476,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -241853,6 +242369,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -243916,6 +244436,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -251188,6 +251712,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -253089,6 +253617,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "applyTrCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -257832,6 +258372,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
       }
     ],
     "unidades": true
@@ -258778,6 +259322,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -260006,6 +260562,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "applyTrCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -262432,6 +263000,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -264499,6 +265079,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -266615,6 +267207,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "esDespensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -268878,6 +269482,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
@@ -273387,6 +274003,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "despensaSince"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
