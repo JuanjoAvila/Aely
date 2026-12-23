@@ -1,3 +1,16 @@
+## [4.26.339] — 2026-12-23 · Candidata de beta: buscar una categoría escribiendo, y renovar un banco sin llegar al final
+
+- **Buscar categorías**: «Todas» en Apuntar y en la ficha, y el catálogo de Gastos, llevan buscador. Mira la principal, las de dentro y los sinónimos de cada idioma (`cat_sinonimos`); sin identificadores nuevos.
+- **Las dos o ninguna**: la principal y la de dentro entran en el mismo cambio de estado. En dos pasos, con una operación en curso la principal se negaba y la de dentro borraba la que había.
+- **Un nombre cambia**: «Farmacia» pasa a «Farmacia y medicinas», con el mismo identificador.
+- **Límite conocido**: si la elección se niega por una operación en curso, la hoja se cierra sin decirlo. No se guarda nada mal.
+- **Renovar un banco (app)**: si no se llega al final, Cartera dice hasta qué día sigue funcionando y deja reintentar. Solo se afirma con la fila del banco leída después del intento; sin red o sin saberlo, sale el aviso genérico.
+- **Límite conocido, se arregla antes de producción**: al cambiar entre la cartera propia y la compartida a mitad de una renovación, ese aviso puede salir en la otra si tiene el mismo banco. No toca datos.
+- **Peso**: el tope de descarga sube de 613 a 628 KiB con gzip (`tests/presupuesto-rendimiento.test.mjs`). Las dos piezas juntas miden 630.702 B y con 613 se pasaban por 2.990 B; el aire que queda es para lo que viene detrás. El minificado sigue en 2188 KiB.
+- **Pruebas**: `categorias-buscar` y `bancos-no-renovado`, en Node y en el navegador.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían esas pantallas suman al final lo que ahora alcanzan (1.002 dependencias en 108 alcances). Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.338] — 2026-12-23 · Candidata de beta: «¿Es la misma nómina?», y el servidor de renovar un banco en el repo
 
 - **Por qué**: quien cobra en un banco y se pasa la nómina a otro con «NOMINA» en el concepto salía cobrando dos veces, y «Entra» y «Libre» subían de más. Decidirlo por el texto se equivocaba en los dos sentidos, así que se pregunta.
