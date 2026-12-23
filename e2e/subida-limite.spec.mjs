@@ -17,7 +17,7 @@ function seed(owner){const now=new Date();return {fx:1,budget:500,monthStartNet:
 
 async function monta(browser,baseURL,opciones={}){
  const nube={filas:{[UNO]:{user_id:UNO,data:seed(UNO),updated_at:'2026-12-03T09:00:00.000Z'}}};
- // Por móvil: '' normal, 'corte' sin red, 'rechazo' (42501) o 'retiene' las escrituras hasta `suelta`.
+ // Por móvil: '' normal, 'corte' sin red, 'rechazo' (42501), 'retiene' las escrituras hasta `suelta` o 'sinacuse' (llega y se pierde la respuesta).
  const red={A:'',B:''},lectura={A:'',B:''},avion={A:false,B:false},peticiones=[],errores=[],contextos=[],retenidas=[];
  async function contesta(route,actor){
   const req=route.request(),url=new URL(req.url()),method=req.method(),table=url.pathname.split('/').at(-1),body=req.postData()?req.postDataJSON():null;
@@ -37,6 +37,7 @@ async function monta(browser,baseURL,opciones={}){
   else{const f=nube.filas[body.user_id];
    if(f&&url.searchParams.get('updated_at')==='eq.'+f.updated_at){nube.filas[body.user_id]=copy(body);data=[{updated_at:body.updated_at}];e.ok=true;}
    else e.conflicto=true;}
+  if(red[actor]==='sinacuse'){e.sinacuse=true;return route.abort('connectionreset').catch(()=>{});}
   return route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)}).catch(()=>{});
  }
  async function contexto(actor){
@@ -107,6 +108,9 @@ async function subeLimiteYEsconde(page,{congela=true,como='vis'}={}){
  },{congela,como});
  return Date.now();
 }
+// Un solo gesto de Android llega por tres avisos: Capacitor, visibilitychange y pagehide.
+const gesto=(page,veces,pausa=100)=>page.evaluate(async({veces,pausa})=>{const p=()=>new Promise(r=>setTimeout(r,pausa));
+ for(let i=0;i<veces;i++){window.__app?.(false);window.__ponVis('hidden');window.dispatchEvent(new Event('pagehide'));await p();window.__app?.(true);window.__ponVis('visible');await p();}},{veces,pausa});
 const vuelve=page=>page.evaluate(()=>{window.__congela(false);window.__ponVis('visible');});
 const con=(titulo,cuerpo,opciones)=>test(titulo,async({browser,baseURL})=>{
  const h=await monta(browser,baseURL,opciones);
@@ -161,7 +165,7 @@ con('2b. modo avión: al volver la red, llega',async h=>{
  expect(h.subidas().filter(p=>p.conflicto)).toHaveLength(0);
 });
 
-con('2c. falla la subida al esconder: llega al volver a la app',async h=>{
+con('2c. falla la subida y se esconde: al volver llega sola, a su hora',async h=>{
  const A=await h.movil('A');h.red.A='corte';
  await subeLimite(A);
  await expect.poll(()=>h.subidas().filter(p=>p.corte&&p.budget===550).length,{timeout:5_000}).toBe(1);
@@ -169,7 +173,41 @@ con('2c. falla la subida al esconder: llega al volver a la app',async h=>{
  await espera(1000);h.red.A='';await espera(1000);   // lo que se intente al esconder también se corta
  expect(h.limite()).toBe(500);
  await A.evaluate(()=>{window.__congela(false);window.__ponVis('visible');});
- await expect.poll(()=>h.limite(),{timeout:3_000}).toBe(550);
+ await expect.poll(()=>h.limite(),{timeout:6_000}).toBe(550);
+});
+
+con('2d. sin red, diez idas y vueltas en 2 s no añaden ni un intento; la red vuelve sin avisar y sube a su hora',async h=>{
+ const A=await h.movil('A');h.red.A='corte';
+ await subeLimite(A);
+ await expect.poll(()=>h.subidas().filter(p=>p.corte&&p.budget===550).length,{timeout:5_000}).toBe(1);
+ const n=h.subidas().length;await gesto(A,10);
+ expect(h.subidas().length).toBe(n);
+ h.red.A='';
+ await expect.poll(()=>h.limite(),{timeout:12_000}).toBe(550);
+ await espera(6000);expect(h.subidas().length).toBe(n+1);
+},{capacitor:true});
+
+con('2e. otro límite mientras espera, y esconder: sube el último, una vez',async h=>{
+ const A=await h.movil('A');h.red.A='corte';
+ await subeLimite(A);
+ await expect.poll(()=>h.subidas().filter(p=>p.corte&&p.budget===550).length,{timeout:5_000}).toBe(1);
+ await expect(A.locator('.v4-budget-sheet')).toHaveCount(0);
+ h.red.A='';const n=h.subidas().length;
+ await subeLimiteYEsconde(A);
+ await expect.poll(()=>h.limite(),{timeout:1_000,intervals:[25]}).toBe(600);
+ await vuelve(A);await espera(8000);
+ expect(h.subidas().length).toBe(n+1);expect(h.limite()).toBe(600);
+});
+
+con('2f. llega pero se pierde el acuse: no se deshace, no se avisa de otro móvil y calla',async h=>{
+ const A=await h.movil('A');h.red.A='sinacuse';
+ await subeLimiteYEsconde(A);
+ await expect.poll(()=>h.limite(),{timeout:1_000,intervals:[25]}).toBe(550);
+ h.red.A='';await vuelve(A);
+ await A.evaluate(()=>{window.__avisos=[];new MutationObserver(()=>{if(document.body.innerText.includes(t('st_sync_conflict')))window.__avisos.push(1);}).observe(document.body,{childList:true,subtree:true,characterData:true});});
+ await espera(12_000);const n=h.subidas().length;await espera(6000);
+ expect(h.subidas().length).toBe(n);expect(h.limite()).toBe(550);expect(await local(A)).toBe(550);
+ expect(await A.evaluate(()=>window.__avisos.length)).toBe(0);
 });
 
 con('3a. esconder y matar la app: ya estaba en la nube',async h=>{
@@ -207,6 +245,20 @@ con('4a. dos móviles a la vez: queda el límite de uno y el saldo del otro',asy
  for(const p of [A,B])await expect.poll(()=>p.evaluate(()=>{const s=loadState();return [s.budget,s.accounts[0].value];}),{timeout:15_000}).toEqual([550,77]);
  const n=h.subidas('A').length+h.subidas('B').length;await espera(5000);
  expect(h.subidas('A').length+h.subidas('B').length).toBe(n);
+});
+
+con('4c. los dos cambian el límite, uno sin red: acaban igual y nada más se pierde',async h=>{
+ const A=await h.movil('A'),B=await h.movil('B');h.red.B='corte';
+ await subeLimite(B,2);
+ await expect.poll(()=>h.subidas('B').filter(p=>p.corte&&p.budget===600).length,{timeout:5_000}).toBe(1);
+ await subeLimiteYEsconde(A);
+ await expect.poll(()=>h.limite(),{timeout:1_000,intervals:[25]}).toBe(550);
+ await gesto(B,5);h.red.B='';await vuelve(A);await espera(20_000);
+ const fin=[h.limite(),await local(A),await local(B)],n=h.subidas('A').length+h.subidas('B').length;
+ console.log('  4c, nube/A/B: '+JSON.stringify(fin)+' · escrituras A '+h.subidas('A').length+' B '+h.subidas('B').length);
+ expect(new Set(fin).size).toBe(1);expect([550,600]).toContain(fin[0]);
+ expect(h.nube.filas[UNO].data.accounts[0].value).toBe(1000);
+ await espera(5000);expect(h.subidas('A').length+h.subidas('B').length).toBe(n);
 });
 
 con('4b. con otra subida en vuelo, espera a la primera: sin choque y sin aviso',async h=>{
@@ -274,6 +326,24 @@ con('8. un rechazo del servidor no se repite sin fin; cada vuelta prueba una vez
  h.red.A='';await A.evaluate(()=>{window.__ponVis('hidden');window.__ponVis('visible');});
  await expect.poll(()=>h.limite(),{timeout:3_000}).toBe(550);
 });
+
+con('8b. rechazado y agotado: una prueba por vuelta, no una por aviso',async h=>{
+ const A=await h.movil('A');h.red.A='rechazo';
+ await subeLimite(A);await espera(42_000);
+ const n=h.subidas().length;await gesto(A,1);await espera(7000);
+ expect(h.subidas().length).toBe(n+1);
+ await gesto(A,1);await espera(7000);expect(h.subidas().length).toBe(n+2);
+},{capacitor:true});
+
+con('9. cola del banco dudosa: nada sube, tampoco al esconder ni al volver',async h=>{
+ const A=await h.movil('A');
+ // Otro móvil deja en la nube una cola ilegible: esta app la lee, no la entiende y se bloquea.
+ const f=h.nube.filas[UNO];f.data.obAbsorbedConfirmed='ilegible';f.data._savedAt=Date.now();f.updated_at=new Date().toISOString();
+ await A.evaluate(()=>window.__ponVis('visible'));await espera(4000);
+ const n=h.subidas().length;
+ await subeLimiteYEsconde(A,{congela:false});await espera(500);await vuelve(A);await gesto(A,5);await espera(8000);
+ expect(h.subidas().length).toBe(n);expect(h.limite()).toBe(500);expect(await local(A)).toBe(550);
+},{capacitor:true});
 
 con('10. uso normal: una subida por cambio, y esconder y volver no añade ninguna',async h=>{
  const A=await h.movil('A'),antes=h.subidas().length;
