@@ -1,46 +1,5 @@
 [
  {
-  "v": "4.26.342",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Suscripciones, sin huecos y con el gesto de siempre",
-   "en": "Subscriptions, no gaps and the usual gesture",
-   "ca": "Subscripcions, sense buits i amb el gest de sempre"
-  },
-  "items": {
-   "es": [
-    "En Gastos → Suscripciones, la pantalla acaba donde acaba la lista. Con una sola suscripción ya no queda un trozo vacío debajo, y al pasar a un mes con menos se recoloca con suavidad.",
-    "Tirar hacia abajo para cambiar de sección funciona también con el dedo sobre el calendario, en cualquier mes. Deslizar de lado sigue pasando de mes."
-   ],
-   "en": [
-    "In Spending → Subscriptions, the screen ends where the list ends. With a single subscription there's no empty stretch below, and moving to a month with fewer settles smoothly.",
-    "Pulling down to change section now works with your finger on the calendar too, in any month. Swiping sideways still changes month."
-   ],
-   "ca": [
-    "A Despeses → Subscripcions, la pantalla acaba on acaba la llista. Amb una sola subscripció ja no queda un tros buit a sota, i en passar a un mes amb menys es recol·loca amb suavitat.",
-    "Estirar cap avall per canviar de secció funciona també amb el dit sobre el calendari, en qualsevol mes. Lliscar de costat continua passant de mes."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Gastos → Suscripciones, baja del todo. BIEN: debajo de la última suscripción solo queda el hueco de la barra. MAL: queda un trozo grande vacío.",
-    "Ahí mismo, desliza el calendario a un mes con más o con menos suscripciones y vuelve a bajar del todo. BIEN: la pantalla se recoloca suave y acaba en la última. MAL: pega un salto o deja hueco.",
-    "Sube arriba del todo, pasa de mes con el dedo y tira hacia abajo desde encima del calendario. BIEN: cambia a Movimientos. MAL: no pasa nada."
-   ],
-   "en": [
-    "In Spending → Subscriptions, scroll to the very bottom. RIGHT: below the last subscription there's only the room for the bar. WRONG: a large empty stretch is left.",
-    "Right there, swipe the calendar to a month with more or fewer subscriptions and scroll to the bottom again. RIGHT: the screen settles smoothly and ends at the last one. WRONG: it jumps or leaves a gap.",
-    "Go right to the top, change month with your finger and pull down from on top of the calendar. RIGHT: it switches to Transactions. WRONG: nothing happens."
-   ],
-   "ca": [
-    "A Despeses → Subscripcions, baixa del tot. BÉ: sota l'última subscripció només queda el buit de la barra. MALAMENT: queda un tros gran buit.",
-    "Allà mateix, llisca el calendari a un mes amb més o amb menys subscripcions i torna a baixar del tot. BÉ: la pantalla es recol·loca suau i acaba a l'última. MALAMENT: fa un salt o deixa buit.",
-    "Puja a dalt de tot, passa de mes amb el dit i estira cap avall des de sobre del calendari. BÉ: canvia a Moviments. MALAMENT: no passa res."
-   ]
-  }
- },
- {
   "v": "4.26.341",
   "d": "2026-12-23",
   "t": {
