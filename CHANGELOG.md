@@ -2,6 +2,7 @@
 
 - **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.
 - **La rebaja se calcula al pintar y no se guarda** (`vista` en `11-app-main`): recorte, cierre de mes y aportación al mes siguiente salen de `despensaAlDia` sobre lo guardado. Solo un toque (usar o deshacer) escribe.
+- **Lo pintado solo avisa si cambia** (`despAhora`): decía «sin rebaja» en cada estado nuevo, y con una edición a medias eso repintaba App, que rehacía la edición con otro sello y volvía a empezar. Pasar un gasto a otra categoría dejaba la app colgada.
 - **Al juntar dos copias gana la mayor** (`despensaUne`), y lo abierto a lo cerrado, así que tampoco se acepta la rebaja que suba una versión anterior. Deshacer deja su marca (`deshecha`) y sí llega.
 - **La cuota enlazada a mano viaja en el estado** (`cuotaMano`): la del aviso del móvil y la apuntada a mano no pueden llevarla en `source`. Quitarla también llega. La aportación a una meta ya viajaba.
 - **Viaja a su fila, no a su clave**: `cuotaMano` va por id del gasto. Dos avisos iguales (día, importe y comercio) comparten clave, y enlazar uno marcaba también el otro en un aparato nuevo, así que los dos dejaban de contar como gasto. Si en el otro aparato no está esa fila, no se marca ninguna.

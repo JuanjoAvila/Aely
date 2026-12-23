@@ -206,6 +206,13 @@ test("Abrir otro aparato que calcula menos no baja lo guardado ni en la nube", a
   await esperaNubeQuieta(p);
   expect(await guardado(p)).toEqual([3000]);
   expect(await enNube(p)).toEqual([3000]);
+  // Con la rebaja puesta solo en pantalla, cambiar un gasto de categoría dejaba la app repintando sin fin.
+  await p.locator('.botnav-tab[data-tour="gastos"]').click();
+  await p.locator(`[data-expense-id="${uuid(2)}"]`).first().evaluate((el) => el.click());
+  await p.locator(".v4-exp-sheet .v4-ficha-cat-title .v4-ficha-todas").click();
+  await p.locator('.v4-ficha-cat-sheet [data-testid="expense-all-cat-bares"]').click({ timeout: 10_000 });
+  await expect.poll(() => p.evaluate((id) => mcLoadRaw(mcStateKey()).expenses.find((e) => e.id === id).category, uuid(2))).toBe("bares");
+  expect(await guardado(p)).toEqual([3000]);
   await ctx.close();
 });
 

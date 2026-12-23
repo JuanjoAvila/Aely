@@ -664,15 +664,18 @@ function App(){
      abrir la app no puede bajar, vaciar ni cerrar lo guardado (23/12/2026). `vista` es el estado con eso puesto, para las pantallas,
      el widget y los avisos; lo que se guarda, se sube o se copia es `state`. Espera a la lectura de la nube en curso, gastos
      incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no sobra nada. */
-  const [despVista,setDespVista]=useState(null), despensaLectura=useRef(null);
+  const [despVista,setDespVista]=useState(null), despAhora=useRef(null), despensaLectura=useRef(null);
   useEffect(function(){
     let vivo=true;
+    // Solo si cambia: con otra edición a medias, avisar de lo mismo repinta App, que rehace esa edición con otro sello, sale otro
+    // `state` y vuelve aquí sin fin. Al pasar un gasto a otra categoría la app se quedaba colgada (23/12/2026).
+    const deja=function(v){ if(v!==despAhora.current){ despAhora.current=v; setDespVista(v); } };
     const pon=function(){
       if(!vivo) return;
-      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })){ setDespVista(null); return; }
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })){ deja(null); return; }
       // Va aparte del index (precacheado). Si no llega, se ve lo guardado.
       trozoCarga("despensa.js","mcDespensa").then(function(){
-        if(vivo) setDespVista(function(v){ return despensaVista(state,v); });
+        if(vivo) deja(despensaVista(state,despAhora.current));
       },function(){});
     };
     if(!cloudReadRef.current) pon();
