@@ -1,0 +1,10 @@
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { sirve, duerme } from "./comun.mjs"; import { siembra } from "./semilla.mjs"; import { mide } from "./mide.mjs"; import { analiza } from "./analiza.mjs";
+const caso = process.env.SPEC, S = process.argv[2], T = process.env.RUNNER_TEMP, out = []; const di = (...x) => { console.log(...x); fs.appendFileSync(S + "/salida.txt", x.join(" ") + "\n"); };
+di("maquina", os.cpus()[0].model, os.cpus().length); fs.mkdirSync(T + "/s", { recursive: true });
+process.env.PUERTO = 47811; await siembra("public", T + "/s", 5000, 47811); fs.copyFileSync(T + "/s/semilla.png", S + "/semilla.png");
+const s = await sirve("public"); let n = 0;
+const una = async (cpu, modo, traza) => { n++; const x = await mide({ url: s.url, semilla: T + "/s", cpu, caso, modo, traza, foto: S + `/${caso}-${cpu}-${modo}.png` }); di("x" + cpu, caso, modo, traza ? "TRAZA" : "", JSON.stringify(x.r), x.errores.join("|"));
+  if (traza) fs.writeFileSync(`${S}/an-${caso}-${modo}-x${cpu}.txt`, analiza(x.traza)); else out.push({ cpu, modo, r: x.r, M: x.M }); fs.writeFileSync(S + "/bruto.json", JSON.stringify(out)); };
+await una(1, "quieto"); await una(1, "toques");
+for (let i = 0; i < (caso === "c" ? 2 : 3); i++) for (const cpu of [4, 6]) for (const modo of ["quieto", "toques"]) await una(cpu, modo);
+await una(4, "quieto", true); await una(4, "toques", true); s.cierra();

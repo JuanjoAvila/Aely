@@ -1,0 +1,3 @@
+import fs from "node:fs"; import { mide } from "./mide.mjs"; import { analiza } from "./analiza.mjs"; import { sirve } from "./comun.mjs"; process.env.PUERTO = 47811; const s = await sirve(process.env.RAIZ + "/public"), S = process.argv[2];
+for (const [caso, modo, tr] of process.argv.slice(3).map((x) => x.split(","))) { const x = await mide({ url: s.url, semilla: S, cpu: 1, caso, modo, traza: !!tr, foto: S + "/" + caso + ".png" }); console.log(caso, modo, JSON.stringify(x.r), x.errores, "gastos", x.M.gastos, "loaf", x.M.loaf.length); if (tr) fs.writeFileSync(S + "/an.txt", analiza(x.traza)); }
+s.cierra();

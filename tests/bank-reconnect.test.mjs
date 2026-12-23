@@ -31,20 +31,15 @@ async function conectado(gap, cuentas = [cuentaEB("cx", IBAN_A)], aspsp = "Caixa
   return { tabla, link };
 }
 // El permiso caduca y el usuario vuelve a autorizar el MISMO banco, un minuto antes de «ahora».
-// Con `--vivo` el permiso NO ha caducado: se renueva un enlace que funciona y, hasta tener el nuevo,
-// nada de lo suyo cambia (23/12). Las mismas pruebas tienen que valer en los dos casos.
 // `get` es lo que responde GET /sessions/{id} cuando el POST vuelve sin cuentas (ver `vuelve`).
-const VIVO = process.argv.includes("--vivo");
-const PULSADO = VIVO ? "active" : "pending";
 async function reconecta(tabla, cuentas, aspsp = "CaixaBank", cuando = MS - 60000, get = undefined) {
   reloj.ms = cuando;
   const antes = tabla.find((r) => r.aspsp_name === aspsp);
   const id = antes && antes.id;
-  if (antes && !VIVO) antes.status = "expired";
   const state = await conecta(tabla, aspsp);
   const link = tabla.find((r) => r.aspsp_name === aspsp);
   if (id) assert.equal(link.id, id, "reconectar no crea otra fila: es el mismo enlace");
-  assert.equal(link.status, id ? PULSADO : "pending");
+  assert.equal(link.status, "pending");
   const url = await vuelve(tabla, state, sesion("s2", cuentas), get);
   reloj.ms = MS;
   return { link, url };
@@ -214,14 +209,14 @@ await t("el mismo banco de OTRA persona no comparte nada: cada uno reconecta su 
 });
 
 // ── Una reconexión que no sale bien ──────────────────────────────────────────────────
-await t("si la autorización vuelve sin cuentas y el banco lo CONFIRMA, queda en error y sin cursor si ya no valía, y tal cual si funcionaba", async () => {
+await t("si la autorización vuelve sin cuentas y el banco lo CONFIRMA, el enlace queda en error y sin cursor (como hasta ahora)", async () => {
   const { tabla, link } = await conectado(60);
   let gets = 0;
   const r = await reconecta(tabla, [], "CaixaBank", MS - 60000, () => { gets++; return sesion("s2", []); });
   assert.equal(gets, 3, "se pregunta tres veces antes de darlo por cierto");
   assert.match(r.url, /^https:\/\/app\.invalid\/\?bank=error&msg=nolink/);
-  assert.equal(link.status, VIVO ? "active" : "error");
-  assert.equal(link.last_sync, VIVO ? haceDias(60) : null);
+  assert.equal(link.status, "error");
+  assert.equal(link.last_sync, null);
 });
 
 // Un fallo PASAJERO al preguntar por las cuentas no es «sin cuentas». Destruir el enlace por
@@ -239,7 +234,7 @@ for (const [nombre, get] of FALLOS_GET) {
     const cursor = link.last_sync;
     const r = await reconecta(tabla, [], "CaixaBank", MS - 120000, get);
     assert.equal(r.url, "https://app.invalid/?bank=error&msg=error", "código genérico, el mismo de siempre: la app dice que lo intente otra vez");
-    assert.equal(link.status, PULSADO, "como lo dejó bank-connect");
+    assert.equal(link.status, "pending", "como lo dejó bank-connect");
     assert.equal(link.last_sync, cursor, "el cursor sigue ahí");
     assert.deepEqual(link.accounts.map((a) => [a.uid, a.iban]), [["cx", IBAN_A]], "y las cuentas también");
     assert.equal(link.session_id, "enc:v1:s1");
@@ -265,7 +260,6 @@ await t("los handlers se ejecutan en modo estricto, como en Deno: el bank-callba
   const vieja = handlerSrc(execFileSync("git", ["show", BASE + ":supabase/functions/bank-callback/index.ts"], { encoding: "utf8", maxBuffer: 5e6 }));
   const { tabla, link } = await conectado(60);
   const cursor = link.last_sync;
-  link.status = "expired";   // la versión vieja no conoce la renovación de un enlace vivo
   reloj.ms = MS - 60000;
   const state = await conecta(tabla, "CaixaBank");
   const url = await vuelve(tabla, state, sesion("s2", []), () => { throw new Error("EB 503"); }, vieja);
