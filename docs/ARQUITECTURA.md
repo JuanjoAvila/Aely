@@ -934,6 +934,12 @@ usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que co
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
 Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
 `public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
+Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
+lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
+`src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
+Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
+hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en reposo,
+ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
@@ -1980,7 +1986,7 @@ Guardianes dirigidos: `tests/lo-descuento-undo.test.mjs` y `e2e/lo-descuento-und
 
 ## Plan › reparto del periodo y «Restar del presupuesto» (fase 1)
 
-`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. Todo se calcula al vuelo: no escribe en el estado.
+`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. La llegada de un traspaso entre cuentas propias que el banco manda como «ingreso» no suma solo con prueba de que es tuya (`traspasoSeguro`, 08; con duda se queda); Gastos e Inicio usan el detector más amplio, `traspasoPropioDerivado` sin `seguro`. Todo se calcula al vuelo: no escribe en el estado.
 
 El interruptor por deuda `restarPres` (apagado = campo ausente) significa «mi presupuesto ya incluye esta cuota»: `reservaDeudasPeriodo` calcula por deuda y periodo lo que baja el límite de Gastos, sin tocar `reservaLog`. `monthBudgetStats` lo suma a lo reservado y saca del gastado el cargo de cuota aún sin enlazar (`cuotasDeDeudaPorMarcar`), para que no reste dos veces; sin ningún interruptor el resultado es el de antes. El widget lo espeja en `supabase/functions/_shared/presupuesto.ts` (`reservadoDeudas`); `tests/presupuesto-deudas-servidor.test.mjs` exige la misma cifra en cliente y servidor. Lo que el espejo no conoce: recibos en pausa o prueba ya pagados, y el cargo de cuota sin enlazar (llega al servidor ya con su marca o cuenta como gasto hasta que la app lo enlaza).
 
