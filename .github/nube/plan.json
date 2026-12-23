@@ -1,0 +1,9 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/toque-que-espera.spec.mjs e2e/informe-vista-previa.spec.mjs e2e/help-assistant.spec.mjs e2e/help-preguntar-borde.spec.mjs e2e/web-version-nueva.spec.mjs e2e/gastos-calendario-subs.spec.mjs e2e/gastos-v5-subs.spec.mjs",
+  "e2e/otra-cuenta.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/import-hoja.spec.mjs e2e/gastos-misma-nomina.spec.mjs",
+  "e2e/compartir-perezoso.spec.mjs e2e/sw-red-cortada.spec.mjs e2e/hojas-con-teclado.spec.mjs e2e/csp.spec.mjs e2e/categorias-buscar.spec.mjs",
+  "e2e/ardilla-inicio.spec.mjs e2e/ardilla-temporada.spec.mjs e2e/asistente-ordenes.spec.mjs e2e/splash.spec.mjs e2e/inicio-offline.spec.mjs e2e/bancos-no-renovado.spec.mjs"
+ ]
+}
