@@ -4,7 +4,7 @@ export async function queueWitness(c){
   const orig={...expense,renamePending:{merchant:'Pendiente',at:10}};let failures=0,later=0,notices=0;
   c.renameMock=async()=>{failures++;throw Error('permanent synthetic refusal');};
   c.later=()=>{later++;};
-  vm.runInContext('cloud.enabled=()=>true;cloud.renameExpense=renameMock;borrarGastoNube=async()=>true;subirGasto=async()=>later();',c);
+  vm.runInContext('cloud.enabled=()=>true;cloud.renameExpense=renameMock;corrigeGastoNube=async()=>{later();return null;};',c);
   const job={rename:orig.renamePending,current:()=>orig,ack:()=>assert.fail('failure cannot ACK'),fail:(_e,_n,blocked)=>{if(blocked)notices++;}},queue={pend:[job,{orig:{...expense,id:'later'},upd:{...expense,id:'later'}}],fin:Promise.resolve()};
   for(let i=0;i<3;i++)await c.subeEdicionesDeGasto(queue);
   assert.equal(later,1,'tres fallos no bloquean la edición independiente posterior');

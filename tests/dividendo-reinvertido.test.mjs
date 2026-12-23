@@ -584,7 +584,7 @@ const MUTANTES=[
   [G,"(nombrada||gemela)?\"mano\":null)","false?\"mano\":null)"],
   [G,":nombrada||conQuien?\"no\":null;",":null;"],
   [G,"(nombrada||gemela)?\"mano\":null)","(nombrada||gemela&&!fila.reciboId)?\"mano\":null)"],
-  [B,"const d=dividendoFecha(s,antes,ahora);","const d=null;"],
+  [G,"dividendoFecha(s,orig,upd)","null"],
   [G,"if((sinNombre?newCat!==\"inversion\":","if((false?newCat!==\"inversion\":"],
 ];
 const vivos=[];

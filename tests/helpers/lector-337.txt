@@ -1,0 +1,2670 @@
+var CONFIG = {
+  PAGE_SIZE: 12,
+  TR_INJECTION: 1500,
+  // €/mes que entran al efectivo de TR con la nómina (1000 caprichos + 500 colchón). Los 50 del FTSE van aparte (manual).
+  // --- Supabase (Fase 1). La anon key es pública por diseño (va protegida con RLS). ---
+  SUPABASE_URL: "https://nube.invalid",
+  SUPABASE_ANON_KEY: "x",
+  APP_VERSION: "dev",
+  // lo sella el CI en cada deploy (scripts/stamp-version.mjs)
+  SENTRY_DSN: "",
+  // opcional: inyectar SENTRY_DSN en CI (scripts/build-app.mjs)
+  // Captcha de altas (Cloudflare Turnstile, #826 fila 14). APAGADO mientras esté vacío: no se carga
+  // nada de fuera ni se manda token. Encenderlo son TRES cosas a la vez, o el alta se rompe:
+  // la clave de sitio aquí, `challenges.cloudflare.com` en script-src y frame-src de la CSP
+  // (src/shell.html) y el captcha activado en Supabase → Auth con la clave secreta.
+  TURNSTILE_SITE_KEY: ""
+};
+var _mcIOS = null;
+var _mcLecturaNube = 0;
+var _mcLecturaNubeCbs = [];
+function mcSetLecturaNube(ms) {
+  _mcLecturaNube = ms;
+  for (var i = 0; i < _mcLecturaNubeCbs.length; i++) {
+    try {
+      _mcLecturaNubeCbs[i](ms);
+    } catch (e) {
+    }
+  }
+}
+function mcLogCode(err) {
+  const msg = String(err && (err.code || err.message) || err || "");
+  const sql = msg.match(/\b(23505|23503|23502|42501|42703|42P01|PGRST116|PGRST204|PGRST301)\b/);
+  if (sql) return sql[1];
+  const http = msg.match(/\b(?:EB|HTTP)\s+([45]\d{2})\b/i);
+  if (http) return "http_" + http[1];
+  if (/timeout|abort/i.test(msg)) return "timeout";
+  if (/network|fetch/i.test(msg)) return "network";
+  return "unavailable";
+}
+var GASTO_ORIGENES = ["v4-apuntar", "gastos-apuntar", "gastos-editar", "gastos-borrar", "gastos-deshacer", "gastos-dup", "ob-import", "ob-absorbed", "backfill", "noti-publicidad"];
+function mcLogEvent(kind, message, detail) {
+  const m = String(message || "");
+  if (kind === "error" && m === "ob_absorbed") {
+    let p;
+    try {
+      p = JSON.parse(detail);
+    } catch (e) {
+      return null;
+    }
+    return p && ["full", "persist", "merge", "retry", "owner", "confirmed_full", "confirmed_persist", "confirmed_merge"].includes(p.code) ? { message: m, detail: JSON.stringify({ code: p.code }) } : null;
+  }
+  if (kind === "error" && m === "GOALS_SYNC_CONFLICT") return { message: "goals_sync_conflict", detail: '{"code":"goals_sync_conflict"}' };
+  if (kind === "use") return USO_OK.indexOf(m) >= 0 ? { message: m, detail: null } : null;
+  if (kind === "perf") {
+    const match = m.match(/^([a-z_]+) (\d+(?:\.\d)?)s$/);
+    return match && USO_OK.indexOf(match[1]) >= 0 && Number(match[2]) <= 86400 ? { message: m, detail: null } : null;
+  }
+  if (kind === "ping") return m === "app abierta" ? { message: m, detail: null } : null;
+  if (kind === "hist") {
+    let p;
+    try {
+      p = JSON.parse(detail);
+    } catch (e) {
+      return null;
+    }
+    const out2 = {};
+    ["bankReported", "bankPayload", "llegan", "nuevos", "dups", "coincideDayAmt", "skippedAllow", "skippedBad", "skippedExt", "skippedUniq", "acctAtCap", "expensesN"].forEach(function(k) {
+      if (Number.isSafeInteger(p[k]) && p[k] >= 0 && p[k] <= 1e6) out2[k] = p[k];
+    });
+    ["truncExplicit", "uiMinAfterFrom", "pullCappedLikely"].forEach(function(k) {
+      if (typeof p[k] === "boolean") out2[k] = p[k];
+    });
+    ["minDate", "dateFrom"].forEach(function(k) {
+      if (typeof p[k] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p[k])) out2[k] = p[k];
+    });
+    return { message: "hist_read", detail: JSON.stringify(out2) };
+  }
+  if (kind !== "error") return null;
+  if (m === "tr_sync" || /^TR sync:/.test(m)) {
+    let p = null;
+    try {
+      if (typeof detail === "string") p = JSON.parse(detail);
+    } catch (e) {
+    }
+    const field = function(k, allowed) {
+      return p && p.schema === 1 && !Array.isArray(p) && Object.prototype.hasOwnProperty.call(p, k) && typeof p[k] === "string" && allowed.indexOf(p[k]) >= 0 ? p[k] : "unknown";
+    };
+    const out2 = {
+      schema: 1,
+      code: field("code", ["auth_expired", "soft_fail", "sync_invalid", "sync_rejected", "status_rejected", "status_inactive", "client_error", "login_failed", "verify_failed", "login_pending", "unknown"]),
+      origin: field("origin", ["tr_card_sync", "broker_manual_sync", "tr_card_login", "tr_card_verify", "status_check", "unknown"]),
+      snapshotAge: field("snapshotAge", ["unknown", "no_snapshot", "invalid_clock", "lt_5m", "m5_lt_60m", "h1_lt_24h", "ge_24h"])
+    };
+    const opt = function(k, ok) {
+      const v = field(k, [p && p[k]]);
+      if (v !== "unknown" && ok(v)) out2[k] = v;
+    };
+    opt("api", function(v) {
+      return v === "v1" || v === "v2";
+    });
+    opt("http", function(v) {
+      return ["400", "401", "403", "404", "405", "410", "426", "429", "5xx", "other"].indexOf(v) >= 0;
+    });
+    opt("trCode", function(v) {
+      return /^[A-Z][A-Z_]{2,39}$/.test(v);
+    });
+    opt("restore", function(v) {
+      return ["not_yet", "no_snapshot", "hot_jar", "yes"].indexOf(v) >= 0;
+    });
+    opt("stage", function(v) {
+      return v === "refresh" || v === "ws" || v === "other";
+    });
+    if (out2.stage && out2.http === void 0 && p.http === null) out2.http = null;
+    return { message: "tr_sync", detail: JSON.stringify(out2) };
+  }
+  const routes = [[/^addExpense\b/, "addExpense"], [/^deleteExpense\b/, "deleteExpense"], [/^setExpenseDup\b/, "setExpenseDup"], [/^setExpenseDeuda\b/, "setExpenseDeuda"], [/^MI:/, "myinvestor"], [/^bankConnect\b/, "bank_connect"], [/^OB /, "ob_balance"], [/^bankSync sin pull/, "bank_sync_pull"], [/^CRASH:/, "render_crash"], [/^TOAST:/, "toast"], [/^Promise:/, "unhandled_promise"], [/^canal /, "channel_update"], [/^OTA /, "ota_update"], [/^APK /, "apk_update"], [/^import hoja:/, "import_sheet"]];
+  let route = "unhandled_error";
+  routes.some(function(r) {
+    if (r[0].test(m)) {
+      route = r[1];
+      return true;
+    }
+    return false;
+  });
+  const out = { code: mcLogCode(detail || m) };
+  const origen = /^(?:addExpense|deleteExpense) ([a-z0-9-]+):/.exec(m);
+  if (origen && GASTO_ORIGENES.indexOf(origen[1]) >= 0) out.origin = origen[1];
+  return { message: route, detail: JSON.stringify(out) };
+}
+var CATEGORIES = [
+  { id: "super", name: "Supermercado", color: "#5FD08A", icon: "🛒" },
+  { id: "pan", name: "Panadería", color: "#E0B080", icon: "🥖" },
+  { id: "bares", name: "Bares y restaurantes", color: "#E6C36A", icon: "🍽️" },
+  { id: "cine", name: "Cine", color: "#E8A0C8", icon: "🍿" },
+  { id: "padel", name: "Pádel", color: "#6BCB77", icon: "🎾" },
+  { id: "heladeria", name: "Heladería", color: "#F5A3C7", icon: "🍦" },
+  { id: "ia", name: "Inteligencia artificial", color: "#C9A0E0", icon: "🤖" },
+  { id: "ocio", name: "Ocio", color: "#9BD0E0", icon: "🎭" },
+  { id: "gaming", name: "Videojuegos", color: "#7B8CDE", icon: "🎮" },
+  { id: "viajes", name: "Viajes", color: "#5B8DEF", icon: "✈️" },
+  { id: "transporte", name: "Transporte", color: "#7FB5E8", icon: "🚇" },
+  { id: "gasolina", name: "Gasolina", color: "#E8945F", icon: "⛽" },
+  { id: "taxi", name: "Taxi", color: "#E6C36A", icon: "🚕" },
+  { id: "parking", name: "Parking", color: "#8AA0B8", icon: "🅿️" },
+  { id: "multas", name: "Multas", color: "#C97D5F", icon: "🚨" },
+  { id: "zona_azul", name: "Zona azul", color: "#8AA0B8", icon: "🅿️" },
+  { id: "peajes", name: "Peajes", color: "#7FB5E8", icon: "🛣️" },
+  // Mantenimiento del vehículo (taller, ITV, ruedas…); gasolina, parking y peajes ya tienen la suya.
+  { id: "coche", name: "Coche", color: "#E07A7A", icon: "🚗" },
+  /* AGUA, LUZ Y GAS POR SEPARADO (2026-09-12). Antes era una sola, «Luz, gas y agua», con un ⚡
+     de icono. Suyo: *«sale un símbolo de rayito en Aigües de Barcelona que no encaja para nada…
+     Agua por un lado con su símbolo, luz por otro y gas por otro»*. Tenía razón: el recibo del
+     agua con un rayo al lado. Se midió antes de partirla: solo había **2 filas** en `energia` en
+     toda la familia y **ningún límite por categoría** puesto, así que no hay nada que reasignar.
+     ⚠ `energia` ya NO existe como id. Las filas viejas se curan por `resolveCategory` (que cae a
+     `autoCategory` si la categoría guardada no está en `CAT`) y por el remapeo en `seedFlows`
+     (migrate NO corre en estados actuales — `_dataVer>=6`). */
+  { id: "agua", name: "Agua", color: "#6FC3E8", icon: "💧" },
+  { id: "luz", name: "Luz", color: "#E8C547", icon: "💡" },
+  { id: "gas", name: "Gas", color: "#E8945F", icon: "🔥" },
+  { id: "tasas", name: "Impuestos y multas", color: "#C97D5F", icon: "🏛️" },
+  { id: "recibos", name: "Recibos", color: "#8FB8C9", icon: "🧾" },
+  { id: "compras", name: "Compras", color: "#C9A0E0", icon: "🛍️" },
+  { id: "educacion", name: "Educación", color: "#6A9FD8", icon: "📚" },
+  { id: "salud", name: "Salud", color: "#6FD6C9", icon: "💊" },
+  { id: "pelu", name: "Peluquería", color: "#D8A3C8", icon: "💇" },
+  { id: "mascotas", name: "Mascotas", color: "#C4A574", icon: "🐾" },
+  /* BELLEZA (#1105, 20/12: «nueva categoría belleza… añade todas las que se me olviden»). Estética, uñas,
+     depilación, perfumería y cosmética de tienda. Solo altas (`categoriaNuevaDeAlta`) o a mano: lo
+     guardado como Peluquería o Compras no se mueve. Peluquería sigue aparte (pelo y barbería). */
+  { id: "belleza", name: "Belleza", color: "#E58FAE", icon: "💅" },
+  { id: "hogar", name: "Hogar", color: "#B7C98A", icon: "🏠" },
+  { id: "regalos", name: "Regalos", color: "#E89CB0", icon: "🎁" },
+  { id: "joyeria", name: "Joyería", color: "#D4AF37", icon: "💍" },
+  /* CINCO CAJONES QUE PIDIÓ (#794, 05/12: «Si dale»). Coche ya existía (taller, ITV); estas cuatro
+     son nuevas. Solo las ponen las ALTAS (`categoriaNuevaDeAlta`) o él a mano: lo ya guardado como
+     Compras, Ocio o Recibos no se mueve, ni al releer ni en `migrate`. */
+  { id: "ropa", name: "Ropa y calzado", color: "#D98BB5", icon: "👕" },
+  { id: "seguros", name: "Seguros", color: "#7FA8D8", icon: "🛡️" },
+  { id: "deporte", name: "Deporte", color: "#5FC2A0", icon: "🏋️" },
+  { id: "comisiones", name: "Comisiones bancarias", color: "#A0A8B8", icon: "🏦" },
+  /* OCHO MÁS DE LA TAXONOMÍA (06/12, «todas y mas… que no se me escape nada»). Igual que las cuatro de
+     arriba: solo altas (`categoriaNuevaDeAlta`) o a mano. Préstamos NO es categoría: son subs de Deudas. */
+  { id: "vivienda", name: "Vivienda", color: "#9C7FD1", icon: "🔑" },
+  { id: "telefonia", name: "Teléfono e internet", color: "#45B5AA", icon: "📶" },
+  { id: "suscripciones", name: "Suscripciones", color: "#E86F8F", icon: "📺" },
+  { id: "juego", name: "Lotería y apuestas", color: "#F2B134", icon: "🎰" },
+  { id: "tabaco", name: "Tabaco y vapeo", color: "#9E8B7A", icon: "🚬" },
+  { id: "hijos", name: "Hijos", color: "#FFB38A", icon: "🧸" },
+  { id: "donaciones", name: "ONG y donaciones", color: "#6FB3D9", icon: "🤝" },
+  { id: "autonomo", name: "Trabajo y autónomo", color: "#7D9A5C", icon: "💼" },
+  /* Se conserva para LEER el histórico que ya se guardó como Bizum. Desde 4.26.42 no se ofrece
+     al apuntar ni se adivina: Bizum es la forma de pago; el gasto real sigue siendo restaurante,
+     salud, etc. No migramos filas antiguas a ciegas porque no podemos saber para qué eran. */
+  { id: "bizum", name: "Bizum", color: "#5B9FE8", icon: "📲" },
+  { id: "otros", name: "Otros", color: "#8FA89A", icon: "📦" }
+];
+var CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
+var INGRESO_CAT = { id: "ingreso", name: "Ingreso", color: "#5FD08A", icon: "💰" };
+var INVERSION_CAT = { id: "inversion", name: "Inversión", color: "#D4AF37", icon: "📈" };
+var TRASPASO_CAT = { id: "traspaso", name: "Traspaso", color: "#8AA0B8", icon: "🔄" };
+var DEUDA_CAT = { id: "deudas", name: "Deudas", color: "#C98A7A", icon: "💳" };
+var APORTE_HOGAR_CAT = { id: "hogar_aporte", name: "Aportación pareja", color: "#7FB3A6", icon: "🏠" };
+var CAT_NEUTRAS = { inversion: 1, traspaso: 1, deudas: 1, hogar_aporte: 1 };
+var catOf = (id) => id === "ingreso" ? INGRESO_CAT : id === "inversion" ? INVERSION_CAT : id === "traspaso" ? TRASPASO_CAT : id === "deudas" ? DEUDA_CAT : id === "hogar_aporte" ? APORTE_HOGAR_CAT : CAT[id] || CAT.otros;
+var catName = (id) => t("cat_" + catOf(id).id);
+var MERCHANT_OVERRIDES = {};
+var USER_OVERRIDES = {};
+var USER_CAT_RULES = {};
+function catKey(merchant) {
+  return (merchant || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+}
+var USO_OK = [
+  // Pantallas: cuáles se usan de verdad y cuáles sobran.
+  "tab_inicio",
+  "tab_gastos",
+  "tab_plan",
+  "tab_cartera",
+  "abre_perfil",
+  "abre_ajustes",
+  "abre_hogar",
+  "abre_novedades",
+  // Acciones: qué hace la gente, no con qué.
+  "apunta_gasto",
+  "apunta_ingreso",
+  "crea_meta",
+  "crea_deuda",
+  "amortiza",
+  "edita_presupuesto",
+  "sync_bancos",
+  "sync_brokers",
+  "import_hoja",
+  "import_csv",
+  "export_backup",
+  "informe_mes"
+];
+var KW = {
+  pan: ["panaderia", "pasteleria", "pastisseria", "fleca", "forn de pa", "forn ", "obrador", "croissant", "boulangerie", "bakery", "granier", "santagloria", "santa gloria", "panificadora", "brioche", "horno de pan", "horno artesano", "panaria", "el forn", "viena ", "entpan", "panetteria"],
+  cine: ["cinema", "cine", "cinesa", "yelmo", "kinepolis", "odeon", "mk2", "renoir", "multicines", "entradas.com", "atrapalo", "ticketmaster", "imax", "cinemes", "filmotech"],
+  // Heladería ANTES que bares: si no, «heladería X» caía en restaurantes.
+  heladeria: ["heladeria", "gelateria", "ice cream", "llaollao", "llao llao", "ocool", "frosti", "haagen", "ben & jerry", "ben and jerry", "grom ", "amorino"],
+  bares: ["pizzeria", "pizzería", "restaurante", "bar", "cafe", "cafeteria", "mcdonald", "burger", "pizza", "sushi", "tapas", "cerveceria", "bodega", "bocadillo", "kebab", "pollo", "grill", "braseria", "taberna", "comida", "food", "lunch", "dinner", "brunch", "desayuno", "telepizza", "glovo", "just eat", "uber eats", "kfc", "five guys", "fiveguys", "goiko", "tgb", "taco bell", "tacobell", "domino", "papa john", "subway", "starbucks", "vips", "foster", "montadito", "rodilla", "pans &", "pans ", "wok ", "ramen", "poke", "taco", "churreria", "churros", "asador", "brasa", "marisqueria", "mariscos", "pub ", "shawarma", "doner", "döner", "nandos", "popeyes", "dunkin", "donut", "tim hortons", "cien montaditos", "la sureña", "sureña", "muerde la pasta", "ginos", "la tagliatella", "tagliatella", "udon", "wagamama", "honest greens", "croqueteria", "tortilleria", "gastrobar", "vermuteria", "coctel", "cocktail", "vending", "expendedor", "deliveroo", "too good to go", "toogoodtogo", "mcdonalds", "mcdonald's", "burger king", "hamburgues", "cervecer", "cerveseria", "fosters hollywood", "ladydiana", "100 montaditos", "comida a domicilio", "lizarran", "bocatta"],
+  // Pádel DESPUÉS de bares: «restaurante de pádel» debe ser comida (feedback histórico).
+  padel: ["padel", "pádel", "playtomic", "paddle", "club de padel", "club padel", "pista padel", "padel pro", "world padel", "premier padel", "indoor padel"],
+  super: ["carniceria", "carnicería", "pescaderia", "pescadería", "charcuteria", "carnisseria", "peixateria", "mercadona", "lidl", "aldi", "carrefour", "dia", "bonpreu", "bon preu", "consum", "eroski", "spar", "alcampo", "simply", "supermercado", "market", "fresco", "verduleria", "fruteria", "hipercor", "caprabo", "condis", "ahorramas", "ahorramás", "gadis", "froiz", "bm supermarket", "family cash", "supeco", "costco", "makro", "amazon fresh", "glovo market", "compra online mercadona", "bonarea", "bon area", "coviran", "covirán", "masymas", "hiperdino", "ametller origen", "plusfresc", "cash fresh", "leclerc", "sorli"],
+  // Viajes ANTES que ocio/transporte: booking/vueling no son «ocio» ni solo «metro».
+  viajes: ["booking", "airbnb", "hotel", "hostal", "hostel", "apartament turistic", "apartamento turistico", "vueling", "iberia", "ryanair", "easyjet", "vuelos", "vuelo ", "aeropuerto", "airport", "expedia", "trivago", "kayak", "edreams", "rumbo", "logitravel", "civitatis", "getyourguide", "amadeus", "renfe ave", "hotelbeds", "marriott", "hilton", "ibis ", "nh hotel", "melia", "meliá", "barcelo", "barceló", "ac hotel", "travelodge", "pension ", "pensión ", "camping", "ferry", "balearia", "grimaldi", "cruise", "crucero", "tourist", "turismo"],
+  transporte: ["transport", "renfe", "fgc", "tmb", "metro", "autobus", "bus ", "taxi", "cabify", "uber", "gasolina", "repsol", "cepsa", "shell", "bp ", "galp", "autopista", "peaje", "tram", "bicing", "blablacar", "flixbus", "moove", "bolt", "ouigo", "iryo", "avlo", "rodalies", "emt ", "alsa", "avanza", "ok mobility", "sixt", "hertz", "europcar", "petrocat", "ballenoil", "plenergy", "carrefour gas", "gasoleo", "gasóleo", "diesel", "diésel", "carburante", "recarga electr", "electrolinera", "tesla supercharger", "free now", "freenow", "taxi barcelona", "ambitus", "waylet", "petronor", "meroil", "esclatoil", "cooltra", "zity", "free2move", "yego"],
+  parking: ["parking", "parquimetro", "parkimetro", "parquímetro", "aparcament", "aparcamiento", "saba", "b:sm", "bsm", "empark", "interparking", "apk2", "apk80", "onepark", "elparking", "easypark", "telpark", "zona azul", "zona verde", "area verde", "àrea verda", "grua municipal", "indigo parking", "secure parking"],
+  // Coche tras parking. Sin «aire» suelto (choca con aire acondicionado y gasolineras); solo afecta a altas nuevas.
+  coche: ["taller", "itv", "lavado de coche", "lavado coche", "lavadero", "autolavado", "car wash", "neumatico", "neumatic", "norauto", "midas", "feu vert", "cambio de aceite", "recambio", "carglass"],
+  // Energía ANTES que hogar (luz/gas no es «muebles»).
+  /* AGUA / LUZ / GAS: tres listas donde antes había una (2026-09-12).
+     ⚠ EL ORDEN IMPORTA, y aquí más que en ningún sitio: `agua` va PRIMERA a propósito. Las
+     comercializadoras de luz venden también gas y agua a veces, y si `luz` fuese antes, un
+     «AIGUES DE BARCELONA» con la palabra «energia» en el concepto caería en luz. Con `agua`
+     delante, lo específico gana a lo genérico.
+     ⚠ Y las AMBIGUAS —Naturgy, Endesa, Iberdrola, TotalEnergies— venden luz Y gas, y por el
+     nombre del comercio **no se puede saber cuál es**. Van a `luz`, que es la factura más común,
+     y si él le cambia la categoría a mano el override se lo aprende para siempre. Decidido con
+     Cursor (voto A, 12/9). Leer la `nota` del banco —que SÍ lo dice: su recibo literal es
+     «AGUA AIGUES DE BARCELONA SUBMINISTRAMENT D»— es otra tanda: cambia la firma de
+     `autoCategory` y habría que moverla en los DOS lados del espejo a la vez.
+     ⚠ Esto es un REPARTO de la lista que ya había, no una ampliación: las palabras son las
+     mismas de `energia`, cada una en su sitio. La única nueva es `nedgia` (la distribuidora de
+     gas de Cataluña), y entra porque sin ella no hay forma de que él PRUEBE la categoría Gas.
+     Traía media docena más —emasesa, hidraqua, butano, electricidad…— y las quité: ninguna tenía
+     un movimiento suyo detrás, y el presupuesto de gzip estaba a 0,1 KB del tope. */
+  agua: ["aigues de barcelona", "aigües de barcelona", "agbar", "aqualia", "sorea", "canal de isabel", "factura agua", "factura aigua"],
+  luz: ["endesa", "iberdrola", "naturgy", "repsol luz", "holaluz", "octopus energy", "octopus ", "totalenergies", "total energies", "factor energia", "factor energía", "lucera", "pepeenergy", "pepe energy", "energia ", "energía ", "suministro electric", "suministro eléctric", "factura luz", "tarifas luz", "potencia contratada"],
+  gas: ["gas natural", "factura gas", "nedgia"],
+  tasas: ["gencat", "generalitat", "atc ", "agencia tributaria", "aeat", "ajuntament", "ayuntamiento", "diputacio", "diputación", "dgt", "multa", "multa transit", "sancion", "sanción", "tribut", "impost", "impuesto", "tax agency", "taxes", "ibi", "ivtm", "basura", "residus", "residuos", "canon agua", "canon de l'aigua", "tasa", "taxa", "registro mercantil", "registro civil", "notaria", "notaría", "gestoria", "gestoría", "procurador", "abogado", "lexnet", "catastro", "seguretat social", "seguridad social", "tgss", "recaudacion", "recaudación", "zona bajas emisiones", "zbe", "hacienda", "hisenda", "modelo 100", "modelo 303", "autoliquidacion", "autoliquidación", "plusvalia", "plusvalía", "impuesto circulacion"],
+  educacion: ["universidad", "universitat", "uab ", "upc ", "upf ", "ub ", "uoc ", "uned", "campus", "matricula", "matrícula", "academia", "academía", "curso ", "cursos", "formacion", "formación", "master ", "máster", "mba ", "udemy", "coursera", "domestika", "linkedin learning", "skillshare", "colegio", "escola", "guarderia", "guardería", "escuela infantil", "libro de texto", "libreria universitaria", "openenglish", "open english", "british council", "oxford house", "academia de ingles", "academia d'angles", "autoescuela", "autoescola", "dgt examen", "permiso conducir"],
+  // Videojuegos ANTES que ocio/compras: Steam e Instant Gaming no son «Netflix» ni «Amazon».
+  gaming: ["steam", "instant gaming", "instantgaming", "instant-gaming", "g2a", "eneba", "cdkeys", "humble bundle", "epic games", "battle.net", "vs gamers", "versus gamers", "playstation store", "xbox store", "nintendo eshop", "nintendo e-shop"],
+  // Suscripciones de IA separadas de Ocio (feedback 2026-09-07): son herramientas de trabajo
+  // distintas de Netflix/Spotify y el presupuesto tiene que poder enseñarlas por separado.
+  ia: ["anthropic", "claude", "claude.ai", "openai", "chatgpt", "chat gpt", "gpt-", "cursor", "midjourney", "perplexity", "github copilot"],
+  ocio: ["spotify", "netflix", "hbo", "disney", "playstation", "xbox", "nintendo", "fnac", "museo", "teatro", "concierto", "decathlon", "gym", "gimnasio", "sport", "bolera", "google one", "google play", "googleplay", "play store", "playstore", "icloud", "apple.com", "apple servic", "youtube premium", "youtube music", "prime video", "amazon prime", "twitch", "crunchyroll", "dazn", "filmin", "movistar plus", "rakuten", "audible", "deezer", "tidal", "dropbox", "notion", "canva", "duolingo", "atraccion", "atracción", "parque tematico", "zoologic", "zoológico", "aquarium", "aquari", "escape room", "ocio", "basic fit", "basic-fit", "dir ", "metropolitan", "synergym", "fitness park", "puregym", "mcfit", "crossfit", "bowling", "karaoke", "laser tag", "minigolf", "parque de atracciones", "portaventura", "ferrari land", "tibidabo", "skyshowtime", "vivagym", "viva gym", "altafit", "anytime fitness", "holmes place", "go fit", "gofit", "dreamfit"],
+  // Recibos DESPUÉS de ocio: «movistar plus» es streaming; el teléfono Movistar, no.
+  // Impuestos en tasas; Sanitas/Adeslas en salud (luz/agua/gas ya van por su lista).
+  recibos: ["vodafone", "yoigo", "masmovil", "mas movil", "pepephone", "jazztel", "finetwork", "simyo", "lowi", "parlem", "digi espa", "digi mobil", "digi mov", "movistar", "orange es", "orange espana", "orange spain", "orange fibra", "orange movil", "o2 es", "o2 espa", "telefonia", "telefonica", "fibra optica", "factura movil", "recibo movil", "mapfre", "allianz", "axa ", "axa.", "pelayo", "zurich", "genesis seguro", "direct seguros", "mutua madrilena", "linea directa", "reale seguro", "helvetia", "alquiler", "comunidad de prop", "administracion de finca", "adm fincas", "cuota comunidad", "prosegur", "securitas direct", "avatel", "adamo", "euskaltel", "telecable", "catalana occidente"],
+  compras: ["media markt", "zara", "mango", "primark", "stradivarius", "bershka", "pull &", "pull&", "el corte", "amazon", "amzn", "aliexpress", "pccomponentes", "mediamarkt", "worten", "nike", "adidas", "foot locker", "alehop", "ale hop", "ale-hop", "tiger", "flying tiger", "normal ", "tedi", "action", "casa ", "muy mucho", "sostrene", "søstrene", "kiabi", "lefties", "springfield", "cortefiel", "jd sports", "sprinter", "shein", "temu", "massimo", "oysho", "cyrillus", "calzedonia", "intimissimi", "clas ohlson", "veritas", "douglas perfum", "cofidis", "papeleria", "papelería", "copisteria", "copistería", "liberia", "libreria", "druni", "primor", "sephora", "perfumeria", "fnac ", "game ", "app store", "apple store", "samsung store", "xiaomi store", "coolmod", "uniqlo", "h&m", "hm ", "pull and bear", "bimba y lola", "swatch"],
+  salud: ["farmacia", "fcia", "clinica", "clínica", "medico", "médico", "doctor", "dra.", "dr.", "consulta", "ambulatorio", "urgencias", "hospital", "optica", "óptica", "fisio", "fisioterapia", "masaje", "podologo", "podólogo", "psicologo", "psicólogo", "psiquiatra", "sanitas", "adeslas", "asisa", "dkv", "mutua", "quiron", "quirón", "cima", "cap ", "centro medico", "centro médico", "laboratorio", "analisis", "análisis", "radiologia", "radiología", "dentista", "dental", "ortodoncia", "oculista", "oftalmo", "cruz verde", "procare", "vitaldent", "vital dent", "donte", "dental company", "general optic", "multiopticas", "multioptics", "promofarma", "dosfarma", "atida", "pocoyofarma"],
+  pelu: ["peluqueria", "perruqueria", "barberia", "barber", "estilis", "hair", "salon de belleza", "nails", "manicura", "pedicura", "lash", "cejas", "estetica", "belleza", "depilacion", "depilación", "corte de pelo", "tinte pelo", "balayage"],
+  // Mascotas ANTES que hogar.
+  mascotas: ["zooplus", "kivet", "tiendanimal", "miscota", "animalis", "kiwoko", "pienso", "veterinario", "veterinari", "clinica veterinaria", "clínica veterinaria", "peluqueria canina", "peluquería canina", "petsia", "dogfy", "affinity pet", "royal canin", "hills pet", "purina", "advance dog", "advance cat", "gos ", "gat ", "perro", "gato", "mascota"],
+  hogar: ["ikea", "leroy", "bricomart", "bauhaus", "ferreteria", "muebles", "sofa", "sofá", "lampara", "lámpara", "tintoreria", "tintorería", "lavanderia", "lavandería", "mrw", "seur", "correos", "amazon locker", "bricodepot", "bricodépôt", "aki ", "aki.", "ferretería", "manitas", "limpieza hogar", "limpiapro", "blink ", "dyson", "rowenta", "bosch electro", "balay", "teka", "conforama", "jysk", "maisons du monde", "kave home", "bricor"],
+  regalos: ["regalo", "flores", "floristeria", "floristería", "perfumeria", "perfumería", "interflora", "teleflorist", "rosas ", "ramo ", "douglas"],
+  joyeria: ["joyeria", "joyeros", "tiffany", "cartier", "swarovski", "tous ", "pandora"]
+};
+var KW_PALABRA = {
+  "barcelo": 1,
+  // la cadena Barceló ⊂ BARCELONA — «Aigües de Barcelona» salía como viaje
+  /* Las tres de abajo las encontró Cursor buscando la misma forma, y las MIDIÓ antes de
+     proponerlas. La de `saba` es la más fea de esta casa, porque es a la vez el aparcamiento SABA
+     y el banco de su familia: «Transferencia a banco Sabadell» salía como **Parking**. */
+  "saba": 1,
+  // SABA aparcamientos ⊂ SABADELL
+  "zara": 1,
+  // Zara ⊂ ZARAGOZA
+  "hospital": 1,
+  // hospital ⊂ HOSPITALET
+  "midas": 1,
+  // Midas (talleres) como palabra entera
+  "mango": 1,
+  // la tienda Mango ⊂ MANGOpay, la pasarela de pago de Vinted (2026-09-12)
+  /* Revisión de dinero del 19/11, medidas contra la base: llevan espacio o son un apellido, y
+     sueltas casaban dentro de otra cosa. Enteras siguen reconociendo la cadena. */
+  "go fit": 1,
+  // ⊂ dieGO FITó, santiaGO FITa: una transferencia a una persona salía como ocio
+  "bon area": 1,
+  // ⊂ carBON AREA
+  "leclerc": 1
+  // ⊂ LECLERCq (un apellido)
+};
+var KW_INICIO = {
+  "sport": 1,
+  // ⊂ tranSPORTe
+  "ramen": 1,
+  // ⊂ bressolgRAMENet (Santa Coloma de Gramenet)
+  "pollo": 1
+  // ⊂ aPOLLOn
+};
+var BASE_GENERICA = {
+  compra: 1,
+  compras: 1,
+  pago: 1,
+  pagos: 1,
+  tarjeta: 1,
+  tarj: 1,
+  transferencia: 1,
+  transf: 1,
+  trf: 1,
+  bizum: 1,
+  recibo: 1,
+  cargo: 1,
+  abono: 1,
+  ingreso: 1,
+  traspaso: 1,
+  nomina: 1,
+  movimiento: 1,
+  gasto: 1,
+  operacion: 1,
+  adeudo: 1,
+  domiciliacion: 1,
+  devolucion: 1,
+  comision: 1,
+  de: 1,
+  del: 1,
+  en: 1,
+  la: 1,
+  el: 1,
+  con: 1,
+  por: 1,
+  para: 1,
+  enviado: 1,
+  recibido: 1,
+  /* Pasarelas y mercados cuyo único distintivo es un código («AMZN Mktp ES*2K4XY12Z0», «PAYPAL
+     *1234567»): corregir UN pedido mandaba todos los siguientes a esa categoría. Y el tipo de
+     local con un número («Taxi 4421», «Bar 21», «Farmacia 0453») son comercios distintos. Con
+     nombre detrás («PAYPAL *STEAM», «Bar Pepe») siguen aprendiéndose (revisión de dinero, 19/11). */
+  amzn: 1,
+  amazon: 1,
+  mktp: 1,
+  marketplace: 1,
+  paypal: 1,
+  sumup: 1,
+  izettle: 1,
+  zettle: 1,
+  taxi: 1,
+  bar: 1,
+  cafe: 1,
+  cafeteria: 1,
+  restaurante: 1,
+  restaurant: 1,
+  tienda: 1,
+  botiga: 1,
+  parking: 1,
+  aparcamiento: 1,
+  farmacia: 1,
+  fcia: 1,
+  gasolinera: 1,
+  supermercado: 1,
+  estanco: 1,
+  kiosko: 1,
+  quiosco: 1,
+  panaderia: 1,
+  peluqueria: 1,
+  hotel: 1,
+  cuota: 1,
+  prestamo: 1,
+  factura: 1,
+  pedido: 1
+};
+var BASE_SOCIEDAD = { sa: 1, sl: 1, slu: 1, sau: 1, sll: 1, slp: 1, scp: 1, sccl: 1, cb: 1, ltd: 1, inc: 1, gmbh: 1, bv: 1, srl: 1 };
+function comercioBase(merchant) {
+  const w = catKey(merchant).replace(/[^a-z0-9]+/g, " ").split(" ").filter(function(x) {
+    return x.length > 1 && !/\d/.test(x) && !BASE_SOCIEDAD[x];
+  });
+  return w.some(function(x) {
+    return x.length >= 3 && !BASE_GENERICA[x];
+  }) ? w.join(" ") : "";
+}
+var _baseIdx = /* @__PURE__ */ new WeakMap();
+function aprendidoPorBase(map, merchant, cat, sufijo) {
+  const b = comercioBase(merchant);
+  if (!b || !map) return null;
+  let idx = _baseIdx.get(map);
+  if (!idx) {
+    idx = {};
+    for (const k in map) {
+      const i = sufijo ? k.indexOf("|") : -1, kb = comercioBase(i < 0 ? k : k.slice(0, i)) + (i < 0 ? "" : k.slice(i)), v = map[k], c = cat(v);
+      if (!kb || kb.charAt(0) === "|" || !c) continue;
+      if (idx[kb] === void 0) idx[kb] = v;
+      else if (idx[kb] && cat(idx[kb]) !== c) idx[kb] = null;
+      else if (idx[kb] && sufijo && v.at < idx[kb].at) idx[kb] = v;
+    }
+    _baseIdx.set(map, idx);
+  }
+  return idx[b + (sufijo || "")] || null;
+}
+function categoriaNuevaDeAlta(c, cat) {
+  if (cat === "super" && /\bgrimaldi\b/.test(c)) return "viajes";
+  if ((cat === "salud" || cat === "otros") && /\bbicimad\b/.test(c)) return "transporte";
+  if ((cat === "otros" || cat === "bares" || cat === "ocio" || cat === "compras" || cat === "tasas" || cat === "mascotas") && /\b(loterias?|loteria nacional|selae|la primitiva|bonoloto|euromillones?|tulotero|juegos ?once|cupon (?:de la )?once|bet365|codere|sportium|bwin|luckia|william hill|betfair|kirolbet|retabet|marathonbet|casinos?|bingo|pokerstars|casumo)\b/.test(c)) return "juego";
+  if ((cat === "otros" || cat === "recibos" || cat === "tasas") && !/\bobreras\b/.test(c) && /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
+  if ((cat === "recibos" || cat === "otros") && /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
+  if ((cat === "ocio" || cat === "compras" || cat === "otros") && /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  if ((cat === "compras" || cat === "otros") && !/\bzara home\b/.test(c) && /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|benetton|sisley|pepe jeans|tommy hilfiger|jack ?& ?jones|sfera|celio|pimkie|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  if ((cat === "salud" || cat === "otros" || cat === "compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
+  if (cat === "bares" && /\b(nails?|brows?|lash|manicura|pedicura|wax) bar\b/.test(c)) return "belleza";
+  if ((cat === "pelu" || cat === "compras" || cat === "regalos" || cat === "salud" || cat === "otros") && !/\b(peluquer[a-z]*|perruquer[a-z]*|barber[a-z]*|hair)\b/.test(c) && /\b(estetica|belleza|beauty|nails|manicura|pedicura|lash|cejas|depilacion|depilacio|sephora|douglas|primor|perfumerias?|spa|masajes?|wax(?:ing)?)\b/.test(c)) return "belleza";
+  if ((cat === "recibos" || cat === "otros") && /\b(movistar|vodafone|orange (?:es|espana|spain|fibra|movil)|yoigo|simyo|lowi|digi (?:mobil|espa|mov)[a-z]*|pepephone|lebara|lycamobile|o2 (?:es|espa)[a-z]*|jazztel|masmovil|mas movil|finetwork|avatel|adamo|parlem|euskaltel|telecable|virgin telco|fibra optica|telefono fijo|telefonia|linia fixa)\b/.test(c)) return "telefonia";
+  if ((cat === "recibos" || cat === "otros" || cat === "compras") && /\b(alquiler (?:de )?(?:la )?(?:vivienda|piso|casa|habitacion)|lloguer (?:del? )?(?:pis|habitatge)|fianza alquiler|hipotecas?|prestamo hipotecario|mortgage|rent payment|comunidad (?:de )?(?:prop[a-z]*|vecinos)|cuota comunidad|comunitat (?:de )?(?:propietaris|veins)|administracion de fincas|administrador de fincas|derrama|trastero|guardamuebles|bluespace|homebox|idealista|fotocasa|habitaclia)\b/.test(c)) return "vivienda";
+  if ((cat === "otros" || cat === "compras") && /\b(ferias?|fira|fires|recinto ferial|real de la feria|atracciones de feria|tombola|autos de choque)\b/.test(c)) return "ocio";
+  if ((cat === "ocio" || cat === "compras" || cat === "otros" || cat === "recibos") && /\b(netflix|hbo|hbo max|max\.com|disneyplus|disney plus|prime video|amazon prime|filmin|movistar plus|skyshowtime|atresplayer|mitele plus|apple tv|spotify|apple music|youtube (?:music|premium)|deezer|tidal|audible|storytel|kindle unlimited|icloud|google one|dropbox|onedrive|microsoft 365|office 365|adobe|notion|canva|duolingo|1password|nordvpn|real[- ]?debrid|alldebrid|premiumize|crunchyroll|kiosko y mas|zinio|nytimes|dazn|laliga tv|movistar laliga|nba league pass)\b|\bdisney\+/.test(c)) return "suscripciones";
+  if ((cat === "otros" || cat === "compras") && /\b(estanco|estanc|expendeduria|tabacos?|tabac|tabacs|tabaqueria|vape|vapeo|vaper|vapers|iqos|smokers)\b/.test(c)) return "tabaco";
+  if ((cat === "educacion" || cat === "compras" || cat === "otros" || cat === "ocio") && !/\b(canin[ao]s?|perros?|gossos?)\b/.test(c) && /\b(guarderias?|escola bressol|escoles bressol|escuela infantil|llar d.?infants|kindergarten|nursery|comedor escolar|menjador escolar|ampa|extraescolar(?:es|s)?|casal d.?estiu|campamentos?|colonias|summer camp|kids ?& ?us|juguettos|toys ?r ?us|imaginarium|toy planet|jugueteria|joguineria|lego store|prenatal|chicco|bebitus|tuc tuc|okaidi|panales|canguro|cangur|babysitter|nanny|sitly)\b/.test(c)) return "hijos";
+  if ((cat === "otros" || cat === "recibos" || cat === "compras" || cat === "ocio") && /\b(cruz roja|creu roja|caritas|unicef|acnur|medicos sin fronteras|metges sense fronteres|msf|oxfam|intermon|save the children|greenpeace|aldeas infantiles|manos unidas|wwf|amnistia internacional|aecc|donativos?|donacion|donacio|parroquia|diocesis|xtantos|patreon|verkami|goteo|gofundme|ko-fi|kickstarter)\b/.test(c)) return "donaciones";
+  if ((cat === "tasas" || cat === "otros" || cat === "compras" || cat === "educacion" || cat === "recibos") && /\b(cuota (?:de )?autonomos?|autonomos|autonoms|tgss reta|cuota reta|reta autonomos|regimen especial (?:de )?trabajadores autonomos|coworking|wework|talent garden|regus|utopicus|taxdown|quipu|holded|infoautonomos|cuota colegial|colegio oficial|ilustre colegio)\b/.test(c)) return "autonomo";
+  return null;
+}
+var _AC_KW = /* @__PURE__ */ new Map();
+function autoCategory(merchant) {
+  const c = (merchant || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const key = c.trim();
+  if (USER_OVERRIDES[key] && !CAT_NEUTRAS[USER_OVERRIDES[key]]) return USER_OVERRIDES[key];
+  let cat = _AC_KW.get(c);
+  if (cat === void 0) {
+    if (_AC_KW.size >= 5e3) _AC_KW.clear();
+    cat = autoCategoryKw(c);
+    _AC_KW.set(c, cat);
+  }
+  return cat;
+}
+function autoCategoryKw(c) {
+  for (const k in MERCHANT_OVERRIDES) {
+    if (c.indexOf(k) !== -1) return MERCHANT_OVERRIDES[k];
+  }
+  const hit = function(hay, needle) {
+    if (needle.length >= 4 && !KW_PALABRA[needle] && !KW_INICIO[needle]) return hay.indexOf(needle) !== -1;
+    const soloInicio = !!KW_INICIO[needle];
+    let i = 0;
+    while ((i = hay.indexOf(needle, i)) !== -1) {
+      const before = i === 0 || /[^a-z0-9]/.test(hay.charAt(i - 1));
+      const after = i + needle.length >= hay.length || /[^a-z0-9]/.test(hay.charAt(i + needle.length));
+      if (before && (soloInicio || after)) return true;
+      i++;
+    }
+    return false;
+  };
+  for (const cat in KW) {
+    if (!KW[cat].some(function(k) {
+      return hit(c, k);
+    })) continue;
+    if (cat === "super") {
+      if (/\b(gasolinera|gasoleo|carburante)\b|\bestacion de servicio\b|\bcarrefour gas\b/.test(c)) return "gasolina";
+      if (/\b(parking|aparcamiento|aparcament)\b/.test(c)) continue;
+    }
+    if (cat === "viajes" && /\btelecom\b/.test(c)) continue;
+    return cat;
+  }
+  return "otros";
+}
+function resolveCategory(sheetCat, merchant) {
+  if (sheetCat === "ingreso" || sheetCat === "inversion" || sheetCat === "traspaso" || sheetCat === "deudas") return sheetCat;
+  if (sheetCat && sheetCat !== "otros" && CAT[sheetCat]) return sheetCat;
+  return autoCategory(merchant);
+}
+var ENT = {
+  sabadell: { label: "Sabadell", mono: "Sb", color: "#4A9FE8" },
+  revolut: { label: "Revolut", mono: "Rv", color: "#5FD08A" },
+  trade_republic: { label: "Trade Republic", mono: "TR", color: "#E6C36A" },
+  myinvestor: { label: "MyInvestor", mono: "MI", color: "#C9A0E0" },
+  // Brókers por fichero (18/11): sin PNG oficial que recortar, el monograma de la casa, nunca un logo
+  // dibujado. Colores ya de la app y sin repetir el de otro banco (#E2705F es Santander); IBKR en azul y no
+  // en coral, que en esta app es pérdida y alerta. `ink`: el color de las letras cuando el del fondo es
+  // tan claro que en tema claro no llega a 3:1 (`--ink-cian` solo existe en claro: #2F7F98). `short`: la línea de origen («15 nov · IBKR»), que con letra grande no cabía.
+  degiro: { label: "DEGIRO", mono: "DG", color: "#9BD0E0", ink: "var(--ink-cian,#9BD0E0)" },
+  ibkr: { label: "Interactive Brokers", mono: "IB", color: "var(--blue)", short: "IBKR" },
+  // Kraken por clave de solo lectura (19/11): sin logo que recortar, monograma; el color neutro de la
+  // casa (`--cream` se oscurece solo en claro) para no repetir el morado de MyInvestor.
+  kraken: { label: "Kraken", mono: "Kr", color: "var(--cream)" },
+  caixabank: { label: "CaixaBank", mono: "Cx", color: "#3FA9E0" },
+  bbva: { label: "BBVA", mono: "BB", color: "#4B7FD6" },
+  santander: { label: "Santander", mono: "Sa", color: "#E2705F" },
+  ing: { label: "ING", mono: "IN", color: "#E2A05F" },
+  openbank: { label: "Openbank", mono: "Ob", color: "#E2705F" },
+  bankinter: { label: "Bankinter", mono: "Bk", color: "#E2A05F" },
+  n26: { label: "N26", mono: "N2", color: "#3FB8A0" },
+  kutxabank: { label: "Kutxabank", mono: "Ku", color: "#5FB0D0" },
+  abanca: { label: "Abanca", mono: "Ab", color: "#5F90D0" },
+  unicaja: { label: "Unicaja", mono: "Un", color: "#5FA0C0" },
+  cajamar: { label: "Cajamar", mono: "Cj", color: "#6FB08A" },
+  imagin: { label: "imagin", mono: "im", color: "#3FC0A8" },
+  // Para el alta manual (#1128): faltaban bancos de aquí tan
+  // comunes como Ibercaja. Monograma y colores que ya usa la app, sin logo dibujado.
+  ibercaja: { label: "Ibercaja", mono: "Ib", color: "#5F90D0" },
+  caja_rural: { label: "Caja Rural", mono: "CR", color: "#6FB08A" },
+  laboral_kutxa: { label: "Laboral Kutxa", mono: "LK", color: "#5FB0D0" },
+  cajasur: { label: "Cajasur", mono: "Cs", color: "#3FB8A0" },
+  deutsche_bank: { label: "Deutsche Bank", mono: "DB", color: "#4B7FD6" },
+  targobank: { label: "Targobank", mono: "Tg", color: "#5FA0C0" },
+  familia: { label: "Familia", mono: "Fa", color: "#E2705F" },
+  // Sobre de billetes (tanda 6): nunca Open Banking, no es gasto diario.
+  efectivo: { label: "Efectivo", mono: "€", color: "#8FA89A" }
+};
+var entOf = (id) => id === "familia" && CURLANG !== "es" ? Object.assign({}, ENT.familia, { label: t("sv_familia") }) : ENT[id] || { label: id === "sin_banco" ? t("sv_sin_banco") : id, mono: "··", color: "#8FA89A" };
+var _mem = {};
+var store = {
+  get(k) {
+    try {
+      const v = localStorage.getItem(k);
+      return v == null ? null : JSON.parse(v);
+    } catch (e) {
+      return k in _mem ? _mem[k] : null;
+    }
+  },
+  set(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {
+      _mem[k] = v;
+    }
+  },
+  del(k) {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {
+      delete _mem[k];
+    }
+  }
+};
+var STATE_KEY_REAL = "micartera_v3";
+var STATE_KEY_TEST = "micartera_sandbox";
+function mcSandboxFlag() {
+  try {
+    return localStorage.getItem("_mcSandbox") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+var _mcSandboxPinned = null;
+var _mcSandboxTransition = false;
+function mcSandboxTransition(on) {
+  if (arguments.length && _mcSandboxTransition !== (on === true)) {
+    _mcSandboxTransition = on === true;
+    window.dispatchEvent(new CustomEvent("mc-sandbox-transition"));
+  }
+  return _mcSandboxTransition;
+}
+function mcSandbox() {
+  if (_mcSandboxPinned === null) _mcSandboxPinned = mcSandboxFlag();
+  return _mcSandboxPinned;
+}
+function mcStateKey() {
+  return mcSandbox() ? STATE_KEY_TEST : STATE_KEY_REAL;
+}
+var _mcNotaCols = true;
+function _isMissingNotaCol(err) {
+  const m = String(err && err.message || err || "").toLowerCase();
+  return m.indexOf("nota") >= 0 && (m.indexOf("column") >= 0 || m.indexOf("does not exist") >= 0 || m.indexOf("schema cache") >= 0);
+}
+var _mcDivisaCols = true;
+function _isMissingDivisaCol(err) {
+  const m = String(err && err.message || err || "").toLowerCase();
+  return (m.indexOf("importe_orig") >= 0 || m.indexOf("divisa") >= 0) && (m.indexOf("column") >= 0 || m.indexOf("does not exist") >= 0 || m.indexOf("schema cache") >= 0);
+}
+var _mcObNameCol = true;
+function _isMissingObNameCol(err) {
+  const m = String(err && err.message || err || "").toLowerCase();
+  return m.indexOf("ob_name") >= 0 && (m.indexOf("column") >= 0 || m.indexOf("does not exist") >= 0 || m.indexOf("schema cache") >= 0);
+}
+async function withNotaFallback(run) {
+  let r = await run(_mcNotaCols, _mcDivisaCols, _mcObNameCol);
+  if (r && r.error && _mcNotaCols && _isMissingNotaCol(r.error)) {
+    _mcNotaCols = false;
+    r = await run(false, _mcDivisaCols, _mcObNameCol);
+  }
+  if (r && r.error && _mcDivisaCols && _isMissingDivisaCol(r.error)) {
+    _mcDivisaCols = false;
+    r = await run(_mcNotaCols, false, _mcObNameCol);
+  }
+  if (r && r.error && _mcObNameCol && _isMissingObNameCol(r.error)) {
+    _mcObNameCol = false;
+    r = await run(_mcNotaCols, _mcDivisaCols, false);
+  }
+  if (r && r.error) throw r.error;
+  return r;
+}
+var MC_DATOS_KEY = "mc_datos_dueno";
+var MC_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function mcDatosMapa() {
+  try {
+    const m = JSON.parse(localStorage.getItem(MC_DATOS_KEY) || "{}");
+    return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+  } catch (e) {
+    return {};
+  }
+}
+function mcDataUidDe(me) {
+  if (!me) return null;
+  const d = mcDatosMapa()[me];
+  return typeof d === "string" && MC_UUID_RE.test(d) ? d : me;
+}
+function mcDataUid(session) {
+  return mcDataUidDe(session && session.user && session.user.id || null);
+}
+function mcLocalEsDeDatos(s, me, du) {
+  if (!s || !me || !du) return true;
+  if (du === me && !s._historyOwner) return !s._entra || s._entra === me;
+  return s._historyOwner === du;
+}
+function mcJwtSub(auth) {
+  const m = /^Bearer\s+[^.]+\.([^.]+)\./.exec(String(auth || ""));
+  if (!m) return null;
+  try {
+    const b = m[1].replace(/-/g, "+").replace(/_/g, "/"), p = JSON.parse(atob(b + "===".slice((b.length + 3) % 4)));
+    return p && typeof p.sub === "string" ? p.sub : null;
+  } catch (e) {
+    return null;
+  }
+}
+function mcDatosFetch(input, init) {
+  try {
+    const h = new Headers(init && init.headers), me = mcJwtSub(h.get("Authorization")), du = mcDataUidDe(me);
+    const url = String(input && input.url || input || "");
+    if (me && du !== me && !/\/functions\/v1\/(?:prices|help-assistant)(?:[?#/]|$)/.test(url)) {
+      h.set("x-aely-datos", du);
+      init = Object.assign({}, init, { headers: h });
+    }
+  } catch (e) {
+  }
+  return (typeof fetch === "function" ? fetch : window.fetch)(input, init);
+}
+var cloud = function() {
+  let sb = null;
+  const statePushCache = /* @__PURE__ */ new Map();
+  function mcVueltaCorreo(auth) {
+    const K = "mc_recupera", u = new URL(location.href), q = u.searchParams, h = new URLSearchParams(u.hash.slice(1));
+    const code = q.has("code"), enlace = code || ["access_token", "error_code"].some(function(k) {
+      return h.has(k) || q.has(k);
+    });
+    if (enlace) {
+      ["code", "access_token", "refresh_token", "expires_in", "expires_at", "token_type", "type", "error", "error_code", "error_description"].forEach(function(k) {
+        q.delete(k);
+      });
+      history.replaceState(history.state, "", u.pathname + u.search);
+    }
+    auth.onAuthStateChange(function(ev, s) {
+      if (ev === "PASSWORD_RECOVERY" && s) store.set(K, s.user.id);
+      else if (ev === "USER_UPDATED" || ev === "SIGNED_OUT") store.del(K);
+    });
+    return function(s, cb) {
+      if (s && store.get(K) === s.user.id) cb(s, "PASSWORD_RECOVERY");
+      else if (enlace) auth.initialize().then(function(r) {
+        if (code || r.error) cb(s, "ENLACE_ROTO");
+      });
+    };
+  }
+  try {
+    if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
+      sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global: { fetch: mcDatosFetch } });
+      try {
+        sb.mcVuelta = mcVueltaCorreo(sb.auth);
+      } catch (e) {
+      }
+    }
+  } catch (e) {
+    sb = null;
+  }
+  return {
+    enabled() {
+      return !!sb;
+    },
+    async addExpense(e, owner) {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      if (owner && mcDataUid(session) !== owner) return null;
+      if (!await obConfirmedCanUpload(e, mcDataUid(session), sb)) return null;
+      const base = { user_id: mcDataUid(session), fecha: e.date, importe: e.amount, comercio: e.merchant, cat: e.category, source: expenseSourceForCloud(e), no_card: !!e.noCard };
+      if (e.nativeTwin && e.ingestEventId) base.ingest_event_id = e.ingestEventId;
+      if (isExpenseUuid(e && e.id)) base.id = e.id;
+      const nota = { nota: e.note ? String(e.note).slice(0, 160) : null, nota_edit: !!e.noteEdited };
+      const divisa = { importe_orig: e.origCur ? Math.abs(Number(e.origAmount) || 0) : null, divisa: e.origCur || null };
+      const obn = { ob_name: e.obName != null ? String(e.obName).slice(0, 160) : null };
+      let denied = false;
+      const r = await withNotaFallback(
+        async function(conNota, conDivisa, conObName) {
+          if (!await obConfirmedCanUpload(e, mcDataUid(session), sb)) {
+            denied = true;
+            return { data: null, error: null };
+          }
+          let fila = base;
+          if (conNota) fila = Object.assign({}, fila, nota);
+          if (conDivisa) fila = Object.assign({}, fila, divisa);
+          if (conObName) fila = Object.assign({}, fila, obn);
+          const q = sb.from("expenses").upsert(
+            fila,
+            { onConflict: "user_id,fecha,importe,comercio", ignoreDuplicates: true }
+          );
+          return e.reciboId ? q.select("id") : q;
+        }
+      );
+      if (denied) return null;
+      return !!(r && r.data && r.data.length);
+    },
+    /* LA MARCA DE RECIBO DE UNA FILA QUE YA ESTÁ EN LA NUBE: la pone si `e` la lleva y la quita
+       si no. Se busca por fecha, importe y comercio, que es la clave del duplicado: el id local
+       puede no ser el de esa fila (la subió otro móvil), y un UPDATE por id que no casa no toca
+       nada ni da error (cuarta revisión: el veto levantado en un móvil no llegaba al otro).
+       Se lee antes de escribir para tocar SOLO una fila del banco, `ob:<ent>` u `ob-hist:<ent>`:
+       la cuota de una deuda, un aviso del móvil o un gasto a mano que coincidan se quedan como
+       están, y a un «posible repetido» no se le pone marca. Prefijo, `#dup` y `#n<k>` se conservan. */
+    async setExpenseRecibo(e) {
+      if (!sb || !e || !e.ent) throw new Error("expense unavailable");
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) throw new Error("session unavailable");
+      if (!await obConfirmedCanUpload(e, mcDataUid(session), sb)) throw new Error("expense upload denied");
+      const { data, error } = await sb.from("expenses").select("user_id,id,source,fecha,importe,comercio,cat").eq("user_id", mcDataUid(session)).eq("fecha", e.date).eq("importe", e.amount).eq("comercio", e.merchant);
+      if (error) throw error;
+      const rows = [], keys = ["user_id", "id", "source", "fecha", "importe", "comercio", "cat"];
+      let alreadyApplied = true;
+      for (const r of data || []) {
+        const m = /^(ob|ob-hist):([^~#]+)(~recibo\.[^~#]*)?((?:#.*)?)$/.exec(String(r.source || ""));
+        if (!m || m[2] !== e.ent || e.reciboId && m[4].indexOf("#dup") >= 0) continue;
+        const src = m[1] + ":" + m[2] + reciboSufijo(e.reciboId) + m[4];
+        if (!isExpenseUuid(r.id) || r.user_id !== mcDataUid(session) || !keys.every(function(k) {
+          return Object.prototype.hasOwnProperty.call(r, k);
+        })) throw new Error("expense snapshot unavailable");
+        if (!await obConfirmedCanUpload(expenseFromRow(r), mcDataUid(session), sb)) throw new Error("expense upload denied");
+        if (src === r.source) {
+          rows.push({ id: r.id });
+          continue;
+        }
+        const w = await expenseSourcePatch(sb, mcDataUid(session), e, { source: src }, r);
+        if (w.error) throw w.error;
+        rows.push.apply(rows, w.data);
+        alreadyApplied = false;
+      }
+      if (!rows.length) throw new Error("expense source unavailable");
+      if (!await obConfirmedCanUpload(e, mcDataUid(session), sb)) throw new Error("expense owner changed");
+      return { acknowledged: true, rows, alreadyApplied };
+    },
+    /* LA MARCA DE APORTACIÓN A META (24/10/2026), con la misma búsqueda que la del recibo y por lo
+       mismo: el id local puede no ser el de la fila de la nube. Solo toca filas `ob:<ent>` u
+       `ob-hist:<ent>` de ESE banco y SIN cuota ni recibo: si la nube dice que la fila ya es de un
+       recibo o de una deuda, la meta no se escribe (una marca por gasto). Devuelve cuántas filas
+       quedan como `e` dice —escritas ahora o ya iguales—: con 0 no hay acuse y la marca local se
+       sigue protegiendo (`metaPend`), porque un UPDATE que no casa no da error. */
+    async addExpensesBatch(expenses) {
+      if (!sb) return { cloudIds: [], offline: true };
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return { cloudIds: [], offline: true };
+      const candidates = (expenses || []).filter(Boolean), list = [];
+      for (const e of candidates) if (await obConfirmedCanUpload(e, mcDataUid(session), sb)) list.push(e);
+      if (!list.length) return { cloudIds: [], offline: false };
+      const uid = mcDataUid(session);
+      const r = await withNotaFallback(async function(conNota, conDivisa, conObName) {
+        const checked = [];
+        for (const e of list) if (await obConfirmedCanUpload(e, uid, sb)) checked.push(e);
+        const current = await sb.auth.getSession(), activeSession = !current.error && current.data && current.data.session;
+        if (!activeSession || !activeSession.user || mcDataUid(activeSession) !== uid || activeSession.expires_at != null && (!Number.isFinite(Number(activeSession.expires_at)) || Number(activeSession.expires_at) * 1e3 <= Date.now())) return { data: [], error: null };
+        const records = obConfirmedRead(uid);
+        const active = records && !obConfirmedBlocked.has(uid) ? checked.filter(function(e) {
+          return !obConfirmedMatches(e, records, uid);
+        }) : [];
+        const filas = active.map(function(e) {
+          const base = { user_id: uid, fecha: e.date, importe: e.amount, comercio: e.merchant, cat: e.category, source: expenseSourceForCloud(e), no_card: !!e.noCard };
+          if (e.nativeTwin && e.ingestEventId) base.ingest_event_id = e.ingestEventId;
+          if (isExpenseUuid(e && e.id)) base.id = e.id;
+          let fila = base;
+          if (conNota) fila = Object.assign({}, fila, { nota: e.note ? String(e.note).slice(0, 160) : null, nota_edit: !!e.noteEdited });
+          if (conDivisa) fila = Object.assign({}, fila, { importe_orig: e.origCur ? Math.abs(Number(e.origAmount) || 0) : null, divisa: e.origCur || null });
+          if (conObName) fila = Object.assign({}, fila, { ob_name: e.obName != null ? String(e.obName).slice(0, 160) : null });
+          return fila;
+        });
+        if (!filas.length) return { data: [], error: null };
+        return sb.from("expenses").upsert(
+          filas,
+          { onConflict: "user_id,fecha,importe,comercio", ignoreDuplicates: true }
+        ).select("id");
+      });
+      const rows = r && r.data || [];
+      return { cloudIds: rows.map(function(row) {
+        return row.id;
+      }).filter(Boolean), offline: false };
+    },
+    /* Borrado SOLO por id (uuid). Camino del undo del histórico: nunca por terna.
+       No sustituye a deleteExpense (gastos viejos sin uuid siguen el fallback de atributos). */
+    async setExpenseNote(e, note) {
+      if (!sb) throw new Error("cloud unavailable");
+      const auth = await sb.auth.getSession(), session = !auth.error && auth.data && auth.data.session;
+      if (!session) throw new Error("session unavailable");
+      if (!await obConfirmedCanUpload(e, mcDataUid(session), sb)) throw new Error("expense unavailable");
+      const raw = String(note || "").slice(0, 160) || null;
+      const q = expenseCloudEq(sb.from("expenses").update({ nota: raw, nota_edit: true }), mcDataUid(session), e);
+      if (typeof q.select !== "function") throw new Error("note identity unavailable");
+      const { data, error } = await q.select("id,user_id,fecha,importe,comercio,nota,nota_edit");
+      if (error) {
+        if (_isMissingNotaCol(error)) _mcNotaCols = false;
+        throw error;
+      }
+      const current = await sb.auth.getSession(), active = !current.error && current.data && current.data.session;
+      const row = Array.isArray(data) && data.length === 1 && data[0], k = expenseCloudKeys(e);
+      if (!active || mcDataUid(active) !== mcDataUid(session) || !row || !isExpenseUuid(row.id) || row.user_id !== mcDataUid(session) || row.nota !== raw || row.nota_edit !== true || (k.by === "id" ? row.id !== k.id : k.by !== "attrs" || Date.parse(row.fecha) !== Date.parse(k.fecha) || Number(row.importe) !== Number(k.importe) || row.comercio !== k.comercio)) throw new Error("note unconfirmed");
+      return row;
+    },
+    // Renombrar solo cambia el comercio: DELETE+alta restauraba la nota antigua que llevaba
+    // el otro móvil. La fila y sus importes, categoría, source y vínculos permanecen intactos.
+    async setExpenseCat(e, cat) {
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      if (!await obConfirmedCanUpload(e, mcDataUid(session), sb)) return 0;
+      const upd = { cat: String(cat || "otros") };
+      if (e && e.debtId && cat !== "deudas") upd.source = expenseSourceForCloud(Object.assign({}, e, { debtId: void 0 }));
+      const q = expenseCloudEq(sb.from("expenses").update(upd), mcDataUid(session), e);
+      const { data, error } = await (typeof q.select === "function" ? q.select("id") : q);
+      if (error) throw error;
+      return Array.isArray(data) ? data.length : 0;
+    },
+    // Una pareja local puede conservar UUID distintos de nube: no ofrecer una decisión imposible.
+    // Este sondeo no reutiliza guards de subida, que pueden liquidar absorciones escribiendo.
+    async deleteExpense(e, owner, fila) {
+      if (!sb) return null;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || owner && mcDataUid(session) !== owner) return null;
+      let q = expenseCloudEq(sb.from("expenses").delete(), mcDataUid(session), e);
+      if (fila) q = q.eq("fecha", fila.fecha).eq("importe", fila.importe).eq("comercio", fila.comercio);
+      const { error } = await q;
+      if (error) throw error;
+    },
+    // El acuse pertenece al objetivo leído, nunca a una referencia compartida con la superviviente.
+    async logEvent(kind, message, detail) {
+      try {
+        if (!sb) return;
+        try {
+          if (localStorage.getItem("aely_telemetria_off") === "1") return;
+        } catch (e) {
+        }
+        const safe = mcLogEvent(kind, message, detail);
+        if (!safe) return;
+        this._evSent = this._evSent || {};
+        this._evN = this._evN || 0;
+        const key = kind + "|" + safe.message + "|" + (safe.detail || "");
+        if (this._evSent[key] || this._evN >= 20) return;
+        this._evSent[key] = 1;
+        this._evN++;
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) return;
+        await sb.from("app_events").insert({
+          user_id: session.user.id,
+          email: null,
+          kind: kind || "error",
+          message: safe.message.slice(0, 500),
+          detail: safe.detail ? String(safe.detail).slice(0, 2e3) : null,
+          app_version: CONFIG.APP_VERSION,
+          platform: window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "ios" ? "ios" : "android" : "web"
+        });
+      } catch (e) {
+      }
+    },
+    // Filas de sesión de bróker (mcSesionRow): van en UNA inserción y no gastan el tope de 20 de
+    // logEvent (un día de keepalive son ~70 ticks). El freno de 600/10 min de la BD sigue mandando.
+  };
+}();
+function isManualExpenseSource(source) {
+  const s = String(source || "");
+  return !s || s === "manual" || s.indexOf("manual:") === 0 || s === "supabase";
+}
+function keyOfExpenseLegacy(e) {
+  return String(e && e.date).slice(0, 10) + "|" + (e && e.amount) + "|" + (e && e.merchant || "");
+}
+function obOrdinalOf(e) {
+  const n = e && e.obOrd;
+  return typeof n === "number" && n > 1 && Math.floor(n) === n ? n : 1;
+}
+function obOrdinalSufijo(e) {
+  const n = obOrdinalOf(e);
+  return n > 1 ? "|#" + n : "";
+}
+function fechaConOrdinal(iso, ord) {
+  const n = typeof ord === "number" && ord > 1 ? ord : 1;
+  if (n === 1) return iso;
+  const ms = Date.parse(iso);
+  return isFinite(ms) ? new Date(ms + (n - 1)).toISOString() : iso;
+}
+function expenseBankIdOrdinals(list, reserved, identityScope) {
+  const identity = identityScope || expenseIdentityScopes(list), scope = function(e) {
+    return expenseReferenceScope(e, identity);
+  };
+  const groups = /* @__PURE__ */ new Map();
+  let out = list;
+  const versions = /* @__PURE__ */ new Map(), previousRefs = /* @__PURE__ */ new Map();
+  (list || []).forEach(function(e) {
+    if (!e || !esFilaDeBanco(e) || !e.id || !e.extId) return;
+    const k = scope(e) + "|" + e.id, old = versions.get(k);
+    if (!old || old.obPending && !e.obPending) versions.set(k, e);
+    if (e.obPendingRef && !e.obPending) previousRefs.set(obReferenceKey(scope(e), e.obPendingRef, e.amount), e);
+  });
+  (list || []).forEach(function(e, i) {
+    if (!e || !e.obPending || !esFilaDeBanco(e)) return;
+    const alias = previousRefs.get(obReferenceKey(scope(e), e.extId, e.amount)), v = alias && keyOfExpenseLegacy(alias) === keyOfExpenseLegacy(e) ? alias : versions.get(scope(e) + "|" + e.id);
+    if (v && !v.obPending) {
+      if (out === list) out = list.slice();
+      out[i] = Object.assign({}, e, { extId: v.extId, date: v.date, obOrd: v.obOrd, obPendingRef: v.obPendingRef, obPending: void 0 });
+    }
+  });
+  (out || []).forEach(function(e, i) {
+    if (!e || !esFilaDeBanco(e) || !e.extId || !isFinite(dateMs(e.date))) return;
+    const key = scope(e) + "|" + String(e.date).slice(0, 10) + "|" + e.amount + "|" + (e.obName != null ? e.obName : e.merchant || "");
+    let g = groups.get(key);
+    if (!g) {
+      g = { ids: /* @__PURE__ */ new Map(), slots: /* @__PURE__ */ new Set() };
+      groups.set(key, g);
+    }
+    let n = g.ids.get(String(e.extId));
+    if (!n) {
+      n = obOrdinalOf(e);
+      while (g.slots.has(n) || reserved && reserved(e, n)) n++;
+      g.ids.set(String(e.extId), n);
+      g.slots.add(n);
+    }
+    if (n === obOrdinalOf(e)) return;
+    if (out === list) out = list.slice();
+    const base = new Date(dateMs(e.date) - (obOrdinalOf(e) - 1)).toISOString();
+    out[i] = Object.assign({}, e, { date: fechaConOrdinal(base, n), obOrd: n > 1 ? n : void 0 });
+  });
+  return out;
+}
+function keyOfExpense(e) {
+  const base = keyOfExpenseLegacy(e);
+  if (isManualExpenseSource(e && e.source)) return base + "|" + String(e && e.id || "");
+  return base + obOrdinalSufijo(e) + (e && e.nativeTwin && e.ingestEventId ? "|evt:" + encodeURIComponent(e.ingestEventId) : "");
+}
+function expenseKnownIdentity(e) {
+  const bank = e && expenseBankOf(e), acc = e && e.obAcc;
+  return bank && acc && !isManualExpenseSource(e.source) ? JSON.stringify([bank, String(acc)]) : "";
+}
+function expenseIdentityScopes(rows, other) {
+  const known = /* @__PURE__ */ new WeakMap(), keys = /* @__PURE__ */ new WeakMap(), assigned = /* @__PURE__ */ new WeakMap(), pairs = /* @__PURE__ */ new Map(), referenceKeys = /* @__PURE__ */ new WeakMap(), mergeKeys = /* @__PURE__ */ new WeakMap(), aliases = /* @__PURE__ */ new WeakMap();
+  let contents, bankContents, ids, refs, indexed;
+  const extra = [];
+  const keyOf = function(e) {
+    let key = keys.get(e);
+    if (key === void 0) {
+      const same = aliases.get(e);
+      key = same ? keyOf(same) : keyOfExpense(e);
+      keys.set(e, key);
+    }
+    return key;
+  };
+  const knownOf = function(e) {
+    if (!e) return "";
+    let id = known.get(e);
+    if (id !== void 0) return id;
+    const same = aliases.get(e);
+    if (same) {
+      id = knownOf(same);
+      known.set(e, id);
+      return id;
+    }
+    const bank = expenseBankOf(e), acc = e.obAcc;
+    id = "";
+    if (bank && acc && !isManualExpenseSource(e.source)) {
+      let accounts = pairs.get(bank);
+      if (!accounts) {
+        accounts = /* @__PURE__ */ new Map();
+        pairs.set(bank, accounts);
+      }
+      const account = String(acc);
+      id = accounts.get(account);
+      if (id === void 0) {
+        id = expenseKnownIdentity(e);
+        accounts.set(account, id);
+      }
+    }
+    known.set(e, id);
+    return id;
+  };
+  const build = function(request) {
+    contents = /* @__PURE__ */ new Map();
+    bankContents = /* @__PURE__ */ new Map();
+    ids = /* @__PURE__ */ new Map();
+    refs = /* @__PURE__ */ new Map();
+    indexed = /* @__PURE__ */ new WeakSet();
+    const wantedKeys = /* @__PURE__ */ new Set(), wantedIds = /* @__PURE__ */ new Set(), wantedRefs = /* @__PURE__ */ new Set();
+    const want = function(e) {
+      if (!e || e.obAcc && expenseBankOf(e) || isManualExpenseSource(e.source)) return;
+      indexed.add(e);
+      wantedKeys.add(keyOf(e));
+      if (e.id) wantedIds.add(e.id);
+      if (esFilaDeBanco(e) && e.extId) wantedRefs.add(e.extId);
+    };
+    extra.push(request);
+    const candidates = scope.unmatched || other || [];
+    (rows || []).forEach(want);
+    candidates.forEach(want);
+    extra.forEach(want);
+    const unique = function(map, key, id) {
+      if (!map.has(key)) map.set(key, id);
+      else if (map.get(key) !== id) map.set(key, "");
+    };
+    const add = function(e) {
+      if (!e) return;
+      const key = keyOf(e), content = wantedKeys.has(key), uuid = wantedIds.has(e.id), ref = wantedRefs.has(e.extId) && esFilaDeBanco(e);
+      if (!content && !uuid && !ref) return;
+      const id = knownOf(e);
+      if (!id) return;
+      const bank = expenseBankOf(e);
+      if (content) {
+        const old = contents.get(key), bankKey = bank + "|" + key, bankOld = bankContents.get(bankKey);
+        if (!old || id < old) contents.set(key, id);
+        if (!bankOld || id < bankOld) bankContents.set(bankKey, id);
+      }
+      if (uuid) unique(ids, bank + "|" + e.id, id);
+      if (ref) unique(refs, obReferenceKey(bank, e.extId, e.amount), id);
+    };
+    (rows || []).forEach(add);
+    candidates.forEach(function(e) {
+      if (!aliases.has(e)) add(e);
+    });
+  };
+  const scope = function(e) {
+    const complete = knownOf(e);
+    if (complete || isManualExpenseSource(e && e.source)) return complete;
+    const same = aliases.get(e);
+    if (same) return scope(same);
+    let id = assigned.get(e);
+    if (id !== void 0) return id;
+    if (!contents || !indexed.has(e)) build(e);
+    const bank = expenseBankOf(e), key = keyOf(e);
+    id = ids.get(bank + "|" + e.id) || esFilaDeBanco(e) && e.extId && refs.get(obReferenceKey(bank, e.extId, e.amount)) || bankContents.get(bank + "|" + key) || contents.get(key) || "";
+    assigned.set(e, id);
+    return id;
+  };
+  scope.key = keyOf;
+  scope.known = knownOf;
+  scope.rows = rows;
+  scope.other = other;
+  scope.referenceKeys = referenceKeys;
+  scope.mergeKeys = mergeKeys;
+  scope.alias = function(e, p) {
+    if (e !== p) aliases.set(e, p);
+  };
+  return scope;
+}
+function expenseMergeKey(e, scope) {
+  let key = scope && scope.mergeKeys ? scope.mergeKeys.get(e) : void 0;
+  if (key !== void 0) return key;
+  const base = scope && scope.key ? scope.key(e) : keyOfExpense(e);
+  key = isManualExpenseSource(e && e.source) ? base : (scope ? scope(e) : expenseKnownIdentity(e)) + "|" + base;
+  if (scope && scope.mergeKeys) scope.mergeKeys.set(e, key);
+  return key;
+}
+function expenseReferenceScope(e, scope) {
+  let result = scope.referenceKeys && scope.referenceKeys.get(e);
+  if (result !== void 0) return result;
+  const known = scope.known ? scope.known(e) : expenseKnownIdentity(e);
+  if (known) result = known;
+  else {
+    const id = scope(e), bank = expenseBankOf(e) || "";
+    result = id.indexOf("[" + JSON.stringify(bank) + ",") === 0 ? id : bank;
+  }
+  if (scope.referenceKeys) scope.referenceKeys.set(e, result);
+  return result;
+}
+function expenseDeletionKey(e) {
+  const id = expenseKnownIdentity(e);
+  return id ? "expense-account|" + encodeURIComponent(id) + "|" + keyOfExpense(e) : keyOfExpense(e);
+}
+function expenseRenameKey(e) {
+  if (!e || !esFilaDeBanco(e)) return "";
+  const known = expenseKnownIdentity(e), bank = expenseBankOf(e) || "", acc = String(e.obAcc || ""), ref = String(e.extId || "");
+  if (!known && !isExpenseUuid(e.id)) return "";
+  return "expense-rename|" + encodeURIComponent(JSON.stringify([bank, acc, ref, known ? "" : e.id])) + "|" + keyOfExpense(e);
+}
+function expenseUnknownDeletionMatches(e, delSet) {
+  if (expenseKnownIdentity(e) || isManualExpenseSource(e && e.source)) return false;
+  const index = obAbsorptionIndex(delSet).scoped;
+  const bank = expenseBankOf(e), acc = e && e.obAcc;
+  return (index.get(keyOfExpense(e)) || []).some(function(id) {
+    return (!bank || bank === id[0]) && (!acc || String(acc) === id[1]);
+  });
+}
+function obPolarity(amount) {
+  return Number(amount) > 0 ? 1 : Number(amount) < 0 ? -1 : 0;
+}
+function obReferenceKey(bank, ref, amount) {
+  return amount === 0 ? "" : (bank || "") + "|" + ref + "|" + obPolarity(amount);
+}
+var obAbsorptionIndexes = /* @__PURE__ */ new WeakMap();
+var expenseConfirmedSets = /* @__PURE__ */ new WeakMap();
+function obAbsorptionIndex(delSet) {
+  let index = obAbsorptionIndexes.get(delSet);
+  if (index) return index;
+  index = { any: /* @__PURE__ */ Object.create(null), missing: /* @__PURE__ */ Object.create(null), scoped: /* @__PURE__ */ new Map() };
+  Object.keys(delSet).forEach(function(k) {
+    if (!delSet[k]) return;
+    if (k.indexOf("expense-account|") === 0) {
+      const parts = k.split("|");
+      let id;
+      try {
+        id = JSON.parse(decodeURIComponent(parts[1]));
+      } catch (err) {
+        return;
+      }
+      if (!Array.isArray(id) || id.length !== 2 || !id.every(function(x) {
+        return typeof x === "string" && x;
+      })) return;
+      const base2 = parts.slice(2).join("|");
+      if (!index.scoped.has(base2)) index.scoped.set(base2, []);
+      index.scoped.get(base2).push(id);
+      return;
+    }
+    const p = k.split("|");
+    if (!(p.length === 6 && p[0] === "ob-absorbed2") && !(p.length === 7 && p[0] === "ob-absorbed3")) return;
+    const base = p.slice(0, 4).join("|") + "|" + p[5] + (p.length === 7 ? "|" + p[6] : "");
+    index.any[base] = 1;
+    if (!p[4]) index.missing[base] = 1;
+  });
+  obAbsorptionIndexes.set(delSet, index);
+  return index;
+}
+function obAbsorptionMatches(e, delSet) {
+  const absorbed = obAbsorptionKey(e);
+  if (absorbed && delSet[absorbed]) return true;
+  if (!absorbed) return false;
+  const p = absorbed.split("|"), base = p.slice(1, 4).join("|");
+  const legacy = "ob-absorbed|" + base;
+  if (delSet[legacy]) return true;
+  const old = "ob-absorbed2|" + base + "|" + p[4] + "|" + p[5];
+  if (delSet[old]) return true;
+  const index = obAbsorptionIndex(delSet), lookup = e.obAcc ? index.missing : index.any;
+  return !!(lookup["ob-absorbed3|" + base + "|" + p[5] + "|" + p[6]] || lookup["ob-absorbed2|" + base + "|" + p[5]]);
+}
+function expenseIsTombstoned(e, delSet) {
+  if (e && esFilaDeBanco(e) && e.amount === 0) return true;
+  if (!delSet) return false;
+  const confirmed = expenseConfirmedSets.get(delSet);
+  if (confirmed && obConfirmedMatches(e, confirmed.list, confirmed.owner)) return true;
+  if (obAbsorptionMatches(e, delSet)) return true;
+  const k = keyOfExpense(e);
+  const rename = expenseRenameKey(e);
+  if (delSet[expenseDeletionKey(e)] || delSet[k] || rename && delSet[rename] || expenseUnknownDeletionMatches(e, delSet)) return true;
+  if (e && e.obName != null && e.obName !== e.merchant && !isManualExpenseSource(e.source)) {
+    const original = Object.assign({}, e, { merchant: e.obName });
+    if (expenseKnownIdentity(original) && delSet[expenseDeletionKey(original)] || expenseUnknownDeletionMatches(original, delSet)) return true;
+  }
+  if (isManualExpenseSource(e && e.source) && delSet[keyOfExpenseLegacy(e)]) return true;
+  if (e && e.ingestEventId && delSet[keyOfExpenseLegacy(e) + obOrdinalSufijo(e)]) return true;
+  return false;
+}
+function obAbsorptionKey(e, legacy) {
+  if (e && esFilaDeBanco(e) && e.amount === 0) return null;
+  const bank = e && expenseBankOf(e);
+  const base = e && esFilaDeBanco(e) && bank && e.extId ? encodeURIComponent(bank) + "|" + encodeURIComponent(String(e.extId)) + "|" + obOrdinalOf(e) : null;
+  return base ? legacy === true ? "ob-absorbed|" + base : (legacy === 2 ? "ob-absorbed2|" : "ob-absorbed3|") + base + "|" + encodeURIComponent(String(e.obAcc || "")) + "|" + String(e.date || "").slice(0, 10) + (legacy === 2 ? "" : "|" + obPolarity(e.amount)) : null;
+}
+var obAbsorbedWarnings = /* @__PURE__ */ new Set();
+var obAbsorbedNotices = /* @__PURE__ */ new Map();
+function obAbsorbedNoticeKey(owner) {
+  return mcStateKey() + "_obissue_" + encodeURIComponent(owner || "");
+}
+function obAbsorbedWarn(code, owner) {
+  if (!["full", "persist", "merge", "retry", "owner", "confirmed_full", "confirmed_persist", "confirmed_merge"].includes(code)) return;
+  const key = obAbsorbedNoticeKey(owner);
+  if (!obAbsorbedNotices.has(key) && !store.get(key)) {
+    const notice = { code, shown: false };
+    obAbsorbedNotices.set(key, notice);
+    store.set(key, notice);
+  }
+  if (!obAbsorbedWarnings.has(code)) {
+    obAbsorbedWarnings.add(code);
+    try {
+      Promise.resolve(cloud.logEvent("error", "ob_absorbed", JSON.stringify({ code }))).catch(function() {
+      });
+    } catch (e) {
+    }
+  }
+  Promise.resolve().then(function() {
+    try {
+      window.dispatchEvent(new CustomEvent("mc-ob-absorbed-warning", { detail: owner || "" }));
+    } catch (e) {
+    }
+  });
+}
+var OB_CONFIRMED_MAX = 1e3;
+var OB_CONFIRMED_AGE = 90 * 864e5;
+var obConfirmedBlocked = /* @__PURE__ */ new Set();
+var obConfirmedIndexes = /* @__PURE__ */ new WeakMap();
+var obConfirmedReadCache = /* @__PURE__ */ new Map();
+function obConfirmedUnpack(value, owner) {
+  if (value == null || Array.isArray(value)) return value;
+  if (value.v !== 1 || value.o !== owner || !Array.isArray(value.d) || !value.d.every(function(s) {
+    return typeof s === "string";
+  }) || !value.r || typeof value.r !== "object" || Array.isArray(value.r)) return null;
+  const list = [];
+  for (const bucket of Object.values(value.r)) {
+    if (!Array.isArray(bucket)) return null;
+    for (const row of bucket) {
+      if (!Array.isArray(row) || row.length !== 5 || !row.slice(0, 4).every(function(n) {
+        return Number.isInteger(n) && n >= 0 && n < value.d.length;
+      })) return null;
+      list.push({ owner, id: value.d[row[0]], key: value.d[row[1]], keepId: value.d[row[2]], keepKey: value.d[row[3]], ackAt: row[4] });
+    }
+  }
+  return list;
+}
+function obAbsorbedKeyOk(k) {
+  const a = String(k || "").split("|");
+  return (a.length === 6 && a[0] === "ob-absorbed2" || a.length === 7 && a[0] === "ob-absorbed3" && /^(?:-1|0|1)$/.test(a[6])) && !!a[1] && !!a[2] && /^[1-9]\d{0,5}$/.test(a[3]) && /^\d{4}-\d{2}-\d{2}$/.test(a[5]);
+}
+function obConfirmedValid(p, owner) {
+  const key = obAbsorbedKeyOk;
+  return !!p && !!owner && p.owner === owner && isExpenseUuid(p.id) && isExpenseUuid(p.keepId) && p.id !== p.keepId && key(p.key) && key(p.keepKey) && Object.prototype.hasOwnProperty.call(p, "ackAt");
+}
+function obConfirmedJoin(a, b, owner, evict, now, quiet) {
+  const left = a, right = b;
+  a = obConfirmedUnpack(a, owner);
+  b = obConfirmedUnpack(b, owner);
+  if (left != null && a == null || right != null && b == null) return null;
+  if (a != null && !Array.isArray(a) || b != null && !Array.isArray(b)) return null;
+  const out = [], seen = /* @__PURE__ */ new Map();
+  for (const p of (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : [])) {
+    if (p && p.owner !== owner) continue;
+    if (!obConfirmedValid(p, owner)) return null;
+    const k = JSON.stringify([p.key, p.keepKey, p.keepId]), i = seen.get(k);
+    if (i == null) {
+      seen.set(k, out.length);
+      out.push(p);
+    } else {
+      const q = out[i], valid = function(n) {
+        return typeof n === "number" && Number.isFinite(n) && n > 0;
+      };
+      const at = valid(q.ackAt) && valid(p.ackAt) ? Math.max(q.ackAt, p.ackAt) : null;
+      if (q.ackAt !== at) out[i] = Object.assign({}, q, { ackAt: at });
+    }
+  }
+  if (out.length > OB_CONFIRMED_MAX) {
+    if (!evict) return out;
+    const cut = (now == null ? Date.now() : now) - OB_CONFIRMED_AGE;
+    const eligible = out.filter(function(p) {
+      return typeof p.ackAt === "number" && Number.isFinite(p.ackAt) && p.ackAt > 0 && p.ackAt < cut;
+    }).sort(function(x, y) {
+      return x.ackAt - y.ackAt;
+    });
+    const n = Math.min(out.length - OB_CONFIRMED_MAX, eligible.length);
+    const drop = new Set(eligible.slice(0, n)), kept = out.filter(function(p) {
+      return !drop.has(p);
+    });
+    if (!quiet && kept.length > OB_CONFIRMED_MAX && !obAbsorbedWarnings.has("confirmed_full")) {
+      obAbsorbedWarnings.add("confirmed_full");
+      try {
+        Promise.resolve(cloud.logEvent("error", "ob_absorbed", JSON.stringify({ code: "confirmed_full" }))).catch(function() {
+        });
+      } catch (e) {
+      }
+    }
+    return kept;
+  }
+  return Array.isArray(a) && out.length === a.length && out.every(function(p, i) {
+    return p === a[i];
+  }) ? a : out;
+}
+function obConfirmedMatches(e, list, owner) {
+  if (!Array.isArray(list) || !list.length) return false;
+  let index = obConfirmedIndexes.get(list);
+  if (!index || index.owner !== owner) {
+    index = { owner, keep: /* @__PURE__ */ Object.create(null), gone: /* @__PURE__ */ Object.create(null), ids: /* @__PURE__ */ new Set() };
+    list.forEach(function(p) {
+      if (obConfirmedValid(p, owner)) {
+        index.keep[p.keepKey] = 1;
+        index.gone[p.key] = 1;
+        index.ids.add(p.keepId);
+      }
+    });
+    obConfirmedIndexes.set(list, index);
+  }
+  if (e && index.ids.has(e.id) || obAbsorptionMatches(e, index.keep)) return false;
+  return obAbsorptionMatches(e, index.gone);
+}
+function obConfirmedStorageKey(owner, key) {
+  return (key || mcStateKey()) + "_oback_" + encodeURIComponent(owner);
+}
+function obConfirmedStorage() {
+  return typeof localStorage !== "undefined" ? localStorage : window.localStorage;
+}
+function obConfirmedRead(owner, key) {
+  if (!owner) return null;
+  try {
+    const storageKey = obConfirmedStorageKey(owner, key), raw = obConfirmedStorage().getItem(storageKey), cached = obConfirmedReadCache.get(storageKey);
+    if (cached && cached.raw === raw) return cached.list;
+    if (raw == null) {
+      const empty = [];
+      obConfirmedReadCache.set(storageKey, { raw, list: empty });
+      return empty;
+    }
+    const p = JSON.parse(raw);
+    if (p.v !== 1 && (p.owner !== owner || !Array.isArray(p.confirmed))) return null;
+    const list = obConfirmedJoin(p.v === 1 ? p : p.confirmed, [], owner);
+    if (list) obConfirmedReadCache.set(storageKey, { raw, list });
+    return list;
+  } catch (e) {
+    return null;
+  }
+}
+async function obConfirmedCanUpload(e, owner, sdk) {
+  if (!sdk || !sdk.auth || typeof sdk.auth.getSession !== "function") return false;
+  const response = await sdk.auth.getSession(), session = !response.error && response.data && response.data.session;
+  if (!session || !session.user || mcDataUid(session) !== owner || session.expires_at != null && (!Number.isFinite(Number(session.expires_at)) || Number(session.expires_at) * 1e3 <= Date.now())) return false;
+  const list = obConfirmedRead(owner);
+  if (!list || obConfirmedBlocked.has(owner)) {
+    obAbsorbedWarn("confirmed_merge", owner);
+    return false;
+  }
+  return !obConfirmedMatches(e, list, owner);
+}
+function obAbsorbedValid(p, owner) {
+  if (!p || !owner || p.owner !== owner || !isExpenseUuid(p.id) || !isExpenseUuid(p.keepId) || p.id === p.keepId) return false;
+  return obAbsorbedKeyOk(p.key) && obAbsorbedKeyOk(p.keepKey) && (p.idsOnly === true ? Object.keys(p).every(function(k) {
+    return ["owner", "id", "key", "keepId", "keepKey", "keepRefKey", "idsOnly"].includes(k);
+  }) && (p.keepRefKey == null || typeof p.keepRefKey === "string" && obAbsorbedKeyOk(p.keepRefKey)) : typeof p.merchant === "string" && typeof p.amount === "number" && Number.isFinite(p.amount) && p.amount > 0);
+}
+function _errCloudMsg(err) {
+  return mcLogCode(err);
+}
+function subirGasto(e, donde, owner) {
+  if (!cloud.enabled()) return Promise.resolve();
+  return cloud.addExpense(e, owner).then(function(nueva) {
+    if (nueva === null) return;
+    if (e && e.reciboId && !nueva) return cloud.setExpenseRecibo(e);
+  }).catch(function(err) {
+    cloud.logEvent("error", "addExpense " + (donde || "?") + ": " + keyOfExpense(e), _errCloudMsg(err));
+  });
+}
+var GASTOS_POR_LOTE = 500;
+function subirGastosEnLotes(list, donde) {
+  if (!cloud.enabled()) return Promise.resolve();
+  const sueltos = [], lote = [];
+  (list || []).forEach(function(e) {
+    if (e) (e.reciboId || !cloud.addExpensesBatch ? sueltos : lote).push(e);
+  });
+  if (lote.length === 1) sueltos.push(lote.pop());
+  const ps = sueltos.map(function(e) {
+    return subirGasto(e, donde);
+  });
+  let cadena = Promise.resolve();
+  for (let i = 0; i < lote.length; i += GASTOS_POR_LOTE) {
+    const trozo = lote.slice(i, i + GASTOS_POR_LOTE);
+    cadena = cadena.then(function() {
+      return cloud.addExpensesBatch(trozo);
+    }).then(null, function(err) {
+      if (renameFalloDeRed(err)) {
+        cloud.logEvent("error", "addExpense " + (donde || "?") + ": lote de " + trozo.length, _errCloudMsg(err));
+        return;
+      }
+      return Promise.all(trozo.map(function(e) {
+        return subirGasto(e, donde);
+      }));
+    });
+  }
+  return Promise.all(ps.concat([cadena]));
+}
+function borrarGastoNube(e, donde) {
+  if (!cloud.enabled()) return Promise.resolve(true);
+  return cloud.deleteExpense(e, e.owner).then(function(r) {
+    return !e.lapida || r !== null;
+  }, function(err) {
+    cloud.logEvent("error", "deleteExpense " + (donde || "?") + ": " + keyOfExpense(e), _errCloudMsg(err));
+    return false;
+  });
+}
+var BORRADOS_PEND_MAX = 500;
+function borradoPendiente(s, e) {
+  return { owner: s && s._historyOwner || null, lapida: expenseDeletionKey(e), id: e.id, date: e.date, amount: e.amount, merchant: e.merchant };
+}
+function borradosPendPon(list, nuevos) {
+  return (list || []).filter(function(b) {
+    return !nuevos.some(function(n) {
+      return n.id === b.id && n.lapida === b.lapida;
+    });
+  }).concat(nuevos).slice(-BORRADOS_PEND_MAX);
+}
+function borradosPendQuita(list, fuera) {
+  const out = (list || []).filter(function(b) {
+    return !fuera.some(function(n) {
+      return n.id === b.id && n.lapida === b.lapida;
+    });
+  });
+  return out.length === (list || []).length ? list : out;
+}
+function borradosPorSubir(s) {
+  const lapidas = new Set(s && s.deleted || []);
+  return (s && s.borradosPend || []).filter(function(b) {
+    return b && (b.owner || null) === (s._historyOwner || null) && lapidas.has(b.lapida);
+  });
+}
+var borradoEnVuelo = {};
+function subirBorrado(b, set) {
+  const k = b.lapida + "|" + b.id;
+  if (borradoEnVuelo[k]) return borradoEnVuelo[k];
+  const p = borrarGastoNube(b, "gastos-borrar").then(function(ok) {
+    delete borradoEnVuelo[k];
+    if (ok) set(function(s) {
+      const l = borradosPendQuita(s.borradosPend, [b]);
+      return l === s.borradosPend ? s : Object.assign({}, s, { borradosPend: l });
+    });
+  });
+  return borradoEnVuelo[k] = p;
+}
+function deudaSufijo(debtId, aMano) {
+  const id = String(debtId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return id ? "~deuda." + id + (aMano ? "~mano" : "") : "";
+}
+function reciboSufijo(reciboId) {
+  const id = String(reciboId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return id ? "~recibo." + id : "";
+}
+function metaSufijo(goalId) {
+  const id = String(goalId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return id ? "~meta." + id : "";
+}
+function partirEntDeuda(tramo) {
+  const partes = String(tramo || "").split("~");
+  let debtId = null, reciboId = null, goalId = null, aMano = false;
+  partes.slice(1).forEach(function(p) {
+    if (p === "mano") aMano = true;
+    else if (p.indexOf("deuda.") === 0) debtId = p.slice(6) || null;
+    else if (p.indexOf("recibo.") === 0) reciboId = p.slice(7) || null;
+    else if (p.indexOf("meta.") === 0) goalId = p.slice(5) || null;
+  });
+  return { ent: partes[0] || null, debtId, debtManual: !!(debtId && aMano), reciboId: debtId ? null : reciboId, goalId: debtId || reciboId ? null : goalId };
+}
+function ordinalSufijoCloud(e) {
+  const n = obOrdinalOf(e);
+  return n > 1 ? "#n" + n : "";
+}
+function ordinalDeTramos(tramos) {
+  for (let i = 0; i < (tramos || []).length; i++) {
+    const m = /^n(\d{1,6})$/.exec(String(tramos[i] || ""));
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > 1) return n;
+    }
+  }
+  return 1;
+}
+function bankRefSufijoCloud(e) {
+  return e && e.extId ? "#ref" + encodeURIComponent(String(e.extId)) + (e.obPendingRef ? "#prevref" + encodeURIComponent(String(e.obPendingRef)) : "") + (e.obPending ? "#pdng" : "") : "";
+}
+function bankRefDeSource(raw, tag) {
+  const m = (tag === "acc" ? /#acc([^#]*)/ : tag === "prevref" ? /#prevref([^#]*)/ : /#ref([^#]*)/).exec(raw);
+  if (!m) return void 0;
+  try {
+    return decodeURIComponent(m[1]) || void 0;
+  } catch (_) {
+    return void 0;
+  }
+}
+function nativeEventFromSource(raw) {
+  if (String(raw || "").indexOf("native:trade_republic#") !== 0) return void 0;
+  const m = /#e([^#]+)(?:#|$)/.exec(String(raw));
+  try {
+    return m ? decodeURIComponent(m[1]) : void 0;
+  } catch (_) {
+    return void 0;
+  }
+}
+function expenseSourceForCloud(e) {
+  const ent = e && e.ent;
+  const s = e && e.source || "manual";
+  if (e && e.nativeTwin && e.ingestEventId) return "native:trade_republic#e" + encodeURIComponent(e.ingestEventId) + "#t" + (e.ingestOriginalTime || Date.parse(e.date)) + (e && e.possibleDup ? "#dup" : "") + "#n" + obOrdinalOf(e);
+  const acc = (e && e.obAcc ? "#acc" + encodeURIComponent(String(e.obAcc)) : "") + (e && e.ownTransferRejected ? "#ownno" : "");
+  if (ent && (s === "ob" || String(s).indexOf("ob:") === 0)) return "ob:" + ent + (deudaSufijo(e && e.debtId, e && e.debtManual) || reciboSufijo(e && e.reciboId) || metaSufijo(e && e.goalId)) + (e && e.possibleDup ? "#dup" : "") + bankRefSufijoCloud(e) + acc + ordinalSufijoCloud(e);
+  if (ent && (s === "ob-hist" || String(s).indexOf("ob-hist:") === 0)) return "ob-hist:" + ent + (reciboSufijo(e && e.reciboId) || metaSufijo(e && e.goalId)) + (e && e.possibleDup ? "#dup" : "") + bankRefSufijoCloud(e) + acc + ordinalSufijoCloud(e);
+  if (s === "macrodroid" || s === "tr") return e && e.possibleDup || obOrdinalOf(e) > 1 ? "ob:trade_republic" + (e && e.possibleDup ? "#dup" : "") + ordinalSufijoCloud(e) : "macrodroid";
+  if (s === "supabase") return "manual";
+  if (ent && (s === "manual" || String(s).indexOf("manual:") === 0)) return "manual:" + ent;
+  return s || "manual";
+}
+function isExpenseUuid(id) {
+  return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+}
+function expenseCloudKeys(e) {
+  if (isExpenseUuid(e && e.id)) return { by: "id", id: e.id };
+  const fecha = e && e.date;
+  const importe = e && e.amount;
+  if (fecha == null || fecha === "" || importe == null || importe === "") return { by: "abort" };
+  return { by: "attrs", fecha, importe, comercio: e && e.merchant || "" };
+}
+function expenseCloudEq(q, userId, e) {
+  const k = expenseCloudKeys(e);
+  if (k.by === "abort") return { data: null, error: null };
+  q = q.eq("user_id", userId);
+  if (k.by === "id") return q.eq("id", k.id);
+  return q.eq("fecha", k.fecha).eq("importe", k.importe).eq("comercio", k.comercio);
+}
+var DELETED_MAX = 500;
+function pushDeleted(list, key) {
+  const out = (list || []).concat([key]);
+  return out.length > DELETED_MAX ? out.slice(out.length - DELETED_MAX) : out;
+}
+var DELETED_AT_MAX = 200;
+function unionPorHora(na, ta, nb, tb, sa, sb) {
+  na = na || [];
+  nb = nb || [];
+  ta = ta || {};
+  tb = tb || {};
+  const enA = {}, enB = {}, at = {}, lista = [], vistas = {};
+  na.forEach(function(k) {
+    enA[k] = 1;
+  });
+  nb.forEach(function(k) {
+    enB[k] = 1;
+  });
+  const mira = function(k) {
+    if (vistas[k]) return;
+    vistas[k] = 1;
+    let a = ta[k] || 0, b = tb[k] || 0;
+    if (a || b) at[k] = Math.max(a, b);
+    if (a && !b && enB[k] && !enA[k]) b = sb || 0;
+    else if (b && !a && enA[k] && !enB[k]) a = sa || 0;
+    if (a === b ? enA[k] || enB[k] : (a > b ? enA : enB)[k]) lista.push(k);
+  };
+  na.concat(nb, Object.keys(ta), Object.keys(tb)).forEach(mira);
+  return { lista, at };
+}
+function lapidasTope(deleted, at) {
+  const claves = Object.keys(at);
+  if (claves.length > DELETED_AT_MAX) claves.sort(function(a, b) {
+    return at[b] - at[a];
+  }).slice(DELETED_AT_MAX).forEach(function(k) {
+    delete at[k];
+  });
+  let sobran = deleted.length - DELETED_MAX;
+  const out = { deleted: sobran > 0 ? deleted.filter(function(k) {
+    return at[k] || sobran-- <= 0;
+  }) : deleted };
+  if (Object.keys(at).length) out.deletedAt = at;
+  return out;
+}
+function lapidaPon(s, key, ahora) {
+  const at = Object.assign({}, s && s.deletedAt);
+  at[key] = Math.max(ahora || Date.now(), (at[key] || 0) + 1);
+  return lapidasTope(pushDeleted(s && s.deleted, key), at);
+}
+function lapidaLevanta(s, key, ahora) {
+  const at = Object.assign({}, s && s.deletedAt);
+  at[key] = Math.max(ahora || Date.now(), (at[key] || 0) + 1);
+  return lapidasTope((s && s.deleted || []).filter(function(k) {
+    return k !== key;
+  }), at);
+}
+function lapidasAlEditar(s, keyOrig, keyUpd, ahora) {
+  const pon = lapidaPon(s, keyOrig, ahora);
+  return pon.deleted.indexOf(keyUpd) < 0 ? pon : lapidaLevanta(Object.assign({}, s, pon), keyUpd, ahora);
+}
+function ranuraLibre(list, orig, upd) {
+  const dia = String(upd.date).slice(0, 10), otras = (list || []).filter(function(e) {
+    return e && e.id !== orig.id && e.amount === upd.amount && e.merchant === upd.merchant && String(e.date).slice(0, 10) === dia;
+  });
+  if (!otras.length) return upd;
+  let out = upd;
+  if (!isManualExpenseSource(upd.source)) {
+    const ocupada = function(x) {
+      const scope = expenseIdentityScopes(otras.concat([x])), k = expenseMergeKey(x, scope), banco = expenseBankOf(x);
+      return otras.some(function(e) {
+        const suyo = expenseBankOf(e);
+        return (esFilaDeBanco(e) ? !(e.extId && suyo === banco && String(e.extId) === String(x.extId)) : banco && suyo && suyo !== banco) && expenseMergeKey(e, scope) === k;
+      });
+    };
+    if (!esFilaDeBanco(upd)) {
+      if (ocupada(upd)) return upd;
+    } else while (ocupada(out)) out = Object.assign({}, out, { obOrd: obOrdinalOf(out) + 1 });
+  }
+  const ms = dateMs(upd.date);
+  let n = 0;
+  if (!Number.isFinite(ms)) return out;
+  while (otras.some(function(e) {
+    return dateMs(e.date) === ms + n;
+  })) n++;
+  return n ? Object.assign({}, out, { date: new Date(ms + n).toISOString() }) : out;
+}
+var _redVivaAt = 0;
+function mcSinRed() {
+  try {
+    return typeof navigator !== "undefined" && navigator.onLine === false && Date.now() - _redVivaAt > 6e4;
+  } catch (e) {
+    return false;
+  }
+}
+function renameFalloDeRed(err) {
+  if (mcSinRed()) return true;
+  if (!err) return false;
+  if (err instanceof TypeError) return true;
+  return /failed to fetch|networkerror|network request failed|load failed|internet ?disconnected|err_internet|session unavailable|cloud unavailable/i.test(String(err.message || err));
+}
+function subeEdicionesDeGasto(cola) {
+  const paso = function() {
+    const p = cola.pend[0];
+    if (!p) return;
+    if (p.rename) {
+      if (!cloud.enabled() || mcSandbox() || mcSandboxTransition()) return;
+      if (p.waitUntil > Date.now()) return;
+      const orig = p.current();
+      if (!orig) {
+        cola.pend.shift();
+        return paso();
+      }
+      return cloud.renameExpense(orig, p.rename.merchant, true).then(function(ack) {
+        if (!ack) throw new Error("rename unconfirmed");
+        cola.pend.shift();
+        p.ack(orig, ack);
+      }).catch(function(err) {
+        if (renameFalloDeRed(err)) {
+          if (p.fail) p.fail(orig, null, false, true);
+          return;
+        }
+        const failures = Math.max(p.failures || 0, orig.renamePending && orig.renamePending.failures || 0) + 1;
+        p.failures = failures;
+        const quarantined = failures >= 3;
+        if (quarantined) cola.pend.shift();
+        if (p.fail) p.fail(orig, failures, quarantined);
+        if (quarantined) return paso();
+      });
+    }
+    return borrarGastoNube(p.owner ? Object.assign({}, p.orig, { owner: p.owner }) : p.orig, "gastos-editar").then(function(ok) {
+      if (!ok) return;
+      cola.pend.shift();
+      return subirGasto(p.upd, "gastos-editar", p.owner).then(paso);
+    });
+  };
+  cola.fin = cola.fin.then(paso);
+  return cola.fin;
+}
+var VERSION_MARGEN_MS = 5e3;
+function versionesDeGasto(s, faltan, rows) {
+  const out = { cambia: [], gana: [], pierde: [] };
+  const cand = (faltan || []).filter(function(e) {
+    return e && isExpenseUuid(e.id);
+  });
+  if (!cand.length) return out;
+  const porId = /* @__PURE__ */ new Map(), ids = new Set(cand.map(function(e) {
+    return e.id;
+  }));
+  (rows || []).forEach(function(r) {
+    if (r && ids.has(r.id)) porId.set(r.id, r);
+  });
+  if (!porId.size) return out;
+  const at = s && s.deletedAt || {}, puestas = new Set(s && s.deleted || []), del = expenseDeletedSet(s || {});
+  cand.forEach(function(e) {
+    const fila = porId.get(e.id), nacio = fila ? Date.parse(fila.created_at) : NaN;
+    if (!fila || fila.comercio == null || !Number.isFinite(nacio)) return;
+    const vieja = expenseFromRow(fila), par = { fila, vieja, buena: e };
+    if (keyOfExpense(vieja) === keyOfExpense(e)) return;
+    if (esFilaDeBanco(e) && esFilaDeBanco(vieja) && ["ent", "obAcc", "extId"].some(function(k) {
+      return vieja[k] && e[k] && String(vieja[k]) !== String(e[k]) && !(k === "extId" && String(vieja[k]) === String(e.obPendingRef));
+    })) return;
+    const claves = [expenseDeletionKey(vieja), keyOfExpense(vieja)].filter(function(k) {
+      return puestas.has(k);
+    });
+    if (claves.length) {
+      if (claves.some(function(k) {
+        return at[k] > nacio;
+      })) out.cambia.push(par);
+      return;
+    }
+    if (expenseIsTombstoned(vieja, del)) return;
+    if (!isManualExpenseSource(e.source) || !isManualExpenseSource(vieja.source)) return;
+    const cifra = function(k) {
+      return k.split("|").slice(0, 2).join("|");
+    }, mia = cifra(keyOfExpense(e));
+    if (cifra(keyOfExpense(vieja)) === mia) return;
+    let hora = 0;
+    puestas.forEach(function(k) {
+      if (at[k] > hora && k.endsWith("|" + e.id) && cifra(k) !== mia) hora = at[k];
+    });
+    if (!hora) return;
+    if (hora > nacio + VERSION_MARGEN_MS) out.gana.push(par);
+    else out.pierde.push(e);
+  });
+  return out;
+}
+function aplicaVersiones(s, v, ahora) {
+  if (!v.gana.length && !v.pierde.length) return s;
+  const t0 = ahora || Date.now(), fuera = new Set(v.pierde.map(keyOfExpense).concat(v.gana.map(function(p) {
+    return keyOfExpense(p.vieja);
+  })));
+  const expenses = (s.expenses || []).filter(function(e) {
+    return !fuera.has(keyOfExpense(e));
+  });
+  let next = expenses.length === (s.expenses || []).length ? s : Object.assign({}, s, { expenses });
+  v.gana.forEach(function(p) {
+    if (p.vieja.amount !== p.buena.amount) next = Object.assign({}, next, lapidaPon(next, expenseDeletionKey(p.vieja), t0));
+    next = Object.assign({}, next, lapidaLevanta(next, expenseDeletionKey(p.buena), t0 + 1));
+  });
+  return next;
+}
+function subeVersion(p, owner) {
+  if (!cloud.enabled()) return Promise.resolve();
+  return cloud.deleteExpense(p.vieja, owner, p.fila).then(function(r) {
+    if (r !== null) return subirGasto(p.buena, "gastos-editar", owner);
+  }).catch(function(err) {
+    cloud.logEvent("error", "deleteExpense gastos-editar: " + keyOfExpense(p.vieja), _errCloudMsg(err));
+  });
+}
+function renameAvisoVisible(p) {
+  return !!p && !!(p.quarantined || p.slow || (p.failures || 0) > 0);
+}
+var GEMELOS_MAX = 500;
+function pushGemelos(list, nuevos) {
+  const base = (list || []).filter(function(g) {
+    return g && typeof g.aviso === "string";
+  });
+  const firma = function(g) {
+    return (g.avisoId || g.aviso) + "\0" + g.banco;
+  };
+  const ya = {};
+  base.forEach(function(g) {
+    ya[firma(g)] = 1;
+  });
+  let out = base;
+  (nuevos || []).forEach(function(g) {
+    if (!g || typeof g.aviso !== "string" || typeof g.banco !== "string") return;
+    const k = firma(g);
+    const at = Number(g.at) || 0;
+    if (ya[k]) {
+      const i = out.findIndex(function(x) {
+        return firma(x) === k;
+      }), old = out[i];
+      if (g.bankRef && !old.bankRef) {
+        if (out === base) out = base.slice();
+        out[i] = Object.assign({}, old, { bankRef: String(g.bankRef), ent: g.ent || old.ent, ...g.bankRefV === 2 && [-1, 0, 1].includes(g.bankRefSign) ? { bankRefV: 2, bankRefSign: g.bankRefSign } : {} });
+      }
+      if (!g.auto || at < (old.at || 0) || at === (old.at || 0) && (!g.separado || old.separado)) return;
+      if (out === base) out = base.slice();
+      out[i] = Object.assign({}, old, { auto: true, at, separado: !!g.separado, ent: g.ent || old.ent });
+      return;
+    }
+    ya[k] = 1;
+    if (out === base) out = base.slice();
+    const it = { aviso: g.aviso, banco: g.banco };
+    if (g.bankRef) {
+      it.bankRef = String(g.bankRef);
+      it.ent = g.ent || "";
+      if (g.bankRefV === 2 && [-1, 0, 1].includes(g.bankRefSign)) {
+        it.bankRefV = 2;
+        it.bankRefSign = g.bankRefSign;
+      }
+    }
+    if (g.avisoId) it.avisoId = String(g.avisoId);
+    if (g.auto) {
+      it.auto = true;
+      it.at = at;
+      if (g.ent) it.ent = g.ent;
+      if (g.separado) it.separado = true;
+    }
+    out.push(it);
+  });
+  if (out === base) return list || base;
+  return out.length > GEMELOS_MAX ? out.slice().sort(function(a, b) {
+    return (a.at || 0) - (b.at || 0);
+  }).slice(-GEMELOS_MAX) : out;
+}
+function fusionarGemelos(local, nube) {
+  if (!Array.isArray(nube) || !nube.length) return Array.isArray(local) ? local : nube || [];
+  return pushGemelos(Array.isArray(local) ? local : [], nube);
+}
+var NOTE_MAX = 160;
+function cleanNote(raw, merchant) {
+  let s = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  s = s.replace(/\b(?:ref(?:erencia)?|mandato|mandate|id)\.?\s*:?\s*[A-Z0-9]{8,}\b/gi, "").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  const norm = function(x) {
+    return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  };
+  const nm = norm(merchant), ns = norm(s);
+  if (!ns) return "";
+  if (nm && (ns === nm || nm.length > 3 && ns.indexOf(nm) === 0 && ns.length - nm.length < 3)) return "";
+  return s.slice(0, NOTE_MAX);
+}
+function expenseNote(e) {
+  if (!e) return "";
+  return cleanNote(e.note, e.merchant);
+}
+function expenseBankOf(e) {
+  if (!e) return null;
+  if (e.ent) return e.ent;
+  const s = String(e.source || "");
+  if (s === "macrodroid" || s === "tr" || s.indexOf("native:trade_republic#") === 0) return "trade_republic";
+  if (s === "myinvestor") return "myinvestor";
+  if (s.indexOf("ob:") === 0) return partirEntDeuda(s.slice(3).split("#")[0]).ent;
+  if (s.indexOf("ob-hist:") === 0) return partirEntDeuda(s.slice(8).split("#")[0]).ent;
+  if (s.indexOf("manual:") === 0) return s.slice(7) || null;
+  return null;
+}
+var ownTransferRecent = /* @__PURE__ */ new WeakMap();
+async function expenseSourcePatch(sdk, owner, e, patch, snapshot) {
+  const cols = "user_id,id,source,fecha,importe,comercio,cat", keys = cols.split(",");
+  const read = snapshot ? { data: [snapshot] } : await expenseCloudEq(sdk.from("expenses").select(cols), owner, e);
+  if (read.error) return read;
+  const data = [];
+  for (let row of read.data || []) {
+    if (!isExpenseUuid(row.id) || row.user_id !== owner || !keys.every(function(k) {
+      return Object.prototype.hasOwnProperty.call(row, k);
+    })) return { data: [], error: new Error("expense snapshot unavailable") };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let source = patch.source;
+      if (/#ownno(?:#|$)/.test(row.source) && !/#ownno(?:#|$)/.test(source)) source = source.replace(/(#n\d+)$/, "#ownno$1");
+      if (/#ownno(?:#|$)/.test(row.source) && !/#ownno(?:#|$)/.test(source)) source += "#ownno";
+      if (!await obConfirmedCanUpload(e, owner, sdk)) return { data: [], error: new Error("expense owner changed") };
+      let q = sdk.from("expenses").update(Object.assign({}, patch, { source }));
+      keys.forEach(function(k) {
+        q = row[k] === null ? q.is(k, null) : q.eq(k, row[k]);
+      });
+      const result = await q.select("id");
+      if (result.error) return result;
+      if (Array.isArray(result.data) && result.data.length === 1 && result.data[0].id === row.id) {
+        if (!await obConfirmedCanUpload(e, owner, sdk)) return { data: [], error: new Error("expense owner changed") };
+        data.push(result.data[0]);
+        break;
+      }
+      if (!Array.isArray(result.data) || result.data.length) return { data: [], error: new Error("expense source unconfirmed") };
+      if (attempt) return { data: [], error: new Error("expense source conflict") };
+      const fresh = await sdk.from("expenses").select(cols).eq("user_id", owner).eq("id", row.id).maybeSingle(), next = fresh.data;
+      if (fresh.error || !next || /#ownno(?:#|$)/.test(row.source) || (String(next.source).match(/#ownno(?=#|$)/g) || []).length !== 1 || next.source.replace(/#ownno(?=#|$)/g, "") !== row.source || !keys.filter(function(k) {
+        return k !== "source";
+      }).every(function(k) {
+        return Object.prototype.hasOwnProperty.call(next, k) && row[k] === next[k];
+      })) return { data: [], error: fresh.error || new Error("expense source conflict") };
+      row = next;
+    }
+  }
+  return { data, error: data.length ? null : new Error("expense source unavailable") };
+}
+var INCOME_OWN_TRANSFER_COLS = "id,user_id,source,cat,fecha,importe,comercio,nota,ob_name";
+function expenseFromRow(r) {
+  const raw = String(r.source || "manual");
+  let ent = null, source = raw, dup = false, debtId = null, debtManual = false, reciboId = null, goalId = null, ord = 1;
+  const nativeTwin = raw.indexOf("native:trade_republic#") === 0, nativeTime = nativeTwin && /#t(\d+)(?:#|$)/.exec(raw);
+  if (nativeTwin) {
+    ent = "trade_republic";
+    source = "macrodroid";
+    dup = raw.split("#").indexOf("dup") >= 0;
+    ord = ordinalDeTramos(raw.split("#").slice(1));
+  } else if (raw === "macrodroid" || raw === "tr") {
+    ent = "trade_republic";
+    source = "macrodroid";
+  } else if (raw.indexOf("ob:") === 0) {
+    const p = raw.slice(3).split("#");
+    const pe = partirEntDeuda(p[0]);
+    ent = pe.ent;
+    debtId = pe.debtId;
+    debtManual = pe.debtManual;
+    reciboId = pe.reciboId;
+    goalId = pe.goalId;
+    source = r.ingest_event_id && (p[1] === "dup" || ordinalDeTramos(p.slice(1)) > 1) ? "macrodroid" : "ob";
+    dup = p[1] === "dup";
+    ord = ordinalDeTramos(p.slice(1));
+  } else if (raw.indexOf("ob-hist:") === 0) {
+    const p = raw.slice(8).split("#");
+    const pe = partirEntDeuda(p[0]);
+    ent = pe.ent;
+    reciboId = pe.reciboId;
+    goalId = pe.goalId;
+    source = "ob-hist";
+    dup = p[1] === "dup";
+    ord = ordinalDeTramos(p.slice(1));
+  } else if (raw.indexOf("manual:") === 0) {
+    ent = raw.slice(7) || null;
+    source = "manual";
+  } else if (raw === "supabase") {
+    source = "manual";
+  }
+  return {
+    id: r.id,
+    ingestEventId: r.ingest_event_id || nativeEventFromSource(raw),
+    nativeTwin: nativeTwin || void 0,
+    ingestOriginalTime: nativeTime ? Number(nativeTime[1]) : void 0,
+    date: new Date(r.fecha).toISOString(),
+    merchant: r.comercio || "Gasto",
+    amount: Number(r.importe) || 0,
+    // misma autodetección que el path del Sheet: si la cat es genérica, la deduce por comercio
+    category: resolveCategory(r.cat, r.comercio || ""),
+    source,
+    ent: ent || void 0,
+    noCard: r.no_card ? true : void 0,
+    // bizum/transfer: fuera del round-up (columna 0005)
+    note: r.nota || void 0,
+    // concepto del banco / mensaje del bizum (columna 0017)
+    noteEdited: r.nota_edit ? true : void 0,
+    // La divisa de verdad del apunte (columna 0020). Sin leerla de vuelta, el rastro se perdía en
+    // el primer pull: se escribía al subir y nadie lo bajaba.
+    origAmount: r.importe_orig != null ? Number(r.importe_orig) : void 0,
+    origCur: r.divisa || void 0,
+    // Cómo lo llamaba el banco antes de que él lo renombrara (columna 0021). Se lee de vuelta a
+    // propósito: es EXACTAMENTE lo que le pasó a la divisa —se escribía al subir y nadie lo
+    // bajaba—, y aquí perderlo significa que el siguiente sync duplica el gasto renombrado.
+    obName: r.ob_name != null ? String(r.ob_name) : void 0,
+    possibleDup: dup ? true : void 0,
+    debtId: debtId || void 0,
+    debtManual: debtId && debtManual ? true : void 0,
+    reciboId: reciboId || void 0,
+    goalId: goalId || void 0,
+    obOrd: ord > 1 ? ord : void 0,
+    extId: source === "ob" || source === "ob-hist" ? bankRefDeSource(raw) : void 0,
+    obPending: (source === "ob" || source === "ob-hist") && /#pdng(?:#|$)/.test(raw) ? true : void 0,
+    obPendingRef: source === "ob" || source === "ob-hist" ? bankRefDeSource(raw, "prevref") : void 0,
+    obAcc: source === "ob" || source === "ob-hist" ? bankRefDeSource(raw, "acc") : void 0,
+    ownTransferRejected: (source === "ob" || source === "ob-hist") && /#ownno(?:#|$)/.test(raw) ? true : void 0
+  };
+}
+var EXPENSE_ROW_COLS = ["id", "fecha", "comercio", "importe", "cat", "source", "ingest_event_id", "no_card", "nota", "nota_edit", "importe_orig", "divisa", "ob_name"];
+var _expRowMemo = /* @__PURE__ */ new Map();
+var _expRowCtx = null;
+function expenseRowMemoReset() {
+  _expRowMemo = /* @__PURE__ */ new Map();
+  _expRowCtx = null;
+  mcSetLecturaNube(0);
+}
+function expenseRowMemoOk(h, r) {
+  for (let i = 0; i < EXPENSE_ROW_COLS.length; i++) {
+    if (!Object.is(h.r[i], r[EXPENSE_ROW_COLS[i]])) return false;
+  }
+  let n = 0;
+  for (const k in h.snap) {
+    if (!Object.prototype.hasOwnProperty.call(h.e, k) || !Object.is(h.e[k], h.snap[k])) return false;
+    n++;
+  }
+  for (const k in h.e) n--;
+  return n === 0 && h.e.category === resolveCategory(r.cat, r.comercio || "");
+}
+function expensesFromRows(rows, owner) {
+  const ctx = String(owner || "") + "|" + (mcSandbox() ? 1 : 0);
+  if (ctx !== _expRowCtx) {
+    if (_expRowCtx !== null) expenseRowMemoReset();
+    _expRowCtx = ctx;
+  }
+  const prev = _expRowMemo, next = /* @__PURE__ */ new Map(), out = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const h = r && r.id != null ? prev.get(r.id) : null;
+    if (h && expenseRowMemoOk(h, r)) {
+      out[i] = h.e;
+      next.set(r.id, h);
+      continue;
+    }
+    const e = expenseFromRow(r);
+    out[i] = e;
+    if (r && r.id != null) next.set(r.id, { r: EXPENSE_ROW_COLS.map(function(c) {
+      return r[c];
+    }), e, snap: Object.assign({}, e) });
+  }
+  _expRowMemo = next;
+  return out;
+}
+function obBookedPreferenceKey(e) {
+  const bank = e && expenseBankOf(e), day = String(e && e.date || "").slice(0, 10), cents = Math.round(Number(e && e.amount) * 100);
+  if (!e || !esFilaDeBanco(e) || !bank || !e.extId || !String(e.extId).trim() || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isSafeInteger(cents) || !e.merchant) return "";
+  const marks = expenseSourceForCloud(e.goalId ? Object.assign({}, e, { goalId: void 0 }) : e).split("#").filter(function(t2) {
+    return !/^(?:pdng|n\d{1,6})$/.test(t2) && !/^ref|^acc/.test(t2);
+  }).join("#");
+  return JSON.stringify([bank, String(e.extId), day, obOrdinalOf(e), String(e.obAcc || ""), cents, e.merchant, e.category || "", marks]);
+}
+function preferBookedExpenses(rows, delSet) {
+  const candidates = /* @__PURE__ */ new Set();
+  rows.forEach(function(e) {
+    if (e && e.obPending && esFilaDeBanco(e) && e.extId) candidates.add(expenseBankOf(e) + "|" + e.extId);
+  });
+  if (!candidates.size) return rows;
+  const books = /* @__PURE__ */ new Set();
+  let out = rows;
+  rows.forEach(function(e) {
+    if (e && !e.obPending && e.extId && candidates.has(expenseBankOf(e) + "|" + e.extId) && !expenseIsTombstoned(e, delSet)) {
+      const k = obBookedPreferenceKey(e);
+      if (k) books.add(k);
+    }
+  });
+  rows.forEach(function(e, i) {
+    if (!e || !e.obPending || expenseIsTombstoned(e, delSet)) return;
+    const k = obBookedPreferenceKey(e);
+    if (!k || !books.has(k)) return;
+    if (out === rows) out = rows.slice();
+    out[i] = Object.assign({}, e);
+    delete out[i].obPending;
+  });
+  return out;
+}
+function refreshExpenseFromCloud(local, incoming, readStartedAt) {
+  if (local === incoming) return local;
+  if (!local || !incoming) return local || incoming;
+  const manual = isManualExpenseSource(local.source);
+  let out = local;
+  const preserved = local.uuidPreserved || {};
+  const editPending = local.expenseEditPending || {};
+  const igual = function(k, a, b) {
+    return k === "noCard" ? !!a === !!b : a === b;
+  };
+  const protects = function(k) {
+    return !igual(k, incoming[k], local[k]) && (Object.prototype.hasOwnProperty.call(preserved, k) && preserved[k] === local[k] || Object.prototype.hasOwnProperty.call(editPending, k) && igual(k, editPending[k], local[k]));
+  };
+  const put = function(k, v) {
+    const a = local[k], b = v;
+    if (a === b) return;
+    if (a == null && (b == null || b === void 0 || b === "")) return;
+    if (out === local) out = Object.assign({}, local);
+    if (b === void 0 || b === false || b === "") {
+      if (a != null) {
+        out[k] = void 0;
+        delete out[k];
+      }
+      return;
+    }
+    out[k] = b;
+  };
+  const cuotaLocal = local.debtId && local.category === "deudas";
+  const withdrawalRecent = readStartedAt != null && (local.withdrawalConfirmedAt >= readStartedAt || ownTransferRecent.get(local) >= readStartedAt);
+  if (local.id === incoming.id && incoming.ownTransferRejected) put("ownTransferRejected", true);
+  if (!manual && !cuotaLocal && !withdrawalRecent && !protects("category") && incoming.category != null && incoming.category !== "") put("category", incoming.category);
+  if (incoming.amount != null && isFinite(incoming.amount)) put("amount", incoming.amount);
+  if (incoming.merchant != null && incoming.merchant !== "") put("merchant", incoming.merchant);
+  if (!protects("noCard") && Object.prototype.hasOwnProperty.call(incoming, "noCard")) put("noCard", incoming.noCard || void 0);
+  if (Object.prototype.hasOwnProperty.call(incoming, "obName")) put("obName", incoming.obName);
+  if (incoming.extId) put("extId", incoming.extId);
+  if (incoming.ingestEventId) put("ingestEventId", incoming.ingestEventId);
+  if (incoming.nativeTwin) {
+    put("nativeTwin", true);
+    put("ingestOriginalTime", incoming.ingestOriginalTime);
+    put("obOrd", incoming.obOrd);
+  }
+  if (incoming.obAcc) put("obAcc", incoming.obAcc);
+  if (Object.prototype.hasOwnProperty.call(incoming, "obPending")) put("obPending", incoming.obPending);
+  if (incoming.obPendingRef) put("obPendingRef", incoming.obPendingRef);
+  if (Object.prototype.hasOwnProperty.call(incoming, "origAmount")) put("origAmount", incoming.origAmount);
+  if (Object.prototype.hasOwnProperty.call(incoming, "origCur")) put("origCur", incoming.origCur);
+  if (incoming.possibleDup) put("possibleDup", true);
+  else if (incoming.possibleDup === false || incoming.possibleDup == null) {
+    if (Object.prototype.hasOwnProperty.call(incoming, "possibleDup") && !incoming.possibleDup && (!local.autoGemelo || incoming.possibleDup === false)) {
+      put("possibleDup", void 0);
+      if (local.autoGemelo) {
+        put("gemeloSeparado", local.autoGemelo);
+        put("autoGemelo", void 0);
+        put("possibleDupOf", void 0);
+      }
+      if ((incoming.source === "macrodroid" || incoming.source === "wallet") && local.possibleDup) {
+        put("source", incoming.source);
+        if (Object.prototype.hasOwnProperty.call(incoming, "ent")) put("ent", incoming.ent);
+      }
+    }
+  }
+  if (incoming.possibleDupOf != null) put("possibleDupOf", incoming.possibleDupOf);
+  const cuotaPend = cuotaSinSubir(local);
+  if (cuotaPend && incoming.debtId === local.debtId && incoming.category === local.category && !!incoming.debtManual === !!local.debtManual) put("cuotaPend", void 0);
+  if (incoming.debtId && !protects("debtId") && !(cuotaPend && incoming.debtId !== local.debtId)) {
+    if (incoming.debtManual) put("debtManual", true);
+    else if (incoming.debtId !== local.debtId) put("debtManual", void 0);
+    put("debtId", incoming.debtId);
+  }
+  if (incoming.reciboId && !incoming.debtId && !local.debtId && esFilaDeBanco(local)) put("reciboId", incoming.reciboId);
+  if (esFilaDeBanco(local)) {
+    const metaIn = incoming.goalId || void 0;
+    if (local.metaPend) {
+      if ((local.goalId || void 0) === metaIn) put("metaPend", void 0);
+    } else put("goalId", metaIn);
+  }
+  if (local.bancoPend && (incoming.ent || "") === (local.bancoPend.ent || "")) {
+    put("ent", incoming.ent || void 0);
+    put("bancoPend", void 0);
+  }
+  if (!local.noteEdited && Object.prototype.hasOwnProperty.call(incoming, "note")) put("note", incoming.note);
+  const confirmed = Object.keys(preserved).filter(function(k) {
+    return incoming[k] === preserved[k] || (k === "debtId" || k === "noCard") && !incoming[k] && !preserved[k];
+  });
+  if (confirmed.length) {
+    if (out === local) out = Object.assign({}, local);
+    const rest = Object.assign({}, preserved);
+    confirmed.forEach(function(k) {
+      delete rest[k];
+    });
+    if (Object.keys(rest).length) out.uuidPreserved = rest;
+    else delete out.uuidPreserved;
+  }
+  const editConfirmed = local.id && local.id === incoming.id ? Object.keys(editPending).filter(function(k) {
+    return igual(k, editPending[k], local[k]) && igual(k, incoming[k], editPending[k]) && (k !== "category" || !local.catStale && !incoming.catStale);
+  }) : [];
+  if (editConfirmed.length) {
+    if (out === local) out = Object.assign({}, local);
+    const rest = Object.assign({}, editPending);
+    editConfirmed.forEach(function(k) {
+      delete rest[k];
+    });
+    if (Object.keys(rest).length) out.expenseEditPending = rest;
+    else delete out.expenseEditPending;
+  }
+  if (out !== local && ownTransferRecent.has(local)) ownTransferRecent.set(out, ownTransferRecent.get(local));
+  return out;
+}
+function esFilaDeBanco(e) {
+  return e.source === "ob" || e.source === "ob-hist";
+}
+function esPublicidadDeNoti(e) {
+  if (!e || e.source !== "macrodroid" && e.source !== "wallet") return false;
+  const t2 = String((e.merchant || "") + " " + (e.note || "")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return /\b(invita|invite|obten|amigos|friends)\b/.test(t2) && /%|\b(tae|tin)\b/.test(t2);
+}
+function quitaPublicidadNoti(s) {
+  const list = s && s.expenses || [], quitados = list.filter(esPublicidadDeNoti);
+  if (!quitados.length) return { state: s, quitados };
+  let next = Object.assign({}, s, { expenses: list.filter(function(e) {
+    return quitados.indexOf(e) < 0;
+  }) });
+  quitados.forEach(function(e) {
+    next = Object.assign(next, lapidaPon(next, expenseDeletionKey(e)));
+  });
+  return { state: next, quitados };
+}
+function expenseUuidIdentity(e, index) {
+  if (!e) return null;
+  const first = index.get(e.id);
+  if (!first && !isExpenseUuid(e.id)) return null;
+  for (let p = first; p; p = p.next) {
+    const a = p.row;
+    if (a === e || a.amount === e.amount && (expenseBankOf(a) || "") === (expenseBankOf(e) || "") && (a.extId || "") === (e.extId || "") && (!a.obAcc || !e.obAcc || String(a.obAcc) === String(e.obAcc) || !expenseBankOf(a) || isManualExpenseSource(a.source) || isManualExpenseSource(e.source))) return p;
+  }
+  const entry = { row: e, next: first };
+  index.set(e.id, entry);
+  return entry;
+}
+function uniqueExpenseUuids(rows, delSet, index) {
+  const at = index || /* @__PURE__ */ new Map(), out = [];
+  let changed = false;
+  (rows || []).forEach(function(e) {
+    const id = expenseUuidIdentity(e, at);
+    if (!id || id.at === void 0) {
+      if (id) id.at = out.length;
+      out.push(e);
+      return;
+    }
+    changed = true;
+    const i = id.at, a = out[i];
+    const ad = expenseIsTombstoned(a, delSet), ed = expenseIsTombstoned(e, delSet);
+    const winner = ad !== ed ? ad ? e : a : (e.expenseEditAt || 0) >= (a.expenseEditAt || 0) ? e : a;
+    const note = (e.noteEditAt || 0) !== (a.noteEditAt || 0) ? (e.noteEditAt || 0) > (a.noteEditAt || 0) ? e : a : e.noteEdited ? e : a.noteEdited ? a : winner;
+    const merged = Object.assign({}, winner, { note: note.note, noteEdited: note.noteEdited, noteEditAt: note.noteEditAt, notePending: note.notePending });
+    if (a.ownTransferRejected || e.ownTransferRejected) merged.ownTransferRejected = true;
+    const guarded = Object.assign({}, a.uuidPreserved, e.uuidPreserved);
+    const edited = function(x) {
+      return !!(x.catStale && x.catStale.length) || x.catAckAt != null;
+    };
+    const recentA = ownTransferRecent.get(a) || 0, recentE = ownTransferRecent.get(e) || 0;
+    const newest = Math.max(a.catAckAt || 0, e.catAckAt || 0, a.expenseEditAt || 0, e.expenseEditAt || 0);
+    const cat = Math.max(recentA, recentE) > newest ? recentE >= recentA ? e : a : edited(e) ? e : edited(a) ? a : winner;
+    if (ownTransferRecent.has(cat)) ownTransferRecent.set(merged, ownTransferRecent.get(cat));
+    if (cat.category != null) {
+      merged.category = cat.category;
+      if (cat.catStale) merged.catStale = cat.catStale;
+      if (cat.catAckAt != null) merged.catAckAt = cat.catAckAt;
+    }
+    ["debtId", "reciboId", "noCard", "goalId", "metaPend"].forEach(function(k) {
+      const has = function(x) {
+        return Object.prototype.hasOwnProperty.call(x, k) && x[k] !== void 0;
+      };
+      const selected = has(e) ? e : has(a) ? a : null;
+      if (selected) merged[k] = selected[k];
+    });
+    {
+      const de = e.debtId !== void 0 ? e : a.debtId !== void 0 ? a : null;
+      if (de && de.debtManual && de.debtId === merged.debtId) merged.debtManual = true;
+      else delete merged.debtManual;
+      if (de && de.cuotaPend && de.debtId === merged.debtId) merged.cuotaPend = true;
+      else delete merged.cuotaPend;
+    }
+    if (merged.debtId) delete merged.reciboId;
+    if (merged.debtId || merged.reciboId) {
+      delete merged.goalId;
+      delete merged.metaPend;
+    }
+    ["category", "debtId", "noCard"].forEach(function(k) {
+      if (merged[k] !== void 0 && a[k] !== e[k]) guarded[k] = merged[k];
+    });
+    if (Object.keys(guarded).length) merged.uuidPreserved = guarded;
+    const ap = a.renamePending, ep = e.renamePending;
+    if (ap || ep) merged.renamePending = !ap ? ep : !ep ? ap : ep.at >= ap.at ? ep : ap;
+    out[i] = merged;
+  });
+  return changed ? out : rows;
+}
+function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet, identityScope) {
+  const ids = /* @__PURE__ */ new Map(), unique = uniqueExpenseUuids(prevList, delSet, ids), deduped = unique !== prevList;
+  prevList = unique;
+  const all = (prevList || []).concat(incoming || []), combined = preferBookedExpenses(all, delSet);
+  const scope = identityScope && !deduped && combined === all && identityScope.rows === prevList && identityScope.other === incoming ? identityScope : expenseIdentityScopes(combined);
+  const rows = expenseBankIdOrdinals(combined, null, scope);
+  const previousLength = (prevList || []).length;
+  const identitiesChanged = rows.some(function(e, i) {
+    return i < previousLength && e !== prevList[i];
+  });
+  prevList = rows.slice(0, previousLength);
+  incoming = rows.slice(previousLength);
+  const byKey = {};
+  const order = [];
+  const refs = /* @__PURE__ */ new Map();
+  let zeroRemoved = false;
+  const mergeKey = function(e) {
+    const id = expenseUuidIdentity(e, ids);
+    if (id && id.key !== void 0) return id.key;
+    const ref = esFilaDeBanco(e) && e.extId && obReferenceKey(expenseReferenceScope(e, scope), e.extId, e.amount);
+    let k = ref && refs.get(ref);
+    if (!k) {
+      k = expenseMergeKey(e, scope);
+      if (ref) refs.set(ref, k);
+    }
+    if (id) id.key = k;
+    return k;
+  };
+  (prevList || []).forEach(function(e) {
+    if (esFilaDeBanco(e) && e.amount === 0) {
+      zeroRemoved = true;
+      return;
+    }
+    const k = mergeKey(e);
+    if (!byKey[k]) {
+      byKey[k] = e;
+      order.push(k);
+    }
+  });
+  let changed = deduped || identitiesChanged || zeroRemoved;
+  let nuevos = 0;
+  const seen = {};
+  const sinMarca = [];
+  const suelta = function(fila) {
+    const x = Object.assign({}, fila);
+    delete x.reciboId;
+    sinMarca.push(x);
+    return x;
+  };
+  const ganaAviso = function(k, inc) {
+    const loc2 = byKey[k];
+    if (esFilaDeBanco(inc)) {
+      if (inc.reciboId && !esFilaDeBanco(loc2)) suelta(inc);
+      return false;
+    }
+    if (!loc2.reciboId) return false;
+    byKey[k] = Object.assign({}, suelta(loc2), { source: inc.source, ent: inc.ent });
+    changed = true;
+    return true;
+  };
+  const espera = {}, hecha = {};
+  let hayEspera = false;
+  const checkDeleted = delSet && (Object.keys(delSet).length > 0 || expenseConfirmedSets.has(delSet));
+  const refresca = function(k, inc) {
+    if (checkDeleted && expenseIsTombstoned(inc, delSet) && !expenseIsTombstoned(byKey[k], delSet)) return;
+    const loc2 = byKey[k];
+    let merged = refreshExpenseFromCloud(loc2, inc, readStartedAt);
+    if (inc.id === loc2.id && inc.date && String(inc.date).slice(0, 10) !== String(merged.date).slice(0, 10) && (isManualExpenseSource(loc2.source) || checkDeleted && !obAbsorptionMatches(merged, delSet) && expenseIsTombstoned(merged, delSet))) {
+      merged = Object.assign({}, merged, { date: inc.date });
+      if (inc.obOrd !== merged.obOrd) {
+        if (inc.obOrd) merged.obOrd = inc.obOrd;
+        else delete merged.obOrd;
+      }
+    } else if (inc.id === loc2.id && merged.amount !== loc2.amount && inc.amount === merged.amount && inc.obOrd && inc.obOrd !== merged.obOrd)
+      merged = Object.assign({}, merged, { date: inc.date, obOrd: inc.obOrd });
+    if (merged !== loc2) {
+      byKey[k] = merged;
+      changed = true;
+    }
+  };
+  (incoming || []).forEach(function(inc) {
+    if (esFilaDeBanco(inc) && inc.amount === 0) return;
+    const k = mergeKey(inc);
+    if (seen[k]) {
+      if (!ganaAviso(k, inc) && !hecha[k] && inc.id === byKey[k].id) {
+        hecha[k] = 1;
+        delete espera[k];
+        refresca(k, inc);
+      }
+      return;
+    }
+    seen[k] = 1;
+    const loc2 = byKey[k];
+    if (!loc2) {
+      byKey[k] = inc;
+      order.push(k);
+      changed = true;
+      nuevos++;
+      return;
+    }
+    if (ganaAviso(k, inc)) return;
+    if (inc.id === loc2.id) {
+      hecha[k] = 1;
+      refresca(k, inc);
+    } else {
+      espera[k] = inc;
+      hayEspera = true;
+    }
+  });
+  if (hayEspera) for (const k in espera) refresca(k, espera[k]);
+  const list = order.map(function(k) {
+    return byKey[k];
+  });
+  return { list, changed, nuevos, sinMarca };
+}
+function catRuleKey(e) {
+  return catKey(e && e.merchant) + "|" + (e && e.ent || "") + "|" + (e && e.noCard ? "0" : "1");
+}
+function keepCategoryChoices(prevList, incoming, readStartedAt, identityScope) {
+  const out = { prev: prevList, incoming, recat: [] };
+  let scope = identityScope && identityScope.rows === prevList && identityScope.other === incoming ? identityScope : null;
+  const mergeKey = function(e) {
+    if (!scope) scope = expenseIdentityScopes(prevList, incoming);
+    return expenseMergeKey(e, scope);
+  };
+  const stale = {};
+  let hayStale = false;
+  (prevList || []).forEach(function(e, i) {
+    if (e && e.catStale) {
+      stale[mergeKey(e)] = i;
+      hayStale = true;
+    }
+  });
+  let minAt = Infinity;
+  for (const k in USER_CAT_RULES) {
+    const at = USER_CAT_RULES[k] && USER_CAT_RULES[k].at;
+    if (Number.isFinite(at) && at < minAt) minAt = at;
+  }
+  if (!hayStale && minAt === Infinity) return out;
+  const minIso = minAt === Infinity ? "" : new Date(minAt).toISOString();
+  let prevKeys = null;
+  const esNueva = function(k) {
+    if (!prevKeys) {
+      prevKeys = {};
+      (prevList || []).forEach(function(e) {
+        prevKeys[mergeKey(e)] = 1;
+      });
+    }
+    return !prevKeys[k];
+  };
+  const swap = function(i, row) {
+    if (out.incoming === incoming) out.incoming = incoming.slice();
+    out.incoming[i] = row;
+  };
+  const soltar = function(at, loc2) {
+    if (out.prev === prevList) out.prev = prevList.slice();
+    const libre = Object.assign({}, loc2);
+    delete libre.catStale;
+    delete libre.catAckAt;
+    if (ownTransferRecent.has(loc2)) ownTransferRecent.set(libre, ownTransferRecent.get(loc2));
+    out.prev[at] = libre;
+  };
+  (incoming || []).forEach(function(inc, i) {
+    if (hayStale) {
+      const at = stale[mergeKey(inc)];
+      if (at != null) {
+        const loc2 = out.prev[at];
+        if (!loc2.catStale) return;
+        if (loc2.catAckAt != null) {
+          if (readStartedAt != null && loc2.catAckAt < readStartedAt) soltar(at, loc2);
+          else if (inc.category !== loc2.category) swap(i, Object.assign({}, inc, { category: loc2.category }));
+        } else if (inc.category !== loc2.category && loc2.catStale.indexOf(inc.category) >= 0) {
+          swap(i, Object.assign({}, inc, { category: loc2.category }));
+          out.recat.push({ expense: inc, cat: loc2.category });
+        } else {
+          soltar(at, loc2);
+        }
+        return;
+      }
+    }
+    if (minAt === Infinity || !CAT[inc.category] || isManualExpenseSource(inc.source)) return;
+    if (!(inc.date > minIso)) return;
+    const ms = Date.parse(inc.date);
+    const rk = catRuleKey(inc);
+    const rule = USER_CAT_RULES[rk] || aprendidoPorBase(USER_CAT_RULES, inc.merchant, function(v) {
+      return v && v.cat;
+    }, rk.slice(rk.indexOf("|")));
+    if (!rule || rule.cat === inc.category || !CAT[rule.cat] || !(ms > rule.at)) return;
+    if (!esNueva(mergeKey(inc))) return;
+    swap(i, Object.assign({}, inc, { category: rule.cat, catStale: [inc.category] }));
+    out.recat.push({ expense: inc, cat: rule.cat });
+  });
+  return out;
+}
+var NF_ES = [new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0, useGrouping: "always" }), new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" })];
+var NF_EN = [new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0, useGrouping: "always" }), new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" })];
+var nfIngles = function() {
+  try {
+    return CURLANG === "en";
+  } catch (e) {
+    return false;
+  }
+};
+var NF = { format: function(n) {
+  return (nfIngles() ? NF_EN : NF_ES)[1].format(n);
+} };
+var DISP = { sym: "€", k: 1 };
+var eur = (n) => DISP.oculto ? "•••• " + DISP.sym : NF.format((n || 0) * DISP.k) + " " + DISP.sym;
+var CURLANG = "es";
+var LANG = { es: {}, en: {}, ca: {} };
+var SIMPLEMODE = false;
+var LANG_SIMPLE = {
+  es: { d_networth: "Tu dinero en total", d_assets: "Lo que tienes", tab_fijos: "Recibos", tab_dash: "Inicio" },
+  en: { d_networth: "All your money", d_assets: "What you have", tab_fijos: "Bills", tab_dash: "Home" },
+  ca: { d_networth: "Els teus diners en total", d_assets: "El que tens", tab_fijos: "Rebuts", tab_dash: "Inici" }
+};
+var t = (k) => {
+  if (SIMPLEMODE) {
+    const v = (LANG_SIMPLE[CURLANG] && LANG_SIMPLE[CURLANG][k]) != null ? LANG_SIMPLE[CURLANG][k] : LANG_SIMPLE.es[k];
+    if (v != null) return v;
+  }
+  return LANG[CURLANG] && LANG[CURLANG][k] || LANG.es[k] || k;
+};
+function tf(k, vals) {
+  let s = t(k);
+  if (vals) for (const v in vals) s = s.split("{" + v + "}").join(vals[v]);
+  return s;
+}
+var LOCALE = { es: "es-ES", en: "en-GB", ca: "ca-ES" };
+var _pdCache = /* @__PURE__ */ new Map();
+function _pdMs(s) {
+  var hit = _pdCache.get(s);
+  if (hit !== void 0) return hit;
+  var ms;
+  var m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if (m) {
+    var y = +m[3];
+    if (y < 100) y += 2e3;
+    ms = new Date(y, +m[2] - 1, +m[1]).getTime();
+  } else {
+    var d = new Date(s);
+    ms = isNaN(d.getTime()) ? NaN : d.getTime();
+  }
+  if (_pdCache.size < 5e3) _pdCache.set(s, ms);
+  return ms;
+}
+function dateMs(v) {
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === "number") return v;
+  const ms = _pdMs(String(v || "").trim());
+  return isNaN(ms) ? Date.now() : ms;
+}
+var expenseDeletedSets = /* @__PURE__ */ new WeakMap();
+function expenseDeletedSet(s) {
+  const deleted = s && s.deleted, pending = s && s.obAbsorbedPending, confirmed = s && s.obAbsorbedConfirmed, owner = s && s._historyOwner;
+  if ((!Array.isArray(deleted) || !deleted.length) && (!Array.isArray(pending) || !pending.length) && (!Array.isArray(confirmed) || !confirmed.length)) return null;
+  const ref = Array.isArray(deleted) ? deleted : Array.isArray(pending) ? pending : confirmed, cached = expenseDeletedSets.get(ref);
+  if (cached && cached.pending === pending && cached.confirmed === confirmed && cached.owner === owner) return cached.map;
+  const delSet = /* @__PURE__ */ Object.create(null);
+  (Array.isArray(deleted) ? deleted : []).forEach(function(k) {
+    delSet[k] = 1;
+  });
+  (Array.isArray(pending) ? pending : []).forEach(function(p) {
+    if (obAbsorbedValid(p, owner)) delSet[p.key] = 1;
+  });
+  expenseConfirmedSets.set(delSet, { list: confirmed, owner });
+  expenseDeletedSets.set(ref, { pending, confirmed, owner, map: delSet });
+  return delSet;
+}
+var FREQ_M = { mes: 1, mensual: 1, bimestral: 1 / 2, trimestral: 1 / 3, semestral: 1 / 6, "año": 1 / 12, anual: 1 / 12, semana: 4.345 };
+function gxSubBanco(sp) {
+  const bk = sp.ult && sp.ult[0] ? expenseBankOf(sp.ult[0].e) : null;
+  return bk ? entOf(bk).label || entOf(bk).mono : null;
+}
+var GxSubTarjeta = React.memo(function GxSubTarjeta2({ sp, vuelve, onOpen }) {
+  const c = catOf(sp.cat), bk = gxSubBanco(sp);
+  const cada = sp.per === "semana" ? t("gv5_sub_cadasem") : sp.per === "anio" ? t("gv5_sub_cadaanio") : sp.span === sp.months ? t("gv5_sub_cadames") : tf("gv5_sub_de", { n: sp.months, m: sp.span });
+  return React.createElement(
+    "button",
+    { type: "button", className: "gx-sub", "data-sub": sp.key, onClick: function() {
+      onOpen(sp.key);
+    } },
+    React.createElement("span", { className: "gx-sub-ic", "aria-hidden": true, style: { background: c.color + "22", color: c.color } }, c.icon),
+    React.createElement(
+      "span",
+      { className: "gx-sub-txt" },
+      React.createElement("span", { className: "gx-sub-nm" }, sp.name),
+      React.createElement("span", { className: "gx-sub-meta" }, cada + (bk ? " · " + bk : "")),
+      vuelve && React.createElement("span", { className: "gx-sub-vuelve" }, t("gv5_sub_vuelve"))
+    ),
+    // Sin «al mes» en cada fila: ya lo dice la cabecera y el periodo va a la izquierda (P1-6). La
+    // semanal y la anual sí dicen lo que pesan al mes: es lo que suma la cifra de arriba, y sin eso
+    // las filas no cuadraban con ella (crítica de diseño 237).
+    React.createElement(
+      "span",
+      { className: "gx-sub-am" },
+      React.createElement("span", { className: "num serif" }, eur(sp.amount)),
+      sp.per && sp.per !== "mes" && React.createElement("span", { className: "gx-sub-eq num" }, tf("gv5_sub_eqmes", { x: eur(sp.mensual) }))
+    )
+  );
+});
+var _gxFilaCache = { s: null, k: null, m: null };
+var MovRow = React.memo(function MovRow2({ e, alias, l, onOpen, bucket, recibo, titulo, conBanco, reordenable }) {
+  const c = catOf(e.category);
+  const isIncome = e.amount < 0;
+  const bk = expenseBankOf(e);
+  const pendingName = !!(e.renamePending && !e.renamePending.quarantined && e.renamePending.merchant);
+  const shownName = pendingName ? e.renamePending.merchant : alias || e.merchant;
+  const nombre = titulo || shownName;
+  const note = expenseNote(e);
+  const skip = bucket === "neutra" || bucket === "otrobanco" || bucket === "posible" || bucket === "deuda" || bucket === "recibo" || bucket === "meta";
+  const skipTxt = !skip || titulo ? "" : bucket === "recibo" || bucket === "meta" || bucket === "neutra" && recibo ? recibo : t("g_skip_" + bucket);
+  const banco = conBanco && bk ? entOf(bk).label || entOf(bk).mono : "";
+  const meta = [banco, skipTxt].filter(Boolean);
+  const categoria = l || catName(e.category);
+  const subCat = nombre === categoria ? "" : categoria;
+  const importe = (isIncome ? "+" : "") + eur(Math.abs(e.amount));
+  return React.createElement(
+    "button",
+    {
+      type: "button",
+      "data-expense-id": e.id,
+      "data-reorden": reordenable ? "1" : null,
+      "aria-label": reordenable ? [nombre || "—", subCat, importe, t("g_mov_reorden")].filter(Boolean).join(" · ") : null,
+      className: "v4-mov" + (skip ? " v4-mov-skip" : ""),
+      onClick: function() {
+        onOpen(e);
+      },
+      style: skip ? { opacity: 0.72 } : null
+    },
+    /* La MISMA fila que «Últimos movimientos» de Inicio (237, P2-5): el color de la categoría solo
+       en la baldosa, y debajo del nombre una línea gris «Categoría · Banco». Antes eran tres líneas
+       con la categoría en color: cabían cinco filas por pantalla y el mismo gasto se veía distinto
+       en cada pestaña. */
+    React.createElement("div", { className: "tile", style: { background: c.color + "22" } }, c.icon),
+    React.createElement(
+      "div",
+      { className: "nm" },
+      // Renombrado en vuelo: la lista enseña ya el nombre nuevo, igual que la ficha, sin tocar
+      // `merchant` (eso solo cambia con el ack del servidor). En cuarentena vuelve al guardado.
+      React.createElement(
+        "div",
+        { className: "nm-title", style: titulo ? { whiteSpace: "normal" } : null },
+        nombre || "—",
+        pendingName && renameAvisoVisible(e.renamePending) ? React.createElement("span", { "data-testid": "mov-rename-pending", role: "img", title: t("g_rename_pending"), "aria-label": t("g_rename_pending"), style: { marginLeft: 6, opacity: 0.7 } }, "⏳") : null
+      ),
+      note && React.createElement("div", { className: "nm-note" }, note),
+      (subCat || meta.length > 0) && React.createElement(
+        "div",
+        { className: "nm-sub" },
+        subCat && React.createElement("span", { className: "nm-cat" }, subCat),
+        meta.length ? React.createElement(
+          "span",
+          { className: "meta" },
+          banco ? React.createElement("span", null, banco) : null,
+          banco && skipTxt ? React.createElement("span", { className: "sep" }, "·") : null,
+          skipTxt ? React.createElement("span", { style: { color: "var(--muted-2)" } }, skipTxt) : null
+        ) : null
+      )
+    ),
+    React.createElement("div", { className: "am num" + (isIncome ? " pos" : "") + (skip ? " muted" : "") }, importe)
+  );
+});
+var BRK_API_THROTTLE = { ibkr: 12 * 3600 * 1e3, kraken: 30 * 60 * 1e3, degiro: 30 * 60 * 1e3 };
+function chargeMonths(e) {
+  const months = e && e.schedule && e.schedule.length ? e.schedule.map((x) => x.m) : e && e.months && e.months.length ? e.months : null;
+  if (months) return Array.from(new Set(months.filter((m) => Number.isInteger(m) && m >= 1 && m <= 12))).sort((a, b) => a - b);
+  const f = e && e.freq;
+  if (f === "mes" || f === "mensual") return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  if (f === "bimestral") return [1, 3, 5, 7, 9, 11];
+  if (f === "trimestral") return [1, 4, 7, 10];
+  if (f === "semestral") return [1, 7];
+  return [];
+}
+var occursIn = (e, m, y) => chargeMonths(e).indexOf(m) >= 0 || !!(y != null && fixedSoloMes(e, y, m) && fixedSoloMes(e, y, m).on === true);
+function fixedSoloMes(e, y, m) {
+  const o = e && e.soloMes && y != null && e.soloMes[y * 12 + m];
+  return o && typeof o === "object" ? o : null;
+}
+var DEBEN_PALABRAS_NO = { de: 1, del: 1, la: 1, las: 1, el: 1, los: 1, da: 1, do: 1, dos: 1, van: 1, von: 1 };
+function cuotaSinSubir(e) {
+  return !!e && !!e.cuotaPend && !!e.debtId && e.category === DEUDA_CAT.id;
+}
+/* ===== */
+      const delSet=expenseDeletedSet(stateRef.current);
+      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
+      const tableRenames=Object.create(null);
+      const renameCoverageKey=function(e){
+        if(!e||!isExpenseUuid(e.id)||typeof e.amount!=="number"||!Number.isFinite(e.amount)||e.amount===0||
+          !expenseKnownIdentity(e)||typeof e.obAcc!=="string"||!e.obAcc.trim()||typeof e.extId!=="string"||!e.extId.trim())return "";
+        const key=expenseRenameKey(e);
+        return key?JSON.stringify([e.id,key.split("|")[1],String(e.date),e.amount,obOrdinalOf(e)]):"";
+      };
+      if(delSet&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
+        (Array.isArray(rows)?rows:[]).forEach(function(raw){
+          if(!raw||raw.user_id!==readOwner||!isExpenseUuid(raw.id))return;
+          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=renameCoverageKey(e);
+          if(key&&delSet[key]&&coverage)tableRenames[coverage]=1;
+        });
+      }
+      let backfill=[]; const tapados=[];
+      if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        const id=tableKeys[keyOfExpense(e)];
+        if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
+      });
+      const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
+      if(ver.cambia.length||ver.gana.length||ver.pierde.length){
+        const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
+        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
+        backfill=backfill.filter(function(e){ return !aparte.has(e); });
+        incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
+        set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);
+      }
+      subirGastosEnLotes(backfill, "backfill");
+      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);
+      const prevIds=new Map();
+      previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
+      const missing=[];let count=0;
+      incoming.forEach(function(e){
+        const p=e&&prevIds.get(e.id);
+        if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
+          &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
+        missing.push(e);
+      });
+      identityScope.unmatched=missing;
+      if(missing.length){
+        const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
+        previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
+        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+      }
+      const trasLeer=unaSubida(function(x){
+        x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+        x.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); });
+        subirRecatObDupes(x.recat);
+        x.elegidas.forEach(function(r){
+          cloud.setExpenseCat(r.expense, r.cat).then(function(n){
+            if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
+          }).catch(function(){});
+        });
+        if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
+        x.repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
+      });
+      set(function(prev){
+        if(ps!==wS.current||sessionRef.current!==readSession)return prev;
+        const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
+        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
+        const next=merged.list;
+        const igual=!merged.changed && next.length===(prev.expenses||[]).length
+          && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
+        const base=Object.assign({},prev,{expenses: igual?prev.expenses:next, gemelos:cloudGemelos.length?fusionarGemelos(prev.gemelos,cloudGemelos):prev.gemelos, lastSync:Date.now()});
+        const promo=quitaPublicidadNoti(base);
+
+/* ===== */
+let upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
+    if(newDay!==origDay) upd.date=newDay;
+    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses,orig,upd);

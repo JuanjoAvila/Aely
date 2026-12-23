@@ -69,12 +69,13 @@ for(const source of ["ob","ob-hist"])for(const category of ["traspaso","inversio
   env.persist();const reloaded=plain(env.stateRef.current.expenses);
   const jobs=env.queues.at(-1);assert.equal(jobs.length,1);
   const queue={pend:jobs.slice(),fin:Promise.resolve()};await env.c.subeEdicionesDeGasto(queue);
-  assert.equal(queue.pend.length,0);assert.equal(env.deletes,1);assert.equal(env.inserts.length,1);
-  assert.equal(env.uploadResults.at(-1),false,"promesa sin select no es ACK");
+  assert.equal(queue.pend.length,0);
+  // La fila se cambia en su sitio (23/12/2026): ni borrado ni alta, una sola escritura.
+  assert.equal(env.deletes,0);assert.equal(env.inserts.length,0);assert.equal(env.writes.filter(w=>w.patch).length,1);
   const wire={user_id:owner,fecha:original.date,importe:amount,comercio:"Nombre elegido",cat:category,
     source:source+":sabadell#refsynthetic#accsynthetic#n2",no_card:true,id:uuid(1),nota:"Nota intacta",
-    nota_edit:false,importe_orig:null,divisa:null,ob_name:"Nombre bancario"};
-  assert.deepEqual(plain(env.remote),[wire],"fila completa subida por el writer real, sin ingreso falso");
+    nota_edit:false,importe_orig:null,divisa:null,ob_name:"Nombre bancario",created_at:new Date(now).toISOString()};
+  assert.deepEqual(plain(env.remote).map(r=>({nota_edit:false,importe_orig:null,divisa:null,...r})),[wire],"fila completa subida por el writer real, sin ingreso falso");
   assert.deepEqual(saved,[chosen],"guardado completo sin categoría pendiente falsa");
   assert.deepEqual(reloaded,[chosen],"reinicio previo al writer");
   assert.deepEqual(plain(env.stateRef.current.expenses),[chosen],"writer cumplido sin ACK mantiene pendiente");
