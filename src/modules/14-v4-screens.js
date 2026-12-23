@@ -5140,10 +5140,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const [raw,setRaw]=useState("");
   const [note,setNote]=useState("");
   const [cat,setCat]=useState("super");
-  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia. Va con la suya
-  // ({cat, v}) porque el buscador pone las dos a la vez, y limpiar a ciegas borraba la recién elegida.
-  const [subMano,setSubMano]=useState(null), sub=subMano&&subMano.cat===cat?subMano.v:null;
-  useEffect(function(){ setSubMano(function(m){ return m&&m.cat===cat?m:null; }); },[cat]);
+  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia.
+  const [sub,setSub]=useState(null);
+  useEffect(function(){ setSub(null); },[cat]);
   const [nc,setNc]=useState(false);
   // Moneda en la que tecleas el importe (NO la de pantalla). Por defecto la de visualización;
   // se puede cambiar a liras/dólares/… sin tocar Ajustes.
@@ -5197,8 +5196,6 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const guardadoRef=useRef(false);
   // Dedo puesto mientras se escribe: el blur de un toque en la hoja llega en el `mousedown`.
   const dedoRef=useRef(false);
-  const noteRef=useRef(note); noteRef.current=note;
-  const tocadaRef=useRef(tocadaAMano); tocadaRef.current=tocadaAMano;
   const bankOpts=useMemo(function(){
     const seen={}; const out=[];
     (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } });
@@ -5223,7 +5220,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(open&&!ensayo){
       guardadoRef.current=false;
       setKind("gasto"); setRaw(""); setNote(""); setCat("super"); setNc(false);
-      setTocadaAMano(false);
+      setTocadaAMano(false); deReciboRef.current=false;
       setDate(isoLocal()); setCalOpen(false); setBankOpen(false); setCurOpen(false); setAllCatsOpen(false);
       setConceptoFoco(false); setKbPad(0); setVvAlto(0); setKbVista(false); kbTokRef.current++;
       setKbPrevio(false); previoRef.current=false; tecladoVistoRef.current=false; clearTimeout(previoTmRef.current); setKbYa(false);
@@ -5237,15 +5234,25 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
       setEntryCur(String(last).toUpperCase());
     }
   },[open]);
-  /* Debounce 400 ms (brief opción A). Refs: el timer no debe pillarse el texto viejo. */
+  /* Un recibo suyo lleva la categoría del recibo (`categoriaApuntar`); si deja de ser él, vuelve la de arranque.
+     Devuelve la que queda: `save` la pide otra vez, que tocar «Apuntar» antes de los 400 ms guardaba la vieja (23/12/2026). */
+  const sugiereRef=useRef(null), deReciboRef=useRef(false);
+  sugiereRef.current=function(){
+    if(tocadaAMano) return cat;
+    const sug=categoriaApuntar(state,{ concepto:note, importe:entryCur==="EUR"?parseNumPadRaw(raw):null, banco:bank, fecha:date });
+    const queda=sug.cat||(deReciboRef.current?"super":cat);
+    if(queda!==cat) setCat(queda);
+    deReciboRef.current=!!sug.deRecibo;
+    return queda;
+  };
+  /* Debounce 400 ms (brief opción A). Ref: el timer no debe pillarse el texto viejo. */
   useEffect(function(){
     if(!open || kind!=="gasto") return undefined;
-    const tKw=setTimeout(function(){
-      const sug=sugerenciaApuntar({ concepto:String(noteRef.current||"").trim(), tocadaAMano:tocadaRef.current });
-      if(sug.kwCat) setCat(sug.kwCat);
-    }, 400);
+    const tKw=setTimeout(function(){ sugiereRef.current(); }, 400);
     return function(){ clearTimeout(tKw); };
   },[open, note, kind]);
+  // El importe, el banco y el día dicen si es ese recibo: sin espera, que lo siguiente es «Apuntar».
+  useEffect(function(){ if(open && kind==="gasto") sugiereRef.current(); },[raw, entryCur, bank, date]);
   /* Si el teclado se superpone sin encoger la WebView, lo que tapa es lo que sobra entre el alto de
      la ventana y el de visualViewport: la hoja se sube eso (como la ayuda, 16-help-assistant). Si
      la WebView se encoge, ese hueco es 0; en los dos casos el tope es el alto que queda a la vista. */
@@ -5390,14 +5397,14 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
     guardadoRef.current=true;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-    const isIn=kind==="ingreso";
+    const isIn=kind==="ingreso", catFin=isIn?"ingreso":sugiereRef.current();
     // Guardamos en € (base de la app); lo tecleado iba en entryCur.
     const amtEur=+toEurAmt(amt, entryCur, state).toFixed(2);
     const e={
       id:mcExpenseId(), date:date||isoLocal(),
       amount:isIn?-Math.abs(amtEur):Math.abs(amtEur),
-      merchant:note.trim()||(isIn?t("cat_ingreso"):catName(cat)),
-      category:isIn?"ingreso":cat, source:"manual"
+      merchant:note.trim()||(isIn?t("cat_ingreso"):catName(catFin)),
+      category:catFin, source:"manual"
     };
     if(!isIn && nc) e.noCard=true;
     if(bank) e.ent=bank;   // banco elegido → filtro por banco en Gastos (y viaja en source)
@@ -5422,9 +5429,8 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
   };
   const cats=XC.filter(function(c){ return c.id!=="otros"; }).concat(XC.filter(function(c){ return c.id==="otros"; }));
-  const pickCat=function(id,s){
+  const pickCat=function(id){
     setCat(id); setTocadaAMano(true);
-    if(s) setSubMano({cat:id,v:s});
   };
   const payMode=bank==="efectivo"?"cash":(nc?"transfer":"card");
   /* Lo que escribe cada opción es lo que hoy guardaba cada mando (DIS-03): salir de Efectivo vuelve
@@ -5519,7 +5525,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
             document.addEventListener("click",fin,true);
             const tm=setTimeout(fin,600);
           },kb:kbVista,
-          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:function(v){ setSubMano({cat:cat,v:v}); },
+          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:setSub,
           numpad:React.createElement(NumPad,{value:raw,onChange:setRaw}),testPrefix:"ap",catRowsMax:2,
           catsFirst:textSizeOf(state)==="big"||textSizeOf(state)==="huge",
           // Con letra Muy grande o Enorme no cabe la fila de cabecera: «Todas ›» va al final de la fila que se desliza.
