@@ -415,6 +415,30 @@ test("con presupuesto guardado manda el guardado, y sin recibos ni deudas no se 
   await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
 });
 
+for(const con of [true,false]) test(`cinco cifras a 360 px con la letra Enorme, ${con?"con":"sin"} propuesta`,async({page})=>{
+  await page.setViewportSize({width:360,height:720});
+  await entrar(page,Object.assign({budget:12340,settings:{textSize:"huge"}},con?{}:{fixed:[],debts:[]}));
+  await page.locator(".v4-budget").click();
+  const sheet=page.locator(".v4-budget-sheet"), cifraHoja=sheet.locator(".v4-ob-stepper .serif");
+  await expect(cifraHoja).toHaveText("12.340 €");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(con?1:0);
+  await page.waitForTimeout(500); // la entrada de la hoja
+  const m=await cifraHoja.evaluate(function(e){
+    const r=document.createRange(), c=e.getBoundingClientRect(); r.selectNodeContents(e);
+    const lineas=Array.from(r.getClientRects()), bot=Array.from(e.parentNode.querySelectorAll("button")).map(function(b){ return b.getBoundingClientRect(); });
+    return {sobra:e.scrollWidth-e.clientWidth,lineas:new Set(lineas.map(function(x){ return Math.round(x.top); })).size,
+      pisa:bot[0].right>c.left||bot[1].left<c.right,ancho:Math.min(bot[0].width,bot[1].width),izq:bot[0].left,der:bot[1].right,W:document.documentElement.clientWidth};
+  });
+  expect(m.sobra).toBeLessThanOrEqual(1);
+  expect(m.lineas).toBe(1);
+  expect(m.pisa).toBe(false);
+  expect(m.ancho).toBeGreaterThanOrEqual(44);
+  expect(m.izq).toBeGreaterThanOrEqual(0);
+  expect(m.der).toBeLessThanOrEqual(m.W);
+  const g=await sheet.locator(".v4-cta").boundingBox();
+  expect(g.y+g.height).toBeLessThanOrEqual(720);
+});
+
 for(const lang of ["es","ca"]) test(`la propuesta cabe a 360 px con la letra Enorme (${lang})`,async({page})=>{
   await page.setViewportSize({width:360,height:640});
   await entrar(page,{budget:900,settings:{lang,textSize:"huge"},debts:[{id:"d1",name:"Préstamo sintético",value:12000,monthly:300.45,months:40,day:25,asOf:2026*12+4,account:"sabadell",restarPres:true},
