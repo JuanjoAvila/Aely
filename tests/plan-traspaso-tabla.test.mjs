@@ -1,11 +1,11 @@
 // LA TABLA CERRADA DE LOS TRASPASOS EN EL PLAN (23/12/2026): 37 casos por mes y ciclo, «split» y «net» (148 filas).
-// El Plan solo quita de «Entran» una llegada con PRUEBA de que es tuya (`traspasoPropioSeguro`, 08). Con duda, cada
+// El Plan solo quita de «Entran» una llegada con PRUEBA de que es tuya (`traspasoSeguro`, 08). Con duda, cada
 // pantalla dice lo mismo que la publicada, y eso se comprueba contra ella: el motor publicado es este mismo sin la
 // línea del Plan, así que «peor que la publicada» no es una opinión. Nombres e importes inventados.
 import assert from "node:assert/strict";
 import {cargarMotor,AHORA} from "./helpers/plan-reparto-fixture.mjs";
 
-const LINEA="const propio=traspasoPropioSeguro(e,state);";
+const LINEA="const propio=traspasoPropioDerivado(e,state,true);";
 const publicada=cargarMotor(t=>{ assert.equal(t.split(LINEA).length,2,"la línea del Plan sigue ahí"); return t.replace(LINEA,"const propio=false;"); });
 const TITULAR="Nadia Prueba Ejemplo";
 const fila=(id,ent,f,amount,merchant,category,extra)=>Object.assign({id,ent,date:f+"T12:00:00Z",amount,merchant,obName:merchant,category,source:"ob",status:"BOOK"},extra||{});
@@ -100,9 +100,12 @@ function suite(c){
     igual("sale a «"+x+"» y llega a tu nombre",[sale("TRANSFERENCIA A "+x),entra(TITULAR)],perfil);
     igual("el tercero en la salida anónima y tu nombre en la llegada, «"+x+"»",[sale("TRANSFERENCIA",{concept:x}),entra(TITULAR)],perfil);
   }
+  igual("N26 detrás de tu banco es otro banco, no una referencia",[sale(TR+" N26"),entra()]);
+  igual("N26 en la salida sin nombre",[sale("TRANSFERENCIA N26"),entra(TITULAR)]);
   igual("razón social sin el banco",[sale("TRANSFERENCIA A BANK GMBH"),entra()]);
   igual("a un número de cuenta, sin más",[sale("TRANSFERENCIA A ES12 0000 1111"),entra()]);
   igual("tu nombre como ordenante",[sale("TRANSFERENCIA DE "+TITULAR),entra()]);
+  igual("renombrada a tu nombre, pero el banco dijo un tercero",[sale(MARTA,{obName:"TRANSFERENCIA A "+TITULAR}),entra()]);
   igual("tu nombre es solo el concepto de la salida",[sale(TITULAR,{concept:TITULAR}),entra()]);
   igual("tu nombre es solo el concepto de la llegada",[sale("TRANSFERENCIA"),entra(TITULAR,{concept:TITULAR})]);
   igual("el banco es solo el concepto de la salida",[sale("Trade Republic",{concept:"Trade Republic"}),entra()]);
@@ -115,6 +118,7 @@ function suite(c){
   propio("tu nombre en la llegada y salida sin nombre",[sale("TRANSFERENCIA"),entra(TITULAR)]);
   propio("«Transferencia de» tu nombre en la llegada",[sale("PAGO TRANSFERENCIAS"),entra("TRANSFERENCIA DE "+TITULAR)]);
   propio("tu nombre en la llegada y salida con referencia",[sale("TRANSFERENCIA REF 148927"),entra(TITULAR)]);
+  propio("«SEPA» y la referencia, sueltos en la nota",[sale(TR,{note:"SEPA · REF 148927"}),entra()]);
   propio("en «Otros», a tu banco",[sale("Traspaso a Trade Republic",{category:"otros"}),entra()]);
   propio("tu banco con S.A.U.",[sale("TRANSFERENCIA A TRADE REPUBLIC BANK S.A.U."),entra()]);
   propio("tu banco como acreedor, sin «transferencia a»",[sale("Trade Republic"),entra()]);
@@ -130,19 +134,18 @@ assert.deepEqual(fallos,[],fallos.length+" fallos:\n"+fallos.slice(0,20).join("\
 const M8="08-motor-bank.js", MUTANTES=[
   ["17-plan-reparto.js",LINEA,"const propio=traspasoPropioDerivado(e,state);"],
   ["17-plan-reparto.js",LINEA,"const propio=false;"],
-  [M8,"if(![o.obName,o.merchant].every(limpio)) return false;","if(!limpio(o.obName)) return false;"],
-  [M8,"if(![o.obName,o.merchant].every(limpio)) return false;","if(!limpio(o.merchant)) return false;"],
-  [M8,"no desmiente nada.\n  if(aNombreDelTitular(s,o)) return true;\n","no desmiente nada.\n"],
-  [M8,"  if(!textos.every(limpio)) return false;\n",""],
-  [M8,"[o.concept].concat(String(o.note||\"\").split(\" · \"))","[o.concept]"],
-  [M8,"[o.concept].concat(String(o.note||\"\").split(\" · \"))","[o.concept,String(o.note||\"\").split(\" · \")[0]]"],
-  [M8,"&&!(sinPre===recNorm(benef)&&suelto(o,benef))",""],
-  [M8,"&&(TRASPASO_DE_RE.test(recNorm(x))||!suelto(e,x))",""],
-  [M8,"(?!n26$)",""],
-  [M8,"t.length>1&&t.every(","t.every("],
-  [M8,"return i>=0&&resto.splice(i,1);","return i>=0;"],
-  [M8,"||TRASPASO_SOLO_RE.test(n); });\n}\nfunction traspasosPropiosCalc","||true; });\n}\nfunction traspasosPropiosCalc"],
-  [M8,".replace(TRASPASO_SOCIEDAD_RE,\"\")",""],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","(mio||sale.every(limpio))&&(mio"],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","sale.every(limpio)&&(mio"],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","(mio"],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","(mio?[sale[0]]:sale).every(limpio)&&(false"],
+  [M8,"x.concept].concat(String(x.note||\"\").split(\" · \"))","x.concept]"],
+  [M8,"x.concept].concat(String(x.note||\"\").split(\" · \"))","x.concept,String(x.note||\"\").split(\" · \")[0]]"],
+  [M8,"&&sale.indexOf(benef,2)<0",""],
+  [M8,"&&entra.indexOf(n.replace(TRASPASO_DE_RE,\"\"),2)<0",""],
+  [M8,"n===\"movimiento\"||n.indexOf(\"n26\")<0&&","n===\"movimiento\"||"],
+  [M8,"[n,\"transf \"+n].some(","[n].some("],
+  [M8,"n===\"ingreso\"||n===\"movimiento\"||traspasoTextoNeutro(\"\",n)));","true));"],
+  [M8,"(?:bank|banco|","(?:banco|"],
 ];
 let vivos=0;
 for(const [modulo,de,a] of MUTANTES){
