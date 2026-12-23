@@ -168,8 +168,6 @@ export const PESOS_E2E = {
   "e2e/inicio-grafica-feedback.spec.mjs": 22,
   "e2e/ajustes-letra.spec.mjs": 22,
   "e2e/gastos-suscripciones-movil.spec.mjs": 22,
-  "e2e/gastos-subs-hueco.spec.mjs": 60,
-  "e2e/gastos-subs-tiron.spec.mjs": 60,
   "e2e/gastos-suscripciones-deteccion.spec.mjs": 22,
   "e2e/botnav-esconder.spec.mjs": 26,
   "e2e/recompensas-tr.spec.mjs": 22,

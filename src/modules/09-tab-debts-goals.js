@@ -869,7 +869,9 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     React.createElement(DebtEditSheet,{key:editingDebt.id,debt:editingDebt,state:state,set:set,review:reviewDebt,recovery:recovering,initialFocus:dayFocus?"day":undefined,
       onClose:function(){setEditingDebt(null);setReviewDebt(null);setDayFocus(false);if(onEditDayClose)onEditDayClose();},onDelete:delDebt,onAmortize:amortize,showToast:showToast}));
   // Plan › Deudas nuevo: la lista sale del reparto del periodo y cada deuda abre su ficha (escalera, interruptor y datos).
-  const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
+  // El periodo también cuenta: la ficha saca de aquí el periodo y el aviso de pasarte, y sin él abrir tras cambiar de periodo sin datos nuevos daba los del anterior.
+  const clave=repClave(state);
+  const rep=useMemo(function(){ return Object.assign(planReparto(state,{}),{clave:clave}); },RPT_DEPS_REPARTO(state).concat([clave]));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
   const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
