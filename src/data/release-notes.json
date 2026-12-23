@@ -1,51 +1,39 @@
 [
  {
-  "v": "4.26.321",
-  "d": "2026-12-22",
+  "v": "4.26.323",
+  "d": "2026-12-23",
   "t": {
-   "es": "La barra de abajo vuelve también en Plan",
-   "en": "The bottom bar comes back in Plan too",
-   "ca": "La barra de baix torna també a Pla"
+   "es": "El cambio de mes cuenta una sola vez",
+   "en": "The month change is counted only once",
+   "ca": "El canvi de mes compta una sola vegada"
   },
   "items": {
    "es": [
-    "En Plan, la barra de abajo vuelve a salir en cuanto subes, también después de llegar al final.",
-    "En iPhone, los cuadros con un campo para escribir suben encima del teclado y sus botones quedan a la vista.",
-    "En Inicio, al bajar, el saludo ya no se mezcla con la hora y los iconos del móvil.",
-    "El aviso de la despensa dice siempre lo que queda en ese momento, también si acaba de entrar un gasto."
+    "Si usas Aely en dos móviles y los dos están abiertos al cambiar de mes, la nómina, los gastos y los recibos se cuentan una sola vez en tus saldos.",
+    "El histórico de saldos guarda bien cada día aunque un móvil cambie de fecha antes que el otro."
    ],
    "en": [
-    "In Plan, the bottom bar comes back as soon as you scroll up, even after reaching the end.",
-    "On iPhone, boxes with a field to type in now sit above the keyboard, with their buttons in view.",
-    "On Home, the greeting no longer mixes with the phone’s clock and icons as you scroll down.",
-    "The stash message always shows what is left right now, even if an expense has just come in."
+    "If you use Aely on two phones and both are open when the month changes, your salary, expenses and bills are counted only once in your balances.",
+    "The balance history keeps every day in its place even if one phone changes date before the other."
    ],
    "ca": [
-    "A Pla, la barra de baix torna a sortir tan bon punt puges, també després d’arribar al final.",
-    "A l’iPhone, els quadres amb un camp per escriure pugen damunt del teclat i els botons queden a la vista.",
-    "A Inici, en baixar, la salutació ja no es barreja amb l’hora i les icones del mòbil.",
-    "L’avís del rebost diu sempre el que queda en aquell moment, també si acaba d’entrar una despesa."
+    "Si fas servir Aely en dos mòbils i tots dos són oberts en canviar de mes, la nòmina, les despeses i els rebuts compten una sola vegada als teus saldos.",
+    "L’històric de saldos desa bé cada dia encara que un mòbil canviï de data abans que l’altre."
    ]
   },
   "tandas": [],
   "pruebas": {
    "es": [
-    "En Inicio, baja un poco, hasta que el saludo llegue arriba. BIEN: desaparece por debajo de la hora y los iconos del móvil. MAL: se ven unos encima de otros.",
-    "En Plan, baja hasta el final de la lista y luego sube un poco. BIEN: la barra de abajo vuelve a salir enseguida. MAL: se queda escondida.",
-    "En un iPhone, entra en Plan, Deudas, abre una deuda y toca «Amortizar». BIEN: con el teclado abierto se ven el campo y los dos botones. MAL: el teclado tapa alguno.",
-    "En Ajustes, abre «Ver el tutorial», pasa dos pasos y ciérralo; después abre Privacidad. BIEN: las dos cosas se abren y se cierran como siempre. MAL: no se abre alguna, o sale en blanco."
+    "Con la app abierta en dos móviles, mira los saldos en Cartera en los dos. BIEN: son los mismos y no cambian solos. MAL: son distintos o van cambiando sin tocar nada.",
+    "En Cartera, corrige a mano el saldo de una cuenta que no esté conectada al banco y abre la app en el otro móvil. BIEN: los dos enseñan lo que has puesto. MAL: sale otra cifra en alguno."
    ],
    "en": [
-    "On Home, scroll down a little, until the greeting reaches the top. RIGHT: it disappears below the phone’s clock and icons. WRONG: they show on top of each other.",
-    "In Plan, scroll down to the end of the list and then up a little. RIGHT: the bottom bar comes back straight away. WRONG: it stays hidden.",
-    "On an iPhone, go to Plan, Debts, open a debt and tap “Pay down”. RIGHT: with the keyboard open you can see the field and both buttons. WRONG: the keyboard covers any of them.",
-    "In Settings, open the tutorial, go through two steps and close it; then open Privacy. RIGHT: both open and close as usual. WRONG: either one does not open, or shows up blank."
+    "With the app open on two phones, look at the balances in Portfolio on both. RIGHT: they match and do not change on their own. WRONG: they differ or keep changing without touching anything.",
+    "In Portfolio, correct by hand the balance of an account that is not connected to the bank and open the app on the other phone. RIGHT: both show what you typed. WRONG: either one shows another figure."
    ],
    "ca": [
-    "A Inici, baixa una mica, fins que la salutació arribi a dalt. BÉ: desapareix per sota de l’hora i les icones del mòbil. MALAMENT: es veuen els uns damunt dels altres.",
-    "A Pla, baixa fins al final de la llista i després puja una mica. BÉ: la barra de baix torna a sortir de seguida. MALAMENT: es queda amagada.",
-    "En un iPhone, entra a Pla, Deutes, obre un deute i toca «Amortitza». BÉ: amb el teclat obert es veuen el camp i els dos botons. MALAMENT: el teclat en tapa algun.",
-    "A Configuració, obre el tutorial, passa dos passos i tanca’l; després obre Privacitat. BÉ: totes dues coses s’obren i es tanquen com sempre. MALAMENT: alguna no s’obre, o surt en blanc."
+    "Amb l’app oberta en dos mòbils, mira els saldos a Cartera en tots dos. BÉ: són els mateixos i no canvien sols. MALAMENT: són diferents o van canviant sense tocar res.",
+    "A Cartera, corregeix a mà el saldo d’un compte que no estigui connectat al banc i obre l’app a l’altre mòbil. BÉ: tots dos ensenyen el que has posat. MALAMENT: surt una altra xifra en algun."
    ]
   }
  },
