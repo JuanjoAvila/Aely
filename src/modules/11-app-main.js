@@ -562,6 +562,11 @@ function App(){
       const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
+      // El histórico se compara ya en orden y sin días repetidos: ordenar lo que subió un móvil sin
+      // actualizar no es un cambio, y subirlo hacía que él lo repitiera otra vez. De los 14 días que
+      // viajan se miran 13: el repetido ocupa el hueco del más antiguo.
+      const hist=value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      Object.keys(hist).forEach(function(k){hist[k]=hist[k].slice(-13);});
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -3201,7 +3206,7 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){
