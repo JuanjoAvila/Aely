@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.337",
+  "d": "2026-12-23",
+  "t": {
+   "es": "El límite propuesto cuenta mejor los recibos",
+   "en": "The suggested limit counts bills better",
+   "ca": "El límit proposat compta millor els rebuts"
+  },
+  "items": {
+   "es": [
+    "El límite que propone la app ya cuenta los recibos y cuotas de fin de mes que a veces se quedaban fuera.",
+    "Si cambias el día de un recibo solo un mes, también lo tiene en cuenta."
+   ],
+   "en": [
+    "The limit the app suggests now counts end-of-month bills and debt payments that were sometimes left out.",
+    "If you change a bill's date for just one month, it takes that into account too."
+   ],
+   "ca": [
+    "El límit que proposa l'app ja compta els rebuts i quotes de final de mes que de vegades quedaven fora.",
+    "Si canvies el dia d'un rebut només un mes, també ho té en compte."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la tarjeta del presupuesto y mira la cuenta que sale bajo «Usar X». BIEN: en «recibos» están todos los de cada mes, también los del 28 al 31. Si no sale nada, la app no lo tiene claro y también está bien. MAL: falta un recibo de fin de mes y propone de más.",
+    "En Plan, edita un recibo de cada mes, cámbiale el día eligiendo «Solo» y el nombre del mes, y vuelve a esa hoja. BIEN: «recibos» se queda igual, o sube justo lo que cuesta ese recibo si sale dos veces de la misma nómina. MAL: baja. Al acabar, déjalo en su día.",
+    "Cierra la hoja sin guardar y mira Inicio, Gastos y Plan. BIEN: tu presupuesto, los recibos y las deudas están como antes. MAL: alguna cifra ha cambiado."
+   ],
+   "en": [
+    "On Home, tap the budget card and look at the sum below “Use X”. RIGHT: “bills” includes every monthly one, also those from the 28th to the 31st. If nothing appears, the app isn't sure, and that's fine too. WRONG: an end-of-month bill is missing and it suggests too much.",
+    "In Plan, edit a monthly bill, change its date choosing “Only” and the month's name, and go back to that sheet. RIGHT: “bills” stays the same, or goes up by exactly that bill if it comes out of the same paycheck twice. WRONG: it goes down. When you finish, put the date back.",
+    "Close the sheet without saving and look at Home, Spending and Plan. RIGHT: your budget, bills and debts are as before. WRONG: a figure has changed."
+   ],
+   "ca": [
+    "A Inici, toca la targeta del pressupost i mira el compte que surt sota «Fes servir X». BÉ: a «rebuts» hi ha tots els de cada mes, també els del 28 al 31. Si no surt res, l'app no ho té clar i també està bé. MALAMENT: hi falta un rebut de final de mes i proposa de més.",
+    "Al Pla, edita un rebut de cada mes, canvia-li el dia triant «Només» i el nom del mes, i torna a aquest full. BÉ: «rebuts» es queda igual, o puja just el que costa aquest rebut si surt dues vegades de la mateixa nòmina. MALAMENT: baixa. En acabar, deixa'l al seu dia.",
+    "Tanca el full sense desar i mira Inici, Despeses i Pla. BÉ: el pressupost, els rebuts i els deutes estan com abans. MALAMENT: alguna xifra ha canviat."
+   ]
+  }
+ },
+ {
   "v": "4.26.335",
   "d": "2026-12-23",
   "t": {
