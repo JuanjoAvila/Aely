@@ -13,8 +13,8 @@ test('sin red: 5, 10, 20 s… y nunca más de 5 min',()=>{
   for(const n of [7,8,50,1e6]) assert.equal(c.subidaEspera(n,0),300000,String(n));
 });
 
-test('un NO del servidor: tres repeticiones y se deja',()=>{
-  assert.equal([1,2,3,4,5].map(n=>c.subidaEspera(n,n)).join(),'5000,10000,20000,0,0');
+test('un NO del servidor: tres repeticiones, y después 5 s como poco entre pruebas',()=>{
+  assert.equal([1,2,3,4,5].map(n=>c.subidaEspera(n,n)).join(),'5000,10000,20000,5000,5000');
 });
 
 test('qué es un NO y qué es un corte',()=>{
@@ -52,7 +52,7 @@ function movil(){
   const corre=src=>{let fin;g.useEffect=f=>{fin=f();};vm.runInContext('(function(){'+src+'})()',g);return fin;};
   let quita;h.cambia=budget=>{if(quita)quita();g.stateRef.current=g.uploadState={budget};quita=corre(SUBE);};
   h.cambia(550);corre(AVISA);
-  h.hasta=async t=>{for(;;){const n=[...relojes].filter(x=>x[1].at<=t).sort((a,b)=>a[1].at-b[1].at)[0];if(!n)break;ahora=n[1].at;relojes.delete(n[0]);n[1].fn();await calla();}ahora=t;};
+  h.hasta=async t=>{for(let v=0;;v++){assert.ok(v<2000,'reintentos sin fin');const n=[...relojes].filter(x=>x[1].at<=t).sort((a,b)=>a[1].at-b[1].at)[0];if(!n)break;ahora=n[1].at;relojes.delete(n[0]);n[1].fn();await calla();}ahora=t;};
   h.pasa=ms=>h.hasta(ahora+ms);h.atrasa=ms=>{desfase-=ms;};
   const da=async n=>{(oyentes[n]||[]).slice().forEach(f=>f());await calla();},cap=async v=>{app_.forEach(f=>f({isActive:v}));await calla();};
   h.online=()=>da('online');
@@ -138,4 +138,17 @@ test('cola del banco dudosa: cero subidas, también al esconder y al volver',asy
 test('si el reloj del aparato se atrasa, no se espera de más',async()=>{
   const h=movil();await h.hasta(1300);h.atrasa(3600000);h.red='';await h.idas(1);await h.pasa(5000);
   assert.equal(h.intentos.length,2);
+});
+
+test('un rechazo no se adelanta con el aviso de red: conserva su hora',async()=>{
+  const h=movil();h.red='no';await h.hasta(1300);
+  for(let i=0;i<5;i++){await h.online();await h.pasa(100);}
+  await h.hasta(60000);assert.deepEqual(h.horas(),[1200,6200,16200,36200]);
+});
+
+test('con una lectura en vuelo el reintento espera a que acabe, y sale una vez',async()=>{
+  const h=movil();await h.hasta(1300);h.red='';h.g.cloudPullRef.current=Promise.resolve();
+  await h.hasta(8500);assert.deepEqual(h.horas(),[1200]);
+  h.g.cloudPullRef.current=null;await h.pasa(1000);assert.equal(h.intentos.length,2);
+  await h.pasa(600000);assert.equal(h.intentos.length,2);
 });

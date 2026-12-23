@@ -1890,25 +1890,31 @@ function App(){
   const uploadState=cloudUploadState.current;
   /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
      nuevo solo en el widget: Android congela la página y la nube seguía con el viejo. `esconde` adelanta el
-     envío pendiente (no añade otro) y `vuelve` repite el que falló. */
+     envío pendiente (no añade otro). Lo que ya falló conserva su `hora`: esconder y volver no es red nueva, y
+     diez idas y vueltas sin red llegaban a lanzar un intento por aviso. Solo `red` la adelanta. */
   const subidaRef=useRef(null);
   const subidaVuelo=useRef(null);           // la promesa del envío en curso, también de un estado anterior
   useEffect(function(){
     // `debe`: el último envío de ESTE estado falló. Otra edición u otra cuenta estrenan efecto y no lo heredan.
-    let tmr=null,vivo=true,debe=false,fallos=0,rechazos=0;
+    let tmr=null,vivo=true,debe=false,fallos=0,rechazos=0,plazo=0,hora=0,vuelta=false;
     const para=function(){ clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false; };
-    const repite=function(ms){
+    // Repetirla no cambia nada: un mismo gesto llega por Capacitor y por la página.
+    const repite=function(){
+      if(!vivo||!debe) return;
       para();
       // Escondida no se insiste: lo hace `vuelve`. `navigator.onLine` no se mira porque con VPN miente.
-      if(vivo&&ms&&document.visibilityState==="visible"&&!mcSandboxTransition()) tmr=setTimeout(function(){
+      if(document.visibilityState!=="visible"||mcSandboxTransition()) return;
+      // Agotados los rechazos queda una prueba por cada vuelta a la app.
+      if(rechazos>3&&!vuelta) return;
+      tmr=setTimeout(function(){
         // Con una lectura en vuelo, primero lee: fusiona y puede que lo suba ella.
-        if(cloudPullRef.current) repite(ms); else envia();
-      },ms);
+        if(cloudPullRef.current||subidaVuelo.current){ hora=Date.now()+1000; repite(); } else envia();
+      },Math.max(0,Math.min(plazo,hora-Date.now())));   // el tope, por si atrasan el reloj del aparato
     };
     const envia=function(){
-      const repetido=debe;
-      para(); debe=false;
+      para();
       if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
+      const repetido=debe; debe=vuelta=false;
       const vuelo=pushAppState(uid,stateRef.current).then(function(r){
         fallos=rechazos=0;
         if(r && r.conflict){
@@ -1919,7 +1925,7 @@ function App(){
       }).catch(function(e){
         if(!vivo) return;
         debe=true; fallos++; if(subidaRechazada(e)) rechazos++;
-        repite(subidaEspera(fallos,rechazos));
+        plazo=subidaEspera(fallos,rechazos); hora=Date.now()+plazo; repite();
       }).then(function(){ if(subidaVuelo.current===vuelo) subidaVuelo.current=null; });
       subidaVuelo.current=vuelo;
     };
@@ -1931,18 +1937,15 @@ function App(){
     };
     const esconde=function(){
       if(!vivo||mcSandboxTransition()) return;
-      if(!cloudPushPendingRef.current&&(!debe||rechazos)) return repite(0);
+      vuelta=true;
+      if(!cloudPushPendingRef.current) return para();
       // Con una lectura en vuelo se queda el temporizador: subir ahora sería sin haber leído.
       if(cloudPullRef.current) return;
       // Con otro envío en curso, el CAS chocaría con uno mismo: se espera a su acuse.
       if(subidaVuelo.current) subidaVuelo.current.then(function(){ if(cloudPushPendingRef.current) esconde(); }); else envia();
     };
-    const vuelve=function(){
-      if(!vivo||!debe||mcSandboxTransition()) return;
-      if(cloudPullRef.current||subidaVuelo.current) repite(1000); else envia();
-    };
     // Al volver la red ya hay quien lee y fusiona; esto solo acorta la espera por si no se enteró del corte.
-    const red=function(){ if(debe&&!rechazos){ fallos=0; repite(1000); } };
+    const red=function(){ if(debe&&!rechazos){ fallos=0; hora=Math.min(hora,Date.now()+1000); repite(); } };
     const transition=function(){
       if(mcSandboxTransition()){
         para();
@@ -1951,7 +1954,7 @@ function App(){
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
       }else queue();   // un acuse fallido cancela la transición, no el guardado normal
     };
-    subidaRef.current={esconde:esconde,vuelve:vuelve,red:red};
+    subidaRef.current={esconde:esconde,vuelve:repite,red:red};
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
     return function(){ vivo=false; para(); window.removeEventListener("mc-sandbox-transition",transition); };
