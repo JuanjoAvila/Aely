@@ -1,0 +1,21 @@
+{
+  "que": "Abrir la app en otro aparato no quita lo añadido desde la despensa, y la cuota enlazada a mano llega a los demás",
+  "e2e": [
+    "despensa",
+    "dos-moviles-convergen",
+    "dos-moviles-relojes"
+  ],
+  "node": [
+    "despensa",
+    "cuotas-deudas",
+    "cobros-parciales",
+    "debt-payment-state",
+    "fin04-plan-three-way",
+    "limite-sugerido",
+    "recibo-invariante",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

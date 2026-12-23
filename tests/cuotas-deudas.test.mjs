@@ -339,6 +339,59 @@ t("marcar a mano le quita la lápida si la tenía", () => {
   assert.deepEqual(Array.from(r.state.cuotaNo), ["otra"]);
 });
 
+/* ─── 4.26.343: la cuota puesta a mano llega al otro aparato ─── */
+
+const otroAparato = (s, e) => Object.assign({}, conSuelo([cli.expenseFromRow({ id: e.id, fecha: e.date, importe: e.amount,
+  comercio: e.merchant, cat: "deudas", source: cli.expenseSourceForCloud(e) })]), { cuotaMano: s.cuotaMano, cuotaNo: s.cuotaNo });
+
+t("★ la del aviso del móvil y la apuntada a mano viajan; la del banco ya iba en su fila", () => {
+  for (const source of ["macrodroid", "manual"]) {
+    const e = g(iso(Y, M, 8), 300, "Movimiento", source, undefined);   // ni importe ni nombre la delatan
+    const r = cli.marcarCuotaAMano(conSuelo([e]), e.id, "suelo"), b = otroAparato(r.state, r.e);
+    assert.equal(b.expenses[0].debtId, undefined, source);
+    const p = cli.marcarCuotasDeDeuda(b), x = p.state.expenses[0];
+    assert.deepEqual([x.debtId, x.debtManual, x.category], ["suelo", true, "deudas"], source);
+    assert.equal(p.marcadas.length, 1);
+    assert.equal(cli.marcarCuotasDeDeuda(p.state), null, "no entra en bucle");
+    // Un pull de la nube, que no trae la marca, no la quita.
+    const otra = cli.mergeExpensesFromCloud(p.state.expenses, [cli.expenseFromRow({ id: e.id, fecha: e.date, importe: 300, comercio: e.merchant, cat: "deudas", source: cli.expenseSourceForCloud(e) })], 0, new Set());
+    assert.equal(cli.marcarCuotasDeDeuda(Object.assign({}, p.state, { expenses: Array.from(otra) })), null);
+  }
+  const ob = g(iso(Y, M, 8), 300, "Movimiento", "ob", "sabadell");
+  assert.equal(cli.marcarCuotaAMano(conSuelo([ob]), ob.id, "suelo").state.cuotaMano, undefined);
+});
+
+t("★ «esto no es la cuota» también llega, y una deuda borrada no se enlaza", () => {
+  const e = g(iso(Y, M, 8), 300, "Movimiento", "macrodroid");
+  const r = cli.marcarCuotaAMano(conSuelo([e]), e.id, "suelo"), k = cli.keyOfExpense(e);
+  const b = cli.marcarCuotasDeDeuda(otroAparato(r.state, r.e)).state;
+  const p = cli.marcarCuotasDeDeuda(Object.assign({}, b, { cuotaMano: {}, cuotaNo: [k] }));
+  assert.equal(p.state.expenses[0].debtId, undefined);
+  assert.equal(p.state.expenses[0].debtManual, undefined);
+  assert.equal(cli.marcarCuotasDeDeuda(p.state), null);
+  const nadie = otroAparato(r.state, r.e); nadie.cuotaMano = { [k]: "no-existe" };
+  assert.equal(cli.marcarCuotasDeDeuda(nadie), null);
+});
+
+t("la puesta a mano ocupa su mes: el motor no deduce otra igual", () => {
+  const mano = g(iso(Y, M, 8), 25.02, "Movimiento", "macrodroid"), igual = g(iso(Y, M, 7), 25.02, "Cofidis", "macrodroid");
+  const s = marcar(conSuelo([mano, igual], { cuotaMano: { [cli.keyOfExpense(mano)]: "suelo" }, cuotaAlias: { "trade_republic|cofidis": "suelo" } }));
+  assert.equal(deuda(s, mano.id).debtId, "suelo");
+  assert.equal(deuda(s, igual.id).debtId, undefined);
+});
+
+t("★ con muchas enlazadas no se pierde ninguna: un aparato nuevo recibe también la más antigua", () => {
+  const filas = Array.from({ length: 201 }, (_, i) => g(iso(Y, M, 8), 300 + i, "Movimiento " + i, "macrodroid"));
+  let s = conSuelo(filas);
+  filas.forEach((e, i) => {
+    s = cli.marcarCuotaAMano(s, e.id, "suelo").state;
+    if (i < 198) return;
+    assert.equal(Object.keys(s.cuotaMano).length, i + 1);   // 199, 200 y 201
+    const nuevo = otroAparato(s, s.expenses.find((x) => x.id === filas[0].id));
+    assert.equal(cli.marcarCuotasDeDeuda(nuevo).state.expenses[0].debtId, "suelo");
+  });
+});
+
 /* ─── 4.22.3: nit de Cursor — el alias se mira ANTES del corte por categorías neutras ─── */
 
 const conAlias = (exps, extra = {}) => conSuelo(exps, Object.assign({ cuotaAlias: { "trade_republic|cofidis": "suelo" } }, extra));

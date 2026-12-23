@@ -2053,6 +2053,8 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+// El dueño de los datos solo si está confirmado; con la duda, "".
+function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
 // Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
 function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
@@ -2148,6 +2150,8 @@ function mcApartarSiAjeno(ref, set, u, du){
   expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
+  // Los bancos en pantalla también eran de la de antes: su «caduca en 4 días · Renovar» seguía puesto en la nueva.
+  if(!mcLocalEsDeDatos(antes,u,du)) try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed",{detail:"cartera"})); }catch(e){}
   return true;
 }
 /* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
@@ -2931,6 +2935,8 @@ const cloud = (function(){
       // platform:"app" → bank-callback devuelve la página puente micartera:// (vuelve a la APP,
       // no al navegador — bloqueante 3 del feedback pareja). En web, redirect normal con ?bank=.
       const native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+      // Quien tocó, que es para quien sale el permiso: al contestar el servidor la sesión ya puede ser de otra persona.
+      const toque=_bankToque, u=toque.split(" ")[0];
       // `confirm:true` (SEG-02): el banco no queda activo al volver, sino cuando ESTA app lo confirma
       // con su sesión (`bankConfirm`). Un servidor que no conozca el campo lo ignora y vuelve con
       // el `ok` de siempre, que la app sigue aceptando.
@@ -2939,7 +2945,9 @@ const cloud = (function(){
       // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
       if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
-      let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
+      let quien=""; try{ const s=(await sb.auth.getSession()).data.session; quien=s?s.user.id:""; }catch(e){}
+      // Otra persona, u otra cartera: no se la manda al banco con un permiso que no es suyo.
+      if((quien&&quien!==u)||mcDatosToque(u)!==toque) throw bankOtraCartera();
       bankVueltaAbre(u, Date.now());
       return data;   // { ok, url }
     },
@@ -3044,9 +3052,12 @@ const cloud = (function(){
       return data||[];
     },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
-    async bankLinks(){
+    // `de` sale con quién las pide y de quién son, tomado al filtrar: la cartera puede cambiar mientras llegan.
+    async bankLinks(de){
       if(!sb) return [];
-      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
+      const ses=await this.session();
+      if(de){ de.u=ses&&ses.user&&ses.user.id||""; de.o=mcDatosSeguro(de.u); }
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),ses);
       if(error) throw error;
       return data||[];
     },
@@ -6517,8 +6528,9 @@ function goalSyncEqual(a,b){
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
-   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
-   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
+   Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
+   aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se
+   acepta: gana el mayor. Lo que de verdad sobra se mira al pintar (`despensaAlDia`).
    `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
 function esDespensa(x){ return !!x&&Number.isFinite(x.despensa); }
 // Los que son un toque; los que llevan `de` los escribe `despensaCon`.
@@ -6540,24 +6552,23 @@ function despensaPar(a, b){
   return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
 }
 function despensaUne(g, x){
-  const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
+  const vg=g.v||1, vx=x.v||1, extra={};
   // En orden: los dos móviles tienen que escribir lo mismo.
   const vio=Array.from(new Set((g.vio||[]).concat(x.vio||[]))).sort();
   if(vio.length) extra.vio=vio;
-  /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
-     ese móvil pudo contar con el resto para otra vez. */
-  if(vg!==vx){
-    const baja=queda===g?x:g;
-    return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
-  }
+  // Vuelta a usar tras deshacerla, manda la última.
+  if(vg!==vx) return Object.assign({},vx>vg?x:g,extra);
   const f=despensaMs, mg=despensaMes(f(g)), mx=despensaMes(f(x));
-  // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
-  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
-  extra.amount=Math.max(g.amount,x.amount);
+  // En el mes del primero. Dentro de él, la que sigue sin cerrar: si toca cerrarla, se ve al pintar.
+  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!g.cerrada, q={};
+  if(x.deshecha||g.deshecha){ extra.amount=0; extra.deshecha=true; }else extra.amount=Math.min(g.amount,x.amount);
   if(suya) extra.date=x.date;
-  if(x.cerrada||g.cerrada) extra.cerrada=true;
-  if(x.q||g.q){ const q=extra.q=Object.assign({},g.q); Object.keys(x.q||{}).forEach(function(k){ q[k]=Math.max(q[k]||0,x.q[k]); }); }
-  return Object.assign({},g,extra);
+  const out=Object.assign({},g,extra);
+  if(!x.cerrada) delete out.cerrada;
+  delete out.q;
+  Object.keys(g.q||{}).forEach(function(k){ if(x.q&&x.q[k]>0) q[k]=Math.min(g.q[k],x.q[k]); });
+  if(Object.keys(q).length) out.q=q;
+  return out;
 }
 /* El registro con lo que se ha quitado a un toque de un mes que ya pasó (`q`, en céntimos por mes): ese mes no se toca, y la baja
    va en un asiento positivo en el mes en que se quitó. Se rehace desde el toque, así que no puede quedar suelto. */
@@ -7246,7 +7257,7 @@ function bankConnectOnce(aspsp_name, country, me){
     .then(function(f){
       if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
       antes=bankRenuevaMarca();
-      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u);
+      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o);
       return cloud.bankConnect(aspsp_name, country);
     })
     // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.

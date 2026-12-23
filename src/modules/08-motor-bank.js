@@ -5232,21 +5232,50 @@ function cuotaAliasKey(e){
   return k ? ent+"|"+k : null;
 }
 const CUOTA_ALIAS_DIAS=15;
+/* LA CUOTA PUESTA A MANO VIAJA (23/12/2026). En una fila del banco la marca va en `source`; la del aviso del
+   móvil y la apuntada a mano no la pueden llevar ahí, así que el otro aparato no se enteraba y hacía otras
+   cuentas. Va en el estado, `state.cuotaMano` = {clave del gasto: deuda}, y `fusionarEstado3` la junta clave
+   a clave. → la deuda que él eligió para esa fila, o null. «Esto no es la cuota» (`cuotaNo`) manda.
+   SIN TOPE, a propósito: cada entrada es un toque suyo, y un tope tiraría el enlace más antiguo sin decirlo. */
+function cuotaManoDe(s, e){
+  const k=s&&s.cuotaMano&&e&&e.amount>0&&!e.possibleDup?keyOfExpense(e):null;
+  const id=k&&Object.prototype.hasOwnProperty.call(s.cuotaMano,k)&&(s.cuotaNo||[]).indexOf(k)<0?s.cuotaMano[k]:null;
+  return id&&(s.debts||[]).some(function(d){ return d&&d.id===id; })?id:null;
+}
+const cuotaViajaEnFila=function(e){ return expenseSourceForCloud(e).indexOf("~deuda.")>=0; };
+/* Y quitarla también llega: sin esto, el aparato que la recibió se la quedaba para siempre. La categoría la
+   trae la nube en la lectura siguiente, que ya no encuentra una cuota que proteger. */
+function cuotaManoQuita(s){
+  const no=new Set(s.cuotaNo||[]); let out=s.expenses||[];
+  if(no.size) out.forEach(function(e,i){
+    if(!e||!e.debtId||!e.debtManual||e.cuotaPend||cuotaViajaEnFila(e)||!no.has(keyOfExpense(e))) return;
+    if(out===s.expenses) out=out.slice();
+    const y=Object.assign({}, e); delete y.debtId; delete y.debtManual; out[i]=y;
+  });
+  return out===s.expenses||!s.expenses?s:Object.assign({}, s, { expenses:out });
+}
 function cuotasDeDeudaPorMarcar(s){
   const todas=((s&&s.debts)||[]).filter(function(d){ return d && d.id; });
   // La última cuota se reconoce aunque ya haya dejado el saldo a 0 (revisión de dinero 234, H-A2).
   const debts=todas.filter(function(d){ return debtCuotaReciente(d); });
   const alias=(s&&s.cuotaAlias)||{};
   const hayAlias=Object.keys(alias).length>0;
-  if(!debts.length && !hayAlias) return [];
+  const out=[], tomado=new Set();
+  const exps=(s&&s.expenses)||[];
+  // Lo que él puso a mano en otro aparato, lo primero: ocupa su cuota y no compite con lo que se deduce.
+  if(s&&s.cuotaMano) exps.forEach(function(e){
+    const id=cuotaManoDe(s,e);
+    if(id&&(e.debtId!==id||!e.debtManual)){ tomado.add(e); out.push({ e:e, debtId:id, mano:true }); }
+  });
+  if(!debts.length && !hayAlias) return out;
   const desde=cuotaDesdeMs();
   const no={}; ((s&&s.cuotaNo)||[]).forEach(function(k){ no[k]=1; });
-  const exps=(s&&s.expenses)||[];
-  const usada=cuotasUsadas(todas, exps);
+  const aMano=new Map(out.map(function(a){ return [a.e,a.debtId]; }));
+  const usada=cuotasUsadas(todas, aMano.size?exps.map(function(e){ return aMano.has(e)?Object.assign({},e,{category:DEUDA_CAT.id,debtId:aMano.get(e),debtManual:true}):e; }):exps);
   const cands=[], sueltos=[];
   exps.forEach(function(e){
     // Una aportación a meta ya tiene dueño: el motor no la reclama como cuota (una marca por gasto).
-    if(!e || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
+    if(!e || tomado.has(e) || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
     // A mano, solo si ya está en «Deudas» (se re-deduce la deuda tras reinstalar).
     if(isManualExpenseSource(e.source) && e.category!=="deudas") return;
     // Un traspaso o una inversión no casa SOLO con una cuota… salvo que él ya enseñó ese comercio
@@ -5270,7 +5299,6 @@ function cuotasDeDeudaPorMarcar(s){
     }
   });
   cands.sort(function(a,b){ return a.score-b.score; });
-  const out=[], tomado=new Set();
   cands.forEach(function(c){
     if(usada[c.key] || tomado.has(c.e)) return;
     usada[c.key]=1; tomado.add(c.e);
@@ -5302,14 +5330,15 @@ function expenseSourceActionSnapshot(s,id){
 }
 /* Aplica la pasada. Puro: devuelve `{state, marcadas}` (las filas YA marcadas, para subirlas) o
    null si no hay nada que marcar — así el efecto que la llama no entra en bucle. */
-function marcarCuotasDeDeuda(s){
-  const asig=cuotasDeDeudaPorMarcar(s);
-  if(!asig.length) return null;
-  const por=new Map(); asig.forEach(function(a){ por.set(a.e, a.debtId); });
+function marcarCuotasDeDeuda(s0){
+  const s=s0?cuotaManoQuita(s0):s0, asig=cuotasDeDeudaPorMarcar(s);
+  if(!asig.length) return s===s0?null:{ state:s, marcadas:[] };
+  const por=new Map(), mano=new Set(); asig.forEach(function(a){ por.set(a.e, a.debtId); if(a.mano) mano.add(a.e); });
   const marcadas=[];
   const expenses=(s.expenses||[]).map(function(e){
     if(!por.has(e)) return e;
     const n=Object.assign({}, e, { category:DEUDA_CAT.id, debtId:por.get(e) });
+    if(mano.has(e)){ n.debtManual=true; delete n.reciboId; delete n.goalId; delete n.metaPend; }   // como `marcarCuotaAMano`
     marcadas.push(n);
     return n;
   });
@@ -5338,6 +5367,7 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if((s.cuotaNo||[]).indexOf(k)>=0) out.cuotaNo=(s.cuotaNo||[]).filter(function(x){ return x!==k; });
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
+  if(!cuotaViajaEnFila(e)) { out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[k]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
 /* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
@@ -7752,6 +7782,8 @@ function bankIssuesOf(links, dbLinks){
    CADA SALIDA ES UN INTENTO, con su id (`i`), su banco (`n`) y su titular (`u`). El error del banco vuelve
    sin decir de cuál es: el de uno llegaba con otro en marcha y se acusaba al que no había fallado. Solo se
    le pone nombre si no queda otra salida sin cerrar (`d`, su hora); con la duda, el aviso de siempre.
+   Y es de una CARTERA (`o`, el dueño de los datos): la misma sesión pasa de la suya a la compartida sin
+   salir, y el intento de una se contaba en la otra. Si no es la de ahora, o no se sabe, no se dice nada.
    `r`: había conexión que renovar. `x`: llegó a salir hacia el banco. `f`: hora del fallo. */
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
@@ -7762,15 +7794,19 @@ function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
    callada no dejaba salir al banco ni enseñaba el fallo. */
 function bankFilasPronto(){
   return Promise.race([
-    bankFilasDe().catch(function(){ return {r:[],u:""}; }),
-    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:""}); },3000); })
+    bankFilasDe().catch(function(){ return {r:[],u:"",o:""}; }),
+    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:"",o:""}); },3000); })
   ]);
 }
-// Las filas, con la cuenta de la que son.
+// Las filas, con la cuenta y la cartera de las que son. Si al llegar ya no son las de ahora, sin cartera.
 function bankFilasDe(){
-  return Promise.resolve().then(function(){
-    return Promise.all([cloud.bankLinks(), cloud.session().catch(function(){})]);
-  }).then(function(x){ return {r:x[0]||[], u:(x[1]&&x[1].user&&x[1].user.id)||""}; });
+  const de={}; let r;
+  return Promise.resolve().then(function(){ return cloud.bankLinks(de); })
+    .then(function(x){ r=x||[]; return cloud.session().catch(function(){}); })
+    .then(function(s){
+      const u=(s&&s.user&&s.user.id)||"";
+      return {r:r, u:u, o:u===de.u&&mcDatosSeguro(u)===de.o?de.o:""};
+    });
 }
 function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
 // Se borra antes de escribir: si no cabe, vale más quedarse sin marca que con la del intento anterior.
@@ -7788,10 +7824,12 @@ function bankRenuevaLlego(nombre){
   if(!p || (nombre ? p.n!==nombre : p.v&&!bankRenuevaSola(p,Date.now()))) return;
   bankRenuevaCierra(true);
 }
+// ¿Es de la cartera que se está viendo? Un intento sin dueño (o de antes de apuntarlo) no es de ninguna.
+function bankRenuevaMia(p){ return !!(p&&p.r&&p.o) && mcDatosSeguro(p.u)===p.o; }
 let _bankRenuevaN=0;
-function bankRenuevaSale(filas, aspsp, now, u){
+function bankRenuevaSale(filas, aspsp, now, u, o){
   const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; }), a=bankRenuevaMarca()||{};
-  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", t:now, d:a.x?a.t:a.d};
+  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", o:o||"", t:now, d:a.x?a.t:a.d};
   if(l){ p.r=1; p.v=l.valid_until||null; }
   bankRenuevaPon(p);
   return p.i;
@@ -7802,12 +7840,12 @@ function bankRenuevaFuera(id){
 }
 function bankRenuevaFalla(id, now){
   const p=bankRenuevaMarca();
-  if(!p||!p.r||p.i!==id) return false;
+  if(!bankRenuevaMia(p)||p.i!==id) return false;
   bankRenuevaPon(Object.assign(p,{f:now}));
   return true;
 }
-function bankNoRenovado(s, filas, now, leido, u){
-  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p&&p.r&&p.u===(u||"")?now-p.t:-1;
+function bankNoRenovado(s, filas, now, leido, u, o){
+  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=bankRenuevaMia(p)&&p.u===u&&p.o===o?now-p.t:-1;
   if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
   if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
   if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
@@ -7830,7 +7868,7 @@ function bankAvisaFallo(s, avisa, generico, e){
   // «Esta vuelta no es la de ahora» lo dice el servidor: nunca es el intento en curso.
   if(bankCanjeFalloDeRed(e)||generico==="⚠ "+t("bank_err_state")||!bankRenuevaFalla(id,ini)){ avisa(generico); return; }
   bankFilasPronto().then(function(x){
-    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u), en=l&&entFromAspsp(l.aspsp_name);
+    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u, x.o), en=l&&entFromAspsp(l.aspsp_name);
     return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
   }).catch(function(){ return generico; }).then(function(m){
     avisa(m);
