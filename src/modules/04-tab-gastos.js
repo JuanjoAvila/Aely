@@ -4025,7 +4025,9 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
 function BudgetSheet({open, budget, state, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
      histórico con cada gasto. Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const sug=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
+  const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
+  // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
+  const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
   const [b,setB]=useState(partida);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
@@ -4043,9 +4045,13 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
   /* De dónde sale la propuesta, en una línea: sin céntimos y con el € solo al final. El ahorro es lo que falta para que las cifras que se LEEN den la
      propuesta: lo que ya apartan las metas no va aquí, porque Inicio lo quita después. Su palabra es la del Plan: con los idiomas
      de antes en la caché, una clave nueva saldría cruda. */
-  const enEuros=function(c){ return Math.round(c/100*DISP.k); };
-  const cuenta=sug&&[["s",sug.sueldos],["r",sug.rec],["d",sug.deudas],["",(enEuros(sug.sueldos)-enEuros(sug.rec)-enEuros(sug.deudas)-enEuros(sug.c))/DISP.k*100]]
-    .filter(function(x){ return enEuros(x[1])>0; }).map(function(x,i,l){ const e=eur0(x[1]/100), n=i<l.length-1?e.slice(0,-1-DISP.sym.length):e; return x[0]?tf("v4_budget_sug_"+x[0],{x:n}):t("rpt_aho").toLowerCase()+" "+n; }).join(" − ");
+  const enteras=function(c){ return Math.round(c/100*DISP.k); }, cifras=sug?[sug.sueldos,sug.rec,sug.deudas,sug.c].map(enteras):[0,0,0,0];
+  // En otra moneda, redondear cada cifra puede dejar los sueldos una unidad por debajo de lo que suman las demás.
+  cifras[0]=Math.max(cifras[0],cifras[1]+cifras[2]+cifras[3]); cifras[3]=cifras[0]-cifras[1]-cifras[2]-cifras[3];
+  const cuenta=cifras.map(function(n,i){ return [["s","r","d",""][i],n]; }).filter(function(x){ return x[1]>0; }).map(function(x,i,l){
+    const e=eur0(x[1]/DISP.k), n=i<l.length-1?e.slice(0,-1-DISP.sym.length):e;
+    return x[0]?tf("v4_budget_sug_"+x[0],{x:n}):t("rpt_aho").toLowerCase()+" "+n;
+  }).join(" − ");
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),

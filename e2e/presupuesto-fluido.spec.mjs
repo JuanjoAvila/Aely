@@ -399,12 +399,13 @@ test("sin presupuesto, la hoja abre en el límite sugerido y Guardar lo pone en 
   await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText("740");
 });
 
+const conMeta=(aparta,settings,mas)=>Object.assign({budget:900,goals:[{id:"g1",name:"Viaje sintético",target:90000,saved:0}],
+    settings:Object.assign({reservaRules:[{id:"k",name:"",kind:"fixed",value:aparta,goalId:"g1",mensual:true}]},settings),
+    reservaLog:[{id:"mensual|k|2026-11",ruleId:"k",goalId:"g1",name:"Viaje sintético",amount:aparta,date:"2026-11-02T10:00:00Z",incomeKey:"mensual|k|2026-11",mensual:"2026-11",aportado:aparta}]},mas);
 // Lo que apartan las metas ya baja Inicio: va dentro del 20 % y no se quita dos veces. 5 % y 30 % de 2.100 €.
 for(const [aparta,propone,cuenta,inicio] of [[105,840,"Sueldos 2.100 − recibos 640 − deudas 300 − ahorro 320 €","735"],[630,1160,"Sueldos 2.100 − recibos 640 − deudas 300 €","530"]])
 test(`con metas que apartan ${aparta} € al mes propone ${propone} € y en Inicio quedan ${inicio} €`,async({page})=>{
-  await entrar(page,{budget:900,goals:[{id:"g1",name:"Viaje sintético",target:90000,saved:0}],
-    settings:{reservaRules:[{id:"k",name:"",kind:"fixed",value:aparta,goalId:"g1",mensual:true}]},
-    reservaLog:[{id:"mensual|k|2026-11",ruleId:"k",goalId:"g1",name:"Viaje sintético",amount:aparta,date:"2026-11-02T10:00:00Z",incomeKey:"mensual|k|2026-11",mensual:"2026-11",aportado:aparta}]});
+  await entrar(page,conMeta(aparta));
   await page.locator(".v4-budget").click();
   const sheet=page.locator(".v4-budget-sheet"), chip=sheet.getByTestId("budget-sheet-sugerido");
   // El guardado manda hasta que él toca la propuesta y guarda.
@@ -496,4 +497,28 @@ for(const lang of ["es","en","ca"]) for(const largo of [false,true]) test(`la pr
   expect(m.chip).toBeGreaterThanOrEqual(44);
   expect(m.guardar,"«Guardar» se ve sin deslizar").toBeLessThanOrEqual(m.alto);
   expect(m.ultima,"la última línea se alcanza").toBeLessThanOrEqual(m.cuerpo+1);
+});
+
+// En dólares, redondear cada cifra por su lado dejaba los sueldos (2.615) un dólar por debajo de lo que suman las demás.
+test("en otra moneda la cuenta también suma lo que propone",async({page})=>{
+  await entrar(page,conMeta(630,{currency:"USD"},{fxRates:{USD:.803}}));
+  await page.locator(".v4-budget").click();
+  const sheet=page.locator(".v4-budget-sheet");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveText("Usar 1.445 $");
+  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.616 − recibos 797 − deudas 374 $");
+});
+
+// Recién actualizada, la app puede abrir con los idiomas de la versión de antes: sin sus textos no se propone nada, y ninguna clave sale en pantalla.
+for(const lang of ["es","en","ca"]) test(`con los idiomas de antes la hoja no enseña claves (${lang})`,async({page})=>{
+  await page.route("**/i18n/*.json",async function(r){
+    const x=await r.fetch(), d=await x.json();
+    Object.keys(d).forEach(function(k){ if(/^v4_budget_(usar|sug)/.test(k)) delete d[k]; });
+    await r.fulfill({response:x,json:d});
+  });
+  await entrar(page,{budget:900,settings:{lang}});
+  await page.locator(".v4-budget").click();
+  const sheet=page.locator(".v4-budget-sheet");
+  await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("900 €");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
+  await expect(sheet).not.toContainText("v4_");
 });
