@@ -388,3 +388,121 @@ test.describe("sin animaciones", () => {
     await expect(lista(page).locator("h2")).toHaveText("Próximas");
   });
 });
+
+/* Letra Enorme en un móvil de 360 (23/12/2026): los nombres salían «Crunchyr/oll Members/hip» y, con cobros en días seguidos, cada
+   icono tapaba el número y el segundo icono del día de antes. La hoja va en un lienzo: se apunta la caja de cada icono y de cada
+   número al pintarlos, y ninguna puede tocar las de otro día. */
+const LARGOS = ["Crunchyroll Membership", "ChatGPT Subscription", "PlayStation Network"];
+const SEGUIDOS = {
+  fixed: base.fixed.slice(0, 2), subsDentro: [{ id: "d1", nombre: "Vídeo", category: "suscripciones", recibo: "mov", desde: SET - 3 }],
+  expenses: [].concat(
+    serie("a", LARGOS[0], meses("27", 6, 7, 8), 20.99, "suscripciones"), serie("b", "YouTube Premium", meses("27", 6, 7, 8), 13.99, "suscripciones"),
+    serie("c", LARGOS[1], meses("28", 6, 7, 8), 21.99, "suscripciones"), serie("d", LARGOS[2], meses("29", 6, 7, 8), 14.99, "suscripciones"),
+    serie("e", "Taller Barro", meses("29", 6, 7, 8), 1230, "otros"), serie("f", "Netflix", meses("30", 6, 7, 8), 13.49, "suscripciones"),
+    serie("g", "Spotify", meses("24", 6, 7, 8, 9), 10.99, "suscripciones"), serie("h", "HBO Max", meses("24", 6, 7, 8, 9), 9.99, "suscripciones"),
+    serie("i", "iCloud", meses("25", 6, 7, 8, 9), 2.99, "suscripciones"), serie("j", "Supercalifragilisticoespialidoso", meses("30", 6, 7, 8), 5, "suscripciones")),
+};
+async function apuntaLienzo(page) {
+  await page.addInitScript(() => {
+    const P = CanvasRenderingContext2D.prototype, arc = P.arc, texto = P.fillText;
+    window.__hojas = new Map();
+    const apunta = (g, x0, y0, x1, y1, txt) => {
+      const m = g.getTransform(), W = g.canvas.width / m.a; if (y1 < 70 && !/^\d{4}$/.test(txt || "")) return;
+      if (!window.__hojas.has(g.canvas)) window.__hojas.set(g.canvas, { W, titulo: 0, dias: [[]] });
+      const h = window.__hojas.get(g.canvas), l = h.dias;
+      if (/^\d{4}$/.test(txt || "")) { h.titulo = x1; return; }
+      l[l.length - 1].push([x0, y0, x1, y1]);
+      if (/^\d{1,2}$/.test(txt || "")) { l[l.length - 1].dia = txt; l.push([]); }      // el número cierra su día
+    };
+    P.arc = function (x, y, r) { if (r > 7) apunta(this, x - r, y - r, x + r, y + r); return arc.apply(this, arguments); };
+    P.fillText = function (s, x, y) {
+      const m = this.measureText(s); if (!/^[A-Z]$/i.test(s)) apunta(this, x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent, x + m.actualBoundingBoxRight, y + m.actualBoundingBoxDescent, String(s));
+      return texto.apply(this, arguments);
+    };
+  });
+}
+/** Lo que se pisa en todas las hojas pintadas desde la última vez, y cuántos días con icono se han mirado. */
+const pisados = (page) => page.evaluate(() => {
+  const malos = []; let iconos = 0, hojas = 0;
+  window.__hojas.forEach((h) => {
+    const l = h.dias.filter((d) => d.dia); if (l.length < 35) return; hojas++;
+    if (h.titulo > h.W - 73) malos.push("el año pisa la flecha");
+    l.forEach((a, i) => {
+      if (a.length > 1) iconos++;
+      l.slice(i + 1).forEach((b) => a.forEach((p) => b.forEach((q) => {
+        const x = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), y = Math.min(p[3], q[3]) - Math.max(p[1], q[1]);
+        if (x > 0.5 && y > 0.5) malos.push(a.dia + " con " + b.dia);
+      })));
+    });
+  });
+  window.__hojas.clear(); return { malos: [...new Set(malos)], iconos, hojas };
+});
+/** Palabras que ocupan más de un renglón. */
+const partidas = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
+  const n = e.firstChild, malas = [];
+  for (const m of n.data.matchAll(/\S+/g)) {
+    const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+    if (new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size > 1) malas.push(m[0]);
+  }
+  return malas;
+}));
+const cortados = (loc) => loc.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
+/** Textos de una fila o de la cabecera de una ficha que se montan uno sobre otro o se salen. */
+const montados = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
+  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".cs-ic,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
+    if (x.matches(".cs-ic,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
+    const r = document.createRange(); r.selectNodeContents(x); return [x.textContent, r.getBoundingClientRect()];
+  });
+  return c.flatMap(([a, p], i) => (p.right > caja.right + 1 || p.left < caja.left - 1 ? [a + " se sale"] : []).concat(c.slice(i + 1)
+    .filter(([, q]) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3).map(([b]) => a + " con " + b)));
+}));
+
+for (const textSize of ["small", "huge"]) for (const width of [320, 360, 412]) {
+  test.describe(`letra ${textSize} a ${width}`, () => {
+    test.use({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    for (const [lang, theme] of [["es", "green"], ["en", "light"], ["ca", "dark"]]) test(`ningún nombre se parte a media palabra y ningún día pisa a otro (${lang}, ${theme})`, async ({ page }) => {
+      await apuntaLienzo(page);
+      await abre(page, { ...SEGUIDOS, settings: { ...base.settings, lang, theme, textSize } });
+      await listo(page);
+      const h2 = lista(page).locator("h2"), titulo = await h2.textContent();
+      // Septiembre y, con seis semanas y todo pagado, agosto.
+      await cal(page).locator('[data-f="-1"]').click();
+      await expect(h2).not.toHaveText(titulo);
+      await cal(page).locator('[data-f="1"]').click();
+      await expect(h2).toHaveText(titulo);
+      const visto = await pisados(page);
+      expect(visto.hojas).toBeGreaterThanOrEqual(2);
+      expect(visto.iconos).toBeGreaterThanOrEqual(12);
+      const largos = nombres(page).filter({ hasText: /Crunchyroll|ChatGPT|PlayStation/ });
+      await expect(largos).toHaveCount(3);
+      expect.soft(visto.malos).toEqual([]);
+      expect.soft(await partidas(nombres(page))).toEqual([]);
+      expect.soft(await cortados(largos)).toEqual([]);
+      expect.soft(await montados(filas(page))).toEqual([]);
+      for (const n of LARGOS.concat("Taller Barro")) {
+        await fila(page, n).click();
+        const h1 = ficha(page).locator("h1");
+        await expect(h1).toHaveText(n);
+        expect.soft(await partidas(h1)).toEqual([]);
+        expect.soft(await cortados(h1)).toEqual([]);
+        expect.soft(await montados(ficha(page).locator(".cs-cab"))).toEqual([]);
+        expect.soft(await ficha(page).evaluate((e) => e.scrollWidth - e.clientWidth), "la ficha no se sale").toBeLessThanOrEqual(1);
+        await page.goBack();
+        await expect(ficha(page)).toHaveCount(0);
+      }
+    });
+  });
+}
+
+test.describe("un nombre de una sola palabra que no cabe", () => {
+  test.use({ viewport: { width: 320, height: 800 } });
+  test("en la lista acaba en puntos suspensivos y entero se lee en su ficha", async ({ page }) => {
+    await abre(page, { ...SEGUIDOS, settings: { ...base.settings, textSize: "huge" } });
+    const n = nombres(page).filter({ hasText: /Supercali/i });
+    expect(await n.evaluate((e) => [getComputedStyle(e).textOverflow, e.scrollWidth > e.clientWidth])).toEqual(["ellipsis", true]);
+    expect(await partidas(n)).toEqual([]);
+    await n.click();
+    await expect(ficha(page).locator("h1")).toHaveText(/^Supercalifragilisticoespialidoso$/i);
+    expect(await cortados(ficha(page).locator("h1"))).toEqual([]);
+  });
+});

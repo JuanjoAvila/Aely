@@ -34,12 +34,18 @@
     // Lo que ya viene dentro de un recibo: aro a rayas, sin relleno y sin importe.
     '.cs-ic.va{background:none!important;border:1.5px dashed;}'+
     '.cs-tx{flex:1;min-width:0;display:flex;flex-direction:column;}'+
-    '.cs-nm{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:break-word;}'+
+    // El nombre baja de renglón entre palabras y lo que no cabe acaba en «…»: nunca «Crunchyr/oll». Entero, en su ficha.
+    '.cs-nm{font-size:16px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-overflow:ellipsis;}'+
     '.cs-me{font-size:13px;line-height:1.5;color:var(--muted);}'+
     '.cs-rev{color:var(--tan);font-weight:700;}'+
     '.cs-am{flex:none;display:flex;flex-direction:column;align-items:flex-end;}'+
     ".cs-am b{font:600 19px/1.35 'Fraunces',Georgia,serif;white-space:nowrap;}"+
     '.cs-pag .cs-ic{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
+    /* Con letra Enorme en un móvil de 360 el importe dejaba al nombre 74 px (23/12/2026). Como en Recibos: el nombre ocupa todo el
+       ancho y el importe baja. */
+    '.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;padding:12px;}.cs-estrecho .cs-fila .cs-ic{width:36px;height:36px;font-size:17px;grid-row:1/3;}'+
+    '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;justify-content:space-between;align-items:baseline;gap:8px;}'+
+    '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
     '.cs-ok{color:var(--mint-hi);font-weight:700;}'+
     '.cs-con{width:26px;height:26px;border-radius:13px;display:grid;place-items:center;font-size:14px;background:var(--surface-2);}'+
     ".cs-vacio{display:flex;flex-direction:column;align-items:center;gap:16px;padding:84px 20px;text-align:center;font:500 26px/1.2 'Fraunces',Georgia,serif;}"+
@@ -235,7 +241,7 @@
         !dentro&&!dos&&boton("baja",t("gv5_sub_baja"),function(){ return act.baja(it); })
       ];
     }
-    return ReactDOM.createPortal(h("div",{className:"v4-sheet-back",onClick:swipe.close},
+    return ReactDOM.createPortal(h("div",{className:"v4-sheet-back"+(p.estrecho?" cs-estrecho":""),onClick:swipe.close},
       h("div",Object.assign({className:"v4-sheet cs-ficha","data-sheet":f.modo==="info"?"sub-info":f.modo==="nueva"?"sub-nueva":"sub-ficha",role:"dialog","aria-modal":"true","aria-labelledby":id,ref:swipe.sheetRef,
         style:{maxHeight:"calc(90dvh / var(--zoom,1))"},onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         h("div",{className:"v4-sheet-handle"}),h.apply(null,[React.Fragment,null].concat(cuerpo)))),document.body);
@@ -251,7 +257,7 @@
     var f0=React.useState(null), ficha=f0[0], setFicha=f0[1];
     var s0=React.useState(null), snack=s0[0], setSnack=s0[1];
     var dicho=React.useRef(null), turno=React.useRef(0), hecho=React.useRef(0), mudo=React.useRef(false), trasQuitar=React.useRef(null);
-    var vacia=!m.items.length;
+    var vacia=!m.items.length, estrecho=ancho>0&&ancho<280;
     var min=React.useMemo(function(){ return m.items.reduce(function(a,it){ return it.filas.length?Math.min(a,csYmDe(String(it.filas[0].e.date))):a; },m.hoy.ym); },[m]), max=m.hoy.ym+12;
     var recibos=React.useMemo(function(){
       return (state.fixed||[]).filter(function(f){ return f&&f.id&&csTipoFijo(state,f)!=="sub"; })
@@ -373,7 +379,7 @@
       setFicha({modo:"ficha",it:it,q:q,imp:it.fijo?q&&q.imp!=null?q.imp:Number(it.fijo.amount)||null:it.serie?it.serie.ultimo:null,abre:!!(it.dentro&&!it.recibo)});
     };
 
-    var hoja=h(Hoja,{f:ficha,m:m,recibos:recibos,acciones:acciones,pulsada:pulsada,onClose:function(){ setFicha(null); },
+    var hoja=h(Hoja,{f:ficha,m:m,recibos:recibos,acciones:acciones,pulsada:pulsada,estrecho:estrecho,onClose:function(){ setFicha(null); },
       abreRecibos:function(){ setFicha(function(f){ return f&&Object.assign({},f,{abre:true}); }); },
       borrador:function(n){ setFicha({modo:"ficha",nueva:true,abre:true,q:null,imp:null,it:{key:"nueva",nombre:n,cat:"suscripciones",filas:[],recibo:null,dentro:{nueva:true}}}); }});
     var aviso=snack&&ReactDOM.createPortal(h("div",{className:"cs-snack",role:"status","data-testid":"sub-aviso"},h("span",null,snack.txt),
@@ -392,7 +398,7 @@
       if(pte.length) l=l.filter(function(q){ return !q.pag||q.suelto&&pte.some(function(o){ return o.key===q.key; }); }); }
     var urge=function(q){ return !q.pag&&pide(q.item)||q.sinRecibo?1:0; };
     l=l.slice().sort(function(a,b){ return urge(b)-urge(a)||(a.dia||99)-(b.dia||99); });
-    return h("div",{className:"cs",ref:raiz},
+    return h("div",{className:"cs"+(estrecho?" cs-estrecho":""),ref:raiz},
       h("section",{className:"cs-cal",ref:refs.cal,"data-cal":true,"data-noswipe":"1","data-testid":"sub-cal","aria-label":t("cs_aria"),onClick:function(e){
           var a=api.current; if(!a||a.comido(e)) return; var b=e.target.closest("button");
           if(b&&b.dataset.f){ if(!b.disabled) a.paso(+b.dataset.f); return; }
