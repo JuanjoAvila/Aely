@@ -3971,6 +3971,8 @@
   /* Centrado con los dos bordes y `fit-content`, no con left:50%: así el aviso solo podía usar la mitad
      de la pantalla y una frase larga (el del informe del mes) salía en una columna estrecha (D-05). */
   .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;box-sizing:border-box;text-align:center;bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastsube .3s ease;}
+  .toque-espera{display:flex;margin-bottom:56px;align-items:center;gap:6px;padding:3px 6px 3px 18px;}
+  .toque-espera button{min-height:44px;padding:0 12px;background:none;border:0;color:var(--mint);font:inherit;}
   .toast.toast-low{bottom:calc(24px + var(--safe-bottom));}
   .offline-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:rgba(226,160,95,.16);border:1px solid rgba(226,160,95,.5);color:#E2A05F;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;z-index:210;white-space:nowrap;box-shadow:var(--shadow);}
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}
@@ -11893,7 +11895,7 @@ function eurParts(n){ if(DISP.oculto) return {sign:"", ent:"••••", dec:"
 let CURLANG = "es";
 const LANGS = [["es","Español"],["en","English"],["ca","Català"]];
 const LANG = {
-  es:{"eb_title":"Algo se ha torcido","eb_msg":"La app ha tenido un error al dibujar. Tus datos están a salvo. Descarga una copia por si acaso y recarga.","eb_reload":"🔄 Recargar la app","eb_export":"⬇️ Descargar copia de seguridad","eb_export_fail":"No se pudo descargar la copia. Recarga y prueba otra vez."},
+  es:{"eb_title":"Algo se ha torcido","eb_msg":"La app ha tenido un error al dibujar. Tus datos están a salvo. Descarga una copia por si acaso y recarga.","eb_reload":"🔄 Recargar la app","eb_export":"⬇️ Descargar copia de seguridad","eb_export_fail":"No se pudo descargar la copia. Recarga y prueba otra vez.","tq_abriendo":"Abriendo…","rp_otra":"Ha cambiado la cartera. Crea la imagen otra vez.","nq_t":"Por revisar","nq_q":"¿Es la misma nómina?","nq_q_sal":"¿Salió de aquí esa nómina?","nq_conf":"En dos móviles se contestó distinto.","nq_h_e":"Llegada","nq_h_n":"Nómina","nq_h_s":"Salida","nq_ninguna":"Ninguna de estas","nq_si":"Sí, es la misma","nq_no":"No, es otra","nq_si_sal":"Sí","nq_no_sal":"No","nq_ok_si":"Se cuenta una sola vez","nq_ok_no":"Cuentan las dos","nq_ok_sal":"Esa salida ya no cuenta","nq_ok_sal_no":"Esa salida sigue contando","nq_f_e":"Es la misma nómina del {d}: no cuenta.","nq_f_s":"Es la salida de la nómina del {d}: no cuenta.","nq_f_no":"Dijiste que es otra nómina: cuenta.","cs_titulo":"Suscripciones","cs_aria":"Calendario de suscripciones","cs_mes_ant":"Mes anterior","cs_mes_sig":"Mes siguiente","cs_porpagar":"por pagar en {m}","cs_pagado":"pagado en {m}","cs_proximas":"Próximas","cs_pagadas":"Pagadas","cs_pagada":"pagada","cs_aparte":"cobro aparte","cs_revisar":"Por revisar","cs_vacon":"va con {x}","cs_yava":"Ya va con {x}","cs_dos":"La pagas dos veces","cs_sinrecibo":"¿En qué recibo viene?","cs_vacia":"Sin suscripciones","cs_anade":"Añadir una que viene en un recibo","cs_cual":"¿Cuál viene en un recibo?","cs_dentro":"Va dentro de…","cs_elige":"Elegir el recibo que la incluye","cs_dia":"día {d}","cs_c_video":"Vídeo","cs_c_musica":"Música","cs_c_series":"Series","cs_c_deporte":"Deporte","cs_c_nube":"Nube","cs_c_prensa":"Prensa","cs_que":"¿Qué es?","cs_q_sub":"Suscripción","cs_q_sub_d":"opcional","cs_q_rec":"Recibo","cs_q_rec_d":"obligatorio","cs_q_no":"Gasto suelto","cs_q_no_d":"no se repite","cs_misma":"¿Es la misma que «{x}»?","cs_misma_si":"Sí, la misma","cs_misma_no":"No, son dos","cs_distintas":"Son distintas","cs_esrecibo":"Es un recibo","cs_baja_plan":"También se quita de tus recibos, así que cambia lo que cuenta el Plan. Los meses cerrados se quedan como están.","cs_s_va":"{x} va con {y}","cs_s_quitada":"{x}, quitada","cs_s_sinpar":"{x} ya no va en un recibo","cs_s_sub":"{x}, en Suscripciones","cs_s_rec":"{x}, en Recibos","cs_s_no":"{x}, gasto suelto","cs_s_baja":"{x}, de baja","cs_s_solo":"{x}, solo con {y}","cs_s_misma":"Es la misma","cs_l_hoy":"Hoy","cs_l_pag":"Pagada","cs_l_dentro":"Viene en un recibo","cs_essub":"Es una suscripción"},
   en:{},
   ca:{},
 };
@@ -14429,168 +14431,15 @@ function AvisoTrSordo({expenses}){
           React.createElement("p",null,React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:cerrar},t("trs_close")))))));
 }
 
-/* ============================================================
-   INFORME DEL MES — imagen 1080×1350 (para compartir por WhatsApp/IG) con los
-   colores del tema activo. Todo en el dispositivo (canvas → share/descarga).
-   ============================================================ */
+/* El informe del mes (la imagen, su vista previa y guardarlo) va en src/lazy/informe.js. Leído ya en reposo se dibuja en el
+   mismo toque; si aún no está, se pide y, si no llega, se dice. */
 function shareMonthReport(state, tt, showToast, opt){
-  try{
-    opt=opt||{};
-    // Paleta FIJA por tema (mismos hex que el CSS). No se lee getComputedStyle: en algunos
-    // móviles el "modo oscuro automático" del navegador reescribe/oscurece las variables CSS
-    // y el informe salía con textos negros ilegibles. Así los colores son deterministas.
-    const PAL={
-      green:{ bg:"#0B1410", surface:"#122319", line:"#1f3a2c", text:"#E8F0EA", muted:"#8FA89A", mint:"#5FD08A", coral:"#E2705F" },
-      dark: { bg:"#0A0A0C", surface:"#17171B", line:"#2B2B32", text:"#ECECEF", muted:"#9A9AA4", mint:"#5FD08A", coral:"#E2705F" },
-      light:{ bg:"#F3F6F3", surface:"#FFFFFF", line:"#DCE4DD", text:"#15201A", muted:"#566A5E", mint:"#2FA866", coral:"#D2563F" },
-      blue: { bg:"#0A1320", surface:"#13243B", line:"#213D5C", text:"#E6EEF8", muted:"#93A8C2", mint:"#5FD08A", coral:"#E2705F" },
-      cyber:{ bg:"#0A0612", surface:"#150D26", line:"#33235A", text:"#F4F0FF", muted:"#B9ACDC", mint:"#39F5A0", coral:"#FF4D7D" }
-    };
-    const P=PAL[(state.settings&&state.settings.theme)||"green"]||PAL.green;
-    const mint=P.mint, text=P.text, muted=P.muted, surface=P.surface, line=P.line, coral=P.coral, bg=P.bg;
-    const W=1080,H=1350;
-    const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
-    const g=cv.getContext("2d");
-    const round=function(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
-    g.fillStyle=bg; g.fillRect(0,0,W,H);
-    const grad=g.createLinearGradient(0,0,0,H*0.5); grad.addColorStop(0,"rgba(95,208,138,.14)"); grad.addColorStop(1,"rgba(0,0,0,0)");
-    g.fillStyle=grad; g.fillRect(0,0,W,H*0.5);
-    g.textBaseline="top";
-    // Mes del informe: opt (mes cerrado) o el mes en curso. Nombre de fichero igual.
-    const winStart=opt.startMs!=null?opt.startMs:inicioDeMesMs(opt.nowMs!=null?opt.nowMs:Date.now());
-    const winEnd=opt.endMs!=null?opt.endMs:null;
-    const labelParts=typeof madridYmdParts==="function"?madridYmdParts(winStart+5*864e5):null;
-    const mesRaw=opt.ym
-      ? (monthLong((labelParts?labelParts.m:1)-1)+" "+(labelParts?labelParts.y:""))
-      : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
-    const mes=String(mesRaw).replace(/\s+$/,"");
-    const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
-    // La ardilla va con el color del texto: es blanca en los temas oscuros y se ve también en el claro.
-    let xNombre=72;
-    if(ARDILLA.d){
-      const caja=ARDILLA.caja.split(" "), k=52/caja[3];
-      g.save(); g.translate(72,64); g.scale(k,k); g.fillStyle=text; g.fill(new Path2D(ARDILLA.d)); g.restore();
-      xNombre+=Math.round(caja[2]*k)+14;
-    }
-    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("Fuvy", xNombre, 70);
-    g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
-    // tarjeta: gastado este mes + barra de presupuesto
-    g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();
-    g.fillStyle=muted; g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_spent").toUpperCase(), 116, 252);
-    // Misma cifra que Resumen/Gastos (`monthBudgetStats`), no thisMonthSpent.
-    const bs=winEnd!=null?closedMonthBudgetStats(state,winStart,winEnd)
-      :monthBudgetStats(state,winStart+12*864e5);
-    // La barra mide lo mismo que Inicio y la tarjeta del mes cerrado (`limiteDeStats`, 26/10/2026).
-    if(winEnd==null) bs.against=limiteDeStats(bs,state).against;
-    // La cifra lleva el rótulo «Gastado»: la misma que en Gastos y el Plan (21/12/2026).
-    const spentShown=bs.gastado;
-    g.fillStyle=text;  g.font="700 96px Manrope, sans-serif"; g.fillText(eur0(spentShown), 112, 300);
-    const bud=bs.budget!=null?bs.budget:0;
-    if(bud>0){
-      const ratio=Math.min(1, Math.max(0, bs.against||0)/bud);
-      g.fillStyle="rgba(128,128,128,.18)"; round(116,432,W-232,26,13); g.fill();
-      g.fillStyle=ratio<1?mint:coral; round(116,432,Math.max(20,(W-232)*ratio),26,13); g.fill();
-      g.fillStyle=muted; g.font="600 28px Manrope, sans-serif"; g.fillText(tf("rp_of_budget",{b:eur0(bud),p:Math.round(ratio*100)}), 116, 480);
-    } else if(bs.budgetReason){
-      g.fillStyle=muted; g.font="600 28px Manrope, sans-serif"; g.fillText(t(bs.budgetReason),116,480);
-    }
-    // top 3 categorías del mes (misma ventana que bs)
-    const byCat={};
-    const endCap=winEnd!=null?winEnd:Infinity;
-    (state.expenses||[]).forEach(function(e){
-      const ms=dateMs(e.date);
-      if(ms<winStart||ms>=endCap) return;
-      if(!(e.amount>0) || CAT_NEUTRAS[e.category]) return;
-      if(typeof expenseCountsBudget==="function" && !expenseCountsBudget(e, state)) return;
-      byCat[e.category||"otros"]=(byCat[e.category||"otros"]||0)+e.amount;
-    });
-    const top=Object.keys(byCat).map(function(k){ return [k,byCat[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,3);
-    let y=610;
-    g.fillStyle=text; g.font="800 36px Manrope, sans-serif"; g.fillText(t("rp_top"), 72, y); y+=70;
-    const maxV=top.length?top[0][1]:1;
-    top.forEach(function(c){
-      const cat=catOf(c[0]);
-      g.font="600 44px Manrope, sans-serif"; g.fillStyle=text; g.fillText(cat.icon, 72, y-4);
-      g.font="700 34px Manrope, sans-serif"; g.fillText(catName(c[0]), 150, y);
-      g.textAlign="right"; g.fillText(eur0(c[1]), W-72, y); g.textAlign="left";
-      g.fillStyle="rgba(128,128,128,.18)"; round(150,y+48,W-222-72,16,8); g.fill();
-      g.fillStyle=cat.color||mint; round(150,y+48,Math.max(14,(W-222-72)*(c[1]/maxV)),16,8); g.fill();
-      y+=112;
-    });
-    if(!top.length){ g.fillStyle=muted; g.font="600 30px Manrope, sans-serif"; g.fillText("—", 72, y); y+=80; }
-    // Tarjeta de patrimonio. El delta mensual se retiró: sin foto real del día 1 era engañoso.
-    const py=Math.max(y+30, 1030);
-    g.fillStyle=surface; round(72,py,W-144,190,28); g.fill(); g.strokeStyle=line; round(72,py,W-144,190,28); g.stroke();
-    // Falta un saldo: se dice debajo si cabe en una línea; si no cabe, o no se conoce ninguno, no va la cifra.
-    const falta=saldosFaltaTexto(tt); g.font="600 26px Manrope, sans-serif";
-    const cabe=falta&&g.measureText(falta).width<=W-232, ty=cabe?py-14:py;
-    g.fillStyle=muted; if(cabe) g.fillText(falta, 116, ty+150);
-    g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, ty+38);
-    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(falta&&(!cabe||tt.ningunSaldo)?"—":eur0(tt.netWorth), 112, ty+80);
-    g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
-    cv.toBlob(function(b){
-      if(!b){ if(showToast) showToast(errTxt()); return; }
-      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely (y Aely, el de antes de Fuvy).
-      const fname="fuvy-informe-"+ymFile+".png";
-      monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
-    },"image/png");
-  }catch(e){ if(showToast) showToast(errTxt(e)); }
-}
-/* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
-   lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
-   a descargar sin ver qué salía. En iOS Compartir es la acción principal y abre la hoja
-   del sistema. En el navegador es una alternativa si admite compartir ficheros. */
-function monthReportPreview(blob, fname, title, showToast){
-  const url=URL.createObjectURL(blob);
-  const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
-  const cap=typeof window!=="undefined"&&window.Capacitor;
-  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
-  const canShare=!!(file&&!ios&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
-  askConfirm({title:title, img:url, ok:t(ios?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
-    .then(function(v){
-      // La imagen ya se ha desmontado con la hoja: la URL sobra.
-      setTimeout(function(){ URL.revokeObjectURL(url); },0);
-      if(v===true) saveMonthReport(blob, fname, showToast);
-      else if(v==="alt") navigator.share({files:[file], title:"Fuvy"}).catch(function(err){
-        // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
-        if(err&&err.name==="AbortError") return;
-        saveMonthReport(blob, fname, showToast);
-      });
-    });
-}
-/* Guardar DE VERDAD. Hasta ahora era un `<a download>` con URL `blob:`, que en la WebView de la
-   APK no hace nada, y aun así se decía «guardado en Descargas» con notificación incluida: en la
-   carpeta no había nada. Desde la APK 65 los bytes cruzan al nativo (saveToDownloads → MediaStore)
-   y su notificación abre el fichero al tocarla. Una APK anterior no tiene cómo: se dice, no se
-   finge. En el navegador, la descarga de siempre, que ahí sí funciona. */
-function saveMonthReport(blob, fname, showToast){
-  const say=function(m){ if(showToast) showToast(m); };
-  const nat=natPlugin();
-  const cap=typeof window!=="undefined"&&window.Capacitor;
-  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
-  if(nat&&typeof nat.saveToDownloads==="function"){
-    const rd=new FileReader();
-    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
-    rd.onload=function(){
-      // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
-      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
-        .then(function(){
-          return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
-            title:ios?"Fuvy":t("rp_saved"), body:ios?fname:t("rp_saved_notif")});
-        })
-        .then(function(r){
-          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
-          say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved"));
-        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
-    };
-    rd.readAsDataURL(blob);
-    return;
-  }
-  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
-  const u=URL.createObjectURL(blob), a=document.createElement("a");
-  a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(u); },1000);
-  say(t("rp_saved"));
+  trozoToque("informe.js","informeMes",function(yo,tarde){
+    /* Si hubo que esperar, lo de ahora: puede haberse apuntado algo. Salvo que haya cambiado el mes: el informe es del mes en
+       que se tocó, y va entero con la foto de ese momento. */
+    const vivo=tarde&&budgetYmKey(yo.ms)===budgetYmKey()&&MC_ASIST.st;
+    informeMes(vivo?vivo.current:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
+  },function(){ if(showToast) showToast(t("err_offline")); });
 }
 /* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
    (`saveToDownloads`); en navegador, `<a download>` con blob. */
@@ -25154,78 +25003,6 @@ function InvRows({items, st, fmt, editing, showCost, draft, setF, onSell, onDele
   });
 }
 
-/* Calculadora de proyección estilo TR/Revolut: slider de aporte + banda de rango. */
-function Projection({invested, defMonthly, state, currency, fmt, fmt0}){
-  const [monthly,setMonthly]=useState(Math.max(0,Math.min(3000,Math.round((defMonthly!=null?defMonthly:500)/50)*50)));
-  const [rate,setRate]=useState("7");
-  const [years,setYears]=useState("20");
-  const calc=useMemo(function(){
-    const P=monthly;
-    const ann=parseFloat(String(rate).replace(',','.'))||0;
-    const Y=Math.max(1,Math.min(50,parseInt(years)||1));
-    const init=invested||0;
-    const serie=function(a){ const r=a/100/12, out=[]; for(let yy=0;yy<=Y;yy++){ const m=yy*12; out.push(init*Math.pow(1+r,m)+(r>0?P*((Math.pow(1+r,m)-1)/r):P*m)); } return out; };
-    const mid=serie(ann), opt=serie(ann+2), pes=serie(Math.max(0,ann-2)), ap=[];
-    for(let yy=0;yy<=Y;yy++) ap.push(init+P*12*yy);
-    return {Y:Y, mid:mid, opt:opt, pes:pes, ap:ap, fv:mid[mid.length-1], aportado:ap[ap.length-1]};
-  },[monthly,rate,years,invested]);
-
-  const W=340,H=176, mL=4,mR=46,mT=10,mB=22, N=calc.mid.length, pw=W-mL-mR, ph=H-mT-mB;
-  const max=calc.opt[calc.opt.length-1]||1;
-  const X=function(i){ return mL+(i/(N-1))*pw; };
-  const Yc=function(v){ return mT+ph-(v/max)*ph; };
-  const poly=function(arr){ return arr.map(function(v,i){ return X(i)+","+Yc(v); }).join(" "); };
-  let bandTop=calc.opt.map(function(v,i){ return X(i)+","+Yc(v); }).join(" L ");
-  let bandBot=[]; for(let i=N-1;i>=0;i--) bandBot.push(X(i)+","+Yc(calc.pes[i]));
-  const band="M "+bandTop+" L "+bandBot.join(" L ")+" Z";
-  const startYear=new Date().getFullYear();
-  // La serie y el deslizador conservan EUR; solo la presentación cambia de moneda.
-  const kfmt=function(v){ const n=fromEurAmt(v,currency,state), sym=CUR_SYM[currency]||currency; return n==null?"—":n>=1000?(Math.round(n/1000)+"K "+sym):(Math.round(n)+" "+sym); };
-  const ticks=[]; for(let i=1;i<=5;i++) ticks.push(max*i/5);
-  const xl=[]; const st=4; for(let i=0;i<=st;i++){ const yi=Math.round(calc.Y/st*i); xl.push({i:yi,t:String(startYear+yi)}); }
-  const inp={width:"100%",padding:"9px 8px",borderRadius:"10px",border:"1px solid var(--line-soft)",background:"var(--bg)",color:"var(--text)",fontSize:"15px",boxSizing:"border-box",textAlign:"center"};
-  const lbl={fontSize:11,color:"var(--muted-2)",fontWeight:700,marginBottom:3,textAlign:"center"};
-  const dot=function(c){ return React.createElement("span",{style:{width:9,height:9,borderRadius:2,background:c,display:"inline-block",marginRight:5}}); };
-
-  // El principal conserva totals.invested; sin cambio de destino no se relabelan euros.
-  if(invested==null||fxRateOf(currency,state)==null) return React.createElement("div",{className:"hint",role:"status"},"— · "+t("fx_no_rate"));
-  return React.createElement("div",null,
-    React.createElement("div",{style:{display:"flex",gap:20,marginBottom:10}},
-      React.createElement("div",null,
-        React.createElement("div",{style:{fontSize:12,color:"var(--muted)"}}, dot("var(--mint)"),t("pj_projvalue")),
-        React.createElement("div",{className:"serif num",style:{fontSize:22}}, fmt0(calc.fv))),
-      React.createElement("div",null,
-        React.createElement("div",{style:{fontSize:12,color:"var(--muted)"}}, dot("#2f6b4a"),t("pj_contrib")),
-        React.createElement("div",{className:"serif num",style:{fontSize:22,color:"var(--muted)"}}, fmt0(calc.aportado)))
-    ),
-    React.createElement("svg",{viewBox:"0 0 "+W+" "+H,style:{width:"100%",height:"auto",display:"block"}},
-      ticks.map(function(t,i){ return React.createElement("g",{key:i},
-        React.createElement("line",{x1:mL,y1:Yc(t),x2:mL+pw,y2:Yc(t),stroke:"var(--line-soft)",strokeWidth:"1"}),
-        React.createElement("text",{x:mL+pw+5,y:Yc(t)+3,fontSize:"9",fill:"var(--muted-2)"}, kfmt(t))); }),
-      React.createElement("path",{d:band,fill:"rgba(95,208,138,.13)"}),
-      React.createElement("polyline",{points:poly(calc.ap),fill:"none",stroke:"#2f6b4a",strokeWidth:"2"}),
-      React.createElement("polyline",{points:poly(calc.mid),fill:"none",stroke:"var(--mint)",strokeWidth:"2.6"}),
-      React.createElement("circle",{cx:X(N-1),cy:Yc(calc.fv),r:"3.6",fill:"var(--mint)"}),
-      React.createElement("circle",{cx:X(N-1),cy:Yc(calc.aportado),r:"3.6",fill:"#2f6b4a"}),
-      xl.map(function(o,i){ return React.createElement("text",{key:i,x:X(o.i),y:H-6,fontSize:"9",fill:"var(--muted-2)",textAnchor:i===0?"start":(i===xl.length-1?"end":"middle")}, o.t); })
-    ),
-    React.createElement("div",{style:{marginTop:14}},
-      React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:5}},
-        React.createElement("span",{style:{fontSize:13,color:"var(--muted)",fontWeight:600}},t("pj_monthly")),
-        React.createElement("span",{className:"num",style:{fontWeight:700,fontSize:17}}, fmt0(monthly))),
-      React.createElement("input",{type:"range",min:"0",max:"3000",step:"50",value:monthly,onChange:function(e){ setMonthly(parseInt(e.target.value)); },onTouchStart:function(e){e.stopPropagation();},onTouchMove:function(e){e.stopPropagation();},style:{width:"100%",accentColor:"#5FD08A"}})
-    ),
-    React.createElement("div",{style:{display:"flex",gap:8,marginTop:12}},
-      React.createElement("div",{style:{flex:1}},React.createElement("div",{style:lbl},t("pj_rate")),React.createElement("input",{style:inp,inputMode:"decimal",value:rate,onChange:function(e){setRate(e.target.value);}})),
-      React.createElement("div",{style:{flex:1}},React.createElement("div",{style:lbl},t("pj_years")),React.createElement("input",{style:inp,inputMode:"numeric",value:years,onChange:function(e){setYears(e.target.value);}}))
-    ),
-    React.createElement("div",{style:{display:"flex",justifyContent:"space-between",marginTop:12}},
-      React.createElement("span",{style:{fontSize:12,color:"var(--muted)"}},tf("pj_gain",{y:calc.Y})),
-      React.createElement("span",{style:{fontSize:14,color:"var(--mint)",fontWeight:700}},"+"+fmt0(calc.fv-calc.aportado))),
-    React.createElement("div",{className:"hint",style:{marginTop:8}},tf("pj_hint",{x:fmt0(invested)}))
-  );
-}
-
 /* A QUÉ POSICIÓN VA CADA AVISO DE TR (16/11/2026): un grupo para el Round up y otro para el Saveback,
    con el logo de cada posición. Tocar la elegida la quita (se apunta igual, sin sumar a ninguna).
    Escribe en la cuenta de TR, que es donde lo lee `destinoRecompensa`. Solo posiciones de TR
@@ -25720,11 +25497,12 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             React.createElement("div",{className:"meta"},t("inv_proj_sub"))),
           React.createElement(I.chev,{className:"chev"+(projOpen?" open":"")})),
         projOpen && React.createElement("div",{id:"iv_projection","data-inv-projection":"1",className:"v4-inv-drop",style:{padding:"0 14px 14px"}},
-          React.createElement(Projection,{
+          React.createElement(PuertaTrozo,{src:"proyeccion.js",comp:"Projection",p:{
+            showToast:showToast, onClose:function(){ setProjOpen(false); },
             invested:(totals&&totals.invested)||0, state:state, currency:invCur, fmt:f2, fmt0:f0,
             // Sin ninguna aportación, el valor de muestra (500); con ellas, solo lo que se invierte (puede ser 0).
             defMonthly:(state.aportaciones||[]).some(function(x){ return x&&x.amount>0; })?(state.aportaciones||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+(x.amount||0); },0):null
-          })))
+          }})))
     );
   }
 
@@ -33177,7 +32955,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
    (ingresos en negativo + inversión/traspaso): sirve para el efectivo de TR, NO para «has gastado
    X de tus Y». Aquí se excluyen neutras, se resta lo reservado al presupuesto, y `shown` es lo
    que pinta la cabecera de Gastos (lo gastado, o el balance si gTotalMode lo pide). */
-function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
+function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod, relojMs){
   // Gastos puede explorar otras fechas; los lectores sin ventana explícita conservan su contrato.
   const period=selectedPeriod||budgetPeriodOf(state,nowMs);
   const startMs=period.startMs;
@@ -33193,7 +32971,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   const nominas=[], noNominas=[], traspasos=[], grandes=[], noAnclas=[];
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
-  const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
+  const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs,relojMs);
   const exps=state.expenses||[], marcas=gastosMs(exps), sinEnlazar=repCuotasSinEnlazar(state);
   exps.forEach(function(e,i){
     const ms=marcas[i];
@@ -37603,7 +37381,7 @@ function reservaDeudasPeriodo(state, P){
 }
 /* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
    enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
-function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
+function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs, relojMs){
   if(!repHayInterruptor(state)) return {euros:0};
   /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
      presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
@@ -37613,7 +37391,8 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  if(P.endMs<=Date.now()) return {euros:0};
+  // `relojMs` es el del toque: el informe pedido el 31 a las 23:59 se dibuja ya en enero y sigue siendo el mes en curso.
+  if(P.endMs<=(relojMs!=null?relojMs:Date.now())) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
   return {euros:r.total>0?r.total/100:0};
 }
@@ -38857,6 +38636,54 @@ function trozoCarga(src, nombre){
 // Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
 function trozosCalienta(lista){
   mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
+}
+/* EL TOQUE QUE ESPERA A SU TROZO (Chatin, 23/12/2026). Lo que se abre de un toque pero se dibuja con lo que hay (la Ayuda, el
+   informe del mes) no puede usar lo de cuando llega ni lo de cuando se tocó sin mirar: con la red lenta salía con cifras
+   viejas, encima de otra pantalla, con la sesión ya cerrada o con el mes cambiado. Aquí queda el momento del toque, y al llegar
+   se abre solo si siguen la misma cartera y la misma pantalla. Vive UNO: el último toque manda, así que dos no abren dos. */
+var _toque=null, _toquePinta=null;
+function toqueCartera(){ return [mcStateKey(),mcDataUidDe(mcMiUid)||""]; }
+function toqueSitio(){
+  let tab="";
+  try{ tab=document.querySelector(".botnav-tab.active").getAttribute("data-tour"); }catch(e){}
+  return [tab,_mcBackStack[_mcBackStack.length-1]];
+}
+/* `abre(yo, tarde)`: `tarde` es que hubo que esperar, y entonces lo del toque puede haberse quedado viejo.
+   `falla`: no llegó, y quien tocó sigue delante. */
+function trozoToque(src, nombre, abre, falla){
+  const de=toqueCartera(), en=toqueSitio();
+  const yo={ms:Date.now(),abajo:!!en[1],
+    // Sin sesión todavía (la app acaba de abrirse) no es otra cartera: es la misma, aún sin nombre.
+    suya:function(){ const x=toqueCartera(); return x[0]===de[0]&&(!de[1]||x[1]===de[1]); },
+    sigue:function(){ const x=toqueSitio(); return _toque===yo&&yo.suya()&&x[0]===en[0]&&x[1]===en[1]; },
+    fin:function(){ if(_toque===yo) _toque=null; if(_toquePinta) _toquePinta(); }};
+  _toque=yo;
+  if(typeof globalThis[nombre]==="function"){ if(_toquePinta) _toquePinta(); abre(yo,false); return; }
+  yo.espera=true;
+  if(_toquePinta) _toquePinta();
+  const acaba=function(f){ return function(){ const va=yo.sigue(); yo.espera=false; if(va) f(yo,true); if(!va||f===falla) yo.fin(); }; };
+  trozoCarga(src,nombre).then(acaba(abre),acaba(falla));
+}
+/* Lo que se ve mientras tanto, con su Cancelar. No tapa nada: se puede seguir usando la app, y si se va a otra pantalla
+   se esconde. Los 300 ms son para que con la red normal no parpadee. */
+function EsperaToque(){
+  const [,pinta]=useState(0);
+  useEffect(function(){
+    const p=function(){ pinta(function(n){ return n+1; }); };
+    _toquePinta=p;
+    // Al irse la app (candado, error) no queda nadie esperando.
+    return function(){ if(_toquePinta===p) _toquePinta=null; _toque=null; };
+  },[]);
+  const yo=_toque, espera=!!(yo&&yo.espera);
+  useEffect(function(){
+    if(!espera) return undefined;
+    const iv=setInterval(function(){ if(_toquePinta) _toquePinta(); },150);
+    return function(){ clearInterval(iv); };
+  },[espera]);
+  if(!espera||Date.now()-yo.ms<300||!yo.sigue()) return null;
+  return React.createElement("div",{className:"toast toque-espera"+(yo.abajo?" toast-low":""),role:"status"},
+    React.createElement("span",null,t("tq_abriendo")),
+    React.createElement("button",{type:"button",onClick:yo.fin},t("fj_cancel")));
 }
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
 // Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
@@ -40316,7 +40143,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f8a843c6a74eb1787a4710acb9763c502c30d366ba28e8b4e22fe2925a098334";
+var _rnSha="85553d08c9d15e0f0adf993c1688fe818549bcc007a79ba7fa21075145cb5b9e";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41531,7 +41358,8 @@ class ErrorBoundary extends React.Component{
       React.createElement("div",{style:{color:"#9fb3a8",fontSize:14,maxWidth:340,lineHeight:1.5}}, t("eb_msg")),
       React.createElement("button",{style:btn,onClick:dl}, t("eb_export")),
       this.state.dlFail && React.createElement("div",{role:"alert",style:{color:"#E8F0EB",fontSize:13,maxWidth:340}}, t("eb_export_fail")),
-      React.createElement("button",{style:btn2,onClick:function(){ try{ location.reload(); }catch(e){} }}, t("eb_reload")),
+      // Si ya hay una versión esperando, entra esa: recargar a secas repite la que acaba de fallar (23/12/2026).
+      React.createElement("button",{style:btn2,onClick:function(){ try{ if(window.__mcApplyUpdate) window.__mcApplyUpdate(); else location.reload(); }catch(e){} }}, t("eb_reload")),
       React.createElement("div",{style:{color:"#80978A",fontSize:11,maxWidth:340,marginTop:6,wordBreak:"break-word"}}, String((this.state.err&&this.state.err.message)||this.state.err||""))
     );
   }
@@ -47331,103 +47159,9 @@ function ProfilePanel({state, set, onClose, onOpenSettings, signedIn, onSignin, 
         React.createElement("span",{className:"pr-chev","aria-hidden":"true"}, "›")))
   );
 }
-/* Pregúntame: una pregunta → una frase + un botón. Cifras solo en el móvil.
-   Destinos cerrados; la Edge (si se activa) solo elige ids/cue, nunca prosa ni dinero. */
-const HELP_TOPICS=[
-  {id:"cash",title:"help_cash",body:"help_cash_body",cue:"help_cue_cash",actions:["cash","accounts"]},
-  {id:"goals",title:"help_goals",body:"help_goals_body",cue:"help_cue_goals",actions:["goals","debts"]},
-  {id:"debts",title:"help_debts",body:"help_debts_body",cue:"help_cue_debts",actions:["debts","goals"]},
-  {id:"banks",title:"help_banks",body:"help_banks_body",cue:"help_cue_banks",actions:["banks","expenses"]},
-  {id:"history",title:"help_history",body:"help_history_body",cue:"help_cue_history",actions:["history","banks"]},
-  {id:"categories",title:"help_categories",body:"help_categories_body",cue:"help_cue_categories",actions:["expenses"]},
-  {id:"receipts",title:"help_receipts",body:"help_receipts_body",cue:"help_cue_receipts",actions:["receipts","banks"]}
-];
+/* Pregúntame: aquí queda lo que Inicio necesita (el botón, la foto de sus cifras y quien abre la hoja). La hoja y sus
+   respuestas van en src/lazy/ayuda.js → public/ayuda.js, fuera del index desde el 23/12/2026. */
 const HELP_ACTION_LABELS={cash:"help_open_cash",accounts:"help_open_accounts",goals:"help_open_goals",debts:"help_open_debts",banks:"help_open_banks",expenses:"help_open_expenses",history:"help_open_history",receipts:"help_open_receipts",settings:"settings"};
-const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_budget_unknown","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_next_bills_unknown","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
-const HELP_INTENTS=["budget_left","next_bills","end_of_month","account_balance"];
-/* Ents reales del catálogo (misma clave que state.accounts[].ent). */
-const HELP_BANKS=["sabadell","caixabank","revolut","trade_republic","myinvestor","efectivo","other"];
-const HELP_BANK_RE=[
-  ["sabadell",/\bsabadell\b/],
-  ["caixabank",/\b(caixa|caixabank)\b/],
-  ["revolut",/\brevolut\b/],
-  ["trade_republic",/\b(trade republic|traderepublic|\btr\b)\b/],
-  ["myinvestor",/\bmyinvestor\b/],
-  ["efectivo",/\b(efectivo|efectiu|cash)\b/]
-];
-function helpBankLabel(key){
-  if(key==="trade_republic") return "Trade Republic";
-  if(key==="caixabank") return "CaixaBank";
-  if(!key||key==="other") return "";
-  return key.charAt(0).toUpperCase()+key.slice(1);
-}
-function helpTopic(id){ return HELP_TOPICS.find(function(x){ return x.id===id; }); }
-function helpNorm(q){ return String(q||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
-function helpLooksSecret(q){
-  var s=String(q||"");
-  if(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]){11,30}\b/i.test(s)) return true;
-  if(/\b(?:\d[ -]*?){13,19}\b/.test(s)) return true;
-  if(/\b(pin|cvv|cvc|password|contrasena|contraseña|clave|token)\b\s*(?:es\s+|[:=]\s*)[^\s]{3,}/i.test(s)) return true;
-  if(/\b(?:sk|pk|tok)_[A-Za-z0-9_-]{12,}\b/.test(s)) return true;
-  return false;
-}
-function helpLocalBank(question){
-  var q=helpNorm(question);
-  for(var i=0;i<HELP_BANK_RE.length;i++){ if(HELP_BANK_RE[i][1].test(q)) return HELP_BANK_RE[i][0]; }
-  return null;
-}
-function helpLocalTopics(question){
-  var q=helpNorm(question);
-  var hits=[];
-  var add=function(id,re){ if(re.test(q)) hits.push(id); };
-  add("cash",/\b(efectivo|efectiu|cash|cajero|caixer|atm|billetes|monedas)\b/);
-  add("categories",/\b(categoria[s]?|categoritz\w*|categoriz\w*|categoris\w*|categor[yi]\w*|mapfre|clasific\w*|classific\w*|otros|altres)\b/);
-  add("history",/\b(historic\w*|history|import\w*|extracto[s]?|extracte[s]?|statement[s]?)\b/);
-  add("goals",/\b(ahorr\w*|estalvi\w*|saving[s]?|save|meta[s]?|goal[s]?)\b/);
-  add("debts",/\b(deuda[s]?|deute[s]?|debt[s]?|prestamo[s]?|prestec[s]?|loan[s]?|hipoteca|mortgage|cuota[s]?)\b/);
-  add("receipts",/\b(recibo[s]?|rebut[s]?|bill[s]?|domicili\w*)\b/);
-  add("banks",/\b(banco[s]?|banc[s]?|bank[s]?|caixa\w*|sabadell|revolut|trade republic|sincron\w*|actualiz\w*|sync\w*|no (sale|carga|aparece|llega|leyo)|missing)\b/);
-  return hits.slice(0,3);
-}
-/* «Dónde añado el efectivo» crea/abre la cuenta; «dónde apunto una compra» sigue llevando a
-   Apuntar. Las raíces son deliberadas: «apunto», «apuntar» y «compras» no pueden escaparse. */
-function helpCashWantsAccounts(question){
-  var q=helpNorm(question);
-  if(!/\b(efectivo|efectiu|cash)\b/.test(q)) return false;
-  /* `compr\w*` también casaba con «compruebo», así que consultar dónde ver el efectivo acababa
-     en Apuntar. Enumeramos formas de compra y dejamos las raíces flexibles solo donde no hay esa
-     colisión; las variantes «añado/meto/pongo» sí son crear o alimentar la cuenta. */
-  if(/\b(apunt\w*|gast\w*|compr(?!ob|ueb)\w*|pag\w*|paid|pay\w*|sac\w*|retir\w*|treur\w*|tret\w*|record\w*|spend\w*|spent|purchas\w*|expens\w*|bought|buy\w*|despes\w*|withdr[ae]w\w*|cajero|caixer|atm|billete|moneda)\b/.test(q)) return false;
-  return /\b(donde|where|on|anad\w*|afeg\w*|agreg\w*|crea\w*|add\w*|cuenta|account|pon\w*|met\w*|tenir|tener)\b/.test(q);
-}
-function helpPrimaryForTopic(topicId, question){
-  var item=helpTopic(topicId);
-  if(!item) return null;
-  if(topicId==="cash"&&helpCashWantsAccounts(question)) return "accounts";
-  return item.actions[0];
-}
-function helpCueForCashQuestion(question){
-  return helpCashWantsAccounts(question)?"help_cue_cash_add":"help_cue_cash";
-}
-function helpLocalIntent(question){
-  var q=helpNorm(question);
-  // «¿cómo cambio el presupuesto?» es guía, no cifra (P2 Claude 16/9).
-  if(/\b(como|how)\b/.test(q) && /\b(presupuesto|pressupost|budget|recibo|rebut|bill|meta|goal|deuda|deute|debt)\b/.test(q))
-    return null;
-  if(/\b(cuanto|quant|how much)\b/.test(q) && /\b(queda|remain|left|presupuesto|pressupost|budget)\b/.test(q))
-    return "budget_left";
-  if(/\b(me queda|em queda)\b/.test(q) && /\b(mes|month|presupuesto|budget)\b/.test(q)
-    && !/\b(cuota|recibo|rebut|deuda|deute|bill|debt)\b/.test(q))
-    return "budget_left";
-  if(/\b(que recibos|quins? rebuts?|what bills|recibos.*falt|rebuts.*falt|proximos cargos|propers carrecs)\b/.test(q)
-    || /\b(recibo|rebut|bill)\b/.test(q) && /\b(falt|pend|queda|next)\b/.test(q))
-    return "next_bills";
-  if(/\b(llego|arribo|fin de mes|fi de mes|end of (the )?month|llegare)\b/.test(q))
-    return "end_of_month";
-  if(/\b(cuanto (tengo|hay)|quant (tinc|hi ha)|how much.*(have|in)|saldo|balance)\b/.test(q) && helpLocalBank(question))
-    return "account_balance";
-  return null;
-}
 /* Pregúntame reutiliza el resumen financiero puro: pendiente = fixed+deudas no
    cobrados del mes (misma regla que totals.pendingThisMonth), no nº de bancos. */
 function helpSnap(state, totals){
@@ -47513,98 +47247,11 @@ function helpOpenDetail(state, totals, onConsent){
     helpAiOk:!!(state.settings&&state.settings.helpAiOk),
     helpAiAsked:!!(state.settings&&state.settings.helpAiAsked),
     onConsent:onConsent,
+    // Si la hoja tarda en llegar, lo mismo con lo que hay entonces.
+    alDia:function(){ return helpOpenDetail(MC_ASIST.st.current, MC_ASIST.tt, onConsent); },
     snap:helpSnap(state, totals)
   };
 }
-function helpValidatedTopics(value){
-  if(!Array.isArray(value)||value.length>3||value.some(function(id){ return typeof id!=="string"||!helpTopic(id); })) return [];
-  return value.filter(function(id,i){ return typeof id==="string"&&helpTopic(id)&&value.indexOf(id)===i; });
-}
-function helpValidatedCue(value){
-  return (typeof value==="string"&&HELP_CUES.indexOf(value)>=0)?value:null;
-}
-function helpCueForTopic(topicId, value){
-  var item=helpTopic(topicId);
-  if(!item) return null;
-  // El proveedor solo clasifica: la frase siempre queda ligada al tema local elegido.
-  var cue=helpValidatedCue(value);
-  if(cue&&cue!==item.cue) cue=null;
-  return cue||item.cue;
-}
-function helpAnswerFromSnap(intent, snap, bank){
-  snap=snap||{};
-  if(intent==="budget_left"){
-    var bud=snap.budget==null?0:Number(snap.budget);
-    var rem=snap.remaining!=null?Number(snap.remaining):(bud-(snap.spent==null?0:Number(snap.spent)));
-    if(bud<=0) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
-    // Decía «Te quedan NaN €» (auditoría, 13/12/2026).
-    if(!isFinite(bud)||!isFinite(rem)) return {cue:"help_cue_budget_unknown",action:"expenses",vars:{x:"—"}};
-    if(rem< -0.005) return {cue:"help_cue_budget_over",action:"expenses",vars:{x:Math.abs(rem),money:true}};
-    return {cue:"help_cue_budget_left",action:"expenses",vars:{x:Math.max(0,rem),b:bud,money:true}};
-  }
-  if(intent==="next_bills"){
-    var n=snap.pendingCount==null?null:(Number(snap.pendingCount)||0);
-    var tot=snap.pendingTotal==null?NaN:Number(snap.pendingTotal);
-    // Un total que no es un número no son cero euros: decía «2 recibos por 0 €» (revisión de s22, 13/12/2026).
-    if(!isFinite(tot)&&n!==0) return {cue:"help_cue_next_bills_unknown",action:"receipts",vars:{n:n==null?"—":n,x:"—"}};
-    if(!(tot>0)&&!(n>0)) return {cue:"help_cue_next_bills_none",action:"receipts",vars:null};
-    if(!(n>0)) return {cue:"help_cue_next_bills_amount",action:"receipts",vars:{x:tot,moneyX:true}};
-    if(n===1) return {cue:"help_cue_next_bills_one",action:"receipts",vars:{n:1,x:tot,moneyX:true}};
-    return {cue:"help_cue_next_bills",action:"receipts",vars:{n:n,x:tot,moneyX:true}};
-  }
-  if(intent==="end_of_month"){
-    var proj=snap.mainProjected;
-    var bankName=snap.mainBank||"";
-    // Decía «Ojo: Sabadell acabaría en -300 €». La frase es la de `saldosFaltaTexto`.
-    if(snap.mainSinLeer) return {cue:"v42_net_falta",action:"accounts",vars:{bank:bankName}};
-    if(proj==null||!isFinite(Number(proj))) return {cue:"help_cue_end_unknown",action:"receipts",vars:null};
-    var ok=Number(proj)>=0;
-    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true,aprox:true}};
-  }
-  if(intent==="account_balance"){
-    var bals=snap.balances||{};
-    var counts=snap.balanceCounts||{};
-    var key=bank&&HELP_BANKS.indexOf(bank)>=0?bank:null;
-    if(!key||key==="other") return {cue:"help_cue_balance_miss",action:"accounts",vars:null};
-    var label=helpBankLabel(key);
-    // El banco no ha dado su saldo: decía «En Sabadell tienes 0,00 €».
-    if((snap.sinLeer||[]).some(function(b){ return b.ent===key; }))
-      return {cue:"v42_net_falta",action:"accounts",vars:{bank:label}};
-    if((counts[key]||0)>1)
-      return {cue:"help_cue_balance_many",action:"accounts",vars:{bank:label,n:String(counts[key])}};
-    if(bals[key]==null||!isFinite(Number(bals[key])))
-      return {cue:"help_cue_balance_miss",action:"accounts",vars:null};
-    return {cue:"help_cue_balance",action:"accounts",vars:{bank:label,x:Number(bals[key]),moneyX:true}};
-  }
-  return null;
-}
-function helpFormatVars(vars){
-  if(!vars) return null;
-  var out={};
-  Object.keys(vars).forEach(function(k){
-    if(k==="money"||k==="moneyX"||k==="aprox") return;
-    var v=vars[k];
-    // El mismo formato que Inicio: decía «290 €» con 289,80 € a la vista detrás de la hoja. Solo se
-    // redondea cómo acabará el mes, que es una previsión y así lo dice la frase («unos…»).
-    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=vars.aprox?eur0(v):cycleMoney(v);
-    else out[k]=String(v);
-  });
-  return out;
-}
-function helpPhrase(cue, vars){
-  if(!cue) return "";
-  var raw=t(cue);
-  if(!vars) return raw;
-  return String(raw).replace(/\{(\w+)\}/g,function(_,k){ return vars[k]!=null?String(vars[k]):""; });
-}
-function helpStepLines(topicId){
-  var item=helpTopic(topicId);
-  if(!item) return [];
-  /* Una beta llegó a pintar el separador como «/n». Normalizamos también packs de idioma ya
-     cacheados y devolvemos tres instrucciones cortas, no un párrafo dentro de otro párrafo. */
-  return String(t(item.body)||"").replace(/[\\/]n/g,"\n").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean).slice(0,3);
-}
-
 /* ÓRDENES (#938): el intérprete y su ejecutor van en public/asistente.js, fuera del bundle, y se
    piden al preguntar (precacheado: vale sin conexión). Si no llega a tiempo, contesta la ayuda.
    App deja aquí el estado vivo y `set`; Gastos, `setCat` y la tarjeta de traspaso. */
@@ -47620,218 +47267,6 @@ function asistPide(text, ui){
   return Promise.race([MC_ASIST.carga,new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
     return !!(MC_ASIST.api&&ui.vivo()&&MC_ASIST.api.responde(text,ui));
   }).catch(function(){ return false; });
-}
-
-function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked}){
-  const [question,setQuestion]=useState("");
-  const [asked,setAsked]=useState("");
-  const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low, extra} */
-  const [busy,setBusy]=useState(false);
-  const [stepsOpen,setStepsOpen]=useState(false);
-  const [consentOpen,setConsentOpen]=useState(false);
-  const [remoteOk,setRemoteOk]=useState(!!helpAiOk);
-  const [remoteAsked,setRemoteAsked]=useState(!!helpAiAsked);
-  const [remoteTried,setRemoteTried]=useState(false);
-  const [remoteNotice,setRemoteNotice]=useState(null);
-  const [kbPad,setKbPad]=useState(0), [vvAlto,setVvAlto]=useState(0);
-  const requestRef=useRef(0);
-  const dialogRef=useRef(null);
-  const swipe=useSheetSwipe(true, onClose);
-  const requestClose=function(){ swipe.close(onClose); };
-  useBackClose(true, requestClose);
-  useEffect(function(){
-    var root=dialogRef.current;
-    if(!root) return undefined;
-    // Abrir con el textarea enfocado levantaba el teclado y tapaba toda la explicación antes de
-    // poder leerla. El diálogo conserva foco accesible en Volver; el teclado nace al tocar la caja.
-    var first=root.querySelector('[data-act="back"]');
-    if(first) first.focus({preventScroll:true});
-    var keys=function(e){
-      // Con una tarjeta encima, Escape y Tab son suyos: cerraba también esta hoja.
-      if(document.documentElement.classList.contains("ask-open")) return;
-      if(e.key==="Escape"){ e.preventDefault(); requestClose(); return; }
-      if(e.key!=="Tab") return;
-      if(!mcTabTrap(e,root)) e.preventDefault();
-    };
-    document.addEventListener("keydown",keys);
-    return function(){ document.removeEventListener("keydown",keys); };
-  },[]);
-  /* El teclado móvil reduce visualViewport: recolocamos la hoja encima, no debajo. */
-  useEffect(function(){
-    var sync=function(){
-      try{
-        var vv=window.visualViewport;
-        if(!vv){ setKbPad(0); return; }
-        var pad=Math.max(0, window.innerHeight-(vv.height+vv.offsetTop));
-        setKbPad(pad>24?Math.round(pad):0); setVvAlto(Math.round(vv.height));
-      }catch(e){ setKbPad(0); }
-    };
-    sync();
-    if(window.visualViewport){
-      window.visualViewport.addEventListener("resize",sync);
-      window.visualViewport.addEventListener("scroll",sync);
-    }
-    window.addEventListener("resize",sync);
-    return function(){
-      if(window.visualViewport){
-        window.visualViewport.removeEventListener("resize",sync);
-        window.visualViewport.removeEventListener("scroll",sync);
-      }
-      window.removeEventListener("resize",sync);
-    };
-  },[]);
-
-  // Cerrada la hoja, una respuesta que llega tarde no puede abrir ninguna tarjeta.
-  useEffect(function(){ return function(){ requestRef.current++; }; },[]);
-
-  const paintLocal=function(text){
-    if(helpLooksSecret(text)){
-      setAnswer({phrase:t("help_secret"),action:null,topicIds:[],stepsId:null,low:false});
-      return;
-    }
-    var intent=helpLocalIntent(text);
-    if(intent){
-      var built=helpAnswerFromSnap(intent, snap, helpLocalBank(text));
-      if(built){
-        setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:false,intent:intent});
-        return;
-      }
-    }
-    var topics=helpLocalTopics(text);
-    if(topics.length===1){
-      var tid=topics[0];
-      var item=helpTopic(tid);
-      var cue1=tid==="cash"?helpCueForCashQuestion(text)
-        :((simple&&tid==="goals")?"help_cue_goals_simple":(item.cue||item.title));
-      setAnswer({phrase:t(cue1),action:helpPrimaryForTopic(tid,text),topicIds:topics,stepsId:tid,low:false});
-      return;
-    }
-    if(topics.length>1){
-      setAnswer({phrase:t("help_cue_clarify"),action:null,topicIds:topics,stepsId:null,low:true});
-      return;
-    }
-    setAnswer({phrase:t("help_unknown"),action:null,topicIds:[],stepsId:null,low:true});
-  };
-
-  const send=function(e){
-    if(e) e.preventDefault();
-    var text=question.trim(); if(!text) return;
-    if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
-    var id=++requestRef.current, vivo=function(){ return id===requestRef.current; };
-    setBusy(false); setAsked(text); setStepsOpen(false); setRemoteTried(false); setRemoteNotice(null);
-    if(helpLooksSecret(text)){ paintLocal(text); return; }
-    setBusy(true);
-    asistPide(text,{vivo:vivo,pinta:function(a){ if(vivo()) setAnswer(a); }}).then(function(suya){
-      if(!vivo()) return;
-      setBusy(false);
-      if(!suya) paintLocal(text);
-    });
-    // OpenAI es opcional: solo con consentimiento, sesión y una duda local poco clara.
-  };
-  const askOnline=async function(forceOk){
-    if(busy||!online||!signedIn||!cloud.enabled()||!(remoteOk||forceOk)||!asked) return;
-    if(helpLooksSecret(asked)) return;
-    var id=++requestRef.current; setRemoteTried(true); setBusy(true); setRemoteNotice(null);
-    var timer;
-    try{
-      var result=await Promise.race([cloud.askHelp(asked,CURLANG),new Promise(function(resolve,reject){ timer=setTimeout(function(){ reject(new Error("timeout")); },20000); })]);
-      if(id!==requestRef.current) return;
-      if(!result||result.ok===false){
-        setRemoteNotice(result&&result.error==="limited"?"help_limited":"help_unavailable");
-        return;
-      }
-      var selected=helpValidatedTopics(result&&result.topics);
-      var intent=(result&&HELP_INTENTS.indexOf(result.intent)>=0)?result.intent:null;
-      var bank=(result&&HELP_BANKS.indexOf(result.bank)>=0)?result.bank:helpLocalBank(asked);
-      if(intent){
-        var built=helpAnswerFromSnap(intent, snap, bank);
-        if(built){ setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:result.confidence==="low",intent:intent}); return; }
-      }
-      if(selected.length){
-        var topId=selected[0];
-        var cue=topId==="cash"?helpCueForCashQuestion(asked):helpCueForTopic(topId,result&&result.cue);
-        setAnswer({phrase:t(cue),action:helpPrimaryForTopic(topId,asked),topicIds:selected,stepsId:topId,low:result.confidence==="low"});
-      } else {
-        setAnswer({phrase:t("help_unknown"),action:null,topicIds:[],stepsId:null,low:true});
-      }
-    }catch(err){
-      if(id===requestRef.current) setRemoteNotice("help_unavailable");
-    }finally{ clearTimeout(timer); if(id===requestRef.current) setBusy(false); }
-  };
-  const chooseTopic=function(tid,sourceQuestion){
-    var item=helpTopic(tid); if(!item) return;
-    var source=sourceQuestion!=null?sourceQuestion:(asked||question);
-    var cueT=tid==="cash"?helpCueForCashQuestion(source)
-      :((simple&&tid==="goals")?"help_cue_goals_simple":(item.cue||item.title));
-    setAnswer({phrase:t(cueT),action:helpPrimaryForTopic(tid,source),topicIds:[tid],stepsId:tid,low:false});
-    setStepsOpen(false);
-  };
-  const runAction=function(id){
-    swipe.close(function(){ onAction(id); });
-  };
-  const primaryAction=answer&&answer.action;
-  const primaryBlocked=primaryAction&&((simple&&(primaryAction==="goals"||primaryAction==="debts"))||(["expenses","accounts","goals","debts","receipts"].indexOf(primaryAction)>=0&&(hiddenTabs||[]).indexOf(primaryAction==="expenses"?"gastos":primaryAction==="accounts"?"cartera":"plan")>=0));
-  const ctaId=primaryBlocked?"settings":(primaryAction==="cash"&&!hasCash?"accounts":primaryAction);
-  const ctaLabel=primaryBlocked?"help_show_settings":(ctaId==="accounts"&&primaryAction==="cash"&&!hasCash?"help_create_cash":HELP_ACTION_LABELS[ctaId]);
-  /* `100dvh - teclado` llevaba el borde superior a 0: en Android el título quedaba debajo de la
-     barra de estado. Reservar safe-top evita el recorte; no interpolamos cada resize del teclado,
-     porque perseguir una visualViewport animada con otra transición producía el rebote duro.
-     Las dos medidas van partidas por `--zoom`: son px de pantalla y la hoja vive dentro del body con el zoom del
-     tamaño de letra. Sin partir, con letra Pequeña subía 275 px de los 299 del teclado y «Preguntar» salía cortado;
-     con Grande y Enorme subía de más (23/12/2026). */
-  const sheetStyle=kbPad?{maxHeight:"calc(("+vvAlto+"px - var(--safe-top) - 8px) / var(--zoom,1))",marginBottom:"calc("+kbPad+"px / var(--zoom,1))"}:null;
-
-  return React.createElement("div",{className:"v4-sheet-back aely-help-back",onClick:requestClose,"data-help-kb":kbPad?"1":"0"},
-    React.createElement("div",Object.assign({className:"v4-sheet aely-help-sheet","data-sheet":"help",role:"dialog","aria-modal":"true","aria-labelledby":"help-title",style:sheetStyle,ref:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
-      React.createElement("div",{className:"v4-sheet-handle"}),
-      React.createElement("div",{className:"aely-help-sheet-h"},
-        React.createElement("h1",{id:"help-title",className:"serif"}, t("help_title")),
-        // Es una hoja: se cierra con una X, no con el «‹» de las pantallas (auditoría de diseño 15/11).
-        React.createElement("button",{type:"button",className:"aely-help-x","data-act":"back","aria-label":t("au_close"),onClick:requestClose},"✕")),
-      React.createElement("div",{className:"aely-help-body v4-sheet-body"},
-        React.createElement("p",{className:"hint aely-help-intro"}, t("help_intro")),
-        remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on")),
-        !answer && React.createElement("div",{className:"aely-help-topics"},
-          HELP_TOPICS.map(function(x){
-            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ var title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); }}, t(x.title));
-          })),
-        answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
-          answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
-          React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
-          answer.extra||null,
-          ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
-            t(ctaLabel)),
-          answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
-            stepsOpen?t("help_steps_hide"):t("help_steps_show")),
-          stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
-            helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
-          answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-            answer.topicIds.map(function(tid){
-              return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
-            })),
-          answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-            HELP_TOPICS.slice(0,4).map(function(x){
-              return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
-            })),
-          online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
-          online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
-          consentOpen && React.createElement("div",{className:"aely-help-consent"},
-            React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
-            React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
-            React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
-              React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
-              React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
-        ),
-        remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice))
-      ),
-      React.createElement("form",{className:"aely-help-composer",onSubmit:send},
-        React.createElement("textarea",{id:"help-question",className:"v4-bills-search aely-help-q",rows:2,maxLength:600,value:question,
-          placeholder:t("help_placeholder"),"aria-label":t("help_question"),
-          onTouchStart:function(e){ e.stopPropagation(); },onTouchMove:function(e){ e.stopPropagation(); },
-          onChange:function(e){ setQuestion(e.target.value); }}),
-        React.createElement("button",{type:"submit",className:"btn btn-primary aely-help-send",disabled:!question.trim()||busy}, t(busy?"help_wait":"help_send")))
-    )
-  );
 }
 
 /* El botón de Inicio que abre «Pregúntame». Dentro va la figura de la pantalla de carga (`#mc-load`, shell.html),
@@ -47860,8 +47295,15 @@ function HelpHost(){
   const triggerRef=React.useRef(null);
   React.useEffect(function(){
     const onOpen=function(e){
-      const d=(e&&e.detail)||{};
-      triggerRef.current=document.activeElement;
+      const boton=document.activeElement;
+      const pide=function(){ trozoToque("ayuda.js","HelpAssistant",abre,function(){
+        askConfirm({title:t("err_offline"),cancel:t("au_close"),ok:t("help_try_again")}).then(function(otra){ if(otra) setTimeout(pide,0); });
+      }); };
+      const abre=function(yo,tarde){ yo.fin(); muestra(tarde&&e.detail&&e.detail.alDia&&MC_ASIST.st?e.detail.alDia():(e&&e.detail)||{},boton); };
+      pide();
+    };
+    const muestra=function(d,boton){
+      triggerRef.current=boton;
       setCtx({
         simple:!!d.simple,
         hiddenTabs:Array.isArray(d.hiddenTabs)?d.hiddenTabs:[],
@@ -47884,7 +47326,9 @@ function HelpHost(){
       window.removeEventListener("offline", onNet);
     };
   },[]);
-  if(!open) return null;
+  // Está montado desde que se entra: aprovecha para dejar leídas también las piezas sueltas de otras pantallas.
+  useEffect(function(){ trozosCalienta([["ayuda.js","HelpAssistant"],["proyeccion.js","Projection"],["informe.js","informeMes"]]); },[]);
+  if(!open) return React.createElement(EsperaToque,null);
   const signedIn=!!(typeof window!=="undefined"&&window.__mcEmail);
   const navigate=function(id){
     try{
@@ -47946,7 +47390,7 @@ function HelpHost(){
     requestAnimationFrame(function(){ if(el&&document.contains(el)&&el.focus) el.focus({preventScroll:true}); });
   };
   // `ctx` ya viene saneado de `onOpen`: no se repasa otra vez al pintar.
-  return React.createElement(HelpAssistant,Object.assign({},ctx,{
+  return React.createElement(PuertaTrozo,{src:"ayuda.js",comp:"HelpAssistant",p:Object.assign({},ctx,{
     onClose:closeAndRestore,
     online:online, signedIn:signedIn,
     onAction:function(id){
@@ -47954,7 +47398,7 @@ function HelpHost(){
       var overlay=id==="banks"||id==="history"||id==="settings";
       afterClose(function(){ navigate(id); }, overlay);
     }
-  }));
+  })});
 }
 // Motivo con identidad: `runBankSync` no llamó al banco porque no había pull de la nube (15/9).
 const SYNC_SIN_NUBE={motivo:"sync-sin-nube"};
@@ -51267,6 +50711,9 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
+  // Para lo que se abre tarde (`trozoToque`): las cifras de ahora, no las del toque. Va detrás de `budgetMonth`
+  // porque tres pruebas del dinero recortan y ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
+  MC_ASIST.tt=totals;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
@@ -54052,7 +53499,17 @@ mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
     }
   },60);
   var b=document.getElementById("mcl-retry");
-  if(b) b.addEventListener("click",function(){ try{ location.reload(); }catch(e){} });
+  /* Si hay una versión esperando, entra esa: la portada sale siempre del paquete guardado y recargar a secas
+     repetiría la que no arranca (23/12/2026). Sin worker (la APK), recarga como siempre. */
+  if(b) b.addEventListener("click",function(){
+    var recarga=function(){ try{ location.reload(); }catch(e){} }, sw=navigator.serviceWorker;
+    if(!sw||!sw.controller){ recarga(); return; }
+    sw.getRegistration().then(function(r){
+      if(!r||!r.waiting){ recarga(); return; }
+      sw.addEventListener("controllerchange",recarga); setTimeout(recarga,3000);
+      r.waiting.postMessage("skipWaiting");
+    }).catch(recarga);
+  });
 })();</script>
 </body>
 </html>

@@ -434,3 +434,24 @@ test("borrar la cuenta borra también su copia apartada del móvil, y no vuelve 
   expect(await copia(), "ni se vuelve a apartar al entrar otra").toEqual([0, 0]);
   expect((await local(page)).cuentas).toEqual([]);
 });
+
+// La Ayuda y el informe van en ficheros aparte (23/12/2026): lo que tocó la 1 y llega con la sesión cerrada no se abre.
+for (const [que, fichero, listo] of [["la Ayuda", "ayuda", "HelpAssistant"], ["el informe del mes", "informe", "informeMes"]])
+  test("tocar " + que + " y cerrar la sesión antes de que llegue: no se abre", async ({ page, context }) => {
+    const pedidas = []; let suelto = false;
+    await page.route(new RegExp("/" + fichero + "\\.js"), (r) => suelto ? r.continue() : void pedidas.push(r));
+    await conUno(page, context, false); await cierraAvisos(page); await pestana(page, "inicio"); await page.waitForTimeout(800);
+    if (fichero === "ayuda") await page.locator(".page-live .ardilla").tap();
+    let toque = Date.now();
+    await raiz(page).locator(".v4-avatar").first().tap();
+    await page.getByRole("button", { name: /Ajustes/ }).first().click();
+    if (fichero === "informe") { toque = Date.now(); await page.locator(".set-row:visible", { hasText: "Informe del mes" }).tap(); }
+    await abreTuCuenta(page);
+    await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
+    await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
+    await expect.poll(() => sesiones(page)).toBe(0);
+    expect(Date.now() - toque, "todavía dentro de los 8 s de espera").toBeLessThan(7500);
+    suelto = true; for (const r of pedidas.splice(0)) await r.continue();
+    await page.waitForFunction((n) => typeof window[n] === "function", listo); await page.waitForTimeout(1500);
+    await expect(page.locator('[data-sheet="help"], .askback.ask-preview')).toHaveCount(0);
+  });
