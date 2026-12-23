@@ -1,0 +1,1 @@
+import fs from "node:fs"; import { siembra } from "./semilla.mjs"; const d = process.argv[2]; fs.mkdirSync(d, { recursive: true }); await siembra(process.env.RAIZ + "/public", d, +process.argv[3] || 5000, 47811);
