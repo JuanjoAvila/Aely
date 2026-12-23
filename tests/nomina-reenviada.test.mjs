@@ -169,14 +169,14 @@ caso("sin el concepto, que la nube no guarda, el «no» sigue siendo un sueldo",
   assert.equal(ve(estado(nuevo)),BIEN,"sin la palabra se empareja sola, como hoy");
   assert.equal(ve(con(dice(estado(PAR),"e","no"),nuevo)),PUB);
 });
-caso("sin la n�mina que se�al�: si no ha bajado se espera; si la borr�, se vuelve a preguntar con la que queda",()=>{
+caso("sin la nómina que señaló: si no ha bajado se espera; si la borró, se vuelve a preguntar con la que queda",()=>{
   const otra=nomina("n2","2026-11-10",{merchant:"NOMINA OTRA SL",obName:"NOMINA OTRA SL",amount:-900,extId:"N2"});
   const dicho=dice(estado(PAR.concat(otra)),"e","si","n","s"), sin=Object.assign({},dicho,{expenses:dicho.expenses.filter(x=>x.id!=="n")});
-  assert.equal(pregunta(sin),"","a�n no ha bajado en este m�vil: no se le cambia por otra");
+  assert.equal(pregunta(sin),"","aún no ha bajado en este móvil: no se le cambia por otra");
   const borrada=Object.assign({},sin,c.lapidaPon(dicho,c.expenseDeletionKey(de(dicho,"n"))));
   assert.equal(pregunta(borrada),"llegada e n2 s"); assert.equal(ve(borrada),ve(sin),"mientras, cuenta como antes de contestar");
 });
-caso("si ya hab�a dicho �no es un traspaso� de ella, no se le pregunta otra vez",()=>{
+caso("si ya había dicho «no es un traspaso» de ella, no se le pregunta otra vez",()=>{
   const s=estado(PAR), v=Object.assign({},s,c.traspasoNoEsMio(s,de(s,"e"),HOY));
   assert.equal(pregunta(s),"llegada e n s"); assert.equal(pregunta(v),""); assert.equal(ve(v),CUENTA);
 });
@@ -197,6 +197,102 @@ caso("editar una fila de la que ya se habló no cambia lo dicho, tampoco en el o
     const alli=Object.assign({},junta(dicho,aqui),{expenses:dicho.expenses.map(x=>x===antes?{...nueva,id:"nuevo"}:x)});
     for(const s of [aqui,alli]){ assert.equal(ve(s).split(" ")[0],r==="si"?BIEN:CUENTA,id+" "+r); assert.equal(pregunta(s),""); }
   }
+});
+/* EL BANCO CORRIGE UNA FILA YA CONTESTADA (NO de la revisión, 23/12/2026): el «sí» era a esas filas tal como se vieron. Si cambia
+   importe, banco, cuenta, referencia o estado, se cuenta como sin contestar y se pregunta otra vez; nunca se descuenta una parte. */
+const S18="3600/1660/3600/1900/-1000/-1000", E18="3900/2260/3900/1600/-700/-700", D18="3900/1960/3900/1900/-1000/-1000";
+const siPar=cy=>dice(estado(PAR,cy),"e","si","n","s"), cifras=s=>ve(s).split(" ")[0];
+// La bajada de verdad: lo que hace la app con las filas que le da la nube, con los ids que da el servidor.
+const U=id=>"00000000-0000-4000-8000-"+Buffer.from(id).toString("hex").padStart(12,"0"), conU=l=>l.map(x=>x.id==="g"?x:{...x,id:U(x.id)}), sinU=t=>t.replace(/00000000-0000-4000-8000-0*(\w+)/g,(_,h)=>Buffer.from(h,"hex").toString());
+const relee=(s,filas)=>{ const k=c.keepCategoryChoices(s.expenses,copia(conU(BASE.concat(filas))),HOY+1000); return Object.assign({},s,{expenses:c.mergeExpensesFromCloud(k.prev,k.incoming,HOY+1000,{}).list}); };
+const bajada=(filas,cy,sin)=>{ const s=estado(PAR,cy); s.expenses=conU(s.expenses); return relee(sin?s:dice(s,U("e"),"si",U("n"),U("s")),filas); };
+const cambiaN=(s,x)=>Object.assign({},s,{expenses:s.expenses.map(y=>y.id==="n"?{...y,...x}:y)});
+const CORRIGE={
+  "la salida a 1.800":[[llega(1500),sale(1800)],S18,"llegada e n"],
+  "la llegada a 1.800":[[llega(1800),sale(1500)],E18,"llegada e n"],
+  "las dos a 1.800":[[llega(1800),sale(1800)],D18,"llegada e n s"],
+  "la llegada, otra referencia":[[llega(1500,{extId:"E2"}),sale(1500)],CUENTA,"llegada e n s"],
+  "la salida, otra referencia":[[llega(1500),sale(1500,{extId:"S2"})],CUENTA,"llegada e n s"],
+  "la llegada, otra cuenta":[[llega(1500,{obAcc:"TR2"}),sale(1500)],CUENTA,"llegada e n s"],
+  "la salida, otra cuenta":[[llega(1500),sale(1500,{obAcc:"CX2"})],CUENTA,"llegada e n s"],
+  "la llegada, otro banco":[[llega(1500,{ent:CX,obAcc:"CX1"}),sale(1500)],CUENTA,""],
+  "la salida, otro banco":[[llega(1500),sale(1500,{ent:TR,obAcc:"TR1"})],CUENTA,"llegada e n"],
+  "la salida, otro banco, sin cuenta ni referencia":[[llega(1500),sale(1500,{ent:TR,obAcc:undefined,extId:undefined})],CUENTA,"llegada e n"],
+  "la llegada, pendiente":[[llega(1500,{obPending:true,status:"PDNG"}),sale(1500)],CUENTA,""],
+  "la salida, pendiente":[[llega(1500),sale(1500,{obPending:true,status:"PDNG"})],CUENTA,""],
+};
+for(const [k,[filas,cuenta,preg]] of Object.entries(CORRIGE)) caso("el banco corrige: "+k,()=>{
+  for(const cy of [false,true]){
+    const s=con(siPar(cy),filas), sin=estado(filas,cy);
+    assert.equal(cifras(s),cuenta); assert.equal(ve(s),ve(sin),"cuenta como sin contestar"); assert.equal(pregunta(s),preg);
+    assert.equal(c.nominaDicha(s,de(s,"e")),null,"la ficha no dice que sea la misma"); assert.equal(c.nominaDicha(s,de(s,"s")),null);
+    if(preg||/pendiente/.test(k)) assert.equal(sug(s),null);
+    const v=con(s,PAR); assert.equal(ve(v),BIEN+(cy?" 2100 n":""),"si vuelve a estar como la vio, su sí vale"); assert.equal(pregunta(v),"");
+    // Al bajarlo, la fusión a veces conserva la fila tal como estaba (pendiente, o sin cuenta ni referencia): si son las que vio, su sí vale.
+    const b=bajada(filas,cy), z=bajada(filas,cy,1), foto=l=>JSON.stringify(["e","s"].map(i=>l.filter(x=>x.id===U(i)).map(x=>[x.amount,x.ent,x.obAcc,x.extId,!!x.obPending])));
+    const intactas=foto(b.expenses)===foto(conU(PAR)); assert.equal(intactas,/pendiente|sin cuenta/.test(k),"qué deja la fusión");
+    if(intactas) assert.equal(sinU(ve(b)),BIEN+(cy?" 2100 n":"")); else { assert.equal(ve(b),ve(z),"igual al bajarlo de la nube"); assert.equal(sinU(pregunta(b)),sinU(pregunta(z))); }
+  }
+});
+caso("el banco corrige la nómina que él señaló",()=>{
+  for(const x of [{amount:-2200},{extId:"N9"},{obAcc:"CX9"}]){
+    const s=cambiaN(siPar(),x); assert.equal(ve(s),ve(cambiaN(estado(PAR),x))); assert.equal(pregunta(s),"llegada e n s");
+  }
+  const p=cambiaN(siPar(),{obPending:true}); assert.equal(ve(p),ve(cambiaN(estado(PAR),{obPending:true}))); assert.equal(pregunta(p),"");
+});
+caso("contestar otra vez tras la corrección vale para las nuevas; si vuelven a 1.500 se pregunta de nuevo",()=>{
+  for(const cy of [false,true]){
+    const fin=cy?" 2100 n":"", d=con(siPar(cy),[llega(1800),sale(1800)]), otra=dice(d,"e","si","n","s");
+    assert.equal(ve(otra),BIEN+fin); assert.equal(pregunta(otra),"");
+    const v=con(otra,PAR); assert.equal(ve(v),ve(estado(PAR,cy))); assert.equal(pregunta(v),"llegada e n s");
+    assert.equal(ve(dice(v,"e","si","n","s")),BIEN+fin);
+  }
+});
+caso("lo que no cambia de qué filas habló no invalida su sí",()=>{
+  const iguales=[[llega(1500,{merchant:"Del curro",note:"mía",concept:"Otra cosa"}),sale(1500)],[llega(1500),sale(1500,{merchant:"A mi otro banco",note:"mía"})],
+    [llega(1500),sale(1500,{category:"hogar"})],[llega(1500,{category:"traspaso"}),sale(1500,{category:"traspaso"})],[llega(1500,{extId:undefined,obAcc:undefined}),sale(1500,{extId:undefined,obAcc:undefined})],
+    [llega(1500,{date:"2026-11-14T12:00:00Z"}),sale(1500)]];
+  for(const cy of [false,true]) for(const f of iguales) for(const s of [con(siPar(cy),f),bajada(f,cy)]){ assert.equal(sinU(ve(s)),BIEN+(cy?" 2100 n":""),JSON.stringify(f)); assert.equal(pregunta(s),""); }
+});
+caso("ni un gemelo ni un id repetido heredan la respuesta",()=>{
+  const gem=llega(1500,{id:"g2",extId:undefined}), t=con(siPar(),[llega(1800),gem,sale(1500)]);
+  assert.equal(ve(t),ve(estado([llega(1800),gem,sale(1500)])),"corregida la suya, el otro de 1.500 no es ella");
+  const otra=llega(1500,{obAcc:"TR2",extId:"E7"}), suya=llega(1500,{id:"eB"});
+  assert.equal(cifras(con(siPar(),[otra,suya,sale(1500)])),"3600/3460/3600/100/800/800","la suya, con otro id, sigue; la que ahora lleva su id cuenta");
+  assert.equal(ve(con(siPar(),[llega(1500),otra,sale(1500)])),ve(estado([llega(1500),otra,sale(1500)])),"dos con el mismo id: ninguna se aparta");
+});
+caso("«no» o respuestas contrarias, y luego la corrección: se pregunta otra vez",()=>{
+  const no=dice(estado(PAR),"e","no"), f=[llega(1800),sale(1800)];
+  for(const s of [no,junta(siPar(),no),junta(no,siPar())]){ const d=con(s,f); assert.equal(ve(d),D18); assert.equal(pregunta(d),"llegada e n s"); assert.equal(ve(dice(d,"e","si","n","s")),BIEN); }
+  const antes=dice(no,"e","si","n","s"); assert.equal(ve(antes),BIEN); assert.equal(ve(con(antes,f)),D18,"con un no previo, igual");
+});
+caso("tres móviles, uno sin la corrección: con las mismas filas dicen lo mismo, en cualquier orden",()=>{
+  const f=[llega(1800),sale(1800)], a=siPar(), b=dice(con(a,f),"e","si","n","s"), d=dice(con(a,f),"e","no"), m=[a,b,d];
+  const vistos=new Set(); for(const [x,y,z] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){ const s=junta(junta(m[x],m[y]),m[z]); vistos.add([ve(con(s,f)),pregunta(con(s,f)),ve(con(s,PAR)),pregunta(con(s,PAR))].join(" | ")); }
+  assert.deepEqual([...vistos],[[D18,"llegada! e n s",CUENTA,"llegada e n s"].join(" | ")]);
+  assert.equal(ve(con(junta(a,b),f)),BIEN,"el que solo sabía la primera recibe la segunda"); assert.equal(ve(con(junta(b,a),PAR)),CUENTA,"y el que aún no ha bajado la corrección espera");
+});
+caso("él cambia el importe a mano: aquí, en el otro móvil y desde uno sin actualizar",()=>{
+  for(const [id,imp,cuenta] of [["s",1800,S18],["e",-1800,E18]]) for(const ref of [undefined,1]) for(const r of ["si","no"]){
+    if(r==="no"&&id==="s") continue;   // el «no» solo habla de la llegada
+    const quita=x=>ref?x:{...x,extId:undefined}, dos=PAR.map(quita), dicho=r==="si"?dice(estado(dos),"e","si","n","s"):dice(estado(dos),"e","no"), antes=de(dicho,id), nueva={...antes,amount:imp,...(ref&&id==="s"?{merchant:"Otro nombre",obName:"Otro nombre"}:{})};
+    const lap=c.lapidaPon(dicho,c.expenseDeletionKey(antes)), pon=x=>dicho.expenses.map(y=>y===antes?x:y);
+    const aqui=Object.assign({},dicho,lap,c.dichoAlEditar(dicho,antes,nueva),{expenses:pon(nueva)}), alli=Object.assign({},junta(dicho,aqui),lap,{expenses:pon({...nueva,id:"nuevo"})}), viejo=Object.assign({},dicho,lap,{expenses:pon({...nueva,id:"nuevo"})});
+    for(const s of [aqui,alli,viejo]){ assert.equal(ve(s),cuenta,[id,ref,r]+""); assert.match(pregunta(s),/^llegada (e|nuevo) n$/); }
+  }
+});
+caso("con la llegada ya tocada a mano, la corrección también se pregunta",()=>{
+  const f=[llega(1800,{catAckAt:1}),sale(1800)]; assert.equal(pregunta(estado(f)),""); assert.equal(pregunta(con(siPar(),f)),"llegada e n s");
+});
+caso("dos filas con el mismo id: lo dicho es de la que vio, y no se pregunta lo que no se podría guardar",()=>{
+  const otra=llega(1800,{obAcc:"TR2",extId:"E7"}), s=con(siPar(),[llega(1500),otra,sale(1500)]);
+  assert.equal(cifras(s),"3900/3760/3900/100/800/800"); assert.equal(pregunta(s),""); assert.equal(c.nominaDicha(s,s.expenses.find(x=>x.extId==="E7")),null);
+  const sinSalida=con(dice(estado([llega(1500)]),"e","si","n"),[llega(1500),otra,sale(1800)]); assert.equal(pregunta(sinSalida),"","la otra no hereda el «falta la salida»");
+  assert.equal(pregunta(estado([llega(1500),llega(1500,{obAcc:"TR2",extId:"E7"}),sale(1500)])),"");
+});
+caso("deshacer tras la corrección no resucita el sí de antes",()=>{
+  const a=dice(estado([llega(1500)]),"e","si","n"), f=[llega(1800),sale(1800)], b=dice(con(a,f),"e","si","n","s"); assert.equal(ve(b),BIEN);
+  const u=Object.assign({},b,c.nominaDeshace(b,de(b,"e"),HOY+9)); assert.equal(ve(u),D18); assert.equal(pregunta(u),"llegada e n s");
 });
 for(const [nombre,f] of casos){ ahora=HOY; try{ f(); }catch(e){ e.message=nombre+"\n"+e.message; throw e; } }
 // Un mutante por regla: quitada, algún caso tiene que caer.
@@ -219,7 +315,23 @@ const B="08-motor-bank.js", MUTANTES=[
   [B,"if(nominaVetoSuelto(s,reg,e)) return;",""],
   [B,"dateMs(e.date)<desde||",""],
   [B,"return Object.assign({},d,nominaEdita(d?Object.assign({},s,d):s,antes,ahora));","return d;"],
-  ["17-plan-reparto.js","nominaEnDuda(state,now)","false"]
+  ["17-plan-reparto.js","nominaEnDuda(state,now)","false"],
+  [B,"return Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&","return expenseBankOf(x)===f[0]&&"],
+  [B,"return Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&","return Number(x.amount)===f[2]&&"],
+  [B,"expenseBankOf(x)===f[0]&&dividendoMisma(q,dividendoFila(x))!==false; }","expenseBankOf(x)===f[0]; }"],
+  [B,"return q&&mira(q).otra; }","return false; }"],
+  [B,"otra:sola&&!nominaFirme(x)}","otra:false}"],
+  [B,"if(!l.length&&(ref[0]||id[0])) return {x:ref[0]||id[0],otra:true};","if(!l.length&&ref[0]) return {x:ref[0],otra:true};"],
+  [B,"if(!l.length&&(ref[0]||id[0])) return {x:ref[0]||id[0],otra:true};","if(!l.length&&id[0]) return {x:id[0],otra:true};"],
+  [B,"sola=l.length===1&&nominaSola(filas,x,del);","sola=l.length===1;"],
+  [B,"nominaRehecha(ss[0],x)&&","false&&"],
+  [B,"||g&&g.e!==e) return;",") return;"],
+  [B,"!g&&e.catAckAt!=null","e.catAckAt!=null"],
+  [B,"if([e].concat(ns,ss).some(function(x){ return !nominaSola(lista,x,del); })) return;",""],
+  [B,"&&nominaIgual(a.e,e)&&","&&"],
+  [B,"String(o.id)===String(x.id)&&ownTransferCents(o)===ownTransferCents(x); };","String(o.id)===String(x.id); };"],
+  [B,"return es(q)&&!nominaIgual(q,ahora); });","return false; });"],
+  [B,"if(es(v.e)&&v.r===\"no\"&&!otra)","if(es(v.e)&&v.r===\"no\")"]
 ];
 const vivos=[];
 for(const [file,de,a] of MUTANTES){

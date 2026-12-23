@@ -6734,7 +6734,10 @@ const nominaRegistros=new WeakMap(), nominaPreguntasCache=new WeakMap();
 function nominaFila(x){ return dividendoFila(x).concat(x.obName!=null&&x.obName!==x.merchant?[String(x.merchant||"")]:[]); }
 function nominaApunte(q){ return JSON.parse(q[1].slice(0,q[1].lastIndexOf("]")+1)); }
 function nominaDia(q){ return diaCivilDe({date:nominaApunte(q)[1]}); }
-function nominaEs(q,x){ return q[0]===String(x.id)||q[1]===reciboNoIdentidad(x)&&dividendoMisma(q,dividendoFila(x))===true; }
+/* Lo dicho vale para la fila TAL COMO LA VIO: importe, banco, cuenta y referencia (23/12/2026, revisión: el banco corregía 1.500 a
+   1.800 y se apartaban 300 € de los que nadie había hablado). El día, el nombre, la nota y la categoría no la hacen otra. */
+function nominaIgual(q,x){ const f=nominaApunte(q); return Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&dividendoMisma(q,dividendoFila(x))!==false; }
+function nominaEs(q,x){ return nominaIgual(q,x)&&(q[0]===String(x.id)||q[1]===reciboNoIdentidad(x)&&dividendoMisma(q,dividendoFila(x))===true); }
 function nominaEsta(m,e){ return !!e&&m.has(String(e.id))&&m.get(String(e.id))===ownTransferCents(e); }
 // ¿Consta borrada? Por su lápida (la de una fila a mano lleva su id) o por la referencia que deja el borrado.
 function nominaBorrada(s,del,q){
@@ -6745,8 +6748,18 @@ function nominaBorrada(s,del,q){
     return del[expenseDeletionKey(Object.assign({source:"ob",obAcc:q[2]},x))+ord]||del[keyOfExpense(Object.assign({source:"manual"},x))];
   });
 }
+// Al cambiarle el banco la cuenta o la referencia pueden quedar dos filas con el mismo id: lo que se aparta va por id y céntimo, y se llevaría las dos.
+function nominaSola(l,x,del){ return !l.some(function(y){ return y&&y!==x&&String(y.id)===String(x.id)&&ownTransferCents(y)===ownTransferCents(x)&&!expenseIsTombstoned(y,del); }); }
+// Un móvil sin actualizar edita el importe borrando la fila y dando de alta otra: mismo día, banco y nombre, y sin referencia que las una.
+function nominaRehecha(q,x){
+  if(!x||!(x.amount>0)||q[1].indexOf(String(x.date).slice(0,10))<0) return false;
+  const f=nominaApunte(q);
+  return Number(x.amount)!==f[2]&&dividendoMisma(q,dividendoFila(x))!==false
+    &&traspasoPropioClave(Object.assign({},x,{amount:f[2]}))===JSON.stringify(f);
+}
 /* → `de`: por id de la llegada, lo que vale de ella. `fuera`: las filas que no cuentan. `suyas`: las que él confirmó como nómina.
-   `espera`: días de lo que confirmó y aún no ha bajado entero; hasta entonces cuenta todo, como antes de contestar. */
+   `espera`: días de lo que confirmó y aún no ha bajado entero; hasta entonces cuenta todo, como antes de contestar.
+   `nulo`: alguna fila ya no es la que vio. Lo dicho queda apuntado, no aparta nada y se pregunta otra vez. */
 function nominaRegistro(s){
   const lista=s&&s.expenses, no=s&&s.reciboNo;
   if(!Array.isArray(lista)||!no||!no.length) return NOMINA_NADA;
@@ -6760,20 +6773,23 @@ function nominaRegistro(s){
   });
   if(!dichos.size) return guarda(NOMINA_NADA);
   const r={de:new Map(),fuera:new Map(),suyas:new Map(),quietas:new Set(),cogidas:new Set(),espera:[],dichos:dichos};
-  const ids=new Set(), cts=new Set(), porId=new Map(), filas=[];
-  dichos.forEach(function(v){ [v.e,v.n,v.s].forEach(function(q){ if(q){ ids.add(q[0]); cts.add(nominaApunte(q)[2]); } }); });
+  const ids=new Set(), cts=new Set(), refs=new Set(), filas=[];
+  dichos.forEach(function(v){ [v.e,v.n,v.s].forEach(function(q){ if(q){ ids.add(q[0]); cts.add(nominaApunte(q)[2]); if(q[3]) refs.add(q[3]); } }); });
   lista.forEach(function(x){
-    if(!x||!(ids.has(String(x.id))||cts.has(Number(x.amount)))||expenseIsTombstoned(x,del)) return;
-    porId.set(String(x.id),x); if(cts.has(Number(x.amount))) filas.push(x);
+    if(x&&(ids.has(String(x.id))||cts.has(Number(x.amount))||refs.has(String(x.extId)))&&!expenseIsTombstoned(x,del)) filas.push(x);
   });
-  // Por su id; si en este móvil es otro, por la referencia del banco; y si no, por el apunte con su cuenta. Dos que valgan: ninguna.
-  const busca=function(q){
-    const f=nominaApunte(q), yo=porId.get(q[0]);
-    if(yo&&yo.amount<0===f[2]<0) return yo;
-    const ref=q[3]?filas.filter(function(x){ return x.extId&&String(x.extId)===q[3]&&Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&dividendoMisma(q,dividendoFila(x)); }):[];
-    const l=ref.length?ref:filas.filter(function(x){ return nominaEs(q,x); });
-    return l.length===1?l[0]:null;
+  /* Por su id; si en este móvil es otro, por la referencia del banco; y si no, por el apunte con su cuenta. Dos que valgan: ninguna.
+     `otra`: está, pero cambiada o pendiente. Entonces no se busca más: un gemelo de lo que vio no es ella. */
+  const mira=function(q){
+    const f=nominaApunte(q), igual=function(x){ return nominaIgual(q,x); }, id=filas.filter(function(x){ return String(x.id)===q[0]; });
+    const ref=filas.filter(function(x){ return q[3]&&String(x.extId)===q[3]&&expenseBankOf(x)===f[0]&&x.amount<0===f[2]<0&&dividendoMisma(q,dividendoFila(x)); });
+    let l=id.filter(igual); if(!l.length) l=ref.filter(igual);
+    if(!l.length&&(ref[0]||id[0])) return {x:ref[0]||id[0],otra:true};
+    if(!l.length) l=filas.filter(function(x){ return nominaEs(q,x); });
+    const x=l[0], sola=l.length===1&&nominaSola(filas,x,del);
+    return {x:sola?x:null,otra:sola&&!nominaFirme(x)};
   };
+  const busca=function(q){ return mira(q).x; };
   dichos.forEach(function(v,h){
     if(citados.has(h)) return;
     const e=busca(v.e);
@@ -6789,6 +6805,7 @@ function nominaRegistro(s){
     g.r=vs[0].r; g.x=[].concat.apply([],vs.map(function(v){ return v.x; })); g.n=g.s=null;
     const filasDe=function(l){ return Array.from(new Set(l.filter(Boolean).map(busca).filter(Boolean))); };
     g.ns=filasDe(vs.map(function(v){ return v.n; })); g.ss=filasDe(ss);
+    if(vs.some(function(v){ return [v.e,v.n,v.s].some(function(q){ return q&&mira(q).otra; }); })){ g.r="nulo"; return; }
     if(vs.some(function(v){ return v.r!==g.r; })){ g.r="conflicto"; return; }
     if(g.r!=="si") return;
     if(vs.some(function(v){ return !misma(v.n,vs[0].n); })||ss.some(function(q){ return !misma(q,ss[0])||g.x.some(function(o){ return misma(o,q); }); })||vetada(g.e)){ g.r="conflicto"; return; }
@@ -6797,6 +6814,7 @@ function nominaRegistro(s){
     // Sin su nómina no hay «misma nómina»: si la borró o ya no es un ingreso, la llegada vuelve a contar.
     if(g.n?g.n.category!=="ingreso":nominaBorrada(s,del,vs[0].n)){ g.r="nulo"; return; }
     if(ss.length){ g.s=busca(ss[0]); if(g.s?vetada(g.s):!nominaBorrada(s,del,ss[0])) g.r=g.s?"conflicto":"espera"; }
+    if(g.r==="si"&&ss.length&&!g.s&&lista.some(function(x){ return nominaRehecha(ss[0],x)&&!expenseIsTombstoned(x,del); })){ g.r="nulo"; return; }
     if(!g.n) g.r="espera";
     if(g.r==="espera") r.espera.push(diaCivilDe(g.e));
   });
@@ -6817,8 +6835,9 @@ function nominaRegistro(s){
   r.de.forEach(function(g){ if(g.r==="no"&&g.e.category==="ingreso") r.suyas.set(String(g.e.id),ownTransferCents(g.e)); });
   return guarda(r);
 }
-function nominaAsentada(x){
-  return !x.possibleDup&&!x.autoGemelo&&!x.obPending&&!(x.status&&String(x.status).toUpperCase()!=="BOOK")&&!((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR");
+function nominaAsentada(x){ return !x.possibleDup&&!x.autoGemelo&&nominaFirme(x); }
+function nominaFirme(x){
+  return !x.obPending&&!(x.status&&String(x.status).toUpperCase()!=="BOOK")&&!((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR");
 }
 function nominaLibre(x){ return !(x.reciboId||x.debtId||x.goalId||x.metaPend||x.investInvId||x.ownTransferRejected); }
 function nominaPalabras(x){ return recNorm(x).split(" ").filter(function(k){ return k.length>=2&&!DEBEN_PALABRAS_NO[k]&&!NOMINA_RELLENO_RE.test(k); }); }
@@ -6876,20 +6895,21 @@ function nominaPreguntas(s,nowMs){
   const junta=function(a,b){ return a.concat(b.filter(function(x){ return a.indexOf(x)<0; })); };
   entran.forEach(function(e){
     const g=reg.de.get(String(e.id)), r=g&&g.r;
-    if(r==="no"||r==="espera") return;
+    if(r==="no"||r==="espera"||g&&g.e!==e) return;
     if(r==="si"){
       const sal=g.s?{l:[]}:nominaSalidas(s,e,g,lista,reg,pares);
       if(sal.l.length) out.push({tipo:"salida",e:e,ns:[g.n],ss:sal.l,g:g});
       return;
     }
     if(r!=="conflicto"){
-      if(dateMs(e.date)<desde||e.catAckAt!=null||pares.has(String(e.id))||!propios.has(expenseBankOf(e))||!nominaLlegada(s,e)||expenseIsTombstoned(e,del)) return;
+      if(dateMs(e.date)<desde||!g&&e.catAckAt!=null||pares.has(String(e.id))||!propios.has(expenseBankOf(e))||!nominaLlegada(s,e)||expenseIsTombstoned(e,del)) return;
       if(nominaVetoSuelto(s,reg,e)) return;
     }
     const ns=junta(r==="conflicto"?g.ns:[],otras(e));
     if(!ns.length||r!=="conflicto"&&!nominaConceptoVale(s,e,ns)) return;
     const sal=nominaSalidas(s,e,null,lista,reg,pares), ss=junta(sal.l,r==="conflicto"?g.ss:[]);
     if(sal.pend&&!ss.length) return;   // el banco la está asentando: en un día o dos se verá entera
+    if([e].concat(ns,ss).some(function(x){ return !nominaSola(lista,x,del); })) return;   // su respuesta no podría valer
     out.push({tipo:"llegada",e:e,ns:ns,ss:ss,g:g||null,conflicto:r==="conflicto"});
   });
   // La contestada hace menos, al final: con la misma salida en dos llegadas, contestar la primera deja delante la otra.
@@ -6925,30 +6945,31 @@ function nominaDeshace(s,e,ahora){
   const reg=nominaRegistro(s), g=reg.de.get(String(e.id));
   if(!g) return null;
   const v=g.cab[0].v, a=g.cab.length===1&&v.p.length===1&&reg.dichos.get(v.p[0]);
-  const deSalida=a&&v.r==="si"&&a.r==="si"&&!a.s&&JSON.stringify(a.n)===JSON.stringify(v.n)&&(v.s||v.x.length>a.x.length);
+  const deSalida=a&&v.r==="si"&&a.r==="si"&&!a.s&&nominaIgual(a.e,e)&&JSON.stringify(a.n)===JSON.stringify(v.n)&&(v.s||v.x.length>a.x.length);
   return nominaDice(s,e,deSalida?{r:"si",n:a.n,x:a.x}:{r:"nada"},ahora);
 }
 // → lo que él ya contestó de esta fila (llegada o salida) y sigue valiendo, o null.
 function nominaDicha(s,x){
-  const reg=nominaRegistro(s), g=x&&reg.de.get(String(x.id));
-  if(g) return g.r==="si"||g.r==="no"?g:null;
-  return x&&reg.cogidas.has(String(x.id))?Array.from(reg.de.values()).find(function(o){ return o.r==="si"&&o.s&&String(o.s.id)===String(x.id); })||null:null;
+  const es=function(o){ return !!o&&String(o.id)===String(x.id)&&ownTransferCents(o)===ownTransferCents(x); };
+  return x&&Array.from(nominaRegistro(s).de.values()).find(function(g){ return g.r==="si"&&(es(g.e)||es(g.s))||g.r==="no"&&es(g.e); })||null;
 }
 // «No es un traspaso», o ponerle otra categoría. En una fila apartada por su respuesta es cambiarla: sin apuntarlo parecería un conflicto.
 function traspasoNoEsMio(s,x,ahora){
   const g=nominaDicha(s,x), q=g&&g.r==="si"&&(String(g.e.id)===String(x.id)?nominaDice(s,g.e,{r:"no"},ahora):nominaDice(s,g.e,{r:"si",n:g.n,x:g.x.concat([x])},ahora));
   return traspasoPropioNoPon(q?Object.assign({},s,q):s,x,ahora);
 }
-// Editar una fila de la que ya se habló no cambia lo dicho: se repite con la fila nueva, para que el otro móvil la encuentre.
+/* Editar una fila de la que ya se habló no cambia lo dicho: se repite con la fila nueva, para que el otro móvil la encuentre. Si lo que
+   edita es el importe o el banco, ya no es la que vio: se apunta como sin contestar, y así lo saben todos. */
 function nominaEdita(s,antes,ahora,cuando){
   const nueva=nominaFila(ahora), vieja=nominaFila(antes);
   if(JSON.stringify(nueva)===JSON.stringify(vieja)) return null;
   let out=null;
   nominaRegistro(s).de.forEach(function(g){
     const v=g.cab[0].v, es=function(q){ return !!q&&nominaEs(q,antes); }, pon=function(q){ return es(q)?nueva:q; };
+    const otra=[v.e,v.n,v.s].some(function(q){ return es(q)&&!nominaIgual(q,ahora); });
     if(g.cab.length>1||v.r==="nada"||![v.e,v.n,v.s].concat(v.x).some(es)) return;
-    out=nominaDice(Object.assign({},s,out),g.e,{e:pon(v.e),r:v.r,n:pon(v.n),s:pon(v.s),x:v.x.map(pon)},cuando);
-    if(es(v.e)&&v.r==="no") out=traspasoPropioNoPon(Object.assign({},s,out),ahora,cuando);
+    out=nominaDice(Object.assign({},s,out),g.e,otra?{e:pon(v.e),r:"nada"}:{e:pon(v.e),r:v.r,n:pon(v.n),s:pon(v.s),x:v.x.map(pon)},cuando);
+    if(es(v.e)&&v.r==="no"&&!otra) out=traspasoPropioNoPon(Object.assign({},s,out),ahora,cuando);
   });
   return out;
 }

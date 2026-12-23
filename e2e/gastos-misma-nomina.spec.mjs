@@ -38,10 +38,11 @@ const abre = async (page, expenses, mas = {}) => {
 // Se mete al arrancar la siguiente carga: escrito antes, la app lo pisa con su último guardado al recargar.
 const recargaCon = async (page, clave, mas) => {
   await page.addInitScript(([clave, mas]) => {
-    if (sessionStorage.getItem("_mas" + clave)) return;
-    sessionStorage.setItem("_mas" + clave, "1");
+    const hecho = "_mas" + clave + JSON.stringify(mas);
+    if (sessionStorage.getItem(hecho)) return;
+    sessionStorage.setItem(hecho, "1");
     const v = JSON.parse(localStorage.getItem(clave));
-    localStorage.setItem(clave, JSON.stringify(Array.isArray(v) ? v.concat(mas) : Object.assign(v, mas)));
+    localStorage.setItem(clave, JSON.stringify(Array.isArray(v) ? v.filter((x) => !mas.some((m) => m.id === x.id)).concat(mas) : Object.assign(v, mas)));
   }, [clave, mas]);
   await page.reload();
   await entra(page);
@@ -108,6 +109,22 @@ test("★ la salida que llega después del SÍ se pregunta, y hasta entonces cue
   await expect(q).toContainText("¿Salió de aquí esa nómina?");
   await expect(q.locator("[data-nq]")).toHaveCount(3);
   await cuenta(page, "entra 2.100,00 € − sale 1.600,00 €");
+  await q.getByTestId("nomina-si").click();
+  await expect(q).toHaveCount(0);
+  await cuenta(page, UNA);
+});
+
+test("★ si el banco corrige el importe después del SÍ, vuelve a contar como antes y se pregunta otra vez", async ({ page }) => {
+  const q = await abre(page, [NOMINA, CAFE, SALE, LLEGA]);
+  await q.getByTestId("nomina-si").click();
+  await cuenta(page, UNA);
+  await expect.poll(() => guardadas(page)).toBe(1);
+  await recargaCon(page, "micartera_v3_exp", [{ ...SALE, amount: 1800 }]);
+  await cuenta(page, "entra 3.600,00 € − sale 1.900,00 €");
+  await expect(q).toHaveAttribute("data-tipo", "llegada");
+  await recargaCon(page, "micartera_v3_exp", [{ ...LLEGA, amount: -1800 }]);
+  await cuenta(page, "entra 3.900,00 € − sale 1.900,00 €");
+  await expect(q.locator("[data-nq]")).toHaveCount(3);
   await q.getByTestId("nomina-si").click();
   await expect(q).toHaveCount(0);
   await cuenta(page, UNA);
