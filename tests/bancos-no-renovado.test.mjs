@@ -188,6 +188,12 @@ await carrera("★ la lectura de un fallo acaba después de salir a otro banco: 
   ahora += 2 * MIN; await viaja("Revolut"); ahora += 11 * MIN; tarde(DOS);
   assert.equal(await dicho, "genérico");
 });
+await carrera("lo mismo, y el móvil atrasa su reloj entre medias: manda el intento, no la hora", async () => {
+  await viaja("CaixaBank"); let suelta; nube.bankLinks = () => new Promise((ok) => { suelta = ok; });
+  const dicho = vuelveMal(); await new Promise((r) => setImmediate(r)); const tarde = suelta;
+  ahora -= 120 * MIN; await viaja("Revolut"); ahora += 11 * MIN; tarde(DOS);
+  assert.equal(await dicho, "genérico");
+});
 await carrera("un solo viaje que falla sí dice su banco, y el que falla sin llegar a salir también", async () => {
   await viaja("CaixaBank"); ahora += MIN;
   assert.match(await vuelveMal(), /^⚠ CaixaBank: No se ha renovado\./); assert.equal(enCartera(), "CaixaBank");
