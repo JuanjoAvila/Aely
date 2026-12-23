@@ -32,6 +32,7 @@ function montar({dueno=YO,nativo=false,callado=false}={}){
     if(u.includes('/functions/v1/bank-connect')){
       const p=JSON.parse(Buffer.from(h.get('authorization').split('.')[1]||'','base64url').toString()||'{}');
       salidas.push({yo:p.sub||null,cartera:h.get('x-aely-datos')||p.sub||null,cabeceras:[...h.keys()]});
+      await abre('banco');
       if(callado) throw new TypeError('Failed to fetch');
       return json({ok:true,url:'https://bank.invalid/'});
     }
@@ -103,6 +104,18 @@ test('★ el cambio llega mientras la librería busca el token, lo último antes
   m.espia.lee=k=>{ if(k===m.CLAVE){ m.espia.lee=null;m.c.mcDatosRecordar(YO,OTRA); } };
   m.suelta('puente');nada(m,await v);
 });
+test('★ cambia la cartera, o entra otra persona, con la petición ya en el banco: no se va allí ni queda a su nombre',async()=>{
+  for(const cambia of [m=>m.c.mcDatosRecordar(YO,OTRA),m=>{m.entra(AJENA);m.c.mcDatosRecordar(AJENA,AJENA);}]){
+    const m=montar();m.cierra('banco');const v=m.pulsa();while(!m.salidas.length) await pausa(5);
+    cambia(m);m.suelta('banco');const {e}=await v;
+    assert.equal(e&&e.code,'cartera');assert.equal(m.mem.has('mc_bk_pend'),false);assert.equal(m.marca(),null);assert.equal(m.c._bankConnectBusy,null);
+  }
+  // Sin cambio, o solo cerrando sesión: la vuelta queda a nombre de quien tocó, nunca sin titular.
+  for(const cambia of [()=>{},m=>m.entra(null)]){
+    const m=montar();m.cierra('banco');const v=m.pulsa();while(!m.salidas.length) await pausa(5);
+    cambia(m);m.suelta('banco');assert.ok((await v).d);assert.equal(JSON.parse(m.mem.get('mc_bk_pend')).u,YO);
+  }
+});
 test('un intento de antes que sigue vivo no se pierde por uno que no llegó a salir',async()=>{
   const m=montar({nativo:true});m.c.bankRenuevaPon({i:'a.1',n:'Revolut',u:YO,t:1,x:1});
   m.cierra('puente');const v=m.pulsa();await pausa(20);m.c.mcDatosRecordar(YO,OTRA);m.suelta('puente');await v;
@@ -141,8 +154,9 @@ test('el aviso, corto y en los tres idiomas; con los textos de la versión anter
 // Los dos sitios que piden el permiso lo toman en el mismo toque, sin esperas por medio, y avisan.
 test('los dos caminos dan la identidad al tocar y dicen lo que pasó',()=>{
   const html=lee('public/index.html');
-  assert.match(html,/bankConnectOnce\(name, country\|\|"ES", uid\)/);
-  assert.match(html,/bankConnectOnce\(aspsp,"ES",sessionRef\.current\.user\.id\)/);
-  assert.equal(html.split('bankConnectOnce(').length-1,3,'la definición y los dos caminos');
+  assert.match(html,/bankConnectPide\(name, country\|\|"ES", uid, /);
+  assert.match(html,/bankConnectPide\(aspsp,"ES",sessionRef\.current\.user\.id,/);
+  assert.equal(html.split('bankConnectOnce(').length-1,3,'la definición y las dos salidas de bankConnectPide');
+  assert.equal(html.split('bankConnectPide(').length-1,3,'la definición y los dos caminos');
   assert.equal(html.split('e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }').length-1,2);
 });

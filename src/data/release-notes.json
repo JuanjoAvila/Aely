@@ -1,52 +1,5 @@
 [
  {
-  "v": "4.26.340",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Tus suscripciones, en un calendario",
-   "en": "Your subscriptions, on a calendar",
-   "ca": "Les teves subscripcions, en un calendari"
-  },
-  "items": {
-   "es": [
-    "En Gastos, Suscripciones es ahora un calendario: ves qué día se cobra cada una y cuánto falta por pagar este mes.",
-    "Toca una para ver sus cobros, decir que es un recibo o apuntar que ya la has dado de baja. Con «+» añades la que viene dentro de otro recibo."
-   ],
-   "en": [
-    "In Spending, Subscriptions is now a calendar: see which day each one is charged and how much is left to pay this month.",
-    "Tap one to see its charges, say it's a bill or note that you've cancelled it. Use “+” to add one that comes with another bill."
-   ],
-   "ca": [
-    "A Despeses, Subscripcions és ara un calendari: veus quin dia es cobra cadascuna i quant falta per pagar aquest mes.",
-    "Toca'n una per veure'n els cobraments, dir que és un rebut o apuntar que ja l'has donada de baixa. Amb «+» afegeixes la que ve dins d'un altre rebut."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Entra en Gastos → Suscripciones. BIEN: sale el mes con cada suscripción en su día y, arriba, lo que falta por pagar. MAL: falta una que pagas, sale en otro día o la cifra no cuadra con la lista de abajo.",
-    "Pasa al mes anterior y vuelve, con las flechas y con el dedo. BIEN: el mes pasado dice lo pagado y este, lo que falta. MAL: se queda a medias, se mueve la página o cambia de pestaña.",
-    "Toca un día con suscripción y luego la suscripción. BIEN: se abre su ficha con sus cobros. MAL: sale otra, o cobros que no son suyos.",
-    "Toca una que ponga «Por revisar» (si no hay ninguna, salta este paso), elige «Gasto suelto» en «¿Qué es?» y pulsa «Deshacer». BIEN: desaparece del calendario y vuelve igual que estaba. MAL: no vuelve o cambia la cifra.",
-    "Mira una que también tengas en Plan → Recibos. BIEN: el mismo importe y el mismo estado en los dos sitios, contada una vez. MAL: en uno sale pagada y en el otro no, o suma dos veces."
-   ],
-   "en": [
-    "Go to Spending → Subscriptions. RIGHT: the month shows each subscription on its day and, at the top, what is left to pay. WRONG: one you pay is missing, it is on another day or the figure doesn't match the list below.",
-    "Go to the previous month and back, with the arrows and with your finger. RIGHT: last month says what was paid and this one what is left. WRONG: it stops halfway, the page moves or the tab changes.",
-    "Tap a day with a subscription and then the subscription. RIGHT: its page opens with its charges. WRONG: a different one opens, or charges that aren't its own.",
-    "Tap one marked “To review” (if there is none, skip this step), choose “One-off” under “What is it?” and tap “Undo”. RIGHT: it leaves the calendar and comes back just as it was. WRONG: it doesn't come back or the figure changes.",
-    "Look at one you also have in Plan → Bills. RIGHT: same amount and same status in both places, counted once. WRONG: one says paid and the other doesn't, or it is added twice."
-   ],
-   "ca": [
-    "Entra a Despeses → Subscripcions. BÉ: surt el mes amb cada subscripció al seu dia i, a dalt, el que falta per pagar. MALAMENT: en falta una que pagues, surt un altre dia o la xifra no quadra amb la llista de sota.",
-    "Passa al mes anterior i torna, amb les fletxes i amb el dit. BÉ: el mes passat diu el que s'ha pagat i aquest, el que falta. MALAMENT: es queda a mitges, es mou la pàgina o canvia de pestanya.",
-    "Toca un dia amb subscripció i després la subscripció. BÉ: s'obre la seva fitxa amb els seus cobraments. MALAMENT: en surt una altra, o cobraments que no són seus.",
-    "Toca'n una que digui «Per revisar» (si no n'hi ha cap, salta aquest pas), tria «Despesa solta» a «Què és?» i prem «Desfer». BÉ: desapareix del calendari i torna igual que estava. MALAMENT: no torna o canvia la xifra.",
-    "Mira'n una que també tinguis a Pla → Rebuts. BÉ: el mateix import i el mateix estat als dos llocs, comptada una vegada. MALAMENT: en un surt pagada i a l'altre no, o suma dues vegades."
-   ]
-  }
- },
- {
   "v": "4.26.339",
   "d": "2026-12-23",
   "t": {

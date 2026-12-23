@@ -1,0 +1,13 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/bancos-empezar-de-nuevo.spec.mjs e2e/bancos-no-renovado.spec.mjs e2e/bancos-reconnect.spec.mjs e2e/conexiones-origen.spec.mjs e2e/bank-callback-msg.spec.mjs e2e/bancos-caduca-aviso.spec.mjs e2e/bancos-avisos-compactos.spec.mjs e2e/bancos-acordeon.spec.mjs e2e/mis-bancos-d1.spec.mjs e2e/quitar-banco.spec.mjs e2e/tr-renovar-relee.spec.mjs",
+  "e2e/bancos-d2.spec.mjs e2e/bancos-descarga-incompleta.spec.mjs e2e/bancos-historico-filtro.spec.mjs e2e/bancos-hueco-sync.spec.mjs e2e/bancos-lista-fresca.spec.mjs e2e/bancos-quitar-pending.spec.mjs e2e/bancos-sin-cuentas.spec.mjs e2e/bancos-sync-al-entrar.spec.mjs e2e/banco-espera-nube.spec.mjs e2e/retirada-bancaria.spec.mjs e2e/cartera-sync-un-banco.spec.mjs e2e/cartera-quitar-cuenta.spec.mjs e2e/brokers-selector.spec.mjs",
+  "e2e/privacidad-consentimiento.spec.mjs e2e/listas-render.spec.mjs e2e/smoke.spec.mjs e2e/delete-account.spec.mjs e2e/alta-revisa-correo.spec.mjs e2e/alta-terminos.spec.mjs e2e/auth-disposal.spec.mjs e2e/sin-sesion.spec.mjs e2e/sin-candados.spec.mjs e2e/invitada-cartera-propia.spec.mjs e2e/invitada-base-de-x.spec.mjs e2e/invitada-local-apartado.spec.mjs"
+ ],
+ "maquinas": [
+  "unit1",
+  "unit2",
+  "unit3"
+ ]
+}

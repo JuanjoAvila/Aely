@@ -449,12 +449,13 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
-  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } cloud.bankLinks().then(function(rows){ setLinks(rows||[]);
+  const linksVez=useRef(0);   // solo vale la última lectura: la de otra cartera puede llegar después
+  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } const n=++linksVez.current; cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links",{detail:rows||[]})); }catch(e){}
     if((rows||[]).some(function(r){return r.status==='active'||r.status==='pending';})) set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     else if((rows||[]).length===0) set(function(s){ return s.hasBankLink?Object.assign({},s,{hasBankLink:false}):s; });   // sin bancos → dejar de llamar a bank-sync
-  }).catch(function(){ setLinks([]); }); };
+  }).catch(function(){ if(n===linksVez.current) setLinks([]); }); };
   useEffect(loadLinks,[uid]);
   /* Y CADA VEZ QUE LA LISTA PUEDE HABER CAMBIADO (2026-09-12, suyo desde la app: «si conectas un
      banco… no te aparece hasta que no tires para atrás y vuelvas a entrar en la zona de bancos»).
@@ -463,7 +464,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      que la cierras y la abres. `runBankSync` avisa al terminar (`mc-bank-links-changed`) y aquí
      se vuelve a leer. `loadLinks` es idempotente y ya trae su propio `catch`. */
   useEffect(function(){
-    var alRefrescar=function(){ loadLinks(); };
+    var alRefrescar=function(e){ if(e&&e.detail==="cartera") setLinks(null); loadLinks(); };
     window.addEventListener("mc-bank-links-changed", alRefrescar);
     return function(){ window.removeEventListener("mc-bank-links-changed", alRefrescar); };
   },[uid]);
@@ -473,9 +474,12 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ showToast(t("bp_need_login")); return; }
-    setBusy(name); showToast(t("bank_connecting"));
-    set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
-    bankConnectOnce(name, country||"ES", uid).then(function(d){
+    // Por si no contesta: la página puede volver tal cual del banco, o la petición quedarse colgada.
+    const suelta=function(ms){ setTimeout(function(){ setBusy(function(b){ return b===name?"":b; }); },ms); };
+    bankConnectPide(name, country||"ES", uid, function(){
+      setBusy(name); showToast(t("bank_connecting")); suelta(BANK_OTRA_MS);
+      set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
+    }).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
@@ -484,8 +488,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
          se quedaban apagados hasta salir de ella (22/12/2026). En la web la página se va y no hace falta.
          Con margen: `bankConnectOnce` ya soltó su candado, y sin él el segundo toque de un doble
          toque pediría otro permiso y abriría el banco dos veces. */
-      if(typeof _mcNative!=="undefined"&&_mcNative) setTimeout(function(){ setBusy(function(b){ return b===name?"":b; }); },1500); })
+      if(typeof _mcNative!=="undefined"&&_mcNative) suelta(1500); })
       .catch(function(e){
+        if(e&&e.code==="no") return;
         setBusy("");
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
         if(e&&e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }
@@ -1722,7 +1727,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     if(!cloud.enabled()||!uid){ setBankLinks([]); return; }
     // Y otra vez cada vez que la lista puede haber cambiado (fin de un sync, vuelta de renovar):
     // con Conexiones ya cerrada nadie más le avisaba y la fila seguía en «pide renovar» (R2, 19/11).
-    const lee=function(){ cloud.bankLinks().then(function(rows){
+    let vez=0;
+    const lee=function(e){ const n=++vez; if(e&&e.detail==="cartera") setBankLinks(null); cloud.bankLinks().then(function(rows){
+      if(n!==vez) return;
       setBankLinks(rows||[]);
       if((rows||[]).some(function(r){ return r.status==='active'||r.status==='pending'; })){
         set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });

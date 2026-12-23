@@ -238,6 +238,8 @@ const BANCO = "https://banco.invalid/autoriza";
 const llamadas = (page) => page.evaluate(() => window.__llamadas());
 async function anteElBanco(page, { nativo, contesta, mira = 0 }) {
   const veces = { banco: 0 };
+  // Es CaixaBank, que en un teléfono pregunta antes (bancos-empezar-de-nuevo): aquí se mira lo de después.
+  await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Macintosh) Safari/605.1.15" }));
   await page.addInitScript(() => { window.__llamadas = () => Object.fromEntries(["bank-connect", "bank-confirm", "bank-sync"]
     .map((n) => [n, (window.__e2eInvokes || []).filter((i) => i.name === n).length])); });
   if (nativo) await page.addInitScript(() => { window.Capacitor = { getPlatform: () => "ios", isNativePlatform: () => true, Plugins: {} }; });

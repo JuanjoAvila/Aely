@@ -2053,6 +2053,8 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+// El dueño de los datos solo si está confirmado; con la duda, "".
+function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
 // Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
 function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
@@ -2148,6 +2150,8 @@ function mcApartarSiAjeno(ref, set, u, du){
   expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
+  // Los bancos en pantalla también eran de la de antes: su «caduca en 4 días · Renovar» seguía puesto en la nueva.
+  if(!mcLocalEsDeDatos(antes,u,du)) try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed",{detail:"cartera"})); }catch(e){}
   return true;
 }
 /* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
@@ -2931,6 +2935,8 @@ const cloud = (function(){
       // platform:"app" → bank-callback devuelve la página puente micartera:// (vuelve a la APP,
       // no al navegador — bloqueante 3 del feedback pareja). En web, redirect normal con ?bank=.
       const native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+      // Quien tocó, que es para quien sale el permiso: al contestar el servidor la sesión ya puede ser de otra persona.
+      const toque=_bankToque, u=toque.split(" ")[0];
       // `confirm:true` (SEG-02): el banco no queda activo al volver, sino cuando ESTA app lo confirma
       // con su sesión (`bankConfirm`). Un servidor que no conozca el campo lo ignora y vuelve con
       // el `ok` de siempre, que la app sigue aceptando.
@@ -2939,7 +2945,9 @@ const cloud = (function(){
       // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
       if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
-      let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
+      let quien=""; try{ const s=(await sb.auth.getSession()).data.session; quien=s?s.user.id:""; }catch(e){}
+      // Otra persona, u otra cartera: no se la manda al banco con un permiso que no es suyo.
+      if((quien&&quien!==u)||mcDatosToque(u)!==toque) throw bankOtraCartera();
       bankVueltaAbre(u, Date.now());
       return data;   // { ok, url }
     },
@@ -3044,9 +3052,12 @@ const cloud = (function(){
       return data||[];
     },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
-    async bankLinks(){
+    // `de` sale con quién las pide y de quién son, tomado al filtrar: la cartera puede cambiar mientras llegan.
+    async bankLinks(de){
       if(!sb) return [];
-      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
+      const ses=await this.session();
+      if(de){ de.u=ses&&ses.user&&ses.user.id||""; de.o=mcDatosSeguro(de.u); }
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),ses);
       if(error) throw error;
       return data||[];
     },
@@ -7231,8 +7242,11 @@ function bankConfirmToken(raw){
 var _bankToque="";
 function bankOtraCartera(k){ const e=new Error("cartera"); e.code="cartera"; e.txt=k||"bank_error_cartera"; return e; }
 function bankOtraCarteraTxt(e){ return "⚠ "+t(bankTexto(e.txt)?e.txt:"bank_error"); }
-function bankConnectOnce(aspsp_name, country, me){
-  if(_bankConnectBusy){
+/* `otra`: «Empezar de nuevo». Si el servidor no contesta, el candado no se soltaba hasta recargar. El intento
+   nuevo manda: el anterior ni sale hacia el banco ni suelta el candado del que le sigue. */
+var _bankConnectN=0, _bankConnectDesde=0;
+function bankConnectOnce(aspsp_name, country, me, otra){
+  if(_bankConnectBusy && !otra){
     const err=new Error("busy");
     err.code="busy";
     return Promise.reject(err);
@@ -7242,21 +7256,25 @@ function bankConnectOnce(aspsp_name, country, me){
   _bankToque=toque;
   // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
   let id="", antes=null;
+  const n=++_bankConnectN, vale=function(){ if(n!==_bankConnectN){ const e=new Error("no"); e.code="no"; throw e; } };
+  _bankConnectDesde=Date.now();
   _bankConnectBusy=bankFilasPronto()
     .then(function(f){
+      vale();
       if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
       antes=bankRenuevaMarca();
-      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u);
+      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o);
       return cloud.bankConnect(aspsp_name, country);
     })
     // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
-    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){
+    .then(function(d){ vale(); bankRenuevaFuera(id); return d; },function(e){
+      vale();
       // No llegó a salir: no hubo intento. Solo si la marca sigue siendo la suya (cerrar sesión la quita).
       if(e&&e.code==="cartera"){ const p=bankRenuevaMarca(); if(id&&p&&p.i===id) bankRenuevaPon(antes); }
       else if(e) e.intento=id;
       throw e;
     })
-    .finally(function(){ _bankConnectBusy=null; _bankToque=""; });
+    .finally(function(){ if(n===_bankConnectN){ _bankConnectBusy=null; _bankToque=""; } });
   return _bankConnectBusy;
 }
 
