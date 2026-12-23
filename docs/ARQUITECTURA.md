@@ -274,14 +274,6 @@ estado (todo menos los gastos, que viven en su tabla) viaja entero por «último
    un login de otro titular conserva su lectura propia con las opciones de aislamiento.
 2. **Nada sube antes.** `pushAppState` sin lectura confirmada del mismo titular no envía:
    relanza la lectura. El debounce (1,2 s) toma la copia comprometida al dispararse.
-   Desde el 23/12/2026 (#1106) esconder la app adelanta ese envío: Android congela la página y el
-   cambio se quedaba en el móvil. Con una lectura en vuelo no se adelanta y con otra subida en vuelo
-   espera a su acuse. Lo que falla se repite solo mientras la app se ve: sin red a los 5, 10, 20… s con
-   tope de 5 min (`subidaEspera`); un rechazo del servidor (`subidaRechazada`), tres veces más y luego
-   una prueba por vuelta. Lo fallido conserva su hora: entrar y salir no la adelanta, el evento
-   `online` sí. **Límites:** la hora es la del reloj del móvil, así que con él atrasado cada entrada y
-   salida la aplaza; una red que cae y vuelve sin parar lanza un intento por aviso; y si un reintento
-   choca con un cambio real de otro móvil, lee y junta igual pero sin el aviso `st_sync_conflict`.
 3. **INSERT o CAS.** Sin fila en la nube se crea con `insert` (nunca `upsert`); si el otro
    móvil la creó entre medias (23505), una relectura limitada. Con fila, `update` con CAS por
    titular y `updated_at` leído; cero filas = conflicto → aviso `st_sync_conflict` y relectura.

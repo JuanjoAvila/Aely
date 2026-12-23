@@ -61,7 +61,7 @@ await test("aplicar: gana la de aquí (la otra queda retirada) o la de la nube (
   assert.ok(gana.deleted.includes(c.expenseDeletionKey(suya)));
   const pierde=c.aplicaVersiones(s,c.versionesDeGasto(s,s.expenses,[fila(suya,T+60000)]));
   es(pierde.expenses.map(e=>e.amount),[9]);
-  assert.equal(c.aplicaVersiones(s,{cambia:[],gana:[],pierde:[]}),s);
+  assert.equal(c.aplicaVersiones(s,{cambia:[],gana:[],hueco:[],pierde:[]}),s);
 });
 await test("la fila de la nube retirada por una lápida antigua (sin id) no gana: el gasto de aquí se queda",()=>{
   const s=edita(con(viejo),viejo,mia,T), k=c.keyOfExpenseLegacy(suya);
@@ -127,8 +127,8 @@ const corrige=(s,id,importe,dia)=>{ const orig=s.expenses.find(e=>e.id===id), or
   return edita(s,orig,upd,T); };
 const alta=(tabla,e,ms)=>{ const f=Object.assign(fila(e,ms||T),{source:c.expenseSourceForCloud(e)});
   if(!tabla.some(r=>r.id===f.id||Date.parse(r.fecha)===Date.parse(f.fecha)&&r.importe===f.importe&&r.comercio===f.comercio)) tabla.push(f); };
-const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.fila.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
-const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti"];
+const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.mia.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
+const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","adoptaHueco","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti"];
 // `subeVersion`: null es sin red. Devuelve el estado como queda en el móvil.
 function lee(s,tabla,subeVersion){
   s=Object.assign({_historyOwner:"u1"},s); const ses={user:{id:"u1"}}, rows=JSON.parse(JSON.stringify(tabla)), altas=[];
@@ -149,7 +149,7 @@ for(const [que,m1,m2] of U) for(const red of [true,false]) for(const [cambio,imp
     else dos.date=new Date(Date.parse(dos.date)+1).toISOString();
     const tabla=[]; [uno,dos].forEach(e=>alta(tabla,e,T-86400000)); assert.equal(tabla.length,2);
     let A=con(...tabla.map(r=>c.expenseFromRow(r))), B=JSON.parse(JSON.stringify(A));
-    for(const id of junto?[N(1),N(2)]:[N(1)]){ A=corrige(A,id,importe,dia); if(red) sube(tabla)({fila:{id},buena:A.expenses.find(e=>e.id===id)}); }
+    for(const id of junto?[N(1),N(2)]:[N(1)]){ A=corrige(A,id,importe,dia); if(red) sube(tabla)({mia:{id},buena:A.expenses.find(e=>e.id===id)}); }
     const pon=sube(tabla), d=dia?"03":"20", x=importe||12, quiere=["1:"+x+"@"+d,"2:"+x+"@"+d];
     A=lee(A,tabla,pon); A=lee(A,tabla,pon); es(ids(A),quiere);
     es(tabla.map(r=>r.id.slice(-1)).sort(),["1","2"]);

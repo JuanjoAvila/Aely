@@ -1,17 +1,3 @@
-## [4.26.335] — 2026-12-23 · Candidata de beta: el límite cambiado justo antes de salir se guarda en la cuenta
-
-- **Por qué**: la subida del estado esperaba 1,2 s. Cambiar el límite y salir dentro de ese rato lo dejaba solo en el móvil: Android congela la página y la nube seguía con el viejo. Y si la subida fallaba por red, nadie la repetía hasta el cambio siguiente (#1106).
-- **Al esconder se sube ya (`esconde`, efecto de subida de App, 11)**: adelanta el envío pendiente, no añade otro. Con una lectura en vuelo espera a leer, y con otra subida en vuelo, a su acuse. Vale para todo lo que viaja en `app_state`, no solo el límite.
-- **Lo que falla se repite (`repite`, `subidaEspera`, 00)**: sin red, a los 5, 10, 20… s, con tope de 5 min. Un rechazo del servidor (`subidaRechazada`), tres veces más y luego una prueba por cada vuelta a la app.
-- **Sin ráfagas**: entrar y salir de la app sin red no lanza intentos nuevos; lo fallido conserva su hora y solo el aviso de red la adelanta.
-- **Nada de otro**: cambiar de cuenta o entrar en el modo pruebas corta lo que esperaba. El CAS por revisión, el dueño y la lectura previa no cambian: con dos móviles, el que choca lee y junta.
-- **Sin aviso falso**: si el envío llegó y solo se perdió la respuesta, repetirlo ya no dice que otro móvil cambió algo. A cambio, si en un reintento el choque sí es de otro móvil, lee y junta igual, pero sin aviso.
-- **Límites conocidos**: con el reloj del móvil atrasado, entrar y salir de la app sin parar aplaza el reintento hasta que se deja quieta. Con una red que cae y vuelve cada segundo, cada aviso de red es un intento. En los dos casos el cambio sigue guardado en el móvil.
-- **Sin comprobar**: en un Android de verdad.
-- **Pruebas**: `subida-repite` (16 casos) y, en el navegador con dos móviles y una nube de mentira, `subida-limite` (21).
-- **Descriptores de beta**: ninguno nuevo; 4 tandas suman al final 10 lecturas de la subida al esconder y sus reintentos
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.334] — 2026-12-23 · Candidata de beta: la hoja del presupuesto propone un límite
 
 - **Por qué**: la hoja abría siempre en 700 € y tocaba echar la cuenta aparte. Pedido el 21/12/2026: que salga de los sueldos menos recibos y deudas.

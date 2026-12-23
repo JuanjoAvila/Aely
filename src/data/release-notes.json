@@ -1,46 +1,5 @@
 [
  {
-  "v": "4.26.335",
-  "d": "2026-12-23",
-  "t": {
-   "es": "El límite se guarda aunque salgas enseguida",
-   "en": "Your limit is saved even if you leave right away",
-   "ca": "El límit es desa encara que surtis de seguida"
-  },
-  "items": {
-   "es": [
-    "Si cambias el límite de gasto y sales enseguida de la app, el cambio se guarda en tu cuenta en ese momento.",
-    "Si no había conexión, se envía solo cuando vuelve."
-   ],
-   "en": [
-    "If you change your spending limit and leave the app right away, the change is saved to your account at that moment.",
-    "If there was no connection, it is sent on its own once it is back."
-   ],
-   "ca": [
-    "Si canvies el límit de despesa i surts de seguida de l'app, el canvi es desa al teu compte en aquell moment.",
-    "Si no hi havia connexió, s'envia sol quan torna."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Cambia el límite del presupuesto en Inicio, guarda y sal de la app al momento. Espera un minuto y mira Inicio en otro móvil con la misma cuenta. BIEN: sale el límite nuevo. MAL: sigue el de antes.",
-    "En modo avión, cambia el límite, espera diez segundos y quita el modo avión con la app abierta. BIEN: en un par de minutos el otro móvil tiene el límite nuevo, sin tocar nada más. MAL: no llega hasta que haces otro cambio.",
-    "Compara saldos, deudas y recibos en los dos móviles. BIEN: son los mismos de antes. MAL: alguna cifra ha cambiado o falta algo."
-   ],
-   "en": [
-    "Change your budget limit on Home, save and leave the app right away. Wait a minute and look at Home on another phone with the same account. RIGHT: the new limit is there. WRONG: it still shows the old one.",
-    "In airplane mode, change the limit, wait ten seconds and turn airplane mode off with the app open. RIGHT: within a couple of minutes the other phone has the new limit, without touching anything else. WRONG: it doesn't arrive until you make another change.",
-    "Compare balances, debts and bills on both phones. RIGHT: they are the same as before. WRONG: a figure has changed or something is missing."
-   ],
-   "ca": [
-    "Canvia el límit del pressupost a Inici, desa i surt de l'app a l'instant. Espera un minut i mira Inici en un altre mòbil amb el mateix compte. BÉ: surt el límit nou. MALAMENT: continua el d'abans.",
-    "En mode avió, canvia el límit, espera deu segons i treu el mode avió amb l'app oberta. BÉ: en un parell de minuts l'altre mòbil té el límit nou, sense tocar res més. MALAMENT: no arriba fins que fas un altre canvi.",
-    "Compara saldos, deutes i rebuts als dos mòbils. BÉ: són els mateixos d'abans. MALAMENT: alguna xifra ha canviat o hi falta alguna cosa."
-   ]
-  }
- },
- {
   "v": "4.26.334",
   "d": "2026-12-23",
   "t": {

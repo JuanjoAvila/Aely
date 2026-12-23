@@ -102,14 +102,6 @@ t("fuente: las cinco escrituras van por expenseCloudEq (rama id/attrs)", () => {
       chunk += core.slice(start,end);
     }
     assert.match(chunk, /expenseCloudEq\(/, n + " debe filtrar con expenseCloudEq");
-    // `deleteExpense` admite además la fila leída: solo ESTRECHA lo que ya filtró expenseCloudEq por id
-    // (no borrar la que otro móvil cambió entre la lectura y el borrado, 22/12/2026).
-    if (n === "deleteExpense") {
-      const extra = /if\(fila\) q=q\.eq\("fecha",fila\.fecha\)\.eq\("importe",fila\.importe\)\.eq\("comercio",fila\.comercio\);/;
-      assert.match(chunk, extra, "la comprobación de la fila solo va cuando se pasa");
-      assert.ok(chunk.indexOf("expenseCloudEq(") < chunk.search(extra), "la identidad va primero");
-      chunk = chunk.replace(extra, "");
-    }
     assert.doesNotMatch(
       chunk,
       /\.eq\(['"]fecha['"]/,
@@ -122,10 +114,10 @@ t("fuente: addExpense manda id cuando es uuid", () => {
   const i = core.indexOf("async addExpense(");
   assert.ok(i >= 0);
   const chunk = method("addExpense");
-  assert.match(chunk, /isExpenseUuid\(e&&e\.id\)/);
+  assert.match(chunk, /filaDeGasto\(e,mcDataUid\(session\),/);
   // Con otra cuenta ya dentro, la corrección de la anterior no sale: se mira al leer la sesión.
   assert.match(chunk, /if\(!session\) return;\s*if\(owner&&mcDataUid\(session\)!==owner\) return null;/);
-  assert.match(chunk, /base\.id\s*=\s*e\.id/);
+  assert.match(core, /function filaDeGasto\([\s\S]{0,1200}?if\(isExpenseUuid\(e\.id\)\) fila\.id=e\.id;/);
 });
 
 t("altas de gasto usan mcExpenseId; uid() global intacto", () => {
