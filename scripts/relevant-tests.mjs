@@ -700,6 +700,8 @@ export const E2E_MAP = [
   { file: "src/lazy/copias.js", specs: ["e2e/backup-restauracion.spec.mjs", "e2e/fecha-y-cifra-pintadas.spec.mjs"] },
   // Actividad, Privacidad y Sugerencias, y el tour guiado (4.26.319): también van aparte.
   { file: "src/lazy/paneles.js", specs: ["e2e/alta-terminos.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/logs-privacidad.spec.mjs", "e2e/sin-candados.spec.mjs"] },
+  // «Contar un problema» (orden 69): los dos botones, la cola y quién lo ve.
+  ...["src/lazy/paneles.js", "src/modules/04-tab-gastos.js", "src/modules/10-app-components.js", "src/data/avisos-resueltos.json"].map((file) => ({ file, specs: ["e2e/avisos.spec.mjs"] })),
   { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
   { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs"] },

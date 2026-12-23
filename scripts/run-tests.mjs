@@ -144,6 +144,7 @@ const steps = [
   ["bank-merchant-category", ["node", "tests/bank-merchant-category.test.mjs"]],
   ["ob-sin-nombre-claves", ["node", "tests/ob-sin-nombre-claves.test.mjs"]],
   ["logs-privacidad", ["node", "tests/logs-privacidad.test.mjs"]],
+  ["avisos", ["node", "tests/avisos.test.mjs"]],
   ["help-assistant", ["node", "tests/help-assistant.test.mjs"]],
   ["guard-privacy", ["node", "scripts/guard-privacy.mjs"]],
   ["pre-push-historial", ["node", "--test", "--test-concurrency=1", "tests/pre-push-historial.test.mjs"]],
