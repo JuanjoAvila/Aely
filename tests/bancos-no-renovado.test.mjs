@@ -315,6 +315,12 @@ for (const [n, de, a, uid] of [["de la mía a la compartida", YO, ELLA, "mia"], 
     const v = sale(); await new Promise((r) => setImmediate(r)); pasaA(a); suelta(); assert.equal((await v.catch((e) => e)).code, "cartera"); assert.equal(cli.bankRenuevaMarca(), null); lector = async (du) => TABLA[du];
     ahora += 11 * MIN; assert.equal(await mira(), null); assert.equal(await fallo(), "genérico"); pasaA(de); assert.equal(await mira(), null);
   });
+  // Al tocar y al salir es la misma cartera, pero las filas de en medio son de la otra: el intento no es de ella.
+  await cartera("★ " + n + " y vuelta mientras se prepara la salida: no se le apunta a la otra", de, async (sale) => {
+    let suelta; lector = (du) => new Promise((ok) => { suelta = () => ok(TABLA[du]); });
+    const v = sale(); pasaA(a); await new Promise((r) => setImmediate(r)); pasaA(de); suelta(); await v; lector = async (du) => TABLA[du];
+    ahora += 11 * MIN; pasaA(a); assert.equal(await mira(), null); assert.equal(await fallo(), "genérico");
+  });
 }
 await cartera("★ sin saber de quién son los datos no se dice nada, y al saberlo sí", YO, async (sale) => {
   await sale(); cli.mcDatosRecordar(YO, null); ahora += MIN; assert.equal(await fallo(), "genérico"); assert.equal(cli.bankRenuevaMarca().f, undefined);
