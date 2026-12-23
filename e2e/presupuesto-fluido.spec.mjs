@@ -418,6 +418,15 @@ test(`con metas que apartan ${aparta} € al mes propone ${propone} € y en Ini
   await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText(inicio);
 });
 
+// Con las metas por encima del 20 % no se quita nada para ahorrar: los 5 € que sobran de redondear a 1.160 no son un ahorro.
+for(const lang of ["es","en","ca"]) test(`lo que sobra de redondear va como total, no como ahorro (${lang})`,async({page})=>{
+  await entrar(page,conMeta(630,{lang},{fixed:[{id:"r1",name:"Alquiler sintético",amount:635,day:10,freq:"mes",account:"sabadell"}]}));
+  await page.locator(".v4-budget").click();
+  const sheet=page.locator(".v4-budget-sheet"), cuenta=sheet.getByTestId("budget-sheet-sugerido-cuenta");
+  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveText(/ 1[.,]160 €$/);
+  await expect(cuenta).toHaveText(/^\S+ 2[.,]100 − \S+ 635 − \S+ 300 = 1[.,]165 €$/);
+});
+
 test("con presupuesto guardado manda el guardado, y sin recibos ni deudas no se propone nada",async({page})=>{
   await entrar(page,{budget:900});
   const sheet=page.locator(".v4-budget-sheet");
@@ -499,14 +508,14 @@ for(const lang of ["es","en","ca"]) for(const largo of [false,true]) test(`la pr
   expect(m.ultima,"la última línea se alcanza").toBeLessThanOrEqual(m.cuerpo+1);
 });
 
-// En dólares, redondear cada cifra por su lado dejaba los sueldos (2.615) un dólar por debajo de lo que suman las demás.
+// En dólares, redondear cada cifra por su lado (2.615 − 797 − 374) da 1.444: se corrige la que más se movió, la deuda (373,6).
 test("en otra moneda la cuenta también suma lo que propone",async({page})=>{
   await page.route(/api\.frankfurter\.(dev|app)/,function(r){ return r.abort(); }); // con el cambio de hoy, las cifras serían otras
   await entrar(page,conMeta(630,{currency:"USD"},{fxRates:{USD:.803}}));
   await page.locator(".v4-budget").click();
   const sheet=page.locator(".v4-budget-sheet");
   await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveText("Usar 1.445 $");
-  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.616 − recibos 797 − deudas 374 $");
+  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.615 − recibos 797 − deudas 373 $");
 });
 
 // Recién actualizada, la app puede abrir con los idiomas de la versión de antes: sin sus textos no se propone nada, y ninguna clave sale en pantalla.
