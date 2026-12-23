@@ -10,6 +10,7 @@ const PEEK_MS=45000,PEEK_TEST_MS=1500;
 const copy=x=>JSON.parse(JSON.stringify(x));
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 test.describe.configure({timeout:120_000});
+test.describe.configure({mode:'parallel'});
 function seed(owner){const now=new Date();return {fx:1,budget:500,monthStartNet:3000,
  accounts:[{id:'x',name:'Cuenta X',ent:'sabadell',value:1000,role:'diario',spendFrom:true}],
  investments:[],assets:[],debts:[],fixed:[],flows:[],oneoffs:[],aportaciones:[],goals:[],shared:[],expenses:[],history:[],catOverrides:{},obAccounts:[],obLabels:{},verNotes:[],
