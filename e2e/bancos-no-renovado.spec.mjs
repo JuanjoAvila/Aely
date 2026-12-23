@@ -103,7 +103,7 @@ test("renovado de verdad (la fila trae otra fecha): sin aviso", async ({ page })
 });
 
 test("★ sale al banco y vuelve por su cuenta, sin respuesta: se avisa al volver a la app", async ({ page }) => {
-  await abre(page);
+  await abre(page, {});
   await cartera(page);
   await page.waitForTimeout(1200);
   await expect(page.locator(".v4-bank-issues")).toHaveCount(0);

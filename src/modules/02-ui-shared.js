@@ -157,15 +157,15 @@ function HelpTip({text}){
      Cartera. Cuando los dos decían «Trade Republic» no había forma de saber cuál tocar. */
 function avisoBancoTxt(is){
   const lbl=is.ent?entOf(is.ent).label:(is.aspsp||"🏦");
-  const noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
+  const corto=bankCorto(is), noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
   // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
   if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
     cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
   if(is.kind==="noren") return { titulo:bankNoRenovadoTxt(is.link), sub:t("bk_soon_sub"),
     cta:tf("bk_soon_cta",{bank:lbl}), btn:t("g_note_retry") };
   return {
-    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(is.corto?"bk_issue_corto":pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
-    sub: esTR ? t("bk_tr_ob_sub") : t(is.corto?"bk_issue_corto_sub":pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
+    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(corto?"bk_issue_corto":pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
+    sub: esTR ? t("bk_tr_ob_sub") : t(corto?"bk_issue_corto_sub":pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
     cta: esTR ? t("bk_tr_ob_cta") : tf("bk_issue_cta",{bank:lbl}),
     // El botón de la fila es corto; en TR no puede decir «Reconectar» como el del PIN + SMS
     // («Reconectar Trade Republic», banner de al lado): «Renovar» casa con «permiso caducado».

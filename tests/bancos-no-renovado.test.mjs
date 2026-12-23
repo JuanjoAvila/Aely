@@ -8,9 +8,11 @@
  *  · nunca llegó a conectarse → el «a medio conectar» de siempre.
  */
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const cli = loadPureLogicFromFile();
+vm.runInContext("globalThis.__LANG=LANG;globalThis.cloud=cloud;globalThis.__idioma=function(l){CURLANG=l;};", cli);
 // El simulacro de la casa no guarda nada: sin uno que guarde, «sin aviso» saldría en verde por no haber marca.
 const guardado = new Map();
 cli.localStorage = {
@@ -92,6 +94,48 @@ t("el resultado de sincronizar tampoco le dice «no llegó a conectarse»", () =
   const out = cli.filasSyncBancos(S, links, db, [], [], cli.bankIssuesOf(links, db), []).join("\n");
   assert.match(out, /CaixaBank se ha desconectado/); assert.doesNotMatch(out, /no llegó a conectarse/);
 });
+
+// La página nueva puede abrirse con los idiomas de antes: el service worker los guarda por separado.
+t("con los idiomas de la versión anterior no sale una clave cruda: se queda en el aviso de antes", () => {
+  const db = [fila({ status: "pending" })], links = [{ aspsp: "CaixaBank", ok: false, pending: true }];
+  for (const l of ["es", "en", "ca"]) {
+    const quitadas = {}; for (const k of ["bk_noren", "bk_issue_corto", "bk_issue_corto_sub"]) { quitadas[k] = {}; for (const i of ["es", "en", "ca"]) { quitadas[k][i] = cli.__LANG[i][k]; delete cli.__LANG[i][k]; } }
+    cli.__idioma(l);
+    try {
+      cli.bankRenuevaCierra(); sale(); cli.bankRenuevaFalla(); assert.equal(ve([fila()], MIN), null, l);
+      const is = cli.bankIssuesOf(links, db), x = cli.avisoBancoTxt(is[0]);
+      const todo = [x.titulo, x.sub, x.cta, x.btn].concat(cli.filasSyncBancos(S, links, db, [], [], is, [])).join(" | ");
+      assert.doesNotMatch(todo, /b[kp]_/, l); assert.equal(x.titulo, cli.tf("bk_issue_pending", { bank: "CaixaBank" }));
+    } finally { for (const k in quitadas) for (const i in quitadas[k]) cli.__LANG[i][k] = quitadas[k][i]; cli.__idioma("es"); }
+  }
+});
+t("al salir de la cuenta se va la marca: la siguiente no hereda el aviso", () => {
+  sale([fila({ valid_until: null })]); cli.cloud.signOut();
+  assert.equal(ve([fila({ valid_until: null })], 11 * MIN), null);
+});
+
+/* La foto de antes de salir y la mirada de después son ayudas: si esa lectura no contesta, ni frenan
+   la salida al banco ni se comen el aviso. */
+const nube = cli.cloud, antes = { l: nube.bankLinks, c: nube.bankConnect }, reloj = cli.setTimeout;
+const espera = async (nombre, fn) => { cli.bankRenuevaCierra(); try { await fn(); console.log("  ✓ " + nombre); } catch (e) { fallos++; console.error("  ✗ " + nombre + "\n      " + e.message); } };
+const enSeguida = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("se quedó esperando")), 1500))]);
+cli.setTimeout = (f, ms) => setTimeout(f, ms > 4000 ? 9e6 : ms / 50);
+nube.bankLinks = () => new Promise(() => {});
+await espera("la lectura no contesta: se sale igual al banco, y el segundo intento también", async () => {
+  nube.bankConnect = async () => ({ url: "https://bank.invalid/" });
+  for (let i = 0; i < 2; i++) assert.equal((await enSeguida(cli.bankConnectOnce("CaixaBank", "ES"))).url, "https://bank.invalid/");
+});
+await espera("la lectura no contesta tras el fallo: sale el aviso de siempre, una vez", async () => {
+  sale(); let dicho = [];
+  await enSeguida(new Promise((ok) => cli.bankAvisaFallo(S, (m) => { dicho.push(m); ok(); }, "genérico")));
+  await new Promise((r) => setTimeout(r, 120)); assert.deepEqual(dicho, ["genérico"]);
+});
+await espera("la lectura llega tarde: no deja marca ni repite el aviso", async () => {
+  let suelta; nube.bankLinks = () => new Promise((ok) => { suelta = ok; });
+  await enSeguida(cli.bankConnectOnce("CaixaBank", "ES")); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
+  assert.equal(cli.bankRenuevaFalla(), false);
+});
+nube.bankLinks = antes.l; nube.bankConnect = antes.c; cli.setTimeout = reloj;
 
 if (fallos) { console.error(fallos + " fallo(s)"); process.exit(1); }
 console.log("bancos-no-renovado: OK");

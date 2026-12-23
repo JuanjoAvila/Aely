@@ -7395,7 +7395,7 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
     const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
     if(kind){
-      out.push("⚠ "+tf(is&&is.corto?"bk_issue_corto":kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
+      out.push("⚠ "+tf(bankCorto(is)?"bk_issue_corto":kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
       return;
     }
     const avisos=ws.filter(function(w){ return w.key!=="bank_read_reconnect"; });
@@ -7482,6 +7482,18 @@ function bankIssuesOf(links, dbLinks){
    · cualquier otro estado → no se afirma nada: de eso ya avisa `bankIssues`.
    Si vuelve con error se sabe al momento; si no vuelve, se le da un rato por si sigue en el banco. */
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000;
+/* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
+   red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
+function bankTexto(k){ return t(k)!==k; }
+function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
+/* Una ayuda, no un requisito: si no contesta en 3 s se sigue sin ella. Sin tope, una red que se queda
+   callada no dejaba salir al banco ni enseñaba el fallo. */
+function bankFilasPronto(){
+  return Promise.race([
+    Promise.resolve().then(function(){ return cloud.bankLinks(); }).catch(function(){ return []; }),
+    new Promise(function(ok){ setTimeout(function(){ ok([]); },3000); })
+  ]);
+}
 function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
 function bankRenuevaCierra(){ try{ localStorage.removeItem(BANK_RENUEVA_KEY); }catch(e){} }
 function bankRenuevaSale(filas, aspsp, now){
@@ -7496,7 +7508,7 @@ function bankRenuevaFalla(){
   return true;
 }
 function bankNoRenovado(s, filas, now){
-  const p=bankRenuevaMarca(), pasa=p?now-p.t:-1;
+  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p?now-p.t:-1;
   if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
   if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
   return (filas||[]).find(function(l){
@@ -7511,7 +7523,7 @@ function bankNoRenovadoTxt(l){
 /* El aviso al fallar. Mira la fila antes de hablar; si no puede, dice lo genérico, que siempre es verdad. */
 function bankAvisaFallo(s, avisa, generico){
   if(!bankRenuevaFalla()){ avisa(generico); return; }
-  Promise.resolve().then(function(){ return cloud.bankLinks(); }).then(function(filas){
+  bankFilasPronto().then(function(filas){
     const l=bankNoRenovado(s, filas, Date.now()), en=l&&entFromAspsp(l.aspsp_name);
     return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
   }).catch(function(){ return generico; }).then(function(m){
