@@ -10,8 +10,10 @@ export async function nubeFalsa(context, otra) {
   const nube = otra || { usuarios: new Map(), tablas: {}, rpc: [], fuera: [] };
   const usuario = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: "2026-09-26T10:00:00Z",
     app_metadata: { provider: "email" }, user_metadata: {}, identities: [], created_at: "2026-09-26T10:00:00Z", updated_at: "2026-09-26T10:00:00Z" });
-  const sesion = (u) => { const exp = Math.floor(Date.now() / 1000) + 864000;
-    return { access_token: b64({ alg: "HS256", typ: "JWT" }) + "." + b64({ sub: u.id, exp, role: "authenticated", email: u.email }) + ".x",
+  // `session_id`: uno por entrada, y el mismo al renovar, como en la nube de verdad.
+  const sesion = (u, renueva) => { const exp = Math.floor(Date.now() / 1000) + 864000;
+    if (!renueva) u.entradas = (u.entradas || 0) + 1;
+    return { access_token: b64({ alg: "HS256", typ: "JWT" }) + "." + b64({ sub: u.id, session_id: u.id + "-" + (u.entradas || 0), exp, role: "authenticated", email: u.email }) + ".x",
       token_type: "bearer", expires_in: 864000, expires_at: exp, refresh_token: "r-" + u.id, user: usuario(u) }; };
   const deCabecera = (req) => { try { const p = JSON.parse(Buffer.from(req.headers().authorization.split(" ")[1].split(".")[1], "base64url").toString());
     return [...nube.usuarios.values()].find((u) => u.id === p.sub); } catch (e) { return null; } };
@@ -33,7 +35,7 @@ export async function nubeFalsa(context, otra) {
       if (que === "token") { const c = cuerpo() || {};
         const u = url.searchParams.get("grant_type") === "password" ? nube.usuarios.get(c.email) : [...nube.usuarios.values()].find((x) => "r-" + x.id === c.refresh_token);
         if (!u || (c.password && c.password !== u.clave)) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
-        return json(200, sesion(u)); }
+        return json(200, sesion(u, !c.password)); }
       if (que === "user") { const u = deCabecera(req); return u ? json(200, usuario(u)) : json(401, {}); }
       return json(que === "logout" ? 204 : 200, que === "logout" ? null : {});
     }
