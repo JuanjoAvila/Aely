@@ -2138,8 +2138,8 @@ function App(){
     });
   };
   const falloBanco=function(m,e){ bankAvisaFallo(stateRef.current, showToast, m, e); };
-  const bancoConectado=function(){
-    bankRenuevaCierra();
+  const bancoConectado=function(nombre){
+    bankRenuevaLlego(nombre);
     showToast("✓ "+t("bank_connected"));
     set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     vueltaDelBanco();
@@ -2169,14 +2169,14 @@ function App(){
       bankConfirmAcaba(tok,false);
       falloBanco("⚠ "+t("bank_err_state")); return;
     }
-    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
+    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); return d; }); };
     canjea().then(null,function(e){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
-    }).then(function(){
+    }).then(function(d){
       bankConfirmAcaba(tok,true);
       bankVueltaCierra();
-      bancoConectado();
+      bancoConectado(d.aspsp_name);
     },function(e){
       bankConfirmAcaba(tok,false);
       falloBanco("⚠ "+t("bank_error"),e);

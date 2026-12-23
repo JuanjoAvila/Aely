@@ -7189,8 +7189,11 @@ function bankConnectOnce(aspsp_name, country){
     return Promise.reject(err);
   }
   // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
+  let id="";
   _bankConnectBusy=bankFilasPronto()
-    .then(function(filas){ bankRenuevaSale(filas, aspsp_name, Date.now()); return cloud.bankConnect(aspsp_name, country); })
+    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u); return cloud.bankConnect(aspsp_name, country); })
+    // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
+    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){ if(e) e.intento=id; throw e; })
     .finally(function(){ _bankConnectBusy=null; });
   return _bankConnectBusy;
 }

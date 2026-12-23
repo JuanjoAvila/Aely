@@ -7482,7 +7482,11 @@ function bankIssuesOf(links, dbLinks){
    · cualquier otro estado → no se afirma nada: de eso ya avisa `bankIssues`.
    Si vuelve con error se sabe al momento; si no vuelve, se le da un rato por si sigue en el banco.
    Solo vale la fila leída DESPUÉS de que el servidor atendiera la petición: puede cortar el enlace al
-   pedirla, y con la app abierta de fondo la de antes decía «sigue funcionando» de uno ya cortado. */
+   pedirla, y con la app abierta de fondo la de antes decía «sigue funcionando» de uno ya cortado.
+   CADA SALIDA ES UN INTENTO, con su id (`i`), su banco (`n`) y su titular (`u`). El error del banco vuelve
+   sin decir de cuál es: el de uno llegaba con otro en marcha y se acusaba al que no había fallado. Solo se
+   le pone nombre si no queda otra salida sin cerrar (`d`, su hora); con la duda, el aviso de siempre.
+   `r`: había conexión que renovar. `x`: llegó a salir hacia el banco. `f`: hora del fallo. */
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
    red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
@@ -7492,25 +7496,52 @@ function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
    callada no dejaba salir al banco ni enseñaba el fallo. */
 function bankFilasPronto(){
   return Promise.race([
-    Promise.resolve().then(function(){ return cloud.bankLinks(); }).catch(function(){ return []; }),
-    new Promise(function(ok){ setTimeout(function(){ ok([]); },3000); })
+    bankFilasDe().catch(function(){ return {r:[],u:""}; }),
+    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:""}); },3000); })
   ]);
 }
-function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
-function bankRenuevaCierra(){ try{ localStorage.removeItem(BANK_RENUEVA_KEY); }catch(e){} }
-function bankRenuevaSale(filas, aspsp, now){
-  bankRenuevaCierra();   // al salir a otro banco, su fallo no puede apuntarse al anterior
-  const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; });
-  if(l) try{ localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify({n:aspsp, v:l.valid_until||null, t:now})); }catch(e){}
+// Las filas, con la cuenta de la que son.
+function bankFilasDe(){
+  return Promise.resolve().then(function(){
+    return Promise.all([cloud.bankLinks(), cloud.session().catch(function(){})]);
+  }).then(function(x){ return {r:x[0]||[], u:(x[1]&&x[1].user&&x[1].user.id)||""}; });
 }
-function bankRenuevaFalla(now){
+function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
+// Se borra antes de escribir: si no cabe, vale más quedarse sin marca que con la del intento anterior.
+function bankRenuevaPon(p){ try{ localStorage.removeItem(BANK_RENUEVA_KEY); if(p) localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify(p)); }catch(e){} }
+function bankRenuevaSola(p, now){ return !!(p&&p.x) && !(now-p.d<BANK_RENUEVA_DURA); }
+// Se va el banco, pero no la hora de una salida que aún puede volver con su error (también tras cerrar sesión).
+function bankRenuevaCierra(llego){
+  const p=bankRenuevaMarca()||{}, d=llego&&bankRenuevaSola(p,Date.now())?0:p.x?p.t:p.d;
+  bankRenuevaPon(d?{d:d}:null);
+}
+/* Conectado. La confirmación dice qué banco es: si es otro, el intento en curso sigue abierto. El `ok`
+   antiguo no lo dice: con dos salidas a la vez decide la fecha de la fila. */
+function bankRenuevaLlego(nombre){
   const p=bankRenuevaMarca();
-  if(!p) return false;
-  try{ localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify(Object.assign(p,{f:now}))); }catch(e){}
+  if(!p || (nombre ? p.n!==nombre : p.v&&!bankRenuevaSola(p,Date.now()))) return;
+  bankRenuevaCierra(true);
+}
+let _bankRenuevaN=0;
+function bankRenuevaSale(filas, aspsp, now, u){
+  const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; }), a=bankRenuevaMarca()||{};
+  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", t:now, d:a.x?a.t:a.d};
+  if(l){ p.r=1; p.v=l.valid_until||null; }
+  bankRenuevaPon(p);
+  return p.i;
+}
+function bankRenuevaFuera(id){
+  const p=bankRenuevaMarca();
+  if(p&&p.i===id) bankRenuevaPon(Object.assign(p,{x:1}));
+}
+function bankRenuevaFalla(id, now){
+  const p=bankRenuevaMarca();
+  if(!p||!p.r||p.i!==id) return false;
+  bankRenuevaPon(Object.assign(p,{f:now}));
   return true;
 }
-function bankNoRenovado(s, filas, now, leido){
-  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p?now-p.t:-1;
+function bankNoRenovado(s, filas, now, leido, u){
+  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p&&p.r&&p.u===(u||"")?now-p.t:-1;
   if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
   if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
   if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
@@ -7528,9 +7559,12 @@ function bankNoRenovadoTxt(l){
 /* El aviso al fallar. Mira la fila antes de hablar; si no puede, dice lo genérico, que siempre es verdad.
    Sin respuesta (`e` de red) tampoco afirma nada: la petición puede estar llegando ahora al servidor. */
 function bankAvisaFallo(s, avisa, generico, e){
-  if(bankCanjeFalloDeRed(e)||!bankRenuevaFalla(Date.now())){ avisa(generico); return; }
-  bankFilasPronto().then(function(filas){
-    const now=Date.now(), l=bankNoRenovado(s, filas, now, now), en=l&&entFromAspsp(l.aspsp_name);
+  // Se decide de qué intento es ANTES de leer, y la lectura vale por la hora en que se pidió.
+  const ini=Date.now(), m=bankRenuevaMarca(), id=(e&&e.intento)||(bankRenuevaSola(m,ini)?m.i:"");
+  // «Esta vuelta no es la de ahora» lo dice el servidor: nunca es el intento en curso.
+  if(bankCanjeFalloDeRed(e)||generico==="⚠ "+t("bank_err_state")||!bankRenuevaFalla(id,ini)){ avisa(generico); return; }
+  bankFilasPronto().then(function(x){
+    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u), en=l&&entFromAspsp(l.aspsp_name);
     return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
   }).catch(function(){ return generico; }).then(function(m){
     avisa(m);

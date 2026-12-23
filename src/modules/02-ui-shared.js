@@ -220,19 +220,20 @@ function AvisosCaducidadBanco({state, onReconnect}){
     // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
     // cada sync o al renovar, que es cuando la fecha puede cambiar.
     // Con la hora a la que se PIDIÓ: con un renovar a medias, unas filas de antes no dicen cómo quedó.
-    const lee=function(){ const ini=Date.now(); Promise.resolve().then(function(){ return cloud.bankLinks(); })
-      .then(function(rows){ if(vivo) setLinks({r:rows||[],t:ini}); }).catch(function(){}); };
+    const lee=function(){ const ini=Date.now(); bankFilasDe()
+      .then(function(x){ if(vivo) setLinks({r:x.r,t:ini,u:x.u}); }).catch(function(){}); };
+    const renueva=function(){ return (bankRenuevaMarca()||{}).r; };
     const h=function(e){ if(!vivo||!e||!Array.isArray(e.detail)) return;
-      if(bankRenuevaMarca()) lee(); else setLinks({r:e.detail,t:0}); };
+      if(renueva()) lee(); else setLinks({r:e.detail,t:0}); };
     // Quien se fue a renovar y volvió por su cuenta no trae respuesta del banco: se mira al volver.
-    const vis=function(){ if(document.visibilityState==="visible"&&bankRenuevaMarca()) lee(); };
+    const vis=function(){ if(document.visibilityState==="visible"&&renueva()) lee(); };
     lee();
     document.addEventListener("visibilitychange",vis);
     window.addEventListener("mc-bank-links-changed",lee);
     window.addEventListener("mc-bank-links",h);
     return function(){ vivo=false; document.removeEventListener("visibilitychange",vis); window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
   },[]);
-  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t);
+  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u);
   const issues=links?bancosQueCaducan(state,links.r,Date.now()).filter(function(x){ return !noren||x.aspsp!==noren.aspsp_name; }):[];
   if(noren) issues.unshift({aspsp:noren.aspsp_name, ent:entFromAspsp(noren.aspsp_name)||null, kind:"noren", link:noren});
   return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
