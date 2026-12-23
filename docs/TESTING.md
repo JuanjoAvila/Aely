@@ -2033,6 +2033,10 @@ actualización: al reabrir queda la versión anterior entera o la nueva con todo
 hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte. También corta la
 librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
 
+`e2e/dos-moviles-suscripciones.spec.mjs` (23/12/2026) comprueba que un móvil atrasado (4.26.334 y 4.26.330, sacadas de su
+commit) baja, guarda y vuelve a subir sin perderlo lo que apunta el calendario de suscripciones: `tipo` en los recibos,
+`subsDentro`, `subsBaja` y `subsDismissed`. No cubre un disco sin base de sincronización: ahí `tipo` y `subsBaja` se pierden.
+
 `tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
 con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por
 el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles puede ser la versión publicada 4.26.320, que se saca de su commit.

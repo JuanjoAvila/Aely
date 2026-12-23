@@ -102,6 +102,8 @@ export const E2E_MAP = [
   // La medianoche de Madrid entre los dos relojes (22/12/2026): quién apunta el cierre (02 y 07), cómo se
   // mezcla (00) y qué cuenta como cambio al subir (11).
   ...["00-core", "02-ui-shared", "07-tab-patri-fijos", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-medianoche.spec.mjs"] })),
+  // Lo que guarda el calendario de suscripciones con un móvil sin actualizar (23/12/2026): cómo se mezcla (00) y cómo sube (11).
+  ...["00-core", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-suscripciones.spec.mjs"] })),
   // Pasar a Traspaso una fila del banco cuya categoría se deduce del comercio (#937, iPhone de su madre):
   // la confirmación vive en `confirmExpenseWithdrawal` (00) y la puerta en la ficha de Gastos (04).
   { file: "src/modules/00-core.js", specs: ["e2e/ios-traspaso-categoria.spec.mjs"] },
