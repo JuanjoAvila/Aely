@@ -260633,7 +260633,7 @@
         "function": "ExpenseFichaLayout"
       },
       {
-        "file": "src/modules/13-hogar.js",
+        "file": "src/lazy/compartido.js",
         "function": "HogarSection"
       },
       {

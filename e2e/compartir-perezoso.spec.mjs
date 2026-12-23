@@ -23,7 +23,7 @@ const enCache = (page, f) => page.evaluate(async (f) => {
 }, f);
 async function esperaPrecache(page) {
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
-  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
+  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
 }
 const filaCompartir = async (page) => {
   const fila = page.locator(".set-row", { hasText: "Compartir cartera" }).first();
@@ -148,7 +148,7 @@ test("«Revisar esta beta» no va en el index y abre sin red la primera vez", as
   expect(errores).toEqual([]);
 });
 
-test("Un viaje no va en el index y abre sin red la primera vez, igual que su alta", async ({ page, context }) => {
+test("Compartido y un viaje no van en el index y abren sin red la primera vez, igual que el alta", async ({ page, context }) => {
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
   await seedLoggedInDashboard(page, { shared: [{ id: "vj1", name: "Londres", emoji: "✈️", people: ["Yo", "Ana"], expenses: [
@@ -156,8 +156,9 @@ test("Un viaje no va en el index y abre sin red la primera vez, igual que su alt
     viaje: { desde: "2026-11-14", hasta: "2026-11-17", yo: "Yo", pagos: [], descartados: [], cerrado: null } }] });
   await page.goto("/");
   await recargaSinRed(page, context);
-  expect(await enElIndex(page, "ViajeHoja")).toBe(false);
+  for (const n of ["ViajeHoja", "Shared", "HogarSection", "HogarMesCard"]) expect(await enElIndex(page, n), n).toBe(false);
   await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await expect(page.locator(".sh-card")).toHaveCount(1, { timeout: 10_000 });
   await page.locator('[data-act="viaje-nuevo"]').click();
   await expect(page.getByTestId("viaje-crear")).toBeVisible({ timeout: 10_000 });
   await page.locator(".sh-card").filter({ hasText: "Londres" }).click();

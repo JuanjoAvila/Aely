@@ -936,7 +936,9 @@ Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPane
 `public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
 Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
 lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
-`src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. `trozosCalienta` los deja leídos en reposo,
+`src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
+Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
+hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app

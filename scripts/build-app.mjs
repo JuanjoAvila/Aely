@@ -119,6 +119,10 @@ console.log(`  · public/panel-beta.js (${(panelBeta.length / 1024).toFixed(0)} 
 const viaje = fs.readFileSync(path.join(root, "src", "lazy", "viaje.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "viaje.js"), viaje);
 console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Compartido: el hogar, «Hogar este mes» y los grupos (23/12/2026). Las cuentas siguen en 08, 10 y 13. */
+const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "compartido.js"), compartido);
+console.log(`  · public/compartido.js (${(compartido.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);

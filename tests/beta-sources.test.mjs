@@ -357,6 +357,7 @@ const recorte312=u=>{
 // Peso (23/12/2026): pantallas que salen del index a src/lazy/ para dejar sitio en la descarga. La cita vieja se traduce a la de hoy.
 const MUDADOPESO=new Map([
   ["src/modules/10-app-components.js|BetaReviewPanel",{file:"src/lazy/panel-beta.js",function:"BetaReviewHoja"}],
+  ["src/modules/13-hogar.js|HogarSection",{file:"src/lazy/compartido.js",function:"HogarSection"}],
 ]);
 const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+u.function)||u;
 const limpieza129=u=>{
