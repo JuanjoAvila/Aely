@@ -339,7 +339,7 @@ t("marcar a mano le quita la lápida si la tenía", () => {
   assert.deepEqual(Array.from(r.state.cuotaNo), ["otra"]);
 });
 
-/* ─── 4.26.342: la cuota puesta a mano llega al otro aparato ─── */
+/* ─── 4.26.343: la cuota puesta a mano llega al otro aparato ─── */
 
 const otroAparato = (s, e) => Object.assign({}, conSuelo([cli.expenseFromRow({ id: e.id, fecha: e.date, importe: e.amount,
   comercio: e.merchant, cat: "deudas", source: cli.expenseSourceForCloud(e) })]), { cuotaMano: s.cuotaMano, cuotaNo: s.cuotaNo });
@@ -373,16 +373,23 @@ t("★ «esto no es la cuota» también llega, y una deuda borrada no se enlaza"
   assert.equal(cli.marcarCuotasDeDeuda(nadie), null);
 });
 
-t("la puesta a mano ocupa su mes: el motor no deduce otra igual, y la lista tiene tope", () => {
+t("la puesta a mano ocupa su mes: el motor no deduce otra igual", () => {
   const mano = g(iso(Y, M, 8), 25.02, "Movimiento", "macrodroid"), igual = g(iso(Y, M, 7), 25.02, "Cofidis", "macrodroid");
   const s = marcar(conSuelo([mano, igual], { cuotaMano: { [cli.keyOfExpense(mano)]: "suelo" }, cuotaAlias: { "trade_republic|cofidis": "suelo" } }));
   assert.equal(deuda(s, mano.id).debtId, "suelo");
   assert.equal(deuda(s, igual.id).debtId, undefined);
-  const lleno = {}; for (let i = 0; i < 200; i++) lleno["k" + i] = "suelo";
-  const r = cli.marcarCuotaAMano(conSuelo([mano], { cuotaMano: lleno }), mano.id, "suelo").state.cuotaMano;
-  assert.equal(Object.keys(r).length, 200);
-  assert.equal(r[cli.keyOfExpense(mano)], "suelo");
-  assert.equal(r.k0, undefined);
+});
+
+t("★ con muchas enlazadas no se pierde ninguna: un aparato nuevo recibe también la más antigua", () => {
+  const filas = Array.from({ length: 201 }, (_, i) => g(iso(Y, M, 8), 300 + i, "Movimiento " + i, "macrodroid"));
+  let s = conSuelo(filas);
+  filas.forEach((e, i) => {
+    s = cli.marcarCuotaAMano(s, e.id, "suelo").state;
+    if (i < 198) return;
+    assert.equal(Object.keys(s.cuotaMano).length, i + 1);   // 199, 200 y 201
+    const nuevo = otroAparato(s, s.expenses.find((x) => x.id === filas[0].id));
+    assert.equal(cli.marcarCuotasDeDeuda(nuevo).state.expenses[0].debtId, "suelo");
+  });
 });
 
 /* ─── 4.22.3: nit de Cursor — el alias se mira ANTES del corte por categorías neutras ─── */

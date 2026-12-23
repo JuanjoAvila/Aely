@@ -5235,8 +5235,8 @@ const CUOTA_ALIAS_DIAS=15;
 /* LA CUOTA PUESTA A MANO VIAJA (23/12/2026). En una fila del banco la marca va en `source`; la del aviso del
    móvil y la apuntada a mano no la pueden llevar ahí, así que el otro aparato no se enteraba y hacía otras
    cuentas. Va en el estado, `state.cuotaMano` = {clave del gasto: deuda}, y `fusionarEstado3` la junta clave
-   a clave. → la deuda que él eligió para esa fila, o null. «Esto no es la cuota» (`cuotaNo`) manda. */
-const CUOTA_MANO_MAX=200;
+   a clave. → la deuda que él eligió para esa fila, o null. «Esto no es la cuota» (`cuotaNo`) manda.
+   SIN TOPE, a propósito: cada entrada es un toque suyo, y un tope tiraría el enlace más antiguo sin decirlo. */
 function cuotaManoDe(s, e){
   const k=s&&s.cuotaMano&&e&&e.amount>0&&!e.possibleDup?keyOfExpense(e):null;
   const id=k&&Object.prototype.hasOwnProperty.call(s.cuotaMano,k)&&(s.cuotaNo||[]).indexOf(k)<0?s.cuotaMano[k]:null;
@@ -5253,11 +5253,6 @@ function cuotaManoQuita(s){
     const y=Object.assign({}, e); delete y.debtId; delete y.debtManual; out[i]=y;
   });
   return out===s.expenses||!s.expenses?s:Object.assign({}, s, { expenses:out });
-}
-function cuotaManoPon(m, k, debtId){
-  const out=Object.assign({}, m||{}); delete out[k]; out[k]=debtId;   // al final: el tope quita las más antiguas
-  Object.keys(out).slice(0,-CUOTA_MANO_MAX).forEach(function(x){ delete out[x]; });
-  return out;
 }
 function cuotasDeDeudaPorMarcar(s){
   const todas=((s&&s.debts)||[]).filter(function(d){ return d && d.id; });
@@ -5372,7 +5367,7 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if((s.cuotaNo||[]).indexOf(k)>=0) out.cuotaNo=(s.cuotaNo||[]).filter(function(x){ return x!==k; });
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
-  if(!cuotaViajaEnFila(e)) out.cuotaMano=cuotaManoPon(s.cuotaMano, k, d.id);
+  if(!cuotaViajaEnFila(e)) { out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[k]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
 /* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
