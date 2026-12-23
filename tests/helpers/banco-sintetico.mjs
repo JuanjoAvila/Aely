@@ -283,7 +283,7 @@ assert.ok(mBody && mImport && mAck && mEfecto, "no se encuentran las piezas del 
 // `opts` es el de runBankSync: sin `auto` es la pulsación del botón, que es lo que simulan estos móviles.
 const cuerpo = new Function("obAckLoad", "opts", "return " + mBody[1] + ";");
 export const cuerpoNuevo = (obAckLoad, opts = {}) => JSON.parse(JSON.stringify(cuerpo(obAckLoad, opts)));
-export const importa = new Function("flattenBankTx", "importObExpenses", "prev", "links", mImport[0] + " return imported;");
+export const importa = new Function("flattenBankTx", "separaConElBanco", "importObExpenses", "prev", "links", mImport[0] + " return imported;");
 // `Date.now()` es la marca que une el acuse con sus filas. Aquí cada respuesta recibe una
 // distinta aunque el test vaya más rápido que el reloj: en un móvil hay una red en medio.
 let marca = MS;
