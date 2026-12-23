@@ -1,3 +1,17 @@
+## [4.26.337] — 2026-12-23 · Candidata de beta: el límite sugerido cuenta los recibos de fin de mes y el movido de día
+
+- **Por qué**: era el límite conocido de la 4.26.334. Al pasar de un mes largo a uno corto, un cargo del 28 al 30 no caía en ningún mes del ciclo y la hoja proponía de más justo lo que costaba.
+- **Cada recibo y cuota mensual, una vez (`repCargosDeUnMes`, 17)**: también el que se cobró unos días antes, en el mes anterior.
+- **Dos veces si salen dos**: con el día cambiado un solo mes, un recibo puede salir dos veces de la misma nómina, y entonces se restan los dos.
+- **Anual en plazos**: un seguro partido en dos meses seguidos no se toma por mensual; cuentan los plazos que salen de esa nómina.
+- **Con duda, nada**: tampoco propone con dos recibos o dos deudas que comparten identificador, ni con una cuota de «Restar del presupuesto» en el borde del ciclo.
+- **Lo demás no cambia**: Plan, Inicio y Gastos dan las mismas cifras. Nada se guarda sin «Guardar».
+- **Límite conocido, sin resolver**: un recibo de importe variable con dos pagos distintos dentro del mismo ciclo, uno el primer día y otro el último, se resta una sola vez y propone de más lo que cuesta el otro. Le pasa igual a la 4.26.335. Va aparte.
+- **Pruebas**: `limite-sugerido` (33 casos y ciclos al azar con recibos movidos) y, en el navegador, `presupuesto-fluido`, `plan-reparto`, `ciclo-varios-sueldos` y `presupuesto-sin-ahorro`.
+- **Descriptores de beta**: ninguno nuevo; `beta-247` vigila `cloud.deleteExpense`, que lee desde la 4.26.333, y el tramo de la categoría elegida a mano se reconoce con su ancla de la 4.26.332. El cierre de lectores no pide nada más.
+- **El número**: la 4.26.336 está reservada para producción.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.335] — 2026-12-23 · Candidata de beta: el límite cambiado justo antes de salir se guarda en la cuenta
 
 - **Por qué**: la subida del estado esperaba 1,2 s. Cambiar el límite y salir dentro de ese rato lo dejaba solo en el móvil: Android congela la página y la nube seguía con el viejo. Y si la subida fallaba por red, nadie la repetía hasta el cambio siguiente (#1106).
