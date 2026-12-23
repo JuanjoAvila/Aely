@@ -81085,10 +81085,7 @@
   },
   "gastos-suscripciones-botones": {
     "web": [
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "GxSubFicha"
-      },
+      "src/lazy/calendario-subs.js",
       {
         "file": "src/modules/04-tab-gastos.js",
         "function": "Expenses"
@@ -148394,7 +148391,7 @@
       {
         "file": "src/shell.html",
         "from": "  /* Mientras se mantiene pulsada (límite), la fila se marca",
-        "to": "  /* Suscripciones vacía (SPEC §6.2)"
+        "to": "  .gx-status.con-info{"
       },
       {
         "file": "src/modules/11-app-main.js",
@@ -150746,26 +150743,9 @@
         "file": "src/modules/04-tab-gastos.js",
         "function": "GastosCabecera"
       },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "data": "GxSubTarjeta"
-      },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "GxSubFicha"
-      },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "GxSubInfo"
-      },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "gxSubFrec"
-      },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "gxSubBanco"
-      },
+      "src/lazy/calendario-subs.js",
+      "src/lazy/calendario-hoja.js",
+      "src/lazy/calendario-logica.js",
       {
         "file": "src/modules/01-i18n.js",
         "function": "detectSubscriptions"
@@ -150784,11 +150764,6 @@
         "file": "src/modules/01-i18n.js",
         "from": "Object.assign(LANG.ca,{gv5_sub_info:",
         "to": "const MON_I18N = {"
-      },
-      {
-        "file": "src/shell.html",
-        "from": "  /* Suscripciones con pendientes (SPEC §6.1)",
-        "to": "  /* Días: encabezado con el total que cuenta"
       },
       {
         "file": "src/modules/11-app-main.js",
@@ -153122,6 +153097,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ranuraLibre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "accountIbanKey"
       }
     ],
     "unidades": true
@@ -199608,9 +199587,9 @@
         "data": "PR6_RANGO"
       },
       {
-        "file": "src/modules/04-tab-gastos.js",
+        "file": "src/lazy/calendario-subs.js",
         "from": "    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.",
-        "to": "account:ent });",
+        "to": "account:ent});",
         "includeTo": true
       },
       {
@@ -245546,18 +245525,9 @@
         "file": "src/modules/04-tab-gastos.js",
         "function": "GastosFilterSheet"
       },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "gxSubFrec"
-      },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "function": "GxSubFicha"
-      },
-      {
-        "file": "src/modules/04-tab-gastos.js",
-        "data": "GxSubTarjeta"
-      },
+      "src/lazy/calendario-subs.js",
+      "src/lazy/calendario-hoja.js",
+      "src/lazy/calendario-logica.js",
       {
         "file": "src/modules/04-tab-gastos.js",
         "data": "MovRow"
@@ -245616,16 +245586,6 @@
       {
         "file": "src/shell.html",
         "from": "  .searchbar-ic{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
-        "from": "  .gx-sub-am .gx-sub-eq{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
-        "from": "  .gx-subf-cab .gx-sub-meta{",
         "to": "}"
       },
       {
