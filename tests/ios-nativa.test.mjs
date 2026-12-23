@@ -419,7 +419,7 @@ for (const platform of ["ios","android","web"]) {
     document:{visibilityState:"visible",addEventListener:(k,fn)=>{visible=fn;},removeEventListener(){visible=null;}},
     localStorage:{setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k),removeItem:k=>values.delete(k)},
     cloud:{session:async()=>({user:{id:"test"}}),bankConfirm:async tok=>{actions.push(tok);return true;},logEvent(){}},
-    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:m=>toasts.push(m),falloBanco:m=>toasts.push(m),t:k=>k,
+    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:m=>toasts.push(m),t:k=>k,
     bankCanjeFalloDeRed:()=>false
   });
   if(ctx.nat) ctx.nat.consumeGoto=async()=>{const result={goto:pending}; pending=null;return result;};
@@ -479,7 +479,7 @@ for(const account of ["test","other",null]){
     localStorage:{setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k),removeItem:k=>values.delete(k)},
     cloud:{session:()=>new Promise(resolve=>{session=resolve;}),
       bankConfirm:async tok=>{actions.push(tok);return true;}},
-    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:()=>{},falloBanco:()=>{},t:k=>k,
+    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:()=>{},t:k=>k,
     stateRef:{current:{}},tabOrderOf:()=>["cartera","plan"],setTab:i=>tabs.push(i),setPlanGoto:g=>routes.push(g)
   });
   vm.runInContext(gotoEffect,ctx);
