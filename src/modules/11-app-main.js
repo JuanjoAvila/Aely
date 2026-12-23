@@ -412,6 +412,7 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    if(!edited) next=goalSyncKeepEqual(prev,next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -1155,7 +1156,7 @@ function App(){
           const next=liberarReservasHuerfanas(accountKeysUnicas(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())));
           // Una lectura vieja no deshace el backup que este mismo titular ya terminó hoy.
           const backup=prev._historyOwner===u&&prev.lastBackup===new Date().toISOString().slice(0,10)?{lastBackup:prev.lastBackup}:null;
-          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read}});
+          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read,mezcla:true}});
         },false);
         // Evaluar (incluso repetir) el updater no acredita nada: esperamos el commit de React.
         return committed;
@@ -1885,7 +1886,11 @@ function App(){
      tomaba Y como estado nuevo: otro envío 1,2 s después, otro ACK con `_goalSync` nuevo, y las
      cuatro pestañas repintadas — Gastos con todas las filas que hubieras bajado. Un envío a la
      nube y un repintado entero por cada gesto, sin fin. */
+  /* Tras mezclar una lectura SIEMPRE se repasa si hay algo que subir, aunque la mezcla deje lo mismo que había:
+     lo apuntado sin red es justo eso, igual aquí y distinto en la nube (`goalSyncKeepEqual`, 23/12/2026). */
+  const marcaNube=state[cloudMergeKey.current], mezclada=!!(marcaNube&&marcaNube.mezcla&&(cloudEffectState.current||{})[cloudMergeKey.current]!==marcaNube);
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
+  if(mezclada) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
   /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
@@ -2384,7 +2389,8 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
+  // La marca de la lectura: la pasada se repite con cada bajada aunque traiga lo mismo (`goalSyncKeepEqual`).
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias,state[cloudMergeKey.current]]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
@@ -2398,7 +2404,7 @@ function App(){
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
     if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
-  },[state.expenses, state.fixed, state.reciboNo]);
+  },[state.expenses, state.fixed, state.reciboNo,state[cloudMergeKey.current]]);
 
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado
@@ -2418,7 +2424,8 @@ function App(){
     const fin=function(){ recompensasVuelo.current=false; };
     syncFromCloud(sessionRef.current);
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){ fin(); if(ok) aplica(); },fin);
-  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas]);
+  // Sin la marca de la lectura, un aviso que esperaba a la sesión se quedaba sin sumar si la nube traía lo mismo.
+  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas,state[cloudMergeKey.current]]);
 
   const [showAuth,setShowAuth]=useState(false);
   const [recovery,setRecovery]=useState(false);
