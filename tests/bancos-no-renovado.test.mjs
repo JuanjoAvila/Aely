@@ -159,6 +159,34 @@ await espera("la lectura llega tarde: no deja marca ni repite el aviso", async (
   await enSeguida(cli.bankConnectOnce("CaixaBank", "ES")); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
   assert.equal(cli.bankRenuevaFalla(T0), false);
 });
+
+/* DOS VIAJES AL BANCO A LA VEZ: el error del primero llega con el segundo todavía en marcha. Decía
+   «Revolut: No se ha renovado» de un Revolut que no había fallado. Van con dos bancos ACTIVOS: con el
+   segundo sin conectar no había marca y el fallo no se veía. */
+const relojApp = cli.Date; let ahora = T0;
+cli.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } };
+cli.setTimeout = () => 0;
+const caixa = fila(), revolut = fila({ aspsp_name: "Revolut", accounts: [{ uid: "r1" }] }), DOS = [caixa, revolut];
+const S2 = { bankIssues: [], obAccounts: [{ aspsp: "CaixaBank", key: "c1" }, { aspsp: "Revolut", key: "r1" }], settings: {} };
+let quien = "u1"; const sesion = nube.session; nube.session = async () => ({ user: { id: quien } });
+const viaja = async (n, falla) => { nube.bankLinks = async () => DOS; nube.bankConnect = async () => { if (falla) throw falla; return { url: "https://bank.invalid/" }; }; return cli.bankConnectOnce(n, "ES"); };
+const vuelveMal = (e, txt) => new Promise((ok) => cli.bankAvisaFallo(S2, ok, txt || "genérico", e));
+const enCartera = (filas) => { const l = cli.bankNoRenovado(S2, filas || DOS, ahora, ahora, quien); return l ? l.aspsp_name : null; };
+const carrera = (nombre, fn) => espera(nombre, async () => { cli.localStorage.removeItem("mc_bk_renueva"); ahora = T0; quien = "u1"; await enSeguida(fn()); });
+
+await carrera("★ el error de un banco llega con otro en marcha: aviso de siempre y no se acusa a ninguno", async () => {
+  await viaja("CaixaBank"); ahora += 2 * MIN; await viaja("Revolut"); ahora += 1000;
+  assert.equal(await vuelveMal(), "genérico"); assert.equal(enCartera(), null);
+  // El segundo conserva su plazo: si a los diez minutos no ha vuelto, entonces sí se mira.
+  ahora += 9 * MIN; assert.equal(enCartera(), null); ahora += 2 * MIN; assert.equal(enCartera(), "Revolut");
+});
+await carrera("★ la lectura de un fallo acaba después de salir a otro banco: se descarta", async () => {
+  await viaja("CaixaBank"); let suelta; nube.bankLinks = () => new Promise((ok) => { suelta = ok; });
+  const dicho = vuelveMal(); await new Promise((r) => setImmediate(r)); const tarde = suelta;
+  ahora += 2 * MIN; await viaja("Revolut"); ahora += 11 * MIN; tarde(DOS);
+  assert.equal(await dicho, "genérico");
+});
+nube.session = sesion; cli.Date = relojApp;
 nube.bankLinks = antes.l; nube.bankConnect = antes.c; cli.setTimeout = reloj;
 
 if (fallos) { console.error(fallos + " fallo(s)"); process.exit(1); }
