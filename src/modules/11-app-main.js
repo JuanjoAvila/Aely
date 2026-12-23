@@ -2390,7 +2390,7 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la

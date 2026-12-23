@@ -853,6 +853,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
         if(prevNo.indexOf(k)<0) fuera.cuotaNo=prevNo.concat([k]).slice(-200);
+        if(s.cuotaMano && s.cuotaMano[k]){ fuera.cuotaMano=Object.assign({},s.cuotaMano); delete fuera.cuotaMano[k]; }
         // Y olvida el comercio que se aprendió al marcarla a mano, o el siguiente cargo volvería (4.22.2).
         const ak=cuotaAliasKey(ex);
         if(ak && s.cuotaAlias && s.cuotaAlias[ak]){ fuera.cuotaAlias=Object.assign({},s.cuotaAlias); delete fuera.cuotaAlias[ak]; }
