@@ -56,7 +56,8 @@ test("★ el dividendo de céntimos cuenta hasta que él lo dice, se ve lo que e
   await expect.poll(() => desglose(page)).toBe("entra 912,30 € − sale 13,20 €");
   await enteroEnTitulo(suelta.locator(".nm-title"));
   await expect(suelta.locator(".nm-sub")).not.toContainText("Dividendo");
-  await expect(gastosRoot(page).locator(`.gx-gris-it[data-gris-id="${CENTIMOS[1].id}"] .gx-gris-it-nm`)).toHaveText("Dividendo reinvertido");
+  // Una sola línea: la compra no se repite debajo, en Inversiones.
+  await expect(gastosRoot(page).locator(`[data-gris-id="${CENTIMOS[1].id}"], [data-expense-id="${CENTIMOS[1].id}"]`)).toHaveCount(0);
   await expect(ficha.getByTestId("exp-traspaso-derivado")).toContainText("ividendo reinvertido");
   await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(0);
   // El botón no va pegado al rótulo «CATEGORÍA» que tiene debajo.
@@ -95,6 +96,40 @@ test("★ elegir Inversión en la lista de categorías mueve solo esa fila y no 
   await expect(ficha.getByTestId("exp-traspaso-derivado")).toHaveCount(0);
   await expect(suelta.locator(".nm-title")).toHaveText("Movimiento");
   await intacto(page, DUDA, ["ingreso", "inversion"]);
+});
+
+/* Las dos ya en Inversión y la entrada con el nombre del valor (23/12/2026): salían dos filas, y la compra decía el
+   fondo del plan de ahorro. Una línea con el valor; una compra cualquiera no se atribuye a ese fondo. */
+// Sin la marca, la limpieza única del 4/8/2026 (`fixMovInvasion`) saca de Inversión todo «Movimiento» sembrado.
+const LIMPIO = { _fixMovInvasion2: true };
+test("★ el dividendo con su valor en el nombre es una sola línea y no se atribuye al fondo", async ({ page }) => {
+  const entra = { ...CENTIMOS[0], merchant: "Dividendos de acme", obName: "Movimiento", category: "inversion" }, sale = { ...CENTIMOS[1], category: "inversion" };
+  const suelta = fila(6, "trade_republic", 21, 50, "Movimiento", "inversion"), plan = fila(7, "trade_republic", 18, 150, "Movimiento", "inversion"), par = [entra, sale, suelta, plan];
+  const g = await abre(page, par, { ...LIMPIO, accounts: [accounts[0], { ...accounts[1], monthlyInvest: 150 }] }), lista = gastosRoot(page);
+  await expect(g.locator(".nm-title")).toHaveText("Dividendo de Acme, reinvertido");
+  await expect(lista.locator(`[data-gris-id="${sale.id}"], [data-expense-id="${sale.id}"]`)).toHaveCount(0);
+  await expect(lista.locator(`[data-gris-id="${suelta.id}"] .gx-gris-it-nm`)).toHaveText("Inversión en Trade Republic");
+  await expect(lista.locator(`[data-gris-id="${plan.id}"]`)).toContainText("Inversión: Fondo ficticio");
+  await expect.poll(() => desglose(page)).toBe("entra 912,30 € − sale 13,20 €");
+  await g.click();
+  const ficha = page.locator(".v4-exp-sheet");
+  await expect(ficha.getByTestId("exp-dividendo-linea")).toContainText("ividendo reinvertido");
+  await page.goBack();
+  await expect(ficha).toHaveCount(0);
+  await intacto(page, par, ["inversion", "inversion", "inversion", "inversion"]);
+  // Cartera, como estaba: el fondo no suma ni pierde nada.
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  await page.getByRole("button", { name: /Ver todas tus inversiones/i }).click();
+  await expect(page.locator("[data-inv-hero]")).toContainText(/1[.]?000/);
+  await expect(page.locator("[data-inv-hero]")).toContainText(/Pusiste 800/);
+});
+
+test("★ buscando la compra se ve, aunque su entrada no salga", async ({ page }) => {
+  const entra = { ...CENTIMOS[0], merchant: "Dividendos de acme", obName: "Movimiento", category: "inversion" }, sale = { ...CENTIMOS[1], category: "inversion" };
+  await abre(page, [entra, sale], LIMPIO);
+  await gastosRoot(page).locator(".searchbar-in").fill("movimiento");
+  await expect(gastosRoot(page).locator(`button.v4-mov[data-expense-id="${entra.id}"]`)).toHaveCount(0);
+  await expect(gastosRoot(page).locator(`button.v4-mov[data-expense-id="${sale.id}"] .nm-title`)).toHaveText("Dividendo de Acme, reinvertido");
 });
 
 /* El otro móvil ya dijo que sí y aquí falta una de las dos filas (23/12/2026): la ficha ofrecía otra pareja, y al pulsarla

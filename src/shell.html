@@ -1066,7 +1066,6 @@
     background:none;border:none;color:var(--text);text-align:left;cursor:pointer;}
   .v4-bank-issue-t{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.3;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-  .v4-bank-issues.soon .v4-bank-issue-t{-webkit-line-clamp:none;margin:6px 0;}   /* la fecha va al final: cortada, el aviso no dice nada */
   .v4-bank-issue-q{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
     font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--line);}
   /* 36 px de dibujo y 44 de dedo: el `::after` agranda la zona sin agrandar el botón. */
@@ -2195,24 +2194,6 @@
      tarjeta por día con rayas entre filas, no una tarjeta por gasto. La raya va en el fondo
      (sangrada 14 px, como la de Inicio) y no en un pseudo-elemento: `::before`/`::after` son la
      sombra y el brillo de la fila que se levanta al ordenar (`.gx-alza`). */
-  /* «Por revisar» de Gastos: la pregunta de la nómina, con sus apuntes a la vista. */
-  .nq{margin-top:12px;padding:16px;border-radius:18px;}
-  .nq-k{font-size:12.5px;font-weight:700;color:var(--tan);}
-  .nq h3{margin:2px 0 0;font-size:17px;font-weight:700;}
-  .nq p{margin:4px 0 0;font-size:13px;color:var(--muted);}
-  .nq-h{margin:12px 0 4px;font-size:12.5px;color:var(--muted);}
-  .nq-f{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:44px;text-align:left;font-size:14px;}
-  .nq-elige{margin-top:6px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:14px;}
-  .nq-elige.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,transparent);}
-  .nq-t{flex:1 1 6.5em;min-width:0;}
-  .nq-t b,.nq-t small{display:block;overflow-wrap:anywhere;}
-  .nq-t b{font-weight:600;}
-  .nq-t small{margin-top:1px;font-size:12.5px;color:var(--muted);}
-  .nq-i{margin-left:auto;font-weight:600;white-space:nowrap;}
-  .nq-i.pos{color:var(--mint);}
-  .nq-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
-  .nq-b .btn{flex:1 1 8em;}
-  .nq-b .btn:disabled{opacity:.45;}
   .gx-list .v4-mov{margin-top:0;gap:12px;padding:10px 14px;min-height:66px;box-sizing:border-box;border-radius:0;border-width:0 1px;
     background:linear-gradient(var(--line-soft),var(--line-soft)) 14px 100%/calc(100% - 28px) 1px no-repeat,var(--sur);}
   .gx-list .gx-dia-h + .v4-mov{border-top-width:1px;border-radius:18px 18px 0 0;}
@@ -2583,13 +2564,6 @@
   .v4-ficha-cat.on{background:rgba(108,198,136,.16);border-color:var(--mint-deep);color:var(--text);}
   .v4-ficha-cat-icon{font-size:19px;line-height:1;overflow:visible !important;}
   .v4-ficha-cat-sheet{max-height:calc(80dvh / var(--zoom,1));}
-  /* Buscando, el alto no cambia con cada letra. La caja se queda arriba al bajar por la lista: la sombra del color de
-     la hoja tapa lo que pasa por detrás (el -4 descuenta el relleno de la hoja: con 8 asomaban filas por encima). */
-  .v4-ficha-cat-sheet.buscando{height:calc(80dvh / var(--zoom,1));}
-  .cat-busca{position:sticky;top:-4px;z-index:2;margin-bottom:12px;min-height:44px;box-sizing:border-box;box-shadow:0 0 0 8px var(--bg-2);}
-  .cat-busca .searchbar-x{min-width:44px;min-height:44px;margin:-10px -12px -10px 0;}
-  .gx-cats-lista.cat-res{background:none;padding:0;}
-  .cat-res .gx-cat{padding-left:4px;padding-right:4px;}
   /* Recibo, deuda, meta, nota y retirada: UNA fila de baldosas iguales a las de categoría (16/11).
      Separadas de las categorías por un filete fino: son otra pregunta. Lo que llevan (el nombre del
      recibo, la nota) se lee en dos líneas como mucho. */
