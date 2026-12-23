@@ -8,7 +8,8 @@ import { E, Entrada, CONNECT, CALLBACK, SYNC, baseDatos, handlerSrc, read, FakeD
 
 const CONFIRM = handlerSrc(read("supabase/functions/bank-confirm/index.ts"));
 const DISCONNECT = handlerSrc(read("supabase/functions/bank-disconnect/index.ts"));
-const IBAN = "ES0000000000000000000000", OTRO = "ES1111111111111111111111";
+// A propósito sin forma de IBAN: el código solo los copia, no los valida.
+const IBAN = "iban-inventado-uno", OTRO = "iban-inventado-otro";
 const cuentaEB = (uid, iban = IBAN) => ({ uid, account_id: { iban }, currency: "EUR" });
 const iso = (ms) => new Date(ms).toISOString();
 const MIN = 60000;
