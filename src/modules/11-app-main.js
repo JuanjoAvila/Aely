@@ -3224,7 +3224,8 @@ function App(){
        lo que el banco cobró antes de su día y ya trae la lectura (`fixedCobradoAntesDeLeer`, 07). */
     const bpMes=fixedSaldoBp(state,curYear,curMonth,today), lecturaDe={};
     const leidaDe=b=> (b in lecturaDe)?lecturaDe[b]:(lecturaDe[b]=lecturaDeSusRecibos(state,b));
-    const fijoCobrado=e=> fixedRestaDelSaldo(state,e,curYear,curMonth,today,bpMes)||fixedPagadoFuera(state,e,curYear,curMonth,today)
+    // Lo que el saldo devuelve no lo resta: solo está cobrado si aquel cargo era suyo y no del mes de al lado.
+    const fijoCobrado=e=> fixedRestaDelSaldo(state,e,curYear,curMonth,today,bpMes)&&!fixedDevueltoAlSaldo(state,e,curYear,curMonth,today,leidaDe(accOf(e)),bpMes)||fixedPagadoFuera(state,e,curYear,curMonth,today)
       ||fixedCobradoAntesDeLeer(state,e,curYear,curMonth,today,leidaDe(accOf(e)))!=null;
     state.fixed.forEach(e=>{ if(fijoDelMes(e)) acc(occAmountIn(e,curMonth,curYear),accOf(e),fijoCobrado(e)); });
     // Por banco cuenta lo que sale del banco: en un compartido, el importe entero (`fixedCargoBanco`,
@@ -3661,13 +3662,13 @@ function App(){
       // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
       // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
       const adelantadoFijo=function(e,d,amt){
-        return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+        return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d,e);
       };
       const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
       (state.fixed||[]).forEach(function(e){
         // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
         if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
-        if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
+        if(fixedAvisoPagado(state,e,cy,cm,td)||fixedPagadoFuera(state,e,cy,cm,td)) return;
         const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
         if(d==null||!(amt>0)) return;
         if(sig&&adelantadoFijo(e,d,amt)) return;
@@ -3743,7 +3744,7 @@ function App(){
       (state.fixed||[]).forEach(function(e){
         if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
         const d=dayIn(e,cm,cy); if(d==null) return;
-        if(isPaidIn(e,cm,today,cy,state)||fixedPagadoFuera(state,e,cy,cm,today)) return;
+        if(fixedAvisoPagado(state,e,cy,cm,today)||fixedPagadoFuera(state,e,cy,cm,today)) return;
         const amt=occAmountIn(e,cm,cy)||0;
         if(!(amt>0)) return;
         const daysLeft=d-today;
@@ -3773,10 +3774,10 @@ function App(){
         const d=dayIn(e,nm,ny); if(d==null) return;
         const daysLeft=fin-today+d;
         if(daysLeft>3) return;
-        if(isPaidIn(e,nm,0,ny,state)||fixedPagadoFuera(state,e,ny,nm,0)) return;
+        if(fixedAvisoPagado(state,e,ny,nm,0)||fixedPagadoFuera(state,e,ny,nm,0)) return;
         const amt=occAmountIn(e,nm,ny)||0;
         if(!(amt>0)) return;
-        if(cobradoAdelantado(state,accOf(e),e.name,amt,cy,cm,today,d)) return;
+        if(cobradoAdelantado(state,accOf(e),e.name,amt,cy,cm,today,d,e)) return;
         if(daysLeft===1){
           const msg=messageOf(String(e.id),e.name,amt,nym);
           notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body, e.id);

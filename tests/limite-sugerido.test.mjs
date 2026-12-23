@@ -282,6 +282,19 @@ const SUITE=[
     // En el mes natural es de su mes, se cobre cuando se cobre.
     pide(d,estado(n.concat([cargo(30,11,78)]),{debts:[],fixed:[recibo(640),luz()]}),[1380,2100,718,0],"mes natural");
   }],
+  ["el recibo del 30 que el banco cobra el 2 es del mes de antes: dos pagos si salen los dos de esta nómina, y ninguno inventado",(c,en)=>{
+    const at=(y,m,d)=>new Date(Date.UTC(y,m-1,d,10)).toISOString(), luz={id:"r2",name:"Luz sintética",amount:80,day:30,freq:"mes",account:"sabadell",category:"luz"};
+    const cobro=(id,y,m,d,eur=80)=>mov(id,1,eur,{date:at(y,m,d),category:"luz",merchant:"Luz sintética",source:"ob"});
+    const va=(hoy,noms,cargos,quiero,msg)=>pide(en(Date.parse(hoy+"T11:00:00Z")),estado(noms.map((q,i)=>nomina("n"+i,1,1,2100,{date:at(...q)})).concat(cargos),{fixed:[recibo(640),luz],debts:[],settings:{expenseBanks:["sabadell"],budgetCycle:true}}),quiero,msg);
+    const DIA1=[[2026,11,1],[2026,12,1],[2027,1,1]], tarde=cobro("l12",2027,1,2);
+    va("2027-01-30",DIA1,[tarde,cobro("l1",2027,1,29)],[1300,2100,800,0],"el de diciembre el 2/01 y el de enero el 29/01");
+    // El de enero saldrá otra vez tarde y lo pagará la nómina de febrero: uno.
+    va("2027-01-10",DIA1,[tarde],[1380,2100,720,0],"el de enero, por cobrar");
+    // Con la nómina del 27, el cobrado el 1/02 es el de enero. Leído como el de febrero, quedaba otro pendiente que no existe.
+    va("2027-02-03",[[2026,11,27],[2026,12,27],[2027,1,27]],[cobro("l12",2026,12,30),cobro("l1",2027,2,1)],[1380,2100,720,0],"cobrado el 1/02 con la nómina del 27");
+    // El que pagó la nómina anterior no cuenta, ni cuando ninguno cae en el ciclo.
+    va("2027-02-10",[[2026,11,30],[2026,12,31],[2027,1,31]],[cobro("l12",2027,1,2,95),cobro("l1",2027,1,30)],[1380,2100,720,0],"los dos de la nómina de antes");
+  }],
   ["con la nómina retrasada, lo que no es mensual también sale de esta",(c,en)=>{
     const s=estado(tresMeses,{fixed:[recibo(640),recibo(200,{id:"r2",name:"Seguro sintético",day:1,freq:"anual",months:[12]})],debts:[],settings:{expenseBanks:["sabadell"],budgetCycle:true}});
     pide(en(Date.parse("2026-12-03T11:00:00Z")),s,[1260,2100,840,0]);
@@ -607,6 +620,10 @@ const MUTANTES=[
   ["De dos plazos en el ciclo, solo el mayor", "&&(!x.mensual||plazos[id]||dos)", "&&!x.mensual"],
   ["De dos plazos con importes propios, solo el mayor", "||plazos[id]||dos)", "||dos)"],
   ["El movido de día no cuenta aparte", "||plazos[id]||dos)", "||plazos[id])"],
+  ["El del 30 cobrado el 2 se olvida si el siguiente ya se cobró", "if(tardes) cobrados", "if(false) cobrados"],
+  ["El del 30 cobrado el 2 cuenta con el siguiente, aún por cobrar", "x.mensual&&x.cobro; })", "x.mensual; })"],
+  ["El límite no mira el recibo del mes de antes", "meses=suyos.concat(repMesAntes(P,suyos))", "meses=suyos"],
+  ["El límite cuenta el que pagó la nómina anterior", "i>=nSuyos&&!(tarde&&dentro)", "i>=nSuyos&&!tarde"],
   ["Dos del mismo mensual en el ciclo cuentan siempre los dos", "x.mensual&&!x.previo; }).length>1", "x.mensual; }).length>1"],
   ["Con uno en el ciclo ya se cuentan todos", "}).length>1;", "}).length>0;"],
   ["Mensual es solo el que también se cobra el mes de antes", "ms.indexOf(m%12+1)>=0||", ""],

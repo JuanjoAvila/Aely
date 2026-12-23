@@ -394,6 +394,7 @@ const steps = [
   ["recibos-book-rival", ["node", "tests/recibos-book-rival.test.mjs"]],
   ["recibo-domiciliado-sin-acreditar", ["node", "tests/recibo-domiciliado-sin-acreditar.test.mjs"]],
   ["recibo-invariante", ["node", "tests/recibo-invariante.test.mjs"]],
+  ["recibo-30-31", ["node", "tests/recibo-30-31.test.mjs"]],
   ["recibo-un-cargo-un-recibo", ["node", "tests/recibo-un-cargo-un-recibo.test.mjs"]],
   ["fin27-book-charge-month", ["node", "tests/fin27-book-charge-month.test.mjs"]],
   ["fin27-balance-reanchor", ["node", "tests/fin27-balance-reanchor.test.mjs"]],

@@ -65,7 +65,8 @@ check('a manual link written before the BOOK arrives yields to it',()=>{
   assert.deepEqual(paid(s),{yt:true,sp:false});
   const r=c.reconcileFixedPaymentProofs(s,2026,10,18);assert.equal(r.fixed[0].paymentProofs[24322].kind,'book');assert.deepEqual(paid(r),{yt:true,sp:false});});
 check('a booking that crosses the month still owns its charge',()=>{
-  const s=state({chargeDate:'2026-09-30',bookDate:'2026-10-02'});
+  // Vence el 28: el del día 2 cobrado el 30 ya es del mes que empieza (#1162, `recibo-30-31`).
+  const s=state({chargeDate:'2026-09-30',bookDate:'2026-10-02'});s.fixed[0].day=28;
   assert.deepEqual(paid(s),{yt:false,sp:false});
   assert.equal(c.fixedExpenseEligible(s,s.expenses[0],s.fixed[1],2026,9,30),false);
   assert.equal(c.linkFixedPayment(s,'cargo','sp',2026,9,30),s);
@@ -99,7 +100,7 @@ check('FIN-24: the same reference twice in the month names nobody, inside the wi
     const named=relation(s);
     assert.equal(named&&named.id||null,twin.startsWith('2026-09')?'yt':null,'gemelo '+twin);}});
 check('one charge pays its own month even when its BOOK posts next month',()=>{
-  const s=state({chargeDate:'2026-09-30',bookDate:'2026-10-02'});s.fixed=[s.fixed[0]];
+  const s=state({chargeDate:'2026-09-30',bookDate:'2026-10-02'});s.fixed=[s.fixed[0]];s.fixed[0].day=28;
   Object.assign(s.expenses[0],{merchant:'YouTube Premium',obName:'COMPRA YOUTUBE PREMIUM'});
   assert.deepEqual(paid(s),{yt:false},'FIN-27: el BOOK no paga además octubre');
   assert.deepEqual(paid(s,9,30),{yt:true},'septiembre por la referencia exacta del cargo');

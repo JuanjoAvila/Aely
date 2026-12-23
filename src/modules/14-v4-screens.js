@@ -688,8 +688,13 @@ function pr6DondeQueda(s, id, y, m, today){
    baja todo el recorrido por igual, así que el mínimo baja justo eso y su día no se mueve; lo que
    sí cambia es el primer día en negativo, y ese se vuelve a recorrer (`minWalk`). */
 function planRecibosBancos(totals, pack, gasto){
-  return Object.keys(pack.pendingByBank||{}).map(function(bank){
-    const evs=(totals.evsByBank&&totals.evsByBank[bank])||[];
+  const evsBy=totals.evsByBank||{}, delOtro=function(b){ return evsBy[b].some(function(e){ return e.deMes; }); };
+  // Un banco sin recibos por delante puede deber aún el del mes pasado (#1162).
+  const conLoDeAntes=Object.keys(evsBy).reduce(function(o,b){ if(!(b in o)&&delOtro(b)) o[b]=0; return o; },Object.assign({},pack.pendingByBank));
+  return Object.keys(conLoDeAntes).map(function(bank){
+    const evs=evsBy[bank]||[];
+    // Del mes pasado y sin salir todavía: los únicos con `deMes` que no van en «sin restar».
+    const deAntes=evs.filter(function(e){ return e.deMes&&!e.sinRestar; }), antes=deAntes.reduce(function(s,e){ return s-e.amt; },0);
     // Entradas y traspasos que caen antes del último recibo: los de después no tocan el mínimo.
     const ultimo=pack.pendingBills.reduce(function(d,x){ return x.bank===bank?Math.max(d,Number(x.day)||0):d; },0);
     // Pagados según Plan pero aún no restados del saldo (cuenta a mano sin lectura posterior):
@@ -698,8 +703,8 @@ function planRecibosBancos(totals, pack, gasto){
     // Sin cobro pero ya restado del «Tienes hoy» por calendario: se devuelve en su fila (revisión 237, H2).
     const yaRestado=evs.reduce(function(s,e){ return e.yaRestado?s+e.amt:s; },0);
     // `pend` es tu parte, la de la cabecera de Recibos; lo de otros que cobra el banco va en `otros`.
-    const otros=Number(pack.otrosByBank[bank])||0;
-    const b={bank:bank, known:false, bal:null, pend:(Number(pack.pendingByBank[bank])||0)-otros, otros:otros, sinRestar:sinRestar, yaRestado:yaRestado, min:null, minDay:null, shortDay:null, falta:0,
+    const otros=Number((pack.otrosByBank||{})[bank])||0;
+    const b={bank:bank, known:false, bal:null, pend:(Number(conLoDeAntes[bank])||0)-otros, otros:otros, sinRestar:sinRestar, antes:antes, antesMes:deAntes.length?deAntes[0].deMes:null, yaRestado:yaRestado, min:null, minDay:null, shortDay:null, falta:0,
       flows:evs.filter(function(e){ return e.id!=null&&(e.kind==="income"||e.kind==="transfer")&&e.day<=ultimo; })};
     /* `minByBank` arranca en `bankBal[b]||0` también para un banco sin cuenta: con un recibo en
        un banco que no tienes dado de alta salía «Falta 200 €» inventado (revisión 28/10/2026).
@@ -1397,6 +1402,11 @@ function pr6EnMes(m){
   const n=monthLong(m-1);
   return tf(/^[aeiouàèéíòóú]/i.test(n)?"v4_upcoming_in_v":"v4_upcoming_in",{mes:n});
 }
+// «Recibos de noviembre», y en catalán «Rebuts d'octubre».
+function pr6RecibosDe(m){
+  const n=monthLong(m-1);
+  return tf(/^[aeiouàèéíòóú]/i.test(n)?"pr6_recibos_de_v":"pr6_recibos_de",{mes:n});
+}
 // Como mucho cuatro líneas y solo las que tienen dato (SPEC §2.1); sin ninguna no se despliega.
 function pr6LineasCerrado(c){
   const out=[];
@@ -1936,6 +1946,7 @@ function LlegaSheet({state, set, totals, pack, onClose, ensayo}){
         React.createElement("div",Object.assign({className:"pr6-fold-in pr6-ll-det"},teclado?{"aria-hidden":"true",inert:""}:null),
           fila("hoy",t("pr6_tienes_hoy"),b.known?eur(b.bal):"—"),
           fila("rec",t("pr6_faltan_recibos"),"− "+eur(b.pend)),
+          b.antes>0.005&&fila("antes",pr6RecibosDe(b.antesMes),"− "+eur(b.antes)),
           b.otros>0.005&&fila("otros",t("pr6_parte_otros"),"− "+eur(b.otros)),
           b.sinRestar>0.005&&fila("sinr",t("pr6_sin_restar"),"− "+eur(b.sinRestar)),
           b.yaRestado>0.005&&fila("yares",t("pr6_ya_restado"),"+ "+eur(b.yaRestado)),
@@ -2454,7 +2465,8 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     const rv=repartoVigente(f), rr=rv?repartoResolver(rv,aviso.cobrado):null;
     const parche=rr&&rr.ok?{bankAmount:aviso.cobrado,amount:rr.mia,reparto:rr.partes}:f.bankAmount>0?{bankAmount:aviso.cobrado}:{amount:aviso.cobrado};
     const cambio=reciboPrecioCambio(f.id,parche);
-    const previa=f.paymentProofs&&f.paymentProofs[cur];
+    // La que paga este mes, esté en su cajón o en el de al lado; se reata donde está.
+    const previa=fixedPaymentStoredProof(state,f,y,m), cajon=Object.keys(f.paymentProofs||{}).find(function(k){ return f.paymentProofs[k]===previa; });
     /* Una parte «Lo descuento» a partes iguales cambia con el precio: si su deuda no cuadra, se
        pregunta como al editar o quitar el recibo (DIN-10; antes se guardaba callando y la tarjeta
        sumaba de más). Mientras pregunta, otro toque no guarda dos veces. */
@@ -2471,7 +2483,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         if(e&&!fixedPaymentState(n,e,y,m,today).paid){
           if(previa){
             const r=Object.assign({},n,{fixed:n.fixed.map(function(o){
-              return o.id===e.id?Object.assign({},o,{paymentProofs:Object.assign({},o.paymentProofs,{[cur]:fixedPaymentBind(previa,o,m)})}):o;
+              return o.id===e.id?Object.assign({},o,{paymentProofs:Object.assign({},o.paymentProofs,{[cajon]:fixedPaymentBind(previa,o,m)})}):o;
             })});
             if(fixedPaymentState(r,r.fixed.find(function(o){ return o.id===e.id; }),y,m,today).paid) n=r;
           }
