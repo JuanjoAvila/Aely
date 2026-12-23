@@ -1177,7 +1177,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     React.createElement("div",{className:"pr6-vista"},
       React.createElement("div",{className:"pr6-sum-h"},
         React.createElement("div",{className:"plan-tit"},
-          React.createElement("div",{className:"v4-micro"}, sig?tf("pr6_se_van",{month:monthLong(sigM-1)}):planQuedaTxt(month)),
+          React.createElement("div",{className:"v4-micro"}, sig?tf("pr6_se_van",{month:monthLong(sigM-1)}):tf("v4_plan_left",{month:monthLong(month-1)})),
           // La hoja es del mes en curso: en la vista del siguiente no hay «i».
           !sig&&RptInfo({onClick:onAbrirReparto})),
         React.createElement("button",{type:"button",className:"pr6-mes-nav","data-testid":"plan-mes-nav",onClick:cambiarVista,
@@ -1225,7 +1225,6 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     };
     const bancos=Array.from(new Set(importables.map(function(d){ return entOf(d.bank).label; })));
     return React.createElement(React.Fragment,null,
-      React.createElement(PlanSueldoVacio,{state:state,totals:totals,month:month,onOpen:onAbrirReparto,cifra:importables.length?"—":eur(pack.pendingBillsTotal)}),
       tabs,
       React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"plan-onb"},
         // La flecha que da la vuelta es de «cargos que se repiten»; sin ninguno, el «+» de empezar uno.
@@ -2331,7 +2330,8 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         const expected={identity:fixedPaymentIdentity(expenseBankOf(x),x),model:fixedPaymentModel(f,m),paidYm:f2.paidYm,paidDay:f2.paidDay};
         // Si de este cargo se dijo «no es este recibo», elegirlo lo deshace (como en Gastos).
         const r=reponerCargoDeRecibo(s2,x.id,f.id,y,m,today,expected);
-        const n=r?r.state:linkFixedPayment(s2,x.id,f.id,y,m,today,expected);
+        // Lo apuntado a mano solo pierde el veto (`sinVetoAMano`): aquí se confirma el pago, así que además se enlaza.
+        const n=r&&r.e?r.state:linkFixedPayment(r?r.state:s2,x.id,f.id,y,m,today,expected);
         if(n===s2) return null;
         if(r&&r.e) subir.push(r.e);
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).

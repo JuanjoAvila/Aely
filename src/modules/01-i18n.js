@@ -230,11 +230,11 @@ const LANG = {
     v4_ob_c1s:"Cuentas, deudas, metas e inversiones.",
     v4_ob_c2t:"Se apunta solo",
     v4_ob_c2s:"Pagas y el aviso se apunta solo.",
-    v4_ob_c2s_banco:"Con cuenta, conecta tu banco.",
+    v4_ob_c2s_banco:"Toca + o conecta el banco cuando tengas cuenta.",
     v4_ob_c3t:"Para decidir",
     v4_ob_c3s:"Saber si puedes gastarte algo.",
     v4_ob_title2:"Apunta tus gastos",
-    v4_ob_sub2:"Toca + en Gastos y listo.",
+    v4_ob_sub2:"Toca + en Gastos. Del banco, solo con cuenta y banco conectado.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Café",
     v4_ob_start:"Empezar con {x} €/mes",
     v4_set_profile_sync:"sincronizado ✓", v4_set_profile_local:"en este dispositivo",
@@ -274,7 +274,9 @@ const LANG = {
     // ir al banco todo el rato para saber lo que era»).
     v4_exp_note:"Concepto", v4_exp_note_ph:"De qué era (ej. cena del sábado)",
     v4_budget_sheet:"Tu presupuesto del mes", v4_budget_sheet_h:"Solo el día a día: súper, bares, caprichos. Los recibos van aparte.",
+    v4_budget_sheet_res:"Ya tienes {r} apartados para metas y deudas: tu límite para gastar queda en {x}.",
     desp_t:"Te he guardado {x}", desp_s:"Te sobran con recibos, deudas, metas y ahorro ya apartados", desp_mas:"Ya descontados los {x} de más", desp_tapa:"Puedo tapar {x}", desp_falta:"Seguirás {x} por encima", desp_justo:"Te quedas justo en el límite", desp_usar:"Usarlos", desp_linea:"Con lo de la despensa", desp_hecho:"{x} más para gastar", desp_tapado:"{x} tapados",
+    v4_budget_sheet_desp:"La despensa ha puesto {d} este periodo: puedes gastar {x}.",
     // Estas tres estaban SOLO en inglés y catalán: en castellano (el idioma de la casa) la app
     // pintaba la clave pelada «tb_removed» / «tb_nodel» en el toast (bug encontrado 2026-07-24
     // por el test de claves i18n).
@@ -576,11 +578,11 @@ const LANG = {
     v4_ob_c1s:"Accounts, debts, goals and investments.",
     v4_ob_c2t:"It logs itself",
     v4_ob_c2s:"You pay and the alert logs itself.",
-    v4_ob_c2s_banco:"With an account, link your bank.",
+    v4_ob_c2s_banco:"Tap +, or link your bank once you're signed in.",
     v4_ob_c3t:"To decide with",
     v4_ob_c3s:"Know if you can afford it.",
     v4_ob_title2:"Log your spending",
-    v4_ob_sub2:"Tap + on Expenses and you're done.",
+    v4_ob_sub2:"Tap + on Expenses. From your bank, only when you're signed in and linked.",
     v4_ob_demo1:"Groceries", v4_ob_demo2:"Coffee",
     v4_ob_start:"Start with {x} €/month",
     v4_set_profile_sync:"synced ✓", v4_set_profile_local:"on this device",
@@ -618,7 +620,9 @@ const LANG = {
     f_fx_eq:"= {x} at the rate from {date}", f_undo_deleted:"Expense deleted", f_undo:"Undo",
     v4_exp_note:"Note", v4_exp_note_ph:"What it was for (e.g. Saturday dinner)",
     v4_budget_sheet:"Your monthly budget", v4_budget_sheet_h:"Day-to-day only: groceries, eating out, treats. Bills are separate.",
+    v4_budget_sheet_res:"{r} is already set aside for goals and debts, so your spending limit is {x}.",
     desp_t:"I've saved you {x}", desp_s:"Left over once bills, debts, goals and savings are set aside", desp_mas:"The {x} you went over is already taken off", desp_tapa:"I can cover {x}", desp_falta:"You'll still be {x} over", desp_justo:"That leaves you right at the limit", desp_usar:"Use it", desp_linea:"Including the stash", desp_hecho:"{x} more to spend", desp_tapado:"{x} covered",
+    v4_budget_sheet_desp:"Your stash added {d} for this period: you can spend {x}.",
     st_mode_hint:"Plan shows bills only: no debts or goals.",
     settings:"Settings", language:"Language", theme:"Colour theme", currency:"Display currency",
     save:"Save", backup:"Backup", st_imports:"Imports",
@@ -911,11 +915,11 @@ const LANG = {
     v4_ob_c1s:"Comptes, deutes, metes i inversions.",
     v4_ob_c2t:"S'apunta sol",
     v4_ob_c2s:"Pagues i l'avís s'apunta sol.",
-    v4_ob_c2s_banco:"Amb compte, connecta el banc.",
+    v4_ob_c2s_banco:"Toca + o connecta el banc quan tinguis compte.",
     v4_ob_c3t:"Per decidir",
     v4_ob_c3s:"Saber si t'ho pots gastar.",
     v4_ob_title2:"Apunta les teves despeses",
-    v4_ob_sub2:"Toca + a Despeses i llestos.",
+    v4_ob_sub2:"Toca + a Despeses. Del banc, només amb compte i banc connectat.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Cafè",
     v4_ob_start:"Comença amb {x} €/mes",
     v4_set_profile_sync:"sincronitzat ✓", v4_set_profile_local:"en aquest dispositiu",
@@ -953,7 +957,9 @@ const LANG = {
     f_fx_eq:"= {x} amb el canvi del {date}", f_undo_deleted:"Despesa esborrada", f_undo:"Desfer",
     v4_exp_note:"Concepte", v4_exp_note_ph:"De què era (ex. sopar de dissabte)",
     v4_budget_sheet:"El teu pressupost del mes", v4_budget_sheet_h:"Només el dia a dia: súper, bars, capricis. Els rebuts van a part.",
+    v4_budget_sheet_res:"Ja tens {r} apartats per a metes i deutes: el teu límit per gastar queda en {x}.",
     desp_t:"T'he guardat {x}", desp_s:"Et sobren amb rebuts, deutes, metes i estalvi ja apartats", desp_mas:"Ja descomptats els {x} de més", desp_tapa:"Puc tapar {x}", desp_falta:"Continuaràs {x} per sobre", desp_justo:"Et quedes just al límit", desp_usar:"Fes-los servir", desp_linea:"Amb el del rebost", desp_hecho:"{x} més per gastar", desp_tapado:"{x} tapats",
+    v4_budget_sheet_desp:"El rebost hi ha posat {d} aquest període: pots gastar {x}.",
     st_mode_hint:"El Pla només amb rebuts: sense deutes ni metes.",
     settings:"Configuració", language:"Idioma", theme:"Tema de color", currency:"Moneda en pantalla",
     save:"Desa", backup:"Còpia de seguretat", st_imports:"Importacions",
@@ -3469,7 +3475,7 @@ function cargoDeRecibo(e, s){
    Deducido, «No es este recibo» (`reciboNo`) lo devuelve a Gastos en el acto y en los dos móviles.
    → {f, y, m, today}: el recibo y el mes que paga, o null. */
 function reciboSinMarca(e, s){
-  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e)) return null;
+  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e) && !isManualExpenseSource(e.source)) return null;
   return recibosSinMarcaDeMes(s, String(e.date||"").slice(0,7)).get(e) || null;
 }
 /* Lo que la lista escribe junto a un cargo de recibo: «Recibo: X» si es seguro, «¿Recibo: X?» si
