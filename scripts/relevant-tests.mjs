@@ -219,6 +219,8 @@ export const E2E_MAP = [
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs", "e2e/gastos-dividendo.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs", "e2e/gastos-dividendo.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
+  // «¿Es la misma nómina?» (23/12/2026): se pregunta en Gastos con el motor de 08; textos en 01 y estilo en el shell.
+  ...["src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/shell.html"].map(function (f) { return { file: f, specs: ["e2e/gastos-misma-nomina.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».

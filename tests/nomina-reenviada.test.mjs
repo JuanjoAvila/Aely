@@ -11,9 +11,13 @@ import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 const source=file=>fs.readFileSync(new URL("../"+file,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const order=JSON.parse(source("src/build-order.json"));
 const HOY=Date.parse("2026-11-21T11:00:00Z");
-const c=loadPureLogic(source("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>source("src/modules/"+f)).join("\n")));
 let ahora=HOY;
-c.Date=class extends Date{ constructor(...a){ super(...(a.length?a:[ahora])); } static now(){ return ahora; } };
+const carga=muta=>{
+  const x=loadPureLogic(source("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>muta(f,source("src/modules/"+f))).join("\n")));
+  x.Date=class extends Date{ constructor(...a){ super(...(a.length?a:[ahora])); } static now(){ return ahora; } };
+  return x;
+};
+let c=carga((f,t)=>t);
 const edge=(file,imports={})=>{
   const mod={exports:{}}, raw=source(file).replace(/^import\s[\s\S]*?from\s+"[^"]+";\n/gm,"");
   new Function("module","exports",...Object.keys(imports),transformSync(raw,{loader:"ts",format:"cjs"}).code)(mod,mod.exports,...Object.values(imports));
@@ -50,7 +54,7 @@ const dice=(s,id,r,n,sal,x,t)=>Object.assign({},s,c.nominaDice(s,de(s,id),{r,n:n
 const con=(s,filas)=>Object.assign({},s,{expenses:BASE.concat(filas)});
 const junta=(a,b)=>Object.assign({},a,c.reciboNoUnion(a,b));   // `a` baja la nube, donde ya estÃ¡ lo de `b`
 const sug=s=>c.limiteSugerido(s,ahora);
-let hechas=0; const caso=(nombre,f)=>{ try{ f(); hechas++; }catch(e){ e.message=nombre+"\n"+e.message; throw e; } };
+const casos=[], caso=(nombre,f)=>{ casos.push([nombre,f]); };
 
 const PUB="3600/3460/3600/100/800/800", BIEN="2100/1960/2100/100/800/800", TARDE="2100/460/2100/1600/-700/-700";
 caso("sin contestar no cambia nada, y se pregunta con las dos filas delante",()=>{
@@ -165,6 +169,17 @@ caso("sin el concepto, que la nube no guarda, el Â«noÂ» sigue siendo un sueldo",
   assert.equal(ve(estado(nuevo)),BIEN,"sin la palabra se empareja sola, como hoy");
   assert.equal(ve(con(dice(estado(PAR),"e","no"),nuevo)),PUB);
 });
+caso("sin la nómina que señaló: si no ha bajado se espera; si la borró, se vuelve a preguntar con la que queda",()=>{
+  const otra=nomina("n2","2026-11-10",{merchant:"NOMINA OTRA SL",obName:"NOMINA OTRA SL",amount:-900,extId:"N2"});
+  const dicho=dice(estado(PAR.concat(otra)),"e","si","n","s"), sin=Object.assign({},dicho,{expenses:dicho.expenses.filter(x=>x.id!=="n")});
+  assert.equal(pregunta(sin),"","aún no ha bajado en este móvil: no se le cambia por otra");
+  const borrada=Object.assign({},sin,c.lapidaPon(dicho,c.expenseDeletionKey(de(dicho,"n"))));
+  assert.equal(pregunta(borrada),"llegada e n2 s"); assert.equal(ve(borrada),ve(sin),"mientras, cuenta como antes de contestar");
+});
+caso("si ya había dicho «no es un traspaso» de ella, no se le pregunta otra vez",()=>{
+  const s=estado(PAR), v=Object.assign({},s,c.traspasoNoEsMio(s,de(s,"e"),HOY));
+  assert.equal(pregunta(s),"llegada e n s"); assert.equal(pregunta(v),""); assert.equal(ve(v),CUENTA);
+});
 /* CAMBIAR DE IDEA */
 caso("Â«no es un traspasoÂ» u otra categorÃ­a cambian la respuesta, y no la dejan en conflicto",()=>{
   const dicho=dice(estado(PAR),"e","si","n","s"), mueve=id=>Object.assign({},dicho,c.traspasoNoEsMio(dicho,de(dicho,id),HOY+9));
@@ -183,4 +198,34 @@ caso("editar una fila de la que ya se hablÃ³ no cambia lo dicho, tampoco en el o
     for(const s of [aqui,alli]){ assert.equal(ve(s).split(" ")[0],r==="si"?BIEN:CUENTA,id+" "+r); assert.equal(pregunta(s),""); }
   }
 });
-console.log("nomina-reenviada: "+hechas+" casos OK");
+for(const [nombre,f] of casos){ ahora=HOY; try{ f(); }catch(e){ e.message=nombre+"\n"+e.message; throw e; } }
+// Un mutante por regla: quitada, algÃºn caso tiene que caer.
+const B="08-motor-bank.js", MUTANTES=[
+  [B,"if(sal.l.length) out.push({tipo:\"salida\"","if(sal.l.length>1) out.push({tipo:\"salida\""],
+  [B,"if(vs.some(function(v){ return v.r!==g.r; })){ g.r=\"conflicto\"; return; }",""],
+  [B,"if(citados.has(h)) return;",""],
+  [B,"||g.s&&l.some(function(o){ return o!==g&&o.s===g.s; })",""],
+  [B,"g.r=g.s?\"conflicto\":\"espera\"","g.r=g.s?\"conflicto\":\"si\""],
+  [B,"if(!g.n) g.r=\"espera\";","if(!g.n){ g.r=\"si\"; g.n=g.e; }"],
+  [B,":nominaBorrada(s,del,vs[0].n)",":false"],
+  [B,"if(g.r===\"no\"&&g.e.category===\"ingreso\") r.suyas","if(false) r.suyas"],
+  [B,"r.suyas.set(String(g.n.id),ownTransferCents(g.n));",""],
+  [B,"g&&g.x.some(function(q){ return nominaEs(q,o); })||",""],
+  [B,"if(sal.pend&&!ss.length) return;",""],
+  [B,"||nominaPreguntas(s,nowMs).length>0",""],
+  [B,"nominaRegistro(s).espera.some(function(d){ return hoy-d<=NOMINA_ESPERA_DIAS; })||",""],
+  [B,"deSalida?{r:\"si\"","false?{r:\"si\""],
+  [B,"||r!==\"conflicto\"&&!nominaConceptoVale(s,e,ns)",""],
+  [B,"if(nominaVetoSuelto(s,reg,e)) return;",""],
+  [B,"dateMs(e.date)<desde||",""],
+  [B,"return Object.assign({},d,nominaEdita(d?Object.assign({},s,d):s,antes,ahora));","return d;"],
+  ["17-plan-reparto.js","nominaEnDuda(state,now)","false"]
+];
+const vivos=[];
+for(const [file,de,a] of MUTANTES){
+  if(source("src/modules/"+file).split(de).length!==2){ vivos.push("sin ancla: "+de.slice(0,60)); continue; }
+  c=carga((f,t)=>f===file?t.replace(de,()=>a):t);
+  if(casos.every(([,f])=>{ ahora=HOY; try{ f(); return true; }catch(e){ return false; } })) vivos.push(de.slice(0,90)+" â†’ "+a.slice(0,40));
+}
+assert.deepEqual(vivos,[],"mutantes vivos");
+console.log("nomina-reenviada: "+casos.length+" casos OK ("+MUTANTES.length+" mutantes cazados)");
