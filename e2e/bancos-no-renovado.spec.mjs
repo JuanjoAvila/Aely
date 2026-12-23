@@ -102,14 +102,20 @@ test("renovado de verdad (la fila trae otra fecha): sin aviso", async ({ page })
   await expect(page.locator(".v4-bank-issues")).toHaveCount(0);
 });
 
-test("★ sale al banco y vuelve por su cuenta, sin respuesta: se avisa al volver a la app", async ({ page }) => {
+test("★ sale al banco y vuelve por su cuenta, sin respuesta: al volver a la app se mira cómo quedó", async ({ page }) => {
   await abre(page, {});
   await cartera(page);
   await page.waitForTimeout(1200);
   await expect(page.locator(".v4-bank-issues")).toHaveCount(0);
-  await page.evaluate((m) => {
+  const vuelve = (status) => page.evaluate(([m, status]) => {
+    window.__e2eCloudRows.bank_links = [Object.assign({}, window.__e2eCloudRows.bank_links[0], { status })];
     localStorage.setItem("mc_bk_renueva", JSON.stringify(m));
     document.dispatchEvent(new Event("visibilitychange"));
-  }, { n: "CaixaBank", v: VU, t: Date.now() - 11 * 60_000 });
+  }, [{ n: "CaixaBank", v: VU, t: Date.now() - 11 * 60_000 }, status]);
+  // Cartera tenía la fila viva; al intentarlo se cortó. No vale lo que recordaba: se vuelve a mirar.
+  await vuelve("pending");
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".v4-bank-issues.soon")).toHaveCount(0);
+  await vuelve("active");
   await expect(page.locator(".v4-bank-issues.soon .v4-bank-issue")).toContainText(SIGUE + DIA);
 });

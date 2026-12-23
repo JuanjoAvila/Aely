@@ -490,7 +490,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         const msg=(e&&e.message)||String(e);
-        bankAvisaFallo(state, showToast, "⚠ "+t("bank_error"));
+        bankAvisaFallo(state, showToast, "⚠ "+t("bank_error"), e);
         /* ANTES ESTE FALLO ERA MUDO: solo un toast, que se lee y se olvida. La conexión de TR
            por Open Banking rechazada (2026-08-01: «da error») no dejó NINGÚN rastro en
            app_events — no había forma de saber, sin estar delante de su móvil en ese instante,

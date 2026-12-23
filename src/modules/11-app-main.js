@@ -2137,7 +2137,7 @@ function App(){
       return runBrokerSync({manual:true,soloTr:true});
     });
   };
-  const falloBanco=function(m){ bankAvisaFallo(stateRef.current, showToast, m); };
+  const falloBanco=function(m,e){ bankAvisaFallo(stateRef.current, showToast, m, e); };
   const bancoConectado=function(){
     bankRenuevaCierra();
     showToast("✓ "+t("bank_connected"));
@@ -2179,7 +2179,7 @@ function App(){
       bancoConectado();
     },function(e){
       bankConfirmAcaba(tok,false);
-      falloBanco("⚠ "+t("bank_error"));
+      falloBanco("⚠ "+t("bank_error"),e);
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
     });
@@ -2613,7 +2613,7 @@ function App(){
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
-        falloBanco("⚠ "+t("bank_error"));
+        falloBanco("⚠ "+t("bank_error"),e);
       });
   };
   useEffect(function(){

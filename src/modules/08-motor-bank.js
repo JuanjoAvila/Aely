@@ -7480,8 +7480,10 @@ function bankIssuesOf(links, dbLinks){
    · sigue activa con la MISMA fecha → no se renovó y sigue funcionando;
    · fecha nueva → se renovó, aunque lo hiciera otro móvil;
    · cualquier otro estado → no se afirma nada: de eso ya avisa `bankIssues`.
-   Si vuelve con error se sabe al momento; si no vuelve, se le da un rato por si sigue en el banco. */
-const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000;
+   Si vuelve con error se sabe al momento; si no vuelve, se le da un rato por si sigue en el banco.
+   Solo vale la fila leída DESPUÉS de que el servidor atendiera la petición: puede cortar el enlace al
+   pedirla, y con la app abierta de fondo la de antes decía «sigue funcionando» de uno ya cortado. */
+const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
    red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
 function bankTexto(k){ return t(k)!==k; }
@@ -7501,30 +7503,34 @@ function bankRenuevaSale(filas, aspsp, now){
   const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; });
   if(l) try{ localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify({n:aspsp, v:l.valid_until||null, t:now})); }catch(e){}
 }
-function bankRenuevaFalla(){
+function bankRenuevaFalla(now){
   const p=bankRenuevaMarca();
   if(!p) return false;
-  try{ localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify(Object.assign(p,{f:1}))); }catch(e){}
+  try{ localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify(Object.assign(p,{f:now}))); }catch(e){}
   return true;
 }
-function bankNoRenovado(s, filas, now){
+function bankNoRenovado(s, filas, now, leido){
   const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=p?now-p.t:-1;
   if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
+  if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
   if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
   return (filas||[]).find(function(l){
     return l && l.aspsp_name===p.n && l.status==="active" && (l.valid_until||null)===p.v
-      && !(new Date(l.valid_until||NaN).getTime()<=now) && !bankLinkSinCuentas(s,l);
+      && !(new Date(l.valid_until||NaN).getTime()<=now) && !bankLinkSinCuentas(s,l)
+      // Activo pero sin ninguna cuenta que leer no trae nada. Los enlaces antiguos solo guardan su IBAN.
+      && !!((l.accounts||[]).length ? l.accounts.some(function(a){ return a&&a.uid; }) : l.iban);
   })||null;
 }
 function bankNoRenovadoTxt(l){
   const d=new Date(l.valid_until||NaN);
   return tf("bk_noren",{x:isNaN(d)?"—":d.toLocaleDateString(loc(),{day:"numeric",month:"long"})});
 }
-/* El aviso al fallar. Mira la fila antes de hablar; si no puede, dice lo genérico, que siempre es verdad. */
-function bankAvisaFallo(s, avisa, generico){
-  if(!bankRenuevaFalla()){ avisa(generico); return; }
+/* El aviso al fallar. Mira la fila antes de hablar; si no puede, dice lo genérico, que siempre es verdad.
+   Sin respuesta (`e` de red) tampoco afirma nada: la petición puede estar llegando ahora al servidor. */
+function bankAvisaFallo(s, avisa, generico, e){
+  if(bankCanjeFalloDeRed(e)||!bankRenuevaFalla(Date.now())){ avisa(generico); return; }
   bankFilasPronto().then(function(filas){
-    const l=bankNoRenovado(s, filas, Date.now()), en=l&&entFromAspsp(l.aspsp_name);
+    const now=Date.now(), l=bankNoRenovado(s, filas, now, now), en=l&&entFromAspsp(l.aspsp_name);
     return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
   }).catch(function(){ return generico; }).then(function(m){
     avisa(m);
