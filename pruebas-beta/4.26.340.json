@@ -1,0 +1,25 @@
+{
+  "que": "Gastos → Suscripciones pasa a ser un calendario del mes; en un recibo fijo manda Recibos",
+  "e2e": [
+    "gastos-calendario-subs",
+    "gastos-v5-subs",
+    "gastos-suscripciones-deteccion",
+    "gastos-suscripciones-movil",
+    "dos-moviles-suscripciones"
+  ],
+  "node": [
+    "calendario-subs",
+    "suscripciones-deteccion",
+    "gastos-subs-ya-recibo",
+    "fixed-payment-state",
+    "recibo-invariante",
+    "recibos-bajas-y-union",
+    "presupuesto-rendimiento",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

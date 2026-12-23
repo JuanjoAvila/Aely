@@ -1,0 +1,5 @@
+{"rojos":[],"verdes":[
+"e2e/gastos-calendario-subs.spec.mjs",
+"e2e/gastos-v5-subs.spec.mjs e2e/gastos-suscripciones-deteccion.spec.mjs e2e/gastos-suscripciones-movil.spec.mjs e2e/gastos-v5-filtro.spec.mjs e2e/gastos-v5-secciones.spec.mjs e2e/gastos-v5-ciclos.spec.mjs e2e/gastos-v5.spec.mjs e2e/gastos-cajones.spec.mjs e2e/privacidad-consentimiento.spec.mjs e2e/ios-traspaso-categoria.spec.mjs",
+"e2e/smoke.spec.mjs e2e/csp.spec.mjs e2e/botnav-esconder.spec.mjs e2e/persistencia.spec.mjs e2e/savedat-arranque.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/inicio-offline.spec.mjs e2e/sin-red-al-volver.spec.mjs e2e/sw-red-cortada.spec.mjs e2e/listas-render.spec.mjs e2e/inicio-v42.spec.mjs e2e/inicio-cargos.spec.mjs e2e/inicio-tocar-abre.spec.mjs"
+]}
