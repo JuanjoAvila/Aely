@@ -1247,8 +1247,13 @@ gasto retira la clave vieja y levanta la nueva si constaba (10 → 12 → 10 esc
 en la nube encadena el borrado de la fila vieja y el alta de la corregida (`subeEdicionesDeGasto`;
 misma id: en paralelo el alta chocaba con la clave primaria, `23505`). Si el borrado falla, el
 alta no se lanza y la edición espera en una cola en memoria hasta la siguiente edición o el
-evento `online`; **límite:** si la app se cierra antes, la fila vieja queda en la nube y el
-repaso dará `23505` con origen `backfill`. Los eventos de error de `addExpense`/`deleteExpense`
+evento `online`. Lo que se quede sin subir (sin sesión, o la app cerrada antes de volver la red) lo
+arregla la lectura siguiente desde el 23/12/2026: `versionesDeGasto` compara lo corregido aquí con la
+fila de su mismo id y, si la lápida es posterior a la fila, `subeVersion` la cambia. Con un banco, una
+cuenta o una referencia conocidos y distintos no se toca. Si dos móviles corrigen el mismo apunte a mano
+queda la última corrección (`aplicaVersiones`); a menos de 5 s manda la nube. `ranuraLibre` deja como
+dos las compras iguales llevadas al mismo día o importe. **Límite:** dos móviles sin red que corrigen a
+la vez dos compras iguales al mismo importe chocan en el índice único y en uno puede faltar una. Los eventos de error de `addExpense`/`deleteExpense`
 llevan la puerta de origen (`GASTO_ORIGENES`).
 
 **Condición de publicación (medida en la revisión del 13/10).** Un dispositivo con la 4.26.120

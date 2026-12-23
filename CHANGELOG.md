@@ -1,3 +1,19 @@
+## [4.26.333] — 2026-12-23 · Candidata de beta: lo corregido en un gasto llega a los otros móviles
+
+- **Por qué**: al corregir el importe o el día de un gasto sin sesión, o sin red si la app se cerraba antes de que volviera, la nube seguía con la fila vieja. Este móvil lo enseñaba bien; en el otro, el gasto no salía.
+- **La versión que faltaba (`versionesDeGasto`, `aplicaVersiones`, `subeVersion`, 00)**: en cada lectura, lo corregido aquí que no está en la tabla se compara con la fila de su mismo id. Si la corrección es posterior, se cambia la fila. Si los dos móviles corrigieron lo mismo queda uno, el de la última corrección; con menos de 5 s de diferencia manda la nube.
+- **Nada de otro**: un banco, cuenta o referencia conocidos y distintos es otro cargo y no se toca. El borrado de la fila vieja exige que siga igual que cuando se leyó. Una corrección no se sube a la cuenta que entre después en el mismo móvil.
+- **El día cambiado en el otro móvil (`mergeExpensesFromCloud`)**: ahora se adopta. Antes, al llegar la baja de la versión vieja, el gasto dejaba de contar.
+- **Dos compras iguales (`ranuraLibre`)**: corregidas al mismo día o importe siguen siendo dos; antes la segunda chocaba en la tabla y se perdía.
+- **La categoría de un apunte a mano (`catStaleAfter`)**: si no pudo subir, se reintenta. Antes no subía nunca.
+- **La sesión renovada (`syncCloudExpenses` y el sondeo, 11)**: al volver a primer plano, la lectura en vuelo se descartaba callada. Ahora se repite si la cuenta es la misma.
+- **Cambia cifras guardadas**: en un móvil donde faltaba un gasto corregido en otro, al actualizar aparece, y lo gastado puede subir, también en meses pasados.
+- **Límite conocido**: dos móviles sin red que corrigen a la vez dos compras iguales al mismo importe: la tabla solo admite una y en un móvil puede faltar la otra. Antes salía peor. Va en pieza aparte.
+- **Otros límites**: la categoría de un apunte a mano cambiada en un móvil no se ve en otro que ya lo tenía, como hasta ahora. Un móvil sin actualizar no ve el día corregido en otro.
+- **Pruebas**: `versiones-gasto`, `sondeo-estado` y, en el navegador con dos móviles, `sin-sesion`. `modo-pruebas` cuenta ya los 48 escritores de la nube: faltaba el de «Contar un problema».
+- **Descriptores de beta**: ninguno nuevo; 48 tandas suman al final 127 lecturas de lo corregido en un gasto.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.332] — 2026-12-23 · Candidata de beta: el dividendo reinvertido de Trade Republic se aparta cuando la persona lo dice
 
 - **Por qué**: cuando Trade Republic reinvierte un dividendo, el banco manda dos «Movimiento» sin nombre, uno que entra y otro que sale por lo mismo. La sincronización pasaba solo la salida a Inversión, así que la entrada quedaba como ingreso y el mes salía de más.

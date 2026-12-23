@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.333",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Lo que corriges en un gasto llega a todos tus móviles",
+   "en": "Expense changes reach all your phones",
+   "ca": "El que corregeixes en una despesa arriba a tots els teus mòbils"
+  },
+  "items": {
+   "es": [
+    "Lo que corriges en un gasto llega a tus otros móviles, aunque estuvieras sin conexión o con la sesión cerrada.",
+    "Si en un móvil faltaba un gasto corregido en otro, vuelve a salir, y lo gastado de ese mes puede cambiar.",
+    "Dos compras iguales corregidas al mismo día o importe siguen contando como dos."
+   ],
+   "en": [
+    "Changes you make to an expense reach your other phones, even if you were offline or signed out.",
+    "If one phone was missing an expense you had corrected on another, it shows up again, and that month's spending may change.",
+    "Two identical purchases moved to the same day or amount still count as two."
+   ],
+   "ca": [
+    "El que corregeixes en una despesa arriba als teus altres mòbils, encara que estiguessis sense connexió o amb la sessió tancada.",
+    "Si en un mòbil faltava una despesa corregida en un altre, torna a sortir, i la despesa d'aquell mes pot canviar.",
+    "Dues compres iguals corregides al mateix dia o import continuen comptant com a dues."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En modo avión, cambia el importe de un gasto en Gastos, cierra la app del todo, quita el modo avión y ábrela. BIEN: sigue la cifra nueva y, en el otro móvil, sale la misma y una sola vez. MAL: vuelve la de antes, falta o sale dos veces.",
+    "Haz lo mismo cambiando el día. BIEN: en los dos móviles sale en el día nuevo. MAL: en uno falta o sigue en el día viejo.",
+    "Compara lo gastado del mes en los dos móviles, en Inicio y en Gastos. BIEN: es la misma cifra. MAL: no coinciden un minuto después de abrir los dos con conexión."
+   ],
+   "en": [
+    "In airplane mode, change the amount of an expense in Spending, close the app fully, turn airplane mode off and open it. RIGHT: the new figure stays and the other phone shows the same one, just once. WRONG: the old one comes back, it's missing or it appears twice.",
+    "Do the same changing the day. RIGHT: both phones show it on the new day. WRONG: one is missing it or keeps the old day.",
+    "Compare this month's spending on both phones, in Home and Spending. RIGHT: it's the same figure. WRONG: they still differ a minute after opening both with a connection."
+   ],
+   "ca": [
+    "En mode avió, canvia l'import d'una despesa a Despeses, tanca l'app del tot, treu el mode avió i obre-la. BÉ: continua la xifra nova i, a l'altre mòbil, surt la mateixa i una sola vegada. MALAMENT: torna la d'abans, falta o surt dues vegades.",
+    "Fes el mateix canviant el dia. BÉ: als dos mòbils surt el dia nou. MALAMENT: en un falta o continua el dia vell.",
+    "Compara el que has gastat aquest mes als dos mòbils, a Inici i a Despeses. BÉ: és la mateixa xifra. MALAMENT: no coincideixen un minut després d'obrir-los tots dos amb connexió."
+   ]
+  }
+ },
+ {
   "v": "4.26.332",
   "d": "2026-12-23",
   "t": {
