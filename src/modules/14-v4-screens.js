@@ -5140,9 +5140,10 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const [raw,setRaw]=useState("");
   const [note,setNote]=useState("");
   const [cat,setCat]=useState("super");
-  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia.
-  const [sub,setSub]=useState(null);
-  useEffect(function(){ setSub(null); },[cat]);
+  /* Subcategoría opcional (#817). La tocada a mano ({cat, v}) manda mientras no cambie la principal, también
+     «Sin concretar»; sin tocar, la que diga el concepto (`subDeAlta`, 23/12/2026). */
+  const [subMano,setSubMano]=useState(null);
+  const sub=subMano&&subMano.cat===cat?subMano.v:subDeAlta(cat,note);
   const [nc,setNc]=useState(false);
   // Moneda en la que tecleas el importe (NO la de pantalla). Por defecto la de visualización;
   // se puede cambiar a liras/dólares/… sin tocar Ajustes.
@@ -5222,7 +5223,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(open&&!ensayo){
       guardadoRef.current=false;
       setKind("gasto"); setRaw(""); setNote(""); setCat("super"); setNc(false);
-      setTocadaAMano(false);
+      setTocadaAMano(false); setSubMano(null);
       setDate(isoLocal()); setCalOpen(false); setBankOpen(false); setCurOpen(false); setAllCatsOpen(false);
       setConceptoFoco(false); setKbPad(0); setVvAlto(0); setKbVista(false); kbTokRef.current++;
       setKbPrevio(false); previoRef.current=false; tecladoVistoRef.current=false; clearTimeout(previoTmRef.current); setKbYa(false);
@@ -5421,8 +5422,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
   };
   const cats=XC.filter(function(c){ return c.id!=="otros"; }).concat(XC.filter(function(c){ return c.id==="otros"; }));
-  const pickCat=function(id){
+  const pickCat=function(id,s){
     setCat(id); setTocadaAMano(true);
+    if(s) setSubMano({cat:id,v:s}); else if(id!==cat) setSubMano(null);
   };
   const payMode=bank==="efectivo"?"cash":(nc?"transfer":"card");
   /* Lo que escribe cada opción es lo que hoy guardaba cada mando (DIS-03): salir de Efectivo vuelve
@@ -5517,7 +5519,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
             document.addEventListener("click",fin,true);
             const tm=setTimeout(fin,600);
           },kb:kbVista,
-          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:setSub,
+          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:function(v){ setSubMano({cat:cat,v:v}); },
           numpad:React.createElement(NumPad,{value:raw,onChange:setRaw}),testPrefix:"ap",catRowsMax:2,
           catsFirst:textSizeOf(state)==="big"||textSizeOf(state)==="huge",
           // Con letra Muy grande o Enorme no cabe la fila de cabecera: «Todas ›» va al final de la fila que se desliza.

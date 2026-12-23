@@ -129,7 +129,9 @@ t("editar importe/fecha/comercio muda la sub a la clave nueva (no se pierde)", (
   assert.equal(Object.keys(r.subcats).length, 1);
   assert.equal(cli.subRekey(st, farm, farm), st, "sin cambio de clave, mismo estado");
   const aIngreso = Object.assign({}, upd, { category: "ingreso" });
-  assert.equal(Object.keys(cli.subRekey(st, farm, aIngreso).subcats).length, 0, "la sub no vale bajo otra principal");
+  const enIngreso = cli.subRekey(st, farm, aIngreso);
+  assert.equal(cli.subOf(aIngreso, enIngreso), null, "la sub no vale bajo otra principal");
+  assert.deepEqual(Object.values(enIngreso.subcats), ["-"], "queda sin concretar, y otro móvil no repone la de antes (23/12)");
   assert.equal(cli.subRekey({}, farm, upd).subcats, undefined);
 });
 

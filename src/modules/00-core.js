@@ -691,8 +691,8 @@ const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la cat
    (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
    ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
    que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
-const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
-  salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
+const SUBCATS={bares:["cafe","tapas","restaurante","delivery","comida_rapida","copas"],
+  salud:["farmacia","dentista","optica","medico","podologia","parafarmacia","fisio","psicologo","analisis"],
   coche:["taller","itv","lavado","ruedas","recambios","renting"],
   hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
@@ -729,21 +729,211 @@ function subPon(map,e,sub){
   if(v) out[k]=v; else delete out[k];
   return out;
 }
+/* LO QUE ELIGE LA PERSONA (23/12/2026). «Sin concretar» también es una elección y se guarda: con la clave
+   borrada, otro móvil que diera de alta la misma compra volvía a poner la del nombre. Quien no conoce la
+   marca la lee como sin concretar (`resolveSub`). */
+const SUB_NO="-";
+function subElige(map,e,sub){ return sub==null?Object.assign({},map,{[keyOfExpense(e)]:SUB_NO}):subPon(map,e,sub); }
 /* Editar importe/fecha/comercio (o el ACK de un renombrado) cambia `keyOfExpense`: la sub se
    muda a la clave nueva, o se quedaba huérfana y el gasto volvía a «sin concretar» en todos los
-   móviles. Si la principal cambió y la sub no le vale, se cae. */
+   móviles. Si la principal cambió y la sub no le vale, se queda «Sin concretar», elegido. */
 function subRekey(s,old,next){
   const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?m[k]:null;
-  if(!v||!next||keyOfExpense(next)===k&&resolveSub(next.category,v))return s;
+  const nv=v&&next&&(resolveSub(next.category,v)||SUB_NO);
+  if(!nv||keyOfExpense(next)===k&&nv===v)return s;
   const out=Object.assign({},m);delete out[k];
-  const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
-  return Object.assign({},s,{subcats:out});
+  out[keyOfExpense(next)]=nv;
+  return Object.assign({},s,{subcats:out},subMovida(s,old,next));
 }
-function subName(id){ return t("sub_"+id); }
+/* DE QUÉ CLAVE A QUÉ CLAVE PASÓ CADA CORRECCIÓN (23/12/2026): `subMov` = {clave de antes: [clave nueva, id, referencia,
+   hora]}. Viaja, para que otro móvil lleve a ESA compra lo que se decidió con la clave de antes. Se buscaba por
+   parecido, y con dos compras iguales la decisión de una acababa en la otra. Si la clave la comparte otra fila no
+   se apunta: no se sabría de cuál es. Las últimas 60: sin apunte no se traslada, como en la 4.26.337. */
+const SUB_MOV_TOPE=60;
+function subRef(e){ return String(e&&e.extId||""); }
+function subMovida(s,old,next){
+  const x=keyOfExpense(old), y=keyOfExpense(next), ya=s.subMov||{}, mov={};
+  if(x===y) return null;
+  const sabe=!!next.id&&old.id===next.id&&subRef(old)===subRef(next)&&!(s.expenses||[]).some(function(e){
+    if(!e||e.id===next.id) return false;
+    const k=keyOfExpense(e); return k===x||k===y; });
+  // Corregida dos veces: las claves de antes apuntan a la última.
+  Object.keys(ya).forEach(function(k){
+    const m=ya[k]; if(k===x||k===y||!Array.isArray(m)) return;
+    if(m[0]!==x) mov[k]=m; else if(sabe&&m[1]===next.id) mov[k]=[y,m[1],m[2],Date.now()];
+  });
+  if(sabe) mov[x]=[y,next.id,subRef(next),Date.now()];
+  return {subMov:Object.fromEntries(Object.entries(mov).sort(function(a,b){ return a[1][3]-b[1][3]; }).slice(-SUB_MOV_TOPE))};
+}
+/* Una compra NUEVA que estrena esa misma clave la comparte: el apunte ya no dice de cuál es, y se quita. */
+function subMovLimpia(s,filas){
+  const mov=s.subMov||{}, de={};
+  Object.keys(mov).forEach(function(k){ const m=mov[k]; if(Array.isArray(m)) (de[String(m[0]).slice(0,10)]=de[String(m[0]).slice(0,10)]||[]).push(k); });
+  if(!Object.keys(de).length) return s;
+  let out=mov;
+  (filas||[]).forEach(function(e){
+    const van=e&&de[String(e.date).slice(0,10)]; if(!van) return;
+    const y=keyOfExpense(e);
+    van.forEach(function(k){ if(out[k]&&mov[k][0]===y&&mov[k][1]!==e.id){ out=Object.assign({},out); delete out[k]; } });
+  });
+  return out===mov?s:Object.assign({},s,{subMov:out});
+}
+/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
+   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
+const CAT_ANTES={sub_tapas:["Bares y tapas","Bars & tapas","Bars i tapes"],sub_podologia:["Podología","Podiatry","Podologia"],
+  sub_parafarmacia:["Parafarmacia","Parapharmacy","Parafarmàcia"],
+  cat_sinonimos:["cafe:cafe desayunos;tapas:bar tapa cana cervezas;farmacia:medicinas medicamentos pastillas;podologia:podologo podologa",
+    "cafe:coffee breakfast;tapas:pub beers;farmacia:medicines medication pills;podologia:podiatrist",
+    "cafe:cafe esmorzars;tapas:bar tapa canya cerveses;farmacia:medicines medicaments pastilles;podologia:podoleg podologa"]};
+function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
+/* LAS QUE UN MÓVIL SIN ACTUALIZAR NO CONOCE (23/12/2026): al corregir allí la fecha, el importe o el nombre no
+   sabe mudarlas y las tiraba para todos. Quien sí las conoce las guarda en la clave retirada y las muda por el
+   id del gasto, pero solo cuando ya ha llegado el estado de quien lo corrigió: la fila sube antes, y mudarla
+   entonces pisaba la que la persona acababa de elegir allí. Si ya hay una en la clave nueva, manda esa. */
+function subNueva(v){ return v===SUB_NO||typeof v==="string"&&!!CAT_ANTES["sub_"+v]; }
+function subRetirada(s,k){ return Object.keys(expenseDeletedSet(s)||{}).some(function(d){ return d===k||d.endsWith("|"+k); }); }
+function subsAlBajar(s,prev){
+  if(s.expenses!==prev.expenses) s=subMovLimpia(s,s.expenses);
+  const m=s.subcats||{}, van=Object.assign({},s._subMuda);
+  if(s.expenses!==prev.expenses){
+    const ks=new Set(Object.keys(m).filter(function(k){ return subNueva(m[k]); }));
+    const vistas=new Set();   // la misma clave en dos filas: no se sabe de cuál es, y se queda donde está
+    if(ks.size)(prev.expenses||[]).forEach(function(e){ const k=e&&e.id&&keyOfExpense(e); if(!ks.has(k))return; if(vistas.has(k))delete van[k]; else van[k]=e.id; vistas.add(k); });
+  }
+  if(!Object.keys(van).length) return s;
+  const out=subsMudadas(m,van,s.expenses,s), quedan={};
+  Object.keys(van).forEach(function(k){
+    if(out[k]&&s.expenses.some(function(e){ return e&&e.id===van[k]&&keyOfExpense(e)!==k; })) quedan[k]=van[k];
+  });
+  if(out===m&&goalSyncEqual(quedan,s._subMuda||{})) return s;
+  return Object.assign({},s,{subcats:out,_subMuda:quedan});
+}
+// `van`: clave de antes → id del gasto. Solo las que `s` ya tiene retiradas.
+function subsMudadas(map,van,filas,s){
+  let out=map;
+  Object.keys(van).forEach(function(k){
+    const e=map[k]&&(filas||[]).find(function(x){ return x&&x.id===van[k]; }), y=e&&keyOfExpense(e);
+    if(!e||y===k||!subRetirada(s,k)) return;
+    const v=out[y]||resolveSub(e.category,out[k])||SUB_NO;
+    out=Object.assign({},out,{[y]:v}); delete out[k];
+  });
+  return out;
+}
+/* Al juntar los dos móviles. Primero, la que perdió el que no la conoce. Después, la elegida o quitada en uno
+   mientras en el otro se corregía ese gasto: allí viajó la de antes a la clave nueva y tapaba lo que la persona
+   acababa de decidir. Solo a la clave que dejó apuntada quien corrigió (`subMov`) y si aquí esa compra es la misma,
+   por id y referencia; si no se sabe, no se traslada. */
+function subsAlJuntar(r,base,local,nube){
+  const v=function(o){ return o&&o.subcats||{}; }, l=v(local), van=local._subMuda||{}, vo=v(base); let out=r;
+  Object.keys(l).forEach(function(k){
+    if(out[k]===undefined&&subNueva(l[k])&&subRetirada(nube,k)&&(van[k]||(local.expenses||[]).some(function(e){ return e&&keyOfExpense(e)===k; })))
+      out=Object.assign({},out,{[k]:l[k]});
+  });
+  // Aquí la puso el nombre sola, y la nube apunta que allí también pero ya no está: la quitó una versión sin marca.
+  Object.keys(nube.subSola||{}).forEach(function(k){
+    if(!vo[k]&&!v(nube)[k]&&out[k]&&(local.subSola||{})[k]===out[k]&&!subRetirada(nube,k)) out=Object.assign({},out,{[k]:SUB_NO});
+  });
+  out=subsMudadas(out,van,local.expenses,nube);
+  [[l,v(nube),nube],[v(nube),l,local]].forEach(function(z){
+    const a=z[0], b=z[1], mov=z[2].subMov||{};
+    Object.keys(mov).forEach(function(x){
+      const m=mov[x], y=Array.isArray(m)?m[0]:"";
+      if(!y||!vo[x]||!a[x]||a[x]===vo[x]||b[x]!==undefined||vo[y]||a[y]||b[y]!==vo[x]||subRetirada(z[2],y)) return;
+      const f=(local.expenses||[]).filter(function(e){ const k=e&&keyOfExpense(e); return k===x||k===y; });
+      if(f.length!==1||f[0].id!==m[1]||subRef(f[0])!==m[2]) return;
+      out=Object.assign({},out,{[y]:a[x]}); delete out[x];
+    });
+  });
+  return out;
+}
+function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
+
+/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
+   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
+   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
+const _sinCat={txt:null,m:null};
+function catSinonimos(){
+  const txt=catTexto("cat_sinonimos");
+  if(_sinCat.txt!==txt){
+    const m={};
+    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
+    _sinCat.txt=txt; _sinCat.m=m;
+  }
+  return _sinCat.m;
+}
+const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
+/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
+   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
+function buscaCategorias(q, ids){
+  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
+  const todas=palabras(q); if(!todas.length) return [];
+  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
+  const junto=pide.join(" "), sin=catSinonimos(), out=[];
+  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
+  const mira=function(cat,sub){
+    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
+    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
+    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
+    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
+  };
+  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
+  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
+}
+/* LA DE DENTRO, SOLA, Y SOLO DONDE NACE EL GASTO (23/12/2026): al apuntarlo o al darlo de alta el banco, tenga la
+   fecha que tenga. Lo que baja de la nube no se decide aquí: trae la suya en `subcats`. Parte de la principal ya decidida y no la
+   mueve: por eso va aparte de `KW`, que también relee lo guardado. Si el nombre encaja en dos («Bar
+   Restaurante»), no se elige ninguna. */
+const SUB_ALTA={
+  bares:{cafe:/\b(cafes?|cafeter\w*|coffee|desayunos?|esmorzars?|breakfast|starbucks)\b/,
+    tapas:/\b(bar|bares|bars|tapas?|tapes|canas?|cervezas?|cerveseria|cerveceria|cervesa|cerveses|beers?|taberna|taverna|tasca|vermut\w*)\b/,
+    restaurante:/\b(restaurant\w*|asador|braseria|marisqueria|pizzeria)\b/,
+    delivery:/\b(glovo|just ?eat|uber ?eats|deliveroo)\b/,
+    comida_rapida:/\b(mcdonald\w*|burger king|kfc|kebab|telepizza)\b/,
+    copas:/\b(discoteca|cocteleria|cocktails?|copas|copes)\b/},
+  salud:{farmacia:/\b(farmacias?|farmacies|fcia|pharmacy|medicinas?|medicines?|medicamentos?|medicaments?)\b/,
+    dentista:/\b(dentist\w*|dental\w*|odontolog\w*|ortodonc\w*)\b/,
+    optica:/\b(optic\w*)\b/,
+    medico:/\b(medic[oa]?s?|doctora?|metge\w*)\b/,
+    podologia:/\b(podolog\w*|podiatr\w*|chiropod\w*)\b/,
+    parafarmacia:/\b(parafarmaci\w*|parapharmac\w*)\b/,
+    fisio:/\b(fisio\w*|physio\w*)\b/,
+    psicologo:/\b(psicolog\w*|psycholog\w*)\b/,
+    analisis:/\b(analisis|analitic\w*|analisi)\b/}
+};
+function subDeAlta(cat, texto){
+  const m=Object.prototype.hasOwnProperty.call(SUB_ALTA,cat)?SUB_ALTA[cat]:null, x=catKey(texto);
+  if(!m||!x) return null;
+  const van=Object.keys(m).filter(function(id){ return m[id].test(x); });
+  return van.length===1?resolveSub(cat,van[0]):null;
+}
+/* Las altas del banco: no pisa la que ya haya (tampoco un «Sin concretar» elegido), y sin nada que poner devuelve
+   el mismo mapa. Un posible repetido es una compra ya apuntada, con la suya; y el cargo que pasa de pendiente a
+   firme puede volver como fila nueva con otra fecha: mismo comercio e importe con «Sin concretar», se respeta. */
+function subsDeAltas(map, filas){
+  let out=map;
+  (filas||[]).forEach(function(e){
+    if(!e||!(e.amount>0)||e.possibleDup||e.autoGemelo) return;
+    const v=subDeAlta(e.category,e.merchant);
+    const k=keyOfExpense(e), quitada=function(x){ return out[x]===SUB_NO&&x.slice(10)===k.slice(10); };
+    if(v&&!(out&&(out[k]||Object.keys(out).some(quitada)))) out=subPon(out,e,v);
+  });
+  return out;
+}
+/* Las altas, con lo que puso el nombre SOLO apuntado en `subSola`: al juntar dos móviles que dieron de alta la
+   misma compra, esa no gana a la que eligió la persona. Se apunta la automática y no la elegida porque un móvil
+   sin actualizar solo escribe elegidas. Apuntada y sin poner es que la quitó una versión sin marca: no se repone.
+   Bastan las últimas (y todas las de esta lectura): después ya la conocen los dos. */
+function subsAltasEstado(s, filas){
+  const m=s.subcats||{}, ya=s.subSola||{}, out=subsDeAltas(m,(filas||[]).filter(function(e){ const k=e&&keyOfExpense(e); return !ya[k]||m[k]; })), ks=Object.keys(out).filter(function(k){ return out[k]!==m[k]; });
+  const lim=subMovLimpia(s,filas), mov=lim===s?null:{subMov:lim.subMov};
+  if(!ks.length) return mov;
+  const sola=Object.assign({},ya); ks.forEach(function(k){ delete sola[k]; sola[k]=out[k]; });
+  return Object.assign({subcats:out,subSola:Object.fromEntries(Object.entries(sola).slice(-Math.max(500,ks.length)))},mov);
+}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -5762,7 +5952,7 @@ function preferBookedExpenses(rows,delSet){
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
 const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
   "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
-  "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
+  "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_subMuda","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
 const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
 const ESTADO3_GRUPOS={accounts:"_netoUnaCuenta",investments:"trRecompensas"};
@@ -5839,6 +6029,11 @@ function fusionarEstado3(base, local, nube, opts){
       return out;
     }
     if(Array.isArray(l)&&Array.isArray(n)){const m=porId(clave,b,l,n,sub);if(m)return m;}
+    // La misma compra dada de alta en dos móviles: la que puso el nombre sola no gana a la que eligió la persona.
+    if(clave==="subcats"&&b===AUSENTE){
+      const sola=function(o,v){ return !!o.subSola&&o.subSola[sub]===v; }, sl=sola(local,l);
+      if(sl!==sola(nube,n)) return sl?n:l;
+    }
     apunta({clave:clave,tipo:"valor",gana:gana},sub);
     return localNewer?l:n;
   };
@@ -5889,7 +6084,8 @@ function fusionarEstado3(base, local, nube, opts){
       if(todas.has(f))pon(f,eq(faltan,fl)?fl:eq(faltan,fn)?fn:faltan);
       return;
     }
-    const r=elegir(k,val(base,k),l,n);
+    let r=elegir(k,val(base,k),l,n);
+    if(k==="subcats"&&plano(r))r=subsAlJuntar(r,base,local,nube);
     pon(k,r);
     // Con las cuentas del banco iguales en los dos, lo que falta se decide como cualquier clave.
     if(k==="obAccounts"&&todas.has("obSinSaldo")){
@@ -6998,7 +7194,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;delete c.borradosPend;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;delete c._subMuda;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;

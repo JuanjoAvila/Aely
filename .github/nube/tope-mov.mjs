@@ -1,0 +1,15 @@
+// C7: `subMov` llena (SUB_MOV_TOPE=60). En un móvil se corrigen N compras; en el otro, sin red, la persona decide la de dentro de las N. uso: tope-mov.mjs <337> <rama>
+// La misma historia en la 337 y en la rama: las 60 últimas correcciones conservan la decisión; las que no caben, exactamente como en la 337. Nunca en otra compra.
+import {arbol,movil,nubeDe,empieza,uuid,vacio,J,R} from "./lib.mjs"; const [,,p7,pr]=process.argv, tres=async r=>[await arbol(r),await arbol(r),await arbol(r)], V=await tres(p7), N3=await tres(pr); let n=0,mal=0; const cta={};
+const ok=(g,b,t)=>{ n++; const c=cta[g]=cta[g]||[0,0]; c[1]++; if(!b){mal++; if(++c[0]<=3)console.log("MAL",g,JSON.stringify(t).slice(0,400));} };
+function corre(cs,N,o){ empieza(); const c=cs[0], gs=Array.from({length:N},(_,i)=>({id:uuid(),date:"2026-12-"+String(1+i%20).padStart(2,"0")+"T12:00:00Z",amount:10+i,merchant:"Farmacia E"+i,obName:"Farmacia E"+i,source:"ob",ent:"sabadell",obAcc:"A",extId:"X"+i,category:"salud",status:"BOOK"}));
+  let sub={}; gs.forEach(e=>{sub=c.subPon(sub,e,"farmacia");}); const base={...vacio(),expenses:gs,subcats:sub}, nu=nubeDe(); nu.filas=J(gs); nu.blob=J(c.slimForCloud(base)); nu.rev=1;
+  const l=movil(cs[0],nu),k=movil(cs[1],nu); for(const m of [l,k]){m.state=J(base);m.estado();} l.red=k.red=false;
+  const elige=()=>gs.forEach(g=>{R.t+=1e3; l.sub(g.merchant,o.pone);}), corrige=()=>gs.forEach(g=>{R.t+=1e3; k.edita(g.merchant,{amount:g.amount+0.5});});
+  if(o.antes==="L"){elige();corrige();}else{corrige();elige();} const mov=Object.keys(k.state.subMov||{}).length; if(o.rein){l.reinicia();k.reinicia();} l.red=k.red=true;
+  const v=o.sube==="LK"?[l,k]:[k,l]; for(let i=0;i<4;i++)v.forEach(m=>m.sinc(o.ord)); const z=movil(cs[2],nu); z.sinc();z.sinc(); v.forEach(m=>m.sinc(o.ord)); const sigue=v.reduce((s,m)=>s+(m.sinc(o.ord)||0),0);
+  const lee=m=>gs.map(g=>{const e=m.state.expenses.filter(x=>x.id===g.id); return e.length===1?[m.c.subOf(e[0],m.state)||"",e[0].amount,e[0].category]:["filas "+e.length];}); return {L:lee(l),K:lee(k),Z:lee(z),sigue,mov}; }
+for(const N of [59,60,61,62,120])for(const pone of ["dentista",null])for(const antes of ["L","K"])for(const sube of ["LK","KL"])for(const ord of ["ef","fe"])for(const rein of [0,1]){ const o={pone,antes,sube,ord,rein}, t=[N,pone,antes,sube,ord,rein], p=corre(V,N,o), r=corre(N3,N,o), J1=JSON.stringify, din=x=>J1(x.map(y=>y.slice(1)));
+  ok("el apunte no pasa de 60",r.mov===Math.min(N,60),[t,r.mov]); ok("importes, filas y principales como la 337",["L","K","Z"].every(m=>din(p[m])===din(r[m])),t); ok("los tres móviles iguales",J1(r.L)===J1(r.K)&&J1(r.K)===J1(r.Z),[t,r.L[0],r.K[0],r.Z[0]]); ok("deja de subir",r.sigue<=p.sigue,[t,r.sigue,p.sigue]);
+  for(const m of ["L","K","Z"])for(let i=0;i<N;i++){ const s=r[m][i][0], w=p[m][i][0], q=pone||""; if(i>=N-60) ok("las 60 últimas: la decisión",s===q,[t,m,i,s,w]); else ok("las que no caben: como la 337",s===w,[t,m,i,s,w]); ok("nunca peor que la 337",s===q||s===w,[t,m,i,s,w]); } }
+for(const k in cta)console.log(String(cta[k][0]).padStart(6),"mal de",cta[k][1],k); console.log("casos",n,"mal",mal); process.exit(mal?1:0);
