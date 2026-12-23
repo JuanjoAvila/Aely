@@ -304,6 +304,7 @@ const SUITE=[
     }
     va(a,caso(1500,100,[pct(33)]),null,0,"ninguna cifra cuadra");
     va(a,caso(1300,115,[pct(15),pct(5)]),null,0,"570 cuadra, pero al reabrir sería otra");
+    va(a,caso(1300,385,[pct(8),pct(10),fija(110)]),null,0,"en 760 cabe, pero no cuadra");
   }],
   ["con la nómina retrasada no se cuenta con el día 1 que viene",(c,en)=>{
     // Ciclo del 28/10 que tenía que acabar el 28/11; el 30/11 la nómina no ha llegado. Si llega antes del día 1, lo de diciembre es del ciclo nuevo.
