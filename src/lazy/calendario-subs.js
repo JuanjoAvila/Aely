@@ -102,7 +102,13 @@
     if(x) p={icon:x[1],color:x[2]}; else { var c=catOf(q.cat); p={icon:c.icon,color:c.color}; }
     vistas.set(k,p); return p;
   }
-  function fecha(ym,d,op){ var a=csAM(ym); return new Date(a.y,a.m-1,d).toLocaleDateString(loc(),op).replace(",",""); }
+  // Cada `toLocaleDateString` monta su formateador, y aquí va uno por fila y por día: se guardan. El día va en UTC de principio a
+  // fin, para que un cambio de huso con la app abierta no lo mueva.
+  var formatos=new Map();
+  function fecha(ym,d,op){
+    var a=csAM(ym), k=loc()+JSON.stringify(op), f=formatos.get(k); if(!f) formatos.set(k,f=new Intl.DateTimeFormat(loc(),Object.assign({timeZone:"UTC"},op)));
+    return f.format(new Date(Date.UTC(a.y,a.m-1,d))).replace(",","");
+  }
   function alta(x){ return x.charAt(0).toUpperCase()+x.slice(1); }
   function mesNom(ym){ return monthLong(csAM(ym).m-1); }
   function euros(n){ return n==null?"—":eur(n); }
@@ -235,7 +241,7 @@
         h("div",{className:"v4-sheet-handle"}),h.apply(null,[React.Fragment,null].concat(cuerpo)))),document.body);
   }
 
-  function CalendarioSubs(p){
+  function Calendario(p){
     var m=p.m, state=p.state, set=p.set, activa=p.activa;
     var raiz=React.useRef(null), R=React.useRef({}).current, api=React.useRef(null), mRef=React.useRef(m), pRef=React.useRef(p);
     mRef.current=m; pRef.current=p;
@@ -275,7 +281,8 @@
       var a=api.current=calHoja(o); R.o=o; a.mide(); setAncho(capa.clientWidth);
       var ro=new ResizeObserver(function(){ if(capa.clientWidth){ a.mide(); setAncho(capa.clientWidth); } }); ro.observe(capa);
       if(document.fonts) Promise.all(["700 18px Manrope","500 18px Manrope"].map(function(x){ return document.fonts.load(x); })).then(function(){ if(vivo){ a.fuentes(); R.cal.dataset.listo="1"; } },function(){});
-      return function(){ vivo=false; ro.disconnect(); a.fin(); api.current=null; };
+      // A cero: al volver de «sin ninguna» el ancho es el mismo, y sin cambiarlo no salían los botones de los días.
+      return function(){ vivo=false; ro.disconnect(); a.fin(); api.current=null; setAncho(0); };
     },[vacia]);
     React.useEffect(function(){
       if(vacia) return undefined;
@@ -417,5 +424,9 @@
   }
   window.calSubsMarca=calSubsMarca;
   window.calSubsPuede=function(s,f){ var d=csUltima(s,function(d){ return d.tipo&&d.fijo===f.id; }); return csTipoFijo(s,f)!=="sub"&&(!!d&&d.tipo==="recibo"||csTipo(f.name,f.category==="recibos"?"":f.category)!=="recibo"); };
-  window.CalendarioSubs=CalendarioSubs;
+  /* Gastos se repinta entero al cambiar de pestaña, también al ir de Inicio a Plan, y este calendario iba detrás sin verse: 31 ms
+     de fechas dentro del toque (traza con la CPU x6, 23/12/2026). Solo se repinta si cambia algo que lee. `showToast` nace nueva
+     en cada pintado de App y hace siempre lo mismo; el tema lo mira la ardilla en <html>, por eso va aparte. */
+  var Quieto=React.memo(Calendario,function(a,b){ return ["m","state","set","activa","l10n","tema"].every(function(k){ return a[k]===b[k]; }); });
+  window.CalendarioSubs=function CalendarioSubs(p){ return h(Quieto,Object.assign({},p,{tema:document.documentElement.dataset.theme})); };
 })();

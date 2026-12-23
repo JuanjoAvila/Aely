@@ -318,6 +318,34 @@ test("«¿Es la misma?»: con duda salen las dos y suman; decir que sí las une 
   await expect(gastosCifra(page)).toHaveText("58,98 €");
 });
 
+/* Entrar en «Deudas y Metas» se atascaba con la CPU x6 (23/12/2026): Gastos se repinta al cambiar de pestaña y el calendario
+   montaba sus fechas y volvía a leer los estilos de la página dentro del toque. Se cuenta el trabajo, no los milisegundos. */
+test("al ir a Plan, el calendario que no se ve no monta fechas ni lee estilos", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__cal = null;
+    const cuenta = (o, k) => { const de = o[k]; o[k] = function () { if (window.__cal && /calendario-subs/.test(new Error().stack)) window.__cal.push(k); return de.apply(this, arguments); }; };
+    cuenta(Date.prototype, "toLocaleDateString"); cuenta(window, "getComputedStyle");
+  });
+  await abre(page); await listo(page); await page.waitForTimeout(800);
+  const cuenta = async (hace) => {
+    await page.evaluate(() => { window.__cal = []; }); await hace(); await page.waitForTimeout(900);
+    return page.evaluate(() => { const l = window.__cal; window.__cal = null; return l; });
+  };
+  expect(await cuenta(async () => {
+    await page.locator('.botnav-tab[data-tour="plan"]').click();
+    await expect(page.locator('.botnav-tab.active')).toHaveAttribute("data-tour", "plan");
+  })).toEqual([]);
+  // La vara mide: un tema nuevo sí se lee, y la hoja se repinta con él.
+  expect(await cuenta(() => page.evaluate(() => document.documentElement.setAttribute("data-theme", "light")))).toContain("getComputedStyle");
+});
+
+test("dar de baja la única que hay y deshacerlo devuelve el calendario con sus días", async ({ page }) => {
+  await abre(page, { fixed: [], subsDentro: [], expenses: base.expenses.filter((e) => e.merchant === "iCloud") });
+  await listo(page); const dias = cal(page).locator("button[data-d]"); await expect(dias).toHaveCount(1);
+  await abreFicha(page, "iCloud"); await accion(page, "baja").click(); await deshaz(page);
+  await listo(page); await expect(dias).toHaveCount(1);
+});
+
 test("sin ninguna suscripción lo dice, sin calendario y con la cifra en «—»", async ({ page }) => {
   const errores = await abre(page, { expenses: [cargo("x", "2026-09-20", 12, "Bar", "ocio")], subsDentro: [], fixed: base.fixed.slice(0, 2) });
   await expect(panel(page)).toContainText("Sin suscripciones");

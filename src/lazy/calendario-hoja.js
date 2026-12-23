@@ -321,7 +321,11 @@ function calHoja(o){
     let algo=false; hojas.forEach(function(_,k){ if(firmas.get(k)!==firma(k)){ hojas.delete(k); firmas.delete(k); if(motor) motor.quita(k); algo=algo||k===pos.k; } });
     if(algo) pinta(pos.k); prepara();
   }
-  const ojo=new MutationObserver(function(){ const otro=lee(); if(!mide()&&otro) rehaz(); });
+  /* Deslizar de pestaña pone y quita `scroll-host-swipe` en <html>, que aquí no cambia ni colores ni medidas: leerlos en ese
+     momento recalculaba los estilos de la página entera dentro del toque (30 ms con la CPU x6, 23/12/2026). */
+  const facha=function(){ const e=document.documentElement; return [e.dataset.theme,e.dataset.season,e.className.replace("scroll-host-swipe","").trim()].join("|"); };
+  let vestida=facha();
+  const ojo=new MutationObserver(function(){ const f=facha(); if(f===vestida) return; vestida=f; const otro=lee(); if(!mide()&&otro) rehaz(); });
   ojo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-season","class"]});
   lee();
   return {
