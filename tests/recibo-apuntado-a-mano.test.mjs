@@ -89,8 +89,10 @@ test("marcado pagado a mano, enlazado por él, o con la fila del banco descartad
   assert.equal(cajon(estado(HOY,[alq("a2","2026-11-26")],{fixed:[Object.assign({},ALQ,{paidYm:ym,paidDay:26})]}),"a2"),"recibo");
   const distinto=estado(HOY,[fila("a2","2026-11-26",480,"Casa","vivienda")]), l=c.linkFixedPayment(distinto,"a2","r1",2026,11,28);
   assert.deepEqual([cajon(distinto,"a2"),l!==distinto,cajon(l,"a2")],["cuenta",true,"recibo"]);
-  const rep2=estado(HOY,[alq("a2","2026-11-26"),fila("b","2026-11-26",500,"INMOBILIARIA ALQUILER SL","vivienda",Object.assign(ob("b"),{possibleDup:true,possibleDupOf:"a2"}))],{bankTx:[tx("t","2026-11-26",500,"INMOBILIARIA ALQUILER SL")]});
-  assert.deepEqual([cajon(rep2,"a2"),cts(c.planReparto(rep2,{}).gastado)],["recibo",6000*100]);
+  // La referencia de la fila es la de su apunte del extracto. Con otra son dos cargos, y lo apuntado cuenta (23/12/2026).
+  const rep2=id=>estado(HOY,[alq("a2","2026-11-26"),fila("b","2026-11-26",500,"INMOBILIARIA ALQUILER SL","vivienda",Object.assign(ob("b"),{possibleDup:true,possibleDupOf:"a2"}))],{bankTx:[tx(id,"2026-11-26",500,"INMOBILIARIA ALQUILER SL")]});
+  assert.deepEqual([cajon(rep2("x-b"),"a2"),cts(c.planReparto(rep2("x-b"),{}).gastado)],["recibo",6000*100]);
+  assert.equal(cajon(rep2("x-otra"),"a2"),"cuenta");
 });
 
 test("«No es este recibo» lo devuelve a Gastos sin tocar el recibo, y se puede deshacer",()=>{
