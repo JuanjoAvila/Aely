@@ -3096,7 +3096,6 @@
   .profile-row:has(> .pr-chev){align-items:center;min-height:48px;}
   .profile-row .pr-chev{color:var(--muted);font-size:17px;line-height:1;flex:0 0 auto;}
   /* Sin scale/filter en shell (huecos negros + WebView). El dim es la capa aparte. */
-  .app-shell.profile-dim{pointer-events:none;}
   /* El avatar se aparta mientras la tarjeta del perfil sale de él: si se queda, se ven los dos
      a la vez y el truco («el avatar SE CONVIERTE en la pantalla») no se lee. Antes esto se
      interpolaba con --prof-p frame a frame; al quitar esa variable (4.9.0/4.9.1) la regla se
@@ -3858,7 +3857,11 @@
   .app-shell{flex:1;min-height:0;display:flex;flex-direction:column;transform-origin:center center;position:relative;}
   .app-shell .viewport{flex:1;min-height:0;}
   /* Push Ajustes: el panel cubre; NO transform/filter en el shell (feedback 2026-07-18). */
-  .app-shell.settings-dim{pointer-events:none;}
+  /* Lo de debajo no recibe toques porque esta capa los para. Antes era `pointer-events:none` en
+     `.app-shell`, que es HEREDADA: al abrir y al cerrar se recalculaba el estilo de las cuatro pestañas
+     enteras (unos 13 ms a x6, 22/12/2026) justo cuando arranca la animación. Así cambia una sola caja. */
+  .shell-tapa{position:fixed;inset:0;z-index:69;visibility:hidden;}
+  .app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
   /* gesture-freeze: no re-pinta el shell. profile-gesturing: bloquea scroll de .page
      (si Resumen scrollea a la vez que el pull-down → lag — feedback 2026-07-18). */
   .app-shell.gesture-freeze{pointer-events:none;}
