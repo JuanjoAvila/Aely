@@ -538,6 +538,14 @@ function fixedPaymentTxs(s,clave){
   }
   return c.m.get(clave)||[];
 }
+/* La cuenta de la que salió el cobro de una prueba (23/12/2026): el extracto no viaja a la nube y el otro móvil no podía separar
+   dos cargos con la misma referencia en dos cuentas. A una prueba de antes se la dice el extracto, si no hay dos candidatas. */
+function fixedPaymentCuenta(s,p){
+  if(p.acc) return p.acc;
+  var txs=fixedPaymentTxs(s,p.key),suyos=txs.filter(function(tx){ return fixedPaymentIdentity(tx.ent,tx)===p.identity; });
+  if(suyos.length) txs=suyos;
+  return txs.length&&txs.every(function(tx){ return tx.acc===txs[0].acc; })&&txs[0].acc||"";
+}
 function fixedPaymentFeedClear(s,identity){
   var rows=fixedPaymentTxs(s,identity);
   return rows.length<=1&&!rows.some(function(tx){ return tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK"; });
@@ -793,14 +801,14 @@ function fixedPaymentBookRival(s,e,y,m,identity){
     p.identity===fixedPaymentIdentity(p.bank,p)&&!reciboVetado(s,e.id,identity)?p:null;
 }
 // `bookTx` (solo con BOOK: fecha, referencia y textos del cargo) abre el camino por importe y día.
-function fixedPaymentAutoOwner(s,e,y,m,bank,merchant,amount,category,book,identity,bookTx){
+function fixedPaymentAutoOwner(s,e,y,m,bank,merchant,amount,category,book,identity,bookTx,aMano){
   if(!fixedPaymentUnique(s,e)) return false;
   var name=recNorm(merchant),best=-2,winners=[],tx=book&&bookTx&&bookTx.date?{ent:bank,id:bookTx.id,date:bookTx.date,amount:amount,merchant:merchant,concept:bookTx.concept,note:bookTx.note,card:bookTx.card}:null;
   fixedPaymentContenders(s,y,m).forEach(function(f){
     var other=book&&identity&&f.kind==="fixed"&&f.id!==e.id&&(s.fixed||[]).find(function(r){ return r.id===f.id; });
     var rival=other&&fixedPaymentBookRival(s,other,y,m,identity);
     if(rival) f=Object.assign({},f,{name:rival.receiptName});
-    var n=recNorm(f.name),full=recFrase(n,name);
+    var n=recNorm(f.name),full=recFrase(n,name,aMano);
     var exact=Math.round(Number(f.amount)*100)===Math.round(Number(amount)*100);
     var porNombre=true;
     if(book){
@@ -937,6 +945,25 @@ function reciboDichoAMano(x,e,ym){
   var c=x.category||"otros",suya=/^(otros|recibos)?$/,vale=" "+recNorm([e.name,"recibo pago mes de del",ym].concat(Object.values(MON_I18N).map(function(l){ return l.long[ym.slice(5)-1]; })).join(" "))+" ";
   return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
     recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
+}
+/* LA CATEGORÍA QUE DEJA PUESTA LA HOJA DE APUNTAR (23/12/2026). Nadie tocaba la categoría y un recibo suyo se guardaba en
+   «Súper»: para `reciboDichoAMano` eso es otra compra y contaba en Recibos y otra vez en Gastos. Si lo escrito es un recibo
+   suyo, la hoja pone la de ese recibo, a la vista; en cuanto la persona elige una, manda la suya (`tocadaAMano`).
+   Con su banco y sus céntimos es ese pago: su categoría o, si no la tiene (o es «Otros»), «Recibos», salvo que la de siempre
+   ya valga. Si no cuadra, la de siempre, y la del recibo solo si no hay otra. Dos recibos que no coinciden: no se adivina.
+   Si el banco ya lo cobró antes de esa fecha, lo que se apunta es otra compra: la hoja no propone la del recibo. */
+function categoriaApuntar(s,o){
+  var texto=String(o.concepto||"").trim(),kw=sugerenciaApuntar(o).kwCat,ym=String(o.fecha||isoLocal()).slice(0,7),y=Number(ym.slice(0,4)),m=Number(ym.slice(5));
+  if(o.tocadaAMano||!texto) return {cat:null};
+  var hoy=isoLocal(),dia=hoy.slice(0,7)===ym?Number(hoy.slice(8)):new Date(y,m,0).getDate();
+  var suyos=(s.fixed||[]).filter(function(f){ var n=f&&recNorm(f.name); return n&&recFrase(n,recNorm(texto),true)&&reciboDichoAMano({merchant:texto},f,ym)&&!reciboCobradoAntes(reciboCobro(s,f,y,m,fixedPaymentState(s,f,y,m,dia)),o.fecha||hoy); });
+  var pagan=suyos.filter(function(f){ return accOf(f)===o.banco&&o.importe>0&&Math.round(Number(fixedBancoIn(f,m,y))*100)===Math.round(Number(o.importe)*100); });
+  var cats=(pagan.length?pagan:suyos).map(function(f){
+    var c=CAT[f.category]&&!CAT_NEUTRAS[f.category]&&!/^(otros|recibos|ingreso)$/.test(f.category)?f.category:null;
+    return pagan.length?c||(kw&&reciboDichoAMano({merchant:texto,category:kw},f,ym)?kw:"recibos"):kw||c;
+  });
+  var una=cats[0]&&cats.every(function(c){ return c===cats[0]; })?cats[0]:null;
+  return {cat:una||kw,deRecibo:!!una&&una!==kw};
 }
 function fixedExpenseEligible(s,x,e,y,m,today){
   var target=fixedBancoIn(e,m,y);
@@ -1173,6 +1200,12 @@ function reconcileFixedPaymentProofs(s,y,m,today){
     var existing=fixedPaymentProof(s,e,y,m,today);
     if(existing){
       if(existing.kind!=="book") return e;
+      var cuenta=existing.acc?"":fixedPaymentCuenta(s,existing);
+      if(cuenta){
+        var donde=e.paymentProofs[ym]===existing?ym:ym+1;
+        existing=Object.assign({},existing,{acc:cuenta});changed=true;
+        e=Object.assign({},e,{paymentProofs:Object.assign({},e.paymentProofs,{[donde]:existing})});
+      }
       var chargeDate=fixedPaymentBookDate(s,existing);
       if(chargeDate===String(existing.date).slice(0,10)||existing.chargeDate===chargeDate&&e.paymentProofs[ym]===existing) return e;
       var moved=Object.assign({},e.paymentProofs,{[ym]:Object.assign({},existing,{chargeDate:chargeDate})});
@@ -1193,6 +1226,7 @@ function reconcileFixedPaymentProofs(s,y,m,today){
     // otro móvil, sin extracto, la revalide igual.
     if(tx.concept) p.concept=tx.concept;
     if(tx.note) p.note=tx.note;
+    if(tx.acc) p.acc=tx.acc;
     var chargeDate=fixedPaymentBookDate(s,p);if(chargeDate!==String(p.date).slice(0,10)) p.chargeDate=chargeDate;
     p=fixedPaymentBind(p,e,m);
     return Object.assign({},e,{paymentProofs:Object.assign({},e.paymentProofs,{[ym]:p})});
@@ -1233,6 +1267,7 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
   return persisted?paidDay:null;
 }
 // `aMano`: la misma búsqueda por nombre, admitiendo lo apuntado a mano (`reciboApuntadoAMano`). Nunca da el recibo por pagado.
+// Ahí valen los nombres cortos (Luz, Gas, IBI): las cuatro letras son por los textos del banco, y a mano `reciboDichoAMano` mira cada palabra.
 function fixedPaymentState(s,e,y,m,today,aMano){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
   var target=fixedBancoIn(e,m,y);
@@ -1275,13 +1310,13 @@ function fixedPaymentState(s,e,y,m,today,aMano){
   // nombre completo y los céntimos deben identificar un único recibo incluso en otra
   // entidad; un token genérico o importe parecido requiere confirmación expresa (10/10).
   var name=recNorm(e.name);
-  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=4){
+  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=(aMano?1:4)){
     var rows=fixedPaymentExpenseRows(s,name,ym,target).filter(function(x){
       if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source)&&reciboDichoAMano(x,e,ym))||String(x.date||"").slice(0,7)!==ym) return false;
       if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR"||expenseBankOf(x)==="efectivo") return false;
       if(Math.round(Number(x.amount)*100)!==Math.round(Number(target)*100)) return false;
       var merchant=recNorm(x.obName!=null?x.obName:x.merchant);
-      if(merchant.length<4||(" "+merchant+" ").indexOf(" "+name+" ")<0) return false;
+      if(!aMano&&merchant.length<4||(" "+merchant+" ").indexOf(" "+name+" ")<0) return false;
       // Los cuatro creadores no ponen categoría en el recibo: su ausencia no es
       // una categoría distinta. Si existe, sigue vetando comercios incompatibles.
       if(expenseBankOf(x)!==bank&&e.category&&x.category&&x.category!=="otros"&&x.category!==e.category) return false;
@@ -1294,7 +1329,7 @@ function fixedPaymentState(s,e,y,m,today,aMano){
       book=book&&fixedPaymentContenders(s,y,m).some(function(f){
         return f.bank===expenseBankOf(x)&&recNameMatch(f.name,merchant)&&recAmtClose(f.amount,Number(x.amount));
       });
-      if(!fixedPaymentAutoOwner(s,e,y,m,expenseBankOf(x),merchant,Number(x.amount),x.category,book)) return false;
+      if(!fixedPaymentAutoOwner(s,e,y,m,expenseBankOf(x),merchant,Number(x.amount),x.category,book,null,null,aMano)) return false;
       return !(s.fixed||[]).some(function(f){
         var p=fixedPaymentProof(s,f,y,m,today);
         return f.id!==e.id&&p&&p.identity===fixedPaymentIdentity(expenseBankOf(x),x);
@@ -3362,8 +3397,8 @@ function recNorm(s){
 }
 function recTokens(s){ return recNorm(s).split(" ").filter(function(w){ return w.length>=4; }); }
 // Un nombre ya normalizado, entero y por palabras completas dentro de otro. Con menos de cuatro
-// letras no identifica a nadie. Una sola regla para el motor de pagos y la etiqueta del cargo.
-function recFrase(n,texto){ return n.length>=4&&(" "+texto+" ").indexOf(" "+n+" ")>=0; }
+// letras no identifica a nadie, salvo en lo apuntado a mano (`corto`). Una sola regla para el motor de pagos y la etiqueta del cargo.
+function recFrase(n,texto,corto){ return corto&&!!n&&(" "+texto+" ").indexOf(" "+n+" ")>=0||n.length>=4&&(" "+texto+" ").indexOf(" "+n+" ")>=0; }
 // ¿comparten nombre? (uno contiene al otro, o un token ≥4 en común)
 function recNameMatch(a,b){
   const na=recNorm(a), nb=recNorm(b);
@@ -3734,7 +3769,7 @@ function reconcileGemelosAutomaticos(s,prev){
   if(prior)prior.ids.forEach(function(e,id){if(!index.ids.has(id)){changed.add(id);dirty.add(gemeloDatos(e).grupo);}});
   function gemeloFirmaDecision(g){
     if(!g||typeof g!=="object") return "\u0000";
-    return [g.avisoId||"",typeof g.aviso==="string"?g.aviso:"\u0000",typeof g.banco==="string"?g.banco:"\u0000",g.separado?1:0,g.auto?1:0,g.at||0,g.ent||"",g.bankRef||"",g.bankRefV||"",g.bankRefSign||""].join("\u0001");
+    return [g.avisoId||"",typeof g.aviso==="string"?g.aviso:"\u0000",typeof g.banco==="string"?g.banco:"\u0000",g.separado?1:0,g.auto?1:0,g.at||0,g.ent||"",g.bankRef||"",g.bankRefV||"",g.bankRefSign||"",g.otraRef?1:0].join("\u0001");
   }
   function gemeloCuenta(list,firma){
     const m=new Map();
@@ -4897,14 +4932,117 @@ const RECIBOS_SIN_MARCA=new WeakMap();
    (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
    sigue por pagar hasta que lo cobre el banco: aquí solo se decide que la fila no suma en Gastos.
    Ante la duda NO se descarta el gasto, cuenta como siempre: otra categoría, otra cosa en el nombre o la nota (`reciboDichoAMano`), dos iguales, otro importe, otro mes, otro banco o efectivo,
-   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
-   sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
+   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta), ya pagado con otro cargo que
+   sigue en la lista o cobrado por el banco antes de esa fecha (`reciboEsLaCopia`). Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
+// El cobro que se conoce de este recibo. Con la fila del banco marcada como repetida de otro apunte, su prueba guardada ya no lo
+// da por pagado, pero sigue diciendo que el banco lo cobró. Lo que él negó («No es este recibo») no cuenta.
+function reciboCobro(s, f, y, m, st){
+  const q=st.paid ? null : fixedPaymentStoredProof(s,f,y,m);
+  return q && q.kind==="book" && fixedPaymentModelMatches(q,f,m) && !reciboVetado(s,f.id,q.identity) ? { paid:true, day:recDay(fixedPaymentBookDate(s,q)), proof:q } : st;
+}
+// ¿El banco ya había cobrado este recibo antes de esa fecha? El adelantado se cobró el mes anterior.
+function reciboCobradoAntes(st, fecha){ return st.paid && (st.adelantado || recDay(fecha)>st.day); }
+/* LO APUNTADO DESPUÉS DE QUE EL BANCO COBRE EL RECIBO ES OTRA COMPRA SI EL NOMBRE ES CORTO O HAY UNA PISTA (23/12/2026, revisión). Con el cobro del 26 en el extracto,
+   en su prueba guardada o en la marca del mes, un apunte del 28 con el mismo nombre desaparecía de Gastos. Es la copia de ese
+   cobro solo si lo dice un vínculo de `gemelos`, que viaja a la nube: la app unió ese cargo con ESTE apunte, él dijo «es el
+   mismo» o borró la fila del banco (vínculo sin aviso). El de otro apunte no vale.
+   ¿ES ESE COBRO? Banco, cuenta o referencia conocidos y distintos: es otro cargo (-1). Borrar uno de otro banco, del mismo
+   día e importe, escondía una compra de verdad. Lo es (1) con la misma referencia o el mismo contenido, si no hay duda de la
+   cuenta. Falta un dato (2): el importe y el día casan, pero es una segunda fila igual, otro nombre, solo
+   queda la marca del mes (de ese cobro se conocen el día y el importe) o la cuenta consta en un lado y en el otro no, y la
+   referencia sola no basta, que hay bancos que la repiten. Con otro importe u otro mes no dice nada (0). */
+function reciboEsEseCobro(g, cobro){
+  const k=bankDeletionLegacyKey(g), d=k.split("|"), de=gemeloCargoDe(g), cuenta=de[1], suRef=g.bankRef || de[2], unido=g.avisoId || g.aviso;
+  const otro=function(a,b){ return !!a && !!b && String(a)!==String(b); };
+  if(otro(de[0],cobro.banco) || otro(cuenta,cobro.cuenta) || otro(suRef,cobro.ref)) return -1;
+  // La que lleve puesta el apunte no se mira: cada móvil puede tenerle otra.
+  const ref=suRef || de[3], dias=Math.abs(Date.parse(d[0])-Date.parse(cobro.dia))/864e5, conRef=ref && cobro.ref;
+  if(Number(d[1])!==Number(cobro.importe) || !(dias<=(unido || conRef ? 7 : 0))) return 0;
+  // Un vínculo de antes no lleva ni banco ni referencia, y la del apunte puede ser la del pendiente, que cambia al contabilizarse.
+  if(cobro.clave && (cuenta ? !cobro.cuenta : !suRef || cobro.cuenta && !unido) || otro(ref,cobro.ref)) return 2;
+  // La marca del mes no tiene clave ni referencia: nunca llega a 1.
+  return conRef || k===cobro.clave ? 1 : 2;
+}
+/* 1: es la copia de ese cobro. -1: él o la app lo unieron a otro cargo del banco, así que es otra compra. 0: no se sabe.
+   SI FALTA UN DATO, COMO SIEMPRE (23/12/2026, revisión): él decía «es el mismo» y, como la prueba de antes no lleva la cuenta,
+   su «Comunidad» pasaba a contar dos veces. Con cuatro letras o más es ese recibo, salvo que sea de otro
+   apunte; con un nombre corto (Luz, IBI), que antes nunca se juntaba, cuenta.
+   SI SE CONTRADICEN, LO MISMO: dos móviles contestaron de cargos distintos y ninguno manda, así que los dos ven esa misma cifra.
+   Y que el extracto enseñe dos cargos iguales no la cambia: el extracto no viaja y el otro móvil daría otra.
+   SIN NINGUNA PISTA DE QUE SEA OTRA COMPRA, 2 (23/12/2026): apuntaba el 28 el «Agua» que el banco cobró el 26, o que él marcó
+   pagado, y contaba dos veces. Con cuatro letras o más es ese pago, como siempre. */
+function reciboEsLaCopia(s, f, x, st){
+  const id=reciboPagadoCon(st), q=id ? JSON.parse(id) : null, p=st.proof, clave=!st.bankTx && p && p.key || "";
+  const tx=st.bankTx || (!p && st.expense ? {id:st.expense.extId,acc:st.expense.obAcc} : {});
+  // Sin referencia del banco, la clave de la prueba lleva el día y el importe: eso no es una referencia.
+  const ref=clave && clave.indexOf(p.bank+"|"+p.date+"|")!==0 ? clave.slice(clave.indexOf("|")+1) : "";
+  const cobro={ banco:q ? q[0] : expenseBankOf(x), cuenta:tx.acc || clave && fixedPaymentCuenta(s,p), ref:tx.id || ref, importe:q ? q[2] : x.amount,
+    dia:q ? q[1] : String(x.date).slice(0,8)+String(st.day).padStart(2,"0"), clave:q ? keyOfExpenseLegacy({date:q[1],amount:q[2],merchant:q[3]}) : "" };
+  let copia=false, otra=false, ajeno=false, borrado=false, otroBorrado=false, suya=false, quiza=false, duda=false, dudaAjena=false, pista=false;
+  // Lleno, contando el sitio que reservan los cargos (`gemelosSinCargo`): el detalle de dos borrados puede haberse soltado.
+  const corto=recNorm(f.name).length<4, lleno=(s.gemelos||[]).reduce(function(n,g){ return n+(g && g.at<0 ? 2 : 1); },0)>=GEMELOS_MAX-1;
+  // `possibleDupOf` no viaja: el móvil que bajó la fila sabe de qué apunte es por el vínculo de la importación, y los dos preguntan ahí primero.
+  // Y la que otro móvil ya borró sigue en esta lista con su lápida: manda el borrado.
+  const del=expenseDeletedSet(s), esSuyo=function(g){ return g.avisoId ? g.avisoId===x.id : g.aviso && g.aviso===gemeloAvisoKey(x); };
+  // 1: es la copia de este apunte. 2: no se sabe de cuál: su vínculo ya no está en el registro, o hay dos.
+  const repetidaDe=function(r){
+    if(!r || !r.possibleDup || expenseIsTombstoned(r,del)) return 0;
+    const claves=[keyOfExpense(r),keyOfExpense(Object.assign({},r,{merchant:r.obName||r.merchant}))], v=(s.gemelos||[]).filter(function(g){ return g && claves.indexOf(g.banco)>=0 && (!g.separado || esSuyo(g)); });
+    // La clave no lleva el banco: con otro apunte unido a un cargo igual, la fila puede ser de cualquiera de los dos.
+    if(v.length) return !v.some(function(g){ return !g.separado && esSuyo(g); }) ? 0 : v.some(function(g){ return !esSuyo(g) && (g.avisoId || g.aviso); }) ? 2 : 1;
+    return !r.possibleDupOf ? 2 : r.possibleDupOf===x.id ? 1 : 0;
+  };
+  s.expenses.forEach(function(r){
+    const de=repetidaDe(r);
+    if(de===1 || !de && !(r && r.possibleDup && !expenseIsTombstoned(r,del))) return;
+    const es=reciboEsEseCobro(gemeloDe(x,r,true),cobro);
+    // El banco repitió ese cobro y la copia es de otro apunte.
+    if(!de){ if(es>0) pista=true; return; }
+    // De otro cargo, y podría ser la de este apunte: con un nombre corto cuenta, como siempre.
+    if(es>0) duda=true; else if(es<0 && corto && r.amount===x.amount && Math.abs(dateMs(r.date)-dateMs(x.date))<=7*864e5) otra=true;
+  });
+  (s.gemelos||[]).concat(s.expenses.filter(function(r){ return repetidaDe(r)===1; }).map(function(r){
+    // El mismo vínculo que dejará al decir «es el mismo»: la cifra no cambia por contestarlo.
+    return gemeloDe(x,r,true);
+  })).forEach(function(g){
+    if(!g) return;
+    // «Son distintos» de ese mismo cobro: lo dijo él, en este móvil o en otro.
+    const no=String(g.aviso).indexOf("distinto|")===0;
+    if(no || g.separado || gemeloNegado(s.gemelos,g)){
+      if((no ? g.aviso==="distinto|"+x.id || g.aviso==="distinto|"+gemeloAvisoKey(x) : esSuyo(g)) && reciboEsEseCobro(g,cobro)>0) pista=true;
+      return;
+    }
+    const suyo=esSuyo(g), deOtro=!suyo && !!(g.avisoId || g.aviso);
+    // Cada móvil borró uno, o con el registro lleno no se puede saber: su referencia no decide, que en el otro móvil puede ser la contraria.
+    const sinRef=g.otraRef || lleno && !suyo && !deOtro, es=reciboEsEseCobro(sinRef ? Object.assign({},g,{bankRef:""}) : g, cobro);
+    if(sinRef && es>0){ borrado=otroBorrado=true; return; }
+    if(suyo){ if(es===1) copia=true; else if(es<0) otra=true; else{ suya=true; if(es===2 && gemeloCargoDe(g).length>2) quiza=true; } }
+    else if(es===1){ if(deOtro) ajeno=true; else borrado=true; }
+    else if(es<0 && !deOtro && bankDeletionLegacyKey(g)===cobro.clave) otroBorrado=true;
+    // Borró uno igual que no es ese. Con solo la marca del mes no hay cargo con que compararlo.
+    if(es<0 && !deOtro && id && bankDeletionLegacyKey(g).indexOf(cobro.clave)===0) pista=true;
+    // «Es el mismo» guarda dos vínculos y el de siempre no dice el banco: si el otro dice que es de otro cargo, este no es una duda.
+    // El nombre no se compara: si renombró la fila, uno lleva el nuevo y el otro el del banco.
+    if(es===2){ if(!deOtro) duda=true; else if(!s.gemelos.some(function(o){ return o && (o.avisoId||o.aviso)===(g.avisoId||g.aviso) && bankDeletionLegacyKey(o).split("|",2).join()===bankDeletionLegacyKey(g).split("|",2).join() && reciboEsEseCobro(o,cobro)<0; })) dudaAjena=true; }
+  });
+  if(copia && !(otra && corto)) return 1;
+  if(corto ? otra || suya : otra && !quiza) return -1;
+  // Un apunte que ya lleva la referencia de otro cargo no es el que él borró.
+  if(ajeno || !suya && x.extId && cobro.ref && String(x.extId)!==String(cobro.ref)) return 0;
+  if(borrado && !(otroBorrado && corto) || duda && (suya || !dudaAjena) && !corto) return 1;
+  return corto || pista || suya || dudaAjena ? 0 : 2;
+}
 function reciboApuntadoAMano(s, f, y, m, today, st, filas){
   const p=st.proof, id=reciboPagadoCon(st);
   filas=filas.filter(function(r){ return isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f); });
   if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId; });
   if(!filas.length || fixedSinCobroIn(f,y,m)) return;
   const x=fixedPaymentState(s,f,y,m,today,true).expense;
+  const cobro=reciboCobro(s,f,y,m,st);
+  const copia=filas.indexOf(x)>=0 && cobro.paid ? reciboEsLaCopia(s,f,x,cobro) : 0;
+  if(copia<0 || filas.indexOf(x)>=0 && reciboCobradoAntes(cobro,x.date) && !copia) return;
+  // Un móvil nuevo no sabe que el banco lo cobró, pero sí que los otros dos se contradicen: con un nombre corto cuenta, como en ellos.
+  if(x && recNorm(f.name).length<4 && (s.gemelos||[]).some(function(g){ return g && g.avisoId===x.id && gemeloNegado(s.gemelos,g); })) return;
   // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
   if(filas.indexOf(x)>=0 && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){
     return r && !r.possibleDup && esFilaDeBanco(r) && (r.reciboId===f.id && String(r.date).slice(0,7)===String(x.date).slice(0,7) || id===fixedPaymentIdentity(expenseBankOf(r),r)); })) return x;
