@@ -167,7 +167,7 @@ async function tiron(page, { y0, dy = 160, pasos = 10 }) {
 test("el tirón de sección vale desde la mitad baja de una sección vacía", async ({ page }) => {
   await abre(page);
   await gastosSeccion(page, "subs");
-  await expect(gastosRoot(page).locator('[data-gx-secc="subs"] .gx-vacio-t')).toHaveText("Todo en orden");
+  await expect(gastosRoot(page).locator('[data-gx-secc="subs"] .cs-vacio')).toContainText("Sin suscripciones");
   // El carrusel tiene que estar quieto: un dedo de verdad no arrastra a mitad de la transición.
   await page.waitForTimeout(400);
   // El dedo empieza por DEBAJO de todo lo que pinta la sección (y por encima de la barra de abajo).
