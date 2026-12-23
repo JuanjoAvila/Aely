@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		ABCDEF000000000000000072 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000071 /* PrivacyInfo.xcprivacy */; };
+		ABCDEF0000000000000000A2 /* Prueba120.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF0000000000000000A1 /* Prueba120.swift */; };
 		ABCDEF000000000000000092 /* ExportQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000091 /* ExportQueue.swift */; };
 		ABCDEF000000000000000082 /* HapticPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000081 /* HapticPlan.swift */; };
 		ABCDEF000000000000000062 /* BankReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000061 /* BankReturn.swift */; };
@@ -33,6 +34,7 @@
 
 /* Begin PBXFileReference section */
 		ABCDEF000000000000000071 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		ABCDEF0000000000000000A1 /* Prueba120.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Prueba120.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000091 /* ExportQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportQueue.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000081 /* HapticPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticPlan.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000061 /* BankReturn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReturn.swift; sourceTree = "<group>"; };
@@ -111,6 +113,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				ABCDEF000000000000000071 /* PrivacyInfo.xcprivacy */,
+				ABCDEF0000000000000000A1 /* Prueba120.swift */,
 				ABCDEF000000000000000091 /* ExportQueue.swift */,
 				ABCDEF000000000000000081 /* HapticPlan.swift */,
 				ABCDEF000000000000000061 /* BankReturn.swift */,
@@ -273,6 +276,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				ABCDEF0000000000000000A2 /* Prueba120.swift in Sources */,
 				ABCDEF000000000000000092 /* ExportQueue.swift in Sources */,
 				ABCDEF000000000000000082 /* HapticPlan.swift in Sources */,
 				ABCDEF000000000000000062 /* BankReturn.swift in Sources */,
@@ -467,7 +471,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.micartera.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(FUVY_CONDICIONES)";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
