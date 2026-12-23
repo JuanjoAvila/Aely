@@ -584,11 +584,8 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     const today=netWorthDay();
     const rows=accountBalanceRows(state,shownAcc);
     const current=state.accountBalanceHistory||{};
-    const needs=rows.some(function(r){
-      const list=current[r.key]||[], last=list[list.length-1];
-      return !last||last.day!==today||Number(last.value)!==r.value;
-    });
-    if(!needs) return;
+    // La misma regla que escribe decide si hace falta: con otra aparte, se pedía una escritura sin fin.
+    if(recordAccountBalances(current,today,rows)===current) return;
     set(function(s){
       const all=recordAccountBalances(s.accountBalanceHistory,today,rows);
       return all!==s.accountBalanceHistory?Object.assign({},s,{accountBalanceHistory:all}):s;
