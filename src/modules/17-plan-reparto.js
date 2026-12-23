@@ -143,12 +143,14 @@ function repPorcentajes(trozos, entra, total, falta){
 /* EL REPARTO. `o.saldo` (euros) es lo que hay en tus cuentas; sin él no se dice si «lo cubre».
    Devuelve céntimos en todo menos `saldo`/`queda`, que también lo son (`*C`). Invariante, probada en
    test: trozos + libre = entra, al céntimo, en todos los estados. */
+// Un movimiento que cuenta: ni borrado, ni gemelo, ni posible duplicado. La misma regla para el reparto y para el límite sugerido.
+const repViva=function(e, delSet){ return !!e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
 function planReparto(state, o){
   o=o||{};
   state=state||{};
   const P=o.periodo||repPeriodo(state,o.nowMs), now=o.nowMs!=null?o.nowMs:Date.now();
   const delSet=expenseDeletedSet(state), flows=nominaFlowsOf(state);
-  const viva=function(e){ return e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
+  const viva=function(e){ return repViva(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
   let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={};
@@ -204,12 +206,15 @@ function planReparto(state, o){
   // Con nómina esperada y sin llegar, nada de % ni de Libre. Sin nómina de ninguna clase, lo que haya entrado.
   const esperaNomina=!nominaLlego&&nominaAntes;
   /* ---- Recibos (tu parte, sin deudas) ---- */
+  /* `o.unMes`: solo los cargos de UN mes, para el límite sugerido. Con la nómina retrasada, o con el recibo del ciclo siguiente ya
+     apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
+  const hastaHoy=!o.unMes;
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
   repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
+      if(!(hastaHoy&&aMano[x.id+mm.m])&&!repEnPeriodo(P,mm.y,mm.m,x.day,hastaHoy)) return;
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
@@ -223,7 +228,7 @@ function planReparto(state, o){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
-      if(!repEnPeriodo(P,mm.y,mm.m,dy,true)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,dy,hastaHoy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
@@ -331,6 +336,95 @@ function planReparto(state, o){
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
     nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+}
+
+/* LO QUE SE COBRA UN MES CORRIENTE, en céntimos, o null si el histórico no permite saberlo: mejor no proponer un límite que
+   proponer uno falso (23/12/2026). Se mira cada PAGADOR y el ritmo con el que paga, nunca los meses del calendario: sumando por
+   meses, una nómina que se adelanta al día 30 deja un mes con dos y otro con ninguna, y salían 3.600 € de sueldo por 1.800. */
+const SUELDO_EXTRA_RE=/\b(extras?|extraordinari[ao]s?|gratificacion(es)?|bonus|atrasos)\b/;
+// Lo que rodea al nombre de quien paga: con esto fuera, «Nómina octubre Empresa SL» y «Paga extra Empresa S.L.» son el mismo.
+const SUELDO_RUIDO_RE=/\b(nominas?|salarios?|sueldos?|salary|payroll|haberes|pagas?|mensual|mensualidad|abonos?|ingresos?|transferencias?|transf|recibidas?|de|del|la|el|en|a|por|mes|sepa|sl|sa|slu|sau|[a-z]|\w*\d\w*|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|gener|febrer|marc|maig|juny|juliol|agost|setembre|novembre|desembre|january|february|march|april|may|june|july|august|september|october|november|december|ene|feb|mar|abr|jun|jul|ago|sep|sept|oct|nov|dic)\b/g;
+function sueldoPagador(e){
+  const limpio=function(x){ return recNorm(x).replace(SUELDO_EXTRA_RE," ").replace(SUELDO_RUIDO_RE," ").replace(/\s+/g," ").trim(); };
+  return limpio(e.merchant)||limpio(e.concept)||limpio(e.note);
+}
+/* El sueldo de un pagador: {d: día, c: céntimos, x: lleva «extra» en el nombre} por fecha. 0 = no cuenta (acabó hace más de 70
+   días, o es una extra suelta); null = no se sabe. */
+function sueldoDePagador(filas, hoy){
+  const sin=filas.filter(function(f){ return !f.x; }), v=sin.length?sin:filas;
+  if(hoy-v[v.length-1].d>70||!sin.length&&v.length===1) return 0;
+  const cerca=function(a,b){ return Math.abs(a-b)<=.05*Math.max(a,b); };
+  // La cadena más larga de cobros separados un mes (20-40 días: el fin de semana y los festivos mueven la fecha); a igual largo, la de importes más parecidos.
+  let fin=null;
+  v.forEach(function(f,i){
+    f.n=1; f.k=0; f.ant=null;
+    for(let j=0;j<i;j++){
+      const a=v[j], g=f.d-a.d, k=a.k+(cerca(a.c,f.c)?1:0);
+      if(g>=20&&g<=40&&(a.n+1>f.n||a.n+1===f.n&&k>=f.k)){ f.n=a.n+1; f.k=k; f.ant=a; }
+    }
+    if(!fin||f.n>fin.n||f.n===fin.n&&f.k>=fin.k) fin=f;
+  });
+  /* Fuera de la cadena cabe UN cobro, una extra sin nombre, y solo con tres dentro. Con más, paga cada quince días o son dos
+     sueldos con el mismo nombre. Y sin cobrar en 45 días (la ventana de «Mi ciclo») no se sabe si sigue. */
+  const sobran=v.length-fin.n;
+  if(sobran>1||fin.n<(sobran?3:2)||hoy-fin.d>45) return null;
+  /* Vale la última si se parece a la anterior. Si una de las tres últimas es más alta y las otras dos coinciden, esa llevaba algo
+     más (la extra dentro). Una bajada, o nada que coincida, no se adivina. */
+  const a=fin.c, b=fin.ant.c, z=fin.ant.ant?fin.ant.ant.c:0;
+  if(cerca(a,b)||b>a&&cerca(a,z)) return a;
+  return a>b&&cerca(b,z)?b:null;
+}
+function repSueldoHabitual(state, now){
+  const delSet=expenseDeletedSet(state), flows=nominaFlowsOf(state), p=madridYmdParts(now), hoy=Date.UTC(p.y,p.m-1,p.d)/864e5;
+  const cerca=[], nominas=[];
+  let primera=now, hubo=false;
+  (state.expenses||[]).forEach(function(e){
+    const ms=e?dateMs(e.date):NaN;
+    if(!(ms<=now)||!repViva(e,delSet)) return;
+    if(ms<primera) primera=ms;
+    const nom=e.amount<=-200&&esNomina(e,flows)&&!traspasoPropioDerivado(e,state,true);
+    if(nom) hubo=true;
+    if(ms<now-110*864e5) return;
+    cerca.push(e);
+    if(nom) nominas.push(e);
+  });
+  // Sin ninguna nómina en el histórico: lo que el Plan espera TODOS los meses (la extra de junio no).
+  if(!hubo) return flows.filter(function(f){ return flowMonths(f).length===12; }).reduce(function(a,f){ return a+repCts(f.amount); },0)||null;
+  // Con menos de 40 días puede faltar por ver el cobro de otro pagador.
+  if(now-primera<40*864e5) return null;
+  /* La nómina que pasas a otro banco tuyo llega allí como «Nómina» y sería un sueldo más. Aquí no se decide cuál es cuál (los
+     traspasos los reconoce `traspasoPropioDerivado`, la regla del Plan): con la misma cifra en otro banco esos días, no se propone. */
+  const reenviada=nominas.some(function(e){
+    return cerca.some(function(o){
+      return expenseBankOf(o)!==expenseBankOf(e)&&repCts(Math.abs(o.amount))===repCts(-e.amount)&&
+        Math.abs(diaCivilDe(o)-diaCivilDe(e))<=TRASPASO_VENTANA_DIAS&&(o.amount>0||nominas.indexOf(o)>=0);
+    });
+  });
+  if(reenviada) return null;
+  const por={};
+  nominas.forEach(function(e){
+    const k="p "+sueldoPagador(e);
+    (por[k]=por[k]||[]).push({d:diaCivilDe(e),c:repCts(-e.amount),x:SUELDO_EXTRA_RE.test(recNorm([e.merchant,e.concept,e.note].join(" ")))});
+  });
+  // Un solo pagador sin aclarar deja la suma a medias: entonces no hay sueldo que decir.
+  return Object.keys(por).reduce(function(suma,k){
+    const c=suma==null?null:sueldoDePagador(por[k].sort(function(a,b){ return a.d-b.d; }),hoy);
+    return c==null?null:suma+c;
+  },0)||null;
+}
+/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
+   `planReparto`, para que la cuenta sea la misma que enseña el Plan. La cuota de «Restar del presupuesto» ya baja el límite en
+   Inicio y en Gastos, y aquí no se resta otra vez; deuda a deuda, porque una cobrada por menos de su cuota abarataba las demás.
+   null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. */
+function limiteSugerido(state, nowMs){
+  state=state||{};
+  const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
+  if(sueldos==null) return null;
+  const r=planReparto(state,{nowMs:now,unMes:true});
+  if(!(r.rec>0)&&!(r.deu>0)) return null;
+  const deudas=r.deudas.reduce(function(a,x){ return a+Math.max(0,x.c+x.finalC-(r.porDeuda[x.id]||0)); },0);
+  const c=Math.floor((sueldos-r.rec-deudas)/1000)*1000; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
+  return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
 }
 
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.

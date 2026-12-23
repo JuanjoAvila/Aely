@@ -274,6 +274,7 @@ const LANG = {
     // ir al banco todo el rato para saber lo que era»).
     v4_exp_note:"Concepto", v4_exp_note_ph:"De qué era (ej. cena del sábado)",
     v4_budget_sheet:"Tu presupuesto del mes", v4_budget_sheet_h:"Solo el día a día: súper, bares, caprichos. Los recibos van aparte.",
+    v4_budget_usar:"Usar {x}", v4_budget_sug_s:"Sueldos {x}", v4_budget_sug_r:"recibos {x}", v4_budget_sug_d:"deudas {x}",
     desp_t:"Te he guardado {x}", desp_s:"Te sobran con recibos, deudas, metas y ahorro ya apartados", desp_mas:"Ya descontados los {x} de más", desp_tapa:"Puedo tapar {x}", desp_falta:"Seguirás {x} por encima", desp_justo:"Te quedas justo en el límite", desp_usar:"Usarlos", desp_linea:"Con lo de la despensa", desp_hecho:"{x} más para gastar", desp_tapado:"{x} tapados",
     // Estas tres estaban SOLO en inglés y catalán: en castellano (el idioma de la casa) la app
     // pintaba la clave pelada «tb_removed» / «tb_nodel» en el toast (bug encontrado 2026-07-24
@@ -624,6 +625,7 @@ const LANG = {
     f_fx_eq:"= {x} at the rate from {date}", f_undo_deleted:"Expense deleted", f_undo:"Undo",
     v4_exp_note:"Note", v4_exp_note_ph:"What it was for (e.g. Saturday dinner)",
     v4_budget_sheet:"Your monthly budget", v4_budget_sheet_h:"Day-to-day only: groceries, eating out, treats. Bills are separate.",
+    v4_budget_usar:"Use {x}", v4_budget_sug_s:"Pay {x}", v4_budget_sug_r:"bills {x}", v4_budget_sug_d:"debts {x}",
     desp_t:"I've saved you {x}", desp_s:"Left over once bills, debts, goals and savings are set aside", desp_mas:"The {x} you went over is already taken off", desp_tapa:"I can cover {x}", desp_falta:"You'll still be {x} over", desp_justo:"That leaves you right at the limit", desp_usar:"Use it", desp_linea:"Including the stash", desp_hecho:"{x} more to spend", desp_tapado:"{x} covered",
     st_mode_hint:"Plan shows bills only: no debts or goals.",
     settings:"Settings", language:"Language", theme:"Colour theme", currency:"Display currency",
@@ -965,6 +967,7 @@ const LANG = {
     f_fx_eq:"= {x} amb el canvi del {date}", f_undo_deleted:"Despesa esborrada", f_undo:"Desfer",
     v4_exp_note:"Concepte", v4_exp_note_ph:"De què era (ex. sopar de dissabte)",
     v4_budget_sheet:"El teu pressupost del mes", v4_budget_sheet_h:"Només el dia a dia: súper, bars, capricis. Els rebuts van a part.",
+    v4_budget_usar:"Fes servir {x}", v4_budget_sug_s:"Sous {x}", v4_budget_sug_r:"rebuts {x}", v4_budget_sug_d:"deutes {x}",
     desp_t:"T'he guardat {x}", desp_s:"Et sobren amb rebuts, deutes, metes i estalvi ja apartats", desp_mas:"Ja descomptats els {x} de més", desp_tapa:"Puc tapar {x}", desp_falta:"Continuaràs {x} per sobre", desp_justo:"Et quedes just al límit", desp_usar:"Fes-los servir", desp_linea:"Amb el del rebost", desp_hecho:"{x} més per gastar", desp_tapado:"{x} tapats",
     st_mode_hint:"El Pla només amb rebuts: sense deutes ni metes.",
     settings:"Configuració", language:"Idioma", theme:"Tema de color", currency:"Moneda en pantalla",
