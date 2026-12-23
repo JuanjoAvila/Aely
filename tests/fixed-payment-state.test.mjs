@@ -302,11 +302,13 @@ function createdBill(ctx,route,merchant){
     // «Recibo» y «Suscripción» viven en el calendario de Gastos: se pinta CalendarioSubs de verdad y se llama
     // a la acción que recibe su ficha, con una serie de tres cobros.
     if(route==="suscripción"){
-      ctx.document.head=ctx.document.head||{appendChild:noop};
+      ctx.document.head=ctx.document.head||{appendChild:noop}; const raiz=ctx.document.documentElement=ctx.document.documentElement||{}; raiz.dataset=raiz.dataset||{};
       ["logica","hoja","subs"].forEach(n=>vm.runInNewContext(source("src/lazy/calendario-"+n+".js"),ctx));
       const cat=ctx.categoryOfNewMerchant(merchant),filas=["07","08","09"].map(m=>({e:{id:m,date:"2026-"+m+"-25",amount:42,merchant,category:cat,source:"ob",ent:"sabadell",status:"BOOK"}}));
       const m=ctx.window.calSubsModelo(state,[],Date.parse("2026-09-30T12:00:00+02:00"));
-      const ficha=nodes(ctx.window.CalendarioSubs({m,state,set,activa:false,lineaRef:{current:null},infoRef:{current:null},showToast:noop,l10n:"es"})).find(x=>x.props.acciones);
+      // Lo que sale es un envoltorio que evita repintar el calendario cuando no se ve; el de verdad va dentro del memo.
+      const quieto=ctx.window.CalendarioSubs({m,state,set,activa:false,lineaRef:{current:null},infoRef:{current:null},showToast:noop,l10n:"es"});
+      const ficha=nodes((quieto.type.type||quieto.type)(quieto.props)).find(x=>x.props.acciones);
       assert.ok(ficha,"la ficha real recibe las acciones del calendario");
       ficha.props.acciones.recibo({nombre:merchant,cat,per:"mes",serie:{key:ctx.catKey(merchant),per:"mes",cada:1,ultimo:42,filas}},"recibo");
     }
