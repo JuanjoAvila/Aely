@@ -147,6 +147,7 @@ mi-cartera/
 ├── tests/calendario-subs.test.mjs · e2e/gastos-calendario-subs.spec.mjs · e2e/gastos-subs-hueco.spec.mjs · e2e/gastos-subs-tiron.spec.mjs · e2e/dos-moviles-suscripciones.spec.mjs # Calendario de suscripciones: cuentas, pantalla y dos móviles
 ├── tests/suscripciones-deteccion.test.mjs · e2e/gastos-suscripciones-deteccion.spec.mjs · e2e/recibos-cartera-sin-cortes.spec.mjs # Suscripciones por cobro y periodo; Recibos y Cartera sin cortes (237)
 ├── tests/recompensas-tr.test.mjs · e2e/recompensas-tr.spec.mjs # Round up y Saveback de TR: una vez a su posición, deshacer y pendientes (237)
+├── e2e/gastos-seccion-queda.spec.mjs # Gastos vuelve a la sección que se dejó, y cada puerta que viene a ver movimientos acaba en la lista
 ├── tests/bank-autosync.test.mjs · e2e/bancos-sync-al-entrar.spec.mjs # Lectura sola del banco al abrir: 6 h, 3 al día con las manuales, pausa ante 429/401/403
 ├── e2e/cartera-puertas.spec.mjs · e2e/banco-logos-ficha.spec.mjs · e2e/ajustes-notificaciones.spec.mjs # Cartera sin «Editar», banco con logos y Notificaciones (236)
 ├── tests/bank-callback-state.test.mjs # Consumo único de state y fallos de guardado; handler real con BD/OAuth sintéticos
