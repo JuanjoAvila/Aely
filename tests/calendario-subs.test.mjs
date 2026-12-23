@@ -81,6 +81,15 @@ test("anual, bimestral y semanal: cada una solo cuando cobra, con su importe ent
   assert.equal(sem.mes(SEP).total,2.5,"queda el del 30"); assert.equal(sem.mes(SEP).cobros.length,5);
 });
 
+test("la anual que baila de día se espera el más tardío, y al confirmarla no se mueve",()=>{
+  const cobros=["2024-09-02","2025-09-03","2026-09-01"].map(d=>fila("Antivirus Sintético",d,39.99)), SEP27=ym(2027,9);
+  igual(lee(modelo(estado(cobros)),SEP),["Antivirus Sintético 1 39.99 pagada"]);
+  igual(lee(modelo(estado(cobros)),SEP27),["Antivirus Sintético 3 39.99 pendiente"]);
+  const ya=modelo(estado(cobros,{fixed:[{id:"a",name:"Antivirus Sintético",amount:39.99,freq:"anual",months:[9],day:3,account:"sabadell",category:"ocio",tipo:"sub"}]}));
+  igual(lee(ya,SEP),["Antivirus Sintético 1 39.99 pagada"]);
+  igual(lee(ya,SEP27),["Antivirus Sintético 3 39.99 pendiente"]);
+});
+
 test("día 31: vuelve a su día donde el mes lo tiene; un cobro del 1 no tapa el de fin de mes",()=>{
   const d31=modelo(estado([["05",31],["06",30],["07",31],["08",31]].map(([m,d])=>fila("NETFLIX.COM",`2026-${m}-${d}`,12.99))));
   igual(lee(d31,SEP),["NETFLIX.COM 30 12.99 pendiente"]); igual(lee(d31,OCT),["NETFLIX.COM 31 12.99 pendiente"]);
