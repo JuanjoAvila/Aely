@@ -73,12 +73,17 @@ test("la red cae tras bajar la portada nueva: sin red abre la versión anterior,
   const s = await servidor();
   try {
     const page = await primeraVez(context, s.url);
-    // La portada nueva llega y, desde ahí, ya no llega nada más: ni el worker nuevo ni sus trozos.
-    s.nueva = true; s.dadas = [];
-    s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    // Recargar no trae la portada nueva suelta: solo entra con el worker nuevo.
+    s.nueva = true; s.dadas = []; s.corta = (r) => r === "/sw.js";
     await page.reload();
-    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
-    await page.waitForTimeout(2000);
+    await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+    expect(await abierta(page)).toBe("anterior");
+    expect(s.dadas).not.toContain("/index.html");
+    // El worker nuevo baja la portada y, desde ahí, ya no llega nada más.
+    s.corta = () => s.dadas.includes("/index.html");
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(TROZO);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
     s.corta = () => true;
     const otra = await cierraYabre(page, context, s.url);
     await conversorAbre(otra);

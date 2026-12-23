@@ -94,7 +94,7 @@ const LANG = {
     help_try_again:"Probar otra vez",
     help_unavailable:"OpenAI no ha podido responder ahora. La ayuda local sigue disponible.",
     help_unknown:"No lo tengo claro. Elige un tema o explica qué querías hacer.",
-    help_wait:"Buscando una guía…",
+    tq_abriendo:"Abriendo…", rp_otra:"Ha cambiado la cartera. Crea la imagen otra vez.", help_wait:"Buscando una guía…",
 
     beta_group:"Revisión", beta_collapse:"Encoger", beta_expand:"Desplegar",
     tab_dash:"Inicio", tab_gastos:"Gastos", tab_plan:"Plan", tab_cartera:"Cartera", tab_fijos:"Fijos", tab_inv:"Inversiones", tab_patri:"Patrimonio", tab_debt:"Deudas", tab_compartido:"Compartido",
@@ -451,7 +451,7 @@ const LANG = {
     help_try_again:"Try again",
     help_unavailable:"OpenAI could not answer right now. Local help is still available.",
     help_unknown:"I am not sure. Choose a topic or say what you wanted to do.",
-    help_wait:"Finding a guide…",
+    tq_abriendo:"Opening…", rp_otra:"The portfolio has changed. Create the image again.", help_wait:"Finding a guide…",
 
     beta_group:"Review", beta_collapse:"Collapse", beta_expand:"Expand",
     tab_dash:"Home", tab_gastos:"Spending", tab_plan:"Plan", tab_cartera:"Portfolio", tab_fijos:"Fixed", tab_inv:"Investments", tab_patri:"Net worth", tab_debt:"Debts", tab_compartido:"Shared",
@@ -794,7 +794,7 @@ const LANG = {
     help_try_again:"Tornar-ho a provar",
     help_unavailable:"OpenAI no ha pogut respondre ara. L’ajuda local continua disponible.",
     help_unknown:"No ho tinc clar. Tria un tema o explica què volies fer.",
-    help_wait:"Cercant una guia…",
+    tq_abriendo:"Obrint…", rp_otra:"Ha canviat la cartera. Torna a crear la imatge.", help_wait:"Cercant una guia…",
 
     beta_group:"Revisió", beta_collapse:"Plegar", beta_expand:"Desplegar",
     tab_dash:"Inici", tab_gastos:"Despeses", tab_plan:"Pla", tab_cartera:"Cartera", tab_fijos:"Fixes", tab_inv:"Inversions", tab_patri:"Patrimoni", tab_debt:"Deutes", tab_compartido:"Compartit",

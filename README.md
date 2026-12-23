@@ -107,7 +107,7 @@ En Plan → Deudas, un saldo estimado a cero pide confirmar la liquidación. Des
 
 - **Frontend:** React 18 (inlineado, **sin paso de build en navegador**, usando `React.createElement` directo — NO JSX, NO Babel)
 - **Persistencia local:** `localStorage` con sistema de migraciones versionado (`_dataVer`)
-- **PWA:** Service Worker *stale-while-revalidate* + manifest; botón «Nueva versión» cuando hay update esperando
+- **PWA:** Service Worker (cada versión entra entera; iconos y notas, *stale-while-revalidate*) + manifest; botón «Nueva versión» cuando hay update esperando
 - **App Android:** Capacitor + bundle local + OTA (`version.json` / `bundle.zip`) + lector nativo de notificaciones TR
 - **Backend de datos:** Supabase (Postgres + Auth + Edge Functions). Login email+contraseña + desbloqueo biométrico
 - **Captura automática:** lector nativo en la app Android (sustituye MacroDroid) → POST a Edge Function `ingest` con token por usuario
@@ -163,7 +163,7 @@ mi-cartera/
 │   ├── shell.html          #     HTML shell (React, CSS, vendors)
 │   ├── build-order.json    #     Orden de ensamblado de módulos
 │   ├── modules/            #     17 ficheros JS (core, i18n, motor, app, boot, v4, ayuda…)
-│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js, «Revisar esta beta» → public/panel-beta.js, modo viaje → public/viaje.js, Compartido y el hogar → public/compartido.js; se piden al usarlos
+│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js, «Revisar esta beta» → public/panel-beta.js, modo viaje → public/viaje.js, Compartido y el hogar → public/compartido.js, la hoja de «Pregúntame» → public/ayuda.js, la proyección de las inversiones → public/proyeccion.js, el informe del mes → public/informe.js; se piden al usarlos
 ├── public/                 # Artefacto desplegable (generado + estáticos)
 │   ├── index.html          #     Generado por `npm run build` — no editar a mano
 │   ├── manifest.json · sw.js · vendor/ · fonts/
