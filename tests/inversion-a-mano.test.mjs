@@ -185,6 +185,46 @@ function suite(c){
     const a=movil(c,c.__auto(prev,[e],{changed:new Set()})); es(a.state,UNA); a.quita(1); es(a.state,BASE); a.pon(1); es(a.state,UNA);
     const b=movil(c,otroMovil(a.state)).quita(1); es(b.state,BASE);
   });
+
+  /* CON LA CUENTA QUE CORRIGE EL BANCO (`cuentasDeLaNube`, 23/12/2026): las dos reglas a la vez. Un cargo es una fila y suma una
+     vez al fondo, se corrija la cuenta antes o después de marcarlo. Leer es lo que hace la app; traer, su bloque del banco. */
+  vm.runInContext("__trae=function(prev,txs,links,at){"+entre(c.__src,"        prev=separaConElBanco(prev, txs, links);","        // Las cuotas de deuda que entran ahora")+"return Object.assign({},invState,{expenses:(add||[]).concat(invState.expenses)});};",c);
+  const lleva=(a,...filas)=>{ const nube=filas.map(e=>c.expenseFromRow(Object.assign(filaNube(e),{source:c.expenseSourceForCloud(e)}))), k=c.keepCategoryChoices(a.state.expenses,nube,AHORA); a.state=copia(Object.assign({},a.state,{expenses:c.mergeExpensesFromCloud(k.prev,k.incoming,AHORA,{}).list})); return a; };
+  const trae=(a,...txs)=>{ a.state=copia(c.__trae(a.state,txs,[],AHORA)); return a; };
+  const tx=(ref,acc,mas)=>Object.assign({id:ref,date:"2026-12-16",amount:50,merchant:"Movimiento",ent:"trade_republic",acc,status:"BOOK"},mas||{});
+  const cuentas=a=>a.state.expenses.map(e=>+e.id.slice(-4)+"@"+e.obAcc).sort(), en=(a,acc,cat)=>con(P,"plan",{obAcc:acc,category:cat||a.fila(1).category});
+  const banco=s=>{ s.settings.brokersOn=["trade_republic"]; return s; };
+  caso("marcado y luego corregida la cuenta, ida y vuelta: una fila, suma una vez y se devuelve una",()=>{
+    const a=movil(c,banco(estado([P]))).pon(1);
+    for(const acc of ["T2","T3","T1","T2"]){ lleva(a,en(a,acc)); assert.deepEqual(cuentas(a),["1@"+acc]); es(a.state,UNA); a.pon(1); es(a.state,UNA); trae(a,tx("plan",acc)); assert.deepEqual(cuentas(a),["1@"+acc]); es(a.state,UNA); }
+    a.quita(1); es(a.state,BASE); lleva(a,en(a,"T1")); a.quita(1); es(a.state,BASE); a.pon(1); es(a.state,UNA);
+  });
+  caso("corregida la cuenta y luego marcado, y el banco lo vuelve a traer en cualquiera de las dos: suma una vez",()=>{
+    const a=lleva(movil(c,banco(estado([P]))),con(P,"plan",{obAcc:"T2"})).pon(1); es(a.state,UNA);
+    for(const acc of ["T1","T2"]){ trae(a,tx("plan",acc)); assert.deepEqual(cuentas(a),["1@T2"]); es(a.state,UNA); } a.quita(1); es(a.state,BASE);
+  });
+  caso("ya guardado en dos filas con el mismo id: marcarlo suma una vez, quitarlo devuelve una, y al leer queda una",()=>{
+    const a=movil(c,estado([P,con(P,"plan",{obAcc:"T2"})])).pon(1); es(a.state,UNA); a.quita(1); es(a.state,BASE); a.pon(1); es(a.state,UNA);
+    lleva(a,en(a,"T2")); assert.deepEqual(cuentas(a),["1@T2"]); es(a.state,UNA); a.quita(1); es(a.state,BASE);
+  });
+  caso("dos móviles: marcado en uno y corregida la cuenta, el otro lo devuelve una vez",()=>{
+    const a=movil(c,estado([P])).pon(1), s=frio(c,a.state); s.expenses[0].obAcc="T2";
+    const b=movil(c,s).pon(1); es(b.state,UNA); b.quita(1); es(b.state,BASE);
+    a.state=Object.assign({},a.state,{investments:copia(b.state.investments)}); lleva(a,en(a,"T2","otros")); a.quita(1); es(a.state,BASE); a.pon(1); es(a.state,UNA);
+  });
+  caso("con otro id y otra cuenta no se sabe si es el mismo: ni resta ni suma otra vez",()=>{ const b=otroId({obAcc:"T2"}); b.quita(9); es(b.state,UNA); b.pon(9); es(b.state,UNA); });
+  // El importador da por plan todo cargo de ese importe, también otro del mismo mes: aquí se fija que la cuenta corregida no añade nada.
+  caso("llega otro cargo igual y el cambio de cuenta se deshace: el fondo queda como sin el cambio, y cada uno devuelve lo suyo",()=>{
+    const otra=corregida=>{ const a=movil(c,banco(estado([P]))).pon(1); if(corregida) lleva(a,en(a,"T2")); trae(a,tx("otra","T1")); a.state.expenses.find(e=>e.extId==="otra").id=uuid(2);
+      const inv=a.state.investments.find(i=>i.id==="f1"), k=Object.keys(inv.compras).find(x=>x!==uuid(1)); inv.compras[uuid(2)]=inv.compras[k]; delete inv.compras[k]; return a; };
+    const sin=otra(false), a=otra(true); assert.deepEqual(cuentas(sin),["1@T1","2@T1"]); assert.deepEqual(cuentas(a),["1@T1","1@T2","2@T1"]); es(a.state,f1(sin.state));
+    a.pon(1).pon(2); es(a.state,f1(sin.state)); a.quita(1); es(a.state,f1(sin.quita(1).state)); a.quita(1); es(a.state,f1(sin.state)); a.quita(2); es(a.state,BASE); a.quita(2); es(a.state,BASE);
+  });
+  caso("si ese día entró lo mismo (dividendo), corregir la cuenta no hace que compre",()=>{
+    const entra=con(fila(7,"2026-12-16",-50,"Movimiento",{category:"ingreso"}),"entra"), a=movil(c,banco(estado([P,entra])));
+    lleva(a,con(P,"plan",{obAcc:"T2"}),con(entra,"entra",{obAcc:"T2"})); assert.deepEqual(cuentas(a),["1@T2","7@T2"]);
+    a.pon(1); es(a.state,BASE); assert.equal(a.fila(7).category,"ingreso"); lleva(a,en(a,"T1"),con(entra,"entra")); assert.deepEqual(cuentas(a),["1@T1","7@T1"]); es(a.state,BASE); a.quita(1); es(a.state,BASE);
+  });
   return fallos;
 }
 
@@ -192,7 +232,7 @@ const c=cargar(), fallos=suite(c);
 assert.deepEqual(fallos,[]);
 
 /* Cada regla se nota: sin ella, la batería cae. */
-const muta=(de,a)=>cargar((f,s)=>{ if(f!=="08-motor-bank.js") return s; assert.ok(s.includes(de),"mutante sin ancla: "+de); return s.replace(de,()=>a); });
+const muta=(de,a,donde="08-motor-bank.js")=>cargar((f,s)=>{ if(f!==donde) return s; assert.ok(s.includes(de),"mutante sin ancla: "+de); return s.replace(de,()=>a); });
 const MUTANTES=[["solo el importe del plan","Math.abs(e.amount-acc.monthlyInvest)>=0.01","false"],
  ["uno al mes","madridYmdParts(dateMs(x.date)).ym===f.ym && !expenseIsTombstoned(x,del)","false"],
  ["ya lo leyó el bróker","return posicionLeidaMs(state,f.inv)<dateMs(e.date);","return true;"],
@@ -212,8 +252,10 @@ const MUTANTES=[["solo el importe del plan","Math.abs(e.amount-acc.monthlyInvest
  ["la fila que sumó sigue ahí","o.id===id || ",""],
  ["la duda, con otro id","comprasDelCargo(f.inv,e).length","(f.inv.compras||{})[e.id]"],
  ["olvidar solo lo leído","if(libro[k].ym<mes) delete","delete"],
- ["olvidar lo leído","if(libro[k].ym<mes) delete libro[k];",""]
+ ["olvidar lo leído","if(libro[k].ym<mes) delete libro[k];",""],
+ ["la cuenta corregida es la misma fila","if(!nube.size) return rows;","return rows;","00-core.js"],
+ ["una fila en dos cuentas suma una vez","  if(libro[e.id]) return [e.id];\n",""]
 ];
-MUTANTES.forEach(([nombre,de,a])=>assert.ok(suite(muta(de,a)).length>0,"el mutante «"+nombre+"» sobrevive"));
+MUTANTES.forEach(([nombre,de,a,donde])=>assert.ok(suite(muta(de,a,donde)).length>0,"el mutante «"+nombre+"» sobrevive"));
 
 console.log("inversion-a-mano: todos los casos y "+MUTANTES.length+" mutantes");
