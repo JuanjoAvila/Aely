@@ -6,7 +6,7 @@ import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 const read = file => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const core = read("src/modules/00-core.js");
 const main = read("src/modules/11-app-main.js");
-const ui = read("src/modules/02-ui-shared.js");
+const ui = read("src/modules/02-ui-shared.js"), informe = read("src/lazy/informe.js");
 const components = read("src/modules/10-app-components.js");
 const ios = "ios/App/App/";
 const pbx = read("ios/App/App.xcodeproj/project.pbxproj");
@@ -355,7 +355,7 @@ for(const platform of ["ios","android","web"]){
   Object.assign(ctx,{Blob,URL,setTimeout,t:k=>k,errTxt:()=>"error",
     document:{body:{appendChild(){}},createElement:()=>({click(){downloads++;},remove(){}})},
     FileReader:class { readAsDataURL(){this.result="data:;base64,YQ==";this.onload();} }});
-  vm.runInContext(slice(ui,"function saveMonthReport(","/* ==="),ctx);
+  vm.runInContext(informe.slice(informe.indexOf("function saveMonthReport("))+slice(ui,"function mcDownloadJsonFile(","/* ==="),ctx);
   const run=async()=>{
     ctx.saveMonthReport(new Blob(["a"]),"r.png",m=>messages.push(m));
     ctx.mcDownloadJsonFile("{}","r.json",m=>messages.push(m));
