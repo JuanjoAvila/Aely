@@ -219,6 +219,8 @@ export const E2E_MAP = [
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs", "e2e/gastos-dividendo.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs", "e2e/gastos-dividendo.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
+  // «¿Es la misma nómina?» (23/12/2026): se pregunta en Gastos con el motor de 08; textos en 01 y estilo en el shell.
+  ...["src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/shell.html"].map(function (f) { return { file: f, specs: ["e2e/gastos-misma-nomina.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».
@@ -259,6 +261,10 @@ export const E2E_MAP = [
   ...["02-ui-shared", "14-v4-screens", "08-motor-bank", "01-i18n"]
     .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] },
+  // Renovar un banco vivo sin llegar al final (23/12): qué se dice en Cartera, en el aviso y en Mis bancos.
+  ...["00-core", "01-i18n", "02-ui-shared", "08-motor-bank", "10-app-components", "11-app-main"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-no-renovado.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/bancos-no-renovado.spec.mjs"] },
   // Ronda R2 de bancos (18/11): Conexiones como pantalla hija; entrar, salir y volver al origen.
   { file: "src/modules/10-app-components.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/bancos-acordeon.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/bancos-lista-fresca.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
@@ -839,6 +845,8 @@ export const E2E_MAP = [
     "e2e/subcategorias-817.spec.mjs",
     // #860: «Todas las categorías» al pie de Categorías abre el catálogo entero.
     "e2e/f860d-catalogo.spec.mjs",
+    // Buscar una categoría escribiendo, también las de dentro, en Apuntar, Modificar y el catálogo.
+    "e2e/categorias-buscar.spec.mjs",
     "e2e/gastos-diario-filtro.spec.mjs", "e2e/gastos-cabecera-bancos.spec.mjs", "e2e/gastos-orden.spec.mjs",
     "e2e/gastos-categorias-presupuesto.spec.mjs", "e2e/gastos-periodo-categorias.spec.mjs", "e2e/gastos-suelta-filas.spec.mjs",
     "e2e/gastos-deudas.spec.mjs", "e2e/cartera-ficha-cuenta.spec.mjs", "e2e/presupuesto-fluido.spec.mjs",
@@ -1036,6 +1044,7 @@ export const CROSSCUTTING = [
   "e2e/categoria-belleza.spec.mjs",
   "e2e/subcategorias-817.spec.mjs",
   "e2e/f860d-catalogo.spec.mjs",
+  "e2e/categorias-buscar.spec.mjs",
   "e2e/divisas-sin-cambio.spec.mjs",
   "e2e/fixtures-news.spec.mjs",
   "e2e/persistencia.spec.mjs",
@@ -1117,12 +1126,12 @@ export const CROSSCUTTING = [
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
 const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "arranque-android", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
-  "traspaso-propio-derivado", "dividendo-reinvertido",
+  "traspaso-propio-derivado", "dividendo-reinvertido", "nomina-reenviada",
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
   "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
   "month-window", "fecha-icu72", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
-  "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
+  "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-reconnect-vivo", "bank-renovar", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
   // Plazos de retención: migración 0034 + docs/RETENCION.md + privacy (2/12/2026).
   "retencion",

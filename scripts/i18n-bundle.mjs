@@ -99,10 +99,13 @@ export function quitarAssignsLang(js, lang) {
    solo quedan las claves que hacen falta si la app revienta ANTES de tener el diccionario: la
    pantalla de error tiene que poder decir qué pasa y ofrecer recargar/exportar aunque el JSON
    no haya llegado. Todo lo demás espera a ensureLangPack("es") en el arranque (12-boot).
-   Y las claves nuevas de PESO 3 (23/12/2026): hasta que entre el worker nuevo manda el ya publicado, que tras
+   Y las claves nuevas desde la 4.26.337 (23/12/2026): hasta que entre el worker nuevo manda el ya publicado, que tras
    una actualización cortada puede abrir esta portada con los textos de antes. Ahí salen en castellano, no
    la clave cruda. Sobran en cuanto la web publicada lleve ya este `sw.js`. */
-export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail", "tq_abriendo", "rp_otra"];
+export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail", "tq_abriendo", "rp_otra",
+  // La pregunta de la nómina (4.26.338). El buscador y la renovación del banco ya traen su propio respaldo.
+  "nq_t", "nq_q", "nq_q_sal", "nq_conf", "nq_h_e", "nq_h_n", "nq_h_s", "nq_ninguna", "nq_si", "nq_no", "nq_si_sal", "nq_no_sal",
+  "nq_ok_si", "nq_ok_no", "nq_ok_sal", "nq_ok_sal_no", "nq_f_e", "nq_f_s", "nq_f_no"];
 
 /** Extrae es/en/ca a disco y devuelve el JS sin esos diccionarios (es deja ES_INLINE). */
 export function extraerIdiomasDelBundle(js, opts) {

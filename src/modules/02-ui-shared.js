@@ -149,19 +149,23 @@ function HelpTip({text}){
    · «pending» = se quedó a medio autorizar en el banco. No es un permiso caducado —nunca llegó a
      haberlo— ni un enlace sin cuentas: el viaje al banco no terminó. Hasta el 11/9 este caso no
      llegaba siquiera a la app (ver `bankIssuesOf`) y su CaixaBank se quedó ahí semanas sin aviso.
+   · «pending» con `corto` = sí la tenía, y se quedó sin ella al renovar (ver `bankIssuesOf`).
+   · «noren» = se intentó renovar, no llegó al final y la conexión de antes sigue viva.
    · TRADE REPUBLIC ENTRA POR DOS PUERTAS, Y SE ROMPEN POR SEPARADO (petición suya, 10/9). Esto es
      el permiso de Open Banking (sus COMPRAS con tarjeta, se arregla con el OAuth del banco); la
      sesión con PIN + SMS de la API propia (POSICIONES y EFECTIVO) tiene su banner aparte en
      Cartera. Cuando los dos decían «Trade Republic» no había forma de saber cuál tocar. */
 function avisoBancoTxt(is){
   const lbl=is.ent?entOf(is.ent).label:(is.aspsp||"🏦");
-  const noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
+  const corto=bankCorto(is), noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
   // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
   if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
     cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
+  if(is.kind==="noren") return { titulo:bankNoRenovadoTxt(is.link), sub:t("bk_soon_sub"),
+    cta:tf("bk_soon_cta",{bank:lbl}), btn:t("g_note_retry") };
   return {
-    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
-    sub: esTR ? t("bk_tr_ob_sub") : t(pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
+    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(corto?"bk_issue_corto":pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
+    sub: esTR ? t("bk_tr_ob_sub") : t(corto?"bk_issue_corto_sub":pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
     cta: esTR ? t("bk_tr_ob_cta") : tf("bk_issue_cta",{bank:lbl}),
     // El botón de la fila es corto; en TR no puede decir «Reconectar» como el del PIN + SMS
     // («Reconectar Trade Republic», banner de al lado): «Renovar» casa con «permiso caducado».
@@ -215,15 +219,23 @@ function AvisosCaducidadBanco({state, onReconnect}){
     let vivo=true;
     // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
     // cada sync o al renovar, que es cuando la fecha puede cambiar.
-    const lee=function(){ Promise.resolve().then(function(){ return cloud.bankLinks(); })
-      .then(function(rows){ if(vivo) setLinks(rows||[]); }).catch(function(){}); };
-    const h=function(e){ if(vivo&&e&&Array.isArray(e.detail)) setLinks(e.detail); };
+    // Con la hora a la que se PIDIÓ: con un renovar a medias, unas filas de antes no dicen cómo quedó.
+    const lee=function(){ const ini=Date.now(); bankFilasDe()
+      .then(function(x){ if(vivo) setLinks({r:x.r,t:ini,u:x.u}); }).catch(function(){}); };
+    const renueva=function(){ return (bankRenuevaMarca()||{}).r; };
+    const h=function(e){ if(!vivo||!e||!Array.isArray(e.detail)) return;
+      if(renueva()) lee(); else setLinks({r:e.detail,t:0}); };
+    // Quien se fue a renovar y volvió por su cuenta no trae respuesta del banco: se mira al volver.
+    const vis=function(){ if(document.visibilityState==="visible"&&renueva()) lee(); };
     lee();
+    document.addEventListener("visibilitychange",vis);
     window.addEventListener("mc-bank-links-changed",lee);
     window.addEventListener("mc-bank-links",h);
-    return function(){ vivo=false; window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
+    return function(){ vivo=false; document.removeEventListener("visibilitychange",vis); window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
   },[]);
-  const issues=links?bancosQueCaducan(state,links,Date.now()):[];
+  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u);
+  const issues=links?bancosQueCaducan(state,links.r,Date.now()).filter(function(x){ return !noren||x.aspsp!==noren.aspsp_name; }):[];
+  if(noren) issues.unshift({aspsp:noren.aspsp_name, ent:entFromAspsp(noren.aspsp_name)||null, kind:"noren", link:noren});
   return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
 }
 /* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
@@ -1239,11 +1251,12 @@ function settingsDeps(settings, keys){
    `trRecompensas` (4.26.237): el libro de avisos de TR decide qué Round up sigue pendiente y suma
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
-   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio.
+   `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró. */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
-const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -3005,19 +3018,71 @@ function ExpenseCategoryGrid({items, selected, selectedMany, onPick, testPrefix,
     fin||null
   );
 }
+/* Una hoja con buscador dentro, por encima del teclado del sistema. Mientras está puesto ocupa justo lo que
+   queda a la vista y no cambia de alto al escribir: si encogiera con cada letra, los resultados bailarían bajo el
+   dedo. Las medidas van partidas por `--zoom`, como en la ayuda. Vale para el teclado que tapa y el que encoge. */
+function useHojaSobreTeclado(open){
+  const [kb,setKb]=useState(null);
+  useEffect(function(){
+    if(!open){ setKb(null); return undefined; }
+    const vv=window.visualViewport; if(!vv) return undefined;
+    let base=window.innerHeight;
+    const sync=function(){
+      base=Math.max(base,window.innerHeight);
+      const alto=Math.round(vv.height), pad=Math.round(Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)));
+      setKb(function(p){ return base-alto<=80?null:(p&&p.alto===alto&&p.pad===pad?p:{alto:alto,pad:pad}); });
+    };
+    sync();
+    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync);
+    return function(){ vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); };
+  },[open]);
+  if(!kb) return undefined;
+  const alto="calc(("+kb.alto+"px - var(--safe-top) - 8px) / var(--zoom,1))";
+  return {height:alto,maxHeight:alto,marginBottom:"calc("+kb.pad+"px / var(--zoom,1))"};
+}
+function CatBuscador({q, onQ, testId}){
+  return React.createElement("div",{className:"searchbar cat-busca"},
+    // Lupa de línea, como en el buscador de Movimientos (237, P2-7).
+    React.createElement("svg",{className:"searchbar-ic",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
+      React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"})),
+    React.createElement("input",{className:"searchbar-in",type:"search",enterKeyHint:"done",autoComplete:"off",placeholder:t("g_filters_search"),"aria-label":t("g_filters_search"),
+      "data-testid":testId||"cat-busca",value:q,onChange:function(e){ onQ(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter") e.target.blur(); }}),
+    q?React.createElement("button",{className:"searchbar-x",type:"button","aria-label":t("g_filters_clear"),onClick:function(){ onQ(""); }},"✕"):null);
+}
+/* Lo que casa, en filas: la de dentro lleva al lado su principal, que es donde queda apuntada. */
+function CatResultados({q, ids, onPick}){
+  const res=buscaCategorias(q,ids);
+  if(!res.length) return React.createElement("p",{className:"hint","data-testid":"cat-res-nada",role:"status"},tf("pr6_sin_resultados",{q:q.trim()}));
+  return React.createElement("div",{className:"gx-cats-lista cat-res","data-testid":"cat-res"},res.map(function(r){
+    const c=catOf(r.cat);
+    return React.createElement("button",{key:r.cat+"/"+(r.sub||""),type:"button",className:"v4-gastos-cat gx-cat","data-testid":"cat-res-"+(r.sub||r.cat),
+        onClick:function(){ onPick(r.cat,r.sub); }},
+      React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(c.color||"#6CC688")+"22",color:c.color}},c.icon||""),
+      React.createElement("span",{className:"gx-cat-txt"},
+        React.createElement("span",{className:"v4-gastos-cat-row"},
+          React.createElement("span",{className:"v4-gastos-cat-name"},r.sub?subName(r.sub):catName(r.cat)),
+          r.sub?React.createElement("small",{className:"gx-catalogo-n"},catName(r.cat)):null)));
+  }));
+}
+// `onPick(principal, la de dentro)`: la segunda solo viene de elegir un resultado del buscador.
 function ExpenseCategorySheet({open, onClose, items, selected, onPick}){
-  const swipe=useSheetSwipe(!!open,onClose);
+  const swipe=useSheetSwipe(!!open,onClose), sobreTeclado=useHojaSobreTeclado(!!open);
+  const [q,setQ]=useState("");
+  useEffect(function(){ if(open) setQ(""); },[open]);
   useBackClose(!!open,swipe.close);
   if(!open) return null;
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet",ref:swipe.sheetRef,
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet"+(q.trim()?" buscando":""),style:sobreTeclado,ref:swipe.sheetRef,
         onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-section-h"},
           React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
           React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
-        React.createElement(ExpenseCategoryGrid,{items:items,selected:selected,testPrefix:"expense-all-cat",onPick:function(id){ onPick(id); swipe.close(); }})
+        React.createElement(CatBuscador,{q:q,onQ:setQ}),
+        q.trim()
+          ? React.createElement(CatResultados,{q:q,ids:(items||[]).map(function(c){ return c.id; }),onPick:function(id,sub){ onPick(id,sub); swipe.close(); }})
+          : React.createElement(ExpenseCategoryGrid,{items:items,selected:selected,testPrefix:"expense-all-cat",onPick:function(id){ onPick(id); swipe.close(); }})
       )
     ),document.body);
 }
@@ -3134,6 +3199,13 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const teclado=useDespliegue(!!numpadOpen);
   const cols=useCatCols();
   const bodyRef=useRef(null), filaAltoRef=useRef(66);
+  // La subcategoría puede venir del buscador: si su chip cae fuera de la fila, se trae a la vista.
+  useEffect(function(){
+    const body=bodyRef.current, on=sub&&body&&body.querySelector(".v4-ficha-subs .v4-chip.on"), fila=on&&on.parentElement;
+    if(!fila) return;
+    const a=on.offsetLeft-fila.offsetLeft, b=a+on.offsetWidth;
+    if(a<fila.scrollLeft||b>fila.scrollLeft+fila.clientWidth) fila.scrollLeft=a-(fila.clientWidth-on.offsetWidth)/2;
+  },[sub,category]);
   /* Con el teclado abierto, entre «CATEGORÍA» y el teclado solo van FILAS ENTERAS de baldosas (el
      crítico de la v3: asomaban medias filas «como una franja rota»). El hueco se mide con el alto
      MÁXIMO TEÓRICO de la hoja (su max-height menos el asa y el pie), no con la hoja tal cual: medido
