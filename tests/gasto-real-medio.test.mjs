@@ -112,3 +112,27 @@ t("el primer movimiento ignora la fecha vacía, nula, numérica o ilegible, como
   const viejo=e=>+c.parseDate(e.date);
   assert.deepEqual(Array.from(c.gastosMs(raras)),raras.map(viejo));
 });
+
+t("guardar o sincronizar no rehace los seis meses; lo demás sí, y siempre da lo que daría la cuenta entera", ()=>{
+  const veces=(fn)=>{ const real=c.monthBudgetStats; let n=0; c.monthBudgetStats=function(){ n++; return real.apply(this,arguments); }; try{ fn(); }finally{ c.monthBudgetStats=real; } return n; };
+  // Copia profunda: ningún memo la conoce, así que es la cuenta de siempre hecha entera.
+  const entera=s=>plano(c.gastoRealMedio(JSON.parse(JSON.stringify(s)),AHORA));
+  const budgetByMonth={"2026-05":700,"2026-06":0,"2026-08":950,"2026-10":1100};
+  let s=estado(seis,{budgetByMonth,_savedAt:1,_stateSync:{a:1},_goalSync:{g:1},_planSync:{p:1},lastSync:1});
+  const val=c.gastoRealMedio(s,AHORA); assert.equal(val.n,6);
+  ["_savedAt","_stateSync","_goalSync","_planSync","lastSync"].forEach(k=>{
+    s=Object.assign({},s,{[k]:{otro:k}});
+    let r; assert.equal(veces(()=>{ r=c.gastoRealMedio(s,AHORA); }),0,k+" rehace la cuenta"); assert.equal(r,val);
+  });
+  // Nadie de la cuenta lee los sellos: si algún día los lee, aquí revienta.
+  const trampa=JSON.parse(JSON.stringify(s));
+  ["_savedAt","_stateSync","_goalSync","_planSync","lastSync"].forEach(k=>Object.defineProperty(trampa,k,{enumerable:false,get(){ throw new Error("lee "+k); }}));
+  assert.deepEqual(plano(c.gastoRealMedio(trampa,AHORA)),plano(val));
+  const nuevo=en("otro",20,10,77.77,{category:"super"});
+  const cambios=[{expenses:seis.concat([nuevo])},{fixed:[Object.assign({},recibo,{amount:61})]},{debts:[Object.assign({},deudaPlazo,{monthly:130})]},{deleted:[]},{budgetByMonth:{"2026-07":10}},
+    {budget:1},{settings:{expenseBanks:["caixa"]}},{settings:{expenseBanks:["sabadell"]}},{reciboNo:{x:1}},{campoNuevoDeMañana:1},{debts:[]},{expenses:seis}];
+  cambios.forEach(x=>{ s=Object.assign({},s,x); let r;
+    assert.ok(veces(()=>{ r=c.gastoRealMedio(s,AHORA); })>0,"con "+Object.keys(x)[0]+" se queda la cuenta de antes"); assert.deepEqual(plano(r),entera(s),Object.keys(x)[0]); });
+  const sin=Object.assign({},s); delete sin.campoNuevoDeMañana;
+  assert.ok(veces(()=>c.gastoRealMedio(sin,AHORA))>0,"un campo que desaparece también la rehace");
+});

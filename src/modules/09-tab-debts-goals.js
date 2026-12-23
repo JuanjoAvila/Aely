@@ -1300,6 +1300,9 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
+// Cada lectura de la nube cambia los sellos del estado: con el memo solo por el objeto, abrir la app o volver a ella
+// rehacía los seis meses dos y tres veces (23/12/2026). Ver `mcMismoEstadoSinSellos`.
+let _gastoRealUltimo=null;
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -1352,6 +1355,12 @@ function gastoRealMedio(state, nowMs){
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
   const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
   if(hit&&hit.mesKey===mesKey) return hit.val;
+  // El día y las categorías aprendidas también deciden qué cargo es de un recibo, y no están en el estado.
+  const hoy=new Date().toDateString(), u=_gastoRealUltimo;
+  if(state&&u&&u.mesKey===mesKey&&u.hoy===hoy&&u.reglas===USER_CAT_RULES&&mcMismoEstadoSinSellos(u.s,state)){
+    _gastoRealMemo.set(state,{mesKey:mesKey,val:u.val});
+    return u.val;
+  }
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
@@ -1400,7 +1409,10 @@ function gastoRealMedio(state, nowMs){
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
     vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
-  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  if(state){
+    _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+    _gastoRealUltimo={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,val:val};
+  }
   return val;
 }
 
