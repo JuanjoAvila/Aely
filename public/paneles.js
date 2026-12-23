@@ -22,8 +22,8 @@ function ActividadHoja({events, onReload, onClose}){
     list.map(function(ev,i){
       const d=new Date(ev.created_at);
       const when=d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-      const bd=ev.kind==="error"?"var(--coral)":ev.kind==="feedback"?"var(--blue)":"var(--line)";
-      const ic=ev.kind==="error"?"🐞 ":ev.kind==="feedback"?"💬 ":"👋 ";
+      const bd=ev.kind==="error"?"var(--coral)":ev.kind==="feedback"||ev.kind==="aviso"?"var(--blue)":"var(--line)";
+      const ic=ev.kind==="error"?"🐞 ":ev.kind==="feedback"||ev.kind==="aviso"?"💬 ":"👋 ";
       return React.createElement("div",{key:i,style:{padding:"10px 12px",borderRadius:12,border:"1px solid "+bd,background:"var(--surface)",marginBottom:8,fontSize:12,lineHeight:1.5}},
         React.createElement("div",{style:{display:"flex",justifyContent:"space-between",gap:8}},
           React.createElement("span",{style:{fontWeight:800}},ic+(ev.email||"¿?")),
@@ -106,5 +106,175 @@ function SugerenciasHoja({state, set, showToast, onClose}){
         React.createElement("div",{style:{flex:1,overflowWrap:"anywhere"}}, React.createElement("span",{style:{color:"var(--muted-2)"}},"v"+n.v+" · "+new Date(n.date).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"})+" — "), n.text),
         React.createElement("button",{className:"ex-del",title:"🗑",onClick:function(){ delNote(n.id); }},"🗑")); })
     )
+  ));
+}
+
+/* «CONTAR UN PROBLEMA» (orden 69). La cola vive en el móvil (mcAvisos*, 00-core): se guarda ANTES de enviar y
+   cada aviso lleva su id, que es lo que impide repetirlo si la respuesta se pierde por el camino. */
+function avisoId(){
+  return "av-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+}
+/* La tabla no tiene clave única: un insert sin respuesta puede haber entrado. Se apunta en la cola antes de mandarlo y,
+   mientras no pasen estos 2 minutos, solo se busca su fila; no se manda otra. Vale también tras cerrar la app y entre
+   pestañas. AVISO_LIBRE ocupa lo mismo que una fecha: apuntar el intento no necesita sitio con el móvil lleno. */
+const AVISO_GRACIA=120000, AVISO_LIBRE=1e12;
+var _avisosYendo=null, _avisosNuevos={}, _avisosReloj=0, _avisosEspera=60000;
+/* Envía lo pendiente, de uno en uno. `true` = no queda nada. Una sola tanda a la vez: arranque, vuelta de la
+   red y botón pueden coincidir. */
+function avisosVacia(){
+  if(!_avisosYendo) _avisosYendo=avisosTurno().then(function(ok){
+    _avisosYendo=null;
+    const de=mcAvisosDe();
+    if(ok&&de&&mcAvisosLee(de).some(mcAvisoPendiente)) return avisosVacia();   // llegó otro al cerrar la tanda
+    // Con la red puesta nadie más lo despierta (freno, nube caída): se insiste, cada vez más espaciado.
+    clearTimeout(_avisosReloj);
+    if(ok||!de) _avisosEspera=60000;
+    else{ _avisosReloj=setTimeout(avisosVacia,_avisosEspera); _avisosEspera=Math.min(_avisosEspera*2,1800000); }
+    return ok;
+  });
+  return _avisosYendo;
+}
+// Entre pestañas manda el cerrojo del navegador; donde no lo haya queda la marca del intento.
+async function avisosTurno(){
+  const cerrojo=typeof navigator!=="undefined"&&navigator.locks;
+  try{ return cerrojo?await cerrojo.request("mc-avisos",{ifAvailable:true},function(c){ return c?avisosTanda():false; }):await avisosTanda(); }catch(e){ return false; }
+}
+// Siempre sobre lo que hay AHORA en el disco: otra pestaña puede haber guardado desde que se pintó la lista.
+function avisoPon(de, id, mas){
+  return mcAvisosGuarda(de,mcAvisosLee(de).map(function(x){
+    return x.id===id?Object.assign({},x,mas):x.va&&x.va.id===id?Object.assign({},x,{va:Object.assign({},x.va,mas)}):x;
+  }).filter(function(x,i){ return i<40||mcAvisoPendiente(x); }));
+}
+// Dos pestañas que escriben en el mismo instante: la que pierde repone lo suyo en su siguiente tanda.
+function avisosRepon(de){
+  Object.keys(_avisosNuevos).forEach(function(id){
+    const n=_avisosNuevos[id]; if(n.de!==de) return;
+    const lista=mcAvisosLee(de), borrada=(mcApartado(de)||{}).borrada;
+    if(borrada||lista.some(function(x){ return x.id===id; })||mcAvisosGuarda(de,[n.a].concat(lista))) delete _avisosNuevos[id];
+  });
+}
+async function avisosTanda(){
+  const vistos={}; let todo=true;
+  for(;;){
+    const de=mcAvisosDe(); if(!de) return false;
+    avisosRepon(de);
+    const a=mcAvisosLee(de).find(function(x){ return mcAvisoPendiente(x)&&!vistos[x.ok?x.va.id:x.id]; }); if(!a) return todo;
+    const va=a.ok?a.va:null, id=va?va.id:a.id;
+    const m=va?{id:id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined,intento:undefined});
+    vistos[id]=1;
+    let salio, reloj, vencido=false, marcado=false;
+    const corte=typeof AbortController==="function"?new AbortController():null;
+    const marca=function(){
+      if(vencido||mcSandboxTransition()||mcAvisosDe()!==de) return false;
+      const x=mcAvisosLee(de).find(function(y){ return y.id===a.id; }), y=va?x&&x.va:x;
+      if(!y||y.id!==id||y.ok||Math.abs(Date.now()-(y.intento||0))<AVISO_GRACIA) return false;
+      return marcado=avisoPon(de,id,{intento:Date.now()});
+    };
+    // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app.
+    try{ salio=await Promise.race([cloud.aviso(de,m,marca,corte&&corte.signal),new Promise(function(r){ reloj=setTimeout(function(){ vencido=true; if(corte) corte.abort(); r(); },20000); })]); }catch(e){}
+    clearTimeout(reloj);
+    if(salio===undefined) return false;   // sin red o sin respuesta: a los demás les pasaría igual
+    if(salio!==true){ todo=false; if(salio===false&&marcado) avisoPon(de,id,{intento:AVISO_LIBRE}); continue; }
+    if(!avisoPon(de,id,{ok:true,mov:undefined,diag:undefined,intento:undefined})) return false;   // enviado: ya no ocupa
+    window.dispatchEvent(new Event("mc-avisos"));
+  }
+}
+/* Lo ya arreglado baja en su fichero, como las novedades: [{id, v}]. Sin red o mal formado, no hay arreglos. */
+function avisosResueltos(){
+  return fetch(releaseNotesUrl().replace("release-notes.json","avisos-resueltos.json"),{credentials:"same-origin"})
+    .then(function(r){ return r.ok?r.json():[]; })
+    .then(function(x){ return Array.isArray(x)?x.filter(function(r){ return r&&typeof r.id==="string"&&/^\d+\.\d+\.\d+$/.test(r.v); }):[]; })
+    .catch(function(){ return []; });
+}
+/* Versión que lo arregla, o null. Solo cuenta la que ya lleva puesta: antes no puede comprobarlo. */
+function avisoArreglo(a, res, ver){
+  return res.reduce(function(v,r){ return r.id===a.id&&!mcIsNewer(r.v,mcVerBase(ver))&&(!v||mcIsNewer(r.v,v))?r.v:v; },null);
+}
+// Un «no» vuelve a preguntar cuando sale un arreglo posterior; un «sí» queda cerrado.
+function avisoPregunta(a, v){ return !!(a.ok&&v&&(!a.va||(!a.va.si&&mcIsNewer(v,a.va.v)))); }
+/* Del diagnóstico de «Paga un recibo» sale solo el porqué, contado: su texto entero lleva nombre, importe y referencia de
+   todos los recibos del mes, y quien avisa habla de un movimiento. El motivo va tras la última flecha, sin su paréntesis. */
+function avisoDiag(state, exp){
+  const n={}, rel=expensePaymentRelationUI(state,exp), igual=fixedPaymentIdentity(expenseBankOf(exp),exp);
+  reciboDiagText(state,exp).split("\n").forEach(function(l){
+    if(l.indexOf("RECIBO ")!==0) return;
+    const m=l.slice(l.lastIndexOf("→ ")+2).replace(/ \(.*$/,""); n[m]=(n[m]||0)+1;
+  });
+  return ["origen:"+String(exp.source||"-").split(/[:#~]/)[0]+" estado:"+(exp.status||"-")+" posible repetido:"+!!exp.possibleDup+" relación:"+(rel?rel.kind:"-"),
+    "iguales en el extracto:"+(state.bankTx||[]).filter(function(x){ return fixedPaymentIdentity(x.ent,x)===igual; }).length,
+    "recibos del mes: "+(Object.keys(n).map(function(m){ return m+" "+n[m]; }).join(" · ")||"ninguno")].join("\n");
+}
+function avisoMov(state, exp){
+  let diag;
+  try{ diag=avisoDiag(state,exp); }catch(e){}   // un diagnóstico roto no puede impedir contar el fallo
+  return {mov:{id:exp.id,date:exp.date,merchant:exp.merchant,amount:exp.amount,income:!!exp.income,category:exp.category,sub:exp.sub,bank:expenseBankOf(exp)},diag:diag};
+}
+function AvisosHoja({exp, state, showToast, onClose}){
+  useBackClose(true, onClose);
+  const de=mcAvisosDe();
+  const [tipo,setTipo]=useState(null);
+  const [txt,setTxt]=useState("");
+  const [yendo,setYendo]=useState(false);
+  const [res,setRes]=useState([]);
+  const [,setVez]=useState(0);
+  const candado=useRef(false);
+  const pinta=function(){ setVez(function(n){ return n+1; }); };
+  useEffect(function(){
+    let vivo=true;
+    window.addEventListener("mc-avisos",pinta); window.addEventListener("storage",pinta);
+    avisosResueltos().then(function(r){ if(vivo) setRes(r); });
+    avisosVacia();
+    return function(){ vivo=false; window.removeEventListener("mc-avisos",pinta); window.removeEventListener("storage",pinta); };
+  },[]);
+  useEffect(function(){ if(!de) onClose(); },[de]);
+  if(!de) return null;
+  // Con la cartera de otra persona delante, sus movimientos no salen de aquí.
+  const propia=mcDataUidDe(de)===de&&!mcDatosDudoso(de);
+  const tipos=[["falta",t("av_falta")],["sobra",t("av_sobra")],["repetido",t("av_repetido")],["importe",t("av_importe")],
+    ["ajeno",t("av_ajeno")],["carga",t("av_carga")],["idea",t("av_idea")],["otra",t("av_otra")]];
+  const lista=mcAvisosLee(de);
+  const enviar=function(){
+    if(!tipo||candado.current) return;
+    // Con el formulario abierto pueden cambiar la cuenta o la cartera: se vuelve a mirar al guardar.
+    if(mcAvisosDe()!==de){ showToast(t("err_generic")); return; }
+    const a=Object.assign({id:avisoId(),tipo:tipo,texto:txt.trim(),at:new Date().toISOString(),ver:CONFIG.APP_VERSION,donde:exp?"movimiento":"ajustes",intento:AVISO_LIBRE},
+      exp&&propia&&mcDataUidDe(de)===de&&!mcDatosDudoso(de)?avisoMov(state,exp):null);
+    if(!mcAvisosGuarda(de,[a].concat(mcAvisosLee(de)))){ showToast(t("av_full")); return; }
+    _avisosNuevos[a.id]={de:de,a:a};
+    candado.current=true; setYendo(true); setTipo(null); setTxt("");
+    avisosVacia().then(function(ok){ candado.current=false; setYendo(false); showToast(t(ok?"av_sent":"av_saved")); });
+  };
+  const responde=function(a,v,si){
+    if(mcAvisosDe()!==de) return;
+    if(!avisoPon(de,a.id,{va:{id:avisoId(),si:si,v:v,at:new Date().toISOString(),ver:CONFIG.APP_VERSION,intento:AVISO_LIBRE}})) showToast(t("av_full"));
+    pinta(); avisosVacia();
+  };
+  const para=function(e){ e.stopPropagation(); };   // los gestos del portal suben a la pestaña o al cajón
+  return React.createElement("div",{className:"mc-panel","data-testid":"avisos",style:PANEL_WRAP,onTouchStart:para,onTouchMove:para,onTouchEnd:para,onTouchCancel:para}, React.createElement("div",{style:PANEL_INNER},
+    React.createElement(SubPushHead,{onBack:onClose,title:t("av_title")}),
+    React.createElement("div",{className:"hint",style:{marginBottom:14}}, t(!exp?"av_hint":propia?"av_hint_mov":"av_hint_sin")),
+    exp&&propia&&React.createElement("div",{style:{fontWeight:700,fontSize:14,marginBottom:14,overflowWrap:"anywhere"}}, exp.merchant+" · "+eur(exp.amount)),
+    React.createElement("div",{style:{fontWeight:700,fontSize:13,marginBottom:8}}, t("av_que")),
+    React.createElement("div",{className:"v4-chips wrap"}, tipos.map(function(x){ return React.createElement("button",{key:x[0],type:"button",className:"v4-chip"+(tipo===x[0]?" on":""),
+      "aria-pressed":tipo===x[0],"data-testid":"aviso-"+x[0],onClick:function(){ setTipo(x[0]); }},x[1]); })),
+    React.createElement("textarea",{placeholder:t("av_ph"),"aria-label":t("av_ph"),maxLength:2000,value:txt,onChange:function(e){ setTxt(e.target.value); },
+      style:{width:"100%",minHeight:96,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:14,fontFamily:"'Manrope',sans-serif",boxSizing:"border-box",resize:"vertical"}}),
+    React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{marginTop:10},"data-testid":"aviso-enviar",disabled:!tipo||yendo,onClick:enviar}, yendo?"…":t("wn_fb_send")),
+    lista.length>0&&React.createElement("div",{style:{marginTop:22}},
+      React.createElement("div",{style:{fontWeight:700,fontSize:13,marginBottom:6}}, t("av_mine")),
+      lista.map(function(a){
+        const v=avisoArreglo(a,res,CONFIG.APP_VERSION), pregunta=avisoPregunta(a,v), n=tipos.find(function(x){ return x[0]===a.tipo; });
+        return React.createElement("div",{key:a.id,"data-testid":"aviso-fila",style:{padding:"10px 0",borderTop:"1px solid var(--line)",fontSize:13,lineHeight:1.5}},
+          React.createElement("div",{style:{display:"flex",justifyContent:"space-between",gap:10}},
+            React.createElement("span",{style:{fontWeight:700}}, n?n[1]:a.tipo),
+            React.createElement("span",{style:{color:"var(--muted)",flex:"0 0 auto"}}, new Date(a.at).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"}))),
+          a.texto&&React.createElement("div",{style:{overflowWrap:"anywhere"}}, a.texto),
+          React.createElement("div",{"data-testid":"aviso-estado",style:{color:a.ok&&v?"var(--mint)":"var(--muted)"}},
+            !a.ok?t("av_st_wait"):!v?t("av_st_sent"):tf("av_st_fixed",{v:v})+(pregunta||!a.va?"":" · "+t(a.va.si?"av_va":"av_no_va"))),
+          pregunta&&React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginTop:6}},
+            React.createElement("span",{style:{flex:1,fontWeight:700}}, t("av_ask")),
+            React.createElement("button",{type:"button",className:"v4-chip","data-testid":"aviso-si",onClick:function(){ responde(a,v,true); }}, t("av_yes")),
+            React.createElement("button",{type:"button",className:"v4-chip","data-testid":"aviso-no",onClick:function(){ responde(a,v,false); }}, t("av_no"))));
+      }))
   ));
 }

@@ -934,6 +934,17 @@ usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que co
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
 Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
 `public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
+
+«Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
+fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage.micartera_avisos`, por uid
+y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):
+busca su id antes de insertar y exige la fila devuelta. La tabla no tiene clave única, así que el intento se apunta en la
+cola justo antes del insert y, sin respuesta, no se manda otro en 2 minutos: solo se busca la fila. Entre pestañas, Web
+Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, al abrir la hoja y solo, de 1 a 30 min.
+`mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
+«Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
+`build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
+
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.

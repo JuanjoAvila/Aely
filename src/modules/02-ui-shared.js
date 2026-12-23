@@ -2389,7 +2389,7 @@ function useSheetSwipe(open, onClose, opts){
       /* Las hojas hijas son portales hermanos en body, no descendientes del `sheetRef` padre.
          Dejar pasar cualquier `.v4-sheet` evita que el candado del padre mate el scroll táctil
          de «Todas las categorías» mientras mantiene bloqueado todo lo que queda detrás. */
-      const inSheet=e.target&&e.target.closest&&e.target.closest(".v4-sheet");
+      const inSheet=e.target&&e.target.closest&&e.target.closest(".v4-sheet,.mc-panel");
       if((sheet && sheet.contains(e.target))||inSheet) return;
       if(e.cancelable) e.preventDefault();
     };

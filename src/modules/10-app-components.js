@@ -1700,7 +1700,7 @@ const PANEL_WRAP={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background
 /* Actividad, Privacidad y Términos, y Sugerencias van aparte (src/lazy/paneles.js): se abren de tarde en tarde y el
    index los hacía bajar y leer en cada arranque. El service worker los guarda: abren sin red. */
 function PuertaPanel(comp){ return function(props){ return React.createElement(PuertaTrozo,{src:"paneles.js",comp:comp,p:props}); }; }
-const ActivityPanel=PuertaPanel("ActividadHoja"), PrivacyPanel=PuertaPanel("PrivacidadHoja"), FeedbackPanel=PuertaPanel("SugerenciasHoja");
+const ActivityPanel=PuertaPanel("ActividadHoja"), PrivacyPanel=PuertaPanel("PrivacidadHoja"), FeedbackPanel=PuertaPanel("SugerenciasHoja"), AvisosPanel=PuertaPanel("AvisosHoja");
 
 /* Hogar y compartido DENTRO de Ajustes (2026-07-18): con la nav v4 de 4 tabs, la pestaña
    «Compartido» (hogar + grupos de gastos) se quedó sin sitio y era inalcanzable. Mismo patrón
@@ -1959,6 +1959,7 @@ const SET_ICO=(function(){
     biolock:[["path",{d:"M7 11a5 5 0 0 1 10 0v2c0 3-1 5.5-2.5 7.5"}],["path",{d:"M12 11v3c0 2.5-.8 4.7-2 6.5"}],["path",{d:"M4.5 15.5c.4-1.4.5-2.9.5-4.5a7 7 0 0 1 12.5-4.3"}]],
     // El interruptor de diagnóstico y uso (salida-15) llegó con 📈 y tumbó el filtro de diseño 240 en la beta 290.
     telemetria:[["path",{d:"M4 4v16h16"}],["path",{d:"M7.5 15l3.5-4 3 3 4.5-6"}]],
+    aviso:[["path",{d:"M4 5h16v11H10l-4 4v-4H4z"}],["path",{d:"M12 8v3.5"}],["path",{d:"M12 13.6v.1"}]],
     priv:[["path",{d:"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z"}]],
     signout:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M15 12H4"}],["path",{d:"M8 8l-4 4 4 4"}]],
     // El de cerrar sesión con la flecha hacia dentro: las dos puertas de la cuenta se reconocen.
@@ -1996,6 +1997,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const [expand,setExpand]=useState(null);   // fila-acordeón abierta: "lang" | "gview" | "tabs" | "cur" | null
   const [newsOpen,setNewsOpen]=useState(false);   // histórico de Novedades (WhatsNew reabierto a mano)
   const [privOpen,setPrivOpen]=useState(false);    // política de privacidad DENTRO de la app (no _blank)
+  const [avisoOpen,setAvisoOpen]=useState(false);   // «Contar un problema» (orden 69)
   const [fbOpen,setFbOpen]=useState(false);        // sugerencias (mudadas fuera de Novedades, 2026-07-18)
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
   const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
@@ -2253,6 +2255,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{className:"v4-set-sec"},titulo),
       React.createElement.apply(null,["div",{className:"set-card"}].concat(kids)));
   };
+  const avisoFila=mcAvisosDe()&&suelta("aviso","💬",t("av_title"),t("av_kw"),function(){ setAvisoOpen(true); });
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-set-profile"},
       React.createElement("div",{className:"v4-set-av"}, avatarIniciales(profileOf(state).fullName, meEmail)),
@@ -2273,6 +2276,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
           React.createElement("circle",{cx:11,cy:11,r:6.5}),React.createElement("path",{d:"M16 16l4.5 4.5"})),
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
       (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
+    avisoFila && React.createElement("div",{className:"set-card"},avisoFila),
+    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les

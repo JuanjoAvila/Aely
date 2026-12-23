@@ -73,6 +73,9 @@ fs.writeFileSync(pubNotes, notesJson);
 fs.writeFileSync(path.join(root, "public/beta-delivery.json"), JSON.stringify(betaDelivery(allNotes, leerFuente)));
 console.log(`  · public/release-notes.json (${(fs.statSync(pubNotes).size / 1024).toFixed(0)} KB, ${allNotes.length} versiones)`);
 
+/* Avisos ya arreglados (orden 69): [{id, v}], lo lee «Tus avisos» (src/lazy/paneles.js). */
+fs.writeFileSync(path.join(root, "public", "avisos-resueltos.json"), JSON.stringify(JSON.parse(leerFuente("src/data/avisos-resueltos.json"))));
+
 /* A/B idiomas (4.19.103; es desde recorte-lang 12/12): es/en/ca fuera del index → public/i18n/*.json. La fuente sigue
    con los tres; solo se vacía el JS que entra al bundle (si no, el gzip no baja). */
 const i18n = extraerIdiomasDelBundle(js);

@@ -160,7 +160,7 @@ mi-cartera/
 │   ├── shell.html          #     HTML shell (React, CSS, vendors)
 │   ├── build-order.json    #     Orden de ensamblado de módulos
 │   ├── modules/            #     17 ficheros JS (core, i18n, motor, app, boot, v4, ayuda…)
-│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad y Sugerencias → public/paneles.js, tour guiado → public/tour.js; se piden al usarlos
+│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js; se piden al usarlos
 ├── public/                 # Artefacto desplegable (generado + estáticos)
 │   ├── index.html          #     Generado por `npm run build` — no editar a mano
 │   ├── manifest.json · sw.js · vendor/ · fonts/
