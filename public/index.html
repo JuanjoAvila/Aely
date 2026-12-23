@@ -33329,8 +33329,37 @@ function traspasoSalidaApta(s,o,destino,e,titular){
   if(benef==="movimiento") return !!(e&&titular)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note)&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });
   return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
 }
+/* PRUEBA POSITIVA, solo para «Entran» del Plan (orden del 23/12/2026). Aquí no se buscan nombres ajenos: se quita lo que
+   se sabe qué es (tu nombre entero, tu banco con su razón social, referencias y las palabras de una transferencia) y,
+   si sobra algo, es dudoso. Dudoso = el ingreso se queda en el Plan, y Gastos e Inicio siguen como estaban.
+   La lista es CERRADA: una palabra más aquí puede quitarle a alguien un cobro de verdad. */
+function traspasoSeguro(s,o,e,titular){
+  // Los dos nombres delante y, desde el 2, lo que se escribió: el concepto y cada trozo de la nota.
+  const [sale,entra]=[o,e].map(x=>[x.merchant,x.obName,x.concept].concat(String(x.note||"").split(" · ")).map(recNorm));
+  const banco=recNorm(entOf(expenseBankOf(e)).label), benef=(sale[1]||sale[0]).replace(TRASPASO_A_RE,"");
+  /* «Tu nombre» es aquí palabra por palabra, en cualquier orden: el detector de Gastos se salta las iniciales y los «de»,
+     y con una inicial de más o de menos puede ser un familiar. Y un nombre que solo repite el concepto (con «transferencia a» o sin él) lo pudo escribir quien paga: no acredita. */
+  const sin=n=>n.replace(TRASPASO_A_RE,"").replace(TRASPASO_DE_RE,"").replace(TRASPASO_COLA_RE,"");
+  const palabras=n=>n.split(" ").sort().join(" "), tuyo=n=>titular.indexOf(" ")>0&&palabras(sin(n))===palabras(recNorm(s.settings.profile.fullName));
+  const dado=(v,n)=>v.slice(2).map(sin).indexOf(sin(n))<0;
+  const alBanco=function(n){ return (n+" ").indexOf(banco+" ")===0; };
+  const limpio=function(x){
+    let n=x.replace(TRASPASO_A_RE,"");
+    if(alBanco(n)) n=n.slice(banco.length).replace(/^(?: (?:bank|banco|s ?a(?: ?u)?|s ?e|a ?g|gmbh|n ?v|plc|sucursal|en|espana|branch)\b)+/,"").trim();
+    // «SEPA» o «REF 123» sueltos valen como detrás de «transferencia»; N26 lleva cifras, pero es un banco y no una referencia.
+    return n==="movimiento"||n.indexOf("n26")<0&&(tuyo(n)||[n,"transf "+n].some(y=>traspasoTextoNeutro("",y.replace(TRASPASO_COLA_RE,""))));
+  };
+  // A tu nombre entero, el concepto es tuyo («Vacaciones») y no desmiente nada; el nombre que dio el banco, sí.
+  const mio=aNombreDelTitular(s,o)&&tuyo(benef)&&dado(sale,benef);
+  return (mio?[sale[0]]:sale).every(limpio)&&entra.every(x=>x==="ingreso"||limpio(x))&&(mio
+    ||alBanco(benef)&&dado(sale,benef)
+    ||entra.slice(0,2).some(n=>tuyo(n)&&dado(entra,n))
+    // El anónimo: nadie nombra a nadie en ninguna de las dos patas. Se deshace con «no es un traspaso».
+    ||sale.concat(entra).every(n=>n==="ingreso"||n==="movimiento"||traspasoTextoNeutro("",n)));
+}
 function traspasosPropiosCalc(s){
   const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
+  out.seguros=new Map();
   if(propios.size<2) return out;
   const deleted=expenseDeletedSet(s), titular=traspasoPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
   const porCent=new Map(), veces=new Map(), dia=new Map();
@@ -33359,6 +33388,7 @@ function traspasosPropiosCalc(s){
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
       if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
+      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;
@@ -33374,10 +33404,11 @@ function traspasosPropiosDe(s){
   return pares;
 }
 // Por id y céntimo: Gastos pinta con el estado diferido y la fila puede ser otra copia del mismo apunte.
-function traspasoPropioDerivado(e,s){
+// `seguro`: solo la llegada con prueba de que es tuya, la única que el Plan quita de «Entran».
+function traspasoPropioDerivado(e,s,seguro){
   if(!e||!s) return false;
   const pares=traspasosPropiosDe(s);
-  return pares.size>0&&pares.get(String(e.id))===ownTransferCents(e);
+  return pares.size>0&&(seguro?pares.seguros:pares).get(String(e.id))===ownTransferCents(e);
 }
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
 function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
@@ -36692,7 +36723,9 @@ function planReparto(state, o){
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
       if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
-      if(CAT_NEUTRAS[e.category]){ if(e.category==="traspaso") traspaso+=repCts(-e.amount); return; }
+      // La llegada de un traspaso entre tus bancos que el banco manda como «ingreso»: neutra solo con prueba de que es tuya.
+      const propio=traspasoPropioDerivado(e,state,true);
+      if(CAT_NEUTRAS[e.category]||propio){ if(e.category==="traspaso"||propio) traspaso+=repCts(-e.amount); return; }
       const c=repCts(-e.amount);
       /* Los otros ingresos del día a día (`esOtroIngresoDeGastos`, la regla de Gastos) son dinero que ha entrado: van a
          «Entran» enteros y NO bajan lo gastado. Solo lo baja la devolución de una compra (`esDevolucionDeCompra`, la misma de
@@ -39112,7 +39145,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="e64376ed55902badff5002eebe7cbfcdae6d82f0b14e24facb854e2d53a35d4a";
+var _rnSha="c1bb1ca8e96522cfe7f4fa7361b0eea37f230781ae0b4e83c181bca3920128fe";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
