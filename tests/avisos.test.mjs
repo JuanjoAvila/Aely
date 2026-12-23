@@ -198,6 +198,18 @@ await t("ajustan el reloj del móvil 3 minutos: ni con el envío en marcha ni re
     y.pasa(2 * MIN + 1); assert.equal(await y.vacia(), true); assert.deepEqual([y.filas.length, y.inserts], [1, 2]);
   }
 });
+await t("el primer envío se cuelga y no acaba nunca: pasados 2 minutos sale solo, sin reabrir la app", async () => {
+  const x = app(); x.pon(aviso()); x.reten = true;
+  const p = x.vacia(); await pasos(() => x.espera.length === 1); x.vence(20000); await p;
+  x.pasa(MIN); await x.vence(MIN); assert.equal(x.inserts, 1, "no espera los 2 minutos");
+  x.pasa(2 * MIN); const q = x.vence(2 * MIN); await pasos(() => x.espera.length === 2);
+  // El primero contesta tarde, sin haber entrado: no suelta la espera del segundo, que sigue en marcha.
+  x.hora += 3 * MIN; x.nollega = true; x.espera[0](); await pasos(() => !x.nollega); x.vence(20000); await q;
+  const vieja = x.foto(); x.pisa(vieja.map(([k, v]) => [k, JSON.stringify({ ...JSON.parse(v), intento: 1e12 })]));
+  assert.equal(await x.vacia(), false); assert.equal(x.inserts, 2, "tercer insert con el segundo en marcha");
+  x.reten = false; x.pasa(2 * MIN + 1);
+  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts, x.cola()[0].ok], [1, 3, true]);
+});
 await t("el freno se reintenta solo, cada vez más espaciado, y para al salir", async () => {
   const x = app(); x.freno = true; x.pon(aviso()); await x.vacia();
   const vistos = [];
