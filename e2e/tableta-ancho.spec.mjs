@@ -267,22 +267,40 @@ for (const [width, height] of [[390, 844], [430, 932], [412, 915]]) {
 /* La columna izquierda de Gastos acaba en el borde de la pantalla con cualquier letra (22/12/2026).
    iPadOS 26.4 empezó a multiplicar `dvh` por el zoom y 26.3 no lo hace. Aquí no hay ninguno de los dos,
    así que se imitan en el HTML servido: a los dos se les da por buena la condición de iOS, y al viejo
-   cada `Ndvh` se le divide por el zoom de su caja, que es lo que vale en un motor que no lo aplica. */
+   cada `Ndvh` se le divide por el zoom de su caja, que es lo que vale en un motor que no lo aplica.
+   En el HTML solo se tocan los estilos: con los scripts cambiados, la política de seguridad de la página
+   publicada los bloquea. La caja con la que la app mide el motor la crea un script, y se imita al ponerle
+   el estilo (`cssText`). */
+const sinZoom = (css) => css.replace(/(\d+)dvh/g, "calc($1dvh / var(--zoom,1))");
+const mideSinZoom = () => {
+  const p = CSSStyleDeclaration.prototype, d = Object.getOwnPropertyDescriptor(p, "cssText");
+  Object.defineProperty(p, "cssText", { ...d, set(css) {
+    d.set.call(this, String(css).replace(/zoom:2$/, "zoom:2;--zoom:2").replace(/(\d+)dvh/g, "calc($1dvh / var(--zoom,1))"));
+  } });
+};
 const MOTORES = {
   "este motor": (h) => h,
   "iPadOS 26.4 o más": (h) => h.replaceAll("@supports (-webkit-touch-callout:none)", "@supports (display:block)"),
   "iPadOS 26.3 o menos": (h) => MOTORES["iPadOS 26.4 o más"](h)
-    .replaceAll(";zoom:2\"", ";zoom:2;--zoom:2\"").replace(/(\d+)dvh/g, "calc($1dvh / var(--zoom,1))"),
+    .replace(/<style\b[\s\S]*?<\/style>/g, sinZoom),
 };
 for (const [motor, imita] of Object.entries(MOTORES)) {
   test.describe("tableta: columna de Gastos, " + motor, () => {
     test.use({ viewport: { width: 1366, height: 1024 }, serviceWorkers: "block" });
-    const sirve = (page) => page.route((u) => u.pathname === "/", async (ruta) => {
-      const r = await ruta.fetch();
-      const antes = await r.text(), html = imita(antes);
-      if (motor !== "este motor") expect(html).not.toBe(antes);
-      await ruta.fulfill({ response: r, body: html });
-    });
+    const viejo = motor === "iPadOS 26.3 o menos";
+    const sirve = async (page) => {
+      if (viejo) await page.addInitScript(mideSinZoom);
+      await page.route((u) => u.pathname === "/", async (ruta) => {
+        const r = await ruta.fetch();
+        const antes = await r.text(), html = imita(antes);
+        if (motor !== "este motor") expect(html).not.toBe(antes);
+        await ruta.fulfill({ response: r, body: html });
+      });
+    };
+    // Que la imitación llega: la app tiene que reconocer el motor viejo, y solo a él.
+    const reconoce = async (page) => {
+      if (motor !== "este motor") expect(await page.evaluate(() => document.documentElement.classList.contains("mc-dvh-fijo"))).toBe(viejo);
+    };
     // Abajo, clavada al borde: recién entrado y con la página de movimientos bajada.
     const clavada = async (page, donde) => {
       for (const y of [0, 200]) {
@@ -295,6 +313,7 @@ for (const [motor, imita] of Object.entries(MOTORES)) {
       test("llega justo al borde con la letra " + textSize + ", también al girar", async ({ page }) => {
         await sirve(page);
         await arranca(page, { textSize });
+        await reconoce(page);
         await ve(page, "gastos");
         await clavada(page, "horizontal");
         await page.setViewportSize({ width: 1024, height: 1366 });
@@ -307,6 +326,7 @@ for (const [motor, imita] of Object.entries(MOTORES)) {
     test("sigue en el borde al cambiar la letra sin recargar", async ({ page }) => {
       await sirve(page);
       await arranca(page, { textSize: "small" });
+      await reconoce(page);
       await cambiaLetra(page, "huge");
       await ve(page, "gastos");
       await clavada(page, "enorme");
