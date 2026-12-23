@@ -149,14 +149,18 @@ const repCosteRecibo=function(x){ return repCts(x.amount+(planChargeChanged(x)?x
    donde caiga. Mirar solo las fechas fallaba en los bordes: del 31/01 al 28/02 un alquiler del 30 no cae en ningún mes, y la luz de
    diciembre cobrada el 30/11 se leía como 30/12; se proponía de más justo lo que costaban (repaso del 23/12/2026).
    Mensual: el que cae en el ciclo; si no cae ninguno, el del mes siguiente (el del primer mes lo pagó la nómina anterior).
-   Lo demás (anual, cada dos meses, puntual): lo que sale de esta nómina, también si la siguiente se retrasa. */
+   Lo demás (anual, cada dos meses, puntual): lo que sale de esta nómina, también si la siguiente se retrasa.
+   Dos meses seguidos no hacen un recibo mensual: un seguro anual en dos plazos, 220 el 30/11 y 300 el 1/12, son dos pagos de la misma
+   nómina, y restar solo el mayor proponía 220 de más. Fuera de «Cada mes» hacen falta más de seis meses al año (el colegio se apunta así). */
 function repCargosDeUnMes(state, P, aMano){
   const meses=repMesesDeCargos(P), porId={}, sale={};
   const apunta=function(id,i,c,dentro,mensual){ (porId[id]=porId[id]||[]).push({k:id+"|"+meses[i].m,i:i,c:c,dentro:dentro,mensual:mensual}); };
-  const seguido={};
+  const seguido={}, plazos={};
   (state.fixed||[]).forEach(function(f){
-    const ms=f?chargeMonths(f):[];
-    if(f) seguido["fixed_"+f.id]=function(m){ return ms.indexOf(m%12+1)>=0||ms.indexOf((m+10)%12+1)>=0; };
+    if(!f) return;
+    const ms=chargeMonths(f), casi=f.freq==="mes"||f.freq==="mensual"||ms.length>6;
+    seguido["fixed_"+f.id]=function(m){ return casi&&(ms.indexOf(m%12+1)>=0||ms.indexOf((m+10)%12+1)>=0); };
+    plazos["fixed_"+f.id]=hasSchedule(f);
   });
   meses.forEach(function(mm,i){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
@@ -173,7 +177,8 @@ function repCargosDeUnMes(state, P, aMano){
   });
   Object.keys(porId).forEach(function(id){
     const v=porId[id], en=v.filter(function(x){ return x.dentro; });
-    v.filter(function(x){ return !x.mensual&&x.dentro; }).forEach(function(x){ sale[x.k]=1; });
+    // Con importe y día propios en cada mes, dos en el ciclo son dos pagos distintos: cuentan los dos.
+    v.filter(function(x){ return x.dentro&&(!x.mensual||plazos[id]); }).forEach(function(x){ sale[x.k]=1; });
     // Con dos donde elegir, el más caro: con duda, el límite sale más bajo, nunca más alto.
     const uno=(en.length?en:v.filter(function(x){ return x.i>0; })).filter(function(x){ return x.mensual; }).sort(function(a,b){ return b.c-a.c; })[0];
     if(uno) sale[uno.k]=1;
