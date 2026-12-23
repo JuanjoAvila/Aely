@@ -257,6 +257,37 @@ test("★ y si en la nueva también caduca, se ve la fecha de la nueva", async (
   await expect(caduca(page)).toContainText("caduca en 2 días");
 });
 
+const lento = (page, ms) => page.evaluate((ms) => { window.__e2eCloudDelays.bank_links = ms; }, ms);
+
+test("★ la nube tarda en dar los bancos de la nueva: los de la anterior no esperan en pantalla, tampoco en Mis bancos", async ({ page }) => {
+  await enVuelo(page, { banco: { error: "error" }, fila: { valid_until: en(2) } });
+  await expect(caduca(page)).toContainText("caduca en 4 días");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: {} })));
+  const banco = page.locator('.v4-banks .bk-row[data-aspsp="CaixaBank"]');
+  await expect(banco).toHaveCount(1);
+  await lento(page, 6000);
+  await suelta(page, "datos_mi_dueno");
+  await expect(banco).toHaveCount(0, { timeout: 3000 });
+  await expect(caduca(page)).toHaveCount(0, { timeout: 1500 });
+  await expect(banco).toHaveCount(1, { timeout: 10_000 });
+  await expect(caduca(page)).toContainText("caduca en 2 días");
+});
+
+test("★ una lectura de la cartera anterior que llega tarde no pisa la de la nueva", async ({ page }) => {
+  await enVuelo(page, { banco: { error: "error" }, fila: { valid_until: en(2) } });
+  await expect(caduca(page)).toContainText("caduca en 4 días");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: {} })));
+  await expect(page.locator('.v4-banks .bk-row[data-aspsp="CaixaBank"]')).toHaveCount(1);
+  await lento(page, 4000);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-bank-links-changed")));
+  await page.waitForTimeout(400);
+  await lento(page, 0);
+  await suelta(page, "datos_mi_dueno");
+  await expect(caduca(page)).toContainText("caduca en 2 días", { timeout: 2500 });
+  await page.waitForTimeout(4500);
+  await expect(caduca(page)).toContainText("caduca en 2 días");
+});
+
 test("★ cambia la cartera con el permiso en el aire: no sale al banco ni queda como suyo", async ({ page }) => {
   await enVuelo(page, { banco: { ok: true, url: "https://bank.invalid/x" } });
   await caduca(page).locator(".v4-bank-issue-cta").click();
