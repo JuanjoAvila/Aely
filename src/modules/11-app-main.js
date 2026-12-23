@@ -53,6 +53,19 @@ function receiptEveProducer(state,totals,now){
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
 }
+/* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
+   las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
+   pestañas que nadie estaba mirando. La que se ve recibe su contenido en el acto, como siempre; las otras siguen con
+   el que tenían y React las rehace justo después, a trozos y dejando pasar el dedo y los frames. Al entrar en una
+   recibe el suyo de ahora aunque no hubiera terminado; solo la vecina que asoma al arrastrar puede ir un instante por
+   detrás. Mientras espera se queda con lo ÚLTIMO PINTADO y no con el valor diferido de React: saliendo de una pestaña
+   recién cambiada, ese es el de antes del cambio, y el gasto que él acababa de ver desaparecería un momento. */
+function PaginaAparte({el,viva}){
+  const luego=useDeferredValue(el), puesto=useRef(el);
+  const sale=viva||luego===el?el:puesto.current;
+  useLayoutEffect(function(){ puesto.current=sale; });
+  return sale;
+}
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -5144,7 +5157,7 @@ function App(){
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
     return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
-      show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
+      show ? React.createElement(PaginaAparte,{el:id==="gastos"?contenidoGastos:contenidos[id],viva:i===tab}) : null
     );
   });
 
