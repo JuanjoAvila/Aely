@@ -4493,7 +4493,13 @@ function lapidasUnion(local, nube){
    `auto`, `ent`, `at` y `separado`: separar guarda una decisión con hora sobre el mismo vínculo. */
 const GEMELOS_MAX=500;
 function gemeloAvisoKey(e){ return keyOfExpense(e); }
-function gemeloDe(aviso, filaBanco){ return { avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; }
+/* La referencia del banco viaja en el vínculo (23/12/2026): la fila se borra con «es el mismo» y, sin ella, otro móvil no
+   distinguía el cargo que pagó un recibo de otro igual. La de un pendiente no, que cambia al contabilizarse. */
+function gemeloDe(aviso, filaBanco){
+  const g={ avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) };
+  if(filaBanco.extId&&!filaBanco.obPending){ g.bankRef=String(filaBanco.extId); g.bankRefV=2; g.bankRefSign=obPolarity(filaBanco.amount); }
+  return g;
+}
 function pushGemelos(list, nuevos){
   const base=(list||[]).filter(function(g){ return g && typeof g.aviso==="string"; });
   const firma=function(g){ return (g.avisoId||g.aviso)+"\u0000"+g.banco; };
