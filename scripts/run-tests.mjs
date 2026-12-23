@@ -264,6 +264,8 @@ const steps = [
   ["bank-sync-acuse", ["node", "tests/bank-sync-acuse.test.mjs"]],
   ["subida-ob", ["node", "--test", "--test-concurrency=1", "tests/subida-ob.test.mjs"]],
   ["bank-reconnect", ["node", "tests/bank-reconnect.test.mjs"]],
+  ["bank-reconnect-vivo", ["node", "tests/bank-reconnect.test.mjs", "--vivo"]],
+  ["bank-renovar", ["node", "tests/bank-renovar.test.mjs"]],
   ["bank-revoke-callback-race", ["node", "tests/bank-revoke-callback-race.test.mjs"]],
   ["ob-hueco-sync", ["node", "tests/ob-hueco-sync.test.mjs"]],
   ["ob-hueco-recuperado", ["node", "tests/ob-hueco-recuperado.test.mjs"]],

@@ -58,8 +58,8 @@ Deno.serve(withCors(async (req: Request) => {
        MyInvestor no tiene aquí un cierre equivalente: no consta un endpoint de logout en su API
        no oficial y no se inventa. Al borrar la fila, el keepalive deja de renovar y los tokens
        caducan solos en su lado. */
-    const { data: enlaces } = await admin.from("bank_links").select("session_id").eq("user_id", user.id);
-    const sesiones = (Array.isArray(enlaces) ? enlaces : []).map((l) => l?.session_id).filter((s) => !!s).slice(0, 20);
+    const { data: enlaces } = await admin.from("bank_links").select("session_id,renov").eq("user_id", user.id);
+    const sesiones = (Array.isArray(enlaces) ? enlaces : []).flatMap((l) => [l?.session_id, l?.renov?.session_id]).filter((s) => !!s).slice(0, 20);
     if (sesiones.length) {
       const fallos = (await revocarSesionesGuardadas(sesiones)).filter((r) => !r.ok)
         .map((r) => r.ok ? null : { step: r.step, status: r.status, code: r.code });
