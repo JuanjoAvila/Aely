@@ -3756,6 +3756,20 @@ function App(){
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
      state.obBalAt,state.lastTrSync,state.lastTrCash,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
   const alertCalendarOf=function(){ return alertCalendar; };
+  /* «Te aviso si te vuelven a cobrar» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
+     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
+  useEffect(function(){
+    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
+    let vivo=true;
+    const tm=setTimeout(function(){
+      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
+        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
+        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
+        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
+      }).catch(function(){});
+    },3000);
+    return function(){ vivo=false; clearTimeout(tm); };
+  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // Recordatorio de recibos: TODOS avisan LA VÍSPERA (petición 2026-07-18: «el banco no te
   // avisa, la app podría»); los gordos además con 2–3 días de antelación como hasta ahora.
   // Incluye también las cuotas de deuda. Una noti por cargo y mes. Importes con eur() EXACTO:

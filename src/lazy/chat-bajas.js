@@ -97,3 +97,43 @@ function cbNuevos(state){
   });
   return out;
 }
+
+/* ---- 3. Dónde se dan de baja ----
+   Solo direcciones oficiales comprobadas una a una el `f` de su fila: responden, son del dominio del servicio y, o su propia
+   ayuda las da para cancelar, o son esa ayuda. HBO Max, DAZN, Movistar Plus+, Audible, Canva, Adobe y Crunchyroll se quedan
+   fuera: contestan lo mismo a una dirección inventada o no se dejan leer, así que no se sabe si la página es esa. La
+   primera que casa manda: lo cobrado por Google o Apple con su nombre se cancela en su servicio. */
+const CB_BAJAS=[
+  {re:/netflix/, url:"https://www.netflix.com/cancelplan", f:"2026-12-24"},
+  {re:/spotify/, url:"https://www.spotify.com/account/subscription/manage/", f:"2026-12-24"},
+  {re:/disney ?(\+|plus)/, url:"https://www.disneyplus.com/es-es/commerce/account", f:"2026-12-24"},
+  {re:/prime ?video|(amazon|amzn).*prime/, url:"https://www.amazon.es/mm/pipeline/cancellation", f:"2026-12-24"},
+  {re:/youtube/, url:"https://www.youtube.com/paid_memberships", f:"2026-12-24"},
+  {re:/google one|google storage/, url:"https://support.google.com/googleone/answer/9056360?hl=es", f:"2026-12-24"},
+  {re:/google play/, url:"https://play.google.com/store/account/subscriptions", f:"2026-12-24"},
+  {re:/apple\.com\/bill|itunes|icloud|apple (music|tv|one|arcade)/, url:"https://account.apple.com/account/manage/section/subscriptions", f:"2026-12-24"},
+  {re:/microsoft 365|office 365|microsoft\*365/, url:"https://account.microsoft.com/services/microsoft365", f:"2026-12-24"},
+  {re:/playstation|ps plus/, url:"https://www.playstation.com/es-es/support/store/cancel-ps-store-subscription/", f:"2026-12-24"},
+  {re:/chatgpt|openai/, url:"https://help.openai.com/es-es/articles/7232927-canceling-your-chatgpt-subscription", f:"2026-12-24"},
+  {re:/claude\.ai|anthropic/, url:"https://claude.ai/settings/billing", f:"2026-12-24"},
+  {re:/dropbox/, url:"https://www.dropbox.com/account/billing", f:"2026-12-24"},
+  {re:/deezer/, url:"https://support.deezer.com/hc/es/articles/214349245", f:"2026-12-24"},
+  {re:/filmin/, url:"https://ayuda.filmin.es/es/support/solutions/articles/47001259971", f:"2026-12-24"}
+];
+function cbPagina(nombres){ return CB_BAJAS.find(function(b){ return nombres.some(function(n){ return b.re.test(catKey(n)); }); })||null; }
+
+/* ---- El aviso ----
+   Lo llama App con algo vigilado y la nube ya leída. Uno por pasada: guardar su sello cambia el estado y trae la siguiente.
+   Sale por las notificaciones y también en pantalla: en Android, sin el permiso, la notificación se da por enseñada. */
+const _cbYa=new Set();
+function cbAvisa(state,o){
+  const x=cbNuevos(state).find(function(x){ return !_cbYa.has(x.sello.id); }); if(!x) return false;
+  _cbYa.add(x.sello.id);
+  const txt=function(){ return tf("cb_av_b",{n:x.v.nombre,x:eur(x.e.amount)}); };
+  if(o.nat&&o.nat.showNotification){
+    try{ Promise.resolve(o.nat.showNotification({title:t("cb_av_t"),body:txt(),gotoTarget:"exp|"+x.e.amount+"|"+(x.e.merchant||x.v.nombre),tag:"vuelve-"+x.sello.id})).catch(function(){}); }catch(e){}
+  }
+  o.toast(txt);
+  o.set(function(s){ const l=s.subsAvisado||[]; return l.some(function(a){ return a&&a.id===x.sello.id; })?s:Object.assign({},s,{subsAvisado:l.concat([x.sello])}); });
+  return true;
+}

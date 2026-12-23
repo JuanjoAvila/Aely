@@ -134,3 +134,39 @@ test("sobrevive a sincronizar con otro móvil, a la copia, a la exportación y a
   assert.equal(c.validateBackupSnapshot(Object.assign({investments:[]},JSON.parse(JSON.stringify(v)))).ok,true);
   assert.deepEqual(JSON.parse(JSON.stringify(c.mcRedactForExport(v.subsVigila))),JSON.parse(JSON.stringify(v.subsVigila)));
 });
+test("página de baja: solo la oficial de quien se conoce, https y con su fecha",()=>{
+  const va=n=>{ const b=c.cbPagina([n]); return b&&new URL(b.url).hostname; };
+  const oficiales={"Netflix.com":"www.netflix.com","SPOTIFY P2A4":"www.spotify.com","Disney Plus":"www.disneyplus.com","DISNEY+":"www.disneyplus.com","Amazon Prime":"www.amazon.es","AMZN Prime ES":"www.amazon.es",
+    "Google YouTube":"www.youtube.com","GOOGLE *Google One":"support.google.com","Google Play":"play.google.com","APPLE.COM/BILL":"account.apple.com","Apple Music":"account.apple.com","Microsoft 365":"account.microsoft.com",
+    "PlayStation Network":"www.playstation.com","OpenAI ChatGPT":"help.openai.com","Claude.ai":"claude.ai","Dropbox":"www.dropbox.com","Deezer":"support.deezer.com","Filmin":"ayuda.filmin.es"};
+  Object.keys(oficiales).forEach(n=>assert.equal(va(n),oficiales[n],n));
+  // Lo que se parece, o no se pudo comprobar, se queda sin botón.
+  ["Amazon","AMZN Mktp ES","Disneyland Paris","Apple Store Diagonal","Google Cloud","Google","Microsoft Store","Claude Peluqueros","HBO Max","DAZN","Gimnasio Roble",""].forEach(n=>assert.equal(va(n),null,n));
+  const filas=Array.from(vm.runInNewContext("CB_BAJAS",c));
+  assert.equal(filas.length,15);
+  filas.forEach(b=>{ assert.match(b.url,/^https:\/\//); assert.match(b.f,/^2026-\d\d-\d\d$/); });
+});
+test("el aviso sale una vez por cargo, por la notificación y en pantalla, y queda apuntado",()=>{
+  const nat=[], toasts=[]; let s=con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{id:"a1"}),fila("Cine en casa","2026-11-05",13.99,{id:"a2"}));
+  const o={nat:{showNotification:x=>{ nat.push(x); return Promise.reject(new Error("sin permiso")); }},toast:f=>toasts.push(f()),set:f=>{ s=f(s); }};
+  assert.equal(c.cbAvisa(s,o),true); assert.equal(s.subsAvisado.length,1);
+  // Si el estado aún no se ha repintado, el mismo cargo no se repite: sale el otro.
+  assert.equal(c.cbAvisa(Object.assign({},s,{subsAvisado:[]}),o),true);
+  assert.equal(c.cbAvisa(s,o),false);
+  assert.equal(nat.length,2); assert.equal(toasts.length,2); assert.equal(s.subsAvisado.length,2);
+  assert.notEqual(nat[0].tag,nat[1].tag);
+  assert.match(nat[0].gotoTarget,/^exp\|13\.99\|Cine en casa$/); assert.match(nat[0].body,/Cine en casa.*13,99/); assert.equal(toasts[0],nat[0].body);
+  // En el navegador, sin notificaciones, sale en pantalla.
+  let w=con(vigilada(),fila("Cine en casa","2026-12-05",13.99,{id:"a3"})); assert.equal(c.cbAvisa(w,{toast:o.toast,set:f=>{ w=f(w); }}),true); assert.equal(toasts.length,3);
+});
+test("la puerta suma su botón a la respuesta de siempre y, si algo no carga, la deja como estaba",async()=>{
+  const prueba=async(carga,botones)=>{
+    let fn=()=>({tarjeta:{titulo:"x",botones:[{texto:"suyo"}]}});
+    const g={t:k=>k,Promise,window:{cbBotones:()=>botones},trozoCarga:carga,MC_CHAT:{pregunta:(id,x,f)=>{ assert.equal(id,"dinero"); const a=fn; fn=f; return a; }}};
+    vm.runInNewContext(read("src/lazy/chat-bajas-puerta.js"),g);
+    return Array.from((await fn()).tarjeta.botones,b=>b.texto);
+  };
+  assert.deepEqual(await prueba(()=>Promise.resolve(),[{texto:"ver"}]),["suyo","ver"]);
+  assert.deepEqual(await prueba(()=>Promise.resolve(),[]),["suyo"]);
+  assert.deepEqual(await prueba(()=>Promise.reject(new Error("sin red")),[{texto:"ver"}]),["suyo"]);
+});
