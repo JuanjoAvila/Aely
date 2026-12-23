@@ -50560,7 +50560,8 @@
           "setExpenseRecibo",
           "deleteExpense",
           "myinvestorStatus",
-          "setExpenseCat"
+          "setExpenseCat",
+          "session"
         ]
       },
       {
@@ -57435,7 +57436,8 @@
           "setExpenseRecibo",
           "deleteExpense",
           "myinvestorStatus",
-          "setExpenseCat"
+          "setExpenseCat",
+          "session"
         ]
       },
       {
@@ -277676,7 +277678,8 @@
           "bankConnect",
           "bankDisconnect",
           "logEvent",
-          "myinvestorStatus"
+          "myinvestorStatus",
+          "session"
         ]
       },
       {

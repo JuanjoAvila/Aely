@@ -112,7 +112,8 @@ for (const op of ["banco", "retirada"]) test(`Modificar: con ${op === "banco" ? 
   if (ob) { await ficha.getByTestId("exp-withdrawal").click(); await page.locator(".askback .btn-primary").click(); }
   else await ficha.getByTestId("exp-efectivo").click();
   await page.waitForFunction(() => !!window.__e2eCompleteExpenseUpdate, null, { timeout: 15_000 });
-  const eligeCafe = async () => { await ficha.locator('[data-testid="exp-cat-more"]').click(); await busca(page).fill("café"); await res(page, "cafe").click(); await expect(hoja(page)).toHaveCount(0); };
+  // Al reabrir, la hoja pinta un instante lo buscado antes y luego lo vacía: escribir lo mismo en ese instante no cambia nada y se queda sin resultados.
+  const eligeCafe = async () => { await ficha.locator('[data-testid="exp-cat-more"]').click(); await expect(busca(page)).toHaveValue(""); await busca(page).fill("café"); await res(page, "cafe").click(); await expect(hoja(page)).toHaveCount(0); };
   const antes = { cats: { "Botica Inventada": "salud" }, subs: { "Botica Inventada": "farmacia" } };
   await eligeCafe(); await page.waitForTimeout(700);
   expect(await guardado(page)).toEqual(antes);
