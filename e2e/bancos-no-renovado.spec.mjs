@@ -107,14 +107,30 @@ test("★ sale al banco y vuelve por su cuenta, sin respuesta: al volver a la ap
   await cartera(page);
   await page.waitForTimeout(1200);
   await expect(page.locator(".v4-bank-issues")).toHaveCount(0);
-  const vuelve = (status) => page.evaluate(([m, status]) => {
-    window.__e2eCloudRows.bank_links = [Object.assign({}, window.__e2eCloudRows.bank_links[0], { status })];
-    localStorage.setItem("mc_bk_renueva", JSON.stringify(m));
+  // Se va a renovar con la fila viva ya leída, y vuelve a los once minutos (el reloj de la app, adelantado).
+  await page.evaluate((v) => {
+    const real = Date.now;
+    localStorage.setItem("mc_bk_renueva", JSON.stringify({ n: "CaixaBank", v, t: real() }));
+    Date.now = () => real() + 11 * 60_000;
+    window.__lee = cloud.bankLinks;
+  }, VU);
+  const vuelve = (status) => page.evaluate((status) => {
+    window.__e2eCloudRows.bank_links = [Object.assign({}, window.__e2eCloudRows.bank_links[0], { status: status || "active" })];
+    cloud.bankLinks = status ? window.__lee : () => Promise.reject(new Error("sin red"));
     document.dispatchEvent(new Event("visibilitychange"));
-  }, [{ n: "CaixaBank", v: VU, t: Date.now() - 11 * 60_000 }, status]);
-  // Cartera tenía la fila viva; al intentarlo se cortó. No vale lo que recordaba: se vuelve a mirar.
+  }, status);
+  const repinta = async () => {
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await page.waitForTimeout(500);
+    await cartera(page);
+    await page.waitForTimeout(1200);
+  };
+  // Sin poder mirar, lo que recordaba de antes de irse no vale: pudo cortarse al intentarlo.
+  await vuelve(null);
+  await repinta();
+  await expect(page.locator(".v4-bank-issues.soon")).toHaveCount(0);
   await vuelve("pending");
-  await page.waitForTimeout(1200);
+  await repinta();
   await expect(page.locator(".v4-bank-issues.soon")).toHaveCount(0);
   await vuelve("active");
   await expect(page.locator(".v4-bank-issues.soon .v4-bank-issue")).toContainText(SIGUE + DIA);
