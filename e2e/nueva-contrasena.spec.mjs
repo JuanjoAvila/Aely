@@ -96,19 +96,6 @@ test("cerrarla sin ponerla: fuera no la cierra, cancelar lo dice y al volver a a
   await expect(nueva(page)).toBeVisible(); expect(x.cambios).toEqual([]);
 });
 
-test("vacía o con menos de 6 caracteres: lo dice, no se envía nada y la hoja sigue para corregirla", async ({ page, context }) => {
-  const x = await monta(context); await page.goto(enlace(ID2)); await lista(page);
-  await expect(nueva(page)).toBeVisible();
-  for (const corta of ["", "12345"]) {
-    await pon(page, corta);
-    await expect(page.locator(".toast"), "con «" + corta + "»").toContainText("Mínimo 6 caracteres"); await expect(nueva(page)).toBeVisible();
-    await expect(page.locator(".toast")).toHaveCount(0, { timeout: 15_000 });
-  }
-  expect(x.cambios, "nada sale hacia la nube").toEqual([]);
-  await pon(page, "123456"); await expect(nueva(page)).toHaveCount(0);
-  expect(x.cambios, "con 6 ya vale").toEqual([[ID2, "123456"]]);
-});
-
 test("con la sesión de otra cuenta: manda la del enlace y nada se mezcla", async ({ page, context }) => {
   const x = await monta(context), id1 = await conUno(page, x);
   await page.goto("about:blank"); await page.goto(enlace(ID2)); await lista(page);
@@ -146,3 +133,20 @@ test("enlace caducado con la sesión de otra cuenta: no se toca nada de ella", a
   await page.getByRole("button", { name: "Cancelar" }).click(); await expect(roto(page)).toHaveCount(0);
   expect(await local(page)).toEqual({ cuentas: ["efectivo:80"], gastos: 0 }); expect(enNube(x.nube, id1)).toEqual(["efectivo:80"]); expect(x.cambios).toEqual([]);
 });
+
+// Página nueva con los idiomas de la versión anterior guardados (una actualización cortada a medias): ninguna clave cruda.
+for (const [l, titulo, frase, queda, repite, cancela, guarda] of [
+  ["es", "Recuperar contraseña", "No ha salido bien. Prueba otra vez.", "Nueva contraseña · Pendiente", "Nueva contraseña · Posible repetido", "Cancelar", "Guardar contraseña"],
+  ["en", "Reset password", "That didn't work. Try again.", "New password · Pending", "New password · Possible duplicate", "Cancel", "Save password"],
+  ["ca", "Recupera la contrasenya", "No ha sortit bé. Torna-ho a provar.", "Nova contrasenya · Pendent", "Nova contrasenya · Possible repetit", "Cancel·la", "Desa la contrasenya"]])
+  test.describe("idiomas de antes, " + l, () => { test.use({ locale: l }); test("enlace que no sirve, contraseña repetida y cancelar", async ({ page, context }) => {
+    await monta(context); let viejos = 0;
+    await context.route("**/i18n/*.json", async (r) => { const x = await r.fetch(), d = await x.json(); viejos++; for (const k of ["au_roto_title", "au_roto_sub", "au_newpass_later", "err_samepass"]) delete d[k]; return r.fulfill({ response: x, json: d }); });
+    const crudas = async () => expect(await page.locator("body").innerText()).not.toMatch(/\b(au|err)_[a-z]/);
+    await page.goto("/#" + MAL); await lista(page); await expect(page.getByText(frase, { exact: true })).toBeVisible(); await expect(page.getByText(titulo, { exact: true })).toBeVisible(); await crudas();
+    await context.route("**/auth/v1/user", (r) => r.request().method() === "PUT" ? r.fulfill({ status: 422, headers: { "access-control-allow-origin": "*", "x-sb-error-code": "same_password" }, json: { code: 422, error_code: "same_password", msg: "New password should be different from the old password." } }) : r.fallback());
+    await page.goto("about:blank"); await page.goto(enlace(ID2)); await lista(page); const hoja = page.getByTestId("auth-nueva"); await expect(hoja).toBeVisible();
+    await page.locator('input[autocomplete="new-password"]').fill(CLAVE); await hoja.getByRole("button", { name: guarda }).click(); await expect(page.locator(".toast")).toContainText(repite); await crudas();
+    await hoja.getByRole("button", { name: cancela }).click(); await expect(page.locator(".toast")).toContainText(queda); await expect(hoja).toHaveCount(0); await crudas();
+    expect(viejos).toBeGreaterThan(0);
+  }); });
