@@ -21,7 +21,9 @@ const carga=fuente=>{
   c.totalesDe=vm.runInNewContext('(function(state,calendarDay,useMemo){'+fuente.slice(a,z)+';return totals;})',c);
   // Igual la foto del hogar (13) y las cifras que se mandan al widget (11).
   const trozo=(de,hasta)=>{const i=fuente.indexOf(de),f=fuente.indexOf(hasta,i);assert.ok(i>0&&f>i,de);return fuente.slice(i,f);};
-  vm.runInNewContext(trozo('function buildHouseholdSnapshot(','\nfunction HogarSection('),c);
+  // Hasta el final de `mergeHouseholdSnapshots`: la pantalla que iba detrás vive en src/lazy/compartido.js.
+  const fin=fuente.indexOf('\n}\n',fuente.indexOf('function mergeHouseholdSnapshots('));assert.ok(fin>0);
+  vm.runInNewContext(fuente.slice(fuente.indexOf('function buildHouseholdSnapshot('),fin+2),c);
   c.widgetDe=vm.runInNewContext('(function(state,totals,trAccW,budW){'+trozo(fuente.includes('const widgetSinLeer=')?'const widgetSinLeer=':'const widgetCash=trAccW',
     '  useEffect(function(){\n    const nat=natPlugin();\n    if(!nat || !nat.updateWidget)')+'\nreturn {saldo:widgetCash,presupuesto:widgetBudgetLeft,liquidez:widgetSafeLiq};})',c);
   return c;
