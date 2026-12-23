@@ -15,9 +15,9 @@ const YO = "11111111-1111-4111-8111-111111111111", OTRA = "22222222-2222-4222-82
 
 function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = {}) {
   const ls = disco || new Map(Object.entries({ _mcAdminProfile: JSON.stringify({ uid, isAdmin: true }), _mcChannel: canal, mc_datos_dueno: JSON.stringify({ [uid]: uid }), ...guardado }));
-  const localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (x.lleno || String(v).length > x.tope) throw new Error("QuotaExceededError"); ls.set(k, String(v)); }, removeItem: (k) => ls.delete(k) };
+  const localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (x.lleno || String(v).length > x.tope) throw new Error("QuotaExceededError"); ls.set(k, String(v)); }, removeItem: (k) => ls.delete(k), key: (i) => [...ls.keys()][i] ?? null, get length() { return ls.size; } };
   const x = { ls, filas: [], sesion: uid, red: true, pierde: 0, freno: false, admin, inserts: 0, lleno: false, tope: Infinity,
-    hora: 1.8e12, reten: false, espera: [], antes: null, rechaza: null, relojes: [], locks: null };
+    hora: 1.8e12, seguido: 0, reten: false, espera: [], antes: null, rechaza: null, relojes: [], locks: null };
   const from = (tabla) => {
     const f = []; let nueva = null;
     const q = {
@@ -42,7 +42,7 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
     return q;
   };
   class Reloj extends Date { static now() { return x.hora; } }
-  const c = createLogicSandbox({ localStorage, Date: Reloj, AbortController,
+  const c = createLogicSandbox({ localStorage, Date: Reloj, performance: { now: () => x.seguido }, AbortController,
     setTimeout: (f, ms) => { x.relojes.push({ f, ms }); return x.relojes.length; }, clearTimeout: (n) => { if (n) x.relojes[n - 1] = null; }, crypto: webcrypto, Uint8Array, Event, fetch: async () => { throw new Error("sin red"); } });
   Object.assign(c.window, { localStorage, supabase: { createClient: () => ({ from, auth: { onAuthStateChange() {}, getSession: async () => ({ data: { session: x.sesion ? { user: { id: x.sesion } } : null } }) } }) } });
   vm.runInNewContext(src, c);
@@ -52,6 +52,10 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
   x.corre("mcMiUid=" + JSON.stringify(uid));
   x.pon = (a, de = uid) => x.corre(`mcAvisosGuarda(${JSON.stringify(de)},[${JSON.stringify(a)}].concat(mcAvisosLee(${JSON.stringify(de)})))`);
   x.cola = (de = uid) => JSON.parse(x.corre(`JSON.stringify(mcAvisosLee(${JSON.stringify(de)}))`));
+  x.pasa = (ms) => { x.hora += ms; x.seguido += ms; };   // tiempo de verdad; `hora` a secas es que ajustan el reloj
+  // Lo que otra pestaña leyó de la cola, y esa misma lectura escrita encima más tarde.
+  x.foto = () => [...ls].filter(([k]) => k.startsWith("micartera_aviso"));
+  x.pisa = (foto) => foto.forEach(([k, v]) => ls.set(k, v));
   // El último reloj vivo de `ms`: los 20 s de una petición colgada o el reintento.
   x.vence = (ms) => { const i = x.relojes.findLastIndex((r) => r && r.ms === ms), r = x.relojes[i]; assert.ok(r, "no hay reloj de " + ms); x.relojes[i] = null; return r.f(); };
   x.vivos = () => x.relojes.filter(Boolean).map((r) => r.ms);
@@ -126,7 +130,7 @@ await t("la cola es de cada persona, se borra con su cuenta y avisa si no cabe",
 await t("sin saber si entró, no se repite el insert hasta pasados 2 minutos; entonces sale UNA fila", async () => {
   const x = app(); x.nollega = true; x.pon(aviso());
   assert.equal(await x.vacia(), false); assert.equal(await x.vacia(), false); assert.equal(x.inserts, 1);
-  x.hora += 2 * MIN + 1;
+  x.pasa(2 * MIN + 1);
   assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts], [1, 2]);
 });
 await t("20 s con el insert en vuelo: la siguiente tanda no manda otro y acaba en UNA fila", async () => {
@@ -162,20 +166,44 @@ await t("con el formulario abierto, lo que guardó otra pestaña no se pierde", 
   assert.ok(ids.includes("av-1") && ids.includes("av-2") && ids.length === 3, ids.join());
 });
 await t("si otra pestaña pisa la cola con una lectura vieja, el aviso nuevo se repone y sale una vez", async () => {
-  const x = app(); const vieja = x.ls.get("micartera_avisos"); x.hoja("Nueva idea")();
-  if (vieja === undefined) x.ls.delete("micartera_avisos"); else x.ls.set("micartera_avisos", vieja);
-  assert.equal(x.cola().length, 0);
-  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.cola().length, x.cola()[0].ok], [1, 1, true]);
+  const x = app(); x.pon(aviso("av-1")); const vieja = x.foto(); x.hoja("Nueva idea")(); x.pisa(vieja);
+  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.cola().length, x.cola().every((a) => a.ok)], [2, 2, true]);
   // Cuenta olvidada: lo repuesto no puede resucitarla.
   const y = app(); y.hoja("Otra")(); y.corre(`mcOlvidaCuenta(${JSON.stringify(YO)})`);
   assert.equal(await y.vacia(), true); assert.deepEqual([y.cola().length, y.inserts], [0, 0]);
 });
+await t("la pisan después de un intento sin red: el aviso sigue y sale una vez", async () => {
+  const x = app(); x.pon(aviso("av-1")); const vieja = x.foto(); x.hoja("Nueva idea")(); const id = x.cola()[0].id;
+  x.red = false; assert.equal(await x.vacia(), false);
+  x.pisa(vieja); x.red = true;
+  assert.equal(await x.vacia(), true); assert.deepEqual(x.filas.map((f) => f.message).sort(), [id, "av-1"].sort());
+});
+await t("la pisan con el envío en marcha y se cierra la app: al reabrir sale una vez", async () => {
+  const x = app(); x.pon(aviso("av-1")); const vieja = x.foto(); x.hoja("Nueva idea")(); const id = x.cola()[0].id;
+  x.reten = x.nollega = true; const p = x.vacia(); await pasos(() => x.espera.length === 1);
+  x.pisa(vieja); x.vence(20000); await p; x.reten = false; x.espera[0]();
+  const y = app({ disco: x.ls }); y.filas = x.filas; y.hora += 3 * MIN;
+  assert.equal(await y.vacia(), true); assert.deepEqual(y.filas.map((f) => f.message).sort(), [id, "av-1"].sort());
+});
+await t("ajustan el reloj del móvil 3 minutos: ni con el envío en marcha ni recién cortado sale otro", async () => {
+  for (const salto of [3 * MIN, -3 * MIN]) {
+    const x = app(); x.pon(aviso()); x.reten = true;
+    const p = x.vacia(); await pasos(() => x.espera.length === 1); x.vence(20000); await p;
+    x.hora += salto; const q = x.vacia(); for (let i = 0; i < 200; i++) await Promise.resolve();
+    assert.equal(x.inserts, 1, "segundo insert en marcha, salto " + salto / MIN);
+    x.reten = false; x.espera[0](); await q; await pasos(() => x.filas.length === 1);
+    assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts], [1, 1]);
+    const y = app(); y.nollega = true; y.pon(aviso()); await y.vacia();
+    y.hora += salto; assert.equal(await y.vacia(), false); assert.equal(y.inserts, 1, "segundo insert recién cortado, salto " + salto / MIN);
+    y.pasa(2 * MIN + 1); assert.equal(await y.vacia(), true); assert.deepEqual([y.filas.length, y.inserts], [1, 2]);
+  }
+});
 await t("el freno se reintenta solo, cada vez más espaciado, y para al salir", async () => {
   const x = app(); x.freno = true; x.pon(aviso()); await x.vacia();
   const vistos = [];
-  for (let i = 0; i < 7; i++) { assert.equal(x.vivos().length, 1, "un solo reloj"); const ms = x.vivos()[0]; vistos.push(ms / MIN); x.hora += ms; await x.vence(ms); }
+  for (let i = 0; i < 7; i++) { assert.equal(x.vivos().length, 1, "un solo reloj"); const ms = x.vivos()[0]; vistos.push(ms / MIN); x.pasa(ms); await x.vence(ms); }
   assert.deepEqual(vistos, [1, 2, 4, 8, 16, 30, 30]);
-  x.freno = false; x.hora += 30 * MIN; await x.vence(30 * MIN);
+  x.freno = false; x.pasa(30 * MIN); await x.vence(30 * MIN);
   assert.deepEqual([x.filas.length, x.vivos().length], [1, 0]);
 });
 await t("uno rechazado por la nube queda pendiente y no tapa a los demás", async () => {
@@ -213,7 +241,7 @@ await t("cierre a medias: al reabrir, si la fila está no se repite; si no sali�
 await t("móvil lleno: se dice y el texto sigue; lo ya guardado se envía sin pedir más sitio", async () => {
   const x = app(); x.lleno = true; const pulsa = x.hoja("Texto"); pulsa();
   assert.deepEqual([x.cola().length, x.corre("dicho.length"), x.corre("borrado")], [0, 1, false]);
-  const y = app(); y.hoja("Texto")(); y.tope = y.ls.get("micartera_avisos").length;
+  const y = app(); y.hoja("Texto")(); y.tope = y.foto()[0][1].length;
   assert.equal(await y.vacia(), true); assert.deepEqual([y.filas.length, y.cola()[0].ok], [1, true]);
   // Ni el intento cabe: no se manda. Sin él no se sabría si repetir.
   const z = app(); z.hoja("Texto")(); z.lleno = true;
