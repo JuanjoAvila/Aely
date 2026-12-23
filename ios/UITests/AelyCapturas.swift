@@ -49,8 +49,6 @@ final class AelyCapturas: XCTestCase {
 
         medir("vertical")
         apuntarUnGasto()
-        capturar("\(dispositivo)-vertical-9-final", espera: 2)
-        guard false else { return }
         recorrer("\(dispositivo)-vertical")
 
         guard esIPad else { return }
@@ -81,26 +79,12 @@ final class AelyCapturas: XCTestCase {
             return
         }
         sleep(2)
-        let dados = ["4", "2"].map { tocar(igual: $0, timeout: 5) }
-        print("MEDIDA \(dispositivo) toques 4,2 dados: \(dados)")
-        teclas("tras teclear")
+        for tecla in ["4", "2"] { _ = tocar(igual: tecla, timeout: 5) }
         for _ in 0..<3 {
             if tocar(empieza: "Apuntar ", timeout: 4) { break }
             if !tocar(igual: "Listo", timeout: 2) { break }
         }
         sleep(2)
-    }
-
-    // Se mira DESPUÉS de teclear: preguntar antes cambiaría los tiempos de lo que se quiere cazar.
-    private func teclas(_ momento: String) {
-        let cta = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Apuntar ")).firstMatch
-        print("MEDIDA \(dispositivo) importe: \(cta.exists ? cta.label : "sin boton")")
-        for tecla in ["4", "2"] {
-            for e in app.buttons.matching(NSPredicate(format: "label == %@", tecla)).allElementsBoundByIndex where e.exists {
-                print("MEDIDA \(dispositivo) boton \(tecla) \(e.frame) tocable=\(e.isHittable)")
-            }
-        }
-        capturar("\(dispositivo)-tras-teclear", espera: 0)
     }
 
     private func recorrer(_ prefijo: String) {
