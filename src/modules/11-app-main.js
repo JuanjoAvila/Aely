@@ -551,6 +551,10 @@ function App(){
       return Promise.resolve(null);
     }
     const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
+    /* Un día repetido por un móvil sin actualizar echa de la nube el más antiguo de los 14 que viajan. La base
+       lo recuerda (`estadoSyncPull`): si aquí vale lo mismo no hay nada que subir, y si se ha corregido, sí.
+       Sin ese recuerdo se sube una vez, y el acuse ya lo deja apuntado (23/12/2026). */
+    const meta=snapshot._stateSync,visto=meta&&meta.owner===u&&meta.base&&meta.base.accountBalanceHistory||{};
     // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
     const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     // Tras releer a otro móvil, el cache del último ACK tiene otra revisión. Un sello local
@@ -559,9 +563,11 @@ function App(){
        identidad, a la invitada el paquete de X no se abría (null) y cada lectura que fusionaba
        acababa en un PATCH sin nada nuevo (p-dc-menores, 06/12/2026). */
     const payloadKey=function(data,remote){
-      const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
+      const value=slimForCloud(remote?Object.assign({},data,{accountBalanceHistory:mergeAccountBalanceHistory(visto,data.accountBalanceHistory)}):data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
+      // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
+      value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -1090,7 +1096,10 @@ function App(){
           // La nube lleva una ventana corta: un cliente antiguo no debe borrar los cierres
           // locales. El marcador sólo delimita este historial, nunca concede una sesión.
           if(sessionRef.current&&sessionRef.current.user&&sessionRef.current.user.id===u){
-            baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,baseObj.accountBalanceHistory):cloudState.accountBalanceHistory||{};
+            /* Con lo local más nuevo, `baseObj` traía el histórico de aquí y la nube no se miraba: la víspera que
+               corregía a mano el móvil atrasado se perdía, y se le devolvía la de antes (23/12/2026). */
+            const visto=prev._stateSync&&prev._stateSync.owner===u&&prev._stateSync.base||{};
+            baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,cloudState.accountBalanceHistory,localNewer&&!goalState._goalSync.cloudOnly?visto.accountBalanceHistory||{}:null):cloudState.accountBalanceHistory||{};
             baseObj.assetValueHistory=sameOwner?mergeAccountBalanceHistory(prev.assetValueHistory,baseObj.assetValueHistory):cloudState.assetValueHistory||{};
             baseObj._historyOwner=du;
           }
@@ -3201,7 +3210,7 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){
