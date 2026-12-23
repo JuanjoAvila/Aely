@@ -20210,6 +20210,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
       }
     ],
     "unidades": true
@@ -28124,6 +28132,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -29545,6 +29561,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -35034,6 +35078,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
       }
     ],
     "edge": [
@@ -38237,6 +38305,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -40836,6 +40912,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -45142,6 +45226,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -48047,6 +48163,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -52524,6 +52672,90 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "renameFalloDeRed"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -59315,6 +59547,90 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "renameFalloDeRed"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -62293,6 +62609,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -67952,6 +68308,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -68226,6 +68622,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
       }
     ],
     "edge": [
@@ -72302,6 +72706,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -75597,6 +76033,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -81309,6 +81785,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -83621,6 +84137,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -86205,6 +86753,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -88431,6 +89019,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -89905,6 +90525,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -91367,6 +92019,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -92918,6 +93602,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -94646,6 +95398,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -95884,6 +96668,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -97496,6 +98312,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -99714,6 +100562,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -102413,6 +103293,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -103831,6 +104751,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -105553,6 +106505,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -107698,6 +108682,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -109386,6 +110402,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "native": [
@@ -111427,6 +112475,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -114225,6 +115305,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -116296,6 +117416,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -117988,6 +119140,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "native": [
@@ -119993,6 +121177,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -120990,6 +122206,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -122731,6 +123955,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -126294,6 +127550,94 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaLlego"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -130064,6 +131408,90 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaLlego"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -132546,6 +133974,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -134246,6 +135714,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "native": [
@@ -135993,6 +137493,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -137958,6 +139490,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -139592,6 +141156,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -142259,6 +143855,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -143736,6 +145372,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -145290,6 +146958,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -146932,6 +148632,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -149502,6 +151234,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -152413,6 +154201,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -154936,6 +156764,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -157454,6 +159322,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -159968,6 +161876,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -164692,6 +166656,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
       }
     ],
     "unidades": true
@@ -167174,6 +169162,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -169711,6 +171731,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -172336,6 +174396,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -177090,6 +179190,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -179976,6 +182116,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -182386,6 +184566,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -184475,6 +186687,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -186818,6 +189062,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -188754,6 +191030,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "edge": [
@@ -191365,6 +193673,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -193273,6 +195613,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -194736,6 +197108,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "native": [
@@ -198081,6 +200485,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -199534,6 +201970,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -202751,6 +205219,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -205277,6 +207777,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -207573,6 +210105,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -210557,6 +213121,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -214331,6 +216927,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -216772,6 +219400,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -218558,6 +221194,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -221000,6 +223668,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -222398,6 +225098,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -224285,6 +227017,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -226681,6 +229445,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
       }
     ],
     "unidades": true
@@ -229190,6 +231962,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -231492,6 +234296,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -233806,6 +236642,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -237055,6 +239923,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -240328,6 +243236,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -243660,6 +246608,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -246694,6 +249682,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -250037,6 +253065,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankCorto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -252468,6 +255548,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -255552,6 +258672,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "buscaCategorias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catSinonimos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_BUSCA_VACIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_sinCat"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -257457,6 +260633,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -259536,6 +262744,86 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "renameFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -261128,6 +264416,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -263178,6 +266506,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -264756,6 +268116,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -267020,6 +270420,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -268961,6 +272393,86 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "renameFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -270634,6 +274146,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -273980,6 +277524,90 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -274938,6 +278566,82 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mk"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "renameFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -276199,6 +279903,78 @@
       {
         "file": "src/modules/00-core.js",
         "data": "VERSION_MARGEN_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankAvisaFallo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasPronto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankCanjeFalloDeRed"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaFalla"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankNoRenovadoTxt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankFilasDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_bankRenuevaN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -278741,6 +282517,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catTexto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -281000,6 +284816,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -283240,6 +287088,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -285603,6 +289483,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -287786,6 +291698,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -290348,6 +294292,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
@@ -291807,6 +295783,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaSola"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankRenuevaPon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_KEY"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_DURA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_RATO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BANK_RENUEVA_PIDE"
       }
     ],
     "unidades": true
