@@ -6274,8 +6274,11 @@ function reconcileObDupes(state){
   });
   // La entrada con la que otro móvil movió la salida puede estar ya borrada: queda su lápida (`día|importe|nombre`).
   const borradas=(state.deleted||[]).map(function(k){
-    const m=/(?:^|\|)(\d{4}-\d\d-\d\d)\|(-[\d.]+)\|([^|]*)(?:\|#\d+)?$/.exec(k);
-    return m&&sinComercioReal(m[3])?{ source:"ob", ent:"trade_republic", date:m[1], amount:+m[2] }:null;
+    // Con cuenta lleva también el banco: una de otro sitio no es esta, y renombrar no es borrar (revisión del 23/12/2026).
+    if(k.indexOf("expense-rename|")===0) return null;
+    const m=/(?:^|\|)(\d{4}-\d\d-\d\d)\|(-[\d.]+)\|([^|]*)(?:\|#\d+)?$/.exec(k), g={ banco:k, ent:null }, de=bankDeletionScope(g,true);
+    const id=de?JSON.parse(de):["trade_republic"];
+    return m&&sinComercioReal(m[3])?{ source:"ob", ent:id[0], obAcc:id[1], date:m[1], amount:+m[2] }:null;
   }).filter(Boolean);
   exps.forEach(function(g){
     if(!esOb(g) || !(g.amount>0) || !sinNombre(g) || usadoTwin[g.id] || div.no.has(String(g.id)) || div.mano.has(String(g.id))) return;
@@ -6522,20 +6525,36 @@ const DIVIDENDO_DESDE=Date.UTC(2026,11,1)/864e5, DIVIDENDO_DUDA_DIAS=3, DIVIDEND
    móvil sin actualizar tampoco la olvide. */
 const DIVIDENDO_PAR=TRASPASO_NO+"|dividendo|";
 function dividendoClave(filas,que){
-  return DIVIDENDO_PAR+JSON.stringify(filas.slice().sort(function(a,b){ return a.amount-b.amount; }).map(function(x){ return [String(x.id),reciboNoIdentidad(x)]; }).concat(que));
+  return DIVIDENDO_PAR+JSON.stringify(filas.slice().sort(function(a,b){ return a.amount-b.amount; }).map(dividendoFila).concat(que));
 }
+// La fila tal como se apunta: su id en este móvil, el apunte, su cuenta y la referencia del banco.
+function dividendoFila(x){ return [String(x.id),reciboNoIdentidad(x),String(x.obAcc||""),String(x.extId||"")]; }
+/* ¿Pueden ser la misma? Dos cuentas o dos referencias conocidas y distintas, nunca, aunque coincidan día, importe y texto. Si
+   de una se sabe y de la otra no, tampoco se afirma (revisión del 23/12/2026). → true, false, o null si no se sabe. */
+function dividendoMisma(a,b){
+  const pega=[2,3].map(function(i){ return a[i]&&b[i]?a[i]===b[i]:a[i]||b[i]?null:undefined; });
+  return pega.indexOf(false)>=0?false:pega.indexOf(true)>=0||pega[0]===undefined&&pega[1]===undefined?true:null;
+}
+function dividendoOtraCuenta(a,b){ return !!(a.obAcc&&b.obAcc)&&String(a.obAcc)!==String(b.obAcc); }
 const dividendoRegistros=new WeakMap();
 /* Lo que hay dicho, sobre las filas vivas. Por id de fila → la otra: `par`, apartadas; `medio`, dijo que sí y a la nube le
    falta alguna; `pareja`, de quien se habló la última vez. `espera`: la otra no ha bajado y no consta borrada; con «sí»
    vigente vale true. No se ofrece ni se le quita: el botón guardaría otra pareja (23/12/2026). `no`: dijo que no; `duda`: a la misma hora se dijo lo contrario, y
    cuentan las dos. `mano`: su categoría la puso él. `vuelven`: filas en Inversión que ya no son de un dividendo.
-   `deRecibo`: el «sí» de una fila que es de un recibo, que no vale. */
+   `deRecibo`: el «sí» de una fila que es de un recibo, que no vale. `incierta`: puede ser una de esas filas y no consta. */
 function dividendoRegistro(s){
-  const lista=s&&s.expenses||[], del=expenseDeletedSet(s), lee=[s&&s.reciboNo,s&&s.reciboNoAt,del,s&&s.fixed,s&&s.oneoffs,s&&s.reciboBorrado], c=dividendoRegistros.get(lista);
+  const lista=s&&s.expenses||[], del=expenseDeletedSet(s), lee=[s&&s.reciboNo,s&&s.reciboNoAt,del,s&&s.fixed,s&&s.oneoffs,s&&s.reciboBorrado,s&&s.gemelos], c=dividendoRegistros.get(lista);
   if(c&&c.lee.every(function(x,i){ return x===lee[i]; })) return c.r;
-  const r={no:new Set(),duda:new Set(),mano:new Set(),par:new Map(),medio:new Map(),pareja:new Map(),espera:new Map(),vuelven:[],deRecibo:[],dichos:[]}, at=s&&s.reciboNoAt||{};
-  const porId=new Map(), fechas=[], manda=new Map(), de=function(x){ return String(x.id); };
-  const busca=function(q){ return porId.get(q[0])||porId.get(q[1])||null; };
+  const r={no:new Set(),duda:new Set(),mano:new Set(),par:new Map(),medio:new Map(),pareja:new Map(),espera:new Map(),vuelven:[],deRecibo:[],dichos:[],incierta:new Set()}, at=s&&s.reciboNoAt||{};
+  const porId=new Map(), porApunte=new Map(), ocultas=[], fechas=[], manda=new Map(), de=function(x){ return String(x.id); };
+  const apunta=function(k,x){ const l=porApunte.get(k)||[]; if(l.indexOf(x)<0) porApunte.set(k,l.concat(x)); };
+  // Por su id; si en este móvil es otro, por la referencia del banco; y si no, por el apunte. Dos que valgan: ninguna.
+  const busca=function(q){
+    if(porId.has(q[0])) return porId.get(q[0]);
+    const vale=function(k){ return (porApunte.get(k)||[]).filter(function(x){ return dividendoMisma(q,dividendoFila(x)); }); };
+    const ref=q[3]?vale("#"+q[3]+(JSON.parse(q[1].slice(0,q[1].lastIndexOf("]")+1))[2]<0)):[], l=ref.length?ref:vale(q[1]);
+    return l.length===1?l[0]:null;
+  };
   (s&&s.reciboNo||[]).forEach(function(k){
     if(String(k).indexOf(DIVIDENDO_PAR)!==0) return;
     let v; try{ v=JSON.parse(k.slice(DIVIDENDO_PAR.length)); }catch(_){ return; }
@@ -6543,25 +6562,34 @@ function dividendoRegistro(s){
     if(que==="fecha") fechas.push({v:v,at:Number(at[k])||0}); else r.dichos.push({k:k,que:que,v:v,at:Number(at[k])||0,filas:[]});
   });
   if(r.dichos.length) lista.forEach(function(x){
-    if(!x||x.source!=="ob"||expenseBankOf(x)!=="trade_republic"||expenseIsTombstoned(x,del)) return;
-    const k=reciboNoIdentidad(x);
-    porId.set(de(x),x); porId.set(k,porId.has(k)?null:x);
+    if(!x||x.source!=="ob"||expenseBankOf(x)!=="trade_republic") return;
+    if(expenseIsTombstoned(x,del)) return ocultas.push(dividendoFila(x));
+    porId.set(de(x),x); apunta(reciboNoIdentidad(x),x); if(x.extId) apunta("#"+x.extId+(x.amount<0),x);
   });
   // Lo que otro móvil dijo con la fecha de antes sigue siendo de esa fila. Dos filas para el mismo apunte: de ninguna.
   fechas.sort(function(a,b){ return a.at-b.at; }).forEach(function(){ fechas.forEach(function(f){
-    const x=busca(f.v[1]), antes=f.v[0][1];
-    if(x) porId.set(antes,!porId.has(antes)||porId.get(antes)===x?x:null);
+    const x=busca(f.v[1]);
+    if(x) apunta(f.v[0][1],x);
   }); });
-  // Cambiar la fecha deja la lápida del día de antes: se mira la del último día que se le puso.
+  /* ¿Consta borrada la que falta? Su lápida, con su banco y su cuenta (`expenseDeletionKey`), y el rastro que deja el borrado
+     si sabe la referencia. De otro banco, otra cuenta u otra referencia no es ella; y sin cuenta, la referencia tiene que constar.
+     También vale que esté aquí y la app no la enseñe. Cambiar la fecha deja la lápida del día de antes: se mira la del último. */
   const borrada=function(q){
-    fechas.forEach(function(f){ if(f.v[0][0]===q[0]||f.v[0][1]===q[1]) q=f.v[1]; });
-    const i=q[1].lastIndexOf("]")+1, f=JSON.parse(q[1].slice(0,i)), k=keyOfExpense({source:"ob",date:f[1],amount:f[2],merchant:f[3]})+q[1].slice(i);
-    return (s.deleted||[]).some(function(d){ return d===k||d.indexOf("expense-account|")===0&&d.slice(-k.length-1)==="|"+k; });
+    fechas.forEach(function(f){ if(f.v[0][0]===q[0]||f.v[0][1]===q[1]&&dividendoMisma(f.v[0],q)) q=f.v[1]; });
+    if(ocultas.some(function(o){ return o[0]===q[0]||o[1]===q[1]&&dividendoMisma(o,q); })) return true;
+    const i=q[1].lastIndexOf("]")+1, f=JSON.parse(q[1].slice(0,i)), k=expenseDeletionKey({source:"ob",ent:f[0],obAcc:q[2],date:f[1],amount:f[2],merchant:f[3]})+q[1].slice(i);
+    if(!del||!del[k]) return false;
+    const rastro=(s.gemelos||[]).filter(function(g){ return g&&g.aviso===""&&g.banco===k&&g.bankRef; });
+    return rastro.length?rastro.some(function(g){ return g.ent===f[0]&&(!q[3]||g.bankRef===q[3]); }):!!q[2]||!q[3];
   };
   const pon=function(m,a,b){ m.set(de(a),b); m.set(de(b),a); };
   const suya=function(x){ return x.category==="inversion"||x.category===(x.amount<0?"ingreso":"otros"); };
   const vuelve=function(x){ if(x.category==="inversion"&&!x.investInvId) r.vuelven.push(x); };
   r.dichos.forEach(function(d){ d.filas=d.v.map(busca); });
+  // La que podría ser la que falta, y no consta, ni pasa por ella ni se ofrece con otra.
+  r.dichos.forEach(function(d){ d.v.forEach(function(q,i){
+    if(!d.filas[i]) (porApunte.get(q[1])||[]).forEach(function(x){ if(dividendoMisma(q,dividendoFila(x))!==false) r.incierta.add(de(x)); });
+  }); });
   // Primero quién manda en cada fila, por la hora; después se clasifica.
   r.dichos.sort(function(a,b){ return b.at-a.at||(a.k<b.k?-1:1); }).forEach(function(d){
     const a=d.filas[0], b=d.filas[1];
@@ -6608,19 +6636,21 @@ function dividendoNombrada(s,e){ return dividendoRegistro(s).dichos.some(functio
    apunte de antes y el de ahora son la misma, y lo dicho conserva su hora. */
 function dividendoFecha(s,antes,ahora){
   if(String(antes.date).slice(0,10)===String(ahora.date).slice(0,10)||!dividendoNombrada(s,antes)&&!dividendoPosible(antes,s)) return null;
-  return reciboNoPon(s,[DIVIDENDO_PAR+JSON.stringify([antes,ahora].map(function(x){ return [String(x.id),reciboNoIdentidad(x)]; }).concat("fecha"))],true,Date.now());
+  return reciboNoPon(s,[DIVIDENDO_PAR+JSON.stringify([antes,ahora].map(dividendoFila).concat("fecha"))],true,Date.now());
 }
 // ¿Entra una y sale la otra, lo mismo y menos de 200 €, en Trade Republic, y sale ese día o el siguiente?
 function dividendoCasan(a,b){
   if(!a||!b||a.source!=="ob"||b.source!=="ob"||!Number(a.amount)||!(Math.abs(a.amount)<DIVIDENDO_TOPE)||ownTransferCents(a)!==-ownTransferCents(b)) return false;
-  if(expenseBankOf(a)!=="trade_republic"||expenseBankOf(b)!=="trade_republic") return false;
+  if(expenseBankOf(a)!=="trade_republic"||expenseBankOf(b)!=="trade_republic"||dividendoOtraCuenta(a,b)) return false;
   const entra=a.amount<0?a:b, dias=diaCivilDe(entra===a?b:a)-diaCivilDe(entra);
   return diaCivilDe(entra)>=DIVIDENDO_DESDE&&(dias===0||dias===1);
 }
 // De un recibo por su marca, o porque el Plan lo da por pagado con ella aunque la marca no haya bajado todavía.
 function dividendoEsDeRecibo(s,x){
   const yo=fixedPaymentIdentity(expenseBankOf(x),x);
-  return !!cargoDeRecibo(x,s)||(s.fixed||[]).some(function(f){ const p=f&&f.paymentProofs||{}; return Object.keys(p).some(function(k){ return p[k]&&p[k].identity===yo; }); });
+  return !!cargoDeRecibo(x,s)||(s.fixed||[]).some(function(f){ const p=f&&f.paymentProofs||{}; return Object.keys(p).some(function(k){ const q=p[k];
+    // Pagado con otro cargo igual del extracto: la referencia dice que no es este.
+    return q&&q.identity===yo&&!(q.kind==="book"&&q.key&&x.extId&&q.key!==q.bank+"|"+x.extId); }); });
 }
 // `dicha`: de esta ya habló él, así que haberla tocado no la descarta.
 function dividendoFilaApta(s,x,dicha){
@@ -6646,7 +6676,7 @@ function dividendoEsperadoEnPlan(s,e){
 // → la otra pata si `e` puede ser medio dividendo reinvertido, se haya hablado ya de ella o no; o null.
 function dividendoCandidata(e,s){
   if(!e||!s||e.source!=="ob"||expenseBankOf(e)!=="trade_republic") return null;
-  const reg=dividendoRegistro(s), id=String(e.id), hablada=function(x){ return reg.no.has(String(x.id)); }, apta=function(x){ return !reg.mano.has(String(x.id))&&!reg.espera.has(String(x.id))&&dividendoFilaApta(s,x,hablada(x)); };
+  const reg=dividendoRegistro(s), id=String(e.id), hablada=function(x){ return reg.no.has(String(x.id)); }, apta=function(x){ return !reg.mano.has(String(x.id))&&!reg.espera.has(String(x.id))&&!reg.incierta.has(String(x.id))&&dividendoFilaApta(s,x,hablada(x)); };
   if(reg.medio.has(id)) return reg.medio.get(id);
   if(reg.par.has(id)||!apta(e)) return null;
   const cuentas=(s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"&&a.rewardInv; }), importe=Math.abs(e.amount);
@@ -6663,9 +6693,11 @@ function dividendoCandidata(e,s){
   const a=cerca(e), grupo=[e].concat(a);
   if(!a.every(function(x){ return filas.indexOf(x)>=0&&apta(x); })) return null;
   // Varias parejas iguales solo si son del mismo día y no sobra ninguna: la primera entrada con la primera salida, igual en todos los móviles.
-  const lado=function(entra){ return grupo.filter(function(x){ return x.amount<0===entra; }).sort(function(x,y){ return obOrdinalOf(x)-obOrdinalOf(y)||(String(x.id)<String(y.id)?-1:1); }); };
+  const cta=function(x){ return String(x.obAcc||""); };
+  const lado=function(entra){ return grupo.filter(function(x){ return x.amount<0===entra; }).sort(function(x,y){ return (cta(x)<cta(y)?-1:cta(x)>cta(y)?1:0)||obOrdinalOf(x)-obOrdinalOf(y)||(String(x.id)<String(y.id)?-1:1); }); };
   const mia=lado(e.amount<0), otra=lado(!(e.amount<0)), o=otra[mia.indexOf(e)];
-  if(mia.length!==otra.length||!dividendoCasan(e,o)||(a.length===1?cerca(o).length!==1:a.some(function(x){ return diaCivilDe(x)!==diaCivilDe(e); }))) return null;
+  // Cada una con la de su cuenta. Si de una se sabe y de la otra no, no se pregunta.
+  if(mia.length!==otra.length||mia.some(function(x,i){ return cta(x)!==cta(otra[i]); })||!dividendoCasan(e,o)||(a.length===1?cerca(o).length!==1:a.some(function(x){ return diaCivilDe(x)!==diaCivilDe(e); }))) return null;
   const tras=traspasosPropiosDe(s);
   return tras.has(id)||tras.has(String(o.id))?null:libre(o);
 }
@@ -7084,7 +7116,7 @@ function salidasTraspasoPropio(s){
    sync diario (`findCashbackTwin`) y el histórico (`histParesCashback`). Cada lado es
    {date, amount (magnitud), ent, merchant}. */
 function esGemeloCashback(entrada, salida){
-  if(!entrada || !salida || !entrada.ent || entrada.ent!==salida.ent) return false;   // misma cuenta
+  if(!entrada || !salida || !entrada.ent || entrada.ent!==salida.ent||dividendoOtraCuenta(entrada,salida)) return false;   // misma cuenta
   if(!sinComercioReal(entrada.merchant)) return false;                                 // con nombre = cobro real
   if(Math.abs(Math.abs(entrada.amount||0)-Math.abs(salida.amount||0))>0.005) return false;   // mismo importe
   const d=dateMs(salida.date)-dateMs(entrada.date);

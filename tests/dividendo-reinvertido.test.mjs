@@ -353,6 +353,65 @@ function suite(c){
     const vuelta=di(["div",1],["fecha",1,"2026-12-21"],["fecha",1,"2026-12-22"]); vuelta.reciboNo.reverse(); assert.deepEqual(quien(aMedias(vuelta,1,[E32],1)[0]),[]);
     for(const [borrada,otra] of [[di(["div",1],["borra",1]),E3()],[di(["div",1],["fecha",1,"2026-12-21"],["borra",1]),E32]]) assert.deepEqual(quien(sinc(aMedias(borrada,2,[SALE,otra])[0])),["13?2","2?13"]);
   });
+  /* DOS DATOS CONOCIDOS Y DISTINTOS NUNCA SON LA MISMA FILA (revisión del 23/12/2026): borrar un apunte igual de otro banco soltaba
+     la que esperaba y se guardaba con otra. Banco, cuenta y referencia, en la que falta, en la que llega y en la lápida. */
+  const T1="TR-001", T2="TR-002", suya=(f,acc,ref,x)=>con(f,Object.assign(acc?{obAcc:acc}:{},ref?{extId:ref}:{},x));
+  const EN=(x)=>suya(ENTRA,T1,"tr-1",x), SA=(x)=>suya(SALE,T1,"tr-2",x), E3T=x=>suya(E3(x),T1,"tr-3"), LIBRE=["13?2","2?13"], CASA=["1=2","2=1"];
+  const guion=(filas,...pasos)=>{ const a=pantalla(c,estado([NOMINA,CAFE,AVISO].concat(filas))); pasos.forEach(([que,...x],i)=>{ c.__ahora=AHORA+i*60000; a[que](...x); }); c.__ahora=AHORA; return a.state; };
+  const otra=(acc,ref,ent)=>suya(ENTRA,acc,ref,{id:uuid(6),ent:ent||"trade_republic"});
+  caso("borrar una igual de otro banco, de otra cuenta o con otra referencia no suelta a la que espera; borrar la suya, sí",()=>{
+    for(const [filas,o] of [[[EN(),SA()],otra("CX-009","cx-6","caixabank")],[[EN(),SA()],otra(T2,"tr-6")],[[EN(),SA()],otra(T2)],[[ENTRA,SALE],otra("CX-009","cx-6","caixabank")]]) for(const vieja of [0,1]){
+      const [v,f]=aMedias(guion(filas.concat(o),["borra",6],["div",1]),1,[E3T()],vieja); v.expenses=v.expenses.filter(e=>e.id!==uuid(6)); assert.deepEqual(v.deleted.length,1);
+      assert.deepEqual(quien(sinc(v)),[]); assert.deepEqual(quien(llega(sinc(v),f)),CASA);
+    }
+    for(const [en,sa] of [[EN(),SA()],[ENTRA,SALE],[suya(ENTRA,"","tr-1"),suya(SALE,"","tr-2")]]) for(const pasos of [[["div",1],["borra",1]],[["div",1],["fecha",1,"2026-12-20"],["borra",1]]]){
+      const e3=con(E3(),{obAcc:sa.obAcc,extId:sa.extId&&"tr-3"}); assert.deepEqual(quien(sinc(aMedias(guion([en,sa],...pasos),1,[e3])[0])),LIBRE);
+    }
+  });
+  caso("la lápida de un móvil viejo no dice la cuenta: vale si su rastro es de esta referencia, o si no hay nada que la contradiga",()=>{
+    const pon=(filas,g)=>{ const s=guion(filas,["div",1]), k=c.keyOfExpense(filas[0]); return Object.assign({},s,{deleted:[k]},g?{gemelos:[Object.assign({aviso:"",banco:k,bankRefV:2,bankRefSign:-1},g)]}:{}); };
+    const SIN=[suya(ENTRA,"","tr-1"),suya(SALE,"","tr-2")], e3=E3({extId:"tr-3"});
+    for(const [filas,g,sale] of [[SIN,null,[]],[SIN,{ent:"caixabank",bankRef:"cx-6"},[]],[SIN,{ent:"trade_republic",bankRef:"tr-6"},[]],[SIN,{ent:"trade_republic",bankRef:"tr-1"},LIBRE],[[ENTRA,SALE],{ent:"caixabank",bankRef:"cx-6"},[]],[[ENTRA,SALE],null,LIBRE]]){
+      const [v,f]=aMedias(pon(filas,g),1,[filas===SIN?e3:E3()]); assert.deepEqual(quien(v),sale,JSON.stringify(g));
+      // Si llega y la app no la enseña por esa lápida, no se la espera más.
+      assert.deepEqual(quien(Object.assign({},v,{expenses:v.expenses.concat(f)})),LIBRE);
+    }
+    // Con su cuenta en la lápida no hace falta rastro.
+    { const [v]=aMedias(Object.assign(guion([EN(),SA()],["div",1]),{deleted:[c.expenseDeletionKey(EN())]}),1,[E3T()]); assert.deepEqual(quien(v),LIBRE); }
+    // El rastro llega después que la lápida.
+    const [v]=aMedias(pon(SIN),1,[e3]); assert.deepEqual(quien(v),[]); assert.deepEqual(quien(Object.assign({},v,{gemelos:pon(SIN,{ent:"trade_republic",bankRef:"tr-1"}).gemelos})),LIBRE);
+  });
+  caso("la que baja en su lugar no pasa por ella si es de otra cuenta o de otra referencia, ni si no consta; con otro id y otro día, su referencia la encuentra",()=>{
+    const si=guion([EN(),SA()],["div",1]);
+    for(const o of [otra(T2,"tr-6"),otra(T1,"tr-6"),otra(null,"tr-6"),otra()]){
+      const [v,f]=aMedias(si,1,[o]), t=sinc(v); assert.deepEqual(quien(t),[]); assert.equal(cat(t,6),"ingreso"); assert.deepEqual(quien(llega(t,f)),CASA);
+    }
+    // Sin referencias, la cuenta basta para separarlas.
+    { const [v,f]=aMedias(guion([suya(ENTRA,T1),suya(SALE,T1)],["div",1]),1,[otra(T2)]), t=sinc(v); assert.deepEqual(quien(t),[]); assert.deepEqual(quien(llega(t,f)),CASA); }
+    // La que no consta tampoco se empareja con otra salida.
+    assert.deepEqual(quien(aMedias(si,1,[otra(),SA({id:uuid(14),extId:"tr-4",obAcc:""})])[0]),[]);
+    const [v,f]=aMedias(si,1,[]); assert.deepEqual(par(llega(v,Object.assign({},f,{obOrd:2,date:"2026-12-21T12:00:00.000Z"}),uuid(77))),[uuid(2),uuid(77)]);
+    // Al día nuevo de la que falta hay borrada una de la otra cuenta.
+    const m=guion([EN(),SA(),con(otra(T2,"tr-6"),{date:"2026-12-21T12:00:00.000Z"})],["borra",6],["div",1],["fecha",1,"2026-12-21"]), [w,g]=aMedias(m,1,[suya(E3({date:ENTRA.date,obOrd:2}),T1,"tr-3")]); w.expenses=w.expenses.filter(e=>e.id!==uuid(6));
+    assert.deepEqual(quien(w),[]); assert.deepEqual(quien(llega(w,g)),CASA);
+  });
+  caso("entra en una cuenta y sale de otra: no es un dividendo, ni a mano; y dos iguales el mismo día, cada una con la de su cuenta",()=>{
+    const cruz=[EN(),SA({obAcc:T2})]; assert.deepEqual(quien(estado(cruz)),[]);
+    for(const l of [[EN(),SALE],[ENTRA,SA()]]) assert.deepEqual(quien(estado(l)),[]);
+    const a=pantalla(c,estado([NOMINA,CAFE,AVISO].concat(cruz))); a.setCat(2,"inversion"); assert.equal(cat(a.state,1),"ingreso");
+    assert.deepEqual(quien(estado([EN({obAcc:T2}),EN({id:uuid(13),extId:"tr-3",obOrd:2}),SA(),SA({id:uuid(14),extId:"tr-4",obAcc:T2,obOrd:2})])),["13?2","14?1","1?14","2?13"]);
+    assert.deepEqual(quien(estado([EN(),EN({id:uuid(13),extId:"tr-3",obOrd:2}),SA(),SA({id:uuid(14),extId:"tr-4",obAcc:T2,obOrd:2})])),[]);
+    const lejos=SA({obAcc:T2,date:"2026-12-24T12:00:00.000Z"}); assert.deepEqual(copia(c.reconcileObDupes(estado([EN(),lejos])).recat),[]); assert.equal(c.esGemeloCashback(EN(),lejos),false);
+  });
+  caso("la salida que está en Inversión solo vuelve a contar si se borró su entrada, no una igual de otro sitio ni una renombrada",()=>{
+    const con1=sa=>(...d)=>copia(c.reconcileObDupes(Object.assign(estado([NOMINA,CAFE,AVISO,con(sa,{category:"inversion"})]),{deleted:d})).recat).length, v=con1(SA()), k=c.expenseDeletionKey;
+    assert.equal(con1(SALE)(k(otra("CX-009","","caixabank"))),0);
+    assert.equal(v(k(EN())),1); assert.equal(v(c.keyOfExpense(ENTRA)),1); assert.equal(v(k(otra("CX-009","","caixabank"))),0); assert.equal(v(k(otra(T2))),0); assert.equal(v(c.expenseRenameKey(EN())),0);
+  });
+  caso("un recibo pagado con otro cargo igual del extracto no es esta salida",()=>{
+    const p=ref=>({fixed:[{id:"r",day:22,freq:"mes",account:"trade_republic",name:"Luz Ejemplo",amount:99,paymentProofs:{"2026-12":{kind:"book",bank:"trade_republic",key:"trade_republic|"+ref,identity:c.reciboNoIdentidad(SA())}}}]});
+    assert.deepEqual(quien(estado([EN(),SA()],p("tr-9"))),["1?2","2?1"]); assert.deepEqual(quien(estado([EN(),SA()],p("tr-2"))),[]);
+  });
   caso("la que no llega nunca no deja a la otra atrapada: cuenta donde está y elegir su categoría la suelta",()=>{
     const [v]=aMedias(dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE])),1,[E3()],1); assert.equal(mes(sinc(v)).gastos,1510+47);
     const a=pantalla(c,v); a.setCat(2,"otros"); assert.deepEqual(quien(a.state),["13?2","2?13"]);
@@ -448,7 +507,32 @@ const MUTANTES=[
   [B,"a.some(function(x){ return diaCivilDe(x)!==diaCivilDe(e); })","false"],
   [B,"  return dicha||!reciboVetado(","  return true||!reciboVetado("],
   [B,"const DIVIDENDO_PAR=TRASPASO_NO+\"|dividendo|\"","const DIVIDENDO_PAR=\"dividendo|\""],
-  [B,"porId.get(q[0])||porId.get(q[1])||null","porId.get(q[0])||null"],
+  [B,"ref.length?ref:vale(q[1])","ref"],
+  [B,"const ref=q[3]?vale(","const ref=false?vale("],
+  // Banco, cuenta y referencia (23/12/2026).
+  [B,"a[i]&&b[i]?a[i]===b[i]:","a[i]&&b[i]?true:"],
+  [B,"a[i]||b[i]?null:undefined","undefined"],
+  [B,"const pega=[2,3].map","const pega=[2,2].map"],
+  [B,"const pega=[2,3].map","const pega=[3,3].map"],
+  [B,"if(!del||!del[k]) return false;","if(!Object.keys(del||{}).some(function(d){ return d.slice(-20)===k.slice(-20); })) return false;"],
+  [B,"obAcc:q[2],date:f[1]","date:f[1]"],
+  [B,"return g.ent===f[0]&&(!q[3]||g.bankRef===q[3]); }):","return !q[3]||g.bankRef===q[3]; }):"],
+  [B,"return g.ent===f[0]&&(!q[3]||g.bankRef===q[3]); }):","return g.ent===f[0]; }):"],
+  [B,":!!q[2]||!q[3];",":true;"],
+  [B,":!!q[2]||!q[3];",":!!q[2];"],
+  [B,":!!q[2]||!q[3];",":!q[3];"],
+  [B,"return ocultas.push(dividendoFila(x));","return;"],
+  [B,",s&&s.gemelos], c=div","], c=div"],
+  [B,"!==false) r.incierta.add(de(x));","===true) r.incierta.add(de(x));"],
+  [B,"&&!reg.incierta.has(String(x.id))",""],
+  [B,"!==\"trade_republic\"||dividendoOtraCuenta(a,b)) return false;","!==\"trade_republic\") return false;"],
+  [B,"||dividendoOtraCuenta(entrada,salida)) return false;",") return false;"],
+  [B,"||mia.some(function(x,i){ return cta(x)!==cta(otra[i]); })",""],
+  [B,"(cta(x)<cta(y)?-1:cta(x)>cta(y)?1:0)||",""],
+  [B,"&&!(q.kind===\"book\"&&q.key&&x.extId&&q.key!==q.bank+\"|\"+x.extId)",""],
+  [B,"    if(k.indexOf(\"expense-rename|\")===0) return null;\n",""],
+  [B,"ent:id[0], obAcc:id[1],","ent:id[0],"],
+  [B,"ent:id[0], obAcc:id[1],","ent:\"trade_republic\", obAcc:id[1],"],
   [B,"m.forEach(function(o){ usadoTwin[o.id]=1; if(","m.forEach(function(o){ if("],
   [B,"recat.push({ expense:o, cat:\"inversion\", firme:true })","recat.push({ expense:o, cat:\"inversion\" })"],
   [B,"[div.par,div.medio].forEach(function(m){ m","[div.par].forEach(function(m){ m"],
@@ -460,10 +544,10 @@ const MUTANTES=[
   [B,"else if(falta){","else if(falta&&si){"],
   [B,"if(falta&&si&&i===1&&dividendoEsDeRecibo(s,x)) r.deRecibo.push(d);\n      else if","if"],
   [B,"d.filas.filter(Boolean)","d.filas"],
-  [B,"&&!reg.espera.has(String(x.id))&&dividendoFilaApta(","&&dividendoFilaApta("],
+  [B,"&&!reg.espera.has(String(x.id))",""],
   [B,"||reg.medio.has(k)||reg.espera.has(k)||","||reg.medio.has(k)||"],
   [B,"if(si) usadoTwin[id]=1; });","});"],
-  [B,"    fechas.forEach(function(f){ if(f.v[0][0]===q[0]||f.v[0][1]===q[1]) q=f.v[1]; });\n",""],
+  [B,"    fechas.forEach(function(f){ if(f.v[0][0]===q[0]||f.v[0][1]===q[1]&&dividendoMisma(f.v[0],q)) q=f.v[1]; });\n",""],
   [B,"fechas.sort(function(a,b){ return a.at-b.at; }).forEach(","fechas.forEach("],
   [G,"&&!div.espera.has(String(e.id)); })","; })"],
   [G,"&&(enEspera||s.expenses","&&(false||s.expenses"],
