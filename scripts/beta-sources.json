@@ -267695,7 +267695,8 @@
           "addExpensesBatch",
           "bankConnect",
           "addExpense",
-          "setExpenseRecibo"
+          "setExpenseRecibo",
+          "deleteExpense"
         ]
       },
       {
