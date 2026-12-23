@@ -52,7 +52,7 @@ test("detectadas: la conocida suma, la dudosa pregunta y suma, y luz, fibra, seg
   igual(lee(M,OCT),["Club Ejemplo 12 30 pendiente","NETFLIX.COM 28 12.99 pendiente"]);
   assert.equal(M.mes(OCT).total,42.99);
   assert.equal(M.mes(OCT).cobros[0].ojo,true); assert.equal(M.mes(OCT).cobros[1].ojo,false);
-  assert.equal(M.ojos,1);
+  assert.equal(M.ojos,2,"el club y lo que incluya la fibra");
   igual(lee(M,ym(2026,8)),["Club Ejemplo 12 30 pagada","NETFLIX.COM 28 12.99 pagada"]);
   assert.equal(M.mes(ym(2026,8)).total,42.99,"un mes pasado dice lo pagado");
   igual(lee(M,ym(2026,3)),[]);
@@ -397,6 +397,98 @@ test("dos móviles contestan cosas distintas sin red: manda la última respuesta
   junta(pone({id:"a",nombre:"Vídeo",recibo:"mo",en:200},200),pone({id:"b",nombre:"Vídeo",recibo:"mo",en:300},300)).forEach(s=>assert.equal(modelo(s).items.filter(i=>i.dentro).length,1));
 });
 
+/* LAS INCLUIDAS (23/12/2026): Prime Video va en la cuota del móvil y dentro de Prime va otra. */
+const pepe=f("pe","Pepephone",25,15,{account:"sabadell",category:"telefonia"});
+const inc=(id,nombre,p)=>Object.assign({id,nombre,category:"suscripciones",desde:SEP-3,en:10},p);
+const juntas=(base,a,b)=>[c.fusionarEstado3(base,a,b,{}),c.fusionarEstado3(base,b,a,{})].map(r=>r.estado||r.state||r);
+const dice=(M,k)=>M.mes(k).cobros.filter(x=>x.dentro).map(x=>[x.nombre,x.dia,x.con||null]);
+
+test("se pregunta una vez por recibo de móvil, internet o tele, y contestado no vuelve",()=>{
+  const pide=(fixed,p)=>modelo(estado([],Object.assign({fixed},p))).preguntas.map(x=>x.name);
+  igual(pide([pepe,f("l","Luz",60,3,{category:"luz"}),f("s","Seguro movil",8,3),f("a","Alarma y fibra",30,3,{category:"telefonia"}),f("n","Netflix",9,3)]),["Pepephone"]);
+  igual(pide([f("1","Fibra casa",30,3),f("2","Tele",10,3,{category:"recibos"}),f("3","Digi",10,3),f("4","Comunidad",40,3),f("5","Movistar Plus",10,3)]),["Fibra casa","Tele","Digi"]);
+  assert.equal(modelo(estado([],{fixed:[pepe]})).ojos,1,"cuenta en el globito");
+  // «No, ninguna»; o alguna ya apuntada, también las de antes, que no llevaban la marca.
+  igual(pide([pepe],{subsDentro:[{id:"p",preg:"pe",en:1}]}),[]);
+  igual(pide([pepe],{subsDentro:[{id:"d",nombre:"Vídeo",recibo:"pe"}]}),[]);
+  // La respuesta es de ese recibo, y uno que ya no se cobra no pregunta.
+  igual(pide([pepe,f("fi","Fibra",30,3)],{subsDentro:[{id:"p",preg:"pe",en:1}]}),["Fibra"]);
+  igual(pide([Object.assign({},pepe,{pausedFrom:2026*12+9,pausedUntil:2028*12})]),[]);
+  assert.equal(modelo(estado([],{fixed:[pepe],subsDentro:[{id:"p",preg:"pe",en:1}]})).items.length,0,"la respuesta no es una suscripción");
+});
+
+test("con 0, 1 y 3 incluidas ni el mes ni Plan cambian, y salen el día del recibo",()=>{
+  const gastos=[...mensual("NETFLIX.COM",28,12.99,{},[5,6,7,8]),...mensual("Club Ejemplo",12,30,{category:"salud"})];
+  const con=l=>estado(gastos,{fixed:[pepe,f("sp","Spotify",10.99,30,{category:"suscripciones"})],subsDentro:l});
+  const p={recibo:"pe"}, tres=[inc("a","Prime Video",p),inc("b","Apple TV",p),inc("c","SkyShowtime",p)];
+  const mira=s=>{ const M=modelo(s); return [SEP-2,SEP-1,SEP,OCT,NOV].map(k=>[M.mes(k).total,JSON.stringify(c.planChargesMonth(s,k%12+1,Math.floor(k/12),k===SEP?26:0))]); };
+  const cero=mira(con([])); assert.equal(cero[3][0],53.98);
+  igual(mira(con(tres.slice(0,1))),cero); igual(mira(con(tres)),cero);
+  igual(mira(con(tres.concat(inc("d","Filmin",{recibo:"pe",va:{ref:"d:a",r:"pe"}}),{id:"q",preg:"pe",en:1}))),cero);
+  igual(dice(modelo(con(tres)),OCT),[["Apple TV",15,"Pepephone"],["Prime Video",15,"Pepephone"],["SkyShowtime",15,"Pepephone"]]);
+});
+
+test("una dentro de otra: el día sale del recibo de verdad, y borrar el recibo o la de en medio vuelve a preguntar",()=>{
+  const prime=inc("p","Prime Video",{recibo:"pe"}), sky=inc("s","SkyShowtime",{recibo:"pe",va:{ref:"d:p",r:"pe"}});
+  const con=(l,fixed)=>modelo(estado([],{fixed:fixed||[pepe],subsDentro:l}));
+  const M=con([prime,sky]);
+  igual(dice(M,OCT),[["Prime Video",15,"Pepephone"],["SkyShowtime",15,"Prime Video"]]); assert.equal(M.mes(OCT).total,0); assert.equal(M.ojos,0);
+  // Prime pasa a otro recibo y Sky se va con ella.
+  const fi=f("fi","Fibra",30,3,{category:"telefonia"});
+  igual(dice(con([Object.assign({},prime,{recibo:"fi"}),sky],[pepe,fi]),OCT),[["Prime Video",3,"Fibra"],["SkyShowtime",3,"Prime Video"]]);
+  // Sin recibo solo se pregunta por la de en medio: la otra sigue siendo de Prime.
+  const sin=con([prime,sky],[]);
+  igual(sin.mes(SEP).cobros.map(x=>[x.nombre,x.dia,!!x.sinRecibo,x.con||null]),[["Prime Video",null,true,null],["SkyShowtime",null,false,"Prime Video"]]);
+  assert.equal(sin.ojos,1); igual(dice(sin,OCT),[]);
+  // Sin la de en medio, se pregunta por la que queda.
+  const M2=con([sky]); igual(M2.mes(SEP).cobros.map(x=>[x.nombre,!!x.sinRecibo]),[["SkyShowtime",true]]);
+  // Movida de recibo en un móvil sin actualizar, que no sabe de cadenas: vale lo que dijo allí.
+  igual(dice(con([prime,Object.assign({},sky,{recibo:"fi"})],[pepe,fi]),OCT),[["SkyShowtime",3,"Fibra"],["Prime Video",15,"Pepephone"]]);
+});
+
+test("dentro de una suscripción que cobra el banco o que está en Recibos: su día, y si se deja, se pregunta",()=>{
+  const gastos=mensual("AMAZON PRIME",20,4.99,{},[6,7,8,9]), ref="amazon prime#499", sky=inc("s","SkyShowtime",{va:{ref}});
+  const M=modelo(estado(gastos,{subsDentro:[sky]}));
+  igual(lee(M,SEP),["AMAZON PRIME 20 4.99 pagada","SkyShowtime 20  dentro"]); assert.equal(M.mes(SEP).cobros[1].pag,true);
+  igual(dice(M,OCT),[["SkyShowtime",20,"AMAZON PRIME"]]); assert.equal(M.mes(OCT).total,4.99);
+  const baja=modelo(estado(gastos,{subsDentro:[sky],subsBaja:{[ref]:c.dateMs("2026-09-20")}}));
+  assert.equal(baja.mes(SEP).cobros.find(x=>x.dentro).sinRecibo,true);
+  // Pasada a Recibos sigue colgando de ella; y apuntada directamente en la de Recibos, igual.
+  const ap=f("ap","Amazon Prime",4.99,20,{category:"suscripciones",account:"revolut"});
+  igual(dice(modelo(estado(gastos,{fixed:[ap],subsDentro:[sky]})),OCT),[["SkyShowtime",20,"Amazon Prime"]]);
+  igual(dice(modelo(estado([],{fixed:[ap],subsDentro:[inc("s","SkyShowtime",{recibo:"ap"})]})),OCT),[["SkyShowtime",20,"Amazon Prime"]]);
+});
+
+test("dónde puede ir: primero los recibos, luego las suscripciones, y nunca un círculo",()=>{
+  const l=[inc("p","Prime Video",{recibo:"pe"}),inc("s","SkyShowtime",{recibo:"pe",va:{ref:"d:p",r:"pe"}}),inc("t","Apple TV",{recibo:"pe",va:{ref:"d:s",r:"pe"}})];
+  const s=estado(mensual("NETFLIX.COM",10,12.99),{fixed:[f("l","Luz",60,3,{category:"luz"}),pepe,f("sp","Spotify",10.99,30,{category:"suscripciones"})],subsDentro:l}), M=modelo(s);
+  const ve=k=>M.donde(k&&M.item(k)).map(o=>o.nombre);
+  igual(ve(null),["Pepephone","Luz","Apple TV","NETFLIX.COM","Prime Video","SkyShowtime","Spotify"]);
+  igual(ve("d:p"),["Pepephone","Luz","NETFLIX.COM","Spotify"]); igual(ve("d:s"),["Pepephone","Luz","NETFLIX.COM","Prime Video","Spotify"]);
+  igual(ve("d:t"),["Pepephone","Luz","NETFLIX.COM","Prime Video","SkyShowtime","Spotify"]);
+  igual(M.donde(null).filter(o=>o.sub).map(o=>o.pon),[{recibo:"pe",va:{ref:"d:t",r:"pe"}},{va:{ref:"netflix.com#1299"}},{recibo:"pe",va:{ref:"d:p",r:"pe"}},{recibo:"pe",va:{ref:"d:s",r:"pe"}},{recibo:"sp"}]);
+  // La que además se paga suelta sale una vez, y a la suelta no se le ofrece lo que cuelga de la del recibo.
+  const D=modelo(estado(mensual("PRIME VIDEO",10,4.99),{fixed:[pepe],subsDentro:l}));
+  igual(D.donde(null).map(o=>o.nombre),["Pepephone","Apple TV","Prime Video","SkyShowtime"]); igual(D.donde(D.item("prime video")).map(o=>o.nombre),["Pepephone"]);
+});
+
+test("dos móviles sin red: respuestas, varias, la cadena y un círculo, se junten en el orden que se junten",()=>{
+  const base=estado([],{fixed:[pepe],_savedAt:100}), pone=(l,t,b)=>Object.assign({},b||base,{subsDentro:l,_savedAt:t}), p={recibo:"pe"};
+  // Uno dice «ninguna» y el otro marca dos: salen las dos y nadie vuelve a preguntar.
+  juntas(base,pone([{id:"q1",preg:"pe",en:300}],300),pone([inc("a","Prime Video",p),inc("b","Apple TV",p),{id:"q2",preg:"pe",en:200}],200)).forEach(s=>{
+    const M=modelo(s); assert.equal(s.subsDentro.length,4); assert.equal(M.preguntas.length,0); igual(dice(M,OCT).map(x=>x[0]),["Apple TV","Prime Video"]); });
+  // Los dos apuntan lo mismo, cada uno con su Prime: una y una.
+  const par=n=>[inc("p"+n,"Prime Video",p),inc("s"+n,"SkyShowtime",{recibo:"pe",va:{ref:"d:p"+n,r:"pe"}})];
+  juntas(base,pone(par(1),200),pone(par(2),300)).forEach(s=>igual(dice(modelo(s),OCT),[["Prime Video",15,"Pepephone"],["SkyShowtime",15,"Prime Video"]]));
+  // Cada uno mete una dentro de la otra: ninguna se pierde ni se cuelga la app, se pregunta por las dos; la que iba con ellas sigue ahí.
+  const dos=pone([inc("a","Prime Video",p),inc("b","Apple TV",p),inc("c","Filmin",{recibo:"pe",va:{ref:"d:a",r:"pe"}}),{id:"q",preg:"pe",en:1}],100), va=(l,i,ref)=>l.map(d=>d.id===i?Object.assign({},d,{va:{ref,r:"pe"},en:200}):d);
+  juntas(dos,pone(va(dos.subsDentro,"a","d:b"),200,dos),pone(va(dos.subsDentro,"b","d:a"),300,dos)).forEach(s=>{
+    const M=modelo(s); igual(M.mes(SEP).cobros.map(x=>[x.nombre,!!x.sinRecibo]),[["Apple TV",true],["Filmin",false],["Prime Video",true]]);
+    assert.equal(M.ojos,2); assert.equal(M.donde(null).length,1); igual(M.donde(M.item("d:a")).map(o=>o.nombre),["Pepephone"]); });
+  // Uno borra el recibo mientras el otro apunta (los recibos se juntan por su camino, planSyncPull): se pregunta, no se pierde.
+  juntas(base,base,pone([inc("a","Prime Video",p)],300)).forEach(s=>{ const M=modelo(Object.assign({},s,{fixed:[]})); assert.equal(M.items.length,1); assert.equal(M.ojos,1); });
+});
+
 test("un recibo que Recibos no va a proponer sale aquí y se pregunta: semanal, a mano o parecido a otro",()=>{
   const sale=(filas,p)=>modelo(estado(filas,p)).items.filter(i=>/Agua/.test(i.nombre)).map(i=>i.ojo);
   const agua=p=>mensual("Agua Ejemplo",10,20,Object.assign({category:"agua"},p));
@@ -422,4 +514,33 @@ test("mirar no toca el estado",()=>{
   const s=estado([...mensual("NETFLIX.COM",10,12.99),...mensual("Club Ejemplo",12,30,{category:"salud"})],{fixed:[movil,f("s","Spotify",5,3)],subsDentro:[{id:"v",nombre:"Netflix",recibo:"mo"}]});
   const antes=JSON.stringify(s), M=modelo(s); for(let k=SEP-14;k<SEP+14;k++) M.mes(k);
   assert.equal(JSON.stringify(s),antes);
+});
+
+test("el móvil que solo se ve en el banco también se pregunta, y al pasarlo a Recibos ni se repite ni se pierde nada",()=>{
+  const banco=mensual("PEPEPHONE",28,25,{category:"telefonia"},[5,6,7,8]), s=estado(banco), M=modelo(s), q=M.preguntas[0];
+  assert.deepEqual([M.preguntas.length,q.name,M.mes(SEP).total],[1,"PEPEPHONE",0]);
+  assert.ok(M.donde(null).some(o=>o.key===q.key&&!o.sub),"y se ofrece entre los recibos");
+  const no={id:"q",preg:q.id,en:9}, prime={id:"a",nombre:"Prime Video",category:"suscripciones",desde:SEP,en:9,...q.pon}, sky={...prime,id:"b",nombre:"SkyShowtime",va:{ref:"d:a"}};
+  assert.equal(modelo({...s,subsDentro:[no]}).preguntas.length,0,"«No, ninguna» no vuelve");
+  const con=modelo({...s,subsDentro:[prime,sky]}), c=con.mes(SEP).cobros;
+  assert.deepEqual([con.preguntas.length,con.mes(SEP).total,c.length],[0,0,2]);
+  c.forEach(x=>assert.deepEqual([x.dia,x.imp,x.dentro],[28,null,true],x.nombre));
+  assert.equal(c.find(x=>x.nombre==="Prime Video").con,"PEPEPHONE");
+  const fijo={id:"mov",name:"PEPEPHONE",amount:25,freq:"mes",day:28,account:"sabadell"};
+  const pasado=modelo({...s,fixed:[fijo],subsDentro:[no,prime,sky]});
+  assert.deepEqual([pasado.preguntas.length,...pasado.mes(SEP).cobros.map(x=>x.dia)],[0,28,28]);
+  assert.equal(modelo({...s,fixed:[fijo],subsDentro:[no]}).preguntas.length,0,"lo contestado vale también allí");
+});
+
+test("por el mismo móvil se pregunta una vez: el recibo «Móvil» es el que en el banco se llama de otra forma",()=>{
+  const pep=mensual("PEPEPHONE",28,25,{category:"telefonia"},[5,6,7,8]), digi=mensual("DIGI SPAIN",3,10,{category:"telefonia"});
+  const movil={id:"mov",name:"Móvil",amount:22,freq:"mes",day:5,account:"sabadell",category:"telefonia"}, lee=(e,p)=>modelo(estado(e,p)).preguntas.map(q=>q.name);
+  igual(lee(pep,{fixed:[movil]}),["Móvil"]);
+  igual(lee(pep.concat(digi),{fixed:[movil]}),["Móvil","DIGI SPAIN"],"el otro móvil, que no se parece en importe, también");
+  igual(lee(pep.concat(mensual("PEPEPHONE",12,8,{category:"telefonia"})),{}),["PEPEPHONE"],"dos importes del mismo comercio");
+  igual(lee(pep,{fixed:[{...movil,id:"seg",name:"Seguro móvil",category:"seguros"}]}),["PEPEPHONE"],"un seguro no es la línea");
+  // Lo contestado o incluido antes de apuntarlo en Recibos con otro nombre sigue valiendo.
+  const q=modelo(estado(pep)).preguntas[0], prime={id:"a",nombre:"Prime Video",category:"suscripciones",desde:SEP,en:9,...q.pon};
+  igual(lee(pep,{fixed:[movil],subsDentro:[{id:"q",preg:q.id,en:9}]}),[]);
+  igual(lee(pep,{fixed:[movil],subsDentro:[prime]}),[]);
 });

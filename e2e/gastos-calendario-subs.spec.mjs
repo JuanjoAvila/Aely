@@ -12,7 +12,7 @@ const cargo = (id, ymd, amount, merchant, category) =>
   ({ id, date: ymd + "T12:00:00Z", amount, category, merchant, source: "ob", ent: "trade_republic" });
 const serie = (id, merchant, dias, amount, category) => dias.map((d, i) => cargo(id + i, d, amount, merchant, category));
 const meses = (dia, ...ms) => ms.map((m) => `2026-0${m}-${dia}`);
-const SET = 2026 * 12 + 8;
+const SET = 2026 * 12 + 8, NADA = { id: "q0", preg: "mov", en: 1 };   // el Móvil, contestado con «No, ninguna»
 const base = {
   budget: 1000,
   settings: { autoPrices: false, theme: "green", lang: "es", expenseBanks: ["trade_republic"] },
@@ -55,6 +55,13 @@ const aviso = (page) => page.getByTestId("sub-aviso");
 const globo = (page) => gastosRoot(page).getByTestId("gastos-subs-globo");
 const guardado = (page) => page.evaluate(() => mcLoadRaw(mcStateKey()));
 const flecha = (page, nombre) => cal(page).getByRole("button", { name: nombre }).click();
+const pregunta = (page) => panel(page).getByTestId("sub-pregunta");
+const nueva = (page) => page.locator('[data-sheet="sub-nueva"]');
+const marca = (page, ...n) => n.reduce((p, x) => p.then(() => nueva(page).getByRole("button", { name: x, exact: true }).click()), Promise.resolve());
+/** Las incluidas que hay guardadas, sin las respuestas. */
+const incluidas = async (page) => ((await guardado(page)).subsDentro || []).filter((d) => d.nombre).map((d) => [d.nombre, d.recibo || null]);
+const accion2 = (page, k) => nueva(page).locator(`[data-sub-accion="${k}"]`);
+const contestadas = async (page) => ((await guardado(page)).subsDentro || []).filter((d) => d.preg).map((d) => d.preg);
 const deshaz = (page) => aviso(page).getByRole("button", { name: "Deshacer" }).click();
 /** Abre la ficha de una y espera a que esté quieta: la hoja sube con animación. */
 async function abreFicha(page, nombre) {
@@ -82,7 +89,7 @@ test("el mes en curso suma lo que queda por pagar; lo que va en un recibo sale s
 test("un cobro que no es el precio del recibo sale aparte y el recibo sigue por pagar, como en Plan", async ({ page }) => {
   const errores = await abre(page, {
     fixed: [{ id: "nf", name: "Netflix", amount: 13.49, freq: "mes", day: 20, account: "trade_republic", category: "suscripciones" }],
-    subsDentro: [],
+    subsDentro: [NADA],
     expenses: [].concat(serie("nf", "Netflix", meses("20", 6, 7), 12.99, "suscripciones"),
       cargo("nf8", "2026-08-20", 13.49, "Netflix", "suscripciones"), cargo("nf9", "2026-09-20", 13.99, "Netflix", "suscripciones")),
   });
@@ -274,29 +281,188 @@ test("«Es un recibo» la pasa de lado sin tocar importe ni cuenta, y desde su f
   expect((await guardado(page)).fixed.find((f) => f.id === "sp")).toMatchObject(base.fixed[2]);
 });
 
-test("el «+» apunta una que viene en un recibo: sale su día, sin importe, y se puede quitar", async ({ page }) => {
+/* Caso real (23/12/2026): una suscripción que entra en la cuota del móvil, y no había dónde decirlo. */
+test("la app pregunta qué incluye el recibo del móvil: se marcan varias, salen su día sin sumar y no vuelve a preguntar", async ({ page }) => {
+  const errores = await abre(page, { subsDentro: [] });
+  await listo(page);
+  await expect(pregunta(page)).toHaveCount(1);
+  await expect(pregunta(page)).toContainText("¿Móvil te incluye alguna?");
+  await expect(pregunta(page)).toContainText("Por revisar");
+  await expect(globo(page)).toHaveText("2");
+  await pregunta(page).click();
+  await expect(nueva(page).locator("h1")).toHaveText("¿Móvil te incluye alguna?");
+  await expect(nueva(page).locator(".cs-pill")).toHaveText([/Prime Video$/, /Netflix$/, /HBO Max$/, /Disney\+$/, /SkyShowtime$/, /Apple TV$/, /Más$/]);
+  await expect(accion2(page, "guardar")).toBeDisabled();
+  // Una de la lista, una de «Más» y una escrita a mano; otra, marcada y desmarcada.
+  await marca(page, "Prime Video", "Netflix", "Netflix");
+  await accion2(page, "mas").click();
+  await expect(nueva(page).locator(".cs-pill")).toHaveCount(12);
+  await marca(page, "Filmin");
+  await accion2(page, "otra-nombre").click();
+  await page.locator(".tabsheet input").fill("Cine Ejemplo");
+  await page.getByRole("button", { name: "Aceptar", exact: true }).click();
+  await expect(nueva(page).locator(".cs-pill.si")).toHaveText([/Prime Video$/, /Filmin$/, /Cine Ejemplo$/]);
+  await accion2(page, "guardar").click();
+  await expect(aviso(page)).toContainText("3 van con Móvil");
+  await expect(pregunta(page)).toHaveCount(0);
+  for (const n of ["Prime Video", "Filmin", "Cine Ejemplo"]) {
+    await expect(fila(page, n)).toContainText("va con Móvil");
+    await expect(fila(page, n)).toContainText("en 2 días");
+    await expect(fila(page, n)).not.toContainText("€");
+  }
+  await expect(gastosCifra(page)).toHaveText("43,98 €");
+  await expect(globo(page)).toHaveText("1");
+  await expect.poll(() => incluidas(page)).toEqual([["Prime Video", "mov"], ["Filmin", "mov"], ["Cine Ejemplo", "mov"]]);
+  await expect.poll(() => contestadas(page)).toEqual(["mov"]);
+  // Deshacer lo deja como estaba, pregunta incluida.
+  await deshaz(page);
+  await expect(pregunta(page)).toHaveCount(1);
+  await expect.poll(async () => (await guardado(page)).subsDentro).toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+/* Y si el móvil no está en Recibos y solo se ve como cargo del banco, que es lo normal en quien no ha apuntado nada. */
+const PEPE = serie("mo", "PEPEPHONE", meses("28", 6, 7, 8), 25, "telefonia");
+test("el móvil que solo llega como cargo del banco también se pregunta, y lo contestado sigue al volver a abrir", async ({ page }) => {
+  const errores = await abre(page, { subsDentro: [], fixed: base.fixed.slice(1), expenses: base.expenses.concat(PEPE), __seedOnce: true });
+  await listo(page);
+  await expect(pregunta(page)).toHaveCount(1);
+  await expect(pregunta(page)).toContainText("¿PEPEPHONE te incluye alguna?");
+  await expect(fila(page, "PEPEPHONE")).toHaveCount(0);   // es un recibo: se pregunta por él, no sale como suscripción
+  await expect(gastosCifra(page)).toHaveText("43,98 €");
+  await pregunta(page).click();
+  await marca(page, "Prime Video");
+  await accion2(page, "guardar").click();
+  await expect(aviso(page)).toContainText("Prime Video va con PEPEPHONE");
+  const bien = async () => {
+    await expect(fila(page, "Prime Video")).toContainText("va con PEPEPHONE");
+    await expect(fila(page, "Prime Video")).toContainText("en 2 días");
+    await expect(fila(page, "Prime Video")).not.toContainText("€");
+    await expect(pregunta(page)).toHaveCount(0);
+    await expect(gastosCifra(page)).toHaveText("43,98 €");
+  };
+  await bien();
+  await expect.poll(async () => (await guardado(page)).subsDentro).toMatchObject([{ nombre: "Prime Video", va: { ref: "pepephone#2500" } }, { preg: "pepephone#2500" }]);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await gastosSeccion(page, "subs");
+  await listo(page);
+  await bien();
+  expect(errores).toEqual([]);
+});
+
+test("el mismo móvil apuntado en Recibos y visto en el banco con otro nombre se pregunta una sola vez", async ({ page }) => {
+  await abre(page, { subsDentro: [], expenses: base.expenses.concat(PEPE) });
+  await listo(page);
+  await expect(pregunta(page)).toHaveCount(1);
+  await expect(pregunta(page)).toContainText("¿Móvil te incluye alguna?");
+  await expect(globo(page)).toHaveText("2");
+});
+
+test("«No, ninguna» la calla también al volver a abrir, y la pregunta solo sale en el mes de hoy", async ({ page }) => {
+  await abre(page, { subsDentro: [], __seedOnce: true });
+  await listo(page);
+  await flecha(page, "Mes siguiente");
+  await expect(lista(page).locator("h2")).toHaveText("Octubre");
+  await expect(pregunta(page)).toHaveCount(0);
+  await flecha(page, "Mes anterior");
+  await pregunta(page).click();
+  await accion2(page, "ninguna").click();
+  await expect(aviso(page)).toContainText("Móvil no incluye ninguna");
+  await expect(pregunta(page)).toHaveCount(0);
+  await expect(globo(page)).toHaveText("1");
+  await expect.poll(() => contestadas(page)).toEqual(["mov"]);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await gastosSeccion(page, "subs");
+  await listo(page);
+  await expect(filas(page).first()).toBeVisible();
+  await expect(pregunta(page)).toHaveCount(0);
+});
+
+test("una dentro de otra que va en el móvil: sale el día del recibo, sin sumar, y no se puede cerrar el círculo", async ({ page }) => {
+  await abre(page, { subsDentro: [{ id: "p1", nombre: "Prime Video", category: "suscripciones", recibo: "mov", desde: SET - 3 }] });
+  await listo(page);
+  await lista(page).getByRole("button", { name: "Añadir una incluida" }).click();
+  await expect(nueva(page).locator("h1")).toHaveText("¿Cuál tienes incluida?");
+  await expect(nueva(page).locator("[data-sitios]")).toHaveCount(0);
+  await marca(page, "SkyShowtime");
+  await expect(nueva(page).locator('[data-sitios="recibos"] .cs-pill')).toHaveText([/Móvil$/, /Luz$/]);
+  await expect(nueva(page).locator('[data-sitios="subs"] .cs-pill')).toHaveText([/Netflix$/, /Prime Video$/, /Spotify$/, /iCloud$/]);
+  await nueva(page).locator('[data-sitios="subs"]').getByRole("button", { name: "Prime Video" }).click();
+  await expect(aviso(page)).toContainText("SkyShowtime va con Prime Video");
+  await expect(fila(page, "SkyShowtime")).toContainText("va con Prime Video");
+  await expect(fila(page, "SkyShowtime")).toContainText("en 2 días");
+  await expect(gastosCifra(page)).toHaveText("43,98 €");
+  await expect.poll(async () => (await guardado(page)).subsDentro.find((d) => d.nombre === "SkyShowtime")).toMatchObject({ recibo: "mov", va: { ref: "d:p1", r: "mov" } });
+  // Desde Prime, SkyShowtime no se ofrece: ya cuelga de ella.
+  await fila(page, "va con Móvil").click();
+  await ficha(page).locator(".cs-pill.si").click();
+  await expect(ficha(page).locator('[data-sitios="subs"] .cs-pill')).toHaveText([/Netflix$/, /Spotify$/, /iCloud$/]);
+  // Se quita la de en medio: por la otra se vuelve a preguntar, y Deshacer la devuelve a su sitio.
+  await ficha(page).locator('[data-sitios="recibos"]').getByRole("button", { name: "Móvil" }).click();
+  await expect(fila(page, "SkyShowtime")).toContainText("¿En qué recibo viene?");
+  await expect(globo(page)).toHaveText("2");
+  await deshaz(page);
+  await expect(fila(page, "SkyShowtime")).toContainText("va con Prime Video");
+  await expect(globo(page)).toHaveText("1");
+});
+
+test("lo ya apuntado como «Vídeo» se sigue viendo y se le puede poner su nombre", async ({ page }) => {
+  await abre(page);
+  await expect(pregunta(page)).toHaveCount(0);
+  await expect(fila(page, "Vídeo")).toContainText("va con Móvil");
+  await abreFicha(page, "Vídeo");
+  await accion(page, "nombre").click();
+  await expect(page.locator(".tabsheet input")).toHaveValue("Vídeo");
+  await page.locator(".tabsheet input").fill("prime video");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(aviso(page)).toContainText("Ahora es Prime Video");
+  await expect(fila(page, "Prime Video")).toContainText("va con Móvil");
+  await expect(gastosCifra(page)).toHaveText("43,98 €");
+  await expect.poll(async () => (await guardado(page)).subsDentro).toMatchObject([{ id: "d1", nombre: "Prime Video", recibo: "mov", desde: SET - 3 }]);
+  await deshaz(page);
+  await expect(fila(page, "Vídeo")).toHaveCount(1);
+});
+
+test("«Añadir una incluida» apunta una en un recibo, y desde su ficha se quita y se deshace", async ({ page }) => {
   await abre(page, { subsDentro: [] });
   await listo(page);
-  await lista(page).getByRole("button", { name: "Añadir una que viene en un recibo" }).click();
-  await page.locator('[data-sheet="sub-nueva"]').getByRole("button", { name: "Música" }).click();
-  // Los que se pueden elegir son recibos: una suscripción no lleva otra dentro.
-  await expect(ficha(page).locator(".cs-pill")).toHaveText([/Móvil$/, /Luz$/]);
-  await ficha(page).getByRole("button", { name: "Móvil" }).click();
-  await expect(aviso(page)).toContainText("Música va con Móvil");
-  await expect(fila(page, "Música")).toContainText("va con Móvil");
-  await expect(gastosCifra(page)).toHaveText("43,98 €");
-  await expect.poll(async () => (await guardado(page)).subsDentro || []).toMatchObject([{ nombre: "Música", recibo: "mov", desde: SET }]);
-  await abreFicha(page, "Música");
-  await ficha(page).locator(".cs-pill.si").click();              // enseña los demás recibos
+  await lista(page).getByRole("button", { name: "Añadir una incluida" }).click();
+  await marca(page, "HBO Max");
+  await nueva(page).getByRole("button", { name: "Móvil" }).click();
+  await expect(aviso(page)).toContainText("HBO Max va con Móvil");
+  // Apuntada a mano también vale como respuesta, aunque luego se quite.
+  await expect(pregunta(page)).toHaveCount(0);
+  await expect.poll(async () => (await guardado(page)).subsDentro).toMatchObject([{ nombre: "HBO Max", recibo: "mov", desde: SET }, { preg: "mov" }]);
+  await abreFicha(page, "HBO Max");
+  await ficha(page).locator(".cs-pill.si").click();              // enseña los demás sitios
   await ficha(page).locator(".cs-pill.si").click();              // y tocar el suyo la saca
-  await expect(aviso(page)).toContainText("Música, quitada");
-  await expect(fila(page, "Música")).toHaveCount(0);
+  await expect(aviso(page)).toContainText("HBO Max, quitada");
+  await expect(fila(page, "HBO Max")).toHaveCount(0);
+  await expect(pregunta(page)).toHaveCount(0);
   await deshaz(page);
-  await expect(fila(page, "Música")).toHaveCount(1);
+  await expect(fila(page, "HBO Max")).toHaveCount(1);
+});
+
+test("sin ninguna suscripción también lo pregunta, y contestar abre el calendario", async ({ page }) => {
+  await abre(page, { expenses: [cargo("x", "2026-09-20", 12, "Bar", "ocio")], subsDentro: [], fixed: base.fixed.slice(0, 2) });
+  await expect(panel(page)).toContainText("Sin suscripciones");
+  await expect(globo(page)).toHaveText("1");
+  await pregunta(page).click();
+  await marca(page, "Prime Video");
+  await accion2(page, "guardar").click();
+  await listo(page);
+  await expect(fila(page, "Prime Video")).toContainText("va con Móvil");
+  await expect(gastosCifra(page)).toHaveText("0,00 €");
 });
 
 test("la que se cobra suelta y además viene en un recibo: «La pagas dos veces», una sola fila, y «Son distintas» las separa", async ({ page }) => {
-  await abre(page, { subsDentro: [{ id: "d2", nombre: "iCloud", category: "suscripciones", recibo: "mov", desde: SET - 3 }] });
+  await abre(page, { subsDentro: [NADA, { id: "d2", nombre: "iCloud", category: "suscripciones", recibo: "mov", desde: SET - 3 }] });
   await expect(fila(page, "iCloud")).toHaveCount(1);
   await expect(fila(page, "iCloud")).toContainText("La pagas dos veces");
   await expect(gastosCifra(page)).toHaveText("43,98 €");
@@ -368,7 +534,7 @@ test("dar de baja la única que hay y deshacerlo devuelve el calendario con sus 
 });
 
 test("sin ninguna suscripción lo dice, sin calendario y con la cifra en «—»", async ({ page }) => {
-  const errores = await abre(page, { expenses: [cargo("x", "2026-09-20", 12, "Bar", "ocio")], subsDentro: [], fixed: base.fixed.slice(0, 2) });
+  const errores = await abre(page, { expenses: [cargo("x", "2026-09-20", 12, "Bar", "ocio")], subsDentro: [NADA], fixed: base.fixed.slice(0, 2) });
   await expect(panel(page)).toContainText("Sin suscripciones");
   await expect(cal(page)).toHaveCount(0);
   await expect(gastosCifra(page)).toContainText("—");

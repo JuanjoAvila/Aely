@@ -57,8 +57,23 @@ function csDecididas(x,claves){
    lado, un recibo o la clave de otra serie. → true, false o null (sin contestar). */
 function csDicho(s,x,f,y){ return csUltima(s,function(d){ return d.misma!=null&&csEs(x,d.clave)&&(f?d.recibo===f.id:!!d.con&&csEs(y,d.con)); }); }
 function csMisma(s,x,f,y){ const d=csDicho(s,x,f,y); return d?!!d.misma:null; }
-// Qué suscripción es y dentro de qué recibo; vacío si la entrada es una respuesta y no una suscripción.
-function csDentro(d){ return d.id&&d.nombre&&d.misma==null?catKey(d.nombre)+"|"+(d.recibo||""):""; }
+/* Dentro de otra suscripción (`va.ref`: la entrada o la serie de la que cuelga). `recibo` guarda además el recibo del que sale
+   el día, para una versión que no sepa de `va`; si allí la movieron de recibo ya no coincide con `va.r`, y manda lo que dijo. */
+function csVa(d){ return d.va&&d.va.ref&&(d.recibo||"")===(d.va.r||"")?d.va.ref:""; }
+/* Qué suscripción es y dentro de qué; vacío si la entrada es una respuesta y no una suscripción. La de en medio va por lo que
+   es y no por su id: apuntada en dos móviles son dos ids y una sola suscripción. */
+function csDentro(l,d,van){
+  if(!d.id||!d.nombre||d.misma!=null) return "";
+  const v=csVa(d), n=catKey(d.nombre)+"|"; van=(van||[]).concat(d.id);
+  if(!v) return n+(d.recibo||"");
+  const p=v.indexOf("d:")===0&&van.indexOf(v.slice(2))<0?(l||[]).find(function(o){ return o&&"d:"+o.id===v; }):null;
+  return n+"("+(p?csDentro(l,p,van):v)+")";
+}
+/* Recibos que suelen traer suscripciones: móvil, internet y tele. Por la categoría o, si no dice nada, por el nombre; el seguro
+   del móvil y la alarma no traen ninguna. */
+var CS_LINEA=/\b(movistar|vodafone|orange|yoigo|mas ?movil|pepephone|pepemobile|lowi|digi|o2|simyo|jazztel|euskaltel|telecable|adamo|finetwork|avatel|parlem|lebara|lycamobile|llamaya|telefonica|xfera|movil|moviles|mobil|mobile|telefono|telefon|phone|fibra|fibre|internet|wifi|adsl|broadband|tele|tv|television|televisio)\b/;
+var CS_NOLINEA=/\b(alarma|alarm|seguro|seguros|asseguranca|insurance|prosegur|securitas|verisure)\b/;
+function csLinea(f){ const n=recNorm(f.name); return !CS_NOLINEA.test(n)&&(f.category==="telefonia"||!CS_CAT[f.category]&&CS_LINEA.test(n)); }
 // Bancos conocidos y distintos: no es la misma, se parezca lo que se parezca.
 function csOtroBanco(a,b){ return !!a&&!!b&&a!==b; }
 /* ¿Salen de la misma cuenta? true, false o null si no se sabe. El banco no basta: con dos cuentas en el mismo, una
@@ -286,17 +301,41 @@ function csModelo(s, subs, ahora){
   // Lo que va dentro de un recibo. Su pareja es la misma suscripción cobrada además por separado: el nombre
   // entero, que una palabra en común no basta para decir «la pagas dos veces».
   const GENERICO=/^(video|musica|series|deporte|nube|prensa|music|sport|esports|cloud|news|premsa|nuvol)$/;
-  // La misma apuntada en dos móviles dentro del mismo recibo es una: la última.
-  const dentro=(s.subsDentro||[]).filter(function(d){ return d&&csDentro(d)&&csUltima(s,function(o){ return csDentro(o)===csDentro(d); })===d; }).map(function(d){
-    const f=en.porId.get(d.recibo)||null, n=catKey(d.nombre), nn=recNorm(d.nombre);
+  // La misma apuntada en dos móviles dentro de lo mismo es una: la última.
+  const apuntadas=(s.subsDentro||[]).filter(Boolean), claves=new Map(); apuntadas.forEach(function(d){ claves.set(d,csDentro(apuntadas,d)); });
+  const dentro=apuntadas.filter(function(d){ return claves.get(d)&&csUltima(s,function(o){ return claves.get(o)===claves.get(d); })===d; }).map(function(d){
+    const n=catKey(d.nombre), nn=recNorm(d.nombre);
     const par=items.find(function(it){
       if(it.baja||(it.serie&&!it.viva)) return false;
       if(d.clave&&(it.key===d.clave||it.serie&&csEs(it.serie,d.clave))) return true;
       return it.mkeys.indexOf(n)>=0||!!nn&&!GENERICO.test(nn)&&(" "+recNorm(it.nombre)+" ").indexOf(" "+nn+" ")>=0;
     })||null;
-    const x={key:"d:"+d.id,nombre:d.nombre,cat:d.category||"suscripciones",dentro:d,recibo:f,filas:[],par:par};
+    const x={key:"d:"+d.id,nombre:d.nombre,cat:d.category||"suscripciones",dentro:d,recibo:null,va:null,filas:[],par:par};
     if(par&&!d.distinta){ par.dos=x; x.dos=par; }
     return x;
+  });
+  /* DE QUÉ CUELGA CADA UNA. `va` es lo que la incluye (un recibo u otra suscripción) y `recibo` o `raiz`, el recibo de verdad del
+     final de la cadena, que es quien pone el día. Si lo que la incluía se borró o se dejó, se vuelve a preguntar. */
+  // El del móvil que solo se ve en el banco, sin apuntar en Recibos: también trae suscripciones, y su día es el del cobro.
+  const lineas=series.filter(function(x){
+    return x.viva&&x.per!=="semana"&&!en.enlace.has(x)&&!en.sobran.has(x)&&csTipo(x.nombre,x.cat)==="recibo"&&csLinea({name:x.nombre,category:x.cat})&&!csDecididas(x,fuera).length&&!csDecididas(x,Object.keys(bajas)).length;
+  }).map(function(x){ return {key:x.key,nombre:x.nombre,cat:x.cat,serie:x,filas:x.filas,per:x.per,cada:x.cada}; });
+  const deFijoId=function(f){ return items.find(function(it){ return it.fijo===f; })||f; };
+  const cuelga=new Map(dentro.map(function(it){
+    const d=it.dentro, v=csVa(d);
+    if(!v){ const f=en.porId.get(d.recibo); return [it,f?deFijoId(f):null]; }
+    if(v.indexOf("d:")===0){ const p=apuntadas.find(function(o){ return "d:"+o.id===v; }); return [it,p?dentro.find(function(o){ return claves.get(o.dentro)===claves.get(p); })||null:null]; }
+    // Una del banco que luego pasó a Recibos sigue siendo ella.
+    return [it,series.filter(function(x){ return csEs(x,v); }).reduce(function(r,x){
+      return r||(en.enlace.has(x)?deFijoId(en.enlace.get(x)):items.concat(lineas).find(function(o){ return o.serie===x&&!o.baja&&x.viva; }))||null; },null)];
+  }));
+  // Lo que tiene por encima, de dentro afuera. Dos móviles sin red pueden cerrar un círculo: se corta en la que se repite.
+  const arriba=function(it){ const l=[]; for(let p=cuelga.get(it);p&&l.indexOf(p)<0;p=cuelga.get(p)) l.push(p); return l; };
+  dentro.forEach(function(it){
+    const l=arriba(it), p=l[0], r=l[l.length-1];
+    if(!p||l.indexOf(it)>=0) return;
+    it.va={key:p.key||"f:"+p.id,nombre:p.nombre||p.name,cat:p.cat||p.category||"recibos"};
+    if(!r.dentro){ it.recibo=r.key?r.fijo||null:r; it.raiz=r.key?r:null; }
   });
   // Solo se pregunta «¿es la misma?» si la otra también está a la vista.
   items.forEach(function(it){
@@ -370,12 +409,17 @@ function csModelo(s, subs, ahora){
   };
   const dentroEn=function(it,ym,yaSale){
     if(it.dos&&yaSale.has(it.dos.key)) return [];
-    const f=it.recibo, d=it.dentro;
-    if(!f) return ym===hoy.ym?[cobro(it,null,null,false,{dentro:true,sinRecibo:true,dos:false})]:[];
-    if(d.desde>0&&ym<d.desde||fixedSinCobroIn(f,csAM(ym).y,csAM(ym).m)) return [];
-    const a=csAM(ym), st=occursIn(f,a.m,a.y)&&pagoDe(f,ym);
+    const f=it.recibo, d=it.dentro, va=it.va, r=it.raiz, pone=function(dia,pag){ return cobro(it,dia,null,pag,{dentro:true,con:va.nombre,dos:false}); };
+    if(!va) return ym===hoy.ym?[cobro(it,null,null,false,{dentro:true,sinRecibo:true,dos:false})]:[];
+    // La que la incluye tampoco sabe su recibo: ya se pregunta por ella, y aquí no hay día.
+    if(!f&&!r) return ym===hoy.ym?[pone(null,false)]:[];
+    if(d.desde>0&&ym<d.desde) return [];
+    if(r) return (r.fijo?fijoEn(r,ym):serieEn(r,ym)).filter(function(c){ return !c.suelto; }).slice(0,1).map(function(c){ return pone(c.dia,c.pag); });
+    const a=csAM(ym);
+    if(fixedSinCobroIn(f,a.y,a.m)) return [];
+    const st=occursIn(f,a.m,a.y)&&pagoDe(f,ym);
     if(!occursIn(f,a.m,a.y)||ym<hoy.ym&&!st) return [];
-    return [cobro(it,cleanDay(st?st.day:dayIn(f,a.m,a.y)),null,!!st,{dentro:true,con:f.name,dos:false})];
+    return [pone(cleanDay(st?st.day:dayIn(f,a.m,a.y)),!!st)];
   };
   const cache=new Map();
   const mes=function(ym){
@@ -389,11 +433,49 @@ function csModelo(s, subs, ahora){
     r={ym:ym,cobros:cobros,pasado:pasado,total:cuentan.length&&!saben.length?null:saben.reduce(function(t,c){ return t+csCent(c.imp); },0)/100};
     cache.set(ym,r); return r;
   };
-  const todos=items.concat(dentro);
-  return {hoy:hoy, mes:mes, items:todos,
+  const todos=items.concat(dentro), fijos=(s.fixed||[]).filter(function(f){ return f&&f.id&&csTipoFijo(s,f)!=="sub"; });
+  /* «¿Pepephone te incluye alguna?», una vez por recibo. La respuesta es una entrada con `preg`, que viaja a los demás aparatos y
+     que una versión de antes guarda sin leerla. Con alguna ya apuntada dentro también está contestado. */
+  // Contestado cuando solo se veía en el banco, vale al pasarlo a Recibos.
+  const dicho=function(id,l){ return apuntadas.some(function(d){ return d.preg&&(d.preg===id||l.some(function(x){ return csEs(x,d.preg); })); }); };
+  const vive=function(f){ for(let i=0;i<12;i++){ const a=csAM(hoy.ym+i); if(occursIn(f,a.m,a.y)&&!fixedPausedIn(f,a.y,a.m)) return true; } return false; };
+  /* Preguntar dos veces por el mismo móvil sería peor que no preguntar. Un comercio que cobra dos importes es uno, el mayor; y un
+     recibo de móvil sin ningún cobro reconocido («Móvil») será el que en el banco se llama «PEPEPHONE»: el de importe más cercano. */
+  const uno=lineas.filter(function(o){ return !lineas.some(function(p){ return p!==o&&p.serie.mkey===o.serie.mkey&&(p.serie.ultimo-o.serie.ultimo||(p.key<o.key?1:-1))>0; }); });
+  const suya=new Map(), cogidas=new Set(), pares=[];
+  fijos.forEach(function(f){ if(csLinea(f)&&vive(f)&&!porFijo.has(f.id)&&!(en.filas.get(f.id)||[]).length) uno.forEach(function(o){ pares.push([Math.abs((fixedBancoIn(f,hoy.m,hoy.y)||Number(f.amount)||0)-o.serie.ultimo),f,o]); }); });
+  pares.sort(function(a,b){ return a[0]-b[0]; }).forEach(function(p){ if(!suya.has(p[1].id)&&!cogidas.has(p[2])){ suya.set(p[1].id,p[2]); cogidas.add(p[2]); } });
+  const deLinea=function(o){ return o?lineas.filter(function(p){ return p.serie.mkey===o.serie.mkey; }):[]; };
+  const seriesDe=function(o){ return deLinea(o).map(function(p){ return p.serie; }); };
+  const lleva=function(l){ return dentro.some(function(it){ return !!it.va&&l.indexOf(it.va.key)>=0; }); }, llave=function(o){ return o.key; };
+  const sinDecir=fijos.filter(function(f){ return csLinea(f)&&!dicho(f.id,(porFijo.get(f.id)||[]).concat(seriesDe(suya.get(f.id)))); });
+  const enBanco=uno.filter(function(o){ return !cogidas.has(o); }).map(function(o){ const c=csClave(o.serie); return {id:c,name:o.nombre,category:o.cat,key:o.key,de:o,pon:{va:{ref:c}}}; });
+  const sinDecirBanco=enBanco.filter(function(f){ return !dicho(f.id,seriesDe(f.de)); });
+  const preguntas=sinDecir.filter(function(f){
+    return vive(f)&&!lleva(["f:"+f.id].concat(deLinea(suya.get(f.id)).map(llave)));
+  }).concat(sinDecirBanco.filter(function(f){ return !lleva(deLinea(f.de).map(llave)); }));
+  /* Dónde puede ir incluida `it` (null: una nueva): primero los recibos, con los de móvil delante, y luego las suscripciones. Ni ella,
+     ni la misma cobrada aparte, ni lo que ya cuelga de ella: sería un círculo. `pon` es lo que se guarda. */
+  const donde=function(it){
+    const suyas=it?[it,it.dos].filter(Boolean):[], nom=function(a,b){ return a.nombre<b.nombre?-1:1; };
+    return fijos.map(function(f){ return {key:"f:"+f.id,nombre:f.name,cat:f.category||"recibos",linea:csLinea(f),pon:{recibo:f.id}}; })
+      .concat(enBanco.map(function(f){ return {key:f.key,nombre:f.name,cat:f.category,linea:true,preg:f.id,pon:f.pon}; }))
+      .sort(function(a,b){ return b.linea-a.linea||nom(a,b); })
+      .concat(todos.filter(function(o){
+        // La que se paga dos veces sale una vez, por la que va en el recibo: es la que queda si deja la otra.
+        if(suyas.indexOf(o)>=0||o.dos&&!o.dentro||o.baja||o.ojo||o.serie&&!o.viva||o.dentro&&!o.recibo&&!o.raiz) return false;
+        return !arriba(o).some(function(p){ return suyas.indexOf(p)>=0; });
+      }).map(function(o){
+        const r=o.recibo&&o.recibo.id, va={ref:o.dentro?o.key:o.clave}; if(r) va.r=r;
+        return {key:o.key,nombre:o.nombre,cat:o.cat,sub:true,pon:o.fijo?{recibo:o.fijo.id}:r?{recibo:r,va:va}:{va:va}};
+      }).sort(nom));
+  };
+  return {hoy:hoy, mes:mes, items:todos, preguntas:preguntas, donde:donde,
+    // Al apuntar o quitar a mano una en un recibo sin contestar, contestado queda.
+    sinDecir:function(id){ return sinDecir.concat(sinDecirBanco).some(function(f){ return f.id===id; }); },
     item:function(k){ return todos.find(function(it){ return it.key===k; })||null; },
     // Las que piden una respuesta: lo cuenta el globito del icono.
-    ojos:items.filter(function(it){ return !it.baja&&((it.ojo||it.vuelve||it.duda)&&it.viva||it.dos); }).length+dentro.filter(function(it){ return !it.recibo; }).length};
+    ojos:items.filter(function(it){ return !it.baja&&((it.ojo||it.vuelve||it.duda)&&it.viva||it.dos); }).length+dentro.filter(function(it){ return !it.va; }).length+preguntas.length};
 }
 /* CALENDARIO DE SUSCRIPCIONES, la hoja que se pasa (23/12/2026). Va entre calendario-logica.js y calendario-subs.js en el mismo
    fichero publicado. Sin React a propósito: cada mes se pinta una vez en un lienzo y el vuelo solo mueve triángulos, así
@@ -788,8 +870,9 @@ function calLetras(){
     '.cs-ardilla .ard{position:absolute;inset:0;display:block;}'+
     '.cs-lista{position:relative;display:flow-root;margin-top:30px;transition:opacity .13s linear,transform .13s linear;}'+
     '.cs-lista.fuera{opacity:0;transform:translateY(5px);}'+
-    '.cs-lista h2{font-size:15px;font-weight:800;margin:0 0 8px;padding:0 48px 0 4px;}'+
-    '.cs-nueva{position:absolute;right:0;top:-11px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--muted);cursor:pointer;}'+
+    '.cs-tit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin:-10px 0 2px;padding:0 0 0 4px;}.cs-tit h2{font-size:15px;font-weight:800;margin:0;}'+
+    '.cs-nueva{min-height:44px;margin-left:auto;padding:0 4px;border:0;background:none;display:flex;align-items:center;gap:6px;color:var(--mint-hi);font:700 14px Manrope,sans-serif;text-align:left;cursor:pointer;}.cs-nueva svg{flex:none;}'+
+    '.cs-solo{display:flex;justify-content:center;margin-top:8px;}.cs-solo .cs-nueva{margin:0;}'+
     '.cs-fila{width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:12px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer;}'+
     '.cs-ic{width:44px;height:44px;box-sizing:border-box;border-radius:22px;flex:none;display:grid;place-items:center;font-size:20px;}'+
     // Lo que ya viene dentro de un recibo: aro a rayas, sin relleno y sin importe.
@@ -821,6 +904,7 @@ function calLetras(){
     '.cs-pills{display:flex;flex-wrap:wrap;gap:8px;}'+
     '.cs-pill{min-height:44px;padding:0 15px 0 12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;align-items:center;gap:8px;font:600 15px Manrope,sans-serif;text-align:left;cursor:pointer;}'+
     '.cs-pill i{font-style:normal;font-size:17px;}'+
+    '.cs-pill.otra{border-style:dashed;border-color:var(--muted-2);background:none;}'+
     '.cs-pill.si{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--surface));}'+
     '.cs-mas{width:44px;height:44px;padding:0;border-radius:22px;display:grid;place-items:center;border:1.5px dashed var(--muted-2);background:none;color:inherit;cursor:pointer;}'+
     '.cs-pill,.cs-mas,.cs-que button{transition:transform .16s var(--ease);}.cs-pill:active,.cs-mas:active,.cs-que button:active{transform:scale(.95);}'+
@@ -832,6 +916,7 @@ function calLetras(){
     // Tres tarjetas en fila no caben con la letra Enorme en un móvil de 320 (la tercera se salía): una debajo de otra.
     '.cs-estrecho .cs-que:not(.par){grid-template-columns:1fr;}.cs-estrecho .cs-que:not(.par) button{min-height:54px;padding:6px 14px;flex-direction:row;justify-content:flex-start;gap:10px;text-align:left;}.cs-estrecho .cs-que:not(.par) .cs-me{margin-left:auto;text-align:right;}'+
     '.cs-btn{min-height:44px;width:100%;border:0;border-radius:16px;background:none;color:var(--muted);font:600 14px Manrope,sans-serif;cursor:pointer;}'+
+    '.cs-btn:disabled{opacity:.45;cursor:default;}'+
     '.cs-btn.p{min-height:50px;background:var(--mint);color:var(--on-mint);font-weight:700;font-size:16px;}'+
     '.cs-clave{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;padding:4px 0;}.cs-clave i{width:32px;height:32px;box-sizing:border-box;border-radius:16px;display:grid;place-items:center;font-style:normal;font-weight:800;}'+
     '.cs-snack{position:fixed;left:50%;bottom:calc(80px + var(--safe-bottom));z-index:205;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 6px 0 18px;border-radius:24px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;transform:translate(-50%,0);animation:cs-sube .28s var(--ease);}'+
@@ -873,6 +958,10 @@ function calLetras(){
     if(x) p={icon:x[1],color:x[2]}; else { var c=catOf(q.cat); p={icon:c.icon,color:c.color}; }
     vistas.set(k,p); return p;
   }
+  // Lo que suele venir dentro de un recibo, por su nombre y con el icono de siempre: sin logos. Las cinco últimas, tras «Más».
+  var CONOCIDAS=["Prime Video","Netflix","HBO Max","Disney+","SkyShowtime","Apple TV","DAZN","Movistar Plus+","Spotify","YouTube Premium","Filmin"], DE_ENTRADA=6;
+  // Escrita a mano («netflix», «NETFLIX ») es la de la lista, con su nombre bien puesto.
+  function nombreDe(x){ x=String(x||"").replace(/\s+/g," ").trim().slice(0,40); return CONOCIDAS.find(function(n){ return recNorm(n)===recNorm(x); })||x; }
   // Cada `toLocaleDateString` monta su formateador, y aquí va uno por fila y por día: se guardan. El día va en UTC de principio a
   // fin, para que un cambio de huso con la app abierta no lo mueva.
   var formatos=new Map();
@@ -940,7 +1029,7 @@ function calLetras(){
   }
 
   function Fila(p){
-    var q=p.q, s=pinta(q), rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—", con=q.con?pinta({nombre:q.con,cat:q.item.recibo.category||"recibos"}):null;
+    var q=p.q, s=pinta(q), rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—", con=q.con?pinta({nombre:q.con,cat:q.item.va.cat}):null;
     return h("button",{type:"button",className:"cs-fila"+(q.pag?" cs-pag":""),"data-key":q.key,"data-testid":"sub-fila",onClick:function(){ p.abre(q.item); }},
       h("span",{className:"cs-ic"+(q.dentro?" va":""),"aria-hidden":true,style:{background:s.color+"22",borderColor:s.color}},s.icon),
       h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},q.nombre),
@@ -950,8 +1039,16 @@ function calLetras(){
         h("span",{className:"cs-me"+(q.pag&&!q.suelto?" cs-ok":"")},q.suelto?t("cs_aparte"):q.pag?"✓ "+t("cs_pagada"):cuando(q,p.ym,p.hoy))));
   }
 
+  function Pregunta(p){
+    var f=p.f, s=pinta({nombre:f.name,cat:f.category||"telefonia"});
+    return h("button",{type:"button",className:"cs-fila","data-testid":"sub-pregunta",onClick:p.abre},
+      h("span",{className:"cs-ic","aria-hidden":true,style:{background:s.color+"22"}},s.icon),
+      h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},tf("cs_inc_q",{x:f.name})),
+        h("span",{className:"cs-me"},h("span",{className:"cs-rev"},t("cs_revisar"))," · Prime Video, Netflix…")));
+  }
+
   /* La hoja de abajo: la ficha de una, elegir cuál viene en un recibo y qué significa cada marca. `f` es una FOTO: tras decidir,
-     la suscripción cambia o se va, y la hoja se cierra enseñando la de antes. */
+     la suscripción cambia o se va, y la hoja se cierra enseñando la de antes. Lo que lleva «incluida» se elige marcando varias. */
   function Hoja(p){
     var open=!!p.f, swipe=useSheetSwipe(open,p.onClose); useBackClose(open,swipe.close);
     var tit=React.useRef(null), id=React.useId(), alto=React.useRef(0), f=p.f;
@@ -970,30 +1067,41 @@ function calLetras(){
         [h("i",{style:{background:"var(--mint)",color:"var(--on-mint)"}},p.m.hoy.d),t("cs_l_hoy")],[h("i",{style:{color:"var(--mint-hi)"}},"✓"),t("cs_l_pag")],
         [h("i",null,h("b",{style:{width:10,height:10,borderRadius:5,background:"var(--tan)"}})),t("cs_revisar")],[h("i",{style:{border:"1.5px dashed var(--muted)"}}),t("cs_l_dentro")]
       ].map(function(x,i){ return h("div",{key:i,className:"cs-clave"},x[0],x[1]); }))];
-    else if(f.modo==="nueva") cuerpo=[cab(t("cs_cual")),h("div",{key:"p",className:"cs-pills"},
-        [["v",t("cs_c_video"),"🎬"],["m",t("cs_c_musica"),"🎧"],["s",t("cs_c_series"),"📺"],["d",t("cs_c_deporte"),"⚽"],["n",t("cs_c_nube"),"☁️"],["p",t("cs_c_prensa"),"📰"]].map(function(x){
-          return h("button",{key:x[0],type:"button",className:"cs-pill",onClick:function(){ p.borrador(x[1]); }},h("i",{"aria-hidden":true},x[2]),x[1]);
-        }))];
-    else {
-      var it=f.it, s=pinta(it), q=f.q, dentro=!!it.dentro, rec=dentro?it.recibo:it.dos?it.dos.recibo:null, dos=!!it.dos&&!dentro, act=p.acciones;
-      var dia=dentro?rec&&dayIn(rec):q&&q.dia, meta=dentro?(rec?tf("cs_vacon",{x:rec.name}):f.nueva?"":t("cs_sinrecibo")):frec(it);
+    var pill=function(k,x,si,fn,cls){ return h("button",{key:k,type:"button",className:"cs-pill"+(si?" si":"")+(cls||""),"aria-pressed":si==null?undefined:si,onClick:fn},h("i",{"aria-hidden":true},pinta(x).icon),x.nombre); };
+    // Recibos y suscripciones, cada grupo en su sitio.
+    var sitios=function(es,fn){ return [false,true].map(function(sub){
+      var l=f.donde.filter(function(o){ return !!o.sub===sub; });
+      return l.length>0&&h("div",{key:sub?"s":"r",className:"cs-pills","data-sitios":sub?"subs":"recibos"},l.map(function(o){ return pill(o.key,o,es===o.key,hace(function(){ return fn(o,es===o.key); })); }));
+    }); };
+    if(f.modo==="nueva"){
+      var sel=f.sel, propias=f.propias, l=CONOCIDAS.slice(0,f.mas?CONOCIDAS.length:DE_ENTRADA).concat(propias), rx=f.recibo;
+      var otraMas=f.mas?t("rp5_otra"):t("cs_mas");
+      cuerpo=[cab(rx?tf("cs_inc_q",{x:rx.name}):t("cs_cual")),
+        h("div",{key:"p",className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ p.elige(n); }); }).concat(
+          h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas))),
+        !rx&&sel.length>0&&h("div",{key:"l",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); })),
+        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
+        rx&&h("button",{key:"n",type:"button",className:"cs-btn","data-sub-accion":"ninguna",onClick:hace(function(){ return p.acciones.ninguna(rx); })},t("cs_ninguna"))];
+    }
+    else if(f.modo!=="info"){
+      var it=f.it, s=pinta(it), q=f.q, dentro=!!it.dentro, rec=dentro?it.va:it.dos?it.dos.va:null, dos=!!it.dos&&!dentro, act=p.acciones;
+      var dia=dentro&&it.recibo?dayIn(it.recibo):q&&q.dia, meta=dentro?(rec?tf("cs_vacon",{x:rec.nombre}):t("cs_sinrecibo")):frec(it);
       if(dia&&it.per!=="semana") meta+=" · "+tf("cs_dia",{d:dia});
       var otra=it.duda&&(it.duda.recibo||it.duda.item), otraNom=otra&&(otra.name||otra.nombre);
       var boton=function(k,txt,fn,cls){ return h("button",{key:k,type:"button",className:"cs-btn"+(cls||""),"data-sub-accion":k,onClick:hace(fn)},txt); };
-      var pill=function(r,si,fn){ var c=pinta({nombre:r.name,cat:r.category||"recibos"}); return h("button",{key:r.id,type:"button",className:"cs-pill"+(si?" si":""),"aria-pressed":si,onClick:fn},h("i",{"aria-hidden":true},c.icon),r.name); };
       cuerpo=[
         h("div",{key:"c",className:"cs-cab"},h("span",{className:"cs-ic"+(dentro?" va":""),"aria-hidden":true,style:{background:s.color+"22",borderColor:s.color}},s.icon),
           h("div",{className:"cs-tx"},cab(it.nombre),h("span",{className:"cs-me"},meta)),
           !dentro&&h("span",{className:"cs-am"},h("b",null,euros(f.imp)))),
         it.vuelve&&h("div",{key:"v",className:"cs-dos"},h("span",{className:"cs-rev"},t("gv5_sub_vuelve"))),
-        dos&&h("div",{key:"d",className:"cs-dos"},h("span",{className:"cs-rev"},t("cs_dos")),rec&&h("span",{className:"cs-me"},tf("cs_yava",{x:rec.name}))),
+        dos&&h("div",{key:"d",className:"cs-dos"},h("span",{className:"cs-rev"},t("cs_dos")),rec&&h("span",{className:"cs-me"},tf("cs_yava",{x:rec.nombre}))),
         otra&&h("div",{key:"m",className:"cs-lleva"},h("span",{className:"cs-me"},tf("cs_misma",{x:otraNom})),h("div",{className:"cs-que par"},
           h("button",{type:"button","data-sub-accion":"misma",onClick:hace(function(){ return act.misma(it,true); })},t("cs_misma_si")),
           h("button",{type:"button","data-sub-accion":"otra",onClick:hace(function(){ return act.misma(it,false); })},t("cs_misma_no")))),
-        !it.ojo&&(p.recibos.length>0||rec)&&h("div",{key:"l",className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),h("div",{className:"cs-pills"},
-          f.abre?p.recibos.map(function(r){ return pill(r,rec===r,hace(function(){ return act.dentro(it,r,rec===r); })); })
-          :rec?pill(rec,true,p.abreRecibos)
-          :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreRecibos},cruz(2.6)))),
+        !it.ojo&&(f.donde.length>0||rec)&&h("div",{key:"l",className:"cs-lleva"+(rec||f.abre?"":" una")},h("span",{className:"cs-me"},t("cs_dentro")),
+          f.abre?sitios(rec&&rec.key,function(o,era){ return act.dentro(it,o,era); })
+          :h("div",{className:"cs-pills"},rec?pill(rec.key,rec,true,p.abreDonde)
+            :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6)))),
         it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.slice(-3).reverse().map(function(r,i){
           return h("div",{key:i},h("span",null,new Date(r.ms).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})),h("b",null,eur(r.amount))); })),
         it.ojo&&h("div",{key:"q",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_que")),h("div",{className:"cs-que"},
@@ -1003,7 +1111,8 @@ function calLetras(){
         !dentro&&dos&&boton("baja",t("gv5_sub_baja"),function(){ return act.baja(it); }," p"),
         !dentro&&dos&&boton("distintas",t("cs_distintas"),function(){ return act.distintas(it); }),
         !dentro&&!it.ojo&&!dos&&boton("recibos",t("cs_esrecibo"),function(){ return act.recibo(it,"recibo"); }),
-        !dentro&&!dos&&boton("baja",t("gv5_sub_baja"),function(){ return act.baja(it); })
+        !dentro&&!dos&&boton("baja",t("gv5_sub_baja"),function(){ return act.baja(it); }),
+        dentro&&boton("nombre",t("cs_nombre"),function(){ act.nombre(it); })
       ];
     }
     return ReactDOM.createPortal(h("div",{className:"v4-sheet-back"+(p.estrecho?" cs-estrecho":""),onClick:swipe.close},
@@ -1033,7 +1142,7 @@ function calLetras(){
     return {
       aguanta:function(){ var e=lista(); if(e&&alto&&!raf) e.style.minHeight=alto+"px"; },
       ajusta:function(){
-        var e=lista(), u=e.lastElementChild; if(u.className==="cs-nueva") u=u.previousElementSibling;
+        var e=lista(), u=e.lastElementChild;
         var hay=u.offsetTop+u.offsetHeight+(parseFloat(getComputedStyle(u).marginBottom)||0), sobra=e.offsetHeight-hay; alto=hay;
         tope=Math.max(0,caja.scrollHeight-sobra-caja.clientHeight); y0=null;
         if(sobra<1||mcReduced()||caja.scrollTop<=tope+1) suelta(); else if(!raf) raf=requestAnimationFrame(paso);
@@ -1055,10 +1164,7 @@ function calLetras(){
     var dicho=React.useRef(null), turno=React.useRef(0), hecho=React.useRef(0), mudo=React.useRef(false), trasQuitar=React.useRef(null);
     var vacia=!m.items.length, estrecho=ancho>0&&ancho<280;
     var min=React.useMemo(function(){ return m.items.reduce(function(a,it){ return it.filas.length?Math.min(a,csYmDe(String(it.filas[0].e.date))):a; },m.hoy.ym); },[m]), max=m.hoy.ym+12;
-    var recibos=React.useMemo(function(){
-      return (state.fixed||[]).filter(function(f){ return f&&f.id&&csTipoFijo(state,f)!=="sub"; })
-        .sort(function(a,b){ return (b.category==="telefonia")-(a.category==="telefonia")||(a.name<b.name?-1:1); });
-    },[state.fixed,state.subsDentro]);
+    var donde=React.useMemo(function(){ return m.donde(null); },[m]);
 
     // `rueda`: 1, pasando de mes; 2, lo mismo pero solo la cifra (el texto llega en la llamada siguiente).
     var linea=function(k,rueda){
@@ -1124,9 +1230,22 @@ function calLetras(){
       pon("subsBaja",function(b){ var n=Object.assign({},b); series.forEach(function(x){ [x.key,csClave(x)].forEach(function(k){ if(!(k in viejas)) viejas[k]=n[k]; n[k]=x.lastMs; }); }); return n; });
       return function(){ pon("subsBaja",function(b){ var n=Object.assign({},b); Object.keys(viejas).forEach(function(k){ if(viejas[k]==null) delete n[k]; else n[k]=viejas[k]; }); return n; }); };
     };
-    // Con la hora de cada respuesta manda la última; al quitar una apuntada en dos móviles se van las dos.
-    var mete=function(x){ pon("subsDentro",function(l){ return (l||[]).filter(function(d){ return d.id!==x.id; }).concat([Object.assign({},x,{en:Date.now()})]); }); };
-    var saca=function(id){ pon("subsDentro",function(l){ var q=(l||[]).find(function(d){ return d.id===id; }), k=q&&csDentro(q); return (l||[]).filter(function(d){ return d.id!==id&&!(k&&csDentro(d)===k); }); }); };
+    /* El único sitio que escribe en `subsDentro`: quita las que diga `fuera`, pone las nuevas con la hora de ahora (manda la última)
+       y devuelve cómo dejar la lista como estaba, con todas las quitadas y no solo la que se veía. */
+    var cambia=function(sale,nuevas){
+      var viejas=[], ids=nuevas.map(function(x){ return x.id; }), mia=function(d){ return ids.indexOf(d.id)>=0; }, sella=function(l){ var a=Date.now(); return l.map(function(d,i){ return Object.assign({},d,{en:a+i}); }); };
+      nuevas=sella(nuevas);
+      pon("subsDentro",function(l){ l=l||[]; viejas=l.filter(function(d){ return mia(d)||sale(d,l); }); return l.filter(function(d){ return viejas.indexOf(d)<0; }).concat(nuevas); });
+      return function(){ pon("subsDentro",function(l){
+        return (l||[]).filter(function(d){ return !mia(d)&&!viejas.some(function(v){ return v.id===d.id; }); }).concat(sella(viejas.slice().sort(function(a,b){ return (a.en||0)-(b.en||0); }))); }); };
+    };
+    var nada=function(){ return false; };
+    // La misma apuntada en dos móviles es una: se cambia o se quita entera.
+    var igualQue=function(d){ var k=csDentro(state.subsDentro,d); return function(o,l){ return o.id===d.id||!!k&&csDentro(l,o)===k; }; };
+    // Contestado queda para no volver a preguntarlo, aunque luego se quite.
+    var contesta=function(ids){ return ids.filter(function(k,i){ return k&&ids.indexOf(k)===i&&m.sinDecir(k); }).map(function(k){ return {id:uid(),preg:k}; }); };
+    // El recibo del que cuelga directamente; dentro de otra suscripción, ninguno.
+    var directo=function(x){ return x.va?null:x.recibo; };
     var acciones={
       // «Suscripción» o «Recibo» en una del banco es «Pasar a Recibos»: entra en Plan con lo que cobra de verdad.
       recibo:function(it,tipo){
@@ -1159,36 +1278,57 @@ function calLetras(){
           var y=function(){ return it.series.length?ponBaja(it.series):null; }; y.txt=txt; trasQuitar.current=y; quitar.remove(it.fijo.id);
         });
       },
-      distintas:function(it){ var d=it.dos.dentro; mete(Object.assign({},d,{distinta:true})); avisa(t("cs_distintas"),function(){ mete(d); }); },
+      distintas:function(it){ avisa(t("cs_distintas"),cambia(nada,[Object.assign({},it.dos.dentro,{distinta:true})])); },
       misma:function(it,si){
         var x={id:uid(),clave:it.clave,misma:si}; if(it.duda.recibo) x.recibo=it.duda.recibo.id; else x.con=it.duda.item.clave;
-        mete(x); avisa(si?t("cs_s_misma"):t("cs_distintas"),function(){ saca(x.id); });
+        avisa(si?t("cs_s_misma"):t("cs_distintas"),cambia(nada,[x]));
       },
-      dentro:function(it,r,era){
-        var d=it.dentro||it.dos&&it.dos.dentro, quieto=d&&d.nueva;
-        if(era){ saca(d.id); return avisa(tf(it.dentro?"cs_s_quitada":"cs_s_sinpar",{x:it.nombre}),function(){ mete(d); }); }
-        var x=Object.assign({},d&&!quieto?d:{id:uid(),nombre:it.nombre,category:it.cat},{recibo:r.id}); if(it.clave) x.clave=it.clave;
+      dentro:function(it,o,era){
+        var d=it.dentro||it.dos&&it.dos.dentro, sale=d?igualQue(d):nada;
+        if(era) return avisa(tf(it.dentro?"cs_s_quitada":"cs_s_sinpar",{x:it.nombre}),cambia(sale,contesta([directo(d)])));
         // Apuntada hoy, cuenta desde este mes: los de antes no se saben.
-        if(!x.desde) x.desde=m.hoy.ym;
-        mete(x); avisa(tf("cs_s_va",{x:it.nombre,y:r.name}),function(){ if(d&&!quieto) mete(d); else saca(x.id); });
+        var x=Object.assign({desde:m.hoy.ym},d||{id:uid(),nombre:it.nombre,category:it.cat}); delete x.recibo; delete x.va; Object.assign(x,o.pon); if(it.clave) x.clave=it.clave;
+        avisa(tf("cs_s_va",{x:it.nombre,y:o.nombre}),cambia(sale,[x].concat(contesta([d&&directo(d),o.preg||directo(x)]))));
+      },
+      // Varias de una vez en el mismo sitio. No llevan importe: van en lo que ya se paga.
+      incluye:function(nombres,o){
+        var l=nombres.map(function(n){ return Object.assign({id:uid(),nombre:n,category:"suscripciones",desde:m.hoy.ym},o.pon); });
+        avisa(l.length===1?tf("cs_s_va",{x:nombres[0],y:o.nombre}):tf("cs_s_van",{n:l.length,y:o.nombre}),cambia(nada,l.concat(contesta([o.preg||directo(l[0])]))));
+      },
+      ninguna:function(f){ avisa(tf("cs_s_ning",{x:f.name}),cambia(nada,contesta([f.id]))); },
+      nombre:function(it){
+        askText({title:t("cs_llama"),mode:"text",value:it.nombre,ok:t("save"),chips:CONOCIDAS.slice(0,DE_ENTRADA).map(function(n){ return {v:n,label:n}; })}).then(function(raw){
+          var n=nombreDe(raw), es=igualQue(it.dentro), l=state.subsDentro||[]; if(raw==null||!n||n===it.nombre) return;
+          // Con el mismo id, para que siga dentro de ella lo que ya lo estaba. «Son distintas» se dijo del nombre de antes.
+          avisa(tf("cs_s_nom",{x:n}),cambia(nada,l.filter(function(d){ return es(d,l); }).map(function(d){ var x=Object.assign({},d,{nombre:n}); delete x.distinta; return x; })));
+        });
       }
     };
     // Dos toques seguidos no deciden dos veces: la hoja tarda en irse y el botón sigue debajo del dedo.
     var pulsada=function(){ var a=Date.now(); if(a-hecho.current<500) return true; hecho.current=a; return false; };
     var abre=function(it){
       var q=[0,1,2,3,4,5,6,7,8,9,10,11,12].reduce(function(r,i){ return r||m.mes(m.hoy.ym+i).cobros.find(function(c){ return c.key===it.key&&!c.suelto; })||null; },null);
-      setFicha({modo:"ficha",it:it,q:q,imp:it.fijo?q&&q.imp!=null?q.imp:Number(it.fijo.amount)||null:it.serie?it.serie.ultimo:null,abre:!!(it.dentro&&!it.recibo)});
+      setFicha({modo:"ficha",it:it,q:q,imp:it.fijo?q&&q.imp!=null?q.imp:Number(it.fijo.amount)||null:it.serie?it.serie.ultimo:null,abre:!!(it.dentro&&!it.va),donde:m.donde(it)});
     };
+    // Apuntar una o varias: las de un recibo por el que se pregunta (`f`) o, con el botón, las que sean y luego dónde van.
+    var apunta=function(f){ setFicha({modo:"nueva",recibo:f||null,sel:[],propias:[],mas:false,donde:donde}); };
+    var enFicha=function(fn){ setFicha(function(f){ return f&&Object.assign({},f,fn(f)); }); };
+    var elige=function(n,solo){ enFicha(function(f){ var hay=f.sel.indexOf(n)>=0; return {sel:hay?solo?f.sel:f.sel.filter(function(x){ return x!==n; }):f.sel.concat(n)}; }); };
 
-    var hoja=h(Hoja,{f:ficha,m:m,recibos:recibos,acciones:acciones,pulsada:pulsada,estrecho:estrecho,onClose:function(){ setFicha(null); },
-      abreRecibos:function(){ setFicha(function(f){ return f&&Object.assign({},f,{abre:true}); }); },
-      borrador:function(n){ setFicha({modo:"ficha",nueva:true,abre:true,q:null,imp:null,it:{key:"nueva",nombre:n,cat:"suscripciones",filas:[],recibo:null,dentro:{nueva:true}}}); }});
+    var hoja=h(Hoja,{f:ficha,m:m,acciones:acciones,pulsada:pulsada,estrecho:estrecho,onClose:function(){ setFicha(null); },elige:elige,
+      abreDonde:function(){ enFicha(function(){ return {abre:true}; }); }, masNombres:function(){ enFicha(function(){ return {mas:true}; }); },
+      escribe:function(){ askText({title:t("cs_llama"),mode:"text",ok:t("ask_ok")}).then(function(raw){
+        var n=nombreDe(raw); if(!n) return;
+        enFicha(function(f){ return CONOCIDAS.concat(f.propias).indexOf(n)>=0?{}:{propias:f.propias.concat(n)}; }); elige(n,true);
+      }); }});
+    var preguntas=m.preguntas.map(function(f){ return h(Pregunta,{key:"p:"+f.id,f:f,abre:function(){ apunta(f); }}); });
+    var nueva=donde.length>0&&h("button",{type:"button",className:"cs-nueva",onClick:function(){ apunta(null); }},cruz(2.6),t("cs_anade"));
     var aviso=snack&&ReactDOM.createPortal(h("div",{className:"cs-snack",role:"status","data-testid":"sub-aviso"},h("span",null,snack.txt),
       h("button",{type:"button",onClick:function(){ setSnack(null); snack.deshacer(); }},t("f_undo"))),document.body);
     var ref=function(k){ return function(e){ R[k]=e; }; };
     var refs=React.useMemo(function(){ return ["cal","quieta","anillas","hueco","ardilla","aro","lista"].reduce(function(a,k){ a[k]=ref(k); return a; },{}); },[]);
     if(vacia) return h("div",{className:"cs",ref:raiz},h("div",{className:"cs-vacio"},h("div",{"aria-hidden":true},h("svg",{width:34,height:34,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:3,strokeLinecap:"round",strokeLinejoin:"round"},h("path",{d:"M5 13l4.5 4.5L19 7"}))),t("cs_vacia")),
-      recibos.length>0&&h("button",{type:"button",className:"cs-btn",onClick:function(){ setFicha({modo:"nueva"}); }},t("cs_anade")),hoja,aviso);
+      preguntas,nueva&&h("div",{className:"cs-solo"},nueva),hoja,aviso);
 
     var k=vista.k, mes=m.mes(k), porDia={}, W=Math.min(ancho,520);
     mes.cobros.forEach(function(q){ if(q.dia) (porDia[q.dia]=porDia[q.dia]||[]).push(q); });
@@ -1218,8 +1358,9 @@ function calLetras(){
             return h("button",{key:k+"-"+d,type:"button","data-d":d,"aria-pressed":dia===+d,style:{left:c.x-c.w/2,top:c.y-c.h/2,width:c.w,height:c.h},
               "aria-label":fecha(k,+d,{day:"numeric",month:"long"})+": "+porDia[d].map(function(q){ return q.nombre+(q.dentro?", "+tf("cs_vacon",{x:q.con}):" "+euros(q.imp)+(q.suelto?", "+t("cs_aparte"):q.pag?", "+t("cs_pagada"):q.dos?", "+t("cs_dos"):pide(q.item)?", "+t("cs_revisar"):"")); }).join("; ")});
           }):null)),
-      h("section",{className:"cs-lista",ref:refs.lista,"data-testid":"sub-lista"},h("h2",null,titulo),
-        recibos.length>0&&h("button",{type:"button",className:"cs-nueva","aria-label":t("cs_anade"),onClick:function(){ setFicha({modo:"nueva"}); }},cruz(2.4)),
+      h("section",{className:"cs-lista",ref:refs.lista,"data-testid":"sub-lista"},h("div",{className:"cs-tit"},h("h2",null,titulo),nueva),
+        // Se pregunta en el mes de hoy; mirando otro mes o un día, no.
+        k===m.hoy.ym&&vista.dia==null&&preguntas,
         l.map(function(q,i){ return h(Fila,{key:q.key+"-"+(q.dia||0)+"-"+i,q:q,ym:k,hoy:m.hoy,abre:abre}); })),
       hoja,aviso);
   }
