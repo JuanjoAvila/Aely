@@ -796,6 +796,19 @@ for(const platform of ["ios","android","web"]){
   assert.equal(context.shadow({resolve:n=>2*n}),14);
   const local=context.local({stringify:()=>1,parse:()=>2},{createPortal:()=>3},{prototype:{hasOwnProperty:()=>4}});
   assert.deepEqual(Array.from(local),[1,2,3,4],"no sustituir referencias locales");
+  // Nativas por referencia (23/12/2026): mismo resultado que sin minificar, y el almacén, el DOM y los eventos ni se tocan.
+  const sueltas=["Number.isSafeInteger(9)","Number.isSafeInteger(2**53)","Number.isInteger(2.5)","Array.from({length:2},(_,i)=>i+1)","Array.from(new Set([3,3])) instanceof Array",
+    "Object.create({a:1}).a","Object.getPrototypeOf(Object.create(null))","Object.defineProperty({},'b',{value:2}).b"];
+  const vivas=["localStorage.getItem(a)","localStorage.setItem(a,a)","window.addEventListener(a,a)","window.dispatchEvent(a)","document.querySelector(a)","document.getElementById(a)","Date.now()","Math.random()"];
+  const fuente='function pinta(){return React.createElement("p")}function sueltas(){return ['+sueltas.join(",")+"]}"+
+    vivas.map((c,i)=>`function v${i}(a){return ${c}}`).join("")+"function tapado(Array){return Array.from(1)}";
+  const salida=await make(fuente,transform)(fuente),cx=vm.createContext({React:{createElement(){}}});
+  vm.runInContext(salida,cx);
+  assert.equal(JSON.stringify(cx.sueltas()),JSON.stringify(vm.runInNewContext("["+sueltas.join(",")+"]")));
+  const cuerpo=salida.slice(salida.indexOf("function sueltas"),salida.indexOf("function v0"));
+  for(const n of ["Number.isSafeInteger","Number.isInteger","Array.from","Object.create(","Object.defineProperty"])assert.ok(!cuerpo.includes(n),n+" va por referencia");
+  for(const c of vivas)assert.ok(salida.includes(c),c+" se queda como está");
+  assert.equal(cx.tapado({from:x=>x+1}),2,"un Array propio no se sustituye");
 }
 // La subida a la App Store rechaza el icono normal con alfa: que salte aquí y no el día de publicar.
 {
