@@ -495,6 +495,7 @@ function App(){
   /* ---------- Sincronización en la nube (Supabase) ---------- */
   const [session,setSession]=useState(null);
   const uid = session && session.user ? session.user.id : null;
+  mcMiUid=uid;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
   useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
@@ -2552,6 +2553,7 @@ function App(){
     }).catch(function(){}); }   // reconectó → lee antes de enviar lo de offline
     wasOnline.current=online;
   },[online,uid]);
+  useEffect(function(){ if(online&&uid) mcAvisosReintenta(); },[online,uid]);
 
   // Cajón de Ajustes tipo Revolut: panel full-bleed desde la izquierda; el app se emborrona debajo.
   // El SHELL del panel vive siempre montado (si no, el swipe de borde no tiene ref que mover —

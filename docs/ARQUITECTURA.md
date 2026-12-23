@@ -940,6 +940,14 @@ lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un 
 Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
 hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
+
+«Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
+fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage.micartera_avisos`, por uid
+y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):
+busca su id antes de insertar y exige la fila devuelta. Se reintenta al abrir, al volver la red y al abrir la hoja.
+«Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
+`build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
+
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
