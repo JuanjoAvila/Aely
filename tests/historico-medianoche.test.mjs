@@ -151,3 +151,57 @@ test("un día repetido por un móvil sin actualizar no provoca una subida, y una
   const corregida=catorce.map((x,i)=>i===1?p(x.day,77):x);
   assert.deepEqual(await empuja(nube,corregida),[corregida],"el más antiguo de los que quedan también cuenta");
 });
+
+/* LOS DOS MÓVILES ENTEROS (23/12/2026). Las pruebas de arriba mezclan dos históricos sueltos, y así no se veía
+   que al bajar, con lo local más nuevo (el adelantado lleva el reloj 15 minutos por delante y eso basta), la App
+   ni miraba el de la nube: la víspera que corregía el atrasado volvía a 1.000. Aquí cada móvil baja con la línea
+   de la App, apunta, compara y sube con `pushAppState`. */
+const iniJunta=app.indexOf("const visto=prev._stateSync"),lineaJunta=app.slice(iniJunta,app.indexOf("\n",app.indexOf("baseObj.accountBalanceHistory=",iniJunta)));
+const cuenta=(corte,adelante,pasos)=>{
+  const [,antes,vispera,hoy]=CORTES.find(x=>x[0]===corte),luz=+new Date(hoy+"T00:00:00+01:00")-6e5;
+  let t=luz,rev=0,subidas=0,nube={rev:"r0",data:{accounts:[{id:"x",ent:"sabadell",role:"diario",spendFrom:true,value:1000}],trAnchor:vispera.slice(0,7),_dataVer:6,_savedAt:luz-6e5,_historyOwner:"u",
+    accountBalanceHistory:{"acc:x":[p(antes,900),p(vispera,1000)]}}};
+  const movil=n=>({n,rev:"r0",visto:nube.data,s:{...plano(nube.data),_stateSync:plano(c.estadoSyncPull(null,nube.data,"u","r0")._stateSync)}});
+  const m={A:movil("A"),B:movil("B")},hora=x=>t+(x.n===adelante?9e5:0);
+  const apunta=x=>{ const h=c.recordAccountBalances(x.s.accountBalanceHistory,c.netWorthDay(hora(x)),[{key:"acc:x",value:x.s.accounts[0].value}],c.netWorthDay(hora(x)+36e5)); if(h!==x.s.accountBalanceHistory)x.s={...x.s,accountBalanceHistory:h}; };
+  const baja=x=>{
+    const prev=x.s,cloudState=plano(nube.data),localNewer=prev._savedAt>cloudState._savedAt,baseObj=localNewer?{...prev}:{...prev,...cloudState},e=c.estadoSyncPull(prev,cloudState,"u",nube.rev,true,localNewer);
+    if(e.fusion)e.fusion.claves.forEach(k=>{baseObj[k]=e.fusion.estado[k];});
+    baseObj._stateSync=e._stateSync;
+    new Function("prev","baseObj","cloudState","u","sameOwner","localNewer","goalState","mergeAccountBalanceHistory",lineaJunta)(prev,baseObj,cloudState,"u",true,localNewer,{_goalSync:{}},c.mergeAccountBalanceHistory);
+    x.s=baseObj;x.rev=nube.rev;x.visto=cloudState;
+  };
+  const sube=x=>{
+    const ref=current=>({current}),dep={cloudReadRef:ref({owner:"u",ready:true,baseData:x.visto}),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref(x.rev)};let envio=null;
+    dep.cloud={pushState:(u,data)=>{envio=plano(data);return new Promise(()=>{});}};
+    for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"])dep[k]=c[k];
+    new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep))("u",x.s);
+    if(!envio)return false;
+    if(nube.rev!==x.rev){baja(x);return true;}
+    const r="r"+(++rev);subidas++;x.s=plano(c.estadoSyncAck(x.s,"u",envio,x.rev,r));nube={rev:r,data:envio};x.rev=r;x.visto=envio;return true;
+  };
+  const calla=()=>{ for(let i=0;i<20;i++){ let algo=false; for(const x of [m.A,m.B]){ t+=1000;apunta(x);if(sube(x))algo=true;else if(nube.rev!==x.rev){baja(x);apunta(x);algo=true;} } if(!algo)return; } assert.fail("los dos móviles se responden sin parar"); };
+  calla();
+  for(const [n,v] of pasos){ t+=2e4;m[n].s={...m[n].s,_savedAt:hora(m[n]),accounts:[{...m[n].s.accounts[0],value:v}]};calla(); }
+  assert.ok(subidas<=2+2*pasos.length,"subidas: "+subidas);
+  const dias=s=>{assert.deepEqual(plano(s.accountBalanceHistory["acc:x"]).map(x=>x.day),[antes,vispera,hoy]);return s.accountBalanceHistory["acc:x"].map(x=>x.value);};
+  return [m.A.s,m.B.s,nube.data].map(dias);
+};
+for(const [corte] of CORTES) for(const [nombre,adelante,pasos,bien] of [
+  ["B atrasado corrige el último","A",[["A",1234],["B",5678]],[900,5678,5678]],
+  ["B atrasado corrige el primero","A",[["B",5678],["A",1234]],[900,5678,1234]],
+  ["B atrasado corrige entre dos de A","A",[["A",1234],["B",5678],["A",777]],[900,5678,777]],
+  ["B adelantado corrige el último","B",[["A",1234],["B",5678]],[900,1234,5678]],
+  ["B adelantado corrige el primero","B",[["B",5678],["A",1234]],[900,1234,1234]],
+]) test("dos móviles, cambio de "+corte+", "+nombre+": la víspera es de quien sigue en ella",()=>{
+  assert.ok(iniJunta>0);
+  assert.deepEqual(cuenta(corte,adelante,pasos),[bien,bien,bien]);
+});
+test("con lo local más nuevo, de la nube entran los días que aquí nadie ha tocado; lo corregido sin red se queda",()=>{
+  const j=(mio,nube,base)=>plano(c.mergeAccountBalanceHistory({k:mio},{k:nube},{k:base}).k),d=["2026-12-20","2026-12-21","2026-12-22","2026-12-23"];
+  assert.deepEqual(j([p(d[0],1),p(d[1],50)],[p(d[0],7),p(d[1],2)],[p(d[0],1),p(d[1],2)]),[p(d[0],7),p(d[1],50)]);
+  assert.deepEqual(j([p(d[0],1),p(d[3],4)],[p(d[0],1),p(d[1],2)],[p(d[0],1)]),[p(d[0],1),p(d[1],2),p(d[3],4)],"y los que faltan");
+  assert.deepEqual(plano(c.mergeAccountBalanceHistory({k:[p(d[0],1)]},{k:[p(d[0],7)]},{}).k),[p(d[0],1)],"sin haber visto la nube, lo de aquí");
+  assert.deepEqual(j([p(d[1],2),p(d[2],3)],[p(d[1],2),p(d[2],3),p(d[1],3)],[p(d[1],2),p(d[2],3)]),[p(d[1],2),p(d[2],3)],"el eco de un móvil sin actualizar tampoco entra por aquí");
+  const mio={k:[p(d[0],1)]};assert.equal(c.mergeAccountBalanceHistory(mio,{k:[p(d[0],1)]},mio),mio);
+});

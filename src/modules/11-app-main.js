@@ -1095,7 +1095,10 @@ function App(){
           // La nube lleva una ventana corta: un cliente antiguo no debe borrar los cierres
           // locales. El marcador sólo delimita este historial, nunca concede una sesión.
           if(sessionRef.current&&sessionRef.current.user&&sessionRef.current.user.id===u){
-            baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,baseObj.accountBalanceHistory):cloudState.accountBalanceHistory||{};
+            /* Con lo local más nuevo, `baseObj` traía el histórico de aquí y la nube no se miraba: la víspera que
+               corregía a mano el móvil atrasado se perdía, y se le devolvía la de antes (23/12/2026). */
+            const visto=prev._stateSync&&prev._stateSync.owner===u&&prev._stateSync.base||{};
+            baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,cloudState.accountBalanceHistory,localNewer&&!goalState._goalSync.cloudOnly?visto.accountBalanceHistory||{}:null):cloudState.accountBalanceHistory||{};
             baseObj.assetValueHistory=sameOwner?mergeAccountBalanceHistory(prev.assetValueHistory,baseObj.assetValueHistory):cloudState.assetValueHistory||{};
             baseObj._historyOwner=du;
           }
