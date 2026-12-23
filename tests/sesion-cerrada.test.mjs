@@ -12,7 +12,8 @@ const core = lee("src/modules/00-core.js"), ui = lee("src/modules/02-ui-shared.j
 const sdk = fs.readFileSync(new URL("../public/vendor/supabase.min.js", import.meta.url), "utf8");
 const trozo = (s, a, z) => { const i = s.indexOf(a), f = s.indexOf(z, i); assert.ok(i >= 0 && f > i, "fragmento: " + a); return s.slice(i, f); };
 const fuente = trozo(core, "let _haySesion=null;", "function mcApartado(de)")
-  + trozo(core, "const cloud = (function(){", "    async pullState(){") + "  };\n})();\nthis.cloud=cloud;\n"
+  + trozo(core, "const cloud = (function(){", "    async pullState(){") + trozo(core, "    async deleteAccount(password){", "    // ---- Hogar compartido")
+  + "  };\n})();\nthis.cloud=cloud;\n" + trozo(core, "function mcApartado(de)", "// El `sub` del JWT") + trozo(core, "function mcOlvidaCuenta(de){", "/* «Contar un problema»")
   + trozo(ui, "function useSesionCerrada(", "\nfunction AvisoBancoFranja(") + trozo(ui, "function AvisoBancoFranja(", "  if(!issues||!issues.length) return null;") + "  return null;\n}";
 const textos = vm.createContext({ Intl, NF: new Intl.NumberFormat("es-ES"), DISP: { sym: "€", k: 1 }, SIMPLEMODE: false });
 vm.runInContext(i18n + "\n;globalThis.LANG=LANG;", textos);
@@ -23,7 +24,7 @@ const sesion = (dura) => ({ access_token: b64({ alg: "HS256", typ: "JWT" }) + ".
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
 
 /** Abre la app con lo guardado en `disco`. `red`: "va", "no" (sin cobertura) o "echa" (la nube ya no acepta la sesión). */
-async function abre(disco, red = "va", idioma = {}) {
+async function abre(disco, red = "va", idioma = {}, dueno = "uno") {
   const loc = new URL("https://web.invalid/app/"), eventos = [];
   const g = { console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, URL, URLSearchParams, Headers, Request, Response, TextEncoder, TextDecoder, AbortController, crypto: globalThis.crypto, atob, btoa, WebSocket: class {},
     localStorage: { getItem: (k) => (disco.has(k) ? disco.get(k) : null), setItem: (k, v) => { disco.set(k, String(v)); }, removeItem: (k) => { disco.delete(k); }, key: (i) => [...disco.keys()][i], get length() { return disco.size; } },
@@ -31,10 +32,11 @@ async function abre(disco, red = "va", idioma = {}) {
     CustomEvent: class { constructor(t) { this.type = t; } }, document: { visibilityState: "hidden", baseURI: loc.href, addEventListener() {} }, history: { state: null, replaceState() {} },
     CONFIG: { SUPABASE_URL: "https://nube.supabase.co", SUPABASE_ANON_KEY: "publica" },
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
-    statePushCache: new Map(), bankRenuevaCierra() {}, mcSandbox: () => false, mcApartado: () => null, t: (k) => (k in idioma ? idioma[k] : k),
+    statePushCache: new Map(), bankRenuevaCierra() {}, mcSandbox: () => false, mcStateKey: () => "k", MC_APARTADO_SUFIJO: "_apartado", mcAvisosClaves: () => [], edgeErrorCode: async () => "", t: (k) => (k in idioma ? idioma[k] : k),
     useState: (v) => [v, () => {}], useEffect() {}, React: { createElement: (tipo, p, ...h) => ({ tipo, p, h }) },
     mcDatosFetch: async (url) => {
-      if (app.red === "no") throw new TypeError("Failed to fetch");
+      if (app.red === "no" || (app.corta && /\/logout/.test(url))) throw new TypeError("Failed to fetch");
+      if (/delete-account/.test(url)) return json({ ok: true });
       if (/\/logout/.test(url)) return new Response(null, { status: 204 });
       if (/\/token/.test(url)) return app.red === "echa" ? json({ code: 400, error_code: "refresh_token_not_found", msg: "x" }, 400) : json(sesion(3600));
       return json({});
@@ -45,7 +47,7 @@ async function abre(disco, red = "va", idioma = {}) {
   // Como en 11-app-main: con cada aviso de la librería y con la primera lectura. La franja se vuelve a mirar en cada «mc-sesion».
   app.asoma = [];
   const mira = (hay) => { const n = eventos.length; g.mcSesionVista(hay); if (eventos.length > n) app.asoma.push(app.franja()); };
-  app.franja = () => !!g.AvisoBancoFranja({ issues: [], dueno: "uno" });
+  app.franja = () => !!g.AvisoBancoFranja({ issues: [], dueno });
   g.cloud.onAuth((s) => mira(!!s));
   mira(!!await g.cloud.session());
   await new Promise((r) => setTimeout(r, 20));
@@ -97,6 +99,39 @@ await t("con los idiomas de antes en la caché no sale ninguna clave", async () 
     a.g.t = (k) => textos.LANG[l][k] || k;
     assert.equal(a.franja(), true, l + ": y sale en cuanto llegan"); assert.equal(a.g.mcSesTxt("ses_entrar"), textos.LANG[l].ses_entrar);
   }
+});
+/* Borrar la cuenta también es salir queriendo. La invitada tiene delante la cartera de otra persona: esa cuenta no se
+   ha borrado, y sin quitar la marca Inicio decía «Se ha cerrado tu sesión» para siempre. */
+for (const [quien, dueno] of [["la cuenta propia", "uno"], ["una cuenta invitada", "la-otra"]]) for (const corta of [false, true])
+  await t("borrar " + quien + (corta ? " con la red cortada justo al salir" : "") + ": ni un momento de aviso, ni al reabrir", async () => {
+    const a = await abre(conSesion(), "va", ES, dueno); a.corta = corta; a.asoma.length = 0;
+    await a.g.cloud.deleteAccount("x");
+    assert.equal(a.asoma.length > 0, true, "la app se entera de que ya no hay sesión");
+    const antes = a.franja(); a.g.mcOlvidaCuenta("uno");
+    assert.deepEqual([a.asoma.includes(true), antes, a.franja()], [false, false, false]);
+    assert.deepEqual([a.disco.has(CLAVE), a.disco.has("mc_sesion")], [false, false]);
+    assert.equal((await abre(a.disco, "echa", ES, dueno)).franja(), false, "al reabrir");
+  });
+for (const [quien, dueno] of [["propia", "uno"], ["invitada", "la-otra"]])
+  await t("si el borrado de la cuenta " + quien + " no llega a hacerse, la sesión sigue; si luego se la cierran, se avisa", async () => {
+    const a = await abre(conSesion(), "va", ES, dueno); a.red = "no";
+    await assert.rejects(a.g.cloud.deleteAccount("x"));
+    assert.deepEqual([a.disco.has(CLAVE), a.disco.get("mc_sesion"), a.franja()], [true, "1", false]);
+    caduca(a.disco); a.red = "echa"; await a.g.cloud.session();
+    assert.equal(a.franja(), true);
+  });
+await t("el globito de la ardilla espera a que se vaya la franja y no se da por visto", async () => {
+  const d = conSesion(); caduca(d); let visto = 0; const a = await abre(d, "echa", ES), pinta = () => a.g.GlobitoArdilla({ dueno: "uno", onClick() { visto++; } });
+  assert.equal(a.franja(), true); assert.equal(pinta(), null); assert.equal(visto, 0);
+  a.g.mcSesionVista(true); assert.equal(pinta().p.className, "globito");
+});
+await t("«Entrar» se lee sobre la franja en claro (4,5:1)", async () => {
+  const css = lee("src/shell.html"), claro = [...css.matchAll(/html\[data-theme="light"\]\{([^}]*)\}/g)].map((m) => m[1]).join(" ");
+  const v = (n) => claro.match(new RegExp("--" + n + ":#([0-9A-F]{6})", "i"))[1].match(/../g).map((x) => parseInt(x, 16));
+  const luz = (c) => c.map((x) => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
+  const color = (css.match(/html\[data-theme="light"\] \.v4-bank-strip-cta\.ses\{color:var\(--([\w-]+)\)/) || [, "tan"])[1];
+  const fondo = v("bg").map((x, i) => x * .86 + v("tan")[i] * .14), [a, b] = [luz(fondo), luz(v(color))].sort((x, y) => y - x);
+  assert.ok((a + .05) / (b + .05) >= 4.5, "contraste " + ((a + .05) / (b + .05)).toFixed(2));
 });
 if (fallos) { console.error(`\n✗ ${fallos} fallo(s)`); process.exit(1); }
 console.log("✓ aviso de sesión cerrada OK"); process.exit(0);

@@ -332,14 +332,22 @@ function useSesionCerrada(dueno){
   },[]);
   return mcSesionCerrada(dueno);
 }
+// Quien salió él mismo ya lo sabe. Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a sus textos.
+function useFranjaSesion(dueno){
+  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&t("ses_cerrada")!=="ses_cerrada";
+}
+// Cuelga justo encima de la franja y la pisaba. Mientras está puesta espera, sin darse por visto.
+function GlobitoArdilla({dueno, onClick}){
+  if(useFranjaSesion(dueno)) return null;
+  return React.createElement("button",{className:"globito","aria-live":"polite",onClick:onClick}, t("help_globito"));
+}
 function AvisoBancoFranja({issues, dueno}){
-  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno. Quien salió él mismo ya lo sabe.
-  // Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a tener sus textos.
-  const fuera=useSesionCerrada(dueno)&&store.get("mc_sesion")&&t("ses_cerrada")!=="ses_cerrada";
+  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno.
+  const fuera=useFranjaSesion(dueno);
   if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
     onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
     React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
-    React.createElement("span",{className:"v4-bank-strip-cta"}, t("ses_entrar")+" ›"));
+    React.createElement("span",{className:"v4-bank-strip-cta ses"}, t("ses_entrar")+" ›"));
   if(!issues||!issues.length) return null;
   const uno=issues.length===1;
   return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-aviso-banco",

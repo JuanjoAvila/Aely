@@ -526,7 +526,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           ajusta({helpAiOk:!!ok,helpAiAsked:true});
         })})); }catch(e){}
       }}),
-      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
+      globito && React.createElement(GlobitoArdilla,{dueno:state._historyOwner,onClick:function(){ ajusta({globito:true}); }}),
       React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
         onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),

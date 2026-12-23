@@ -39,8 +39,9 @@ for (const modo of ["con la app abierta", "con la app cerrada"])
     await expect(aviso).toContainText(CERRADA);
     await expect(aviso).toContainText("Entra otra vez y tus bancos vuelven");
     await expect(bancos(page)).not.toContainText(VACIO);
-    // «Conectar» no deja conectar por segunda vez un banco que ya está: primero se entra.
+    // «Conectar» no deja conectar por segunda vez un banco que ya está: al tocar uno, primero se entra.
     await bancos(page).locator('[data-act="bk-conectar"]').click();
+    await page.locator('.bk-pick [data-bk-tile="otro"]').click();
     await expect(page.locator(".bk-pick")).toHaveCount(0);
     await expect(page.getByTestId("auth-title")).toHaveText("Iniciar sesión");
     nube.cerrada = false;
@@ -53,10 +54,13 @@ test("Inicio lo avisa con el cartel de los bancos, lleva a entrar y se va solo a
   const nube = await conUnBanco(page, context);
   await cierraAvisos(page); await pestana(page, "inicio");
   await expect(raiz(page).locator(".v4-bank-strip")).toHaveCount(0);
+  const globito = raiz(page).locator(".globito");
+  await expect(globito).toBeVisible();
   await cierraDesdeFuera(page, nube, false);
   await expect(franja(page)).toBeVisible();
   await expect(franja(page)).toHaveClass(/v4-bank-strip/);
   await expect(franja(page)).toContainText(CERRADA);
+  await expect(globito, "el globito pisaba la franja").toHaveCount(0);
   await expect(raiz(page).locator(".v4-bank-strip")).toHaveCount(1);
   await recarga(page); await cierraAvisos(page);
   await expect(franja(page), "sigue tras cerrar y abrir").toBeVisible();
@@ -65,6 +69,7 @@ test("Inicio lo avisa con el cartel de los bancos, lleva a entrar y se va solo a
   nube.cerrada = false;
   await tecleaEntrada(page, UNO);
   await expect(franja(page)).toHaveCount(0);
+  await expect(globito, "no se dio por visto").toBeVisible();
 });
 
 test("quien sale por su cuenta no lleva aviso en Inicio, pero «Mis bancos» no le dice que no tiene nada", async ({ page, context }) => {
@@ -75,6 +80,16 @@ test("quien sale por su cuenta no lleva aviso en Inicio, pero «Mis bancos» no 
   await abreBancos(page);
   await expect(bancos(page).getByTestId("bk-sesion-cerrada")).toBeVisible();
   await expect(bancos(page)).not.toContainText(VACIO);
+  // Lo que va por el móvil no necesita cuenta: se conecta igual que antes. Los bancos sí piden entrar.
+  await bancos(page).locator('[data-act="bk-conectar"]').click();
+  await page.locator('.bk-pick [data-bk-tile="trade_republic"]').click();
+  await expect(page.locator('.bk-ficha[data-bk-ficha="trade_republic"] [data-broker-flow="trade_republic"]')).toBeVisible();
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+  await page.locator(".bk-ficha .bk-x").click();
+  await expect(page.locator(".bk-ficha")).toHaveCount(0);
+  await bancos(page).locator('[data-act="bk-conectar"]').click();
+  await page.locator('.bk-pick [data-bk-tile="kraken"]').click();
+  await expect(page.getByTestId("auth-title")).toHaveText("Iniciar sesión");
 });
 
 test("quien ya estaba fuera al actualizar no lleva aviso en Inicio, tampoco al reabrir", async ({ page, context }) => {

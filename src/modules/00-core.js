@@ -2346,9 +2346,17 @@ const cloud = (function(){
       if(error) throw error;
     },
     // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
-    async signOut(){
+    async signOut(borrada){
       _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
-      try{ if(sb) await sb.auth.signOut(); }
+      try{
+        if(sb) await sb.auth.signOut();
+        // Cuenta ya borrada y la red se corta justo al salir: esa sesión no vale para nada. Se quita la guardada y,
+        // sin ella, la librería cierra sin red. Si se quedara, al caducar se avisaría de una cuenta que no existe.
+        if(sb&&borrada===true&&mcSesionGuardada()){
+          for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i); if(/^sb-.+-auth-token$/.test(k)) localStorage.removeItem(k); }
+          await sb.auth.signOut();
+        }
+      }
       finally{ _saliendo=false; if(mcSesionGuardada()) store.set("mc_sesion",1); }
     },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
@@ -3363,7 +3371,7 @@ const cloud = (function(){
       // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
       if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
-      await sb.auth.signOut();
+      await cloud.signOut(true);   // por aquí también se sale queriendo: sin quitar la marca, Inicio avisaría siempre
       return data;
     },
     // ---- Hogar compartido (snapshots Fase 1) ----
