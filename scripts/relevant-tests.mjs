@@ -452,6 +452,12 @@ export const E2E_MAP = [
   // El mes del día pintado es el del cargo (22/12/2026).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-mes-del-cargo.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-mes-del-cargo.spec.mjs"] },
+  // El recibo del 30 cobrado el 2 paga su mes, en Recibos, «¿Te llega?» y Gastos (#1162).
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-30-31.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-30-31.spec.mjs"] },
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/recibo-30-31.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/recibo-30-31.spec.mjs"] },
+  { file: "src/modules/01-i18n.js", specs: ["e2e/recibo-30-31.spec.mjs"] },
   // Recibos y Cartera sin nada cortado a 360/393/412 px (auditoría de diseño 237): subfilas por
   // trozos (`mcTrozos`, 07), cuándo bajo el importe, píldoras en fila, leyenda y bienes de Cartera.
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-cartera-sin-cortes.spec.mjs"] },
