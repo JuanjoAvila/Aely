@@ -6352,8 +6352,33 @@ function traspasoSalidaApta(s,o,destino,e,titular){
   if(benef==="movimiento") return !!(e&&titular)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note)&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });
   return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
 }
+/* PRUEBA POSITIVA, solo para «Entran» del Plan (orden del 23/12/2026). Aquí no se buscan nombres ajenos: se quita lo que
+   se sabe qué es (tu nombre entero, tu banco con su razón social, referencias y las palabras de una transferencia) y,
+   si sobra algo, es dudoso. Dudoso = el ingreso se queda en el Plan, y Gastos e Inicio siguen como estaban.
+   La lista es CERRADA: una palabra más aquí puede quitarle a alguien un cobro de verdad. */
+function traspasoSeguro(s,o,e,titular){
+  // Los dos nombres delante y, desde el 2, lo que se escribió: el concepto y cada trozo de la nota.
+  const [sale,entra]=[o,e].map(x=>[x.merchant,x.obName,x.concept].concat(String(x.note||"").split(" · ")).map(recNorm));
+  const banco=recNorm(entOf(expenseBankOf(e)).label), benef=(sale[1]||sale[0]).replace(TRASPASO_A_RE,"");
+  const alBanco=function(n){ return (n+" ").indexOf(banco+" ")===0; };
+  const limpio=function(x){
+    let n=x.replace(TRASPASO_A_RE,"");
+    if(alBanco(n)) n=n.slice(banco.length).replace(/^(?: (?:bank|banco|s ?a(?: ?u)?|s ?e|a ?g|gmbh|n ?v|plc|sucursal|en|espana|branch)\b)+/,"").trim();
+    // «SEPA» o «REF 123» sueltos valen como detrás de «transferencia»; N26 lleva cifras, pero es un banco y no una referencia.
+    return n==="movimiento"||n.indexOf("n26")<0&&[n,"transf "+n].some(y=>traspasoTextoNeutro(titular,y.replace(TRASPASO_COLA_RE,"")));
+  };
+  // A tu nombre entero, el concepto es tuyo («Vacaciones») y no desmiente nada; el nombre que dio el banco, sí.
+  const mio=aNombreDelTitular(s,o);
+  return (mio?[sale[0]]:sale).every(limpio)&&(mio
+    // Un nombre que solo repite el concepto lo pudo escribir quien paga: no acredita de quién es la cuenta.
+    ||alBanco(benef)&&sale.indexOf(benef,2)<0
+    ||entra.slice(0,2).some(n=>traspasoDelTitular(titular,n)&&entra.indexOf(n.replace(TRASPASO_DE_RE,""),2)<0)
+    // El anónimo: nadie nombra a nadie en ninguna de las dos patas. Se deshace con «no es un traspaso».
+    ||sale.concat(entra).every(n=>n==="ingreso"||n==="movimiento"||traspasoTextoNeutro("",n)));
+}
 function traspasosPropiosCalc(s){
   const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
+  out.seguros=new Map();
   if(propios.size<2) return out;
   const deleted=expenseDeletedSet(s), titular=traspasoPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
   const porCent=new Map(), veces=new Map(), dia=new Map();
@@ -6382,6 +6407,7 @@ function traspasosPropiosCalc(s){
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
       if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
+      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;
@@ -6397,10 +6423,11 @@ function traspasosPropiosDe(s){
   return pares;
 }
 // Por id y céntimo: Gastos pinta con el estado diferido y la fila puede ser otra copia del mismo apunte.
-function traspasoPropioDerivado(e,s){
+// `seguro`: solo la llegada con prueba de que es tuya, la única que el Plan quita de «Entran».
+function traspasoPropioDerivado(e,s,seguro){
   if(!e||!s) return false;
   const pares=traspasosPropiosDe(s);
-  return pares.size>0&&pares.get(String(e.id))===ownTransferCents(e);
+  return pares.size>0&&(seguro?pares.seguros:pares).get(String(e.id))===ownTransferCents(e);
 }
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
 function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
