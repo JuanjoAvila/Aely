@@ -78,6 +78,26 @@ test("versión publicada con la página abierta: sale la pastilla y solo recarga
   } finally { await page.close(); await s.cierra(); }
 });
 
+// La portada sale siempre del paquete guardado: si esa versión no arranca, recargar a secas la repetiría.
+test("no arranca y hay otra versión esperando: el «Recargar» de emergencia la deja entrar", async ({ page }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    await abre(page, s.url);
+    s.nueva = true;
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+    await expect(page.locator(".update-pill")).toBeVisible({ timeout: 20_000 });
+    // La que manda deja de arrancar: se queda la pantalla de carga con su botón.
+    await page.addInitScript(() => { if (!sessionStorage.rota) { sessionStorage.rota = 1; Object.defineProperty(window, "React", { get() { throw new Error("rota"); }, set() {} }); } });
+    await page.reload();
+    const boton = page.locator("#mcl-retry");
+    await expect(boton).toBeVisible({ timeout: 30_000 });
+    await boton.click();
+    await expect.poll(() => page.evaluate(() => caches.keys()).catch(() => []), { timeout: 20_000 }).toEqual(["micartera-" + NUEVA]);
+    await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  } finally { await page.close(); await s.cierra(); }
+});
+
 test("sin red al volver: ni error ni pastilla, y al recuperarla se entera", async ({ page }) => {
   test.setTimeout(90_000);
   const errores = []; page.on("pageerror", (e) => errores.push(String(e)));
