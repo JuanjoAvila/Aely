@@ -1194,7 +1194,8 @@ function cargosBookDelBanco(s, ent){
   return porBanco[ent]||[];
 }
 function puedeHaberloCobrado(s,e,y,m,t,target,rd){
-  if(e.paymentProofs&&e.paymentProofs[y*12+m]) return true;
+  // La prueba de este mes puede estar en el cajón siguiente (`fixedPaymentStoredProof`).
+  if(e.paymentProofs&&([0,1].some(function(n){ return e.paymentProofs[y*12+m+n]; })||fixedPaymentApartadas(e).length)) return true;
   const lista=cargosBookDelBanco(s,accOf(e)), dd=dayIn(e,m,y), porImporte=t==null||dd!=null&&dd<=t;
   const mes=y+"-"+String(m).padStart(2,"0")+"-", hasta=mes+String(rd).padStart(2,"0");
   // Sin su nombre, `fixedPaymentPorImporte` exige el céntimo y el día a ±`CUOTA_DIAS` de su ventana: un
