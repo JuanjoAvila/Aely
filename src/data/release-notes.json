@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.329",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Un recibo apuntado a mano cuenta una sola vez",
+   "en": "A bill you add by hand counts only once",
+   "ca": "Un rebut apuntat a mà compta una sola vegada"
+  },
+  "items": {
+   "es": [
+    "Si apuntas en Gastos un recibo que ya está en Recibos, con su nombre, importe y banco, ya no suma dos veces.",
+    "Con «Mi ciclo» y la nómina retrasada, los recibos y cuotas cobrados estos días ya se descuentan en Plan.",
+    "Las pantallas que tardan en llegar con mala cobertura abren mejor, y si no llegan se pueden volver a tocar."
+   ],
+   "en": [
+    "If you add an expense for something already in Bills, with the same name, amount and bank, it no longer counts twice.",
+    "With “My cycle” and a late payday, bills and instalments charged in the meantime are now taken off in Plan.",
+    "Screens that are slow to arrive on a weak connection open more reliably, and if they don't arrive you can tap again."
+   ],
+   "ca": [
+    "Si apuntes a Despeses un rebut que ja és a Rebuts, amb el mateix nom, import i banc, ja no suma dues vegades.",
+    "Amb «El meu cicle» i la nòmina endarrerida, els rebuts i les quotes cobrats aquests dies ja es descompten a Pla.",
+    "Les pantalles que triguen a arribar amb mala cobertura s’obren millor, i si no arriben les pots tornar a tocar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, apunta un recibo que ya tengas en Recibos, con su mismo nombre, importe y banco. BIEN: cuenta una sola vez, no suma en lo gastado y sigue por pagar hasta que lo cobre el banco. MAL: suma dos veces o sale pagado.",
+    "Apunta un gasto con el nombre y el importe de un recibo, pero en otra categoría, como Ocio. BIEN: cuenta como gasto. MAL: desaparece de lo gastado.",
+    "En Plan, con «Mi ciclo» y la nómina sin llegar, abre «A dónde va tu sueldo». BIEN: salen el alquiler, los recibos y las cuotas ya cobrados estos días y «Te sobran» baja con ellos. MAL: falta alguno, o cambia una cifra con la nómina llegada a tiempo.",
+    "En Ajustes abre «Compartir cartera», Compartido y las copias, también con mala cobertura. BIEN: abren, o avisan de que no hay conexión y al volver a tocar con red abren. MAL: avisan con el fichero ya llegando, o no vuelven a abrir."
+   ],
+   "en": [
+    "In Spending, add a bill you already have in Bills, with the same name, amount and bank. RIGHT: it counts once, isn't added to what you've spent and stays unpaid until the bank charges it. WRONG: it counts twice or shows as paid.",
+    "Add an expense with a bill's name and amount but in another category, such as Leisure. RIGHT: it counts as spending. WRONG: it disappears from what you've spent.",
+    "In Plan, with “My cycle” and your pay not in yet, open “Where your pay goes”. RIGHT: rent, bills and instalments already charged these days are listed and “You have left” goes down with them. WRONG: one is missing, or a figure changes when your pay arrived on time.",
+    "In Settings open “Share wallet”, Shared and the backups, also on a weak connection. RIGHT: they open, or say there's no connection and open when you tap again once online. WRONG: they warn while the screen is arriving, or never open again."
+   ],
+   "ca": [
+    "A Despeses, apunta un rebut que ja tinguis a Rebuts, amb el mateix nom, import i banc. BÉ: compta una sola vegada, no suma en el que has gastat i continua per pagar fins que el cobri el banc. MALAMENT: suma dues vegades o surt pagat.",
+    "Apunta una despesa amb el nom i l’import d’un rebut, però en una altra categoria, com Oci. BÉ: compta com a despesa. MALAMENT: desapareix del que has gastat.",
+    "A Pla, amb «El meu cicle» i la nòmina sense arribar, obre «On va el teu sou». BÉ: surten el lloguer, els rebuts i les quotes ja cobrats aquests dies i el que et sobra baixa amb ells. MALAMENT: en falta algun, o canvia una xifra amb la nòmina arribada a temps.",
+    "A Configuració obre «Compartir cartera», Compartit i les còpies, també amb mala cobertura. BÉ: s’obren, o avisen que no hi ha connexió i en tornar a tocar amb xarxa s’obren. MALAMENT: avisen quan la pantalla ja arriba, o no es tornen a obrir."
+   ]
+  }
+ },
+ {
   "v": "4.26.328",
   "d": "2026-12-23",
   "t": {

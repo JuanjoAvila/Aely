@@ -1,3 +1,18 @@
+## [4.26.329] — 2026-12-23 · Candidata de beta: el recibo apuntado a mano cuenta una vez, y las pantallas aparte aguantan una red lenta
+
+- **Por qué (recibos)**: un alquiler que estaba en Recibos y además apuntado a mano sumaba en los dos sitios: «te faltan 750» cuando sobraban 250.
+- **Apuntado a mano (`reciboApuntadoAMano`, `reciboDichoAMano`, 08)**: la fila deja de sumar en Gastos si dice que es ese recibo: nombre completo, céntimos, mes, banco y categoría, y un solo candidato. Con cualquier duda cuenta como gasto, como hasta ahora. El recibo sigue por pagar hasta que lo cobre el banco.
+- **«No es este recibo» (`sinVetoAMano`)**: lo devuelve a Gastos; deshacerlo solo quita el veto, sin apuntar un pago.
+- **Nómina retrasada (`repEnPeriodo`, 17)**: con «Mi ciclo», lo cobrado entre el fin previsto del ciclo y hoy entra en el reparto. Antes no estaba en ningún trozo y «Libre» decía de más. Si caben dos cuotas de una deuda, van en una línea.
+- **Por qué (pantallas aparte)**: si el fichero de una pantalla no contestaba, la petición se quedaba guardada y volver a tocar no pedía nada.
+- **La puerta (`trozoCarga`, 15)**: los 8 s son de quien espera, no de la petición, así que tocar con la precarga en reposo a medias estrena plazo. A los 4 s sin respuesta, o si aquella falla, se pide una vez más. Manda la primera que trae la pantalla; la otra ya no se ejecuta, y nunca hay más de dos en camino.
+- **Service worker (`public/sw.js`)**: la librería de la nube pasa a imprescindible. Sin ella no se jubila la versión anterior; si aun así falta, tocar Compartido avisa.
+- **Copias**: la comparación viaja con su visor (`CopiasVisor`), fuera de la portada.
+- **Pruebas**: `recibos-tabla` (la tabla cerrada, 30 filas), `recibo-apuntado-a-mano`, `dinero-ciclo`, `puerta-trozo` (todas las pantallas aparte, con el reloj simulado) y, en el navegador, `compartir-perezoso` y `sw-red-cortada`.
+- **Límite**: el salto desde un service worker anterior a la 4.26.326 sigue como estaba.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.328] — 2026-12-23 · Candidata de beta: contar un problema
 
 - **Por qué**: avisar de un movimiento mal obligaba a hacer una captura y explicarlo por fuera de la app.
