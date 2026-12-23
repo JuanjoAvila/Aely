@@ -216,12 +216,13 @@ function AvisosCaducidadBanco({state, onReconnect}){
   const [links,setLinks]=useState(null);
   useEffect(function(){
     if(!cloud.enabled()) return;
-    let vivo=true;
+    let vivo=true, vez=0;
     // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
     // cada sync o al renovar, que es cuando la fecha puede cambiar.
     // Con la hora a la que se PIDIÓ: con un renovar a medias, unas filas de antes no dicen cómo quedó.
-    const lee=function(){ const ini=Date.now(); bankFilasDe()
-      .then(function(x){ if(vivo) setLinks({r:x.r,t:ini,u:x.u,o:x.o}); }).catch(function(){}); };
+    // Al cambiar de cartera se vacía en el acto, y una lectura de la anterior que llegue tarde no cuenta.
+    const lee=function(e){ const ini=Date.now(), n=++vez; if(e&&e.detail==="cartera") setLinks(null); bankFilasDe()
+      .then(function(x){ if(vivo&&n===vez) setLinks({r:x.r,t:ini,u:x.u,o:x.o}); }).catch(function(){}); };
     const renueva=function(){ return (bankRenuevaMarca()||{}).r; };
     const h=function(e){ if(!vivo||!e||!Array.isArray(e.detail)) return;
       if(renueva()) lee(); else setLinks({r:e.detail,t:0}); };

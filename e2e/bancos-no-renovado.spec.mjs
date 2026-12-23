@@ -206,3 +206,86 @@ test("★ pasa a la compartida con el viaje al banco abierto: allí no sale, y a
   await pasaA("e2e-user");
   await expect(page.locator(".v4-bank-issues.soon .v4-bank-issue")).toContainText(SIGUE + DIA);
 });
+
+/* EL CAMBIO DE VERDAD, sin tocar el mapa a mano: al arrancar la nube contesta que la cartera es otra
+   (unirse, salir, expulsada), o entra otra persona, con la pantalla puesta o el permiso en el aire. */
+const NADIE = "44444444-4444-4444-8444-444444444444";
+async function enVuelo(page, { banco, quien, fila }) {
+  await page.route("https://bank.invalid/**", (r) => r.fulfill({ contentType: "text/html", body: "BANCO" }));
+  const cta = { id: "cx", ent: "caixabank", name: "Nómina", value: 900, cur: "EUR", bankIban: "ES01", bankUid: "c1" };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedLoggedInDashboard(page, {
+    __cloudRows: { bank_links: [Object.assign({}, CAIXA, { valid_until: en(4) }), Object.assign({}, CAIXA, { user_id: OTRA }, fila)] },
+    __cloudRpc: { datos_mi_dueno: { delayMs: "suelta", data: OTRA, error: null } },
+    __cloudDelays: { "fn:bank-connect": "suelta" }, __cloudFns: { "bank-connect": { data: banco, error: null } },
+    ...(quien ? { __authEvent: "SIGNED_IN", __authEventUserId: quien, __authEventDelayMs: "suelta" } : {}),
+    hasBankLink: true, obAccounts: [], bankTx: [], bankIssues: [], accounts: [cta], settings: { autoPrices: false },
+  });
+  await page.addInitScript(({ OTRA, cta }) => {
+    localStorage.setItem("mc_datos_dueno", JSON.stringify({ "e2e-user": "e2e-user" }));
+    window.__avisos = [];
+    new MutationObserver(() => document.querySelectorAll(".toast").forEach((e) => {
+      if (window.__avisos[window.__avisos.length - 1] !== e.textContent) window.__avisos.push(e.textContent);
+    })).observe(document, { childList: true, subtree: true, characterData: true });
+    const s = JSON.parse(localStorage.getItem("micartera_v3") || "{}"), at = Date.now() - 86400000;
+    window.__e2eCloudRows.app_state = [{ user_id: OTRA, updated_at: new Date(at).toISOString(),
+      data: Object.assign({}, s, { _historyOwner: OTRA, _savedAt: at, accounts: [Object.assign({}, cta, { name: "La compartida" })] }) }];
+  }, { OTRA, cta });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await cartera(page);
+}
+const suelta = async (page, n) => { await page.waitForFunction((n) => window.__e2eSuelta[n], n); await page.evaluate((n) => window.__e2eSuelta[n](), n); };
+const duenos = (page) => page.evaluate(() => [mcDatosSeguro("e2e-user"), (mcLoadRaw(mcStateKey()) || {})._historyOwner]);
+const caduca = (page) => page.locator(".v4-bank-issues.soon .v4-bank-issue");
+const marcas = (page) => page.evaluate(() => [localStorage.getItem("mc_bk_pend"), (window.__e2eInvokes || []).filter((i) => i.name === "bank-connect").length]);
+
+test("★ cambia la cartera con la pantalla puesta: el aviso de la anterior se va, y lo que se ve es de la nueva", async ({ page }) => {
+  await enVuelo(page, { banco: { error: "error" } });
+  await expect(caduca(page)).toContainText("caduca en 4 días");
+  await suelta(page, "datos_mi_dueno");
+  await expect(caduca(page)).toHaveCount(0);
+  await expect.poll(() => duenos(page)).toEqual([OTRA, OTRA]);
+  await expect(page.locator('.page-live[data-pag="cartera"]')).toContainText("La compartida");
+});
+
+test("★ y si en la nueva también caduca, se ve la fecha de la nueva", async ({ page }) => {
+  await enVuelo(page, { banco: { error: "error" }, fila: { valid_until: en(2) } });
+  await expect(caduca(page)).toContainText("caduca en 4 días");
+  await suelta(page, "datos_mi_dueno");
+  await expect(caduca(page)).toContainText("caduca en 2 días");
+});
+
+test("★ cambia la cartera con el permiso en el aire: no sale al banco ni queda como suyo", async ({ page }) => {
+  await enVuelo(page, { banco: { ok: true, url: "https://bank.invalid/x" } });
+  await caduca(page).locator(".v4-bank-issue-cta").click();
+  await page.waitForFunction(() => window.__e2eSuelta["fn:bank-connect"]);
+  await suelta(page, "datos_mi_dueno");
+  await expect.poll(() => duenos(page)).toEqual([OTRA, OTRA]);
+  await suelta(page, "fn:bank-connect");
+  await expect.poll(() => avisos(page)).toContain("La cartera ha cambiado");
+  expect(await marcas(page)).toEqual([null, 1]);
+  expect(page.url()).not.toContain("bank.invalid");
+});
+
+for (const ok of [true, false]) test("★ entra otra persona con el permiso en el aire y el banco dice que " + (ok ? "sí" : "no") + ": nada a su nombre", async ({ page }) => {
+  await enVuelo(page, { banco: ok ? { ok: true, url: "https://bank.invalid/x" } : { error: "error" }, quien: NADIE });
+  await caduca(page).locator(".v4-bank-issue-cta").click();
+  await page.waitForFunction(() => window.__e2eSuelta["fn:bank-connect"]);
+  await suelta(page, "auth");
+  // Aún no se sabe de quién es su cartera, y el banco de la persona de antes ya no se ve.
+  await expect(caduca(page)).toHaveCount(0);
+  await suelta(page, "fn:bank-connect");
+  await expect.poll(() => avisos(page)).toContain(ok ? "La cartera ha cambiado" : "No se pudo conectar el banco");
+  expect(await avisos(page)).not.toMatch(/CaixaBank|Sigue funcionando/);
+  expect(await marcas(page)).toEqual([null, 1]);
+  expect(page.url()).not.toContain("bank.invalid");
+});
+
+test("sin ningún cambio, el permiso sale al banco y queda a nombre de quien tocó", async ({ page }) => {
+  await enVuelo(page, { banco: { ok: true, url: "https://bank.invalid/x" } });
+  await caduca(page).locator(".v4-bank-issue-cta").click();
+  await suelta(page, "fn:bank-connect");
+  await page.waitForURL(/bank\.invalid/);
+});

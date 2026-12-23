@@ -2150,6 +2150,8 @@ function mcApartarSiAjeno(ref, set, u, du){
   expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
+  // Los bancos en pantalla también eran de la de antes: su «caduca en 4 días · Renovar» seguía puesto en la nueva.
+  if(!mcLocalEsDeDatos(antes,u,du)) try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed",{detail:"cartera"})); }catch(e){}
   return true;
 }
 /* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
@@ -2933,6 +2935,8 @@ const cloud = (function(){
       // platform:"app" → bank-callback devuelve la página puente micartera:// (vuelve a la APP,
       // no al navegador — bloqueante 3 del feedback pareja). En web, redirect normal con ?bank=.
       const native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+      // Quien tocó, que es para quien sale el permiso: al contestar el servidor la sesión ya puede ser de otra persona.
+      const toque=_bankToque, u=toque.split(" ")[0];
       // `confirm:true` (SEG-02): el banco no queda activo al volver, sino cuando ESTA app lo confirma
       // con su sesión (`bankConfirm`). Un servidor que no conozca el campo lo ignora y vuelve con
       // el `ok` de siempre, que la app sigue aceptando.
@@ -2941,7 +2945,9 @@ const cloud = (function(){
       // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
       if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
-      let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
+      let quien=""; try{ const s=(await sb.auth.getSession()).data.session; quien=s?s.user.id:""; }catch(e){}
+      // Otra persona, u otra cartera: no se la manda al banco con un permiso que no es suyo.
+      if((quien&&quien!==u)||mcDatosToque(u)!==toque) throw bankOtraCartera();
       bankVueltaAbre(u, Date.now());
       return data;   // { ok, url }
     },
