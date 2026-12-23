@@ -122918,6 +122918,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "VERSION_MARGEN_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaRechazada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaEspera"
       }
     ],
     "unidades": true
@@ -126620,6 +126628,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "VERSION_MARGEN_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaRechazada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaEspera"
       }
     ],
     "unidades": true
@@ -157637,6 +157653,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "VERSION_MARGEN_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaRechazada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaEspera"
       }
     ],
     "unidades": true
@@ -162546,6 +162570,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "VERSION_MARGEN_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaRechazada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subidaEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
       }
     ],
     "unidades": true
