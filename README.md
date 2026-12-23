@@ -164,7 +164,7 @@ mi-cartera/
 │   ├── shell.html          #     HTML shell (React, CSS, vendors)
 │   ├── build-order.json    #     Orden de ensamblado de módulos
 │   ├── modules/            #     17 ficheros JS (core, i18n, motor, app, boot, v4, ayuda…)
-│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js, «Revisar esta beta» → public/panel-beta.js, modo viaje → public/viaje.js, Compartido y el hogar → public/compartido.js, calendario de suscripciones (cuentas, hoja y pantalla) → public/calendario-subs.js; se piden al usarlos
+│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js, «Revisar esta beta» → public/panel-beta.js, modo viaje → public/viaje.js, Compartido y el hogar → public/compartido.js, calendario de suscripciones (cuentas, hoja y pantalla) → public/calendario-subs.js, chat de la ardilla (cifras, ella, hoja y preguntas) → public/chat.js; se piden al usarlos
 ├── public/                 # Artefacto desplegable (generado + estáticos)
 │   ├── index.html          #     Generado por `npm run build` — no editar a mano
 │   ├── manifest.json · sw.js · vendor/ · fonts/
@@ -226,7 +226,7 @@ npm run test:e2e                  # solo Playwright
 
 **Sentry en prod:** secret `SENTRY_DSN` en GitHub Actions (inyectado al deploy) — [docs/SENTRY.md](docs/SENTRY.md).  
 **Categorías:** diccionario amplio de keywords (incluye impuestos/multas) + lo que aprende de cada corrección, también con el comercio escrito distinto — [docs/CATEGORIZE.md](docs/CATEGORIZE.md). Sin IA de pago desde el 19/11/2026 (la Edge `categorize` sigue desplegada, sin uso).
-**Pregúntame:** se abre con la ardilla de la cabecera de Inicio (un globito la presenta la primera vez); es una guía local y offline para presupuesto, recibos, cuentas y uso de la app. También entiende órdenes («el cargo de 25 es la piscina») y pide un «Sí» antes de cambiar nada. La interpretación con OpenAI es opcional, requiere consentimiento y permanece apagada hasta configurar el backend — [brief y límites](docs/briefs/asistente-hibrido-2026-09-16.md).
+**Pregúntame:** se abre con la ardilla de la cabecera de Inicio (un globito la presenta la primera vez); la ardilla salta a la cabecera de un chat que contesta en el móvil, y sin red, a «¿En qué se me va el dinero?», «¿Llego a fin de mes?» y «¿Qué me cobran esta semana?» con las cifras de Gastos, Inicio y Plan. «Más ayuda» es la guía local de presupuesto, recibos, cuentas y uso de la app. También entiende órdenes («el cargo de 25 es la piscina») y pide un «Sí» antes de cambiar nada. La interpretación con OpenAI es opcional, requiere consentimiento y permanece apagada hasta configurar el backend — [brief y límites](docs/briefs/asistente-hibrido-2026-09-16.md).
 
 ```bash
 # (opcional, local) sellar versión del SW manualmente

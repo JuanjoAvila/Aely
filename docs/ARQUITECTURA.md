@@ -928,6 +928,20 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
+### El chat de la ardilla: `public/chat.js`, fuera del bundle (23/12/2026)
+
+La hoja que abre la ardilla de Inicio. Cuatro ficheros de `src/lazy/`: `chat-cifras.js` (las cuentas, puras), `chat-ardilla.js`
+(ella: el vuelo del círculo a la cabecera, mirar, asomarse), `chat.js` (hoja, hilo y `window.MC_CHAT`, cuyo contrato va en su
+cabecera) y `chat-preguntas.js` (las tres preguntas). **Ninguna cifra se calcula en el chat:** salen de `dashboardBudgetStats`,
+`cycleTiming` y `cyclePaceState` (Inicio), `planChargesMonth` (Recibos) y `categorySpentByMonth` (Categorías de Gastos); si una
+pantalla cambia su cuenta, el chat cambia con ella. «¿En qué se me va?» compara meses naturales cerrados: el mes en curso y un
+primer mes a medias no sirven para decir que algo ha subido. Lo que no se sabe sale «—» con el porqué.
+
+`HelpAssistant` (16) sigue llevando lo de siempre (órdenes, temas, permiso de la IA) y le pasa al chat su respuesta ya pintada;
+lo que se pregunta con los botones no sale del móvil. `trozosCalienta` deja `chat.js` leído en reposo; si al tocar no está, se
+espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Ampliar el chat es llamar a `MC_CHAT` desde
+otro fichero, sin tocar estos.
+
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en

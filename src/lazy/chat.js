@@ -6,7 +6,7 @@
      estado: la línea bajo «Pregúntame». frase: texto, o trozos con lo que va en negrita: ["Gastas ", {b:"26 €"}].
    · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
      barras = {vals, letras, sel, marcas, al(i)}; `al(i)` devuelve {lado, cifra, sub, bien, voz} del mes que toca el dedo.
-     lista = [{dia, mes, nombre, sub, importe}], importes en euros. El que oculta los importes es el chat: no los formatees antes.
+     lista = [{dia, mes, nombre, sub, importe, aprox}], importes en euros (`aprox` pone «≈»). El que oculta los importes es el chat: no los formatees antes.
    · botones = [{texto, fn, principal}]: al tocar, `fn()` puede devolver otra respuesta. Los de la tarjeta van dentro; los otros, debajo.
    · hoja(elemento, alto): hoja encima con la ardilla asomada. `elemento`: uno de React o `function(cierra)` que lo devuelve; `alto`: tope en px.
      Devuelve {cierra}. Atrás, tirar, la X y el velo la cierran solos y vuelve al chat.
@@ -133,7 +133,7 @@
       b&&h(Barras,{b:b,sel:s[0],pon:s[1],ella:p.ella,nombre:c.titulo}),
       c.lista&&c.lista.length>0&&h("div",{className:"ch-lista"},c.lista.map(function(x,i){
         return h("div",{key:i,className:"ch-cargo"},h("div",{className:"ch-dt"},h("b",null,x.dia==null?"—":x.dia),x.mes&&h("span",null,x.mes)),
-          h("div",{className:"ch-nm"},x.nombre,x.sub&&h("span",null,x.sub)),h("div",{className:"ch-am"},x.importe==null?"—":eur(x.importe)));
+          h("div",{className:"ch-nm"},x.nombre,x.sub&&h("span",null,x.sub)),h("div",{className:"ch-am"},x.importe==null?"—":(x.aprox?"≈ ":"")+eur(x.importe)));
       })),
       c.nota&&h("div",{className:"ch-nota"},c.nota),
       h(Botones,{lista:c.botones,toca:p.toca}));
@@ -207,7 +207,9 @@
     };
     var envia=function(e){
       if(e) e.preventDefault();
-      var texto=p.question.trim(); if(!texto) return;
+      // Enviar vacía la casilla, así que el botón no se apaga con ella: tocarlo sin texto lleva a escribir.
+      var texto=p.question.trim(); if(p.busy) return;
+      if(!texto){ var q0=document.getElementById("help-question"); if(q0) q0.focus(); return; }
       var q=preguntas.find(function(x){ return llano(x.texto())===llano(texto); });
       if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
       p.setQuestion("");
@@ -263,7 +265,7 @@
           h("textarea",{id:"help-question",className:"v4-bills-search aely-help-q",rows:1,maxLength:600,value:p.question,enterKeyHint:"send",placeholder:t("ch_escribe"),"aria-label":t("help_question"),
             onTouchStart:function(e){ e.stopPropagation(); },onTouchMove:function(e){ e.stopPropagation(); },onChange:function(e){ p.setQuestion(e.target.value); },
             onKeyDown:function(e){ if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing) envia(e); }}),
-          h("button",{type:"submit",className:"btn btn-primary aely-help-send",disabled:!p.question.trim()||p.busy},t(p.busy?"help_wait":"help_send")))),
+          h("button",{type:"submit",className:"btn btn-primary aely-help-send",disabled:p.busy},t(p.busy?"help_wait":"help_send")))),
       h("div",{ref:capa,className:"ch-vuelo","aria-hidden":"true"}),
       en[0]&&h(Encima,{key:en[0].id,o:en[0],ella:function(){ return ella.current; },capa:function(){ return capa.current; },fuera:function(){ en[1](null); },
         vuelve:function(){ if(ella.current&&cabina.current&&!atras.current.classList.contains("v4-sheet-out")) ella.current.ve(sitio(),capa.current); }}));
