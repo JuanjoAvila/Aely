@@ -202,7 +202,8 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(hoja).toBeVisible();
-  await expect(hoja.locator('.cas-row[data-k="rec"]')).toContainText("+1 cuota en Deudas");
+  await expect(hoja.locator('.cas-row[data-k="rec"]')).toContainText("1 deuda");
+  await expect(hoja.locator('.cas-row[data-k="rec"]')).not.toContainText("cuota");
   await hoja.locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
   await expect(det).toContainText("Sin aportación configurada");
