@@ -12,8 +12,9 @@ test.describe.configure({ mode: "parallel", timeout: 180_000 });
 const dia = (d) => String(d).slice(8, 10);
 // Cada gasto en una línea: los que cambian de fecha llevan el día detrás, para verlo también.
 const linea = (n, x, d, cat) => n + ":" + Number(x) + (/Fecha/.test(n) ? "@" + dia(d) : "") + (/Categoria/.test(n) ? "#" + cat : "");
+// Un nombre que espera a la red vive en `renamePending`: es el que enseña la lista.
 const estado = async (page) => { const s = await page.evaluate(() => { const x = mcLoadRaw(mcStateKey()) || {}, del = expenseDeletedSet(x);
-  return { limite: x.budget, gastos: (x.expenses || []).filter((e) => !expenseIsTombstoned(e, del)).map((e) => [e.merchant, e.amount, e.date, e.category]) }; });
+  return { limite: x.budget, gastos: (x.expenses || []).filter((e) => !expenseIsTombstoned(e, del)).map((e) => [(e.renamePending || e).merchant, e.amount, e.date, e.category]) }; });
   return { limite: s.limite, gastos: s.gastos.map((g) => linea(...g)).sort() }; };
 const enNube = (nube, id) => ({ limite: ((nube.tablas.app_state || []).find((r) => r.user_id === id) || { data: {} }).data.budget,
   gastos: (nube.tablas.expenses || []).filter((r) => r.user_id === id).map((r) => linea(r.comercio, r.importe, r.fecha, r.cat)).sort() });

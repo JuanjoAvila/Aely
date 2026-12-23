@@ -48,6 +48,11 @@ await test("un cargo del banco y un cambio solo de nombre no compiten: ahí no s
   es(que(edita(con(b),b,b2,T),[fila(gasto(18,{source:"ob"}),T-60000)]),NADA);
   const n=gasto(12,{merchant:"Desayuno"});
   es(que(edita(con(viejo),viejo,n,T),[fila(gasto(12,{merchant:"Bar"}),T-60000)]),NADA);
+  // Con el importe corregido antes: la lápida es de aquello, no dice quién puso el nombre más tarde.
+  const s=edita(con(viejo),viejo,mia,T), con1=e=>Object.assign({},s,{expenses:[e]});
+  for(const at of [T-60000,T+1000]) es(que(con1(gasto(15,{merchant:"Desayuno"})),[fila(gasto(15,{merchant:"Bar"}),at)]),NADA);
+  // Y si el banco ya se quedó con el apunte, su importe no lo discute una corrección a mano.
+  for(const at of [T-60000,T+60000]) es(que(con1(gasto(15,{source:"ob",ent:"trade_republic"})),[fila(suya,at)]),NADA);
 });
 await test("aplicar: gana la de aquí (la otra queda retirada) o la de la nube (la de aquí sale); sin nada, el mismo estado",()=>{
   const s=edita(con(viejo,gasto(9,{id:"otro",merchant:"Pan"})),viejo,mia,T);
