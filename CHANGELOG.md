@@ -1,3 +1,16 @@
+## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
+
+- **Por qué el hueco**: `.cs-lista` reservaba 330 px. Con una sola suscripción sobraban unos 230 px por encima del hueco de la barra: a 412 px de ancho, 338 px vacíos al bajar del todo.
+- **La página acaba donde acaba la lista**: fuera la reserva fija. El alto del calendario no cambia con 4, 5 o 6 semanas; solo lo cambia la lista.
+- **Sin salto al pasar a un mes con menos** (`Suelo`): si la página está bajada, el alto anterior se aguanta mientras `scrollTop` baja hasta el nuevo final, y se suelta al llegar. Con el dedo puesto, espera. Con «reducir movimiento», o si no hace falta moverse, se suelta en el acto.
+- **Por qué el tirón se bloqueaba**: el calendario lleva `data-noswipe` y el tirón de sección ignoraba cualquier toque que naciera ahí. Medido con toques de verdad: desde el calendario no cambiaba de sección en ningún mes; desde la cabecera y la lista, siempre. Tras pasar de mes el dedo sigue encima del calendario, que ocupa media pantalla.
+- **Cada gesto, a lo suyo**: el tirón ya no ignora `[data-cal]`. De lado manda el calendario, y si el dedo se tuerce hacia abajo con la hoja ya cogida, el tirón no entra. Cambiar de pestaña deslizando sobre el calendario sigue sin pasar.
+- **Las otras hojas**: Deudas, medida igual, con 0, 1 y 12: no tiene este hueco. Metas y Recibos, medidas también con 0, 1 y 12: tampoco.
+- **Peso**: la descarga principal queda en 630.798 B con gzip y 2.226.578 B minificada; no se toca ningún tope.
+- **Pruebas**: `gastos-subs-hueco` y `gastos-subs-tiron`, nuevas, en el navegador y con toques de verdad. `nueva-contrasena` fallaba desde la 4.26.340 porque no cargaba `bankRenuevaCierra`: era la prueba, no la app.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.341] — 2026-12-23 · Candidata de beta: el límite sugerido deja un 20 % para ahorrar, un recibo movido vuelve a su día y el aviso de renovar es de su cartera
 
 - **Por qué**: «Tu presupuesto del mes» proponía gastar todo lo que quedaba tras recibos y deudas. Ahora deja un 20 % de los sueldos (regla 50/30/20). El límite ya guardado no cambia.
