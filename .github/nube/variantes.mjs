@@ -1,0 +1,12 @@
+// A/B: B cambia UNA cosa, que la lectura de la nube conserve el objeto de antes cuando el contenido es identico.
+const una = (h, a, b) => { const n = h.split(a).length - 1; if (n !== 1) throw new Error("el parche casa " + n + " veces: " + a.slice(0, 60)); return h.replace(a, () => b); };
+const IGUAL = `function __eq(a,b){if(a===b)return!0;if(!a||!b||typeof a!="object"||typeof b!="object"||Array.isArray(a)!==Array.isArray(b))return!1;const k=Object.keys(a);if(k.length!==Object.keys(b).length)return!1;for(let i=0;i<k.length;i++)if(!Object.prototype.hasOwnProperty.call(b,k[i])||!__eq(a[k[i]],b[k[i]]))return!1;return!0}
+function __conserva(p,n){const o=Object.assign({},n);Object.keys(o).forEach(function(k){if(o[k]!==p[k]&&Object.prototype.hasOwnProperty.call(p,k)&&__eq(p[k],o[k]))o[k]=p[k]});if(p.settings&&o.settings&&p.settings!==o.settings){o.settings=Object.assign({},o.settings);Object.keys(o.settings).forEach(function(k){if(__eq(p.settings[k],o.settings[k]))o.settings[k]=p.settings[k]})}return o}
+`;
+const FIN = "edited?planSyncEditState(next,Date.now()):next)";
+export const conserva = (h) => una(una(h, "function stateDeps(state,keys){", IGUAL + "function stateDeps(state,keys){"), FIN, "edited?planSyncEditState(next,Date.now()):__conserva(prev,next))");
+export const contadores = (h) => { for (const f of ["netWorthSeries", "monthBudgetStats", "dashboardBudgetStats", "planReparto", "gastoRealMedio", "insumosSaldoGasto", "reconcileGemelosAutomaticos"]) { const m = h.match(new RegExp("function " + f + "\\([^)]*\\)\\{", "g")); if (!m || m.length !== 1) throw new Error("sin " + f); h = h.replace(m[0], () => m[0] + `(window.__n=window.__n||[]).push(["${f}",Math.round(performance.now())]);`); } return h; };
+export const mira = (h) => { const x = h.includes("__conserva(prev,next)") ? "__conserva(prev,next)" : ":next)})},[]),committedRef";
+  const cola = `(window.__sets=window.__sets||[]).push([Math.round(performance.now()),edited,Object.keys(Object.assign({},prev,R)).filter(k=>prev[k]!==R[k]).map(k=>k+(window.__E(prev[k],R[k])?"=":"!"))]),R`;
+  h = una(h, "function stateDeps(state,keys){", `window.__E=function E(a,b){if(a===b)return!0;if(!a||!b||typeof a!="object"||typeof b!="object")return!1;const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>E(a[x],b[x]))};function stateDeps(state,keys){`);
+  return x[0] === "_" ? una(h, x, `(function(R){return ${cola}})(__conserva(prev,next))`) : una(h, x, `:(function(R){return ${cola}})(next))})},[]),committedRef`); };
