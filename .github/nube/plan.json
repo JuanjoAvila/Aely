@@ -1,0 +1,9 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/gastos-subs-hueco.spec.mjs e2e/gastos-subs-tiron.spec.mjs e2e/gastos-calendario-subs.spec.mjs e2e/gastos-v5-subs.spec.mjs",
+  "e2e/gastos-suscripciones-deteccion.spec.mjs e2e/gastos-suscripciones-movil.spec.mjs e2e/gastos-v5-secciones.spec.mjs e2e/gastos-v5-ciclos.spec.mjs e2e/gastos-lista-ligera.spec.mjs e2e/swipe-pestanas.spec.mjs",
+  "e2e/rendimiento-tabs.spec.mjs e2e/ux16-haptics.spec.mjs e2e/ux16-round2-haptics.spec.mjs e2e/ux16-round3-haptics.spec.mjs e2e/ux16-round9-haptics.spec.mjs",
+  "e2e/revisar-beta.spec.mjs"
+ ]
+}
