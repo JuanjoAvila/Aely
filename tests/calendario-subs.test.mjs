@@ -531,3 +531,16 @@ test("el móvil que solo se ve en el banco también se pregunta, y al pasarlo a 
   assert.deepEqual([pasado.preguntas.length,...pasado.mes(SEP).cobros.map(x=>x.dia)],[0,28,28]);
   assert.equal(modelo({...s,fixed:[fijo],subsDentro:[no]}).preguntas.length,0,"lo contestado vale también allí");
 });
+
+test("por el mismo móvil se pregunta una vez: el recibo «Móvil» es el que en el banco se llama de otra forma",()=>{
+  const pep=mensual("PEPEPHONE",28,25,{category:"telefonia"},[5,6,7,8]), digi=mensual("DIGI SPAIN",3,10,{category:"telefonia"});
+  const movil={id:"mov",name:"Móvil",amount:22,freq:"mes",day:5,account:"sabadell",category:"telefonia"}, lee=(e,p)=>modelo(estado(e,p)).preguntas.map(q=>q.name);
+  igual(lee(pep,{fixed:[movil]}),["Móvil"]);
+  igual(lee(pep.concat(digi),{fixed:[movil]}),["Móvil","DIGI SPAIN"],"el otro móvil, que no se parece en importe, también");
+  igual(lee(pep.concat(mensual("PEPEPHONE",12,8,{category:"telefonia"})),{}),["PEPEPHONE"],"dos importes del mismo comercio");
+  igual(lee(pep,{fixed:[{...movil,id:"seg",name:"Seguro móvil",category:"seguros"}]}),["PEPEPHONE"],"un seguro no es la línea");
+  // Lo contestado o incluido antes de apuntarlo en Recibos con otro nombre sigue valiendo.
+  const q=modelo(estado(pep)).preguntas[0], prime={id:"a",nombre:"Prime Video",category:"suscripciones",desde:SEP,en:9,...q.pon};
+  igual(lee(pep,{fixed:[movil],subsDentro:[{id:"q",preg:q.id,en:9}]}),[]);
+  igual(lee(pep,{fixed:[movil],subsDentro:[prime]}),[]);
+});

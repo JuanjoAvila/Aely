@@ -438,14 +438,22 @@ function csModelo(s, subs, ahora){
      que una versión de antes guarda sin leerla. Con alguna ya apuntada dentro también está contestado. */
   // Contestado cuando solo se veía en el banco, vale al pasarlo a Recibos.
   const dicho=function(id,l){ return apuntadas.some(function(d){ return d.preg&&(d.preg===id||l.some(function(x){ return csEs(x,d.preg); })); }); };
-  const sinDecir=fijos.filter(function(f){ return csLinea(f)&&!dicho(f.id,porFijo.get(f.id)||[]); });
-  const enBanco=lineas.map(function(o){ const c=csClave(o.serie); return {id:c,name:o.nombre,category:o.cat,key:o.key,serie:o.serie,pon:{va:{ref:c}}}; });
-  const sinDecirBanco=enBanco.filter(function(f){ return !dicho(f.id,[f.serie]); });
+  const vive=function(f){ for(let i=0;i<12;i++){ const a=csAM(hoy.ym+i); if(occursIn(f,a.m,a.y)&&!fixedPausedIn(f,a.y,a.m)) return true; } return false; };
+  /* Preguntar dos veces por el mismo móvil sería peor que no preguntar. Un comercio que cobra dos importes es uno, el mayor; y un
+     recibo de móvil sin ningún cobro reconocido («Móvil») será el que en el banco se llama «PEPEPHONE»: el de importe más cercano. */
+  const uno=lineas.filter(function(o){ return !lineas.some(function(p){ return p!==o&&p.serie.mkey===o.serie.mkey&&(p.serie.ultimo-o.serie.ultimo||(p.key<o.key?1:-1))>0; }); });
+  const suya=new Map(), cogidas=new Set(), pares=[];
+  fijos.forEach(function(f){ if(csLinea(f)&&vive(f)&&!porFijo.has(f.id)&&!(en.filas.get(f.id)||[]).length) uno.forEach(function(o){ pares.push([Math.abs((fixedBancoIn(f,hoy.m,hoy.y)||Number(f.amount)||0)-o.serie.ultimo),f,o]); }); });
+  pares.sort(function(a,b){ return a[0]-b[0]; }).forEach(function(p){ if(!suya.has(p[1].id)&&!cogidas.has(p[2])){ suya.set(p[1].id,p[2]); cogidas.add(p[2]); } });
+  const deLinea=function(o){ return o?lineas.filter(function(p){ return p.serie.mkey===o.serie.mkey; }):[]; };
+  const seriesDe=function(o){ return deLinea(o).map(function(p){ return p.serie; }); };
+  const lleva=function(l){ return dentro.some(function(it){ return !!it.va&&l.indexOf(it.va.key)>=0; }); }, llave=function(o){ return o.key; };
+  const sinDecir=fijos.filter(function(f){ return csLinea(f)&&!dicho(f.id,(porFijo.get(f.id)||[]).concat(seriesDe(suya.get(f.id)))); });
+  const enBanco=uno.filter(function(o){ return !cogidas.has(o); }).map(function(o){ const c=csClave(o.serie); return {id:c,name:o.nombre,category:o.cat,key:o.key,de:o,pon:{va:{ref:c}}}; });
+  const sinDecirBanco=enBanco.filter(function(f){ return !dicho(f.id,seriesDe(f.de)); });
   const preguntas=sinDecir.filter(function(f){
-    if(dentro.some(function(it){ return it.va&&it.va.key==="f:"+f.id; })) return false;
-    for(let i=0;i<12;i++){ const a=csAM(hoy.ym+i); if(occursIn(f,a.m,a.y)&&!fixedPausedIn(f,a.y,a.m)) return true; }
-    return false;
-  }).concat(sinDecirBanco.filter(function(f){ return !dentro.some(function(it){ return it.va&&it.va.key===f.key; }); }));
+    return vive(f)&&!lleva(["f:"+f.id].concat(deLinea(suya.get(f.id)).map(llave)));
+  }).concat(sinDecirBanco.filter(function(f){ return !lleva(deLinea(f.de).map(llave)); }));
   /* Dónde puede ir incluida `it` (null: una nueva): primero los recibos, con los de móvil delante, y luego las suscripciones. Ni ella,
      ni la misma cobrada aparte, ni lo que ya cuelga de ella: sería un círculo. `pon` es lo que se guarda. */
   const donde=function(it){

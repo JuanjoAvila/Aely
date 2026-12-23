@@ -111,7 +111,9 @@ const MUSICA={id:'s-musica',name:'Musica Ejemplo',amount:10.99,freq:'mes',day:12
 const TIPO=(id,fijo,tipo,en)=>({id,fijo,tipo,en});
 const DENTRO=[{id:'d-series',nombre:'Series Ejemplo',category:'suscripciones',recibo:'r-movil'},{id:'d-nube',nombre:'Nube Ejemplo',category:'suscripciones',recibo:'r-movil',distinta:true},
  TIPO('t-movil','r-movil','recibo',1764547200000),TIPO('t-musica','s-musica','sub',1764547200000),
- {id:'p-movil',preg:'r-movil',en:1764547200000},{id:'d-cine',nombre:'Cine Ejemplo',category:'suscripciones',recibo:'r-movil',va:{ref:'d:d-series',r:'r-movil'},en:1764547200000}];
+ {id:'p-movil',preg:'r-movil',en:1764547200000},{id:'d-cine',nombre:'Cine Ejemplo',category:'suscripciones',recibo:'r-movil',va:{ref:'d:d-series',r:'r-movil'},en:1764547200000},
+ // El móvil que solo se ve en el banco: la incluida va sin recibo, por la clave de su cobro, y la respuesta también.
+ {id:'d-banco',nombre:'Deporte Ejemplo',category:'suscripciones',va:{ref:'linea ejemplo#2500'},en:1764547200000},{id:'p-banco',preg:'linea ejemplo#2500',en:1764547200000}];
 const DECIDIDO={fixed:[MOVIL,LUZ,MUSICA],subsDentro:DENTRO,subsBaja:{gimnasio:1764547200000},subsDismissed:['parking ejemplo']};
 const porId=xs=>copy(xs||[]).sort((a,b)=>a.id<b.id?-1:1);
 const guardado=d=>({recibos:porId(d.fixed).map(f=>f.id),dentro:porId(d.subsDentro),baja:d.subsBaja,no:d.subsDismissed});

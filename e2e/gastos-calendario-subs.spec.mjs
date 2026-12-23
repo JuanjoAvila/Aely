@@ -321,6 +321,46 @@ test("la app pregunta qué incluye el recibo del móvil: se marcan varias, salen
   expect(errores).toEqual([]);
 });
 
+/* Y si el móvil no está en Recibos y solo se ve como cargo del banco, que es lo normal en quien no ha apuntado nada. */
+const PEPE = serie("mo", "PEPEPHONE", meses("28", 6, 7, 8), 25, "telefonia");
+test("el móvil que solo llega como cargo del banco también se pregunta, y lo contestado sigue al volver a abrir", async ({ page }) => {
+  const errores = await abre(page, { subsDentro: [], fixed: base.fixed.slice(1), expenses: base.expenses.concat(PEPE), __seedOnce: true });
+  await listo(page);
+  await expect(pregunta(page)).toHaveCount(1);
+  await expect(pregunta(page)).toContainText("¿PEPEPHONE te incluye alguna?");
+  await expect(fila(page, "PEPEPHONE")).toHaveCount(0);   // es un recibo: se pregunta por él, no sale como suscripción
+  await expect(gastosCifra(page)).toHaveText("43,98 €");
+  await pregunta(page).click();
+  await marca(page, "Prime Video");
+  await accion2(page, "guardar").click();
+  await expect(aviso(page)).toContainText("Prime Video va con PEPEPHONE");
+  const bien = async () => {
+    await expect(fila(page, "Prime Video")).toContainText("va con PEPEPHONE");
+    await expect(fila(page, "Prime Video")).toContainText("en 2 días");
+    await expect(fila(page, "Prime Video")).not.toContainText("€");
+    await expect(pregunta(page)).toHaveCount(0);
+    await expect(gastosCifra(page)).toHaveText("43,98 €");
+  };
+  await bien();
+  await expect.poll(async () => (await guardado(page)).subsDentro).toMatchObject([{ nombre: "Prime Video", va: { ref: "pepephone#2500" } }, { preg: "pepephone#2500" }]);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await gastosSeccion(page, "subs");
+  await listo(page);
+  await bien();
+  expect(errores).toEqual([]);
+});
+
+test("el mismo móvil apuntado en Recibos y visto en el banco con otro nombre se pregunta una sola vez", async ({ page }) => {
+  await abre(page, { subsDentro: [], expenses: base.expenses.concat(PEPE) });
+  await listo(page);
+  await expect(pregunta(page)).toHaveCount(1);
+  await expect(pregunta(page)).toContainText("¿Móvil te incluye alguna?");
+  await expect(globo(page)).toHaveText("2");
+});
+
 test("«No, ninguna» la calla también al volver a abrir, y la pregunta solo sale en el mes de hoy", async ({ page }) => {
   await abre(page, { subsDentro: [], __seedOnce: true });
   await listo(page);
