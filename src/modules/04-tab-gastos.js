@@ -4042,16 +4042,15 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  /* De dónde sale la propuesta, en una línea: sin céntimos y con el € solo al final. El ahorro es lo que falta para que las cifras que se LEEN den la
-     propuesta: lo que ya apartan las metas no va aquí, porque Inicio lo quita después. Su palabra es la del Plan: con los idiomas
-     de antes en la caché, una clave nueva saldría cruda. */
-  const enteras=function(c){ return Math.round(c/100*DISP.k); }, cifras=sug?[sug.sueldos,sug.rec,sug.deudas,sug.c].map(enteras):[0,0,0,0];
-  // En otra moneda, redondear cada cifra puede dejar los sueldos una unidad por debajo de lo que suman las demás.
-  cifras[0]=Math.max(cifras[0],cifras[1]+cifras[2]+cifras[3]); cifras[3]=cifras[0]-cifras[1]-cifras[2]-cifras[3];
-  const cuenta=cifras.map(function(n,i){ return [["s","r","d",""][i],n]; }).filter(function(x){ return x[1]>0; }).map(function(x,i,l){
-    const e=eur0(x[1]/DISP.k), n=i<l.length-1?e.slice(0,-1-DISP.sym.length):e;
-    return x[0]?tf("v4_budget_sug_"+x[0],{x:n}):t("rpt_aho").toLowerCase()+" "+n;
-  }).join(" − ");
+  /* De dónde sale la propuesta, en una línea: sin céntimos y con el símbolo solo al final. Lo que ya apartan las metas no va aquí, porque
+     Inicio lo quita después. La palabra del ahorro es la del Plan: con los idiomas de antes en la caché, una clave nueva saldría cruda. */
+  const L=sug&&limiteCuenta(sug,DISP.k), trozos=[];
+  if(L){
+    const num=function(n){ return eur0(n/DISP.k).slice(0,-1-DISP.sym.length); };
+    [["s",L.s],["r",L.r],["d",L.d]].forEach(function(x){ if(x[1]>0) trozos.push(tf("v4_budget_sug_"+x[0],{x:num(x[1])})); });
+    if(L.a>0) trozos.push(t("rpt_aho").toLowerCase()+" "+num(L.a));
+  }
+  const cuenta=L?trozos.join(" − ")+(L.a<=0&&L.q!==Math.round(sug.c/100*DISP.k)?" = "+eur0(L.q/DISP.k):" "+DISP.sym):"";
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
