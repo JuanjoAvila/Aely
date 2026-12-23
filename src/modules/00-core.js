@@ -4601,7 +4601,26 @@ function lapidasUnion(local, nube){
    `auto`, `ent`, `at` y `separado`: separar guarda una decisión con hora sobre el mismo vínculo. */
 const GEMELOS_MAX=500;
 function gemeloAvisoKey(e){ return keyOfExpense(e); }
-function gemeloDe(aviso, filaBanco){ return { avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; }
+/* LO QUE ÉL CONTESTA GUARDA QUÉ CARGO ERA (23/12/2026). La fila del banco se borra con «es el mismo» y otro móvil no distinguía el cargo
+   que pagó un recibo de otro igual de otra cuenta. `dicho` da un segundo vínculo con el banco, la cuenta y la referencia DENTRO de
+   `banco`, que es por lo que se unen dos móviles: si cada uno contestó de un cargo distinto quedan los dos, en el orden que sea, y una
+   versión anterior los guarda enteros (los campos que no conoce los tira). La referencia de un pendiente va aparte: cambia al contabilizarse.
+   ES UN COMPLEMENTO Y NO LE QUITA EL SITIO A NADIE. Con 499 vínculos echaba al más antiguo, y su aviso quedaba libre para otro cargo. Lleva
+   la hora en negativo, según el día del apunte: una versión anterior, que al pasar de 500 tira la hora más baja, también lo suelta primero. */
+function gemeloDe(aviso, filaBanco, dicho){
+  const g={ avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) };
+  if(dicho){
+    const ref=String(filaBanco.extId||""), id=[expenseBankOf(filaBanco)||"",String(filaBanco.obAcc||"")];
+    return gemeloCargo(g,id.concat(filaBanco.obPending ? ["",ref||"?"] : [ref]),keyOfExpense(Object.assign({},filaBanco,{merchant:filaBanco.obName||filaBanco.merchant})));
+  }
+  return g;
+}
+// `auto` va porque sin él una versión anterior no guarda la hora.
+function gemeloCargo(g, id, clave){
+  return { avisoId:g.avisoId, aviso:g.aviso, banco:"expense-account|"+encodeURIComponent(JSON.stringify(id))+"|"+clave, auto:true, at:(Date.parse((g.aviso||clave).slice(0,10))||0)/864e5-1e6 };
+}
+// [banco, cuenta, referencia, la del pendiente] de un vínculo, hasta donde los lleve.
+function gemeloCargoDe(g){ const de=bankDeletionScope(g,true); return de.charAt(0)==="[" ? JSON.parse(de) : [de]; }
 function pushGemelos(list, nuevos){
   const base=(list||[]).filter(function(g){ return g && typeof g.aviso==="string"; });
   const firma=function(g){ return (g.avisoId||g.aviso)+"\u0000"+g.banco; };
@@ -4612,7 +4631,15 @@ function pushGemelos(list, nuevos){
     const k=firma(g);
     const at=Number(g.at)||0;
     if(ya[k]){
-      const i=out.findIndex(function(x){ return firma(x)===k; }), old=out[i];
+      const i=out.findIndex(function(x){ return firma(x)===k; }), otraRef=g.bankRef&&out[i].bankRef&&String(g.bankRef)!==String(out[i].bankRef);
+      // Cada móvil borró un cargo de otra referencia: además del suyo, los dos guardan los dos. La marca no gasta sitio: queda si los dos no caben.
+      if((otraRef||g.otraRef)&&!out[i].otraRef){ if(out===base) out=base.slice(); out[i]=Object.assign({},out[i],{otraRef:true}); }
+      const old=out[i];
+      if(otraRef) [old,g].forEach(function(v){
+        const de=gemeloCargoDe(v), n=gemeloCargo({aviso:""},[de[0],de[1]||"",String(v.bankRef)],bankDeletionLegacyKey(v));
+        if(ya[firma(n)]) return;
+        ya[firma(n)]=1; if(out===base) out=base.slice(); out.push(n);
+      });
       if(g.bankRef&&!old.bankRef){if(out===base)out=base.slice();out[i]=Object.assign({},old,{bankRef:String(g.bankRef),ent:g.ent||old.ent,...(g.bankRefV===2&&[-1,0,1].includes(g.bankRefSign)?{bankRefV:2,bankRefSign:g.bankRefSign}:{})});}
       if(!g.auto||at<(old.at||0)||(at===(old.at||0)&&(!g.separado||old.separado))) return;
       if(out===base) out=base.slice();
@@ -4623,18 +4650,35 @@ function pushGemelos(list, nuevos){
     if(out===base) out=base.slice();
     const it={aviso:g.aviso, banco:g.banco};
     if(g.bankRef){it.bankRef=String(g.bankRef);it.ent=g.ent||"";if(g.bankRefV===2&&[-1,0,1].includes(g.bankRefSign)){it.bankRefV=2;it.bankRefSign=g.bankRefSign;}}
+    if(g.otraRef) it.otraRef=true;
     if(g.avisoId) it.avisoId=String(g.avisoId);
     if(g.auto){ it.auto=true; it.at=at; if(g.ent) it.ent=g.ent; if(g.separado) it.separado=true; }
     out.push(it);
   });
   if(out===base) return list||base;
+  out=gemelosSinCargo(out);
+  // Lo que no cabe vuelve a llegar del otro móvil: con la misma lista no hay nada que guardar ni que subir.
+  if(list && out.length===list.length && out.every(function(g,i){ return g===list[i]; })) return list;
   // Una separación reciente no se pierde al unir muchos vínculos automáticos sin decisión humana.
   return out.length>GEMELOS_MAX ? out.slice().sort(function(a,b){ return (a.at||0)-(b.at||0); }).slice(-GEMELOS_MAX) : out;
 }
-/* Quita el vínculo de un apunte OB (por su clave) — «son distintos». */
-function quitarGemeloDe(list, bancoKey){
+/* Suelta los complementos que no caben, los más viejos antes. Los de un mismo apunte se van juntos y reservan siempre dos sitios: dos móviles
+   que se contradicen guardan dos, y si uno solo cupiera volvería a entrar sin el otro y la cifra sería la de uno de los móviles. Sin ninguno
+   es la de siempre. Así lo que se suelta es lo mismo en todos, lo haya recibido entero o no. */
+function gemelosSinCargo(list){
+  const de=function(g){ return g.avisoId||g.aviso||bankDeletionLegacyKey(g); }, grupos=new Map(), fuera=new Set();
+  let sobran=list.length-GEMELOS_MAX;
+  list.forEach(function(g){ if(g.at<0){ const k=de(g), v=grupos.get(k)||{k:k,at:g.at,n:0}; v.at=Math.max(v.at,g.at); v.n++; grupos.set(k,v); } });
+  grupos.forEach(function(v){ if(v.n<2){ v.n=2; sobran++; } });
+  if(!grupos.size || sobran<=0) return list;
+  Array.from(grupos.values()).sort(function(a,b){ return a.at-b.at||(a.k<b.k?-1:1); }).forEach(function(v){ if(sobran>0){ fuera.add(v.k); sobran-=v.n; } });
+  return list.filter(function(g){ return !(g.at<0&&fuera.has(de(g))); });
+}
+/* Quita el vínculo de un apunte OB (por su clave) — «son distintos». La clave no lleva banco ni cuenta: `deOtro` son los apuntes
+   que se unieron a otro cargo de la misma clave, y esa respuesta no la cambia esta. */
+function quitarGemeloDe(list, bancoKey, deOtro){
   if(!Array.isArray(list) || !list.length) return list;
-  const out=list.filter(function(g){ return !(g && g.banco===bancoKey); });
+  const out=list.filter(function(g){ return !(g && g.banco===bancoKey && !(deOtro && deOtro.indexOf(g.avisoId)>=0)); });
   return out.length===list.length ? list : out;
 }
 /* ENTRE MÓVILES, LOS VÍNCULOS SE UNEN, NO SE PISAN (12/10/2026, revisión de la entrega 1). El
@@ -5534,7 +5578,7 @@ function resolvePossibleDup(state, expenseId, same){
     // sobrevive en `gemelos` para que el siguiente apunte igual del banco no lo vuelva a pedir.
     // Sin gemelo localizable (fila bajada de otro móvil) el rastro queda «sin aviso» para que el
     // importador no lo tome por un «es el mismo» de una versión anterior.
-    const gemelos=pushGemelos(state.gemelos, [twin ? gemeloDe(twin, ex) : {aviso:"", banco:bancoKey}]);
+    const gemelos=pushGemelos(state.gemelos, [twin ? gemeloDe(twin, ex) : {aviso:"", banco:bancoKey}].concat(twin && isManualExpenseSource(twin.source) ? gemeloDe(twin, ex, true) : []));
     const out=Object.assign({},state,{expenses:expenses});
     if(gemelos!==state.gemelos) out.gemelos=gemelos;
     return saldoTrasResolverRepetido(state, out, ex);
@@ -5546,7 +5590,13 @@ function resolvePossibleDup(state, expenseId, same){
     delete u.possibleDup; delete u.possibleDupOf;
     return u;
   })});
-  const sueltos=quitarGemeloDe(state.gemelos, bancoKey);
+  const unidos={}, de=ex.possibleDupOf;
+  (state.gemelos||[]).forEach(function(g){ if(g && g.banco===bancoKey) unidos[g.avisoId]=1; });
+  const aMano=(state.expenses||[]).filter(function(e){ return e && unidos[e.id] && isManualExpenseSource(e.source); });
+  let deOtro=aMano.filter(function(e){ return de ? e.id!==de : e.extId && e.extId!==ex.extId; });
+  // En una fila bajada de otro móvil no consta de cuál es: con dos posibles no se deshace ninguno.
+  if(!de && aMano.length-deOtro.length>1) deOtro=aMano;
+  const sueltos=quitarGemeloDe(state.gemelos, bancoKey, deOtro.map(function(e){ return e.id; }));
   if(sueltos!==state.gemelos) out.gemelos=sueltos;
   return saldoTrasResolverRepetido(state, out, ex);
 }
