@@ -9,6 +9,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, makeJWT } from "../_shared/enablebanking.ts";
 import { encryptSessionId } from "../_shared/token_store.ts";
+import { revocarSesionEB } from "../_shared/eb-revocar.ts";
 import { CallbackFallo, codigoCallback, codigoNolink, CONFIRM_PREFIX, huellaConfirmacion, nuevoTokenConfirmacion, stateConConfirmacion } from "../_shared/entrada.ts";
 import { keepsCursor, type LinkedAccount } from "./reconnect.ts";
 import { bucketKey, callerIp, rateLimit } from "../_shared/ratelimit.ts";
@@ -84,7 +85,13 @@ Deno.serve(async (req) => {
        líneas: caduca a los 30 minutos (una autorización PSD2 se hace de una sentada) y se borra
        al usarlo, así que solo sirve una vez. Los enlaces de antes de la migración 0019 no tienen
        marca de emisión: se les da por buenos para no romper una reconexión a medias. */
-    const issued = link.state_issued_at ? Date.parse(link.state_issued_at) : NaN;
+    /* RENOVACIÓN de un enlace que funciona: bank-connect dejó la hora de ESTE state en
+       `renov_issued_at` y no tocó nada más. Aquí tampoco, hasta tener el permiso nuevo guardado.
+       Si la marca es anterior a `state_issued_at`, es de otra autorización y no cuenta. */
+    const renueva = link.renov_issued_at != null
+      && !(link.state_issued_at && Date.parse(link.state_issued_at) >= Date.parse(link.renov_issued_at));
+    const emitido = renueva ? link.renov_issued_at : link.state_issued_at;
+    const issued = emitido ? Date.parse(emitido) : NaN;
     if (!isNaN(issued) && Date.now() - issued > 30 * 60 * 1000) {
       throw new CallbackFallo("caducado", "state emitido hace más de 30 min");
     }
@@ -99,6 +106,7 @@ Deno.serve(async (req) => {
     consume = link.state_issued_at == null
       ? consume.is("state_issued_at", null)
       : consume.eq("state_issued_at", link.state_issued_at);
+    if (renueva) consume = consume.eq("renov_issued_at", link.renov_issued_at);
     const consumed = await consume.select("id");
     if (consumed?.error || !Array.isArray(consumed?.data)
       || consumed.data.length !== 1 || consumed.data[0]?.id !== link.id) {
@@ -190,6 +198,14 @@ Deno.serve(async (req) => {
        que pasaba hasta ahora, pero por accidente: el `catch` de arriba asignaba a una
        variable sin declarar y en Deno, que es modo estricto, eso lanzaba. */
     if (!accts.length && getFailed) throw new CallbackFallo("error", "GET /sessions sin respuesta");
+    // Renovar sin cuenta legible no quita la que había: se cierra el permiso nuevo y se avisa igual.
+    if (renueva && !accts.length && sessionId) {
+      try { await revocarSesionEB(sessionId, { jwt }); } catch (_) { /* lo mejor posible */ }
+      const nolink = codigoNolink(link.aspsp_name || "");
+      if (fromApp) return backToApp(false, nolink);
+      return Response.redirect(`${APP_URL}?bank=error&msg=${encodeURIComponent(nolink)}`, 302);
+    }
+    if (renueva && !accts.length) throw new CallbackFallo("sin_cuenta");
     const uid = accts.length ? accts[0].uid : null;   // primera cuenta = "primaria" (retrocompat)
     const iban = accts.length ? accts[0].iban : null;
 
@@ -200,29 +216,44 @@ Deno.serve(async (req) => {
        cualquier otro. Si las cuentas cambian, o es la primera vez, null como siempre (el
        cursor es del enlace y una cuenta nueva no puede heredarlo: ver `reconnect.ts`).
        Los acuses que tuviera un móvil de antes de reconectar dejan de valer solos: van
-       ligados a `state_issued_at`, que `bank-connect` renovó al empezar (`ackLinkKey`). */
+       ligados a `state_issued_at`, que `bank-connect` renovó al empezar (`ackLinkKey`); al
+       renovar un enlace vivo cambia más tarde, cuando el permiso nuevo entra en vigor. */
     const keep = !!uid && keepsCursor(link, accts);
     /* MODO CONFIRMACIÓN (P2-01). Con cuenta legible, el enlace se queda en `pending` con la huella
        de un token de un solo uso en `state`; `bank-sync` solo lee enlaces `active`, así que nada
        se descarga hasta que la app del mismo usuario lo confirme. Sin cuenta legible no hay nada
-       que proteger y sigue como siempre (`error` + `nolink`). */
+       que proteger y sigue como siempre (`error` + `nolink`).
+       Al renovar, el permiso nuevo espera APARTE en `renov` y el enlace sigue con el suyo: si nadie
+       confirma (la vuelta cayó en otro navegador), no se ha cortado nada. */
     const token = confirmar && uid ? nuevoTokenConfirmacion() : null;
+    const huella = token ? await huellaConfirmacion(token) : null;
+    const guardadaCifrada = await encryptSessionId(sessionId);
+    const ahora = new Date().toISOString();
+    const nuevo = { session_id: guardadaCifrada, account_uid: uid, iban, accounts: accts };
+    const entra = {
+      ...nuevo,
+      ...(keep ? {} : { last_sync: null }),
+      updated_at: ahora,
+    };
+    // deno-lint-ignore no-explicit-any
+    let patch: any;
+    if (renueva) {
+      const dado = Date.parse(session?.access?.valid_until || "");
+      const valid_until = new Date(isNaN(dado) ? issued + 89 * 24 * 3600 * 1000 : dado).toISOString();
+      patch = token
+        ? { state: huella, renov: { ...nuevo, valid_until, conserva: keep, para: huella, emitido }, updated_at: ahora }
+        : { ...entra, valid_until, status: "active", state_issued_at: ahora, renov_issued_at: null, renov: null };
+    } else {
+      patch = { ...entra, status: uid ? (token ? "pending" : "active") : "error", ...(token ? { state: huella } : {}) };
+    }
     // El canje puede tardar: bank-connect reutiliza esta misma fila para otra
     // autorización. Solo la generación que consumimos sigue siendo nuestra;
     // state=null por sí solo tampoco basta si el callback nuevo ya lo gastó.
-    let save = admin.from("bank_links").update({
-      session_id: await encryptSessionId(sessionId),
-      account_uid: uid,
-      iban,
-      accounts: accts,
-      status: uid ? (token ? "pending" : "active") : "error",
-      ...(token ? { state: await huellaConfirmacion(token) } : {}),
-      ...(keep ? {} : { last_sync: null }),
-      updated_at: new Date().toISOString(),
-    }).eq("id", link.id).eq("user_id", link.user_id).is("state", null);
+    let save = admin.from("bank_links").update(patch).eq("id", link.id).eq("user_id", link.user_id).is("state", null);
     save = link.state_issued_at == null
       ? save.is("state_issued_at", null)
       : save.eq("state_issued_at", link.state_issued_at);
+    if (renueva) save = save.eq("renov_issued_at", link.renov_issued_at);
     const saved = await save.select("id");
     // También puede desaparecer la fila después del consumo: cero filas sin error
     // no confirma que la sesión se haya guardado. No anunciar éxito ni reintentar.
