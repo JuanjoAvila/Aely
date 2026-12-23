@@ -299,18 +299,15 @@ function createdBill(ctx,route,merchant){
   try{
     let tree;
     if(route==="histórico")state.fixed=ctx.histFijosFromSelection([{merchant,amount:42,ent:"sabadell",date:"2026-09-25"}],[0]);
-    // «Recibo» y «Suscripción» viven en el calendario de Gastos: se pinta CalendarioSubs de verdad y se llama
-    // a la acción que recibe su ficha, con una serie de tres cobros.
+    // «Pasar a Recibos» vive ahora en la ficha de la suscripción (GxSubFicha), cuyo onRecibos es el
+    // subARecibos de Expenses (la tanda 4 borró SubRow): se pinta Expenses de verdad y se llama a lo
+    // que recibe la ficha, con la misma suscripción que antes (4.26.169).
     if(route==="suscripción"){
-      ctx.document.head=ctx.document.head||{appendChild:noop}; const raiz=ctx.document.documentElement=ctx.document.documentElement||{}; raiz.dataset=raiz.dataset||{};
-      ["logica","hoja","subs"].forEach(n=>vm.runInNewContext(source("src/lazy/calendario-"+n+".js"),ctx));
-      const cat=ctx.categoryOfNewMerchant(merchant),filas=["07","08","09"].map(m=>({e:{id:m,date:"2026-"+m+"-25",amount:42,merchant,category:cat,source:"ob",ent:"sabadell",status:"BOOK"}}));
-      const m=ctx.window.calSubsModelo(state,[],Date.parse("2026-09-30T12:00:00+02:00"));
-      // Lo que sale es un envoltorio que evita repintar el calendario cuando no se ve; el de verdad va dentro del memo.
-      const quieto=ctx.window.CalendarioSubs({m,state,set,activa:false,lineaRef:{current:null},infoRef:{current:null},showToast:noop,l10n:"es"});
-      const ficha=nodes((quieto.type.type||quieto.type)(quieto.props)).find(x=>x.props.acciones);
-      assert.ok(ficha,"la ficha real recibe las acciones del calendario");
-      ficha.props.acciones.recibo({nombre:merchant,cat,per:"mes",serie:{key:ctx.catKey(merchant),per:"mes",cada:1,ultimo:42,filas}},"recibo");
+      const sp={name:merchant,key:ctx.catKey(merchant),amount:42,cat:ctx.categoryOfNewMerchant(merchant),months:3,yearly:504,lastMs:Date.parse("2026-09-25T12:00:00Z"),ult:[{e:{date:"2026-09-25"}}]};
+      const page=ctx.Expenses({state,set,showToast:noop,stopSwipe:noop,cancelSwipe:noop,focusExp:null,clearFocus:noop,forceAllTs:0,onGoPlan:noop});
+      const ficha=nodes(page).find(x=>x.type===ctx.GxSubFicha);
+      assert.ok(ficha&&typeof ficha.props.onRecibos==="function","la ficha real recibe el creador de Recibos");
+      ficha.props.onRecibos(sp,"42");
     }
     // «conciliación» (el «✓ Confirmar y apuntar» de «¿Cuadran tus recibos con el banco?») se fue
     // con su tarjeta el 1/12/2026, por orden suya: quedan los otros tres creadores.
@@ -565,7 +562,7 @@ const paymentGuards=[
     const a=Object.assign({},fixed,{name:"Netflix",amount:50}),b=Object.assign({},a,{id:"otro",amount:50.3}),row=Object.assign({},recorded,{merchant:"Netflix",obName:"Netflix",amount:50});
     assert.equal(ctx.fixedPaymentState(Object.assign({},recordedState,{fixed:[a,b],expenses:[row]}),a,2026,9,30).paid,true,"el homónimo de50,30 no disputa50,00");
   }},
-  {id:"confirmacion-persistida",from:'!proof&&!persisted&&!tx&&matches',to:'!proof&&!tx&&matches',check(ctx){
+  {id:"confirmacion-persistida",from:'if(!proof&&!persisted&&!tx&&',to:'if(!proof&&!tx&&',check(ctx){
     const bill=Object.assign({},fixed,{paidYm:2026*12+9,paidDay:25}),row=Object.assign({},recorded,{ent:"revolut",date:"2026-09-26"});
     const paid=ctx.fixedPaymentState(Object.assign({},recordedState,{fixed:[bill],expenses:[row]}),bill,2026,9,30);
     assert.equal(paid.paidBank,"sabadell","no sustituye banco confirmado por una inferencia");assert.equal(paid.paidAmount,null,"no inventa importe para el pago persistido");
@@ -584,7 +581,7 @@ const paymentGuards=[
     assert.equal(ctx.fixedPaymentAutoOwner(state,bill,2026,9,"sabadell","GAS SA",42,"otros",false),false,"nombre corto no identifica automáticamente");
   }},
   {id:"fuente-manual",from:'["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0',to:'["ob","ob-hist","wallet","macrodroid","tr","manual:sabadell"].indexOf(x.source)<0',all:true,check(ctx){
-    const state=Object.assign({},recordedState,{expenses:[Object.assign({},recorded,{source:"manual:sabadell",merchant:fixed.name,category:"otros"})]});
+    const state=Object.assign({},recordedState,{expenses:[Object.assign({},recorded,{source:"manual:sabadell"})]});
     assert.equal(ctx.fixedPaymentState(state,fixed,2026,9,30).paid,false,"apunte manual necesita confirmación expresa");
   }},
   {id:"dos-book",from:'&&matches.length<2&&',to:'&&true&&',check(ctx){

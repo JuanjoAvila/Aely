@@ -31,8 +31,6 @@ async function abre(ruta, { red = 0, escucha = 60, disco = new Map() } = {}) {
     history: { state: null, replaceState(s, t, u) { puestas.push(u); loc.href = new URL(u, loc.href).href; } },
     CONFIG: { SUPABASE_URL: "https://nube.supabase.co", SUPABASE_ANON_KEY: "publica" },
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
-    // Cerrar sesión cierra también la renovación del banco, que vive en 08 y aquí no se carga.
-    bankRenuevaCierra() {},
     mcDatosFetch: async (url, o) => {
       await espera(red);
       const h = new Headers(o.headers).get("authorization") || "", quien = JSON.parse(Buffer.from((h.split(".")[1] || "e30"), "base64url").toString()).sub;
@@ -82,6 +80,21 @@ for (const [n, ruta] of [["caducado, en la almohadilla", "#" + MAL], ["caducado,
 caso("abrir sin enlace no toca la dirección ni pide nada", async () => {
   const x = await abre("?bank=ok#a", { disco: guardada("uno") });
   assert.deepEqual(x.oido, ["INITIAL_SESSION:uno"]); assert.deepEqual(x.puestas, []); assert.equal(x.loc.href, WEB + "?bank=ok#a"); });
+
+// El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior.
+caso("con los idiomas de la versión anterior no sale ninguna clave cruda, en es, en y ca", async () => {
+  const i18n = (commit ? execFileSync("git", ["show", commit + ":src/modules/01-i18n.js"], { encoding: "utf8", maxBuffer: 8e6 }) : lee("src/modules/01-i18n.js")).replace(/\r\n/g, "\n");
+  const LANG = vm.runInNewContext(i18n + "\n;LANG;", { console, Intl, NF: new Intl.NumberFormat("es-ES"), DISP: { sym: "€", k: 1 } });
+  const nuevas = ["au_roto_title", "au_roto_sub", "au_newpass_later", "err_samepass"], a = i18n.indexOf("const T_ANTES"), t = i18n.slice(a < 0 ? i18n.indexOf("const t = (k)=>") : a, i18n.indexOf("// textos con variables"));
+  const viejo = Object.fromEntries(["es", "en", "ca"].map((l) => [l, Object.fromEntries(Object.entries(LANG[l]).filter(([k]) => !nuevas.includes(k)))]));
+  const dice = (L, l) => { const g = { LANG: L, CURLANG: l, SIMPLEMODE: false }; vm.runInNewContext(t + ";this.t=t;", g); return nuevas.map((k) => g.t(k)); };
+  const es = ["Recuperar contraseña", "No ha salido bien. Prueba otra vez.", "Nueva contraseña · Pendiente", "Nueva contraseña · Posible repetido"];
+  const en = ["Reset password", "That didn't work. Try again.", "New password · Pending", "New password · Possible duplicate"];
+  const ca = ["Recupera la contrasenya", "No ha sortit bé. Torna-ho a provar.", "Nova contrasenya · Pendent", "Nova contrasenya · Possible repetit"];
+  for (const [l, x] of [["es", es], ["en", en], ["ca", ca]]) {
+    assert.deepEqual(dice(viejo, l), x, l + " con los tres de antes");
+    if (l !== "es") assert.deepEqual(dice({ ...viejo, es: LANG.es }, l), x, l + " con solo el español nuevo");
+    assert.deepEqual(dice(LANG, l), nuevas.map((k) => LANG[l][k]), l + " al día"); } });
 
 let mal = 0;
 for (const [n, f] of casos) try { await f(); console.log("  ✓ " + n); } catch (e) { mal++; console.log("  ✕ " + n + ": " + String(e.message).split("\n")[0]); }

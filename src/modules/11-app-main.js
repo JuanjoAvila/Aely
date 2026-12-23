@@ -240,9 +240,6 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
-    // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
-    // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
-    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
     if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
@@ -495,7 +492,6 @@ function App(){
   /* ---------- Sincronización en la nube (Supabase) ---------- */
   const [session,setSession]=useState(null);
   const uid = session && session.user ? session.user.id : null;
-  mcMiUid=uid;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
   useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
@@ -748,11 +744,11 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      const incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
-      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
+      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=1; });
       // Una versión retirada del nombre sigue siendo una fila remota real del mismo titular.
       // La cobertura no presume banco/cuenta/referencia ni acepta importes no finitos.
       const tableRenames=Object.create(null);
@@ -774,22 +770,8 @@ function App(){
       // comprobación se resubía en CADA pull como «huérfana» (revisión 12/10/2026): él ya dijo que
       // ese apunte no cuenta, y la tabla no tiene que volver a verlo.
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
-      let backfill=[]; const tapados=[];
-      if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
-        const id=tableKeys[keyOfExpense(e)];
-        if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
-      });
-      // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
-      // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
-      const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
-      if(ver.cambia.length||ver.gana.length||ver.pierde.length){
-        const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
-        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
-        backfill=backfill.filter(function(e){ return !aparte.has(e); });
-        incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
-        set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);
-      }
+      const backfill=[];
+      if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){ if(e.amount!==0 && !tableKeys[keyOfExpense(e)] && !tableRenames[renameCoverageKey(e)] && !expenseIsTombstoned(e, delSet)) backfill.push(e); });
       subirGastosEnLotes(backfill, "backfill");
       /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS (B09-D, 2026-09-08).
          Lo escribí y lo retiré: `addExpense` va con ignoreDuplicates y nunca cambia el `source` de
@@ -904,14 +886,6 @@ function App(){
       if(wP.current===completed&&wOwner.current===flight){
         wP.current=null;wOwner.current=null;
         if(flight.again&&sessionRef.current===readSession&&readSession&&readSession.user&&readSession.user.id===readOwner)return syncCloudExpenses();
-        /* Al volver a primer plano el SDK estrena objeto de sesión con la misma cuenta y la lectura que
-           acababa de salir se descartaba callada: lo del otro móvil no llegaba (22/12/2026). Se repite
-           con la nueva. Tras salir y entrar no: ahí manda la bajada del estado, que ya trae sus gastos. */
-        const now=sessionRef.current;
-        if(now!==readSession&&readOwner&&now&&now.user&&now.user.id===readOwner){
-          const known=cloudReadRef.current;
-          if(known&&known.ready&&known.owner===readOwner)return syncCloudExpenses();
-        }
       }
       if(failed)throw result;
       return result;
@@ -1439,7 +1413,7 @@ function App(){
       // (invalid_request) y dejaba al usuario dando vueltas aunque el banco dijera «OK».
       if(issues.length){
         const lbl=issues[0].ent?entOf(issues[0].ent).label:(issues[0].aspsp||"🏦");
-        const claveNoti=bankCorto(issues[0]) ? "bk_issue_corto" : issues[0].kind==="pending" ? "bk_notif_pending"
+        const claveNoti=issues[0].kind==="pending" ? "bk_notif_pending"
           : (issues[0].kind==="noacct" ? "bk_notif_noacct" : "bk_notif_one");
         const msg=issues.length>1
           ? tf("bk_notif_n",{n:issues.length})
@@ -1888,76 +1862,31 @@ function App(){
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
-  /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
-     nuevo solo en el widget: Android congela la página y la nube seguía con el viejo. `esconde` adelanta el
-     envío pendiente (no añade otro). Lo que ya falló conserva su `hora`: esconder y volver no es red nueva, y
-     diez idas y vueltas sin red llegaban a lanzar un intento por aviso. Solo `red` la adelanta. */
-  const subidaRef=useRef(null);
-  const subidaVuelo=useRef(null);           // la promesa del envío en curso, también de un estado anterior
   useEffect(function(){
-    // `debe`: el último envío de ESTE estado falló. Otra edición u otra cuenta estrenan efecto y no lo heredan.
-    let tmr=null,vivo=true,debe=false,fallos=0,rechazos=0,plazo=0,hora=0,vuelta=false;
-    const para=function(){ clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false; };
-    // Repetirla no cambia nada: un mismo gesto llega por Capacitor y por la página.
-    const repite=function(){
-      if(!vivo||!debe) return;
-      para();
-      // Escondida no se insiste: lo hace `vuelve`. `navigator.onLine` no se mira porque con VPN miente.
-      if(document.visibilityState!=="visible"||mcSandboxTransition()) return;
-      // Agotados los rechazos queda una prueba por cada vuelta a la app.
-      if(rechazos>3&&!vuelta) return;
-      tmr=setTimeout(function(){
-        // Con una lectura en vuelo, primero lee: fusiona y puede que lo suba ella.
-        if(cloudPullRef.current||subidaVuelo.current){ hora=Date.now()+1000; repite(); } else envia();
-      },Math.max(0,Math.min(plazo,hora-Date.now())));   // el tope, por si atrasan el reloj del aparato
-    };
-    const envia=function(){
-      para();
-      if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
-      const repetido=debe; debe=vuelta=false;
-      const vuelo=pushAppState(uid,stateRef.current).then(function(r){
-        fallos=rechazos=0;
-        if(r && r.conflict){
-          // Repetir algo que sí llegó (solo se perdió la respuesta) choca con uno mismo: no es otro móvil.
-          if(!repetido) showToast(t("st_sync_conflict"));
-          syncFromCloud(sessionRef.current);
-        }
-      }).catch(function(e){
-        if(!vivo) return;
-        debe=true; fallos++; if(subidaRechazada(e)) rechazos++;
-        plazo=subidaEspera(fallos,rechazos); hora=Date.now()+plazo; repite();
-      }).then(function(){ if(subidaVuelo.current===vuelo) subidaVuelo.current=null; });
-      subidaVuelo.current=vuelo;
-    };
+    let tmr=null;
     const queue=function(){
-      para(); debe=false;
+      clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
       if(!uid||mcSandboxTransition()) return;
       cloudPushPendingRef.current=true;
-      tmr=setTimeout(envia,1200);
+      tmr=setTimeout(function(){
+        tmr=null; cloudPushPendingRef.current=false;
+        if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
+        pushAppState(uid,stateRef.current).then(function(r){
+          if(r && r.conflict){ showToast(t("st_sync_conflict")); syncFromCloud(sessionRef.current); return; }
+        }).catch(function(){});
+      }, 1200);
     };
-    const esconde=function(){
-      if(!vivo||mcSandboxTransition()) return;
-      vuelta=true;
-      if(!cloudPushPendingRef.current) return para();
-      // Con una lectura en vuelo se queda el temporizador: subir ahora sería sin haber leído.
-      if(cloudPullRef.current) return;
-      // Con otro envío en curso, el CAS chocaría con uno mismo: se espera a su acuse.
-      if(subidaVuelo.current) subidaVuelo.current.then(function(){ if(cloudPushPendingRef.current) esconde(); }); else envia();
-    };
-    // Al volver la red ya hay quien lee y fusiona; esto solo acorta la espera por si no se enteró del corte.
-    const red=function(){ if(debe&&!rechazos){ fallos=0; hora=Math.min(hora,Date.now()+1000); repite(); } };
     const transition=function(){
       if(mcSandboxTransition()){
-        para();
+        clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
         // Cerrar los escritores no autoriza escribir la cartera real: sembrar pruebas
         // debe ser un no-op sobre ella. El pagehide existente vuelca SOLO su búfer pendiente
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
       }else queue();   // un acuse fallido cancela la transición, no el guardado normal
     };
-    subidaRef.current={esconde:esconde,vuelve:repite,red:red};
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
-    return function(){ vivo=false; para(); window.removeEventListener("mc-sandbox-transition",transition); };
+    return function(){ clearTimeout(tmr); cloudPushPendingRef.current=false; window.removeEventListener("mc-sandbox-transition",transition); };
   },[uploadState,uid]);
 
   // Al volver, los gastos pueden haber cambiado en la nube aunque el pull anterior sea reciente.
@@ -2014,25 +1943,6 @@ function App(){
       if(sub) sub.then(h=>h&&h.remove&&h.remove()).catch(()=>{});
     };
   },[uid]);
-  // Aparte y por cuenta: colgarlos arriba volvería a suscribirse a Capacitor con cada cambio.
-  useEffect(function(){
-    if(!uid) return;
-    const avisa=function(k){ if(subidaRef.current) subidaRef.current[k](); };
-    const onVis=function(){ avisa(document.visibilityState==="visible"?"vuelve":"esconde"); };
-    const onHide=function(){ avisa("esconde"); }, onRed=function(){ avisa("red"); };
-    document.addEventListener("visibilitychange",onVis);
-    window.addEventListener("pagehide",onHide); window.addEventListener("online",onRed);
-    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
-    let sub,quitado=false;
-    if(A&&A.addListener){
-      try{ sub=Promise.resolve(A.addListener("appStateChange",function(st){ if(!quitado&&st) avisa(st.isActive?"vuelve":"esconde"); })); sub.catch(function(){}); }catch(e){}
-    }
-    return function(){
-      quitado=true; document.removeEventListener("visibilitychange",onVis);
-      window.removeEventListener("pagehide",onHide); window.removeEventListener("online",onRed);
-      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
-    };
-  },[uid]);
 
   /* SONDEO DE app_state (03/12/2026): la misma cuenta en dos móviles. Antes B no veía lo que cambió A
      hasta reiniciar la app (al volver solo se releían los gastos). Ahora, con la app VISIBLE, cada
@@ -2060,14 +1970,13 @@ function App(){
       if(off||mirando) return;
       if(!puerta()) return programar(STATE_PEEK_MS);
       mirando=true;
-      const conocida=cloudUpdatedAtRef.current;
+      const conocida=cloudUpdatedAtRef.current,s=sessionRef.current;
       cloud.peekStateRevision().then(function(rev){
         fallos=0;
         // Mientras llegaba la respuesta pudo subir este móvil (su ACK mueve la revisión), empezar otra
-        // lectura o cambiar la cuenta: entonces esta respuesta ya no dice nada.
-        // La sesión renovada de la misma cuenta sí vale: `puerta` ya mira de quién es.
-        if(off||cloudUpdatedAtRef.current!==conocida||!puerta()) return;
-        if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(sessionRef.current,{sondeo:true});
+        // lectura o cambiar la sesión: entonces esta respuesta ya no dice nada.
+        if(off||sessionRef.current!==s||cloudUpdatedAtRef.current!==conocida||!puerta()) return;
+        if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(s,{sondeo:true});
       },function(){ fallos++; }).catch(function(){}).then(function(){
         mirando=false;
         if(!off) programar(estadoSondeoEspera(fallos));
@@ -2137,9 +2046,7 @@ function App(){
       return runBrokerSync({manual:true,soloTr:true});
     });
   };
-  const falloBanco=function(m,e){ bankAvisaFallo(stateRef.current, showToast, m, e); };
-  const bancoConectado=function(nombre){
-    bankRenuevaLlego(nombre);
+  const bancoConectado=function(){
     showToast("✓ "+t("bank_connected"));
     set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     vueltaDelBanco();
@@ -2167,19 +2074,19 @@ function App(){
     conTitular(function(u){
     if(!bankVueltaAdmite("confirm", u, Date.now())){
       bankConfirmAcaba(tok,false);
-      falloBanco("⚠ "+t("bank_err_state")); return;
+      showToast("⚠ "+t("bank_err_state")); return;
     }
-    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); return d; }); };
+    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
     canjea().then(null,function(e){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
-    }).then(function(d){
+    }).then(function(){
       bankConfirmAcaba(tok,true);
       bankVueltaCierra();
-      bancoConectado(d.aspsp_name);
+      bancoConectado();
     },function(e){
       bankConfirmAcaba(tok,false);
-      falloBanco("⚠ "+t("bank_error"),e);
+      showToast("⚠ "+t("bank_error"));
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
     });
@@ -2193,7 +2100,7 @@ function App(){
       else if(resto.indexOf("confirm:")===0) vueltaBancoConfirma(resto.slice(8));
       else {
         // SEC-01: códigos cortos del Edge; el texto crudo de la URL NO se pinta (4.23.0).
-        falloBanco(bankCallbackErrorToast(parts.slice(2).join("|")));
+        showToast(bankCallbackErrorToast(parts.slice(2).join("|")));
       }
       return;
     }
@@ -2339,7 +2246,7 @@ function App(){
     else if(bankParam==="confirm") vueltaBancoConfirma(params.get("t"));
     else if(bankParam==="error"){
       // SEC-01: mismos códigos que el puente nativo; NUNCA pintar `msg` crudo (4.23.0).
-      falloBanco(bankCallbackErrorToast(params.get("msg")||""));
+      showToast(bankCallbackErrorToast(params.get("msg")||""));
     }
   },[]);
 
@@ -2599,8 +2506,7 @@ function App(){
   // no un ajuste»). Se abre desde Cartera (dinero compartido) por evento, como Mis bancos.
   const [sharedOpen,setSharedOpen]=useState(false);   // SharedPanel gestiona su propio useBackClose
   useEffect(function(){
-    // Sin la librería de la nube (un corte la dejó sin guardar) el panel no se pinta: la fila no hacía nada, ni avisaba.
-    const h=function(){ if(cloud.enabled()) setSharedOpen(true); else showToast(t("err_offline")); };
+    const h=function(){ setSharedOpen(true); };
     window.addEventListener("mc-open-shared",h);
     return function(){ window.removeEventListener("mc-open-shared",h); };
   },[]);
@@ -2609,12 +2515,11 @@ function App(){
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
     showToast(t("bank_connecting"));
-    bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
+    bankConnectOnce(aspsp,"ES").then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
-        if(e&&e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
-        falloBanco("⚠ "+t("bank_error"),e);
+        showToast("⚠ "+t("bank_error"));
       });
   };
   useEffect(function(){
@@ -2644,7 +2549,6 @@ function App(){
     }).catch(function(){}); }   // reconectó → lee antes de enviar lo de offline
     wasOnline.current=online;
   },[online,uid]);
-  useEffect(function(){ if(online&&uid) mcAvisosReintenta(); },[online,uid]);
 
   // Cajón de Ajustes tipo Revolut: panel full-bleed desde la izquierda; el app se emborrona debajo.
   // El SHELL del panel vive siempre montado (si no, el swipe de borde no tiene ref que mover —
@@ -4391,6 +4295,12 @@ function App(){
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
+    const fingerStep=y-fingerLastY.current;
+    if(Math.abs(fingerStep)>=2){
+      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
+      fingerScrollDir.current=fingerStep<0?1:-1;
+      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
+    }
     const ddx=x-startX.current, ddy=y-startY.current;
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
@@ -4778,22 +4688,11 @@ function App(){
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
     const c=function(e){ gestRef.current.c(e); };
-    /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
-       esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
-    const d=function(e){
-      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
-      if(!dragging.current||Math.abs(paso)<2) return;
-      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
-      fingerScrollDir.current=paso<0?1:-1;
-      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
-    };
-    el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
     el.addEventListener("touchmove", m, {passive:false});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
-      el.removeEventListener("touchmove", d, true);
       el.removeEventListener("touchstart", s);
       el.removeEventListener("touchmove", m);
       el.removeEventListener("touchend", t);
@@ -5137,7 +5036,7 @@ function App(){
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),key:id,onScroll:onPageScroll},
       show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
@@ -5201,7 +5100,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
