@@ -11,6 +11,8 @@ const lee = (f) => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const commit = process.argv[2];
 const core = (commit ? execFileSync("git", ["show", commit + ":src/modules/00-core.js"], { encoding: "utf8", maxBuffer: 8e6 }) : lee("src/modules/00-core.js")).replace(/\r\n/g, "\n");
 const sdk = lee("public/vendor/supabase.min.js");
+// Cerrar la sesión vive fuera de `cloud`; en los commits de antes no estaba.
+const sale = core.includes("function mcSesionId(") ? core.slice(core.indexOf("function mcSesionId("), core.indexOf("/* Pone la marca si queda")) : "";
 const b = core.indexOf("const cloud = (function(){"), z = core.indexOf("    async pullState(){", b);
 assert.ok(b > 0 && z > b, "fragmento de cloud");
 const fuente = core.slice(b, z) + "  };\n})();\nthis.cloud=cloud;";
@@ -30,6 +32,7 @@ async function abre(ruta, { red = 0, escucha = 60, disco = new Map() } = {}) {
     document: { visibilityState: "hidden", baseURI: WEB, addEventListener() {} },
     history: { state: null, replaceState(s, t, u) { puestas.push(u); loc.href = new URL(u, loc.href).href; } },
     CONFIG: { SUPABASE_URL: "https://nube.supabase.co", SUPABASE_ANON_KEY: "publica" },
+    mcSesionMarca() {}, bankRenuevaCierra() {},
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
     mcDatosFetch: async (url, o) => {
       await espera(red);
@@ -40,7 +43,7 @@ async function abre(ruta, { red = 0, escucha = 60, disco = new Map() } = {}) {
         : new Response("{}", { status: 401 });
     } };
   g.window = g; g.self = g; g.globalThis = g;
-  vm.createContext(g); vm.runInContext(sdk, g); vm.runInContext(fuente, g);
+  vm.createContext(g); vm.runInContext(sdk, g); vm.runInContext(sale + fuente, g);
   const alInstante = loc.href;
   await espera(escucha);
   const oido = []; const off = g.cloud.onAuth((s, ev) => oido.push(ev + ":" + (s ? s.user.id : "-")));

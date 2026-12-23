@@ -2170,6 +2170,8 @@ function mcOlvidaCuenta(de){
    clave: con una lista única, la pestaña que guardaba su lectura vieja borraba lo recién escrito en otra (23/12/2026). */
 const MC_AVISO="micartera_aviso:";
 let mcMiUid=null;
+// Lo que se pidió con la cuenta `de` acaba cuando en la pantalla ya está otra: no hay nada suyo que cerrar.
+function mcHayOtra(de){ return !!mcMiUid&&mcMiUid!==de; }
 function mcAvisosDe(){
   if(!mcMiUid||mcSandbox()||mcChannel()!=="beta") return null;
   try{ const x=JSON.parse(localStorage.getItem("_mcAdminProfile")); return x&&x.uid===mcMiUid&&x.isAdmin===true?mcMiUid:null; }catch(e){ return null; }
@@ -2203,6 +2205,100 @@ function mcAvisosReintenta(){
   const de=mcAvisosDe();
   if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
   mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
+}
+/* ¿SE HA CERRADO LA SESIÓN DE ESTE APARATO? (22/12/2026). Al cambiar la contraseña en otro móvil este se queda
+   fuera sin tocar nada, y «Mis bancos» decía «Aún no hay nada conectado»: parecía todo perdido. Se sabe así:
+     · Aquí hubo cuenta: la cartera local lleva dueño (y esa cuenta no se ha borrado).
+     · La sesión ya se ha leído y no hay ninguna.
+     · No queda sesión guardada. Sin cobertura, o mientras se renueva al abrir, la guardada sigue ahí:
+       eso NO es una sesión cerrada, y avisar entonces sería mentir. */
+let _haySesion=null;   // null = todavía no se ha leído
+/* «mc_sesion»: aquí hay una sesión que su dueño no ha cerrado. Inicio solo avisa si la marca sigue puesta cuando la
+   sesión ya no está. Es la señal de que la había y no la de que salió, porque quien salió con una versión anterior no
+   dejó ninguna y se le avisaría siempre. */
+let _saliendo=false;
+function mcSesionVista(hay){
+  if(hay&&!_saliendo) mcSesionMarca();   // al salir, el token puede renovarse a la vez: eso no es entrar
+  if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
+  _haySesion=!!hay;
+  try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
+}
+function mcSesionGuardada(){
+  try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
+  catch(e){ return true; }   // sin poder mirar no se afirma nada
+}
+// De quién es una sesión guardada, sin pedírsela a la librería: null si no hay o no se lee.
+function mcSesionDe(k){ try{ return JSON.parse(localStorage.getItem(k)).user.id||null; }catch(e){ return null; } }
+/* QUÉ sesión es, y no solo de quién (23/12/2026): la misma persona puede volver a entrar mientras se cierra la de antes.
+   El `session_id` del token no cambia al renovarlo; sin él vale el token entero, que ante la duda no cierra nada. */
+function mcSesionId(s){
+  if(!s||!s.user||!s.user.id) return null;
+  let id=null; try{ id=JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).session_id; }catch(e){}
+  return s.user.id+" "+(id||s.access_token);
+}
+function mcSesionLee(auth){ try{ return mcSesionId(JSON.parse(auth.storage.getItem(auth.storageKey))); }catch(e){ return null; } }
+/* Quita del aparato ESA sesión y avisa a esta pestaña y a las demás. El `signOut` de la librería espera a la red y
+   después borra lo que haya, que ya puede ser de quien acaba de entrar. Aquí se mira y se quita sin esperar a nada en
+   medio. `_sessionRemovalEpoch` hace que una renovación a medio guardar se deshaga; `_notifyAllSubscribers` es el aviso
+   de la propia librería. Son internos suyos: `sesion-cerrada` los prueba con la de verdad por si al actualizarla cambian. */
+function mcSesionQuita(auth,id){
+  const hay=mcSesionLee(auth);
+  if(hay&&hay!==id) return false;
+  store.del("mc_sesion"); bankRenuevaCierra();
+  auth._sessionRemovalEpoch++; auth.storage.removeItem(auth.storageKey);
+  auth._notifyAllSubscribers("SIGNED_OUT",null).catch(function(){});
+  return true;
+}
+/* Salir queriendo: la nube cierra la sesión que había al pedirlo y luego se quita esa, si sigue siendo la guardada.
+   Sin red no se cierra nada; si la nube dice que ya no existía (401, 403, 404), aquí sobra igual. */
+async function mcSesionSale(auth){
+  const id=mcSesionLee(auth), {data,error}=await auth.getSession(), s=data.session;
+  if(!s&&error&&mcSesionLee(auth)) return;
+  if(s){
+    if(mcSesionId(s)!==id) return;   // al pedirlo había otra
+    const {error:e}=await auth.admin.signOut(s.access_token,"global");
+    if(e&&[401,403,404].indexOf(e.status)<0&&e.name!=="AuthSessionMissingError") return;
+  }
+  mcSesionQuita(auth,s?mcSesionId(s):id);
+}
+/* «Sesión cerrada» puede llegar de otra pestaña cuando en esta ya ha entrado otra persona: limpiaría lo suyo. Con una
+   sesión guardada no se entrega; se vuelve a mirar porque lo que quita otra pestaña tarda un momento en verse aquí. */
+function mcSesionOye(auth){
+  const oye=auth.onAuthStateChange;
+  auth.onAuthStateChange=function(cb){ return oye.call(auth,function(ev,s){
+    if(ev!=="SIGNED_OUT"||!mcSesionLee(auth)) return cb(ev,s);
+    setTimeout(function(){ if(!mcSesionLee(auth)) cb(ev,s); },500);
+  }); };
+}
+/* Pone la marca si queda guardada la sesión de una cuenta que existe. La de una cuenta borrada se queda en el aparato
+   cuando la red se corta justo al salir: avisar al caducar sería hablarle de una cuenta que ya borró. */
+function mcSesionMarca(){
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i); if(!/^sb-.+-auth-token$/.test(k)) continue;
+      const ap=mcApartado(mcSesionDe(k));
+      if(!(ap&&ap.borrada)){ store.set("mc_sesion",1); return; }
+    }
+  }catch(e){}
+}
+// Antes de crear el cliente, que borra la guardada si ya no vale: así se avisa también a quien la pierde al abrir.
+mcSesionMarca();
+function mcSesionCerrada(dueno){
+  if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
+  const ap=mcApartado(dueno);
+  return !(ap&&ap.borrada);
+}
+/* Recién actualizada, la página puede ser nueva y los idiomas guardados los de antes, sin estos textos: hasta que
+   lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
+function mcSesTxt(k){
+  const v=t(k);
+  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
+}
+// Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
+function mcPideEntrar(showToast){
+  if(!cloud.enabled()){ showToast(t("err_cloud_off")); return; }
+  if(mcSesionGuardada()&&_haySesion!==true){ showToast(t("err_offline")); return; }
+  try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -2292,6 +2388,7 @@ const cloud = (function(){
   try {
     if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
       sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global:{ fetch:mcDatosFetch } });
+      mcSesionOye(sb.auth);
       try{ sb.mcVuelta=mcVueltaCorreo(sb.auth); }catch(e){}
     }
   } catch(e){ sb = null; }
@@ -2305,7 +2402,12 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
+    // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
+    async signOut(){
+      _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
+      try{ if(sb) await mcSesionSale(sb.auth); }
+      finally{ _saliendo=false; mcSesionMarca(); }
+    },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -3312,13 +3414,22 @@ const cloud = (function(){
       if(error) throw error;
       return data;
     },
-    async deleteAccount(password){
+    // `quien`: la cuenta que se ve en la pantalla donde se ha confirmado.
+    async deleteAccount(password,quien){
       if(!sb) throw new Error("nube no disponible");
-      const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password } });
+      // La petición sale con la sesión leída aquí, y así se sabe de quién es el OK aunque en otra pestaña entre otra cuenta.
+      const yo=await cloud.session(), de=yo&&yo.user.id;
+      // Sin sesión no se sabe qué cuenta es, y si ha cambiado por el camino la contraseña es de otra: no se manda nada.
+      if(!yo) throw new Error(mcSesionGuardada()?"err_offline":"ses_cerrada");
+      if(quien&&quien!==de) throw new Error("st_delete_acc_otra");
+      const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password }, headers:{ Authorization:"Bearer "+yo.access_token } });
       // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
       if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
-      await sb.auth.signOut();
+      mcOlvidaCuenta(de);   // antes de quitarla: así su sesión ya no vuelve a poner la marca
+      // La cuenta ya no existe y sus sesiones tampoco: no hay nada que pedir a la nube, y un corte de red no la deja dentro.
+      // Lo guardado puede ser ya de otra cuenta, y entonces no se toca nada; o de la misma, que ha vuelto a entrar, y sobra solo la marca.
+      if(!mcSesionQuita(sb.auth,mcSesionId(yo))&&mcSesionDe(sb.auth.storageKey)===de) store.del("mc_sesion");
       return data;
     },
     // ---- Hogar compartido (snapshots Fase 1) ----
