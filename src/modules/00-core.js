@@ -5461,25 +5461,24 @@ function resolvePossibleDup(state, expenseId, same){
    La marca de anclaje se renueva (`conValor`): mover la base así no cambia con qué reglas se ancló. */
 function saldoTrasResolverRepetido(antes, despues, ex){
   const b=expenseBankOf(ex)||((antes.accounts||[]).find(function(a){ return a&&a.spendFrom; })||{}).ent;
-  const cuenta=(antes.accounts||[]).find(function(a){ return a&&accDaily(a)&&a.ent===b; });
-  if(!cuenta) return despues;
-  const f=new Date(dateMs(ex.date));
-  if(saldoLeidoDelBanco(antes, b, cuenta)>=new Date(f.getFullYear(), f.getMonth(), f.getDate()).getTime()) return conSaldoMostrado(antes, despues);
-  const key=mkOf(f);
-  if(!cuenta.spendFrom || !antes.trAnchor || !(key<antes.trAnchor)) return despues;
+  const f=new Date(dateMs(ex.date)), key=mkOf(f), diaria=(antes.accounts||[]).find(function(a){ return a&&accDaily(a)&&a.ent===b; });
+  if(!diaria) return despues;
+  // Si aquel mes lo cerró otra cuenta de ese banco, es la suya: la diaria de hoy recibía 100 € que nunca se le restaron.
+  const cuenta=!cerroMes(diaria,key)&&antes.accounts.find(function(a){ return a&&a.ent===b&&cerroMes(a,key); })||diaria;
+  if(saldoLeidoDelBanco(antes, b, cuenta)>=new Date(f).setHours(0,0,0,0)) return conSaldoMostrado(antes, despues);
+  if(!diaria.spendFrom || !antes.trAnchor || !(key<antes.trAnchor)) return despues;
   const viejo=!((cuenta.cierreReglas||{})[key]>=ANCLA_REGLAS);
-  const c0=gastoDelCierre(antes, cuenta, key, f.getFullYear(), f.getMonth(), viejo), c1=gastoDelCierre(despues, cuenta, key, f.getFullYear(), f.getMonth(), viejo);
-  const delta=+((c1.spent+c1.ru)-(c0.spent+c0.ru)).toFixed(2), dRu=+(c1.ru-c0.ru).toFixed(2);
+  const c0=gastoDelCierre(antes, cuenta, key, viejo), c1=gastoDelCierre(despues, cuenta, key, viejo);
+  const delta=+((c1.spent+c1.ru)-(c0.spent+c0.ru)).toFixed(2), dRu=+(c1.ru-c0.ru).toFixed(2), destino=Math.abs(dRu)>=0.005&&cuenta.rewardInv;
   if(Math.abs(delta)<0.005) return despues;
   const out=Object.assign({}, despues, {accounts:(despues.accounts||[]).map(function(a){
     if(a!==cuenta) return a;
     const n=conValor(a, +((a.value||0)-delta).toFixed(2));
     // Lo que el cierre de ese mes estimó, con la compra: el aviso real de TR lo deshará con estas cifras (`aplicarRecompensasTR`).
     const ce=a.trCierreEstimado;
-    if(Math.abs(dRu)>=0.005 && a.rewardInv && ce && ce.ym===key){
-      const x=Object.assign({eur:0,inv:a.rewardInv,c:0,sh:0}, ce.roundup);
-      const inv=(despues.investments||[]).find(function(i){ return i.id===a.rewardInv; });
-      const r=inv?compraDeRecompensa(inv, dRu, despues.fx):null;
+    if(destino && ce && ce.ym===key){
+      const x=Object.assign({eur:0,inv:destino,c:0,sh:0}, ce.roundup);
+      const inv=(despues.investments||[]).find(function(i){ return i.id===destino; }), r=inv&&compraDeRecompensa(inv, dRu, despues.fx);
       n.trCierreEstimado=Object.assign({}, ce, {roundup:{eur:+(x.eur+dRu).toFixed(2), inv:x.inv, c:+(x.c+(r?r.cInv:0)).toFixed(6), sh:+(x.sh+(r&&r.precio?r.cInv/r.precio:0)).toFixed(6)}});
     }
     return n;
@@ -5487,11 +5486,9 @@ function saldoTrasResolverRepetido(antes, despues, ex){
   /* El redondeo que ahora sale de la cuenta va a la posición destino, como en el cierre: así el patrimonio
      solo baja la compra (revisión de 240-dinero, P3: bajaba 48 en vez de 47,50). Sin destino, como el
      cierre: solo el acumulado. */
-  if(Math.abs(dRu)>=0.005 && cuenta.rewardInv){
+  if(destino){
     out.investments=(despues.investments||[]).map(function(i){
-      if(i.id!==cuenta.rewardInv) return i;
-      const r=compraDeRecompensa(i, dRu, despues.fx);
-      return Object.assign({}, i, {shares:r.shares, value:r.value, cost:r.cost});
+      return i.id===destino ? Object.assign({}, i, compraDeRecompensa(i, dRu, despues.fx).queda) : i;
     });
     out.trRewardsTotal=+(((despues.trRewardsTotal||0)+dRu)).toFixed(2);
   }
@@ -5696,9 +5693,10 @@ function fusionarEstado3(base, local, nube, opts){
     for(const r of rows){ if(!plano(r)||!(typeof r.id==="string"&&r.id||Number.isFinite(r.id))||m.has(String(r.id)))return null; m.set(String(r.id),r); }
     return m;
   };
-  // Por lo mismo, al comparar filas da igual si el id viaja como número o como texto.
+  /* Por lo mismo, al comparar filas da igual si el id viaja como número o como texto. Y lo apuntado al cerrar el mes
+     (`cierreGasto`) no es una edición: un móvil viejo cierra igual sin apuntarlo, y su fila le ganaba a lo tecleado aquí. */
   const mismaFila=function(a,b){
-    const n=function(r){return plano(r)&&typeof r.id==="number"?Object.assign({},r,{id:String(r.id)}):r;};
+    const n=function(r){return plano(r)?Object.assign({},r,{id:String(r.id),cierreGasto:0}):r;};
     return goalSyncEqual(n(a),n(b));
   };
   const porId=function(clave,b,l,n,sub){
@@ -5802,7 +5800,72 @@ function fusionarEstado3(base, local, nube, opts){
    la última bajada quedan en `_stateSync.conflictos` (diagnóstico, sin UI; máx. 50). */
 function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
   const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
-  const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
+  /* Los tres en el MISMO mes (22/12/2026): el cierre es una cuenta de cada móvil, no algo que él haya cambiado.
+     Con la app abierta se cierra antes de bajar, y contra una base sin cerrar parecía una edición de aquí: ganaba
+     al saldo que tecleó el otro móvil (2.000 en vez de 1.968,89). Los tres con los gastos de aquí.
+     Y como esté aquí: si sigue abierto porque faltan gastos (`cierraMesEnCaliente`), los otros dos tampoco se cierran,
+     que lo restaba dos veces; y si ya está cerrado, se cierran aunque falten.
+     Antes de cerrar se resta lo atrasado que ellos no tenían: al cerrar solo se apunta, y se daba por restado. */
+  const alDia=function(x){
+    const p=Object.assign({},prev,x,{expenses:prev.expenses}), vivo=_cierreVivo, c=prev.trAnchor<mkOf(new Date())?p:cierraMesEnCaliente(p.trAnchor<prev.trAnchor&&p.accounts?gastoTardio(p,prev):p,0), out=Object.assign({},x);
+    _cierreVivo=vivo;   // cerrar una copia para comparar no es cerrar el mes aquí
+    // Solo lo que mueve el cierre: con claves prestadas de aquí, la nube parecía tener lo que no trae.
+    Object.keys(c).forEach(function(k){ if(c[k]!==p[k]&&(k in x||!(k in p))) out[k]=c[k]; });
+    return out;
+  };
+  let f=null;
+  if(fiable&&meta){
+    const cerrada=alDia(meta.base), nube=alDia(remote), sinCierre=function(a){ return Object.assign({},a,{cierreReglas:0,cierreGasto:0}); };
+    /* Una fila que la nube trae como estaba en la base, salvo lo apuntado al cerrar, no la ha tocado nadie: un móvil viejo
+       cerró el mes sin tener aún sus gastos y no restó nada. Contra la base ya cerrada parecía un saldo tecleado, y volvía
+       lo restado aquí. Teclear la misma cifra sí se nota: cambia `saldoLeidoAt`. */
+    if(Array.isArray(nube.accounts)) nube.accounts=nube.accounts.map(function(a,i){
+      const n=(meta.base.accounts||[]).findIndex(function(b){ return goalSyncEqual(sinCierre(b),sinCierre(remote.accounts[i])); });
+      // Con su nota y otros meses cerrados, los cerró él en esa cuenta porque allí la de gasto era otra: vale la suya.
+      // Si aquí sigue el mes que otro ya cerró, vale su fila: cada uno deshacía la nota del otro y se subían sin parar.
+      return n<0||prev.trAnchor<remote.trAnchor||a.cierreGasto&&!goalSyncEqual(a.cierreReglas,cerrada.accounts[n].cierreReglas)?a:cerrada.accounts[n];
+    });
+    /* Y restar un gasto atrasado tampoco es una edición: le ganaba al saldo tecleado este mes en el otro móvil (850 por
+       815). La fila que solo se mueve por eso cuenta como la base. Solo si el mes ya estaba cerrado la última vez que se
+       bajó: si no, el cierre pudo ir después de teclear, y lo tecleado ya no es lo que trae la fila. Con su nota contada
+       desde esa misma lectura sí se sabe, aunque sea del mes cerrado: dos móviles nuevos perdían 865 tecleados (850 por 815).
+       Lo mismo si el otro móvil le cambió el papel a la cuenta: quedaban dos diarias y el mes en curso se restaba en las dos. */
+    const soloSaldo=function(a){ return Object.assign(sinCierre(a),{value:0,anclaReglas:a.anclaReglas&&a.anclaReglas.t}); };
+    const sinResto=function(a){ return +(a.value+(a.cierreGasto?a.cierreGasto.e:0)).toFixed(2); };   // cambiarla de papel también mueve `value`
+    const soloResto=function(a,b,otra,c){ const t=Date.parse(otra.saldoLeidoAt), g=otra.cierreGasto; return !!a.cierreGasto&&a.cierreGasto.v===a.value
+      &&((!otra.spendFrom!==!b.spendFrom||!goalSyncEqual(otra.cierreReglas,c.cierreReglas))&&sinResto(a)===sinResto(c)||meta.base.trAnchor===remote.trAnchor&&otra.saldoLeidoAt!==b.saldoLeidoAt&&(t>=+new Date(prev.trAnchor+"-01T00:00")||!!g&&g.d===t&&g.v===otra.value))&&goalSyncEqual(soloSaldo(a),soloSaldo(b)); };
+    if(Array.isArray(nube.accounts)) (meta.base.accounts||[]).forEach(function(b,n){
+      const l=(prev.accounts||[]).find(function(x){ return x&&b&&x.id===b.id; }), i=nube.accounts.findIndex(function(x){ return x&&b&&x.id===b.id; }), r=nube.accounts[i];
+      if(!l||!r) return;
+      if(soloResto(l,b,r,cerrada.accounts[n])) cerrada.accounts=cerrada.accounts.map(function(x,k){ return k===n?l:x; });
+      else if(soloResto(r,b,l,cerrada.accounts[n])) nube.accounts=nube.accounts.map(function(x,k){ return k===i?cerrada.accounts[n]:x; });
+    });
+    /* Y una fila que la nube trae de ANTES de una lectura que ya se había bajado la pisó un móvil atrasado, que no la vio. Si aquí
+       se ha cerrado el mes desde entonces manda la de aquí, como cuando el cierre contaba como edición: 865 tecleados y
+       subidos acababan en 850 por 815. Sin cierre de por medio gana la nube, como siempre: ahí pudo salir dinero de verdad. */
+    if(localNewer&&meta.base.trAnchor<prev.trAnchor&&Array.isArray(nube.accounts)) nube.accounts=nube.accounts.map(function(a){
+      const n=(meta.base.accounts||[]).findIndex(function(b){ return a&&b&&b.id===a.id&&Date.parse(b.saldoLeidoAt)>(Date.parse(a.saldoLeidoAt)||0); });
+      return n<0?a:cerrada.accounts[n];
+    });
+    f=fusionarEstado3(cerrada,prev,nube,{localNewer:localNewer});
+    /* Si los dos cambiaron la cuenta de gasto a la vez, fila a fila salían dos diarias, o ninguna, o un mes que ya no había
+       cerrado nadie: se restaba doble o nada. Si el reparto no es el de ninguno de los dos, vale entero el del que gana. */
+    const manda=localNewer?prev:nube, reparto=function(s){ return JSON.stringify((s.accounts||[]).filter(Boolean).map(function(a){ return [String(a.id),!!a.spendFrom,Object.keys(a.cierreReglas||{}).sort()]; }).sort()); };
+    if(Array.isArray(f.estado.accounts)&&reparto(f.estado)!==reparto(prev)&&reparto(f.estado)!==reparto(nube)) f.estado.accounts=f.estado.accounts.map(function(a){
+      const m=(manda.accounts||[]).find(function(x){ return x&&a&&String(x.id)===String(a.id); });
+      return m&&(!m.spendFrom!==!a.spendFrom||!goalSyncEqual(m.cierreReglas,a.cierreReglas))?m:a;
+    });
+    /* Un móvil viejo puede subir el mes nuevo sin decir qué cuenta cerró el anterior, y el gasto atrasado ya no lo restaba
+       ninguna. Si aquí se sabe y la lectura es la misma, se le resta a su fila, que al cambiar de papel pudo moverse. */
+    if(Array.isArray(f.estado.accounts)) (prev.accounts||[]).forEach(function(l){
+      const m=Object.keys(l&&l.cierreGasto&&l.cierreReglas||{}).sort().pop();
+      if(!m||m>=f.estado.trAnchor||f.estado.accounts.some(function(a){ return a&&!isEfectivoEnt(a)&&cerroMes(a,m); })) return;
+      f.estado.accounts=f.estado.accounts.map(function(a){
+        if(!a||a.id!==l.id||a.saldoLeidoAt!==l.saldoLeidoAt) return a;
+        const v=+(sinResto(a)-l.cierreGasto.e).toFixed(2); return Object.assign({},a,{value:v,cierreReglas:l.cierreReglas,cierreGasto:Object.assign({},l.cierreGasto,{v:v})});
+      });
+    });
+  }
   /* Un móvil sin actualizar repite un día y echa de la nube el más antiguo de los 14. Aquí sí se vio: se queda
      en la base, o al corregirlo no se distinguía de uno que nadie ha tocado y no subía (23/12/2026). */
   const base=estadoSyncBase(remote),hist=base.accountBalanceHistory||{},antes=fiable&&meta&&meta.base&&meta.base.accountBalanceHistory||{};
@@ -6579,6 +6642,8 @@ function manualBalanceCommit(s,at){
   return out;
 }
 function manualBalanceWrite(s,readings){
+  // Si el mes sigue abierto porque faltan gastos (`cierraMesEnCaliente`), se cierra antes: lo tecleado ya es de este mes, y cerrarlo después lo bajaba otra vez (765 por 815).
+  s=cierraMesEnCaliente(s,0);
   const input=insumosSaldoGasto(s),rows=[],submitted=Object.create(null);
   (readings||[]).forEach(function(r){if(r&&Number.isFinite(r.typed)&&r.expected) submitted[r.id]=r;});
   let changed=false,editable=false;

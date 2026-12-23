@@ -82,6 +82,8 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // El mes que cambia con la app abierta (22/12/2026): el cierre vive en 01 y quien lo dispara, en 11.
+  ...["01-i18n", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/mes-en-caliente.spec.mjs"] })),
   // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
   // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
   // La cuota y la meta, una sola vez por toque: las puertas de la ficha, en 04.

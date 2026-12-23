@@ -375,6 +375,8 @@ const steps = [
   ["recibo-apuntado-a-mano", ["node", "--test", "tests/recibo-apuntado-a-mano.test.mjs"]],
   ["recibos-tabla", ["node", "--test", "tests/recibos-tabla.test.mjs"]],
   ["puerta-trozo", ["node", "--test", "tests/puerta-trozo.test.mjs"]],
+  ["dinero-317", ["node", "--test", "tests/dinero-317.test.mjs"]],
+  ["gasto-tardio-tabla", ["node", "--test", "tests/gasto-tardio-tabla.test.mjs"]],
   ["valor-con-marca", ["node", "--test", "tests/valor-con-marca.test.mjs"]],
   ["recibos-prueba-permanencia", ["node", "--test", "tests/recibos-prueba-permanencia.test.mjs"]],
   ["recibos-renombrar", ["node", "tests/recibos-renombrar.test.mjs"]],
