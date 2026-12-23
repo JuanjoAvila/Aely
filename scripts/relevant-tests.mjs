@@ -125,8 +125,6 @@ export const E2E_MAP = [
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // El límite sugerido (23/12/2026): se calcula en 17 y se ve en la hoja del presupuesto.
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/presupuesto-fluido.spec.mjs"] },
-  // La hoja abierta mientras llega una lectura (23/12/2026): hoja en 04, propuesta en 17, nómina en duda en 08 y lectura en 11.
-  ...["04-tab-gastos", "08-motor-bank", "11-app-main", "17-plan-reparto"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/presupuesto-hoja-lectura.spec.mjs"] }; }),
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // Nómina retrasada en «Mi ciclo» (22/12/2026): lo que resta la hoja del sueldo.
@@ -632,10 +630,6 @@ export const E2E_MAP = [
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
-  // Volver a su día un recibo movido «Solo este mes»: la hoja (14), quien lo escribe (08) y quien lo lee (07).
-  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
-  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
-  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
   // QA de la beta 4.26.200: la hoja por pasos (14, su CSS y el gesto de `useEdgePageClose` en 02),
   // la ficha de una cuota de deuda que lee `debtPaymentState` (08) y los dos simuladores (14 y 08).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-recibos-qa.spec.mjs"] },
@@ -740,9 +734,7 @@ export const E2E_MAP = [
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
   ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
   // El calendario de suscripciones: aparte; se monta en Gastos, lo apuntado en Recibos sale de Plan y la detección, de 01.
-  ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
-  // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
-  ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
+  ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },

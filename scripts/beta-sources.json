@@ -20218,10 +20218,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankTexto"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
       }
     ],
     "unidades": true
@@ -45262,22 +45258,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -48215,22 +48195,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -52821,14 +52785,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcDatosSinSaber"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -59733,14 +59689,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcDatosSinSaber"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "edge": [
@@ -62759,22 +62707,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "edge": [
@@ -68474,22 +68406,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "edge": [
@@ -72880,22 +72796,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -76231,22 +76131,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -81999,22 +81883,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "edge": [
@@ -84359,22 +84227,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -86996,22 +86848,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -89270,22 +89106,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -90792,22 +90612,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -92302,22 +92106,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -93937,22 +93725,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -95713,22 +95485,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -96999,22 +96755,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -98659,22 +98399,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -100925,22 +100649,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -103680,22 +103388,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -105146,22 +104838,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -106916,22 +106592,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -109109,22 +108769,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -110845,22 +110489,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "native": [
@@ -112934,22 +112562,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -115788,22 +115400,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -117907,22 +117503,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -119647,22 +119227,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "native": [
@@ -121700,22 +121264,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -124494,22 +124042,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -128177,14 +127709,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -132055,14 +131579,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -134585,22 +134101,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -136333,22 +135833,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "native": [
@@ -138128,22 +137612,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -140141,22 +139609,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -141823,22 +141275,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -144546,22 +143982,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "edge": [
@@ -146071,22 +145491,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -147673,22 +147077,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "edge": [
@@ -149363,22 +148751,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -152005,22 +151377,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -154972,22 +154328,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -157551,22 +156891,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -160111,22 +159435,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedEstadoMes"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -162697,22 +162005,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -169975,22 +169267,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -172568,22 +171844,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -175249,22 +174509,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -180059,22 +179303,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -183001,22 +182229,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -185459,22 +184671,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -187596,22 +186792,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -189987,22 +189167,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -191971,22 +191135,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "edge": [
@@ -194630,22 +193778,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -196586,22 +195718,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -198097,22 +197213,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "native": [
@@ -201490,22 +200590,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -202991,22 +202075,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -206256,22 +205324,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -208830,22 +207882,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -211174,22 +210210,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -214206,22 +213226,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -218028,22 +217032,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -222311,22 +221299,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -224801,22 +223773,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -226247,22 +225203,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -228182,22 +227122,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -233143,22 +232067,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -235493,22 +234401,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -237855,22 +236747,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -241160,22 +240036,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -244489,22 +243349,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -247877,22 +246721,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -250967,22 +249795,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -254378,22 +253190,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -256865,22 +255661,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -260002,22 +258782,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -261955,22 +260719,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -264146,14 +262894,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -265786,22 +264526,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -267884,22 +266608,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -269518,22 +268226,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -271830,22 +270522,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -273883,14 +272559,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -275596,22 +274264,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -279058,14 +277710,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -280129,14 +278773,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcDatosSinSaber"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -281498,14 +280134,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcDatosSinSaber"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "bankRenuevaMia"
       }
     ],
     "unidades": true
@@ -284088,22 +282716,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosDudoso"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSabido"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "mcDatosSinSaber"
       }
     ],
     "unidades": true
@@ -286395,22 +285007,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -288683,22 +287279,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -291094,22 +289674,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -293325,22 +291889,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -295935,22 +294483,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -297442,22 +295974,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosToque"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "bankOtraCartera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "_bankToque"
       }
     ],
     "unidades": true
