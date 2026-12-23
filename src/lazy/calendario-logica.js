@@ -316,6 +316,10 @@ function csModelo(s, subs, ahora){
   });
   /* DE QUÉ CUELGA CADA UNA. `va` es lo que la incluye (un recibo u otra suscripción) y `recibo` o `raiz`, el recibo de verdad del
      final de la cadena, que es quien pone el día. Si lo que la incluía se borró o se dejó, se vuelve a preguntar. */
+  // El del móvil que solo se ve en el banco, sin apuntar en Recibos: también trae suscripciones, y su día es el del cobro.
+  const lineas=series.filter(function(x){
+    return x.viva&&x.per!=="semana"&&!en.enlace.has(x)&&!en.sobran.has(x)&&csTipo(x.nombre,x.cat)==="recibo"&&csLinea({name:x.nombre,category:x.cat})&&!csDecididas(x,fuera).length&&!csDecididas(x,Object.keys(bajas)).length;
+  }).map(function(x){ return {key:x.key,nombre:x.nombre,cat:x.cat,serie:x,filas:x.filas,per:x.per,cada:x.cada}; });
   const deFijoId=function(f){ return items.find(function(it){ return it.fijo===f; })||f; };
   const cuelga=new Map(dentro.map(function(it){
     const d=it.dentro, v=csVa(d);
@@ -323,7 +327,7 @@ function csModelo(s, subs, ahora){
     if(v.indexOf("d:")===0){ const p=apuntadas.find(function(o){ return "d:"+o.id===v; }); return [it,p?dentro.find(function(o){ return claves.get(o.dentro)===claves.get(p); })||null:null]; }
     // Una del banco que luego pasó a Recibos sigue siendo ella.
     return [it,series.filter(function(x){ return csEs(x,v); }).reduce(function(r,x){
-      return r||(en.enlace.has(x)?deFijoId(en.enlace.get(x)):items.find(function(o){ return o.serie===x&&!o.baja&&o.viva; }))||null; },null)];
+      return r||(en.enlace.has(x)?deFijoId(en.enlace.get(x)):items.concat(lineas).find(function(o){ return o.serie===x&&!o.baja&&x.viva; }))||null; },null)];
   }));
   // Lo que tiene por encima, de dentro afuera. Dos móviles sin red pueden cerrar un círculo: se corta en la que se repite.
   const arriba=function(it){ const l=[]; for(let p=cuelga.get(it);p&&l.indexOf(p)<0;p=cuelga.get(p)) l.push(p); return l; };
@@ -432,17 +436,22 @@ function csModelo(s, subs, ahora){
   const todos=items.concat(dentro), fijos=(s.fixed||[]).filter(function(f){ return f&&f.id&&csTipoFijo(s,f)!=="sub"; });
   /* «¿Pepephone te incluye alguna?», una vez por recibo. La respuesta es una entrada con `preg`, que viaja a los demás aparatos y
      que una versión de antes guarda sin leerla. Con alguna ya apuntada dentro también está contestado. */
-  const sinDecir=fijos.filter(function(f){ return csLinea(f)&&!apuntadas.some(function(d){ return d.preg===f.id; }); });
+  // Contestado cuando solo se veía en el banco, vale al pasarlo a Recibos.
+  const dicho=function(id,l){ return apuntadas.some(function(d){ return d.preg&&(d.preg===id||l.some(function(x){ return csEs(x,d.preg); })); }); };
+  const sinDecir=fijos.filter(function(f){ return csLinea(f)&&!dicho(f.id,porFijo.get(f.id)||[]); });
+  const enBanco=lineas.map(function(o){ const c=csClave(o.serie); return {id:c,name:o.nombre,category:o.cat,key:o.key,serie:o.serie,pon:{va:{ref:c}}}; });
+  const sinDecirBanco=enBanco.filter(function(f){ return !dicho(f.id,[f.serie]); });
   const preguntas=sinDecir.filter(function(f){
     if(dentro.some(function(it){ return it.va&&it.va.key==="f:"+f.id; })) return false;
     for(let i=0;i<12;i++){ const a=csAM(hoy.ym+i); if(occursIn(f,a.m,a.y)&&!fixedPausedIn(f,a.y,a.m)) return true; }
     return false;
-  });
+  }).concat(sinDecirBanco.filter(function(f){ return !dentro.some(function(it){ return it.va&&it.va.key===f.key; }); }));
   /* Dónde puede ir incluida `it` (null: una nueva): primero los recibos, con los de móvil delante, y luego las suscripciones. Ni ella,
      ni la misma cobrada aparte, ni lo que ya cuelga de ella: sería un círculo. `pon` es lo que se guarda. */
   const donde=function(it){
     const suyas=it?[it,it.dos].filter(Boolean):[], nom=function(a,b){ return a.nombre<b.nombre?-1:1; };
     return fijos.map(function(f){ return {key:"f:"+f.id,nombre:f.name,cat:f.category||"recibos",linea:csLinea(f),pon:{recibo:f.id}}; })
+      .concat(enBanco.map(function(f){ return {key:f.key,nombre:f.name,cat:f.category,linea:true,preg:f.id,pon:f.pon}; }))
       .sort(function(a,b){ return b.linea-a.linea||nom(a,b); })
       .concat(todos.filter(function(o){
         // La que se paga dos veces sale una vez, por la que va en el recibo: es la que queda si deja la otra.
@@ -455,7 +464,7 @@ function csModelo(s, subs, ahora){
   };
   return {hoy:hoy, mes:mes, items:todos, preguntas:preguntas, donde:donde,
     // Al apuntar o quitar a mano una en un recibo sin contestar, contestado queda.
-    sinDecir:function(id){ return sinDecir.some(function(f){ return f.id===id; }); },
+    sinDecir:function(id){ return sinDecir.concat(sinDecirBanco).some(function(f){ return f.id===id; }); },
     item:function(k){ return todos.find(function(it){ return it.key===k; })||null; },
     // Las que piden una respuesta: lo cuenta el globito del icono.
     ojos:items.filter(function(it){ return !it.baja&&((it.ojo||it.vuelve||it.duda)&&it.viva||it.dos); }).length+dentro.filter(function(it){ return !it.va; }).length+preguntas.length};

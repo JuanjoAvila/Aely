@@ -237,7 +237,7 @@
         h("div",{key:"p",className:"cs-pills"},l.map(function(n){ return pill(n,{nombre:n,cat:"suscripciones"},sel.indexOf(n)>=0,function(){ p.elige(n); }); }).concat(
           h("button",{key:"+",type:"button",className:"cs-pill otra","data-sub-accion":f.mas?"otra-nombre":"mas",onClick:f.mas?p.escribe:p.masNombres},cruz(2.4),otraMas))),
         !rx&&sel.length>0&&h("div",{key:"l",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_dentro")),sitios(null,function(o){ return p.acciones.incluye(sel,o); })),
-        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ return p.acciones.incluye(sel,{nombre:rx.name,pon:{recibo:rx.id}}); })},t("save")),
+        rx&&h("button",{key:"g",type:"button",className:"cs-btn p",disabled:!sel.length,"data-sub-accion":"guardar",onClick:hace(function(){ return p.acciones.incluye(sel,{nombre:rx.name,preg:rx.id,pon:rx.pon||{recibo:rx.id}}); })},t("save")),
         rx&&h("button",{key:"n",type:"button",className:"cs-btn","data-sub-accion":"ninguna",onClick:hace(function(){ return p.acciones.ninguna(rx); })},t("cs_ninguna"))];
     }
     else if(f.modo!=="info"){
@@ -445,12 +445,12 @@
         if(era) return avisa(tf(it.dentro?"cs_s_quitada":"cs_s_sinpar",{x:it.nombre}),cambia(sale,contesta([directo(d)])));
         // Apuntada hoy, cuenta desde este mes: los de antes no se saben.
         var x=Object.assign({desde:m.hoy.ym},d||{id:uid(),nombre:it.nombre,category:it.cat}); delete x.recibo; delete x.va; Object.assign(x,o.pon); if(it.clave) x.clave=it.clave;
-        avisa(tf("cs_s_va",{x:it.nombre,y:o.nombre}),cambia(sale,[x].concat(contesta([d&&directo(d),directo(x)]))));
+        avisa(tf("cs_s_va",{x:it.nombre,y:o.nombre}),cambia(sale,[x].concat(contesta([d&&directo(d),o.preg||directo(x)]))));
       },
       // Varias de una vez en el mismo sitio. No llevan importe: van en lo que ya se paga.
       incluye:function(nombres,o){
         var l=nombres.map(function(n){ return Object.assign({id:uid(),nombre:n,category:"suscripciones",desde:m.hoy.ym},o.pon); });
-        avisa(l.length===1?tf("cs_s_va",{x:nombres[0],y:o.nombre}):tf("cs_s_van",{n:l.length,y:o.nombre}),cambia(nada,l.concat(contesta([directo(l[0])]))));
+        avisa(l.length===1?tf("cs_s_va",{x:nombres[0],y:o.nombre}):tf("cs_s_van",{n:l.length,y:o.nombre}),cambia(nada,l.concat(contesta([o.preg||directo(l[0])]))));
       },
       ninguna:function(f){ avisa(tf("cs_s_ning",{x:f.name}),cambia(nada,contesta([f.id]))); },
       nombre:function(it){

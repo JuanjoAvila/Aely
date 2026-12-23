@@ -52,7 +52,7 @@ test("detectadas: la conocida suma, la dudosa pregunta y suma, y luz, fibra, seg
   igual(lee(M,OCT),["Club Ejemplo 12 30 pendiente","NETFLIX.COM 28 12.99 pendiente"]);
   assert.equal(M.mes(OCT).total,42.99);
   assert.equal(M.mes(OCT).cobros[0].ojo,true); assert.equal(M.mes(OCT).cobros[1].ojo,false);
-  assert.equal(M.ojos,1);
+  assert.equal(M.ojos,2,"el club y lo que incluya la fibra");
   igual(lee(M,ym(2026,8)),["Club Ejemplo 12 30 pagada","NETFLIX.COM 28 12.99 pagada"]);
   assert.equal(M.mes(ym(2026,8)).total,42.99,"un mes pasado dice lo pagado");
   igual(lee(M,ym(2026,3)),[]);
@@ -514,4 +514,20 @@ test("mirar no toca el estado",()=>{
   const s=estado([...mensual("NETFLIX.COM",10,12.99),...mensual("Club Ejemplo",12,30,{category:"salud"})],{fixed:[movil,f("s","Spotify",5,3)],subsDentro:[{id:"v",nombre:"Netflix",recibo:"mo"}]});
   const antes=JSON.stringify(s), M=modelo(s); for(let k=SEP-14;k<SEP+14;k++) M.mes(k);
   assert.equal(JSON.stringify(s),antes);
+});
+
+test("el móvil que solo se ve en el banco también se pregunta, y al pasarlo a Recibos ni se repite ni se pierde nada",()=>{
+  const banco=mensual("PEPEPHONE",28,25,{category:"telefonia"},[5,6,7,8]), s=estado(banco), M=modelo(s), q=M.preguntas[0];
+  assert.deepEqual([M.preguntas.length,q.name,M.mes(SEP).total],[1,"PEPEPHONE",0]);
+  assert.ok(M.donde(null).some(o=>o.key===q.key&&!o.sub),"y se ofrece entre los recibos");
+  const no={id:"q",preg:q.id,en:9}, prime={id:"a",nombre:"Prime Video",category:"suscripciones",desde:SEP,en:9,...q.pon}, sky={...prime,id:"b",nombre:"SkyShowtime",va:{ref:"d:a"}};
+  assert.equal(modelo({...s,subsDentro:[no]}).preguntas.length,0,"«No, ninguna» no vuelve");
+  const con=modelo({...s,subsDentro:[prime,sky]}), c=con.mes(SEP).cobros;
+  assert.deepEqual([con.preguntas.length,con.mes(SEP).total,c.length],[0,0,2]);
+  c.forEach(x=>assert.deepEqual([x.dia,x.imp,x.dentro],[28,null,true],x.nombre));
+  assert.equal(c.find(x=>x.nombre==="Prime Video").con,"PEPEPHONE");
+  const fijo={id:"mov",name:"PEPEPHONE",amount:25,freq:"mes",day:28,account:"sabadell"};
+  const pasado=modelo({...s,fixed:[fijo],subsDentro:[no,prime,sky]});
+  assert.deepEqual([pasado.preguntas.length,...pasado.mes(SEP).cobros.map(x=>x.dia)],[0,28,28]);
+  assert.equal(modelo({...s,fixed:[fijo],subsDentro:[no]}).preguntas.length,0,"lo contestado vale también allí");
 });
