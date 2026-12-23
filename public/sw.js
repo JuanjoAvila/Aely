@@ -21,6 +21,19 @@ const SHELL = [
   "./fonts/fraunces-latin.woff2", "./fonts/fraunces-latin-ext.woff2",
 ];
 
+// «./», el index y los trozos: los .js de la raíz, que son pantallas sacadas del index.
+const IMPRESCINDIBLE = /^\.\/(index\.html|[\w-]+\.js)?$/;
+
+/* Un index nuevo solo se guarda con sus trozos ya guardados (Chatin, 23/12/2026). Se guardaba nada más
+   bajar, y si la red caía antes de que este worker trajera los trozos, al reabrir sin red el index
+   nuevo pedía ficheros que no estaban: esas pantallas no abrían y en la versión anterior sí.
+   Los nombres salen del propio index, porque el SHELL de aquí es el de la versión vieja. */
+function conSusTrozos(c, html) {
+  const trozos = new Set(Array.from(html.matchAll(/["']([\w-]+\.js)["']/g), (m) => "./" + m[1]));
+  trozos.delete("./sw.js");
+  return Promise.all(Array.from(trozos, (u) => caches.match(u).then((r) => r || c.add(u))));
+}
+
 self.addEventListener("install", (e) => {
   // Precachea el shell pero NO hace skipWaiting: el SW nuevo espera al siguiente
   // arranque en frío para activarse, así no provoca recargas a media sesión.
@@ -30,9 +43,20 @@ self.addEventListener("install", (e) => {
   // por un fichero que a lo mejor ni se usa. Aviso de Cursor al revisar la 4.19.52, cuando metí
   // los 5 logos de banco al shell (2026-09-11). Lo imprescindible es `index.html`; el resto es
   // mejora, así que el fallo de uno no puede tirar el conjunto.
-  e.waitUntil(caches.open(CACHE).then((c) =>
-    Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))
-  ));
+  //
+  // Salvo el index y los trozos cuando YA había una versión guardada: activarse borra la anterior,
+  // y sin un trozo su pantalla no abriría sin red. Se falla, sigue la vieja completa y se reintenta
+  // al abrir. Un 404 no frena: no se arregla reintentando y dejaría esa web sin actualizar nunca.
+  e.waitUntil(caches.keys().then((ks) => {
+    const habia = ks.some((k) => k !== CACHE && k.startsWith("micartera-"));
+    return caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {
+      if (!habia || !IMPRESCINDIBLE.test(u)) return undefined;
+      return fetch(u).then((r) => {
+        if (r.ok) return c.put(u, r);
+        if (r.status !== 404) throw new Error(u + " " + r.status);
+      });
+    }))));
+  }));
 });
 
 self.addEventListener("activate", (e) => {
@@ -68,10 +92,13 @@ self.addEventListener("fetch", (e) => {
           if (res && res.ok) {
             const forReq = res.clone();
             const forBare = res.clone();
-            caches.open(CACHE).then((c) => {
-              if (!conToken) c.put(e.request, forReq);
-              c.put(bare, forBare).catch(function () {});
-            });
+            const index = isNav || /\/(index\.html)?$/.test(url.pathname) ? res.clone() : null;
+            caches.open(CACHE).then((c) =>
+              Promise.resolve(index && index.text().then((html) => conSusTrozos(c, html))).then(() => {
+                if (!conToken) c.put(e.request, forReq);
+                c.put(bare, forBare).catch(function () {});
+              })
+            ).catch(function () {}); // falta un trozo: se queda el index de antes, entero
           }
           return res;
         })
