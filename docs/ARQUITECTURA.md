@@ -938,7 +938,7 @@ pantalla cambia su cuenta, el chat cambia con ella. «¿En qué se me va?» comp
 primer mes a medias no sirven para decir que algo ha subido. Lo que no se sabe sale «—» con el porqué.
 
 `HelpAssistant` (16) sigue llevando lo de siempre (órdenes, temas, permiso de la IA) y le pasa al chat su respuesta ya pintada;
-lo que se pregunta con los botones no sale del móvil. `trozosCalienta` deja `chat.js` leído en reposo; si al tocar no está, se
+lo que se pregunta con los botones no sale del móvil. `chat.js` se pide al posar el dedo, no al arrancar; si no llega, se
 espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Ampliar el chat es llamar a `MC_CHAT` desde
 otro fichero, sin tocar estos.
 
