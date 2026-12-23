@@ -7,7 +7,7 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 const en = (d) => new Date(Date.now() + d * 86400000).toISOString();
 const VU = en(30);
 const DIA = new Date(VU).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
-const CAIXA = { aspsp_name: "CaixaBank", aspsp_country: "ES", status: "active", valid_until: VU, last_sync: en(-0.1), accounts: [{ uid: "c1", iban: "ES01" }] };
+const CAIXA = { user_id: "e2e-user", aspsp_name: "CaixaBank", aspsp_country: "ES", status: "active", valid_until: VU, last_sync: en(-0.1), accounts: [{ uid: "c1", iban: "ES01" }] };
 const REVOLUT = Object.assign({}, CAIXA, { aspsp_name: "Revolut", accounts: [{ uid: "r1", iban: "ES02" }] });
 const SIGUE = "No se ha renovado. Sigue funcionando hasta el día ";
 

@@ -333,6 +333,8 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           return tableResult(resolve, delay);
         }
         let data = Array.isArray(cloudRows[tabla]) ? cloudRows[tabla].slice() : [];
+        // Un banco sembrado con dueño solo sale si se pide ese dueño: sin esto, el de la otra cartera se colaba en la propia.
+        if (tabla === "bank_links") data = data.filter((r) => r.user_id == null || rowMatches(r));
         const out = cloudErrors[tabla] ? { data: null, error: { message: cloudErrors[tabla] } } : { data, error: null };
         finish(resolve, out, delay);
       };
