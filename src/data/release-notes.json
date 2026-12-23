@@ -1,46 +1,5 @@
 [
  {
-  "v": "4.26.338",
-  "d": "2026-12-23",
-  "t": {
-   "es": "Tu nómina, contada una sola vez",
-   "en": "Your salary, counted only once",
-   "ca": "La teva nòmina, comptada una sola vegada"
-  },
-  "items": {
-   "es": [
-    "Si pasas tu nómina de un banco a otro y parece que has cobrado dos veces, Gastos te pregunta si es la misma.",
-    "Si dices que sí, se cuenta una sola vez. Puedes deshacerlo cuando quieras."
-   ],
-   "en": [
-    "If you move your salary from one bank to another and it looks like you were paid twice, Spending asks whether it is the same one.",
-    "Say yes and it counts only once. You can undo it whenever you like."
-   ],
-   "ca": [
-    "Si passes la nòmina d'un banc a un altre i sembla que has cobrat dues vegades, Despeses et pregunta si és la mateixa.",
-    "Si dius que sí, es compta una sola vegada. Ho pots desfer quan vulguis."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Abre Gastos. Si este mes pasaste la nómina de un banco a otro y sale contada dos veces, arriba verás «¿Es la misma nómina?» con esos movimientos. BIEN: son los tuyos y «entra» sigue igual hasta que contestas. Si no la pasaste, no sale nada y también está bien. MAL: pregunta por dos cobros que no tienen que ver.",
-    "Toca «Sí, es la misma». BIEN: «entra» cuenta la nómina una sola vez, e Inicio y Plan dan lo mismo. MAL: baja de más o no coinciden.",
-    "Toca «Deshacer» en el aviso de abajo. BIEN: vuelven las cifras de antes y la pregunta. MAL: se queda a medias."
-   ],
-   "en": [
-    "Open Spending. If you moved your salary between banks this month and it is counted twice, you'll see “Is it the same salary?” at the top with those entries. RIGHT: they are yours and the money coming in stays the same until you answer. If you didn't move it, nothing appears, and that's fine too. WRONG: it asks about two unrelated payments.",
-    "Tap “Yes, the same”. RIGHT: the money coming in counts the salary once, and Home and Plan agree. WRONG: it drops too much or they don't match.",
-    "Tap “Undo” in the notice at the bottom. RIGHT: the earlier figures and the question come back. WRONG: only part of it does."
-   ],
-   "ca": [
-    "Obre Despeses. Si aquest mes has passat la nòmina d'un banc a un altre i surt comptada dues vegades, a dalt veuràs «És la mateixa nòmina?» amb aquests moviments. BÉ: són els teus i el que entra no canvia fins que contestes. Si no l'has passada, no surt res i també està bé. MALAMENT: pregunta per dos cobraments que no hi tenen a veure.",
-    "Toca «Sí, és la mateixa». BÉ: el que entra compta la nòmina una sola vegada, i Inici i Pla donen el mateix. MALAMENT: baixa de més o no coincideixen.",
-    "Toca «Desfer» a l'avís de baix. BÉ: tornen les xifres d'abans i la pregunta. MALAMENT: es queda a mitges."
-   ]
-  }
- },
- {
   "v": "4.26.337",
   "d": "2026-12-23",
   "t": {
