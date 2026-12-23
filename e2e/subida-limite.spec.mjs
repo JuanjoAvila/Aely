@@ -95,22 +95,34 @@ async function subeLimite(page,toques=1){
  for(let i=0;i<toques;i++)await hoja.getByRole('button',{name:'+',exact:true}).click();
  await hoja.locator('.v4-cta').click();
 }
+// Playwright no puede esperar una promesa de la página: si Chromium la recoge de memoria antes de contestar
+// («Promise was collected»), lo cuenta como una navegación que no hubo, 37 de 340 veces en 4a (#1106).
+// Aquí la página deja una marca y se mira después.
+async function enPagina(page,fn,arg){
+ await page.evaluate(()=>{window.__hecho=0;});
+ await page.evaluate(fn,arg);
+ await page.waitForFunction(()=>window.__hecho>0);
+ return page.evaluate(()=>window.__hecho);   // la hora de la página, sin lo que tarde Playwright en enterarse
+}
 // Guardar y esconder en el mismo turno de la página: sin los milisegundos de Playwright por medio.
 async function subeLimiteYEsconde(page,{congela=true,como='vis'}={}){
  await page.locator('.v4-budget').first().click();
  const hoja=page.locator('.v4-budget-sheet');await expect(hoja).toBeVisible();
  await hoja.getByRole('button',{name:'+',exact:true}).click();
- await page.evaluate(async({congela,como})=>{
+ return enPagina(page,({congela,como})=>{
   document.querySelector('.v4-budget-sheet .v4-cta').click();
-  await new Promise(r=>requestAnimationFrame(()=>r()));
-  if(congela)window.__congela(true);
-  como==='app'?window.__app(false):window.__ponVis('hidden');
+  requestAnimationFrame(()=>{
+   if(congela)window.__congela(true);
+   como==='app'?window.__app(false):window.__ponVis('hidden');
+   window.__hecho=Date.now();
+  });
  },{congela,como});
- return Date.now();
 }
 // Un solo gesto de Android llega por tres avisos: Capacitor, visibilitychange y pagehide.
-const gesto=(page,veces,pausa=100)=>page.evaluate(async({veces,pausa})=>{const p=()=>new Promise(r=>setTimeout(r,pausa));
- for(let i=0;i<veces;i++){window.__app?.(false);window.__ponVis('hidden');window.dispatchEvent(new Event('pagehide'));await p();window.__app?.(true);window.__ponVis('visible');await p();}},{veces,pausa});
+const gesto=(page,veces,pausa=100)=>enPagina(page,({veces,pausa})=>{let i=0;
+ const fuera=()=>{if(i++>=veces){window.__hecho=Date.now();return;}window.__app?.(false);window.__ponVis('hidden');window.dispatchEvent(new Event('pagehide'));setTimeout(dentro,pausa);};
+ const dentro=()=>{window.__app?.(true);window.__ponVis('visible');setTimeout(fuera,pausa);};
+ fuera();},{veces,pausa});
 const vuelve=page=>page.evaluate(()=>{window.__congela(false);window.__ponVis('visible');});
 const con=(titulo,cuerpo,opciones)=>test(titulo,async({browser,baseURL})=>{
  const h=await monta(browser,baseURL,opciones);
@@ -294,8 +306,8 @@ con('6. entrar en el modo pruebas y esconder: la cartera real no se sube',async 
  const A=await h.movil('A'),antes=h.subidas().length;
  await A.locator('.v4-budget').first().click();
  await A.locator('.v4-budget-sheet').getByRole('button',{name:'+',exact:true}).click();
- await A.evaluate(async()=>{document.querySelector('.v4-budget-sheet .v4-cta').click();await new Promise(r=>requestAnimationFrame(()=>r()));
-  mcSandboxTransition(true);window.__ponVis('hidden');window.dispatchEvent(new Event('online'));window.dispatchEvent(new Event('pagehide'));window.__ponVis('visible');});
+ await enPagina(A,()=>{document.querySelector('.v4-budget-sheet .v4-cta').click();requestAnimationFrame(()=>{
+  mcSandboxTransition(true);window.__ponVis('hidden');window.dispatchEvent(new Event('online'));window.dispatchEvent(new Event('pagehide'));window.__ponVis('visible');window.__hecho=Date.now();});});
  await espera(7000);
  expect(h.subidas().length).toBe(antes);expect(h.limite()).toBe(500);
 });
