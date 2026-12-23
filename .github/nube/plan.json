@@ -1,0 +1,1 @@
+{"rojos":["e2e/gastos-subs-logos.spec.mjs"],"verdes":["e2e/gastos-subs-logos.spec.mjs e2e/gastos-v5-subs.spec.mjs","e2e/gastos-calendario-subs.spec.mjs","e2e/gastos-subs-tiron.spec.mjs e2e/gastos-subs-hueco.spec.mjs","e2e/gastos-suscripciones-movil.spec.mjs e2e/gastos-suscripciones-deteccion.spec.mjs e2e/dos-moviles-suscripciones.spec.mjs"],"maquinas":["unit","ab1","ab2"]}
