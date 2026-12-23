@@ -5708,7 +5708,15 @@ function fusionarEstado3(base, local, nube, opts){
 function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
   const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
   const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
-  return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:estadoSyncBase(remote),conflictos:f?f.conflictos.slice(0,50):[]}};
+  /* Un móvil sin actualizar repite un día y echa de la nube el más antiguo de los 14. Aquí sí se vio: se queda
+     en la base, o al corregirlo no se distinguía de uno que nadie ha tocado y no subía (23/12/2026). */
+  const base=estadoSyncBase(remote),hist=base.accountBalanceHistory||{},antes=fiable&&meta&&meta.base&&meta.base.accountBalanceHistory||{};
+  Object.keys(hist).forEach(function(k){
+    const limpio=mergeAccountBalanceHistory({},{k:hist[k]}).k||[];
+    if(!antes[k]||!limpio.length||hist[k].length<14||limpio.length===hist[k].length)return;
+    hist[k]=antes[k].filter(function(p){return p.day<limpio[0].day;}).concat(limpio).slice(-14);
+  });
+  return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:base,conflictos:f?f.conflictos.slice(0,50):[]}};
 }
 // Tras un envío confirmado la nube es lo enviado: esa es la base nueva (como `planSyncAck`).
 function estadoSyncAck(prev,owner,sent,expected,revision){

@@ -128,12 +128,12 @@ test("un ancla más de un mes adelantada (reloj mal puesto) sigue volviendo a su
 /* QUÉ SUBE. Se ejecuta el `pushAppState` de la App: de los 14 días que viajan se comparaban 13, y una corrección
    que solo tocaba el más antiguo no llegaba nunca al otro móvil (23/12/2026). */
 const app=read("src/modules/11-app-main.js").replace(/\r\n/g,"\n"),desde=app.indexOf("  const pushAppState=function("),hasta=app.indexOf("  const notifyGoalConflicts=",desde);
-const empuja=async(nube,mio)=>{
+const empuja=async(nube,mio,sync)=>{
   const ref=current=>({current}),subidas=[],read={owner:"u",ready:true,baseData:{accountBalanceHistory:{k:nube}}};
   const dep={cloudReadRef:ref(read),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref("t"),cloud:{pushState:(u,data)=>{subidas.push(plano(data.accountBalanceHistory.k));return new Promise(()=>{});}}};
   for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"])dep[k]=c[k];
   const push=new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep));
-  const r=push("u",{accountBalanceHistory:{k:mio}});
+  const r=push("u",{accountBalanceHistory:{k:mio},...sync&&{_stateSync:sync}});
   if(!subidas.length)assert.equal((await r).unchanged,true);
   return subidas;
 };
@@ -144,12 +144,32 @@ test("con 14 días limpios, corregir el más antiguo sube; sin cambios, no",asyn
   const corregida=[p(catorce[0].day,77),...catorce.slice(1)];
   assert.deepEqual(await empuja(catorce,corregida),[corregida]);
 });
+/* El móvil sin actualizar repite la víspera (el eco del 24) y echa de la nube el día más antiguo, el 11. La base
+   de este móvil sale de dos bajadas de verdad: la nube limpia y luego la repetida (23/12/2026). */
+const repite=l=>l.slice(1).concat(p(l[12].day,l[13].value));
+const baja=(prev,nube,rev)=>plano(c.estadoSyncPull(prev,{accountBalanceHistory:{k:nube}},"u",rev,true)._stateSync);
+const conBase=nube=>baja({accountBalanceHistory:{k:catorce},_stateSync:baja(null,catorce,"r0")},nube,"t");
 test("un día repetido por un móvil sin actualizar no provoca una subida, y una corrección sí",async()=>{
-  // El repetido (eco de la víspera) echó de la nube el día más antiguo.
-  const nube=catorce.slice(1).concat(p(catorce[12].day,catorce[13].value));
-  assert.equal((await empuja(nube,catorce)).length,0,"ordenar lo suyo no es un cambio");
+  const nube=repite(catorce),sync=conBase(nube);
+  assert.equal((await empuja(nube,catorce,sync)).length,0,"ordenar lo suyo no es un cambio");
   const corregida=catorce.map((x,i)=>i===1?p(x.day,77):x);
-  assert.deepEqual(await empuja(nube,corregida),[corregida],"el más antiguo de los que quedan también cuenta");
+  assert.deepEqual(await empuja(nube,corregida,sync),[corregida],"el más antiguo de los que quedan también cuenta");
+});
+test("corregir el día que el móvil sin actualizar echó de la nube sube una vez y luego calla",async()=>{
+  const nube=repite(catorce),sync=conBase(nube),corregida=[p(catorce[0].day,77),...catorce.slice(1)];
+  assert.ok(!nube.some(x=>x.day===catorce[0].day));
+  assert.deepEqual(await empuja(nube,corregida,sync),[corregida]);
+  const acuse=plano(c.estadoSyncAck({_stateSync:sync},"u",{accountBalanceHistory:{k:corregida}},"t","t2")._stateSync);
+  assert.equal((await empuja(corregida,corregida,acuse)).length,0);
+  const otra=repite(corregida),luego=baja({accountBalanceHistory:{k:corregida},_stateSync:acuse},otra,"t3");
+  assert.equal((await empuja(otra,corregida,luego)).length,0,"ni aunque lo vuelva a echar");
+});
+test("sin base que recuerde el día echado se sube una vez, y el acuse ya lo deja apuntado",async()=>{
+  const nube=repite(catorce);
+  assert.deepEqual(await empuja(nube,catorce),[catorce]);
+  assert.deepEqual(await empuja(nube,catorce,{owner:"otra",revision:"t",base:{accountBalanceHistory:{k:catorce}}}),[catorce],"la de otra cuenta no cuenta");
+  const acuse=plano(c.estadoSyncAck({},"u",{accountBalanceHistory:{k:catorce}},"t","t2")._stateSync);
+  assert.equal((await empuja(nube,catorce,baja({accountBalanceHistory:{k:catorce},_stateSync:acuse},nube,"t3"))).length,0);
 });
 
 /* LOS DOS MÓVILES ENTEROS (23/12/2026). Las pruebas de arriba mezclan dos históricos sueltos, y así no se veía
