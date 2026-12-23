@@ -4167,6 +4167,8 @@ html:has(.aely-help-back) .askback{z-index:12001;}
 /* Con el teclado abierto la hoja ya se apoya encima de él (marginBottom del componente): la zona
    segura queda tapada y sumarla dejaba otro hueco sobre el teclado. */
 .aely-help-back[data-help-kb="1"] .aely-help-composer{padding-bottom:10px;}
+/* Escribiendo, la frase y las sugerencias sobran: quedan el título, la caja y el botón. La respuesta no se recoge. */
+.aely-help-back[data-help-kb="1"] :is(.aely-help-intro,.aely-help-remote-status,.aely-help-body>.aely-help-topics){display:none;}
 .aely-help-q{width:100%;min-height:52px;max-height:96px;padding:10px 12px;resize:none;box-sizing:border-box;font-size:16px;}
 .aely-help-send{width:100%;height:44px;border-radius:12px;font-size:14px;font-weight:700;}
 .aely-help-topics{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}

@@ -4167,6 +4167,8 @@ html:has(.aely-help-back) .askback{z-index:12001;}
 /* Con el teclado abierto la hoja ya se apoya encima de él (marginBottom del componente): la zona
    segura queda tapada y sumarla dejaba otro hueco sobre el teclado. */
 .aely-help-back[data-help-kb="1"] .aely-help-composer{padding-bottom:10px;}
+/* Escribiendo, la frase y las sugerencias sobran: quedan el título, la caja y el botón. La respuesta no se recoge. */
+.aely-help-back[data-help-kb="1"] :is(.aely-help-intro,.aely-help-remote-status,.aely-help-body>.aely-help-topics){display:none;}
 .aely-help-q{width:100%;min-height:52px;max-height:96px;padding:10px 12px;resize:none;box-sizing:border-box;font-size:16px;}
 .aely-help-send{width:100%;height:44px;border-radius:12px;font-size:14px;font-weight:700;}
 .aely-help-topics{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}
@@ -47446,7 +47448,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   const [remoteAsked,setRemoteAsked]=useState(!!helpAiAsked);
   const [remoteTried,setRemoteTried]=useState(false);
   const [remoteNotice,setRemoteNotice]=useState(null);
-  const [kbPad,setKbPad]=useState(0);
+  const [kbPad,setKbPad]=useState(0), [vvAlto,setVvAlto]=useState(0);
   const requestRef=useRef(0);
   const dialogRef=useRef(null);
   const swipe=useSheetSwipe(true, onClose);
@@ -47476,7 +47478,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         var vv=window.visualViewport;
         if(!vv){ setKbPad(0); return; }
         var pad=Math.max(0, window.innerHeight-(vv.height+vv.offsetTop));
-        setKbPad(pad>24?Math.round(pad):0);
+        setKbPad(pad>24?Math.round(pad):0); setVvAlto(Math.round(vv.height));
       }catch(e){ setKbPad(0); }
     };
     sync();
@@ -47588,8 +47590,11 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   const ctaLabel=primaryBlocked?"help_show_settings":(ctaId==="accounts"&&primaryAction==="cash"&&!hasCash?"help_create_cash":HELP_ACTION_LABELS[ctaId]);
   /* `100dvh - teclado` llevaba el borde superior a 0: en Android el título quedaba debajo de la
      barra de estado. Reservar safe-top evita el recorte; no interpolamos cada resize del teclado,
-     porque perseguir una visualViewport animada con otra transición producía el rebote duro. */
-  const sheetStyle=kbPad?{maxHeight:"calc(100dvh - "+kbPad+"px - var(--safe-top) - 8px)",marginBottom:kbPad+"px"}:null;
+     porque perseguir una visualViewport animada con otra transición producía el rebote duro.
+     Las dos medidas van partidas por `--zoom`: son px de pantalla y la hoja vive dentro del body con el zoom del
+     tamaño de letra. Sin partir, con letra Pequeña subía 275 px de los 299 del teclado y «Preguntar» salía cortado;
+     con Grande y Enorme subía de más (23/12/2026). */
+  const sheetStyle=kbPad?{maxHeight:"calc(("+vvAlto+"px - var(--safe-top) - 8px) / var(--zoom,1))",marginBottom:"calc("+kbPad+"px / var(--zoom,1))"}:null;
 
   return React.createElement("div",{className:"v4-sheet-back aely-help-back",onClick:requestClose,"data-help-kb":kbPad?"1":"0"},
     React.createElement("div",Object.assign({className:"v4-sheet aely-help-sheet","data-sheet":"help",role:"dialog","aria-modal":"true","aria-labelledby":"help-title",style:sheetStyle,ref:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),

@@ -667,6 +667,8 @@ export const E2E_MAP = [
   // El teclado del iPhone va encima de la página: los diálogos con campo suben sobre él (22/12/2026).
   { file: "src/modules/05-dialogs-inv.js", specs: ["e2e/dialogo-teclado.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/dialogo-teclado.spec.mjs"] },
+  // Las hojas que se recolocan con el teclado, en los cuatro tamaños de letra: con Pequeña se cortaba «Preguntar» (23/12/2026).
+  ...["src/modules/05-dialogs-inv.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/shell.html"].map((file) => ({ file, specs: ["e2e/hojas-con-teclado.spec.mjs"] })),
   { file: "src/modules/01-i18n.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
   // Ronda 242: «Amortizar ahora» dentro de la ficha (sin botón en la tarjeta, apagado con algo tecleado).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-amortizar-ficha.spec.mjs"] },
