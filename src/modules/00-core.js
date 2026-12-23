@@ -6550,6 +6550,16 @@ function goalSyncKeepEqual(prev,next){
   const ajustes=junta(p,n);
   return ajustes===n?out:Object.assign({},out,{settings:ajustes});
 }
+/* Y solo si lo pintado es de HACE NADA, o sea la primera lectura tras abrir (30 s). Muchos `useMemo` leen la hora sin
+   tenerla en sus deps (el ciclo de nómina mira 45 días atrás a la hora exacta, el reparto mira el mes) y quien
+   los ponía al día en cada lectura de después era justo esa sustitución. Conservar también entonces dejaría cifras de
+   ayer; una señal de «día nuevo» no basta, porque el ciclo cambia sin cambiar el día. El día sí se mira: abrir
+   a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden). */
+function nubePuedeConservar(calculado,ahora){
+  if(!(ahora>=calculado&&ahora-calculado<30000)) return false;   // un reloj que retrocede tampoco vale
+  const dia=function(ms){ return new Date(ms).toDateString()+netWorthDay(ms); };
+  return dia(calculado)===dia(ahora);
+}
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
    Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
    delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.

@@ -412,7 +412,9 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
-    if(!edited) next=goalSyncKeepEqual(prev,next);
+    // Solo la lectura que acaba de llegar recién abierta la app. Después de los gemelos, que pueden rehacer filas.
+    const lee=edited?null:next[cloudMergeKey.current];
+    if(lee&&lee!==prev[cloudMergeKey.current]&&lee.read.conserva) next=goalSyncKeepEqual(prev,next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -515,6 +517,8 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
+  // De cuándo son los cálculos en pantalla: al abrir, o la última lectura que los rehízo (`nubePuedeConservar`).
+  if(!cloudPullRef.calculado) cloudPullRef.calculado=Date.now();
   const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
@@ -537,6 +541,7 @@ function App(){
     }
     stateRef.current=state;
     cloudUpdatedAtRef.current=read.revision;cloudReadRef.current=read;
+    if(read.mezclaAt&&!read.conserva) cloudPullRef.calculado=read.mezclaAt;
     read.ready=true;read.valid=true;read.merging=false;read.commit(true);
   };
   useLayoutEffect(commitCloudRead,[state]);
@@ -1030,6 +1035,8 @@ function App(){
         read.baseData=cloudState;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
+        // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
+        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt);
         // LAST-WRITE-WINS: si lo LOCAL es más reciente (p.ej. cambios hechos sin conexión),
         // NO lo pisamos con la nube vieja; solo unimos los gastos (aditivo). Si la nube es más
         // nueva o igual, adoptamos su estado. Los gastos SIEMPRE se mezclan (nunca se pierden).

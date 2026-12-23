@@ -23,10 +23,14 @@ const semilla=()=>({accounts:[{id:"a",name:"Sintética",balance:100}],investment
 const conBase=s=>({...copy(s),_goalSync:{owner,base:copy(s.goals),reserves:{rules:copy(s.settings.reservaRules),log:copy(s.reservaLog)},revision:"r0",conflicts:[]}});
 const PORCIONES=["accounts","investments","debts","fixed","expenses","goals","reservaLog","settings"];
 
-function movil(inicial,pack){
+// `reloj`: la hora del móvil. `calculado` es de cuándo es lo pintado; al abrir, la de abrir.
+function movil(inicial,pack,reloj){
   const c=loadPureLogicFromFile(),disco=new Map();vm.createContext(c);
+  // `loadPureLogic` no trae 02-ui-shared: el día de Madrid sale de aquí con su función de verdad.
+  vm.runInContext(block(lee("02-ui-shared.js"),"function netWorthDay("),c);
+  if(reloj){const Real=Date;c.Date=class extends Real{constructor(...a){super(...(a.length?a:[reloj.ms]));}static now(){return reloj.ms;}};}
   c.localStorage={getItem:k=>disco.get(k)??null,setItem:(k,v)=>disco.set(k,String(v)),removeItem:k=>disco.delete(k)};c.window.localStorage=c.localStorage;
-  for(const n of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+n+"("),c);
+  for(const n of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|nubePuedeConservar)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+n+"("),c);
   c.window.addEventListener=()=>{};c.window.removeEventListener=()=>{};c.document={visibilityState:"visible",addEventListener(){},removeEventListener(){}};c.mcSandboxTransition=()=>false;
   let state=copy(inicial);const subidas=[],timers=new Map();let sig=0;
   const d={cloudMergeKey:{current:Symbol("merge")},cloudPullRef:{current:null},cloudReadRef:{current:{owner,ready:true}},obAbsorbedWriteBlocked:{current:false},
@@ -44,6 +48,7 @@ function movil(inicial,pack){
   const pinta=()=>{h=0;render(state,owner,v=>refs[h++]||(refs[h-1]={current:v}),(fn,deps)=>{if(!ef||deps.some((v,i)=>v!==ef.deps[i])){if(ef&&ef.clean)ef.clean();ef={deps,clean:fn()};}},
     fn=>{timers.set(++sig,fn);return sig;},id=>timers.delete(id),d.pushAppState,x=>x,()=>{},()=>{},d.sessionRef,d.obAbsorbedWriteBlocked,d.stateRef,d.cloudMergeKey,d.cloudPullRef);};
   const vence=async()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}for(let i=0;i<12;i++)await Promise.resolve();};
+  d.cloudPullRef.calculado=reloj?reloj.ms:Date.now();
   return {c,set:f.set,estado:()=>state,marca:()=>state[d.cloudMergeKey.current],subidas,pinta,vence,sync:async()=>{f.sync(d.sessionRef.current);await d.pullOkRef.current;}};
 }
 // Un `useMemo` por porción, como los de las pestañas: cuenta cuántos se rehacen entre dos estados.
@@ -88,4 +93,32 @@ test("las pasadas que esperan a la nube se repiten en cada bajada aunque traiga 
   await m.sync();const una=m.marca();await m.sync();assert.notEqual(m.marca(),una,"cada lectura estrena marca");
   for(const deps of ["state.expenses, state.debts, state.cuotaNo, state.cuotaAlias","state.expenses, state.fixed, state.reciboNo","state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas"])
     assert.equal(app.split("  },["+deps+",state[cloudMergeKey.current]]);").length,2,deps);
+});
+/* VOLVER A LA APP (23/12/2026). Muchos `useMemo` leen la hora sin tenerla en sus deps y los refrescaba de rebote
+   la lectura al volver. Conservar también ahí dejaba cifras del ciclo o del mes anterior; y mirar solo el día no
+   vale: el ciclo de nómina corta a 45 días a la hora exacta. El recálculo de aquí es el de verdad. */
+// Lo que la mezcla estrena en cada lectura desde la segunda; cuentas o deudas iguales ya las conservaba `estadoSyncPull`.
+const MEZCLA=["expenses","goals","reservaLog","settings"];
+const nomina=()=>({...semilla(),expenses:[{id:"n",date:"2026-10-20T12:00:00",amount:-1800,category:"nomina",merchant:"Nómina sintética"}]});
+const ciclo=c=>{let deps=null,val=null;return st=>{if(!deps||deps[0]!==st.expenses||deps[1]!==st.settings){deps=[st.expenses,st.settings];val=c.lastPaydayOf(st.expenses);}return val;};};
+for(const [caso,ini,fin] of [["el mismo día, al vencer los 45 días a su hora","2026-12-04T09:00:00","2026-12-04T14:00:00"],["al día siguiente","2026-12-03T23:00:00","2026-12-05T08:00:00"]])
+  test("★ volver con la nube igual da el ciclo de ahora: "+caso,async()=>{
+    const reloj={ms:Date.parse(ini)},nube=nomina(),m=movil(conBase(nomina()),{data:nube,updated_at:"r1"},reloj),memo=ciclo(m.c);
+    await m.sync();assert.ok(memo(m.estado()),"al abrir la nómina abre el ciclo");
+    reloj.ms=Date.parse(fin);await m.sync();
+    assert.equal(memo(m.estado()),m.c.lastPaydayOf(m.estado().expenses));assert.equal(memo(m.estado()),null,"ya no la cuenta");
+  });
+test("abrir y leer enseguida conserva; lo de hace rato, otro día u otro reloj no",()=>{
+  const c=movil(semilla(),null).c,f=(a,b)=>c.nubePuedeConservar(Date.parse(a),Date.parse(b));
+  assert.equal(f("2026-10-01T10:00:00Z","2026-10-01T10:00:08Z"),true);
+  assert.equal(f("2026-10-01T10:00:00Z","2026-10-01T10:00:30Z"),false,"medio minuto");
+  assert.equal(f("2026-10-01T10:00:08Z","2026-10-01T10:00:00Z"),false,"el reloj retrocede");
+  assert.equal(f("2026-09-30T21:59:55Z","2026-09-30T22:00:05Z"),false,"medianoche de Madrid, aunque en Canarias falte una hora");
+  const local=new Date(2026,9,2,0,0,5).getTime();assert.equal(c.nubePuedeConservar(local-10000,local),false,"medianoche del móvil");
+});
+test("una lectura que conserva no estrena la hora de lo pintado: la siguiente, pasado el rato, rehace",async()=>{
+  const reloj={ms:Date.parse("2026-10-05T10:00:00Z")},m=movil(conBase(semilla()),{data:semilla(),updated_at:"r1"},reloj);
+  reloj.ms+=20000;let antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),[]);
+  reloj.ms+=20000;antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),MEZCLA,"40 s desde lo pintado");
+  reloj.ms+=5000;antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),[],"recién rehecho vuelve a conservar");
 });
