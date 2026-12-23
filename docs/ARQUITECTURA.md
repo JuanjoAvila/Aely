@@ -949,7 +949,10 @@ Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/pane
 lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
 `src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
 Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
-hogar y las cuentas siguen en 08, 10 y 13. `trozosCalienta` los deja leídos en reposo,
+hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
+`src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
+un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
+(`detectSubscriptions`) sigue en 01. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
