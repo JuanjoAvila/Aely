@@ -321,7 +321,8 @@
         var x=it.serie, u=x.filas[x.filas.length-1], cs=state.accounts||[], acc=cs.find(function(a){ return accRole(a)==="fijos"; })||cs.find(function(a){ return accRole(a)==="ambos"; });
         // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.
         var ent=(acc&&acc.ent)||(cs.length?"sabadell":"sin_banco"), m1=csAM(csYmDe(String(u.e.date))).m;
-        var n=conMesDeAlta({id:uid(),name:it.nombre,amount:x.ultimo,freq:x.per==="semana"?"semana":x.per==="anio"?"anual":x.cada===2?"bimestral":"mes",account:ent,category:it.cat,tipo:tipo});
+        // Sin categoría, como los demás creadores: con ella, el mismo cobro desde otra tarjeta y otra categoría ya no lo pagaría.
+        var n=conMesDeAlta({id:uid(),name:it.nombre,amount:x.ultimo,freq:x.per==="semana"?"semana":x.per==="anio"?"anual":x.cada===2?"bimestral":"mes",account:ent,tipo:tipo});
         if(x.per==="anio") n.months=[m1]; else if(x.per==="mes"&&x.cada===2) n.months=[0,1,2,3,4,5].map(function(i){ return (m1+1+2*i)%12+1; }).sort(function(a,b){ return a-b; });
         var d=csDia(x.filas); if(x.per!=="semana"&&d) n.day=d;
         pon("fixed",function(l){ return (l||[]).concat([n]); });
