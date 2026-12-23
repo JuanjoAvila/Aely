@@ -66,6 +66,9 @@ function referenciasApp() {
   const nativas = {
     "Object.assign": "_a", "Object.keys": "_o", "Array.isArray": "_i", "Number.isFinite": "_f",
     "Math.round": "_r", "Math.abs": "_b", "Math.min": "_m", "Math.max": "_x", "Math.floor": "_t",
+    // Sitio para el doble cierre de mes en producción sin subir el tope (23/12/2026). Solo las que ganan bytes y no miran `this`
+    // (Array.from, sin receptor, da un Array). Fuera las que se cambian en marcha: almacén, DOM, eventos, fecha y azar.
+    "Number.isSafeInteger": "_nz", "Number.isInteger": "_ni", "Array.from": "_af", "Object.create": "_oc", "Object.defineProperty": "_od",
     "React.Fragment": "_F",   // constante de React: 97 usos, −1,1 KB (22/12)
   };
   for (const [metodo, nombre] of Object.entries(nativas)) {

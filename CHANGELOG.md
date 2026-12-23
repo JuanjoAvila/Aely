@@ -13,6 +13,23 @@
 - **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
+## [4.26.330] — 2026-12-23 · Candidata a producción: el mes se cierra una sola vez entre dos móviles
+
+- **Por qué**: con dos móviles abiertos en la medianoche de un cambio de mes, el que aún iba por el mes viejo devolvía `trAnchor` atrás, el otro volvía a cerrar el mes (nómina sumada y gasto y recibos restados otra vez) y se respondían sin fin. Con cifras inventadas, un saldo de 2.300 € acababa en 11.400 €. Les pasa a la 4.26.310 y a la 4.26.320, las dos de producción.
+- **Qué lleva**: solo este arreglo, encima de la 4.26.320 de producción. El mismo código del cierre que la beta 4.26.323; nada de la 4.26.321 ni de la 4.26.322.
+- **Peso**: el arreglo se pasaba del tope de descarga (613 KiB), que no sube. El minificado usa cinco nativas más por referencia (`Number.isSafeInteger`, `Number.isInteger`, `Array.from`, `Object.create` y `Object.defineProperty`), igual que ya hacía con `Object.assign` o `Math.round`. Mismo resultado; almacén, DOM y eventos no se tocan.
+- **El número**: reservado para producción; de la 4.26.323 a la 4.26.329 son de beta, y así ningún móvil baja de número. La beta que salga después tiene que ser la 4.26.331 o más, con esta rama mezclada.
+- **Cierre (`reconcileTR`, 01)**: un ancla del mes siguiente se respeta. A más de un mes sigue siendo un reloj mal puesto y vuelve a su sitio.
+- **Saldo con el mes ya cerrado (`ahoraDelSaldo`, 01)**: el atrasado pinta, corrige a mano y ancla lo del banco con el día 1 del mes nuevo, igual que el que lo cerró. Sin esto volvía a sumarle la nómina al `value` ya cerrado, y lo tecleado en él quedaba con otra cifra en los dos. El gasto del mes y el calendario que se enseñan siguen con su reloj.
+- **Histórico de saldos (`recordAccountBalances`, `mergeAccountBalanceHistory`)**: con cada móvil en un día distinto, el punto de la víspera se añadía detrás del de hoy, la mezcla lo reordenaba y cada orden se subía a la nube. Ahora cada día tiene su sitio y su orden.
+- **La víspera corregida a mano se guarda**: con el otro móvil ya en el día nuevo, el que sigue en la víspera solo calla si trae la cifra que el otro ya apuntó (su eco); una distinta es suya y entra en su día. La misma regla vale al mezclar lo de un móvil sin actualizar, y un día puesto por un reloj adelantado ya no congela el de hoy.
+- **Y no se pierde al bajar (`syncFromCloud`, `estadoSyncBase`)**: si el otro móvil lleva el reloj por delante, su copia cuenta como la más nueva y no miraba el histórico de la nube: devolvía la víspera de antes a los dos. Ahora, con lo de aquí más nuevo, entran de la nube los días que aquí nadie ha tocado desde la última vez que la vio; lo corregido aquí se queda.
+- **Lo que sube (`pushAppState`)**: se comparan los 14 días que viajan; antes 13, y corregir solo el más antiguo no llegaba al otro móvil. Un móvil sin actualizar repite un día y echa de la nube el más antiguo de los 14; `estadoSyncPull` lo conserva en la base de la última nube vista. Si aquí vale lo mismo no se responde, y si se ha corregido, sube una vez y calla. Sin esa base (primera bajada, otra cuenta, base de una versión anterior) sube una vez y el acuse lo apunta.
+- **Serie de patrimonio**: `trAnchor` entra en `NET_WORTH_STATE`; la serie ya lo leía y sin declararlo se quedaba con la cifra de antes.
+- **Pruebas**: `historico-medianoche` (Node: mes y año, corrección y lectura del banco desde el atrasado, eco contra corrección, qué sube, también el día echado de la nube, y el viaje entero de dos móviles con el reloj a 15 minutos) y el e2e `dos-moviles-medianoche`. Tabla cerrada de 31 casos por corte contra la publicada: ninguno peor.
+- **Sin cubrir**: con el reloj de un móvil más de 14 días atrasado, el saldo corregido sí llega al otro, pero su punto del histórico se queda en ese móvil, porque ese día ya no viaja (la publicada lo manda, y sube sin parar). Con el otro móvil sin actualizar y por delante, la víspera corregida en el atrasado puede quedar con la cifra de antes. un móvil sin actualizar que abra con el reloj aún en el mes viejo, después de que otro lo haya cerrado, sigue devolviendo el ancla atrás; igual que hoy. Y un gasto apuntado en el mes viejo cuando ya está cerrado no baja el saldo hasta la próxima lectura o corrección.
+- **Nativo**: solo web, sin APK nueva; la de producción sigue siendo la 4.26.310, `versionCode` 71.
+
 ## [4.26.328] — 2026-12-23 · Candidata de beta: contar un problema
 
 - **Por qué**: avisar de un movimiento mal obligaba a hacer una captura y explicarlo por fuera de la app.

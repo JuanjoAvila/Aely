@@ -47,6 +47,44 @@
   }
  },
  {
+  "v": "4.26.330",
+  "d": "2026-12-23",
+  "t": {
+   "es": "El cambio de mes cuenta una sola vez",
+   "en": "The month change is counted only once",
+   "ca": "El canvi de mes compta una sola vegada"
+  },
+  "items": {
+   "es": [
+    "Si usas Aely en dos móviles y los dos están abiertos al cambiar de mes, la nómina, los gastos y los recibos se cuentan una sola vez en tus saldos.",
+    "El histórico de saldos guarda bien cada día aunque un móvil cambie de fecha antes que el otro."
+   ],
+   "en": [
+    "If you use Aely on two phones and both are open when the month changes, your salary, expenses and bills are counted only once in your balances.",
+    "The balance history keeps every day in its place even if one phone changes date before the other."
+   ],
+   "ca": [
+    "Si fas servir Aely en dos mòbils i tots dos són oberts en canviar de mes, la nòmina, les despeses i els rebuts compten una sola vegada als teus saldos.",
+    "L’històric de saldos desa bé cada dia encara que un mòbil canviï de data abans que l’altre."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con la app abierta en dos móviles, mira los saldos en Cartera en los dos. BIEN: son los mismos y no cambian solos. MAL: son distintos o van cambiando sin tocar nada.",
+    "En Cartera, corrige a mano el saldo de una cuenta que no esté conectada al banco y abre la app en el otro móvil. BIEN: los dos enseñan lo que has puesto. MAL: sale otra cifra en alguno."
+   ],
+   "en": [
+    "With the app open on two phones, look at the balances in Portfolio on both. RIGHT: they match and do not change on their own. WRONG: they differ or keep changing without touching anything.",
+    "In Portfolio, correct by hand the balance of an account that is not connected to the bank and open the app on the other phone. RIGHT: both show what you typed. WRONG: either one shows another figure."
+   ],
+   "ca": [
+    "Amb l’app oberta en dos mòbils, mira els saldos a Cartera en tots dos. BÉ: són els mateixos i no canvien sols. MALAMENT: són diferents o van canviant sense tocar res.",
+    "A Cartera, corregeix a mà el saldo d’un compte que no estigui connectat al banc i obre l’app a l’altre mòbil. BÉ: tots dos ensenyen el que has posat. MALAMENT: surt una altra xifra en algun."
+   ]
+  }
+ },
+ {
   "v": "4.26.328",
   "d": "2026-12-23",
   "t": {
