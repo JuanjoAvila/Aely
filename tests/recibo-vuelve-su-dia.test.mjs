@@ -124,7 +124,7 @@ test("su día ya había pasado: vuelve y las cifras son las de no haberlo movido
   const {c,edita,cifras}=motor(2026,12,18), s=estado(2026,12,10), r=edita(edita(s,{dia:28}).state,{dia:10}).state;
   assert.equal(recibo(r).soloMes,undefined); assert.equal(c.dayIn(r.fixed[0],12,2026),10);
   assert.deepEqual(cifras(r),cifras(s));
-  assert.equal(cifras(s).limite.c,134000,"el límite se propone de verdad: 2.100 − 760");
+  assert.equal(cifras(s).limite.c,92000,"el límite se propone de verdad: 2.100 − 760 − 420 (el 20 % para ahorrar)");
   // Movido al 17, llega el 20 sin cargo del banco: no está cobrado y también vuelve.
   const antes=estado(2026,12,29), otro=motor(2026,12,20), b=otro.edita(motor(2026,12,5).edita(antes,{dia:17}).state,{dia:29});
   assert.equal(b.pregunta,true); assert.deepEqual(copia(b.state),copia(antes)); assert.deepEqual(otro.cifras(b.state),otro.cifras(antes));
