@@ -739,11 +739,49 @@ function subRekey(s,old,next){
   const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
   return Object.assign({},s,{subcats:out});
 }
-function subName(id){ return t("sub_"+id); }
+/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
+   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
+const CAT_ANTES={cat_sinonimos:["@bares:bar tapas canas cervezas;@salud:podologo podologa parafarmacia;cafe:cafe desayunos;farmacia:medicinas medicamentos pastillas",
+  "@bares:pub tapas beers;@salud:podiatrist parapharmacy;cafe:coffee breakfast;farmacia:medicines medication pills",
+  "@bares:bar tapes canyes cerveses;@salud:podoleg podologa parafarmacia;cafe:cafe esmorzars;farmacia:medicines medicaments pastilles"]};
+function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
+function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
+
+/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
+   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
+   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
+const _sinCat={txt:null,m:null};
+function catSinonimos(){
+  const txt=catTexto("cat_sinonimos");
+  if(_sinCat.txt!==txt){
+    const m={};
+    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
+    _sinCat.txt=txt; _sinCat.m=m;
+  }
+  return _sinCat.m;
+}
+const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
+/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
+   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
+function buscaCategorias(q, ids){
+  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
+  const todas=palabras(q); if(!todas.length) return [];
+  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
+  const junto=pide.join(" "), sin=catSinonimos(), out=[];
+  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
+  const mira=function(cat,sub){
+    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
+    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
+    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
+    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
+  };
+  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
+  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
+}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -2258,7 +2296,7 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ if(sb) await sb.auth.signOut(); },
+    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -7188,7 +7226,12 @@ function bankConnectOnce(aspsp_name, country){
     err.code="busy";
     return Promise.reject(err);
   }
-  _bankConnectBusy=Promise.resolve(cloud.bankConnect(aspsp_name, country))
+  // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
+  let id="";
+  _bankConnectBusy=bankFilasPronto()
+    .then(function(f){ id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u); return cloud.bankConnect(aspsp_name, country); })
+    // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
+    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){ if(e) e.intento=id; throw e; })
     .finally(function(){ _bankConnectBusy=null; });
   return _bankConnectBusy;
 }

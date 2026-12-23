@@ -310,7 +310,8 @@ const recientes287=u=>u&&u.file==="src/modules/03-tab-dash.js"&&u.from==="      
 const finSync277=u=>u&&u.file==="src/modules/11-app-main.js"&&(u.from==="      if(obAdded.length && !opts.manual)"&&u.to==="      const bankLabelOf=function(l)"||u.from==="        if(altas.length && !opts.manual && !avisado)"&&u.to==="      obAckPend.current=pend;")?{...u,from:"      if(obAdded.length && !opts.manual)",to:"      // Resultado por banco"}:u;
 // La 332 da un tercer argumento a `setCat` de Gastos (`dividendo`, el botón que confirma un dividendo reinvertido): el tramo de
 // inc-0210-02-categoria-elegida que empieza en esa línea cambia de ancla. Mismo tramo, otro `from`: se compara con el de antes.
-const setCat332=u=>u&&u.file==="src/modules/04-tab-gastos.js"&&u.from==="  const setCat=function(ex,newCat,dividendo){"&&u.to==="  const setCuota=function(ex,debtId){"?{...u,from:"  const setCat=function(ex,newCat){"}:u;
+// La 339 le da el cuarto, `sub` (la de dentro elegida a la vez en el buscador): el ancla vuelve a cambiar y el tramo es el mismo.
+const setCat332=u=>u&&u.file==="src/modules/04-tab-gastos.js"&&u.from==="  const setCat=function(ex,newCat,dividendo,sub){"&&u.to==="  const setCuota=function(ex,debtId){"?{...u,from:"  const setCat=function(ex,newCat){"}:u;
 // Integración129: la limpieza de código muerto borró unidades enteras (freqLabel, FREQ_LABEL, FREQ_OPTS,
 // el componente Fijos de motor-bank) y los textos que servían de ancla a tres bloques. Las comparaciones
 // con descriptores anteriores traducen el descriptor viejo a la ancla de hoy (o lo dan por retirado a
