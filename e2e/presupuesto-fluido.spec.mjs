@@ -362,8 +362,8 @@ const conSueldo=(over)=>{
     goals:[], flows:[], aportaciones:[], reservaLog:[],
   },over||{},{settings:Object.assign({autoPrices:false,theme:"green",lang:"es",expenseBanks:["sabadell"]},over&&over.settings)});
 };
-async function entrar(page,over,largo){
-  await page.clock.install({time:new Date("2026-11-21T11:00:00Z")});
+async function entrar(page,over,largo,cuando="2026-11-21T11:00:00Z"){
+  await page.clock.install({time:new Date(cuando)});
   const s=conSueldo(over);
   if(largo){ s.expenses.slice(1).forEach(function(e){ e.amount=-14444; }); s.fixed[0].amount=4644; Object.assign(s.debts[s.debts.length-1],{value:120000,monthly:2404}); }
   await seedLoggedInDashboard(page,s);
@@ -416,6 +416,39 @@ test(`con metas que apartan ${aparta} € al mes propone ${propone} € y en Ini
   await sheet.locator(".v4-cta").click();
   await expect.poll(()=>presupuestoGuardado(page)).toBe(propone);
   await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText(inicio);
+});
+
+/* «Mi ciclo» pisa dos meses y lo de las metas se aparta por mes: guardada el 31, el día 1 se aparta otra vez y la propuesta no puede cambiar
+   (revisión del 23/12/2026: proponía 840, dejaba 630 en Inicio y al reabrir proponía 950). */
+test("en «Mi ciclo», guardada el 31, el día 1 propone lo mismo y en Inicio queda lo previsto",async({page})=>{
+  await entrar(page,conMeta(105,{budgetCycle:true},{reservaLog:[{id:"mensual|k|2026-10",ruleId:"k",goalId:"g1",name:"Viaje sintético",amount:105,date:"2026-10-30T10:00:00Z",incomeKey:"mensual|k|2026-10",mensual:"2026-10",aportado:105}]}),false,"2026-10-31T11:00:00Z");
+  const sheet=page.locator(".v4-budget-sheet"), chip=sheet.getByTestId("budget-sheet-sugerido"), inicio=page.locator(".v4-budget .v42-cycle-of");
+  await page.locator(".v4-budget").click();
+  await expect(chip).toHaveText("Usar 950 €");
+  await chip.click();
+  await sheet.locator(".v4-cta").click();
+  await expect.poll(()=>presupuestoGuardado(page)).toBe(950);
+  await expect(inicio).toContainText("845");
+  await page.clock.setSystemTime(new Date("2026-11-01T11:00:00Z"));
+  await page.reload();
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  await dismissNews(page);
+  await expect(inicio).toContainText("740");
+  await page.locator(".v4-budget").click();
+  await expect(chip).toHaveText("Usar 950 €");
+  await expect(chip).toHaveAttribute("aria-pressed","true");
+});
+
+test("con la hoja abierta al cambiar de mes, la propuesta pasa a ser la del mes nuevo",async({page})=>{
+  // El seguro de 100 € solo sale en noviembre: 740 € en octubre y 640 en noviembre.
+  await entrar(page,{budget:900,fixed:[{id:"r1",name:"Alquiler sintético",amount:640,day:10,freq:"mes",account:"sabadell"},{id:"r2",name:"Seguro sintético",amount:100,day:20,freq:"anual",months:[11],account:"sabadell"}]},false,"2026-10-31T22:30:00Z");
+  const sheet=page.locator(".v4-budget-sheet"), chip=sheet.getByTestId("budget-sheet-sugerido");
+  await page.locator(".v4-budget").click();
+  await expect(chip).toHaveText("Usar 740 €");
+  await page.clock.setSystemTime(new Date("2026-10-31T23:30:00Z"));
+  await sheet.getByRole("button",{name:"+",exact:true}).click();
+  await expect(chip).toHaveText("Usar 640 €");
+  expect(await presupuestoGuardado(page)).toBe(900);
 });
 
 // Con las metas por encima del 20 % no se quita nada para ahorrar: los 5 € que sobran de redondear a 1.160 no son un ahorro.

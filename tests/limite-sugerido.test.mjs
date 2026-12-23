@@ -282,11 +282,24 @@ const SUITE=[
     dia1(tresMeses,metas(105),O31,N1,840,735,735,"mes natural",false);
     // Ciclo que no pisa otro mes hasta la nómina: del 28/10 al 28/11, abierto ya en noviembre.
     dia1(tresMeses,metas(105),T("2026-11-02"),T("2026-11-20"),950,740,740,"sin día 1 por delante");
+    // Nómina el día 1: el día 1 siguiente ya es de otro ciclo, también con el móvil en otra zona (Canarias, Nueva York).
+    const el1=[nomina("ago",1,8),nomina("sep",1,9),nomina("oct",1,10),nomina("nov",1,11)], tz=process.env.TZ;
+    try{ for(const z of ["Europe/Madrid","Atlantic/Canary","America/New_York"]){ process.env.TZ=z; const m=en(T("2026-11-21")), s=estado(el1,metas(105)); s.settings.budgetCycle=true; va(m,s,840,735,"nómina el día 1 en "+z); } }
+    finally{ if(tz==null) delete process.env.TZ; else process.env.TZ=tz; }
   }],
   ["con la nómina retrasada no se cuenta con el día 1 que viene",(c,en)=>{
     // Ciclo del 28/10 que tenía que acabar el 28/11; el 30/11 la nómina no ha llegado. Si llega antes del día 1, lo de diciembre es del ciclo nuevo.
     const N30=en(Date.parse("2026-11-30T11:00:00Z")), s=estado(tresMeses,metas(105)); s.settings.budgetCycle=true;
     va(N30,s,840,735,"solo noviembre");
+  }],
+  ["una nómina pendiente en el banco abre el ciclo aquí igual que en Inicio",(c,en)=>{
+    // Cobra antes, el 20/11, y el banco aún la da por pendiente: el ciclo de Inicio ya es el del 20/11 al 20/12 y el 1/12 cae dentro.
+    const d=en(Date.parse("2026-12-01T11:00:00Z"));
+    for(const x of [{obPending:true,status:"PDNG"},{status:"BOOK"}]){
+      const s=estado(tresMeses.concat([nomina("nov",20,11,2500,x)]),metas(105)); s.settings.budgetCycle=true;
+      va(c,s,950,845,x.status);
+      va(d,d.applyReservaMensual(c.applyReservaMensual(Object.assign({},s,{budget:950}))),950,740,x.status+", el día 1");
+    }
   }],
   ["en «Mi ciclo», con el mes de antes ya apartado, se prevé el de este mes (revisión del 23/12/2026)",(c,en)=>{
     /* El ciclo empieza el 28/10 y hoy es 21/11: el asiento de octubre es de este ciclo y el de noviembre está por hacer. Mirando si la regla
@@ -815,10 +828,12 @@ const MUTANTES=[
   ["Propone gastarlo todo, sin ahorro", "queda-sueldos/5", "queda"],
   ["Si el 20 % no cabe, no deja los 100 €", "Math.max(queda-sueldos/5,10000+restar)", "(queda-sueldos/5)"],
   ["Los 100 € sin mirar «Restar»", "10000+restar", "10000"],
-  ["El día 1 que cae dentro del ciclo no se prevé", "(inicioDeMesMs(m)+35*864e5))<r.periodo.endMs;)", "(inicioDeMesMs(m)+35*864e5))<0;)"],
+  ["El día 1 que cae dentro del ciclo no se prevé", "if(fin&&fin.d>1&&hoy", "if(false&&hoy"],
   ["Solo se prevé el día 1, no lo de hoy", "asientos=[now]", "asientos=[]"],
-  ["Se prevé un mes de más, ya fuera del periodo", "<r.periodo.endMs;)", "<r.periodo.endMs+31*864e5;)"],
-  ["Con la nómina retrasada también se prevé", "<r.periodo.endMs;)", "<Math.max(r.periodo.endMs,now+5*864e5);)"],
+  ["Se prevé un mes de más, ya fuera del periodo", "if(fin&&fin.d>1&&hoy.y*12+hoy.m<fin.y*12+fin.m)", "if(true)"],
+  ["Con la nómina retrasada también se prevé", "hoy.y*12+hoy.m<fin.y*12+fin.m)", "(hoy.y*12+hoy.m<fin.y*12+fin.m||now>=r.periodo.endMs))"],
+  ["El ciclo del 1 al 1 mete el mes siguiente", "fin.d>1&&", ""],
+  ["El fin del ciclo se mira en la hora del móvil", "fin.d>1&&hoy.y*12+hoy.m<fin.y*12+fin.m", "inicioDeMesMs(inicioDeMesMs(now)+35*864e5)<r.periodo.endMs"],
   ["Cada mes se prevé sin el de antes", "return applyReservaMensual(s,m); }", "const y=applyReservaMensual(Object.assign({},state,{budget:c/100}),m); return Object.assign({},s,{reservaLog:(s.reservaLog||[]).concat((y.reservaLog||[]).slice(log))}); }"],
   ["Lo que falta por apartar este mes no se prevé", "tope+nuevos.reduce(function(a,x){ return a+repCts(x.amount); },0)", "tope"],
   ["Con un apunte en el periodo ya no se prevé el de este mes", ".slice(log);", ".slice(log).filter(function(x){ return !(state.reservaLog||[]).some(function(y){ return y.ruleId===x.ruleId&&new Date(y.date).getTime()>=r.periodo.startMs; }); });"],

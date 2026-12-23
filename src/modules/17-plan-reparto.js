@@ -507,7 +507,7 @@ function repSueldoHabitual(state, now){
    lo apuntado en este periodo, que es lo que resta Inicio, siga la meta activa, cumplida o borrada: mirando solo las activas, a quien
    cumplía una meta con 630 € se le quitaba el 20 % encima (repaso del 23/12/2026). A eso se suma lo que una regla mensual aún va a
    apartar hasta la próxima nómina, y lo dice `applyReservaMensual`, que es quien lo hará: el asiento es por MES y un ciclo pisa dos, así que
-   se le pregunta por hoy y por cada día 1 que quede dentro, uno detrás de otro (la meta puede cumplirse con el primero). Previendo solo uno, la
+   se le pregunta por hoy y por el día 1 que quede dentro, uno detrás de otro (la meta puede cumplirse con el primero). Previendo solo uno, la
    propuesta cambiaba al apartarse el otro (revisión del 23/12/2026). Con la nómina retrasada no se sabe si el día 1 será de este ciclo, y no
    se prevé. Se le pregunta con la propia propuesta como límite, porque una regla en % depende de ella. La despensa sube el límite de un mes y no entra.
    Si el 20 % no cabe, lo que quepa: en Inicio tienen que quedar 100 €, que es lo mínimo que se propone. */
@@ -525,7 +525,8 @@ function limiteSugerido(state, nowMs){
   if(!(c>=10000)) return null;
   const restar=r.deudas.reduce(function(a,x){ return a+(r.porDeuda[x.id]||0); },0);
   const tope=Math.max(queda-sueldos/5,10000+restar)+Math.max(0,r.reservasC+r.despensa), log=(state.reservaLog||[]).length, asientos=[now];
-  for(let m=now; (m=inicioDeMesMs(inicioDeMesMs(m)+35*864e5))<r.periodo.endMs;) asientos.push(m);
+  const fin=r.periodo.fin, hoy=r.periodo.hoy; // por día civil: con el móvil en otra zona, el ciclo del 1 al 1 metía el mes siguiente
+  if(fin&&fin.d>1&&hoy.y*12+hoy.m<fin.y*12+fin.m) asientos.push(inicioDeMesMs(inicioDeMesMs(now)+35*864e5));
   // Se baja desde lo que queda hasta la primera cifra que se sostiene con lo que se apartaría guardándola.
   for(;;){
     const nuevos=(asientos.reduce(function(s,m){ return applyReservaMensual(s,m); },Object.assign({},state,{budget:c/100})).reservaLog||[]).slice(log);
