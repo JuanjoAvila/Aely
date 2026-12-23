@@ -380,6 +380,14 @@ t("la puesta a mano ocupa su mes: el motor no deduce otra igual", () => {
   assert.equal(deuda(s, igual.id).debtId, undefined);
 });
 
+t("★ el enlace que llega de otro aparato mueve las cuentas aunque los gastos sean los mismos", () => {
+  // `repCuotasSinEnlazar` guarda su respuesta por la lista de gastos: con `cuotaMano` fuera de su clave, la cifra se quedaba en 300.
+  const e = g(iso(Y, M, 8), 300, "Movimiento", "macrodroid"), a = conSuelo([e]);
+  const b = Object.assign({}, a, { cuotaMano: { [cli.keyOfExpense(e)]: "suelo" } });
+  const gastado = (s) => cli.dashboardBudgetStats(s).spent;
+  assert.deepEqual([gastado(a), gastado(b), gastado(a)], [300, 0, 300]);
+});
+
 t("★ con muchas enlazadas no se pierde ninguna: un aparato nuevo recibe también la más antigua", () => {
   const filas = Array.from({ length: 201 }, (_, i) => g(iso(Y, M, 8), 300 + i, "Movimiento " + i, "macrodroid"));
   let s = conSuelo(filas);
