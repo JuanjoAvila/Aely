@@ -39,6 +39,8 @@ export function environment(html,remote,{deleteFails=false}={}){
    }
    if(patch){
     env.writes.push({filters:plain(filters),patch:plain(patch)});
+    // Postgres resuelve 'now' al guardar: la hora es la de la base, no la del móvil.
+    if(patch.created_at==='now')patch={...patch,created_at:new Date(now).toISOString()};
     const changed=hit.map(r=>({...r,...patch})),after=env.remote.map(r=>hit.includes(r)?changed[hit.indexOf(r)]:r),keys=['user_id','fecha','importe','comercio'];
     // El UPDATE es atómico y respeta la misma terna que el UPSERT, antes de tocar ninguna fila.
     if(changed.some(row=>after.some(other=>other!==row&&keys.every(k=>row[k]===other[k]))))return {data:null,error:{code:'23505',message:'synthetic unique tuple conflict'}};
