@@ -123,6 +123,8 @@ t("fuente: addExpense manda id cuando es uuid", () => {
   assert.ok(i >= 0);
   const chunk = method("addExpense");
   assert.match(chunk, /isExpenseUuid\(e&&e\.id\)/);
+  // Con otra cuenta ya dentro, la corrección de la anterior no sale: se mira al leer la sesión.
+  assert.match(chunk, /if\(!session\) return;\s*if\(owner&&mcDataUid\(session\)!==owner\) return null;/);
   assert.match(chunk, /base\.id\s*=\s*e\.id/);
 });
 

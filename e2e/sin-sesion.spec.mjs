@@ -32,7 +32,8 @@ const hoja = (page) => page.locator(".v4-exp-sheet");
 
 const MOVIL = { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "es-ES" };
 const alFrente = async (page) => { await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange", { bubbles: true })); }); await page.waitForTimeout(3000); };
-const D1 = "03", D2 = "05"; // dos días del mes en curso a los que se mueve un gasto
+// Dos días del mes en curso a los que se mueve un gasto; nunca el de hoy, que no sería moverlo.
+const [D1, D2] = ["03", "05", "07"].filter((d) => Number(d) !== new Date().getDate());
 // Se corrige con la ficha de verdad: el teclado añade detrás de la cifra que hay, así que primero se borra.
 async function corrige(page, nombre, { importe, aDia }) {
   await cierraAvisos(page); await pestana(page, "gastos");
@@ -62,7 +63,7 @@ async function cifras(page) {
   const r = {};
   for (const p of ["inicio", "gastos", "plan", "cartera"]) {
     await cierraAvisos(page); await pestana(page, p); await page.waitForTimeout(1500);
-    r[p] = await page.locator(".viewport").evaluate((v) => [...v.querySelectorAll("*")].filter((x) => { const b = x.getBoundingClientRect(); return !x.children.length && b.width && b.left >= 0 && b.right <= innerWidth + 1; })
+    r[p] = await page.locator('[data-pag="' + p + '"]').evaluate((v) => [...v.querySelectorAll("*")].filter((x) => !x.children.length && x.getClientRects().length)
       .map((x) => x.textContent.trim()).filter((x) => /€/.test(x)));
   }
   return r;
@@ -125,7 +126,7 @@ for (const modo of ["abierta", "recarga", "cerrada"])
     const otro = await otroMovil(browser, nube);
     expect.soft(await estado(otro), "otro móvil").toEqual(quiere);
     const c = await cifras(page);
-    expect(c.gastos.length).toBeGreaterThan(0);
+    for (const p of ["inicio", "gastos"]) expect(c[p].length, p).toBeGreaterThan(0);
     expect.soft(await cifras(otro), "las cifras de cada pestaña").toEqual(c);
   });
 
@@ -168,6 +169,11 @@ for (const como of ["vigente", "por renovar"])
     // El del día cambiado tapaba al bueno con la versión retirada de aquí, y así seguía en cada arranque.
     await recarga(page); await alFrente(page);
     expect.soft(await estado(page), "recargado").toEqual(enNube(nube, uno));
+    // Un pago que solo entra en la tabla no mueve el estado, así que el sondeo no lo ve: lo trae la lectura
+    // de la vuelta, y si la sesión se renueva a mitad hay que repetirla.
+    nube.tablas.expenses.push(fila(uno, 1, "Luego", 8, { source: "macrodroid" }));
+    await alFrente(page);
+    expect.soft(await estado(page), "lo que entra solo en la tabla").toEqual(enNube(nube, uno));
   });
 
 for (const ultimo of ["este", "el otro"])
