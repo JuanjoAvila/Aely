@@ -145,6 +145,8 @@ const repEsRecibo=function(x){ return x.kind!=="debt"&&x.kind!=="balloon"&&x.kin
 /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
    hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
 const repCosteRecibo=function(x){ return repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0)); };
+// El mes de antes del primero del ciclo: su recibo del 30 cobrado el 2 sale de esta nómina (#1162). En el mes natural no hace falta.
+const repMesAntes=function(P,meses){ return P.cycle&&meses.length?[{y:meses[0].y-(meses[0].m===1?1:0),m:(meses[0].m+10)%12+1}]:[]; };
 /* LOS CARGOS DE UN MES, para el límite sugerido: {"<id>|<mes>":1}. Un límite mensual resta cada recibo y cada cuota mensual UNA vez, caiga
    donde caiga. Mirar solo las fechas fallaba en los bordes: del 31/01 al 28/02 un alquiler del 30 no cae en ningún mes, y la luz de
    diciembre cobrada el 30/11 se leía como 30/12; se proponía de más justo lo que costaban (repaso del 23/12/2026).
@@ -153,10 +155,12 @@ const repCosteRecibo=function(x){ return repCts(x.amount+(planChargeChanged(x)?x
    Dos meses seguidos no hacen un recibo mensual: un seguro anual en dos plazos, 220 el 30/11 y 300 el 1/12, son dos pagos de la misma
    nómina, y restar solo el mayor proponía 220 de más. Fuera de «Cada mes» hacen falta más de seis meses al año (el colegio se apunta así).
    Un recibo de cada mes solo cae dos veces entre dos nóminas si a uno le cambió el día, a mano o porque el banco lo cobró otro: el 29/06 y, pasado
-   al 17 solo en julio, el 17/07. Son dos pagos y cuentan los dos: con uno se proponían 120 de más (repaso del 23/12/2026). */
+   al 17 solo en julio, el 17/07. Son dos pagos y cuentan los dos: con uno se proponían 120 de más (repaso del 23/12/2026).
+   El del 30 que el banco cobra el 2 es del mes de antes (#1162): con el siguiente también cobrado en el ciclo son dos; con el siguiente
+   por cobrar es uno, porque ese banco lo volverá a cobrar tarde y lo pagará la otra nómina. */
 function repCargosDeUnMes(state, P, aMano){
-  const meses=repMesesDeCargos(P), porId={}, sale={};
-  const apunta=function(id,i,c,dentro,mensual,previo){ (porId[id]=porId[id]||[]).push({k:id+"|"+meses[i].m,i:i,c:c,dentro:dentro,mensual:mensual,previo:previo}); };
+  const suyos=repMesesDeCargos(P), nSuyos=suyos.length, meses=suyos.concat(repMesAntes(P,suyos)), porId={}, sale={};
+  const apunta=function(id,i,c,dentro,mensual,previo,cobro){ (porId[id]=porId[id]||[]).push({k:id+"|"+meses[i].m,i:i,c:c,dentro:dentro,mensual:mensual,previo:previo,cobro:cobro||0}); };
   const seguido={}, plazos={};
   (state.fixed||[]).forEach(function(f){
     if(!f) return;
@@ -171,8 +175,11 @@ function repCargosDeUnMes(state, P, aMano){
       const mensual=!!seguido[x.id]&&seguido[x.id](mm.m);
       // `dayMes`: cobrado unos días antes, en el mes anterior. En el mes natural es de su mes, se cobre cuando se cobre.
       const m=P.cycle&&x.dayMes||mm.m, y=mm.y+(m-mm.m>6?-1:m-mm.m<-6?1:0);
-      apunta(x.id,i,repCosteRecibo(x),repEnPeriodo(P,y,m,x.day,!mensual)||!mensual&&!!aMano[x.id+mm.m],mensual,m!==mm.m);
+      const tarde=m===mm.m%12+1&&!!x.paid, dentro=repEnPeriodo(P,y,m,x.day,!mensual);
+      if(i>=nSuyos&&!(tarde&&dentro)) return; // del mes de antes, solo lo que ha salido de esta nómina
+      apunta(x.id,i,repCosteRecibo(x),dentro||!mensual&&!!aMano[x.id+mm.m],mensual,m!==mm.m,!x.paid?0:tarde?2:1);
     });
+    if(i>=nSuyos) return;
     (state.debts||[]).forEach(function(d){
       if(d&&debtCuentaEnMes(d,mm.y,mm.m)) apunta("debt_"+d.id,i,repCts(debtCuotaIn(d,mm.y,mm.m))+repCts(debtBalloonIn(d,mm.y,mm.m)),repEnPeriodo(P,mm.y,mm.m,cleanDay(dayOf(d))),true);
     });
@@ -182,10 +189,12 @@ function repCargosDeUnMes(state, P, aMano){
     // Con importe y día propios en cada mes, dos en el ciclo son dos pagos distintos: cuentan los dos.
     // El cobrado en el mes anterior no hace dos: el del 2/08 cobrado el 30/07 sale también como el de julio, y es un solo pago.
     const dos=en.filter(function(x){ return x.mensual&&!x.previo; }).length>1;
+    const cobrados=en.filter(function(x){ return x.mensual&&x.cobro; }), tardes=cobrados.length>1&&cobrados.some(function(x){ return x.cobro===2; });
     v.filter(function(x){ return x.dentro&&(!x.mensual||plazos[id]||dos); }).forEach(function(x){ sale[x.k]=1; });
     // Con dos donde elegir, el más caro: con duda, el límite sale más bajo, nunca más alto.
     const uno=(en.length?en:v.filter(function(x){ return x.i>0; })).filter(function(x){ return x.mensual; }).sort(function(a,b){ return b.c-a.c; })[0];
     if(uno) sale[uno.k]=1;
+    if(tardes) cobrados.forEach(function(x){ sale[x.k]=1; });
   });
   return sale;
 }
@@ -208,6 +217,7 @@ function planReparto(state, o){
   const cicloInc=cicloPay&&cicloPay.inc;
   const desdePrevio=P.startMs-REP_DIAS_ENTRADA_PREVIA*864e5;
   let nominaAntes=flows.length>0;
+  const contados=new Set(); // cargos que ya van en una fila del Plan
   (state.expenses||[]).forEach(function(e){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
@@ -246,7 +256,7 @@ function planReparto(state, o){
        MISMO número que el de Gastos. Antes sumaba también el cajón «otrobanco» (cargos de bancos que no son
        de gasto diario: recibos y cuotas que cobra ese banco), que ya van en Recibos y Deudas: se contaban
        dos veces (22/11: 814 € en Gastos y 1.527 € en el Plan). */
-    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; }
+    if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; contados.add(e.id); }
     else if(b==="meta"){ const id=metaDeGasto(e); metaGastos[id]=(metaGastos[id]||0)+c; }
     else if(b==="neutra"&&e.category==="inversion"&&recompensaDe(e)!=="saveback"){ inversion+=c; inversionIds.push(e.id); }
   });
@@ -261,11 +271,28 @@ function planReparto(state, o){
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
   const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
-  repMesesDeCargos(P).forEach(function(mm){
+  /* En «Mi ciclo», pagado cuenta el día que salió el dinero, que puede ser del mes de antes: el agua de diciembre
+     cobrada el 30/11 se ponía el 30/12 y el ciclo del 28/11 decía 0 € de recibos (22/12/2026). Por eso mira también el
+     mes que sigue al ciclo, y el de antes: el recibo del 30 cobrado el 2 es del ciclo en que salió el dinero (#1162).
+     Y un cargo cuenta una sola vez: no entra si ya va en Gastos (ahí está hasta que empieza el mes de su recibo) ni si ya pagó otra fila (la luz del día 1 cobrada el 30 da por pagados los dos meses).
+     El mes natural sigue yendo por el mes del recibo. El límite de UN mes no mira el siguiente: ahí sobraría un segundo alquiler. */
+  const mesSig=P.cycle&&!unMes?[{y:P.fin.y+(P.fin.m===12?1:0),m:P.fin.m%12+1}]:[];
+  const suyos=repMesesDeCargos(P).filter(function(mm){ return !mesSig.some(function(q){ return q.m===mm.m&&q.y===mm.y; }); });
+  const mesAnt=repMesAntes(P,suyos);
+  // Con la nómina retrasada, el mes de hoy ya puede ser ese: una vez.
+  suyos.concat(mesSig,mesAnt).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(!repEsRecibo(x)) return;
-      if(unMes?!unMes[x.id+"|"+mm.m]:!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
+      if(unMes){ if(!unMes[x.id+"|"+mm.m]) return; }
+      else {
+        const antes=P.cycle&&x.paid&&x.dayMes||0, mes=antes||mm.m, anyo=mm.y+(mes-mm.m>6?-1:mes-mm.m<-6?1:0);
+        if(!aMano[x.id+mm.m]&&!repEnPeriodo(P,anyo,mes,x.day,true)) return;
+        const suDia=x.id+"|"+mes+"|"+x.day;
+        if(antes&&(contados.has(suDia)||contados.has(x.pagadoConId))) return;
+        contados.add(suDia);
+        if(x.pagadoConId!=null) contados.add(x.pagadoConId);
+      }
       const c=repCosteRecibo(x);
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
