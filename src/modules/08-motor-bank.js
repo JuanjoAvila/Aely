@@ -91,11 +91,8 @@ function flowLlegoIn(s,f,y,m,today){
    Solo guarda la fecha mínima confirmada; el extracto bancario no viaja a la nube. */
 function keepShownAcrossFlows(s,flows){
   if(flows===(s.flows||[])) return s;
-  const before=insumosSaldoGasto(s), marked=Object.assign({},s,{flows:flows});
-  const after=insumosSaldoGasto(marked);
-  const inputs=function(x){ return {injTR:x.injTR,spentByBank:x.spentByBank,
-    paidNetByBank:x.paidNetByBank,roundup:x.roundup,monthlyInvest:x.monthlyInvest}; };
-  const oldInput=inputs(before), newInput=inputs(after);
+  const marked=Object.assign({},s,{flows:flows});
+  const oldInput=insumosSaldoGasto(s), newInput=insumosSaldoGasto(marked);
   const accounts=(s.accounts||[]).map(function(a){
     const oldShown=saldoCuentaMostrada(a,oldInput), newShown=saldoCuentaMostrada(a,newInput);
     const diff=+((oldShown-newShown).toFixed(2));
@@ -4736,8 +4733,9 @@ function reciboPagadoCon(st){
    1903,71 → 1890,72 con el banco quieto). Se desplaza la base justo lo que cambia el saldo
    pintado, como hace `keepShownAcrossFlows`. Lo que SÍ cambia, a propósito, es el gastado. */
 function conSaldoMostrado(antes, despues){
-  const insumos=function(x){ const i=insumosSaldoGasto(x); return {injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}; };
-  const a=insumos(antes), d=insumos(despues);
+  // Ni por un gasto de un mes ya cerrado: se apunta sin mover el saldo.
+  if(despues.accounts) despues=gastoTardio(despues,despues);
+  const a=insumosSaldoGasto(antes), d=insumosSaldoGasto(despues);
   let cambia=false;
   const accounts=(despues.accounts||[]).map(function(acc,i){
     const diff=+(saldoCuentaMostrada((antes.accounts||[])[i],a)-saldoCuentaMostrada(acc,d)).toFixed(2);
