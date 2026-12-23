@@ -2510,7 +2510,8 @@ function App(){
   // no un ajuste»). Se abre desde Cartera (dinero compartido) por evento, como Mis bancos.
   const [sharedOpen,setSharedOpen]=useState(false);   // SharedPanel gestiona su propio useBackClose
   useEffect(function(){
-    const h=function(){ setSharedOpen(true); };
+    // Sin la librería de la nube (un corte la dejó sin guardar) el panel no se pinta: la fila no hacía nada, ni avisaba.
+    const h=function(){ if(cloud.enabled()) setSharedOpen(true); else showToast(t("err_offline")); };
     window.addEventListener("mc-open-shared",h);
     return function(){ window.removeEventListener("mc-open-shared",h); };
   },[]);

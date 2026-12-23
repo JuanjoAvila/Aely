@@ -33,13 +33,20 @@ function repPeriodo(state, nowMs){
   return payday?repPeriodoDe(payday.start.getTime(),payday.start,now):repPeriodoDe(inicioDeMesMs(now),null,now);
 }
 /* ¿Cae este cargo (año, mes 1-12, día o null) dentro del periodo? Un cargo sin día se cuenta en el
-   periodo que contiene el día 1 de su mes: una sola vez por mes, nunca en dos ciclos. */
-function repEnPeriodo(P, y, m, day){
+   periodo que contiene el día 1 de su mes: una sola vez por mes, nunca en dos ciclos.
+   `hastaHoy`: si la nómina se retrasa, lo que ha caído entre el fin del ciclo y hoy también sale de ESTA nómina, como
+   lo gastado (`gastoEndMs`). Sin ello un alquiler de 500 € no estaba en ningún trozo y Libre decía 940 por 440
+   (auditoría 22/12/2026, H3). La reserva del presupuesto no lo usa: el presupuesto es de un mes, incluye una cuota. */
+function repEnPeriodo(P, y, m, day, hastaHoy){
   if(!P.cycle) return y===P.y && m===P.m;
   const k=function(yy,mm,dd){ return (yy*12+mm-1)*32+dd; };
   const dd=day==null?1:Math.min(day,repDiasDe(y,m));
   const v=k(y,m,dd);
-  return v>=k(P.ini.y,P.ini.m,P.ini.d) && v<k(P.fin.y,P.fin.m,P.fin.d);
+  return v>=k(P.ini.y,P.ini.m,P.ini.d) && (v<k(P.fin.y,P.fin.m,P.fin.d) || !!hastaHoy&&v<=k(P.hoy.y,P.hoy.m,P.hoy.d));
+}
+// Los meses con cargos de este periodo: con el retraso, hoy puede estar en un tercer mes.
+function repMesesDeCargos(P){
+  return P.cycle&&P.hoy.y*12+P.hoy.m>P.fin.y*12+P.fin.m?P.meses.concat([{y:P.hoy.y,m:P.hoy.m}]):P.meses;
 }
 // «Hoy» de cada mes para el motor de recibos: el actual, el que ya pasó entero, o el que aún no ha llegado.
 function repHoyDe(P, y, m){
@@ -144,7 +151,7 @@ function planReparto(state, o){
   const viva=function(e){ return e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
-  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[];
+  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={};
   // El ciclo entero, no solo su primera nómina: con varios sueldos todas van a «Entran» (21/12/2026).
   const cicloPay=P.cycle&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
   const cicloInc=cicloPay&&cicloPay.inc;
@@ -177,6 +184,10 @@ function planReparto(state, o){
       return;
     }
     if(!(e.amount>0)) return;
+    /* El recibo apuntado a mano DENTRO del periodo cuenta aunque su día aún no haya llegado: si no, entre ese día y el suyo no estaba
+       en ningún trozo. Apuntado antes, el recibo sigue en su día: quitarlo por eso dejaba Libre 500 € de más (23/12/2026). */
+    const r=isManualExpenseSource(e.source)&&reciboSinMarca(e,state);
+    if(r) aMano["fixed_"+r.f.id+r.m]=1;
     const b=expenseBucket(e,state), c=repCts(e.amount);
     /* UNA sola fuente con Gastos (`expenseCountsBudget`, la de `monthBudgetStats`): lo gastado del Plan es el
        MISMO número que el de Gastos. Antes sumaba también el cajón «otrobanco» (cargos de bancos que no son
@@ -194,11 +205,11 @@ function planReparto(state, o){
   const esperaNomina=!nominaLlego&&nominaAntes;
   /* ---- Recibos (tu parte, sin deudas) ---- */
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
-  P.meses.forEach(function(mm){
+  repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!repEnPeriodo(P,mm.y,mm.m,x.day)) return;
+      if(!aMano[x.id+mm.m]&&!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
@@ -208,11 +219,11 @@ function planReparto(state, o){
   });
   /* ---- Deudas: tu parte de la cuota (banco + lo descontado de un recibo compartido) y el pago final, que es dinero que sale ---- */
   let deuC=0, deuQ=0, nDeu=0; const deudas=[];
-  P.meses.forEach(function(mm){
+  repMesesDeCargos(P).forEach(function(mm){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
-      if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,dy,true)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
@@ -229,8 +240,12 @@ function planReparto(state, o){
       deuC+=pagada?pagadoC:todo;
       if(pagada) nCuotasPag++;
       deuQ+=faltaC;
-      deudas.push({id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
-        parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null});
+      const x={id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
+        parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null};
+      // Con la nómina retrasada caben dos cuotas de la misma deuda: una sola línea con las dos sumadas (`una`: la última suelta).
+      const ya=deudas.find(function(z){ return z.id===d.id; });
+      if(!ya){ deudas.push(x); return; }
+      ya.una=x.c; ya.c+=x.c; ya.finalC+=x.finalC; ya.pagadoC+=x.pagadoC; ya.faltaC+=x.faltaC; ya.pagada=ya.pagada&&x.pagada; ya.parcial=x.parcial||ya.parcial;
     });
   });
   const resD=reservaDeudasPeriodo(state,P);

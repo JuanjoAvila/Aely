@@ -465,7 +465,7 @@ const MUTANTES=[
   ["La llegada reconocida no sale en «entre tus cuentas»","if(e.category===\"traspaso\"||propio) traspaso","if(e.category===\"traspaso\") traspaso"],
   ["Una reserva no cuenta como Meta","reservasC+=c;","reservasC+=0;"],
   ["El saldo justo no cubre","saldoC>=quedaC","saldoC>quedaC"],
-  ["El ciclo no acota recibos","return v>=k(P.ini.y,P.ini.m,P.ini.d) && v<k(P.fin.y,P.fin.m,P.fin.d);","return true;"],
+  ["El ciclo no acota recibos","return v>=k(P.ini.y,P.ini.m,P.ini.d) && (v<k(P.fin.y,P.fin.m,P.fin.d) || !!hastaHoy&&v<=k(P.hoy.y,P.hoy.m,P.hoy.d));","return true;"],
   ["El gasto con meta cuenta como gasto","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"meta\"){"],
   ["El presupuesto ignora lo reservado","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-resD.total"],
   ["Otro banco cuenta como gasto del Plan","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"otrobanco\"){"],

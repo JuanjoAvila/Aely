@@ -500,7 +500,7 @@ function fixedPaymentExpenses(s,ym){
   (c.filas.get(ym)||[]).forEach(function(x){
     var bank=expenseBankOf(x);
     add(index.identity,fixedPaymentIdentity(bank,x),x);add(index.key,fixedExpenseKey(x),x);
-    if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||!bank||bank==="efectivo"||
+    if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!isManualExpenseSource(x.source)||!bank||bank==="efectivo"||
       (x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return;
     add(index.names,Math.round(Number(x.amount)*100),{row:x,name:" "+recNorm(x.obName!=null?x.obName:x.merchant)+" "});
   });
@@ -892,6 +892,7 @@ function fixedPaymentProof(s,e,y,m,today){
     // Sin fila local la prueba viaja entre móviles; si sí está, una edición o nueva
     // atribución de deuda no debe conservar la confirmación del cargo anterior.
     var index=fixedPaymentExpenses(s,String(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
+    rows=fixedPaymentSinCopias(rows,rows.find(function(x){ return x.id===p.expenseId; }));
     if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
     var target=fixedBancoIn(e,m,y);
@@ -924,12 +925,24 @@ function fixedPaymentProof(s,e,y,m,today){
   })) return null;
   return p;
 }
+/* La copia del banco marcada como repetida no le discute el recibo a lo que él apuntó a mano: esa copia ya no suma en ningún
+   sitio, y contándola como rival el apunte volvía a Gastos con el recibo aún por pagar (23/12/2026). */
+function fixedPaymentSinCopias(rows,x){ return rows.filter(function(r){ return r===x||!r.possibleDup||!x||!isManualExpenseSource(x.source); }); }
+/* ¿Lo apuntado a mano dice que es ESE recibo? El banco cobra lo que cobra, pero a mano se escribe cualquier cosa: una compra de
+   500 en Ocio, o con la nota «no es el alquiler», desaparecía de Gastos por llamarse igual (23/12/2026). Su categoría tiene que
+   ser la del recibo; si el recibo no la tiene (al crearlo no se pide), una de recibos o la que dice su nombre. El nombre y la nota
+   solo pueden decir el recibo, «recibo», «pago» o su mes. Cualquier otra palabra es una duda, y con duda cuenta en Gastos. */
+function reciboDichoAMano(x,e,ym){
+  var c=x.category||"otros",suya=/^(otros|recibos)?$/,vale=" "+recNorm([e.name,"recibo pago mes de del",ym].concat(Object.values(MON_I18N).map(function(l){ return l.long[ym.slice(5)-1]; })).join(" "))+" ";
+  return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
+    recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
+}
 function fixedExpenseEligible(s,x,e,y,m,today){
   var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
     fixedPaymentDate(x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
-    (fixedPaymentExpenses(s,String(x.date||"").slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[]).length===1&&
+    fixedPaymentSinCopias(fixedPaymentExpenses(s,String(x.date||"").slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[],x).length===1&&
     !fixedPaymentChargeOwner(s,x,e,y,m,today);
 }
 /* El BOOK de ESTE cargo aunque su identidad no case: misma ref, banco y céntimos, contabilizado de
@@ -1218,7 +1231,8 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
   if(posted&&posted.kind==="book"&&paidDay===recDay(posted.date)&&fixedPaymentBookDate(s,posted).slice(0,7)!==ym) persisted=false;
   return persisted?paidDay:null;
 }
-function fixedPaymentState(s,e,y,m,today){
+// `aMano`: la misma búsqueda por nombre, admitiendo lo apuntado a mano (`reciboApuntadoAMano`). Nunca da el recibo por pagado.
+function fixedPaymentState(s,e,y,m,today,aMano){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
   var target=fixedBancoIn(e,m,y);
   var bank=accOf(e),delMes=fixedPaymentUna(s,bank+"|"+ym+"|"+today,function(){
@@ -1260,9 +1274,9 @@ function fixedPaymentState(s,e,y,m,today){
   // nombre completo y los céntimos deben identificar un único recibo incluso en otra
   // entidad; un token genérico o importe parecido requiere confirmación expresa (10/10).
   var name=recNorm(e.name);
-  if(!proof&&!persisted&&!tx&&matches.length<2&&name.length>=4&&!fixedPaymentStoredProof(s,e,y,m)){
+  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=4){
     var rows=fixedPaymentExpenseRows(s,name,ym,target).filter(function(x){
-      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||String(x.date||"").slice(0,7)!==ym) return false;
+      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source)&&reciboDichoAMano(x,e,ym))||String(x.date||"").slice(0,7)!==ym) return false;
       if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR"||expenseBankOf(x)==="efectivo") return false;
       if(Math.round(Number(x.amount)*100)!==Math.round(Number(target)*100)) return false;
       var merchant=recNorm(x.obName!=null?x.obName:x.merchant);
@@ -4778,14 +4792,16 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
 function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
   const fijo=f && (s.fixed||[]).find(function(r){ return r && r.id===f.id; });
   if(!fijo || !x) return null;
+  // Lo apuntado a mano no paga el recibo: solo se veta, sin tocar su prueba ni su marca de pagado.
+  const solo=isManualExpenseSource(x.source) && (reciboSinMarca(x, s)||{}).f===fijo;
   const st=fixedPaymentState(s, fijo, y, m, today), identidad=reciboPagadoCon(st);
   // También el que casó por su nombre o cobrado antes (`expense`): no cuenta en Gastos, así que tiene que poder soltarse.
-  if(!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x)) return null;
+  if(!solo && (!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x))) return null;
   const claves=reciboNoClaves(fijo.id, reciboNoIdentidad(x), x.id);
-  if(claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
+  if(!solo && claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
   const ym=y*12+m;
   const fixed=(s.fixed||[]).map(function(e){
-    if(e!==fijo) return e;
+    if(solo || e!==fijo) return e;
     const n=Object.assign({}, e), proofs=Object.assign({}, e.paymentProofs);
     [ym, ym+1].forEach(function(k){ if(proofs[k] && proofs[k].identity===identidad) delete proofs[k]; });
     n.paymentProofs=proofs;
@@ -4798,6 +4814,15 @@ function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
 // La usan quien la repone y el diálogo que lo anuncia, para que digan lo mismo.
 function admiteMarcaDe(x, f){
   return !!x && !!f && !x.debtId && !metaDeGasto(x) && (x.source==="ob" || x.source==="ob-hist") && expenseBankOf(x)===accOf(f);
+}
+/* LO APUNTADO A MANO ES DEL RECIBO POR LO QUE DICE, NO PORQUE LO PAGUE (23/12/2026): deshacer su «no es este recibo» es
+   quitar el veto y nada más. Enlazarlo escribía un pago que nadie había dicho, y con el recibo ya pagado por el extracto
+   no cabía: el gasto se quedaba en Gastos sin vuelta atrás. → el estado sin el veto, o null si no es ese caso. */
+function sinVetoAMano(s, x, fijo, ahora){
+  const claves=x&&fijo&&isManualExpenseSource(x.source)?reciboNoDe(s, fijo.id, reciboNoIdentidad(x), x.id):[];
+  if(!claves.length) return null;
+  const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
+  return (reciboSinMarca(x, libre)||{}).f===fijo ? conSaldoMostrado(s, libre) : null;
 }
 /* CONFIRMAR A MANO EL PAGO CON UN CARGO DEL QUE SE DIJO «NO ES ESTE RECIBO» DESHACE AQUELLO: lo
    último que dijo la persona manda. Se levanta el veto (sin esto el vínculo se guardaba y el
@@ -4820,6 +4845,8 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
   // El diálogo se contestó sobre OTRO cargo (la fila cambió mientras estaba abierto): no se toca.
   if(expected && expected.identity!==identidad) return null;
   if(!fijo && !marcar) return null;
+  const aMano=sinVetoAMano(s, x, fijo, ahora);
+  if(aMano) return { state:aMano, e:null };
   const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
   const link=fijo ? linkFixedPayment(libre, expenseId, fixedId, y, m, today, expected) : libre;
   /* Sin el veto el motor puede darlo por pagado él solo con ese cargo: también vale. Y si ni
@@ -4864,6 +4891,23 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
    `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
    entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
 const RECIBOS_SIN_MARCA=new WeakMap();
+/* EL RECIBO QUE ÉL TAMBIÉN APUNTÓ A MANO ES UN SOLO PAGO (22/12/2026). Un alquiler de 500 apuntado con su nombre
+   contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
+   (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
+   sigue por pagar hasta que lo cobre el banco: aquí solo se decide que la fila no suma en Gastos.
+   Ante la duda NO se descarta el gasto, cuenta como siempre: otra categoría, otra cosa en el nombre o la nota (`reciboDichoAMano`), dos iguales, otro importe, otro mes, otro banco o efectivo,
+   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
+   sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
+function reciboApuntadoAMano(s, f, y, m, today, st, filas){
+  const p=st.proof, id=reciboPagadoCon(st);
+  filas=filas.filter(function(r){ return isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f); });
+  if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId; });
+  if(!filas.length || fixedSinCobroIn(f,y,m)) return;
+  const x=fixedPaymentState(s,f,y,m,today,true).expense;
+  // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
+  if(filas.indexOf(x)>=0 && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){
+    return r && !r.possibleDup && esFilaDeBanco(r) && (r.reciboId===f.id && String(r.date).slice(0,7)===String(x.date).slice(0,7) || id===fixedPaymentIdentity(expenseBankOf(r),r)); })) return x;
+}
 function recibosSinMarcaDeMes(s, ym){
   // La clave es lo que lee el presupuesto, que lo vigila su prueba (inicio-deps-ajustes): con un campo fuera, Gastos se quedaba con lo de antes.
   // Los campos del estado se comparan sin montar otra lista: Gastos lo pregunta varias veces por fila y en «Todo» era un tercio de la espera (22/12/2026).
@@ -4879,7 +4923,7 @@ function recibosSinMarcaDeMes(s, ym){
   if(!c.filas){
     c.filas=new Map();
     s.expenses.forEach(function(x){
-      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x)) return;
+      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x) && !isManualExpenseSource(x.source)) return;
       const k=String(x.date||"").slice(0,7), l=c.filas.get(k);
       if(l) l.push(x); else c.filas.set(k,[x]);
     });
@@ -4896,10 +4940,10 @@ function recibosSinMarcaDeMes(s, ym){
       // Cada mes se mira desde él y desde el anterior: el estado del recibo es el mismo, se calcula una vez.
       let porMes=c.estados.get(f); if(!porMes) c.estados.set(f,porMes=new Map());
       let st=porMes.get(t); if(!st) porMes.set(t,st=fixedPaymentState(s,f,Y,M,today));
-      if(st.proof && st.proof.kind==="expense") return;
-      const id=reciboPagadoCon(st);
-      const x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return filas.indexOf(r)>=0; });
-      if(!x || out.has(x) || !admiteMarcaDe(x,f)) return;
+      const id=st.proof && st.proof.kind==="expense" ? null : reciboPagadoCon(st);
+      let x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return esFilaDeBanco(r) && filas.indexOf(r)>=0; });
+      if(x ? !admiteMarcaDe(x,f) : t!==y*12+m || !(x=reciboApuntadoAMano(s,f,Y,M,today,st,filas))) return;
+      if(out.has(x)) return;
       // Solo lo que si no contaría dos veces (lo mismo que mira `expenseCountsBudget`, que pregunta aquí).
       if(CAT_NEUTRAS[x.category] || traspasoPropioDerivado(x,s) || expenseIsTombstoned(x,del) || !expenseCountsCash(x,s)) return;
       out.set(x,{f:f,y:Y,m:M,today:today});

@@ -71,6 +71,24 @@ test("con red de principio a fin, al reabrir sin ella está el index nuevo con t
   for (const f of TROZOS) assert.equal(await b.abre("/" + f), "trozo /" + f);
 });
 
+// La librería de la nube la pide el index con su propia etiqueta: sin ella Compartido no abre sin red (la 4.26.327).
+const LIBRERIAS = [...INDEX.matchAll(/<script[^>]*\ssrc="(vendor\/[^"]+)"/g)].map((m) => m[1]);
+test("el index pide la librería de la nube y está en el SHELL", () => {
+  assert.ok(LIBRERIAS.includes("vendor/supabase.min.js"), LIBRERIAS.join());
+  for (const f of LIBRERIAS) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
+});
+for (const falta of LIBRERIAS) test("instalar sin " + falta + " no jubila la versión anterior, se reintenta y un 404 no frena", async () => {
+  let cae = true;
+  const b = banco((r) => { if (cae && r === "/" + falta) throw new TypeError("sin red"); return sirve(r); });
+  await conAnterior(b, "micartera-vieja");
+  await assert.rejects(b.instala());
+  cae = false;
+  await b.instala();
+  assert.ok(b.cajas.get(PROPIA).has(abs("./" + falta)));
+  const perdida = banco((r) => (r === "/" + falta ? new Response("", { status: 404 }) : sirve(r)));
+  await conAnterior(perdida, "micartera-vieja"); await perdida.instala();
+});
+
 test("instalar sin un trozo no jubila la versión anterior, y se reintenta", async () => {
   let cae = true;
   const b = banco((r) => { if (cae && r === "/tour.js") throw new TypeError("sin red"); return sirve(r); });

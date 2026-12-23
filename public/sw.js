@@ -21,8 +21,9 @@ const SHELL = [
   "./fonts/fraunces-latin.woff2", "./fonts/fraunces-latin-ext.woff2",
 ];
 
-// «./», el index y los trozos: los .js de la raíz, que son pantallas sacadas del index.
-const IMPRESCINDIBLE = /^\.\/(index\.html|[\w-]+\.js)?$/;
+// «./», el index, los trozos (los .js de la raíz, que son pantallas sacadas del index) y la librería de la nube,
+// que el index pide de `vendor/`: sin ella, y sin red, Compartido no abría (4.26.327).
+const IMPRESCINDIBLE = /^\.\/(index\.html|(vendor\/)?[\w.-]+\.js)?$/;
 
 /* Un index nuevo solo se guarda con sus trozos ya guardados (Chatin, 23/12/2026). Se guardaba nada más
    bajar, y si la red caía antes de que este worker trajera los trozos, al reabrir sin red el index

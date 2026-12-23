@@ -1272,7 +1272,7 @@ function SharedPanel({state, set, uid, totals, showToast, meEmail, onClose}){
 }
 
 // Va aparte (src/lazy/copias.js): solo lee, y sin red tampoco hay copias que listar.
-function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasHoja",p:props}); }
+function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasVisor",p:props}); }
 
 /* ============================================================
    ✨ NOVEDADES — popup al actualizar + histórico + sugerencias

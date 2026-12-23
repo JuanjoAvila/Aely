@@ -810,6 +810,8 @@ INC-0210-02 (4.26.86): `tests/categoria-manual-persistente.test.mjs`, en `run-te
 
 Ingreso del banco (22/12/2026): `tests/ingreso-categoria.test.mjs`, en `run-tests` y con datos ficticios, pinta la ficha de un ingreso desde `src/modules` (no necesita compilar) y fija que enseña sus categorías, que Apuntar sigue sin enseñarlas, que cambiarla no aprende reglas ni compra participaciones y que aguanta la siguiente bajada y el otro móvil. En el navegador lo recorre `e2e/gastos-ficha-ingreso.spec.mjs`.
 
+Recibo apuntado a mano (23/12/2026): `tests/recibos-tabla.test.mjs` lleva la tabla cerrada de casos (qué fila deja de sumar en Gastos y cuál, con duda, se queda) y `tests/recibo-apuntado-a-mano.test.mjs`, el veto y su vuelta atrás. `tests/puerta-trozo.test.mjs` saca del código todas las pantallas que van aparte y, con red y reloj simulados, prueba la precarga lenta, la colgada y el reintento; `e2e/compartir-perezoso.spec.mjs` lo repite en el navegador con Compartido, un viaje y «Revisar esta beta». Los tres primeros, en `run-tests`.
+
 «Contar un problema» (23/12/2026): `tests/avisos.test.mjs`, en `run-tests`, prueba con una nube de mentira quién lo ve (administrador, en beta y fuera del modo pruebas), que el envío salga limpio y una sola vez, que uno que no acaba nunca no pare la cola, la cola sin red y el lector `scripts/avisos.mjs`, que solo lee un JSON local. `e2e/avisos.spec.mjs` abre la ficha y Ajustes, recarga con un aviso pendiente y comprueba que otras cuentas no ven nada.
 
 Sin cuenta (22/12/2026): `tests/sin-cuenta-textos.test.mjs`, en `run-tests`, fija en es/en/ca que la bienvenida, la pastilla sin conexión, Gastos vacío y el pie de Filtros no prometen nube a quien no tiene cuenta, y que el aviso previo al permiso de notificaciones dice que el texto de los pagos va a la cuenta. En el navegador, `e2e/gastos-filtros-sin-cuenta.spec.mjs` abre Filtros sin sesión; con sesión lo mira `e2e/gastos-sincronizar-alcance.spec.mjs`.
@@ -2025,12 +2027,13 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 
 `tests/sw-trozos-sin-red.test.mjs` (23/12/2026) ejecuta el service worker real y corta la red a mitad de una
 actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos. `e2e/sw-red-cortada.spec.mjs`
-hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte.
+hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte. También corta la
+librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
 
 `tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
 con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por
-el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles
-puede ser la versión publicada 4.26.310, que se saca de su tag.
+el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles puede ser la versión publicada 4.26.320, que se saca de su commit.
+La compatibilidad con la 4.26.310 NO está verificada por esta prueba (23/12/2026), y su verde no dice nada de ella: atrasada, cumple el tope de un reintento en 17 de 36 pasadas con la página minificada y en 35 de 36 con la legible. El saldo acabó bien en las 144 medidas, contando las 72 de la 4.26.320, que cumplió el tope en todas.
 
 `tests/web-vieja-pwa.test.mjs` y `e2e/web-version-nueva.spec.mjs` (23/12/2026) vigilan la web con la ventana abierta:
 que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino.

@@ -166,3 +166,71 @@ test("Compartido y un viaje no van en el index y abren sin red la primera vez, i
   await expect(page.getByTestId("viaje-total")).toContainText("412");
   expect(errores).toEqual([]);
 });
+
+/* Red colgada (Chatin, 23/12/2026): la petición no contesta ni bien ni mal. Sin service worker, para tener la petición en
+   la mano; las demás pantallas que van aparte, con la misma puerta, en tests/puerta-trozo. */
+test.describe("con la red colgada", () => {
+  test.use({ serviceWorkers: "block" });
+  test("avisa y cierra, al volver a tocar abre, y lo que llega tarde no cambia la hoja abierta", async ({ page }) => {
+    const errores = [], pedidas = [];
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.route(/\/compartir-datos\.js/, (r) => { pedidas.push(r); if (pedidas.length > 1) return r.continue(); });
+    await abrirAjustes(page);
+    const fila = await filaCompartir(page), hoja = page.locator('[data-sheet="compartir-datos"]');
+    await fila.click();
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")), { timeout: 12_000 });
+    await expect(hoja).toHaveCount(0);
+    expect(pedidas.length).toBe(1);
+    await fila.click();
+    await expect(hoja).toBeVisible({ timeout: 5_000 });
+    await page.evaluate(() => { window._hoja = CompartirDatosHoja; });
+    // La primera contesta ahora: si se ejecutara, la función sería otra y la hoja abierta volvería a empezar.
+    await pedidas[0].continue().catch(() => {});
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate(() => window._hoja === CompartirDatosHoja), "sigue siendo la misma").toBe(true);
+    await expect(hoja).toBeVisible();
+    expect(await page.locator('script[src^="compartir-datos.js"]').count()).toBe(1);
+    expect(pedidas.length).toBe(2);
+    expect(errores).toEqual([]);
+  });
+
+  /* La precarga en reposo no le recorta el plazo a quien toca (Chatin, 23/12/2026): se toca 7 s después de pedirse sola y
+     contesta a los 8,1. Avisaba y cerraba a los 8. Y si no contesta nunca, a los 4 s del toque se pide otra vez. Su caso
+     exacto, tocar a los 7,9, va en tests/puerta-trozo con reloj simulado: aquí, con el PC cargado, el toque llegaba
+     pasados los 8 s, con la precarga ya vencida, y entonces lo correcto es pedir dos veces. */
+  const espera = (page, desde, ms) => page.waitForTimeout(Math.max(0, desde + ms - Date.now()));
+  const VIAJE = { id: "vj1", name: "Londres", emoji: "✈️", people: ["Yo", "Ana"], expenses: [],
+    viaje: { desde: "2026-11-14", hasta: "2026-11-17", yo: "Yo", pagos: [], descartados: [], cerrado: null } };
+  for (const [nombre, fichero, comp, toca, pantalla] of [
+    ["Compartido", "compartido.js", "Shared", (page) => page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared"))), ".sh-card"],
+    ["un viaje", "viaje.js", "ViajeHoja", (page) => page.locator(".sh-card").filter({ hasText: "Londres" }).click(), '[data-testid="viaje"]'],
+    ["Revisar esta beta", "panel-beta.js", "BetaReviewHoja", (page) => page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-beta-review"))), ".beta-review"],
+  ]) for (const llega of [true, false]) test(`precarga en reposo sin contestar, ${nombre}: ${llega ? "se toca a los 7 s, llega a los 8,1 y abre" : "colgada de verdad, abre con un reintento"}`, async ({ page }) => {
+    const errores = [], pedidas = []; let t0 = 0;
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.addInitScript(() => { localStorage.setItem("_mcChannel", "beta"); });
+    await seedLoggedInDashboard(page, { settings: { lang: "es", autoPrices: false }, shared: [VIAJE] });
+    await page.route(new RegExp("/" + fichero.replace(".", "\\.")), (r) => { pedidas.push(r); if (pedidas.length > 1) return r.continue(); t0 = Date.now(); });
+    await page.goto("/");
+    await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+    await page.waitForFunction(() => !document.getElementById("mc-load"));
+    await dismissNews(page);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
+    await expect.poll(() => pedidas.length, { timeout: 15_000 }).toBe(1);
+    if (fichero === "viaje.js") { await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared"))); await expect(page.locator(".sh-card")).toBeVisible({ timeout: 5_000 }); }
+    await page.evaluate((aviso) => { window._avisos = 0; new MutationObserver(() => { if ([...document.querySelectorAll(".toast")].some((x) => x.textContent.includes(aviso))) window._avisos++; }).observe(document.body, { childList: true, subtree: true, characterData: true }); }, await page.evaluate(() => t("err_offline")));
+    await espera(page, t0, 7_000);
+    await toca(page);
+    if (llega) { await espera(page, t0, 8_100); await pedidas[0].continue(); }
+    await expect(page.locator(pantalla).first()).toBeVisible({ timeout: llega ? 3_000 : 7_500 });
+    const antes = await page.evaluateHandle((c) => window[c], comp);
+    if (!llega) await pedidas[0].continue().catch(() => {});
+    await page.waitForTimeout(5_000);
+    expect(await page.evaluate(([f, c]) => window[c] === f, [antes, comp]), "la pantalla abierta es la misma").toBe(true);
+    await expect(page.locator(pantalla).first()).toBeVisible();
+    expect(await page.evaluate(() => window._avisos), "sin aviso de sin conexión").toBe(0);
+    expect(pedidas.length).toBe(llega ? 1 : 2);
+    expect(await page.locator(`script[src^="${fichero}"]`).count()).toBe(1);
+    expect(errores).toEqual([]);
+  });
+});

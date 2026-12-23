@@ -2331,7 +2331,8 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         const expected={identity:fixedPaymentIdentity(expenseBankOf(x),x),model:fixedPaymentModel(f,m),paidYm:f2.paidYm,paidDay:f2.paidDay};
         // Si de este cargo se dijo «no es este recibo», elegirlo lo deshace (como en Gastos).
         const r=reponerCargoDeRecibo(s2,x.id,f.id,y,m,today,expected);
-        const n=r?r.state:linkFixedPayment(s2,x.id,f.id,y,m,today,expected);
+        // Lo apuntado a mano solo pierde el veto (`sinVetoAMano`): aquí se confirma el pago, así que además se enlaza.
+        const n=r&&r.e?r.state:linkFixedPayment(r?r.state:s2,x.id,f.id,y,m,today,expected);
         if(n===s2) return null;
         if(r&&r.e) subir.push(r.e);
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
