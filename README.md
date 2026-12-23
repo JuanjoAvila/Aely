@@ -145,6 +145,7 @@ mi-cartera/
 ├── tests/recibos-238-fijos-dobles.test.mjs · e2e/recibos-238-fijos-dobles.spec.mjs # Dos cuentas de recibos en el mismo banco: el neto lo carga una, migración y pull (238)
 ├── tests/deudas-fin-centimos.test.mjs · tests/recibos-237-dinero.test.mjs · e2e/deudas-fin-centimos.spec.mjs · e2e/recibos-te-llega-dinero.spec.mjs # Cuotas en céntimos y el saldo de «¿Te llega?» (237)
 ├── tests/calendario-subs.test.mjs · e2e/gastos-calendario-subs.spec.mjs · e2e/gastos-subs-hueco.spec.mjs · e2e/gastos-subs-tiron.spec.mjs · e2e/dos-moviles-suscripciones.spec.mjs # Calendario de suscripciones: cuentas, pantalla y dos móviles
+├── tests/marcas-logos.test.mjs · e2e/gastos-subs-logos.spec.mjs # Logo de cada cobro: nombres que engañan, y lo que se ve en Suscripciones
 ├── tests/suscripciones-deteccion.test.mjs · e2e/gastos-suscripciones-deteccion.spec.mjs · e2e/recibos-cartera-sin-cortes.spec.mjs # Suscripciones por cobro y periodo; Recibos y Cartera sin cortes (237)
 ├── tests/recompensas-tr.test.mjs · e2e/recompensas-tr.spec.mjs # Round up y Saveback de TR: una vez a su posición, deshacer y pendientes (237)
 ├── tests/bank-autosync.test.mjs · e2e/bancos-sync-al-entrar.spec.mjs # Lectura sola del banco al abrir: 6 h, 3 al día con las manuales, pausa ante 429/401/403
@@ -164,7 +165,7 @@ mi-cartera/
 │   ├── shell.html          #     HTML shell (React, CSS, vendors)
 │   ├── build-order.json    #     Orden de ensamblado de módulos
 │   ├── modules/            #     17 ficheros JS (core, i18n, motor, app, boot, v4, ayuda…)
-│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js, «Revisar esta beta» → public/panel-beta.js, modo viaje → public/viaje.js, Compartido y el hogar → public/compartido.js, calendario de suscripciones (cuentas, hoja y pantalla) → public/calendario-subs.js; se piden al usarlos
+│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, importar una hoja → public/import-hoja.js, compartir cartera y conversor → public/compartir-datos.js y conversor.js, histórico del banco → public/import-banco.js, copias automáticas → public/copias.js, Actividad, Privacidad, Sugerencias y «Contar un problema» → public/paneles.js, tour guiado → public/tour.js, «Revisar esta beta» → public/panel-beta.js, modo viaje → public/viaje.js, Compartido y el hogar → public/compartido.js, calendario de suscripciones (cuentas, hoja y pantalla) → public/calendario-subs.js, qué marca es cada nombre y sus logos → public/marcas.js; se piden al usarlos
 ├── public/                 # Artefacto desplegable (generado + estáticos)
 │   ├── index.html          #     Generado por `npm run build` — no editar a mano
 │   ├── manifest.json · sw.js · vendor/ · fonts/
