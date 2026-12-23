@@ -14,7 +14,8 @@ var chatCifras={
   semana:function(state,ms){
     var d=new Date(ms==null?Date.now():ms), y=d.getFullYear(), m=d.getMonth()+1, hoy=d.getDate(), dias=new Date(y,m,0).getDate(), fin=new Date(y,m-1,hoy+6);
     var este=planChargesMonth(state,m,y,hoy).pendingBills, lista=[], tarde=0, sinDia=0;
-    var fila=function(x,mes){ return {id:x.id,dia:x.day,mes:mes,nombre:x.name,sub:x.kind==="debt"||x.kind==="balloon"?t("fj_debt_tag"):(entOf(x.bank).label||""),importe:Math.abs(x.amount),
+    // `en`: cuántos días faltan.
+    var fila=function(x,mes){ return {id:x.id,dia:x.day,mes:mes,en:x.day-hoy+(mes===m?0:dias),nombre:x.name,importe:Math.abs(x.amount),
       // Un recibo variable va con «≈», como su fila de Recibos.
       aprox:(state.fixed||[]).some(function(e){ return "fixed_"+e.id===x.id&&!!e.variable; })}; };
     este.forEach(function(x){ if(x.overdue||x.day!=null&&x.day<hoy) tarde++; else if(x.day==null) sinDia++; else if(x.day<=hoy+6) lista.push(fila(x,m)); });

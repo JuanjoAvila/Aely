@@ -21,14 +21,16 @@ const MUT=[
   ["&&ini.d<=3",""],
   ["(hoy.m>2?hoy.m:6)","hoy.m"],
   ["if(x>0&&(!sube||x>sube.x))","if(!sube||x>sube.x)"],
+  ['hay&&f.cue!=="help_cue_end_ok"',"false"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
-let cifrasJs=lee("chat-cifras.js");
-if(nMut!==""){ const [a,b]=MUT[+nMut]; assert.ok(cifrasJs.includes(a),"el mutante "+nMut+" no encuentra su línea"); cifrasJs=cifrasJs.split(a).join(b); }
+let cifrasJs=lee("chat-cifras.js"), pregJs=lee("chat-preguntas.js");
+if(nMut!==""){ const [a,b]=MUT[+nMut]; assert.ok(cifrasJs.includes(a)||pregJs.includes(a),"el mutante "+nMut+" no encuentra su línea"); cifrasJs=cifrasJs.split(a).join(b); pregJs=pregJs.split(a).join(b); }
 
 function motor(ahora){
   const c=cargarMotor(null,ahora);
-  vm.runInContext(cifrasJs+"\nthis.eur0=eur0; this.catOf=catOf; var PREG={}; window.MC_CHAT={cifras:chatCifras,estado:function(){ return ESTADO; },pregunta:function(id,texto,fn){ PREG[id]=fn; }};\n"+lee("chat-preguntas.js"),c);
+  vm.runInContext("var React=this.React||{createElement:function(){}};\n"+fs.readFileSync(new URL("../src/modules/16-help-assistant.js",import.meta.url),"utf8"),c);
+  vm.runInContext(cifrasJs+"\nthis.eur0=eur0; this.catOf=catOf; var PREG={}, FIN=null; window.MC_CHAT={fin:function(){ return FIN; },cifras:chatCifras,estado:function(){ return ESTADO; },pregunta:function(id,texto,fn){ PREG[id]=fn; }};\n"+pregJs,c);
   return c;
 }
 let fallos=0;
@@ -72,6 +74,20 @@ caso("Las barras de «¿Llego?» salen de lo que queda y de lo que da al día, y
   assert.equal(b.vals.length,10); assert.equal(ct(b.al(0).cifra),71947); assert.equal(ct(b.vals[1]),71947-7100); assert.equal(ct(b.al(9).cifra),71947-7100*9);
   assert.deepEqual(euros(r.frase),[7100]);
 });
+caso("«¿Llego?» añade cómo acaba la cuenta de los recibos y no dice «sí» a secas si acaba en rojo o falta su saldo",()=>{
+  const s=base({expenses:[g("a",11,5,180.53,"super")]}), con=(snap,x)=>{ c.FIN=c.helpAnswerFromSnap("end_of_month",snap); const r=di("llego",x||s); c.FIN=null; return r; };
+  const va=con({mainProjected:4700,mainBank:"Sabadell"});
+  assert.deepEqual(euros(va.sigue),[470000]); assert.match(frase(va.frase),/^Sí, /); assert.equal(va.gesto,"contenta");
+  for(const snap of [{mainProjected:-200,mainBank:"Sabadell"},{mainProjected:null,mainSinLeer:true,mainBank:"Sabadell"}]){
+    const no=con(snap); assert.ok(no.sigue.includes("Sabadell")); assert.match(frase(no.frase),/^Por tu límite sí, /); assert.deepEqual(euros(no.frase),[7100]);
+    assert.equal(no.gesto,""); assert.equal(no.estado,""); assert.equal(no.tarjeta.barras.al(0).bien,false);
+  }
+  assert.equal(con({mainProjected:null}).sigue,undefined,"sin previsión no se añade nada");
+  assert.deepEqual(euros(con({mainProjected:4700,mainBank:"Sabadell"},base({budget:0,expenses:[]})).sigue),[470000],"sin límite puesto también");
+  c.FIN=Object.assign({apartado:96.85},c.helpAnswerFromSnap("end_of_month",{mainProjected:4700,mainBank:"Sabadell"}));
+  assert.deepEqual(euros(di("llego",s).tarjeta.nota),[90000,9685],"los recibos cubiertos, solo si llegan como cubiertos"); di("llego",{}); c.FIN=null;
+  assert.deepEqual(euros(di("llego",s).tarjeta.nota),[90000]);
+});
 
 /* ¿QUÉ ME COBRAN?: lo pendiente de Recibos */
 caso("«Esta semana» son los recibos pendientes de hoy a dentro de seis días, al céntimo",()=>{
@@ -80,7 +96,7 @@ caso("«Esta semana» son los recibos pendientes de hoy a dentro de seis días, 
   assert.deepEqual(copia(q.lista.map(x=>[x.id,x.dia,ct(x.importe)])),[["fixed_r1",21,1999],["fixed_r2",27,1234]],"el 28 ya no");
   assert.equal(ct(q.total),pend.filter(x=>x.day>=21&&x.day<=27).reduce((a,x)=>a+ct(x.amount),0));
   assert.deepEqual([q.desde,q.hasta,q.tarde,q.sinDia],[21,27,1,1],"lo atrasado y lo que no tiene día, aparte");
-  const r=di("semana",s); assert.deepEqual(euros(r.frase),[3233]); assert.equal(ct(r.tarjeta.cifra),3233);
+  const r=di("semana",s); assert.deepEqual(copia(r.tarjeta.lista.map(x=>[x.dia,x.mes,x.sub])),[[21,"sáb","hoy"],[27,"vie","el viernes"]]); assert.equal(r.estado,"Dos cargos hasta el viernes"); assert.deepEqual(euros(r.frase),[3233]); assert.equal(ct(r.tarjeta.cifra),3233);
   assert.match(r.tarjeta.nota,/debería haberse cobrado/);
 });
 caso("Un cargo ya pagado no sale, la cuota de una deuda sí, y sin recibos no se inventa un cero",()=>{
@@ -97,7 +113,7 @@ caso("Un cargo ya pagado no sale, la cuota de una deuda sí, y sin recibos no se
 caso("A final de mes la semana cruza al siguiente, también en diciembre",()=>{
   const DIC=motor(Date.parse("2026-12-29T11:00:00Z")), f=[recibo("r1",10.5,30),recibo("r2",20.25,2),recibo("r3",40,5),recibo("r4",8,3,{pausedFrom:2027*12+1,pausedUntil:2027*12+2})];
   const q=DIC.chatCifras.semana(base({expenses:[],fixed:f}));
-  assert.deepEqual(copia(q.lista.map(x=>[x.id,x.dia,x.mes])),[["fixed_r1",30,12],["fixed_r2",2,1]]); assert.equal(ct(q.total),3075); assert.equal(q.hasta,4);
+  assert.deepEqual(copia(q.lista.map(x=>[x.id,x.dia,x.mes,x.en])),[["fixed_r1",30,12,1],["fixed_r2",2,1,4]]); assert.equal(ct(q.total),3075); assert.equal(q.hasta,4);
   assert.equal(ct(DIC.planChargesMonth(base({expenses:[],fixed:f}),1,2027,0).pendingBills.find(x=>x.id==="fixed_r2").amount),2025);
 });
 
@@ -110,6 +126,9 @@ caso("«¿En qué se me va?» compara los meses cerrados con las cifras de Categ
   assert.deepEqual([q.yms[q.de],q.yms[q.en]],["2026-09","2026-10"],"noviembre va por la mitad: no se compara aunque sea lo que más sube");
   q.yms.forEach((ym,i)=>{ if(q.vals[i]!=null) assert.equal(ct(q.vals[i]),enGastos(s,ym,q.id),ym); });
   assert.deepEqual(euros(di("dinero",s).frase),[1499]);
+  const al=x=>{ const r=di("dinero",x); return r.tarjeta.barras.al(r.datos.de).sub; };
+  assert.equal(al(s),"Desde aquí comparo");
+  assert.equal(al(base({expenses:[g("e0",1,2,20,"super"),g("e1",10,5,30,"super")]})),"Así empezó el año");
 });
 caso("Si el primer mes empieza a medias, no sirve para decir que algo ha subido",()=>{
   const s=base({expenses:[g("a1",9,20,5,"super"),g("b1",10,4,110,"super"),g("c1",11,4,20,"super")]}), q=c.chatCifras.gasto(s);

@@ -2,16 +2,18 @@
    CONTRATO: lo que puede usar quien monte algo encima es `window.MC_CHAT` y nada más.
    · pregunta(id, texto, fn): un botón para preguntar. `texto()` la da en el idioma de ahora; `fn()` devuelve una respuesta o su promesa.
      Repetir un id lo sustituye en su sitio y devuelve la `fn` de antes: así se amplía una respuesta sin tocar este fichero.
-   · di(respuesta): contesta en el hilo; con el chat cerrado no hace nada y devuelve false. respuesta = {estado, frase, tarjeta, botones, gesto}.
-     estado: la línea bajo «Pregúntame». frase: texto, o trozos con lo que va en negrita: ["Gastas ", {b:"26 €"}].
+   · di(respuesta): contesta en el hilo; con el chat cerrado no hace nada y devuelve false. respuesta = {estado, frase, sigue, tarjeta, botones, gesto}.
+     estado: la línea bajo «Pregúntame». frase: texto, o trozos con lo que va en negrita: ["Gastas ", {b:"26 €"}]. sigue: otra frase, en su bocadillo.
    · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
      barras = {vals, letras, sel, marcas, al(i)}; `al(i)` devuelve {lado, cifra, sub, bien, voz} del mes que toca el dedo.
-     lista = [{dia, mes, nombre, sub, importe, aprox}], importes en euros (`aprox` pone «≈»). El que oculta los importes es el chat: no los formatees antes.
+     lista = [{dia, mes, nombre, sub, importe, aprox}], importes en euros (`aprox` pone «≈»; `mes` es la línea bajo el día). El que oculta los importes es el chat: no los formatees antes.
    · botones = [{texto, fn, principal}]: al tocar, `fn()` puede devolver otra respuesta. Los de la tarjeta van dentro; los otros, debajo.
    · hoja(elemento, alto): hoja encima con la ardilla asomada. `elemento`: uno de React o `function(cierra)` que lo devuelve; `alto`: tope en px.
      Devuelve {cierra}. Atrás, tirar, la X y el velo la cierran solos y vuelve al chat.
    · gesto(nombre, x, y): "mira" (hacia ese punto de la pantalla), "piensa", "eriza" (x de 0 a 1), "contenta" o "" (normal).
-   · estado(): lo guardado ahora mismo, para calcular. cifras: las cuentas de chat-cifras.js (gasto, llego, semana), puras. */
+   · estado(): lo guardado ahora mismo, para calcular. cifras: las cuentas de chat-cifras.js (gasto, llego, semana), puras.
+   · fin(): cómo acaba el mes la cuenta de los recibos, con la respuesta de la ayuda ({cue, vars}) y `apartado`,
+     lo que falta de recibos si el saldo lo cubre (si no, null). Con el chat cerrado, null. */
 (function(){
   var preguntas=[], vista=null;
   function pide(id,texto,fn){
@@ -21,7 +23,7 @@
     return antes;
   }
   function manda(que,nada){ return function(a,b,c){ return vista?vista[que](a,b,c):nada; }; }
-  window.MC_CHAT={pregunta:pide,di:manda("di",false),hoja:manda("hoja",{cierra:function(){}}),gesto:manda("gesto"),
+  window.MC_CHAT={pregunta:pide,di:manda("di",false),hoja:manda("hoja",{cierra:function(){}}),gesto:manda("gesto"),fin:manda("fin",null),
     estado:function(){ return MC_ASIST.st&&MC_ASIST.st.current; },cifras:chatCifras};
 
   /* Solo `transform` y `opacity`, y los colores del tema. En claro la cabecera va oscura por lo mismo que su círculo de Inicio: ella
@@ -73,7 +75,7 @@
     ".ch-dt{width:44px;text-align:center;flex:none;}.ch-dt b{display:block;font:600 19px/1 'Fraunces',serif;}.ch-dt span{display:block;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted-2);font-weight:700;margin-top:3px;}"+
     ".ch-nm{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere;}.ch-nm span{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px;}.ch-am{font:550 17px 'Fraunces',serif;white-space:nowrap;}"+
     ".ch-btn{width:100%;min-height:50px;border-radius:14px;font-size:15px;}.ch-tarj .ch-btn{margin-top:14px;}"+
-    ".ch-hoja>.aely-help-composer{flex-direction:row;align-items:flex-end;padding:10px 12px calc(12px + var(--safe-bottom));background:var(--bg-2);}.aely-help-back[data-help-kb=\"1\"] .ch-hoja>.aely-help-composer{padding-bottom:12px;}"+
+    ".ch-hoja>.aely-help-composer{flex-direction:row;align-items:flex-end;padding:10px 12px calc(10px + var(--safe-bottom));background:var(--bg-2);}.aely-help-back[data-help-kb=\"1\"] .ch-hoja>.aely-help-composer{padding-bottom:10px;}"+
     ".ch-hoja .aely-help-q{flex:1;width:auto;min-width:0;min-height:48px;height:48px;border-radius:14px;padding:12px 14px;line-height:22px;field-sizing:content;}@supports (field-sizing:content){.ch-hoja .aely-help-q{height:auto;}}"+
     ".ch-hoja .aely-help-send{flex:none;width:auto;height:48px;border-radius:14px;padding:0 16px;font-size:15px;}"+
     ".ch-encima::before{background:rgba(5,3,10,.68);}.v4-sheet.ch-sube{position:relative;display:block;overflow:visible;max-height:none;background:none;border:0;padding:0;box-shadow:none;}"+
@@ -186,7 +188,7 @@
       });
     };
     var di=function(r){
-      if(!r||!(r.frase||r.tarjeta||r.botones)) return false;
+      if(!r||!(r.frase||r.sigue||r.tarjeta||r.botones)) return false;
       pp.current.corta(); turno.current++; pen[1](false); mete({r:r}); es[1](r.estado||""); mt[1](false);
       if(ella.current) ella.current.gesto(r.gesto||"");
       return true;
@@ -227,7 +229,7 @@
       el.sale(Object.assign(sitio(),{hoja:hoja}),capa.current);
       var ojo=new MutationObserver(function(){ if(atras.current&&atras.current.classList.contains("v4-sheet-out")) el.vuelve(); });
       ojo.observe(atras.current,{attributes:true,attributeFilter:["class"]});
-      var esta=vista={repinta:function(){ rp[1](function(n){ return n+1; }); },di:di,gesto:function(a,x,y){ el.gesto(a,x,y); },
+      var esta=vista={repinta:function(){ rp[1](function(n){ return n+1; }); },di:di,fin:function(){ var s=pp.current.snap; return Object.assign({apartado:s.apartado?s.pendingTotal:null},helpAnswerFromSnap("end_of_month",s)); },gesto:function(a,x,y){ el.gesto(a,x,y); },
         hoja:function(que,alto){ var o={que:que,alto:alto,id:++nid.current}; en[1](o); return {cierra:function(){ if(o.cierra) o.cierra(); }}; }};
       return function(){ if(vista===esta) vista=null; turno.current++; ojo.disconnect(); el.fuera(); ella.current=null; };
     },[]);
@@ -253,7 +255,7 @@
             if(x.viejo) return h("div",{key:x.id,className:"ch-dice"},x.viejo);
             if(x.viva) return p.respuesta&&h(React.Fragment,{key:x.id},p.respuesta);
             return h("div",Object.assign({key:x.id,className:"ch-resp ch-entra"},x===ult&&!piensa?{role:"status","aria-live":"polite"}:null),
-              x.r.frase&&h("div",{className:"ch-dice"},frase(x.r.frase)),x.r.tarjeta&&h(Tarjeta,{c:x.r.tarjeta,ella:ella.current,toca:toca}),h(Botones,{lista:x.r.botones,toca:toca}));
+              x.r.frase&&h("div",{className:"ch-dice"},frase(x.r.frase)),x.r.sigue&&h("div",{className:"ch-dice aely-help-phrase"},frase(x.r.sigue)),x.r.tarjeta&&h(Tarjeta,{c:x.r.tarjeta,ella:ella.current,toca:toca}),h(Botones,{lista:x.r.botones,toca:toca}));
           }),
           pensando&&h("div",{className:"ch-puntos ch-entra","aria-label":t("ch_mirando")},h("i"),h("i"),h("i")),
           p.avisoIA,

@@ -161,7 +161,11 @@ function helpSnap(state, totals){
   // Una cuenta de ese banco sin leer entra en la previsión como cero: no se sabe cómo acaba el mes.
   var mainSinLeer=!!mainKey&&typeof cuentaSinLeer==="function"
     &&(state.accounts||[]).some(function(a){ return a&&a.ent===mainKey&&cuentaSinLeer(a); });
+  // Los recibos que faltan están cubiertos solo si se sabe el saldo de TODOS los bancos que los pagan y en ninguno falta (Plan, «¿Te llega?»).
+  var apartado=false;
+  try{ apartado=pendTot>0&&planRecibosBancos(totals,planChargesMonth(state,cm,cy,today),null).every(function(b){ return b.known&&b.min>=0; }); }catch(e5){}
   return {
+    apartado:apartado,
     budget:budAmt, spent:spent, remaining:rem,
     pendingCount:pendN, pendingTotal:pendTot,
     mainProjected:projected,
@@ -479,7 +483,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   const avisoIA=remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice));
   const temaDe=function(x){ const title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); };
   /* El chat de la ardilla (src/lazy/chat.js) pone la hoja y el hilo; lo que se contesta aquí va dentro tal cual. */
-  if(chat) return React.createElement(window.ChatArdilla,{question:question,setQuestion:setQuestion,answer:answer,busy:busy,send:send,kb:kbPad,sheetStyle:sheetStyle,
+  if(chat) return React.createElement(window.ChatArdilla,{snap:snap,question:question,setQuestion:setQuestion,answer:answer,busy:busy,send:send,kb:kbPad,sheetStyle:sheetStyle,
     sheetRef:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },sheetTouch:swipe.sheetTouch,requestClose:requestClose,respuesta:respuesta,estadoIA:estadoIA,avisoIA:avisoIA,temas:HELP_TOPICS,
     tema:function(x){ temaDe(x); setQuestion(""); },
     corta:function(){ requestRef.current++; setBusy(false); setAnswer(null); setStepsOpen(false); setConsentOpen(false); setRemoteNotice(null); }});
@@ -522,7 +526,9 @@ function ArdillaBoton({onClick}){
     window.addEventListener("mc-ardilla",vive); // el motor va en su fichero y puede llegar después que el botón
     return function(){ window.removeEventListener("mc-ardilla",vive); if(fin) fin(); };
   },[]);
-  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick},
+  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick,
+    // El chat se pide al poner el dedo, no al arrancar: el arranque no paga lo que quizá no se abra.
+    onPointerDown:function(){ trozoCarga("chat.js","ChatArdilla").catch(function(){}); }},
     React.createElement("span",{className:"ard"}, React.createElement("span",{className:"ard-salto"},
       React.createElement("span",{className:"ard-hueco"}, React.createElement("span",{className:"ard-cola"}, React.createElement("span",{className:"ard-mece"},
         React.createElement("img",{alt:"",decoding:"sync",src:"ardilla-cola.webp"})))),
@@ -535,7 +541,6 @@ function HelpHost(){
   const [ctx,setCtx]=React.useState({simple:false,hiddenTabs:[],hasCash:true,snap:{},helpAiOk:false,helpAiAsked:false,onConsent:null});
   const [online,setOnline]=React.useState(true);
   const triggerRef=React.useRef(null), toqueRef=React.useRef(0);
-  React.useEffect(function(){ trozosCalienta([["chat.js","ChatArdilla"]]); },[]);
   React.useEffect(function(){
     const onOpen=function(e){
       const d=(e&&e.detail)||{};

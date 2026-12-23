@@ -78,10 +78,21 @@ test.describe("Cada cifra, la de su pantalla", () => {
     expect(await lee(r.locator(".ch-cifra"))).toBe(5782);
     expect(inicio).toBe(5782);
   });
+  /* «Ya están apartados» solo con el saldo de todos los bancos que los pagan y sin que falte en ninguno. */
+  for (const [caso, cuenta, sale] of [["con saldo de sobra", {}, true], ["con la cuenta corta", { value: 300 }, false]]) {
+    test("los recibos que faltan, " + caso, async ({ page }) => {
+      await abre(page, cartera({ accounts: [{ ...CUENTA, ...cuenta }] }));
+      const r = await pregunta(page, "llego"), nota = await r.locator(".ch-nota").innerText();
+      if (!sale) return expect(nota).not.toContain("apartados");
+      expect(ct(nota.match(/Los (.*?) de recibos que faltan ya están apartados\.$/)[1])).toBe(3290 + 4550 + 31025 + 1840);
+    });
+  }
   test("«¿Qué me cobran esta semana?» son las filas de Recibos, compartidos y variables incluidos", async ({ page }) => {
     await abre(page);
     const r = await pregunta(page, "semana");
     const chat = await r.locator(".ch-cargo").evaluateAll((els) => els.map((e) => [e.querySelector(".ch-nm").firstChild.textContent, e.querySelector(".ch-dt b").textContent, e.querySelector(".ch-am").textContent]));
+    await expect(r.locator(".ch-nm span")).toHaveText(["mañana", "el sábado", "el lunes"]);
+    await expect(hoja(page).locator(".ch-estado")).toHaveText("Tres cargos hasta el martes");
     const total = await lee(r.locator(".ch-cifra")), dicho = await lee(negrita(r).last());
     await cierra(page);
     await pestana(page, "plan");
@@ -140,7 +151,9 @@ test("sin red contesta lo mismo, y preguntar no cambia la cartera", async ({ pag
   await abre(page);
   const inicio = await lee(page.locator(".page-live .v42-cycle-amount .num").first());
   const foto = () => page.evaluate(() => { const s = mcLoadRaw(mcStateKey()); return JSON.stringify([s.budget, s.accounts, s.fixed, (s.expenses || []).map((e) => [e.id, e.amount, e.category]).sort()]); });
-  await page.waitForFunction(() => !!window.ChatArdilla);
+  // El chat no se ha pedido aún: sin red tiene que darlo la copia que deja el service worker al instalarse.
+  await page.waitForFunction(async () => !!(await caches.match("./chat.js", { ignoreSearch: true })));
+  expect(await page.evaluate(() => typeof window.ChatArdilla)).toBe("undefined");
   const antes = await foto();
   await context.setOffline(true);
   expect(await lee((await pregunta(page, "llego")).locator(".ch-cifra"))).toBe(inicio);
@@ -150,6 +163,16 @@ test("sin red contesta lo mismo, y preguntar no cambia la cartera", async ({ pag
 test.describe("sin chat.js", () => {
   // El service worker lo daría de su caché y aquí se prueba justo que no esté.
   test.use({ serviceWorkers: "block" });
+  test("al arrancar no se pide: se pide al tocar la ardilla", async ({ page }) => {
+    const pide = [];
+    page.on("request", (r) => { if (/\/chat\.js/.test(r.url())) pide.push(r.url()); });
+    await abre(page);
+    await page.waitForTimeout(4000); // más que el reposo en el que se dejan leídos los demás trozos
+    expect(pide).toEqual([]);
+    await ardilla(page).tap();
+    await expect(hoja(page)).toHaveCount(1);
+    expect(pide).toHaveLength(1);
+  });
   test("si chat.js no llega, el toque abre la hoja de siempre", async ({ page }) => {
     await page.route(/\/chat\.js/, (r) => r.abort());
     await abre(page);
@@ -203,6 +226,7 @@ for (const [lang, theme] of [["es", "green"], ["en", "light"], ["ca", "cyber"]])
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abre(page, cartera(), { lang, theme, textSize: "huge" });
   await ardilla(page).tap();
+  await expect(hoja(page)).toBeVisible();
   for (const id of ["dinero", "llego", "semana"]) {
     await pregunta(page, id);
     const mal = await hoja(page).evaluate((h) => {
