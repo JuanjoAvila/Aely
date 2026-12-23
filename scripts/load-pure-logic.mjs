@@ -30,6 +30,8 @@ export function extractPureLogicSource(html) {
   if (src.includes("function hojaCarga(")) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
   // recorte-312: lo mismo con el histórico del banco, que se llevó las cuentas que solo usa su pantalla.
   if (src.includes('src:"import-banco.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-banco.js"), "utf8");
+  // El informe del mes (23/12): sus pruebas miran lo que dibuja en el momento.
+  if (src.includes('trozoCarga("informe.js"')) src += "\n;" + fs.readFileSync(path.join(root, "public", "informe.js"), "utf8");
   return src;
 }
 

@@ -23,7 +23,7 @@ const enCache = (page, f) => page.evaluate(async (f) => {
 }, f);
 async function esperaPrecache(page) {
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
-  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js", "ayuda.js", "proyeccion.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
+  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js", "ayuda.js", "proyeccion.js", "informe.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
 }
 const filaCompartir = async (page) => {
   const fila = page.locator(".set-row", { hasText: "Compartir cartera" }).first();
@@ -198,6 +198,28 @@ test("la proyección de las inversiones no va en el index y se despliega sin red
   await expect(page.locator("[data-inv-projection] input[type=range]")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator("[data-inv-projection]")).toContainText("€");
   expect(errores).toEqual([]);
+});
+
+test("el informe del mes no va en el index y enseña la imagen sin red la primera vez", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await abrirAjustes(page);
+  await recargaSinRed(page, context);
+  expect(await enElIndex(page, "informeMes")).toBe(false);
+  await page.evaluate(() => shareMonthReport(mcLoadRaw(mcStateKey()), { netWorth: 0 }));
+  await expect(page.locator(".askback.ask-preview img.ask-img")).toBeVisible({ timeout: 10_000 });
+  expect(errores).toEqual([]);
+});
+
+test("el informe del mes sin fichero: avisa de que no hay conexión y no se cae", async ({ browser }) => {
+  const context = await browser.newContext({ serviceWorkers: "block" }), page = await context.newPage(), errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.route(/\/informe\.js/, (r) => r.abort());
+  await abrirAjustes(page);
+  expect(await page.evaluate(() => new Promise((ok) => shareMonthReport(mcLoadRaw(mcStateKey()), { netWorth: 0 }, ok)))).toMatch(/Sin conexión/);
+  await expect(page.locator(".botnav")).toBeAttached();
+  expect(errores).toEqual([]);
+  await context.close();
 });
 
 /* Red colgada (Chatin, 23/12/2026): la petición no contesta ni bien ni mal. Sin service worker, para tener la petición en

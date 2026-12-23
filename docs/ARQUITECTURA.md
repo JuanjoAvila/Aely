@@ -951,7 +951,8 @@ lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un 
 Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
 hogar y las cuentas siguen en 08, 10 y 13. La hoja de «Pregúntame» (`HelpAssistant` → `src/lazy/ayuda.js` →
 `public/ayuda.js`): el botón, la foto de sus cifras y `HelpHost`, en 16. Y la proyección que se despliega al pie de
-Inversiones (`Projection` → `src/lazy/proyeccion.js` → `public/proyeccion.js`). `trozosCalienta` los deja leídos en
+Inversiones (`Projection` → `src/lazy/proyeccion.js` → `public/proyeccion.js`). Y el informe del
+mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`). `trozosCalienta` los deja leídos en
 reposo, ya arrancada la app (al premontar Ajustes o al montar `HelpHost`), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y

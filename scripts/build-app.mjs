@@ -134,6 +134,10 @@ console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, apart
 const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
 console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
+const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "informe.js"), informe);
+console.log(`  · public/informe.js (${(informe.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
