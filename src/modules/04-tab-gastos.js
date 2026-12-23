@@ -853,6 +853,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
         if(prevNo.indexOf(k)<0) fuera.cuotaNo=prevNo.concat([k]).slice(-200);
+        if(s.cuotaMano && s.cuotaMano[k]){ fuera.cuotaMano=Object.assign({},s.cuotaMano); delete fuera.cuotaMano[k]; }
         // Y olvida el comercio que se aprendió al marcarla a mano, o el siguiente cargo volvería (4.22.2).
         const ak=cuotaAliasKey(ex);
         if(ak && s.cuotaAlias && s.cuotaAlias[ak]){ fuera.cuotaAlias=Object.assign({},s.cuotaAlias); delete fuera.cuotaAlias[ak]; }
@@ -2036,8 +2037,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     setSecc(id); setCatFil(null);
   },[]);
   useTironSeccion(rootRef,{activo:!ancho, seg:secc, orden:GX_SECC,
-    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`).
-    ignora:"[data-noswipe]",
+    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`). El calendario, solo de lado:
+    // ocupa media pantalla y tirar desde él no hacía nada (23/12/2026).
+    ignora:"[data-noswipe]:not([data-cal])",
     capa:function(id){ return seccElRef.current[id]; },
     alPasar:function(id){ setSecc(id); setCatFil(null); }});
   /* CATEGORÍAS → FILTRO (SPEC §5): tocar una categoría lleva a Movimientos con esa categoría y el

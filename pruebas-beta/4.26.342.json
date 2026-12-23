@@ -1,0 +1,24 @@
+{
+  "que": "En Suscripciones la página acaba donde acaba la lista, también al pasar de mes, y tirar hacia abajo cambia de sección también desde el calendario",
+  "e2e": [
+    "gastos-subs-hueco",
+    "gastos-subs-tiron",
+    "gastos-calendario-subs",
+    "gastos-v5-subs",
+    "gastos-v5-secciones",
+    "gastos-v5-ciclos",
+    "gastos-suscripciones-movil"
+  ],
+  "node": [
+    "calendario-subs",
+    "nueva-contrasena",
+    "presupuesto-rendimiento",
+    "inicio-deps-ajustes",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

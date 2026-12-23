@@ -1,3 +1,28 @@
+## [4.26.343] — 2026-12-23 · Candidata de beta: la despensa no se vacía al abrir otro aparato
+
+- **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.
+- **La rebaja se calcula al pintar y no se guarda** (`vista` en `11-app-main`): recorte, cierre de mes y aportación al mes siguiente salen de `despensaAlDia` sobre lo guardado. Solo un toque (usar o deshacer) escribe.
+- **Al juntar dos copias gana la mayor** (`despensaUne`), y lo abierto a lo cerrado, así que tampoco se acepta la rebaja que suba una versión anterior. Deshacer deja su marca (`deshecha`) y sí llega.
+- **La cuota enlazada a mano viaja en el estado** (`cuotaMano`): la del aviso del móvil y la apuntada a mano no pueden llevarla en `source`. Quitarla también llega. La aportación a una meta ya viajaba.
+- **`cuotaMano` va en lo que miran las cuentas guardadas** (`BUDGET_STATE`, `RECIBO_STATE`, el reparto del Plan, las metas y `repCuotasSinEnlazar`): sin eso, al enlazar una cuota a mano, Inicio y el aviso del límite se quedaban con la cifra de antes.
+- **Límites conocidos**: un aparato con una versión anterior sigue bajando la copia de la nube al abrirse, y el que ya está al día la repone al volver. Las cuotas enlazadas antes de esta versión no viajan hasta volver a tocarlas. Con la app cerrada, el widget y los avisos del servidor cuentan lo guardado, sin la rebaja pintada. Un mes cerrado enseña lo que se tocó. Deshacer en una versión anterior no deja marca, y un aparato al día con la copia vieja lo devuelve.
+- **Pruebas**: `despensa` (35 mutantes) y `cuotas-deudas` en Node; `despensa` en el navegador, con el aparato que calcula menos.
+- **Descriptores de beta**: ninguno nuevo.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
+
+- **Por qué el hueco**: `.cs-lista` reservaba 330 px. Con una sola suscripción sobraban unos 230 px por encima del hueco de la barra: a 412 px de ancho, 338 px vacíos al bajar del todo.
+- **La página acaba donde acaba la lista**: fuera la reserva fija. El alto del calendario no cambia con 4, 5 o 6 semanas; solo lo cambia la lista.
+- **Sin salto al pasar a un mes con menos** (`Suelo`): si la página está bajada, el alto anterior se aguanta mientras `scrollTop` baja hasta el nuevo final, y se suelta al llegar. Con el dedo puesto, espera. Con «reducir movimiento», o si no hace falta moverse, se suelta en el acto.
+- **Por qué el tirón se bloqueaba**: el calendario lleva `data-noswipe` y el tirón de sección ignoraba cualquier toque que naciera ahí. Medido con toques de verdad: desde el calendario no cambiaba de sección en ningún mes; desde la cabecera y la lista, siempre. Tras pasar de mes el dedo sigue encima del calendario, que ocupa media pantalla.
+- **Cada gesto, a lo suyo**: el tirón ya no ignora `[data-cal]`. De lado manda el calendario, y si el dedo se tuerce hacia abajo con la hoja ya cogida, el tirón no entra. Cambiar de pestaña deslizando sobre el calendario sigue sin pasar.
+- **Las otras hojas**: Deudas, medida igual, con 0, 1 y 12: no tiene este hueco. Metas y Recibos, medidas también con 0, 1 y 12: tampoco.
+- **Peso**: la descarga principal queda en 630.798 B con gzip y 2.226.578 B minificada; no se toca ningún tope.
+- **Pruebas**: `gastos-subs-hueco` y `gastos-subs-tiron`, nuevas, en el navegador y con toques de verdad. `nueva-contrasena` fallaba desde la 4.26.340 porque no cargaba `bankRenuevaCierra`: era la prueba, no la app.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.341] — 2026-12-23 · Candidata de beta: el límite sugerido deja un 20 % para ahorrar, un recibo movido vuelve a su día y el aviso de renovar es de su cartera
 
 - **Por qué**: «Tu presupuesto del mes» proponía gastar todo lo que quedaba tras recibos y deudas. Ahora deja un 20 % de los sueldos (regla 50/30/20). El límite ya guardado no cambia.

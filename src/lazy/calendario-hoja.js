@@ -305,6 +305,9 @@ function calHoja(o){
     m=Math.max(q.base-1,Math.min(q.base+1,m));
     if(m!==meta) ve(m,true); else if(!plano()) sigue();
   };
+  // Con la hoja ya en el dedo, si este se tuerce hacia abajo no es además el tirón de sección.
+  const suyo=function(e){ if(dedo&&dedo.on) e.stopPropagation(); };
+  o.cal.addEventListener("touchmove",suyo,{passive:true});
   o.cal.addEventListener("pointerdown",baja); addEventListener("pointermove",arrastra); addEventListener("pointerup",suelta); addEventListener("pointercancel",suelta);
 
   /* ---- Medidas, tema y datos nuevos ---- */
@@ -350,7 +353,7 @@ function calHoja(o){
     fuentes:function(){ if(W&&pos.seg==null) rehaz(); },
     fin:function(){
       muerta=true; desmonta(); ojo.disconnect(); [ocio,tras,vuelve].forEach(clearTimeout); cancelAnimationFrame(cuadro); hojas.clear();
-      o.cal.removeEventListener("pointerdown",baja); removeEventListener("pointermove",arrastra); removeEventListener("pointerup",suelta); removeEventListener("pointercancel",suelta);
+      o.cal.removeEventListener("touchmove",suyo); o.cal.removeEventListener("pointerdown",baja); removeEventListener("pointermove",arrastra); removeEventListener("pointerup",suelta); removeEventListener("pointercancel",suelta);
     }
   };
 }
