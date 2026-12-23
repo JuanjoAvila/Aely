@@ -2450,6 +2450,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoOtraCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseIdentityScopes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseMergeKey"
       }
     ],
     "unidades": true
@@ -4873,6 +4885,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "native": [
@@ -7126,6 +7158,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "native": [
@@ -12617,6 +12669,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "native": [
@@ -19634,6 +19706,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -21749,6 +21841,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -23987,6 +24099,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "native": [
@@ -27248,6 +27380,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -33730,6 +33866,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "edge": [
@@ -36797,6 +36953,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -39260,6 +39420,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -48512,6 +48676,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "native": [
@@ -52830,6 +53014,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "native": [
@@ -55070,6 +55274,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoOtraCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseIdentityScopes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseMergeKey"
       }
     ],
     "unidades": true
@@ -60041,6 +60257,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "edge": [
@@ -65480,6 +65716,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "edge": [
@@ -72945,6 +73201,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -78365,6 +78641,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "edge": [
@@ -83129,6 +83425,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -99065,6 +99365,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -110677,6 +110981,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -122590,6 +122898,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -126272,6 +126600,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -128622,6 +128970,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -138067,6 +138419,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "edge": [
@@ -145178,6 +145534,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -147957,6 +148317,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -150348,6 +150712,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -152734,6 +153102,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -155116,6 +155488,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -157241,6 +157617,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -159680,6 +160076,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -162126,6 +162526,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
@@ -164531,6 +164951,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -167024,6 +167448,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -171574,6 +172002,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -174324,6 +174756,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -182866,6 +183302,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoOtraCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "edge": [
@@ -210344,6 +210796,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -219985,6 +220441,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -230159,6 +230619,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -233300,6 +233764,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -236500,6 +236968,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -239402,6 +239874,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -242613,6 +243089,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -247932,6 +248412,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -266092,6 +266576,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoFila"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ranuraLibre"
       }
     ],
     "unidades": true
@@ -268290,6 +268778,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "versionesDeGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subeVersion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aplicaVersiones"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaLevanta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "VERSION_MARGEN_MS"
       }
     ],
     "unidades": true
