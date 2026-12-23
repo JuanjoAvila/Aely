@@ -147,14 +147,22 @@ const ajustes = async (page) => {
   await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
 };
 const filaAjustes = (page, clave) => page.evaluate((k) => t(k), clave).then((txt) => page.locator("button.set-row").filter({ hasText: txt }).first());
-async function importacion(page, clave) {
+// Una fila de un grupo plegado tiene caja y pasa por «visible», pero el dedo cae en lo de debajo: antes se abre su grupo.
+async function tocaAjuste(page, grupo, clave) {
   await ajustes(page);
   const f = await filaAjustes(page, clave);
-  if (await f.evaluate((el) => !!el.closest(".collapsible:not(.open)")).catch(() => true)) await (await filaAjustes(page, "st_imports")).click();
+  const plegada = () => f.evaluate((el) => !!el.closest(".collapsible:not(.open)")).catch(() => true);
+  if (await plegada()) { await (await filaAjustes(page, grupo)).click(); await expect.poll(plegada).toBe(false); }
   await f.click();
 }
+const importacion = (page, clave) => tocaAjuste(page, "st_imports", clave);
 const aviso = (page, g) => page.evaluate((x) => { window.__gotos.push(x); document.dispatchEvent(new Event("visibilitychange")); }, g);
-const ficha = (page, nombre) => expect(page.locator(".v4-sheet").filter({ hasText: nombre }).first()).toBeVisible();
+// El comercio va en un campo editable: es su valor, no texto de la hoja.
+async function ficha(page, nombre) {
+  const hoja = page.locator(".v4-exp-sheet:visible");
+  await expect(hoja).toHaveCount(1);
+  await expect(hoja.getByRole("textbox", { name: "Añade el concepto" })).toHaveValue(nombre);
+}
 
 /* TODAS las puertas que vienen a ver movimientos. Una nueva que lleve a Gastos se apunta aquí. */
 const PUERTAS = {
@@ -212,8 +220,7 @@ const PUERTAS = {
     await hoja.getByTestId("help-cta").click();
   },
   "el tutorial": async (page) => {
-    await ajustes(page);
-    await (await filaAjustes(page, "v4_set_tour")).click();
+    await tocaAjuste(page, "v4_set_easy", "v4_set_tour");
     await expect(page.locator(".tour-wrap")).toBeVisible();
     for (let i = 0; i < 2; i++) { await page.waitForTimeout(1_100); await page.locator(".tour-btns button.btn-primary").click(); }
   },
