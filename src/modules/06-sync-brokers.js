@@ -304,7 +304,7 @@ function miReloginNotify(){
   const nat=typeof natPlugin==="function"?natPlugin():null;
   if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:t("bk_mi_notif_title"), body:t("mi_relogin_verify"), gotoTarget:"banks|myinvestor", tag:"mi"})).catch(function(){}); }catch(e){} }
 }
-function MyInvestorSync({state, set, onConn}){
+function MyInvestorSync({state, set, onConn, showToast}){
   const [step,setStep]=useState("idle");     // idle | otp | connected | preview
   /* El DNI/NIE ya no se recuerda (SEG-19, 19/11/2026): en localStorage queda en claro y al alcance
      de cualquier script de la página. Reconectar tras una caducidad pide escribirlo otra vez; la
@@ -365,10 +365,18 @@ function MyInvestorSync({state, set, onConn}){
     try{ localStorage.setItem("_miDeviceId", String(id)); }catch(e){}
     devRef.current=String(id);
   };
+  // Se entra desde el botón de aquí dentro: al volver la sesión se mira otra vez, sin cerrar la ficha.
+  const [vez,setVez]=useState(0);
+  useEffect(function(){
+    const h=function(){ setVez(function(n){ return n+1; }); };
+    window.addEventListener("mc-sesion",h);
+    return function(){ window.removeEventListener("mc-sesion",h); };
+  },[]);
   useEffect(function(){
     if(!cloud.enabled()){ setNoSession(true); return; }
     cloud.session().then(function(se){
-      if(!se){ setNoSession(true); return; }
+      setNoSession(!se);
+      if(!se) return;
       cloud.myinvestorStatus().then(function(r){
         if(r&&r.device_id) adoptDeviceId(r.device_id);
         if(r&&r.status==="active"){ setStep("connected"); return; }
@@ -388,7 +396,7 @@ function MyInvestorSync({state, set, onConn}){
         }
       }).catch(function(){});
     }).catch(function(){ setNoSession(true); });
-  },[]);
+  },[vez]);
   // La fila de Mis bancos lleva el estado de la conexión (D1, 19/11): sin este aviso seguía
   // diciendo «Sin conectar» detrás de la hoja después de conectar aquí dentro.
   useEffect(function(){ if(step==="connected"&&onConn) onConn(true); },[step]);
@@ -529,7 +537,9 @@ function MyInvestorSync({state, set, onConn}){
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
-    ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_need_login"))
+    ? React.createElement(React.Fragment,null,
+        React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_need_login")),
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"mi-entrar",style:{marginTop:10},onClick:function(){ mcPideEntrar(showToast); }},mcSesTxt("ses_entrar")))
     : React.createElement(React.Fragment,null,
         step==="idle" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(relBlock?"mi_relogin_verify":"mi_expired")),
