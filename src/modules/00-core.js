@@ -2053,6 +2053,8 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+// El dueño de los datos solo si está confirmado; con la duda, "".
+function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
 // Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
 function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
@@ -3044,9 +3046,12 @@ const cloud = (function(){
       return data||[];
     },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
-    async bankLinks(){
+    // `de` sale con quién las pide y de quién son, tomado al filtrar: la cartera puede cambiar mientras llegan.
+    async bankLinks(de){
       if(!sb) return [];
-      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
+      const ses=await this.session();
+      if(de){ de.u=ses&&ses.user&&ses.user.id||""; de.o=mcDatosSeguro(de.u); }
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),ses);
       if(error) throw error;
       return data||[];
     },
@@ -7246,7 +7251,7 @@ function bankConnectOnce(aspsp_name, country, me){
     .then(function(f){
       if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
       antes=bankRenuevaMarca();
-      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u);
+      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o);
       return cloud.bankConnect(aspsp_name, country);
     })
     // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
