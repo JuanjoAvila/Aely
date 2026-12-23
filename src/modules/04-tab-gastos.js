@@ -4040,8 +4040,12 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  // Los céntimos solo si los hay: la cuenta tiene que cuadrar con el Plan sin llenarse de «,00».
-  const din=function(c){ return c%100?eur(c/100):eur0(c/100); };
+  /* De dónde sale la propuesta, en una línea: sin céntimos y con el € solo al final. El ahorro es lo que falta para que las cifras que se LEEN den la
+     propuesta: lo que ya apartan las metas no va aquí, porque Inicio lo quita después. Su palabra es la del Plan: con los idiomas
+     de antes en la caché, una clave nueva saldría cruda. */
+  const enEuros=function(c){ return Math.round(c/100*DISP.k); };
+  const cuenta=sug&&[["s",sug.sueldos],["r",sug.rec],["d",sug.deudas],["",(enEuros(sug.sueldos)-enEuros(sug.rec)-enEuros(sug.deudas)-enEuros(sug.c))/DISP.k*100]]
+    .filter(function(x){ return enEuros(x[1])>0; }).map(function(x,i,l){ const e=eur0(x[1]/100), n=i<l.length-1?e.slice(0,-1-DISP.sym.length):e; return x[0]?tf("v4_budget_sug_"+x[0],{x:n}):t("rpt_aho").toLowerCase()+" "+n; }).join(" − ");
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -4055,13 +4059,11 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
             React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
           ),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center"}},
+          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
               onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
-              [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
-                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
-                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
+            // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
+            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

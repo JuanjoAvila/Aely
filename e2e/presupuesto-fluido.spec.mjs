@@ -349,8 +349,8 @@ test("las demás hojas liberan el fondo al empezar a cerrarse",async({page})=>{
   await expect(sheet).toHaveCount(0,{timeout:1_000});
 });
 
-/* EL LÍMITE SUGERIDO (23/12/2026): sueldos − recibos − deudas. Cifras inventadas: 2.100 € al mes, 640 € de alquiler y una
-   cuota de 300 € hacen 1.160 €. La cuenta la prueba tests/limite-sugerido.test.mjs; aquí, lo que se ve y lo que se guarda. */
+/* EL LÍMITE SUGERIDO (23/12/2026): sueldos − recibos − deudas, dejando un 20 % para ahorrar. Cifras inventadas: 2.100 € al mes,
+   640 € de alquiler, una cuota de 300 € y 420 € de ahorro hacen 740 €. La cuenta la prueba tests/limite-sugerido.test.mjs; aquí, lo que se ve y lo que se guarda. */
 const conSueldo=(over)=>{
   const nomina=(m)=>({id:"n"+m,date:"2026-"+m+"-28T10:00:00Z",amount:-2100,merchant:"Nómina Empresa SL",category:"ingreso",ent:"sabadell",source:"ob:sabadell"});
   return Object.assign({
@@ -362,9 +362,11 @@ const conSueldo=(over)=>{
     goals:[], flows:[], aportaciones:[], reservaLog:[],
   },over||{},{settings:Object.assign({autoPrices:false,theme:"green",lang:"es",expenseBanks:["sabadell"]},over&&over.settings)});
 };
-async function entrar(page,over){
+async function entrar(page,over,largo){
   await page.clock.install({time:new Date("2026-11-21T11:00:00Z")});
-  await seedLoggedInDashboard(page,conSueldo(over));
+  const s=conSueldo(over);
+  if(largo){ s.expenses.slice(1).forEach(function(e){ e.amount=-14444; }); s.fixed[0].amount=4644; s.debts[s.debts.length-1].monthly=2404; }
+  await seedLoggedInDashboard(page,s);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({timeout:30_000});
   await page.waitForFunction(()=>!document.getElementById("mc-load"));
@@ -379,22 +381,40 @@ test("sin presupuesto, la hoja abre en el límite sugerido y Guardar lo pone en 
   await entrar(page);
   await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
   const sheet=page.locator(".v4-budget-sheet"), cifraHoja=sheet.locator(".v4-ob-stepper .serif"), chip=sheet.getByTestId("budget-sheet-sugerido");
-  await expect(cifraHoja).toHaveText("1.160 €");
-  await expect(chip).toHaveText("Usar 1.160 €");
+  await expect(cifraHoja).toHaveText("740 €");
+  await expect(chip).toHaveText("Usar 740 €");
   await expect(chip).toHaveAttribute("aria-pressed","true");
-  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.100 € − recibos 640 € − deudas 300 €");
+  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.100 − recibos 640 − deudas 300 − ahorro 420 €");
   // Con otra cifra el chip se apaga, y un toque la devuelve. Nada de eso guarda.
   await sheet.getByRole("button",{name:"−",exact:true}).click();
-  await expect(cifraHoja).toHaveText("1.110 €");
+  await expect(cifraHoja).toHaveText("690 €");
   await expect(chip).toHaveAttribute("aria-pressed","false");
   await chip.click();
-  await expect(cifraHoja).toHaveText("1.160 €");
+  await expect(cifraHoja).toHaveText("740 €");
   await expect(chip).toHaveAttribute("aria-pressed","true");
   expect(await presupuestoGuardado(page)).toBe(0);
   await sheet.locator(".v4-cta").click();
   await expect(sheet).toHaveCount(0,{timeout:2_000});
-  await expect.poll(()=>presupuestoGuardado(page)).toBe(1160);
-  await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText("1.160");
+  await expect.poll(()=>presupuestoGuardado(page)).toBe(740);
+  await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText("740");
+});
+
+// Lo que apartan las metas ya baja Inicio: va dentro del 20 % y no se quita dos veces. 5 % y 30 % de 2.100 €.
+for(const [aparta,propone,cuenta,inicio] of [[105,840,"Sueldos 2.100 − recibos 640 − deudas 300 − ahorro 320 €","735"],[630,1160,"Sueldos 2.100 − recibos 640 − deudas 300 €","530"]])
+test(`con metas que apartan ${aparta} € al mes propone ${propone} € y en Inicio quedan ${inicio} €`,async({page})=>{
+  await entrar(page,{budget:900,goals:[{id:"g1",name:"Viaje sintético",target:90000,saved:0}],
+    settings:{reservaRules:[{id:"k",name:"",kind:"fixed",value:aparta,goalId:"g1",mensual:true}]},
+    reservaLog:[{id:"mensual|k|2026-11",ruleId:"k",goalId:"g1",name:"Viaje sintético",amount:aparta,date:"2026-11-02T10:00:00Z",incomeKey:"mensual|k|2026-11",mensual:"2026-11",aportado:aparta}]});
+  await page.locator(".v4-budget").click();
+  const sheet=page.locator(".v4-budget-sheet"), chip=sheet.getByTestId("budget-sheet-sugerido");
+  // El guardado manda hasta que él toca la propuesta y guarda.
+  await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("900 €");
+  await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText(cuenta);
+  expect(await presupuestoGuardado(page)).toBe(900);
+  await chip.click();
+  await sheet.locator(".v4-cta").click();
+  await expect.poll(()=>presupuestoGuardado(page)).toBe(propone);
+  await expect(page.locator(".v4-budget .v42-cycle-of")).toContainText(inicio);
 });
 
 test("con presupuesto guardado manda el guardado, y sin recibos ni deudas no se propone nada",async({page})=>{
@@ -439,10 +459,10 @@ for(const con of [true,false]) test(`cinco cifras a 360 px con la letra Enorme, 
   expect(g.y+g.height).toBeLessThanOrEqual(720);
 });
 
-for(const lang of ["es","ca"]) test(`la propuesta cabe a 360 px con la letra Enorme (${lang})`,async({page})=>{
+for(const lang of ["es","en","ca"]) for(const largo of [false,true]) test(`la propuesta cabe a 360 px con la letra Enorme (${lang}${largo?", cinco cifras":""})`,async({page})=>{
   await page.setViewportSize({width:360,height:640});
   await entrar(page,{budget:900,settings:{lang,textSize:"huge"},debts:[{id:"d1",name:"Préstamo sintético",value:12000,monthly:300.45,months:40,day:25,asOf:2026*12+4,account:"sabadell",restarPres:true},
-    {id:"d2",name:"Coche sintético",value:12000,monthly:120.35,months:40,day:25,asOf:2026*12+4,account:"sabadell"}]});
+    {id:"d2",name:"Coche sintético",value:12000,monthly:120.35,months:40,day:25,asOf:2026*12+4,account:"sabadell"}]},largo);
   await page.locator(".v4-budget").click();
   const sheet=page.locator(".v4-budget-sheet");
   await expect(sheet.getByTestId("budget-sheet-sugerido")).toBeVisible();
@@ -456,14 +476,22 @@ for(const lang of ["es","ca"]) test(`la propuesta cabe a 360 px con la letra Eno
     const abajo=function(s){ return el.querySelector(s).getBoundingClientRect().bottom; };
     const guardar=abajo(".v4-cta"), chip=el.querySelector("[data-testid='budget-sheet-sugerido']").getBoundingClientRect().height;
     cuerpo.scrollTop=cuerpo.scrollHeight; // lo que no quepa, se alcanza deslizando
+    const linea=el.querySelector("[data-testid='budget-sheet-sugerido-cuenta']"), rl=document.createRange(); rl.selectNodeContents(linea);
+    const cajas=Array.from(rl.getClientRects()), num=function(s){ return +s.replace(/\D/g,""); };
+    const cifras=linea.textContent.split("−").map(num), propone=num(el.querySelector("[data-testid='budget-sheet-sugerido']").textContent);
     const cifra=document.createRange(); cifra.selectNodeContents(el.querySelector(".v4-ob-stepper .serif"));
     return {fuera,lineas:new Set(Array.from(cifra.getClientRects()).map(function(r){ return Math.round(r.top); })).size,
-      cuenta:el.querySelector("[data-testid='budget-sheet-sugerido-cuenta']").textContent,ancho:cuerpo.scrollWidth-cuerpo.clientWidth,chip,guardar,alto:window.innerHeight,
+      enLinea:new Set(cajas.map(function(r){ return Math.round(r.top); })).size,izq:Math.min.apply(null,cajas.map(function(r){ return r.left; })),der:Math.max.apply(null,cajas.map(function(r){ return r.right; })),W,
+      letra:parseFloat(getComputedStyle(linea).fontSize),cifras,propone,ancho:cuerpo.scrollWidth-cuerpo.clientWidth,chip,guardar,alto:window.innerHeight,
       ultima:abajo("[data-testid='budget-sheet-sugerido-cuenta']"),cuerpo:cuerpo.getBoundingClientRect().bottom};
   });
   expect(m.fuera).toEqual([]);
   expect(m.lineas,"la cifra y su € en la misma línea").toBe(1);
-  expect(m.cuenta,"ninguna cifra se separa de su €").not.toContain(" €");
+  expect(m.enLinea,"la cuenta, en una sola línea").toBe(1);
+  expect(m.izq).toBeGreaterThanOrEqual(0); expect(m.der).toBeLessThanOrEqual(m.W);
+  expect(m.letra*1.26,"y se lee: como mínimo 10 px en pantalla").toBeGreaterThanOrEqual(10);
+  expect(m.cifras.length,"sueldos, recibos, deudas y ahorro").toBe(4);
+  expect(m.cifras[0]-m.cifras[1]-m.cifras[2]-m.cifras[3],"la cuenta da lo propuesto").toBe(m.propone);
   expect(m.ancho).toBeLessThanOrEqual(1);
   expect(m.chip).toBeGreaterThanOrEqual(44);
   expect(m.guardar,"«Guardar» se ve sin deslizar").toBeLessThanOrEqual(m.alto);
