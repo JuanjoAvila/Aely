@@ -1036,6 +1036,8 @@ export const CROSSCUTTING = [
   /* Dos móviles con la misma cuenta (03/12): que B vea lo de A sin reiniciar depende del sondeo
      de la revisión y de la fusión a tres vías del estado, no de una pantalla. */
   "e2e/dos-moviles-convergen.spec.mjs",
+  /* Que un cambio salga del móvil antes de que Android lo congele, y se repita si falló (23/12). Mismo motor. */
+  "e2e/subida-limite.spec.mjs",
   /* De quién son los datos (p2c, 03/12): la App lo pregunta en la primera bajada y sin saberlo no
      baja ni sube. Es el orden del arranque contra la nube, no una pantalla. */
   "e2e/datos-dueno-app.spec.mjs",
