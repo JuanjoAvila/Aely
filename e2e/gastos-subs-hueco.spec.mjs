@@ -66,7 +66,6 @@ async function mide(page) {
     const igual = JSON.stringify(m) === JSON.stringify(antes); antes = m; return igual;
   }, { intervals: [120], timeout: 8000 }).toBe(true);
   test.info().annotations.push({ type: "hueco", description: JSON.stringify(antes) });
-  console.log("HUECO", test.info().title, JSON.stringify(antes));
   return antes;
 }
 /** Si se puede bajar, es porque lo que hay no cabe: al final no sobra nada. */
@@ -118,7 +117,6 @@ for (const width of [412, 360]) test.describe(`a ${width} de ancho`, () => {
     let salto = 0, atras = 0, ms = 0;
     for (let i = 1; i < f.length; i++) { const d = f[i].y - f[i - 1].y; if (d > salto) { salto = d; ms = f[i].t - f[i - 1].t; } atras = Math.min(atras, d); }
     const mov = f.filter((q, i) => i && Math.abs(q.y - f[i - 1].y) > 0.3).length;
-    console.log("CAMBIO", width, JSON.stringify({ recorre: Math.round(recorre), salto: Math.round(salto), ms: Math.round(ms), atras: Math.round(atras), cuadros: mov }));
     expect(recorre).toBeGreaterThan(60);
     // Repartido en muchos cuadros y siempre hacia el mismo lado: ni un golpe ni un rebote.
     expect(mov).toBeGreaterThan(8);

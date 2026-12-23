@@ -20475,8 +20475,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     setSecc(id); setCatFil(null);
   },[]);
   useTironSeccion(rootRef,{activo:!ancho, seg:secc, orden:GX_SECC,
-    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`).
-    ignora:"[data-noswipe]",
+    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`). El calendario, solo de lado:
+    // ocupa media pantalla y tirar desde él no hacía nada (23/12/2026).
+    ignora:"[data-noswipe]:not([data-cal])",
     capa:function(id){ return seccElRef.current[id]; },
     alPasar:function(id){ setSecc(id); setCatFil(null); }});
   /* CATEGORÍAS → FILTRO (SPEC §5): tocar una categoría lleva a Movimientos con esa categoría y el
@@ -40393,7 +40394,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="540ae8e630abb35439e4d7e150ce4a5d48fb1a54ae85ae69cc9d922cda8ea2fe";
+var _rnSha="c9a4fb985cb9533f6db66675f6324f2ccf72373346593bd58ee9950714c8cb4d";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
