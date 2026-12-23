@@ -28,6 +28,9 @@ test("es: elegir sub al apuntar, etiqueta, desglose y filtro por sub",async({pag
     await page.locator('.v4-ficha-cat-sheet [data-testid="expense-all-cat-salud"]').click();
   }
   await expect(sheet.locator('[data-testid="ap-subs"]')).toBeVisible();
+  // «Farmacia» en el nombre ya la deja puesta; se puede quitar y volver a poner a mano.
+  await expect(sheet.locator('[data-testid="ap-sub-farmacia"]')).toHaveAttribute("aria-pressed","true");
+  await sheet.locator('[data-testid="ap-sub-farmacia"]').click();
   await expect(sheet.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed","true");
   await sheet.locator('[data-testid="ap-sub-farmacia"]').click();
   await expect(sheet.locator('[data-testid="ap-sub-farmacia"]')).toHaveAttribute("aria-pressed","true");

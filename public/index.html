@@ -2564,6 +2564,13 @@
   .v4-ficha-cat.on{background:rgba(108,198,136,.16);border-color:var(--mint-deep);color:var(--text);}
   .v4-ficha-cat-icon{font-size:19px;line-height:1;overflow:visible !important;}
   .v4-ficha-cat-sheet{max-height:calc(80dvh / var(--zoom,1));}
+  /* Buscando, el alto no cambia con cada letra. La caja se queda arriba al bajar por la lista: la sombra del color de
+     la hoja tapa lo que pasa por detrás (el -4 descuenta el relleno de la hoja: con 8 asomaban filas por encima). */
+  .v4-ficha-cat-sheet.buscando{height:calc(80dvh / var(--zoom,1));}
+  .cat-busca{position:sticky;top:-4px;z-index:2;margin-bottom:12px;min-height:44px;box-sizing:border-box;box-shadow:0 0 0 8px var(--bg-2);}
+  .cat-busca .searchbar-x{min-width:44px;min-height:44px;margin:-10px -12px -10px 0;}
+  .gx-cats-lista.cat-res{background:none;padding:0;}
+  .cat-res .gx-cat{padding-left:4px;padding-right:4px;}
   /* Recibo, deuda, meta, nota y retirada: UNA fila de baldosas iguales a las de categoría (16/11).
      Separadas de las categorías por un filete fino: son otra pregunta. Lo que llevan (el nombre del
      recibo, la nota) se lee en dos líneas como mucho. */
@@ -5298,8 +5305,8 @@ const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la cat
    (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
    ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
    que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
-const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
-  salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
+const SUBCATS={bares:["cafe","tapas","restaurante","delivery","comida_rapida","copas"],
+  salud:["farmacia","dentista","optica","medico","podologia","parafarmacia","fisio","psicologo","analisis"],
   coche:["taller","itv","lavado","ruedas","recambios","renting"],
   hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
@@ -5336,21 +5343,175 @@ function subPon(map,e,sub){
   if(v) out[k]=v; else delete out[k];
   return out;
 }
+/* LO QUE ELIGE LA PERSONA (23/12/2026). «Sin concretar» también es una elección y se guarda: con la clave
+   borrada, otro móvil que diera de alta la misma compra volvía a poner la del nombre. Quien no conoce la
+   marca la lee como sin concretar (`resolveSub`). */
+const SUB_NO="-";
+function subElige(map,e,sub){ return sub==null?Object.assign({},map,{[keyOfExpense(e)]:SUB_NO}):subPon(map,e,sub); }
 /* Editar importe/fecha/comercio (o el ACK de un renombrado) cambia `keyOfExpense`: la sub se
    muda a la clave nueva, o se quedaba huérfana y el gasto volvía a «sin concretar» en todos los
-   móviles. Si la principal cambió y la sub no le vale, se cae. */
+   móviles. Si la principal cambió y la sub no le vale, se queda «Sin concretar», elegido. */
 function subRekey(s,old,next){
   const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?m[k]:null;
-  if(!v||!next||keyOfExpense(next)===k&&resolveSub(next.category,v))return s;
+  const nv=v&&next&&(resolveSub(next.category,v)||SUB_NO);
+  if(!nv||keyOfExpense(next)===k&&nv===v)return s;
   const out=Object.assign({},m);delete out[k];
-  const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
+  out[keyOfExpense(next)]=nv;
   return Object.assign({},s,{subcats:out});
 }
-function subName(id){ return t("sub_"+id); }
+/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
+   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
+const CAT_ANTES={sub_tapas:["Bares y tapas","Bars & tapas","Bars i tapes"],sub_podologia:["Podología","Podiatry","Podologia"],
+  sub_parafarmacia:["Parafarmacia","Parapharmacy","Parafarmàcia"],
+  cat_sinonimos:["cafe:cafe desayunos;tapas:bar tapa cana cervezas;farmacia:medicinas medicamentos pastillas;podologia:podologo podologa",
+    "cafe:coffee breakfast;tapas:pub beers;farmacia:medicines medication pills;podologia:podiatrist",
+    "cafe:cafe esmorzars;tapas:bar tapa canya cerveses;farmacia:medicines medicaments pastilles;podologia:podoleg podologa"]};
+function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
+/* LAS QUE UN MÓVIL SIN ACTUALIZAR NO CONOCE (23/12/2026): al corregir allí la fecha, el importe o el nombre no
+   sabe mudarlas y las tiraba para todos. Quien sí las conoce las guarda en la clave retirada y las muda por el
+   id del gasto, pero solo cuando ya ha llegado el estado de quien lo corrigió: la fila sube antes, y mudarla
+   entonces pisaba la que la persona acababa de elegir allí. Si ya hay una en la clave nueva, manda esa. */
+function subNueva(v){ return v===SUB_NO||typeof v==="string"&&!!CAT_ANTES["sub_"+v]; }
+function subRetirada(s,k){ return Object.keys(expenseDeletedSet(s)||{}).some(function(d){ return d===k||d.endsWith("|"+k); }); }
+function subsAlBajar(s,prev){
+  const m=s.subcats||{}, van=Object.assign({},s._subMuda);
+  if(s.expenses!==prev.expenses){
+    const ks=new Set(Object.keys(m).filter(function(k){ return subNueva(m[k]); }));
+    if(ks.size)(prev.expenses||[]).forEach(function(e){ const k=e&&e.id&&keyOfExpense(e); if(ks.has(k)) van[k]=e.id; });
+  }
+  if(!Object.keys(van).length) return s;
+  const out=subsMudadas(m,van,s.expenses,s), quedan={};
+  Object.keys(van).forEach(function(k){
+    if(out[k]&&s.expenses.some(function(e){ return e&&e.id===van[k]&&keyOfExpense(e)!==k; })) quedan[k]=van[k];
+  });
+  if(out===m&&goalSyncEqual(quedan,s._subMuda||{})) return s;
+  return Object.assign({},s,{subcats:out,_subMuda:quedan});
+}
+// `van`: clave de antes → id del gasto. Solo las que `s` ya tiene retiradas.
+function subsMudadas(map,van,filas,s){
+  let out=map;
+  Object.keys(van).forEach(function(k){
+    const e=map[k]&&(filas||[]).find(function(x){ return x&&x.id===van[k]; }), y=e&&keyOfExpense(e);
+    if(!e||y===k||!subRetirada(s,k)) return;
+    const v=out[y]||resolveSub(e.category,out[k])||SUB_NO;
+    out=Object.assign({},out,{[y]:v}); delete out[k];
+  });
+  return out;
+}
+/* Al juntar los dos móviles. Primero, la que perdió el que no la conoce. Después, la elegida o quitada en uno
+   mientras en el otro se corregía ese gasto: allí viajó la de antes a la clave nueva y tapaba lo que la persona
+   acababa de decidir; esa clave se reconoce porque trae la misma de antes y solo cambia un dato de la compra. */
+function subsAlJuntar(r,base,local,nube){
+  const v=function(o){ return o&&o.subcats||{}; }, l=v(local), van=local._subMuda||{}, vo=v(base); let out=r;
+  Object.keys(l).forEach(function(k){
+    if(out[k]===undefined&&subNueva(l[k])&&subRetirada(nube,k)&&(van[k]||(local.expenses||[]).some(function(e){ return e&&keyOfExpense(e)===k; })))
+      out=Object.assign({},out,{[k]:l[k]});
+  });
+  // Aquí la puso el nombre sola, y la nube apunta que allí también pero ya no está: la quitó una versión sin marca.
+  Object.keys(nube.subSola||{}).forEach(function(k){
+    if(!vo[k]&&!v(nube)[k]&&out[k]&&(local.subSola||{})[k]===out[k]&&!subRetirada(nube,k)) out=Object.assign({},out,{[k]:SUB_NO});
+  });
+  out=subsMudadas(out,van,local.expenses,nube);
+  [[l,v(nube),nube],[v(nube),l,local]].forEach(function(z){
+    const a=z[0], b=z[1];
+    Object.keys(a).forEach(function(x){
+      if(!vo[x]||a[x]===vo[x]||b[x]!==undefined||!subRetirada(z[2],x)) return;
+      const p=x.split("|"), y=Object.keys(b).find(function(k){
+        const q=k.split("|");
+        return !vo[k]&&!a[k]&&b[k]===vo[x]&&q.length===p.length&&q.filter(function(w,i){ return w!==p[i]; }).length===1;
+      });
+      if(y) out=Object.assign({},out,{[y]:a[x]});
+    });
+  });
+  return out;
+}
+function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
+
+/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
+   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
+   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
+const _sinCat={txt:null,m:null};
+function catSinonimos(){
+  const txt=catTexto("cat_sinonimos");
+  if(_sinCat.txt!==txt){
+    const m={};
+    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
+    _sinCat.txt=txt; _sinCat.m=m;
+  }
+  return _sinCat.m;
+}
+const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
+/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
+   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
+function buscaCategorias(q, ids){
+  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
+  const todas=palabras(q); if(!todas.length) return [];
+  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
+  const junto=pide.join(" "), sin=catSinonimos(), out=[];
+  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
+  const mira=function(cat,sub){
+    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
+    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
+    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
+    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
+  };
+  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
+  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
+}
+/* LA DE DENTRO, SOLA, Y SOLO DONDE NACE EL GASTO (23/12/2026): al apuntarlo o al darlo de alta el banco, tenga la
+   fecha que tenga. Lo que baja de la nube no se decide aquí: trae la suya en `subcats`. Parte de la principal ya decidida y no la
+   mueve: por eso va aparte de `KW`, que también relee lo guardado. Si el nombre encaja en dos («Bar
+   Restaurante»), no se elige ninguna. */
+const SUB_ALTA={
+  bares:{cafe:/\b(cafes?|cafeter\w*|coffee|desayunos?|esmorzars?|breakfast|starbucks)\b/,
+    tapas:/\b(bar|bares|bars|tapas?|tapes|canas?|cervezas?|cerveseria|cerveceria|cervesa|cerveses|beers?|taberna|taverna|tasca|vermut\w*)\b/,
+    restaurante:/\b(restaurant\w*|asador|braseria|marisqueria|pizzeria)\b/,
+    delivery:/\b(glovo|just ?eat|uber ?eats|deliveroo)\b/,
+    comida_rapida:/\b(mcdonald\w*|burger king|kfc|kebab|telepizza)\b/,
+    copas:/\b(discoteca|cocteleria|cocktails?|copas|copes)\b/},
+  salud:{farmacia:/\b(farmacias?|farmacies|fcia|pharmacy|medicinas?|medicines?|medicamentos?|medicaments?)\b/,
+    dentista:/\b(dentist\w*|dental\w*|odontolog\w*|ortodonc\w*)\b/,
+    optica:/\b(optic\w*)\b/,
+    medico:/\b(medic[oa]?s?|doctora?|metge\w*)\b/,
+    podologia:/\b(podolog\w*|podiatr\w*|chiropod\w*)\b/,
+    parafarmacia:/\b(parafarmaci\w*|parapharmac\w*)\b/,
+    fisio:/\b(fisio\w*|physio\w*)\b/,
+    psicologo:/\b(psicolog\w*|psycholog\w*)\b/,
+    analisis:/\b(analisis|analitic\w*|analisi)\b/}
+};
+function subDeAlta(cat, texto){
+  const m=Object.prototype.hasOwnProperty.call(SUB_ALTA,cat)?SUB_ALTA[cat]:null, x=catKey(texto);
+  if(!m||!x) return null;
+  const van=Object.keys(m).filter(function(id){ return m[id].test(x); });
+  return van.length===1?resolveSub(cat,van[0]):null;
+}
+/* Las altas del banco: no pisa la que ya haya (tampoco un «Sin concretar» elegido), y sin nada que poner devuelve
+   el mismo mapa. Un posible repetido es una compra ya apuntada, con la suya; y el cargo que pasa de pendiente a
+   firme puede volver como fila nueva con otra fecha: mismo comercio e importe con «Sin concretar», se respeta. */
+function subsDeAltas(map, filas){
+  let out=map;
+  (filas||[]).forEach(function(e){
+    if(!e||!(e.amount>0)||e.possibleDup||e.autoGemelo) return;
+    const v=subDeAlta(e.category,e.merchant);
+    const k=keyOfExpense(e), quitada=function(x){ return out[x]===SUB_NO&&x.slice(10)===k.slice(10); };
+    if(v&&!(out&&(out[k]||Object.keys(out).some(quitada)))) out=subPon(out,e,v);
+  });
+  return out;
+}
+/* Las altas, con lo que puso el nombre SOLO apuntado en `subSola`: al juntar dos móviles que dieron de alta la
+   misma compra, esa no gana a la que eligió la persona. Se apunta la automática y no la elegida porque un móvil
+   sin actualizar solo escribe elegidas. Apuntada y sin poner es que la quitó una versión sin marca: no se repone.
+   Bastan las últimas (y todas las de esta lectura): después ya la conocen los dos. */
+function subsAltasEstado(s, filas){
+  const m=s.subcats||{}, ya=s.subSola||{}, out=subsDeAltas(m,(filas||[]).filter(function(e){ const k=e&&keyOfExpense(e); return !ya[k]||m[k]; })), ks=Object.keys(out).filter(function(k){ return out[k]!==m[k]; });
+  if(!ks.length) return null;
+  const sola=Object.assign({},ya); ks.forEach(function(k){ delete sola[k]; sola[k]=out[k]; });
+  return {subcats:out,subSola:Object.fromEntries(Object.entries(sola).slice(-Math.max(500,ks.length)))};
+}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -10369,7 +10530,7 @@ function preferBookedExpenses(rows,delSet){
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
 const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
   "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
-  "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
+  "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_subMuda","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
 const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
 const ESTADO3_GRUPOS={accounts:"_netoUnaCuenta",investments:"trRecompensas"};
@@ -10446,6 +10607,11 @@ function fusionarEstado3(base, local, nube, opts){
       return out;
     }
     if(Array.isArray(l)&&Array.isArray(n)){const m=porId(clave,b,l,n,sub);if(m)return m;}
+    // La misma compra dada de alta en dos móviles: la que puso el nombre sola no gana a la que eligió la persona.
+    if(clave==="subcats"&&b===AUSENTE){
+      const sola=function(o,v){ return !!o.subSola&&o.subSola[sub]===v; }, sl=sola(local,l);
+      if(sl!==sola(nube,n)) return sl?n:l;
+    }
     apunta({clave:clave,tipo:"valor",gana:gana},sub);
     return localNewer?l:n;
   };
@@ -10496,7 +10662,8 @@ function fusionarEstado3(base, local, nube, opts){
       if(todas.has(f))pon(f,eq(faltan,fl)?fl:eq(faltan,fn)?fn:faltan);
       return;
     }
-    const r=elegir(k,val(base,k),l,n);
+    let r=elegir(k,val(base,k),l,n);
+    if(k==="subcats"&&plano(r))r=subsAlJuntar(r,base,local,nube);
     pon(k,r);
     // Con las cuentas del banco iguales en los dos, lo que falta se decide como cualquier clave.
     if(k==="obAccounts"&&todas.has("obSinSaldo")){
@@ -11605,7 +11772,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;delete c.borradosPend;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;delete c._subMuda;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;
@@ -17104,19 +17271,71 @@ function ExpenseCategoryGrid({items, selected, selectedMany, onPick, testPrefix,
     fin||null
   );
 }
+/* Una hoja con buscador dentro, por encima del teclado del sistema. Mientras está puesto ocupa justo lo que
+   queda a la vista y no cambia de alto al escribir: si encogiera con cada letra, los resultados bailarían bajo el
+   dedo. Las medidas van partidas por `--zoom`, como en la ayuda. Vale para el teclado que tapa y el que encoge. */
+function useHojaSobreTeclado(open){
+  const [kb,setKb]=useState(null);
+  useEffect(function(){
+    if(!open){ setKb(null); return undefined; }
+    const vv=window.visualViewport; if(!vv) return undefined;
+    let base=window.innerHeight;
+    const sync=function(){
+      base=Math.max(base,window.innerHeight);
+      const alto=Math.round(vv.height), pad=Math.round(Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)));
+      setKb(function(p){ return base-alto<=80?null:(p&&p.alto===alto&&p.pad===pad?p:{alto:alto,pad:pad}); });
+    };
+    sync();
+    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync);
+    return function(){ vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); };
+  },[open]);
+  if(!kb) return undefined;
+  const alto="calc(("+kb.alto+"px - var(--safe-top) - 8px) / var(--zoom,1))";
+  return {height:alto,maxHeight:alto,marginBottom:"calc("+kb.pad+"px / var(--zoom,1))"};
+}
+function CatBuscador({q, onQ, testId}){
+  return React.createElement("div",{className:"searchbar cat-busca"},
+    // Lupa de línea, como en el buscador de Movimientos (237, P2-7).
+    React.createElement("svg",{className:"searchbar-ic",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
+      React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"})),
+    React.createElement("input",{className:"searchbar-in",type:"search",enterKeyHint:"done",autoComplete:"off",placeholder:t("g_filters_search"),"aria-label":t("g_filters_search"),
+      "data-testid":testId||"cat-busca",value:q,onChange:function(e){ onQ(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter") e.target.blur(); }}),
+    q?React.createElement("button",{className:"searchbar-x",type:"button","aria-label":t("g_filters_clear"),onClick:function(){ onQ(""); }},"✕"):null);
+}
+/* Lo que casa, en filas: la de dentro lleva al lado su principal, que es donde queda apuntada. */
+function CatResultados({q, ids, onPick}){
+  const res=buscaCategorias(q,ids);
+  if(!res.length) return React.createElement("p",{className:"hint","data-testid":"cat-res-nada",role:"status"},tf("pr6_sin_resultados",{q:q.trim()}));
+  return React.createElement("div",{className:"gx-cats-lista cat-res","data-testid":"cat-res"},res.map(function(r){
+    const c=catOf(r.cat);
+    return React.createElement("button",{key:r.cat+"/"+(r.sub||""),type:"button",className:"v4-gastos-cat gx-cat","data-testid":"cat-res-"+(r.sub||r.cat),
+        onClick:function(){ onPick(r.cat,r.sub); }},
+      React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(c.color||"#6CC688")+"22",color:c.color}},c.icon||""),
+      React.createElement("span",{className:"gx-cat-txt"},
+        React.createElement("span",{className:"v4-gastos-cat-row"},
+          React.createElement("span",{className:"v4-gastos-cat-name"},r.sub?subName(r.sub):catName(r.cat)),
+          r.sub?React.createElement("small",{className:"gx-catalogo-n"},catName(r.cat)):null)));
+  }));
+}
+// `onPick(principal, la de dentro)`: la segunda solo viene de elegir un resultado del buscador.
 function ExpenseCategorySheet({open, onClose, items, selected, onPick}){
-  const swipe=useSheetSwipe(!!open,onClose);
+  const swipe=useSheetSwipe(!!open,onClose), sobreTeclado=useHojaSobreTeclado(!!open);
+  const [q,setQ]=useState("");
+  useEffect(function(){ if(open) setQ(""); },[open]);
   useBackClose(!!open,swipe.close);
   if(!open) return null;
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet",ref:swipe.sheetRef,
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet"+(q.trim()?" buscando":""),style:sobreTeclado,ref:swipe.sheetRef,
         onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-section-h"},
           React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
           React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
-        React.createElement(ExpenseCategoryGrid,{items:items,selected:selected,testPrefix:"expense-all-cat",onPick:function(id){ onPick(id); swipe.close(); }})
+        React.createElement(CatBuscador,{q:q,onQ:setQ}),
+        q.trim()
+          ? React.createElement(CatResultados,{q:q,ids:(items||[]).map(function(c){ return c.id; }),onPick:function(id,sub){ onPick(id,sub); swipe.close(); }})
+          : React.createElement(ExpenseCategoryGrid,{items:items,selected:selected,testPrefix:"expense-all-cat",onPick:function(id){ onPick(id); swipe.close(); }})
       )
     ),document.body);
 }
@@ -17233,6 +17452,13 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const teclado=useDespliegue(!!numpadOpen);
   const cols=useCatCols();
   const bodyRef=useRef(null), filaAltoRef=useRef(66);
+  // La subcategoría puede venir del buscador o del nombre: si su chip cae fuera de la fila, se trae a la vista.
+  useEffect(function(){
+    const body=bodyRef.current, on=sub&&body&&body.querySelector(".v4-ficha-subs .v4-chip.on"), fila=on&&on.parentElement;
+    if(!fila) return;
+    const a=on.offsetLeft-fila.offsetLeft, b=a+on.offsetWidth;
+    if(a<fila.scrollLeft||b>fila.scrollLeft+fila.clientWidth) fila.scrollLeft=a-(fila.clientWidth-on.offsetWidth)/2;
+  },[sub,category]);
   /* Con el teclado abierto, entre «CATEGORÍA» y el teclado solo van FILAS ENTERAS de baldosas (el
      crítico de la v3: asomaban medias filas «como una franja rota»). El hueco se mide con el alto
      MÁXIMO TEÓRICO de la hoja (su max-height menos el asa y el pie), no con la hoja tal cual: medido
@@ -19127,7 +19353,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Recategorizar un gasto a mano: actualiza ESTE, recuerda el comercio (catOverrides) para los
   // futuros y arregla otros gastos del mismo comercio que estuvieran en "Otros".
   // Subcategoría (#817): solo `state.subcats`; la fila del gasto y la nube no cambian.
-  const setSub=function(ex,sub){ set(function(s){ return Object.assign({},s,{subcats:subPon(s.subcats,ex,sub)}); }); };
+  const setSub=function(ex,sub){ set(function(s){ return Object.assign({},s,{subcats:subElige(s.subcats,ex,sub)}); }); };
   // Durable en la tabla: sin esto el siguiente pull —que reemplaza los gastos de la nube con
   // lo que hay en `expenses`— devolvía la categoría vieja (2026-08-04).
   const subeCat=function(fila,cat){
@@ -19231,7 +19457,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(twinId&&cloud.enabled()){ const tw=s.expenses.find(function(e){ return e.id===twinId; }); if(tw) cloud.setExpenseCat(tw,newCat).catch(function(){}); }
       const fuera={expenses:exps,catOverrides:ov,catRules:rules};
       // Cambiar de principal limpia la sub (#817): una sub solo vale bajo la suya.
-      if(newCat!==ex.category && subOf(ex,s)) fuera.subcats=subPon(s.subcats,ex,null);
+      if(newCat!==ex.category && subOf(ex,s)) fuera.subcats=subElige(s.subcats,ex,null);
       /* Sacar él de traspaso una salida del banco es «esto no es un traspaso mío»: sin comercio
          («Movimiento») no se aprende regla ni override y la sincronización la volvía a pasar a traspaso
          (`salidasTraspasoPropio`, re-revisión 230, P2-2). Va en `reciboNo`, que viaja entre móviles. */
@@ -21054,21 +21280,23 @@ function GxCatSubs({id, color, subs, abierta, onFiltra}){
    con subs la despliega como el desglose; una sub o «Ver todos» filtra Movimientos; sin subs,
    filtra directa. Solo lectura: no gestiona categorías. */
 function GxCatalogo({open, onClose, onFiltra}){
-  const swipe=useSheetSwipe(!!open,onClose);
+  const swipe=useSheetSwipe(!!open,onClose), sobreTeclado=useHojaSobreTeclado(!!open);
   useBackClose(!!open,swipe.close);
-  const [ab,setAb]=useState(null);
+  const [ab,setAb]=useState(null), [q,setQ]=useState("");
+  useEffect(function(){ if(open) setQ(""); },[open]);
   const lista=useMemo(function(){ return catalogoCategorias(); },[]);
   if(!open) return null;
   const va=function(id,sub){ swipe.close(); onFiltra(id,sub); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo","data-testid":"gastos-catalogo",ref:swipe.sheetRef,
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo"+(q.trim()?" buscando":""),style:sobreTeclado,"data-testid":"gastos-catalogo",ref:swipe.sheetRef,
         onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-section-h"},
           React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
           React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
-        React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
+        React.createElement(CatBuscador,{q:q,onQ:setQ}),
+        q.trim()?React.createElement(CatResultados,{q:q,ids:lista.map(function(c){ return c.id; }),onPick:va}):React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
           const cat=catOf(c.id), hay=c.subs.length>0, abierta=ab===c.id, ti=abierta?undefined:-1;
           return React.createElement(React.Fragment,{key:c.id},
             React.createElement("button",{type:"button",className:"v4-gastos-cat gx-cat","data-cat":c.id,"aria-expanded":hay?abierta:undefined,
@@ -21757,8 +21985,10 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
      vez (aunque ya no esté activa), para poder seguir filtrando las aportaciones que quedaron. */
   const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT],conHogar?[APORTE_HOGAR_CAT]:[]);
   const needle=qCat.trim().toLowerCase();
+  // Aquí se marcan principales: «medicinas» enseña Salud, que es donde están.
+  const casan=needle?new Set(buscaCategorias(qCat,allCats.map(function(c){ return c.id; })).map(function(r){ return r.cat; })):null;
   const cats=needle
-    ? allCats.filter(function(c){ return catName(c.id).toLowerCase().indexOf(needle)!==-1 || c.id.indexOf(needle)!==-1; })
+    ? allCats.filter(function(c){ return casan.has(c.id) || c.id.indexOf(needle)!==-1; })
     : allCats;
   const toggle=function(setter,id){
     setter(function(prev){
@@ -22305,7 +22535,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
       )
     ),document.body);
   return React.createElement(React.Fragment,null,main,
-    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}),
+    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){
+      setCat(exp,id); if(sub&&setSub) setSub(Object.assign({},exp,{category:id}),sub); }}),
     avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
 }
 
@@ -39894,7 +40125,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="36de98956d5888ff2454011fd7893514a25d2c54eeaf660c16c23fe0e66c60ee";
+var _rnSha="c855d079d97c696af4f86cb8e3d2394020ca43c6100b89b83457fc2d6ba70d15";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -46400,9 +46631,10 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const [raw,setRaw]=useState("");
   const [note,setNote]=useState("");
   const [cat,setCat]=useState("super");
-  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia.
-  const [sub,setSub]=useState(null);
-  useEffect(function(){ setSub(null); },[cat]);
+  /* Subcategoría opcional (#817). La tocada a mano ({cat, v}) manda mientras no cambie la principal, también
+     «Sin concretar»; sin tocar, la que diga el concepto (`subDeAlta`, 23/12/2026). */
+  const [subMano,setSubMano]=useState(null);
+  const sub=subMano&&subMano.cat===cat?subMano.v:subDeAlta(cat,note);
   const [nc,setNc]=useState(false);
   // Moneda en la que tecleas el importe (NO la de pantalla). Por defecto la de visualización;
   // se puede cambiar a liras/dólares/… sin tocar Ajustes.
@@ -46482,7 +46714,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(open&&!ensayo){
       guardadoRef.current=false;
       setKind("gasto"); setRaw(""); setNote(""); setCat("super"); setNc(false);
-      setTocadaAMano(false);
+      setTocadaAMano(false); setSubMano(null);
       setDate(isoLocal()); setCalOpen(false); setBankOpen(false); setCurOpen(false); setAllCatsOpen(false);
       setConceptoFoco(false); setKbPad(0); setVvAlto(0); setKbVista(false); kbTokRef.current++;
       setKbPrevio(false); previoRef.current=false; tecladoVistoRef.current=false; clearTimeout(previoTmRef.current); setKbYa(false);
@@ -46681,8 +46913,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
   };
   const cats=XC.filter(function(c){ return c.id!=="otros"; }).concat(XC.filter(function(c){ return c.id==="otros"; }));
-  const pickCat=function(id){
+  const pickCat=function(id,s){
     setCat(id); setTocadaAMano(true);
+    if(s) setSubMano({cat:id,v:s}); else if(id!==cat) setSubMano(null);
   };
   const payMode=bank==="efectivo"?"cash":(nc?"transfer":"card");
   /* Lo que escribe cada opción es lo que hoy guardaba cada mando (DIS-03): salir de Efectivo vuelve
@@ -46777,7 +47010,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
             document.addEventListener("click",fin,true);
             const tm=setTimeout(fin,600);
           },kb:kbVista,
-          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:setSub,
+          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:function(v){ setSubMano({cat:cat,v:v}); },
           numpad:React.createElement(NumPad,{value:raw,onChange:setRaw}),testPrefix:"ap",catRowsMax:2,
           catsFirst:textSizeOf(state)==="big"||textSizeOf(state)==="huge",
           // Con letra Muy grande o Enorme no cabe la fila de cabecera: «Todas ›» va al final de la fila que se desliza.
@@ -48378,7 +48611,7 @@ function App(){
         const promo=quitaPublicidadNoti(base);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
+        rec.state=subsAlBajar(reconcileGemelosAutomaticos(rec.state,prev),prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -48927,7 +49160,8 @@ function App(){
            que hoy no dio saldo conserva la hora del que sigue en pantalla. */
         const balAt=Object.assign({},prev.obBalAt);
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
-        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
+        const subs=subsAltasEstado(r.state,obAdded);   // la de dentro, solo de las altas
+        return Object.assign({}, r.state, subs, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
       });
       // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.
       // Ofrecer +€ desde cada importación podía sumarlos otra vez en otro móvil; la ficha explica
