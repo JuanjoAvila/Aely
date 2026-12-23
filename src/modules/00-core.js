@@ -1401,18 +1401,22 @@ const EXP_SUFFIX="_exp";
 /* Dentro de cada lista los días van en orden. Un punto que llega DESPUÉS de uno posterior lo ha puesto
    una versión de antes en un móvil al que aún no le había llegado la medianoche (23, 24, 23). Si trae la
    misma cifra que el posterior es su eco y no pisa el cierre; si trae otra, se corrigió allí y vale
-   (23/12/2026, la misma regla que `recordAccountBalances`). */
-function mergeAccountBalanceHistory(local, incoming){
+   (23/12/2026, la misma regla que `recordAccountBalances`).
+   Con `base` (los días de la última nube que vio este móvil) lo local es lo más nuevo: de la nube entran
+   los días que aquí faltan o que aquí nadie ha tocado desde entonces. */
+function mergeAccountBalanceHistory(local, incoming, base){
   local=local||{};incoming=incoming||{};if(local===incoming)return local;
+  if(base)base=mergeAccountBalanceHistory({},base);
   let out=local,changed=false;
   Object.keys(incoming).forEach(function(key){
-    const before=Array.isArray(local[key])?local[key]:[],by={};
-    [before,Array.isArray(incoming[key])?incoming[key]:[]].forEach(function(l){
-      let max="";
+    const before=Array.isArray(local[key])?local[key]:[],by={};let mio=null;
+    [before,Array.isArray(incoming[key])?incoming[key]:[]].forEach(function(l,nube){
+      let max=null;
+      if(nube&&base){mio=Object.assign({},by);(base[key]||[]).forEach(function(p){if(mio[p.day]&&mio[p.day].value===p.value)delete mio[p.day];});}
       l.forEach(function(p){
         if(!(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value)))return;
-        if(p.day>=max)max=p.day;else if(by[p.day]&&p.value===by[max].value)return;
-        by[p.day]=p;
+        if(!max||p.day>=max.day)max=p;else if(by[p.day]&&p.value===max.value)return;
+        if(!mio||!mio[p.day])by[p.day]=p;
       });
     });
     const list=Object.keys(by).sort().slice(-400).map(function(day){return by[day];});
@@ -5563,11 +5567,12 @@ function estadoSyncAjustes(v){
   if(!v||typeof v!=="object"||Array.isArray(v))return v;
   const out=Object.assign({},v);ESTADO3_AJUSTES_FUERA.forEach(function(k){delete out[k];});return out;
 }
-// La base es la foto de lo que viaja (slimForCloud) sin lo que tiene sincronización propia.
+// La base es la foto de lo que viaja (slimForCloud) sin lo que tiene sincronización propia. El histórico de
+// saldos la tiene, pero necesita saber qué días tocó este móvil (`mergeAccountBalanceHistory`).
 function estadoSyncBase(s){
   const c=slimForCloud(s||{}),out={};
   Object.keys(c).forEach(function(k){
-    if(ESTADO3_FUERA.has(k)||c[k]===undefined)return;
+    if(ESTADO3_FUERA.has(k)&&k!=="accountBalanceHistory"||c[k]===undefined)return;
     out[k]=goalSyncCopy(k==="settings"?estadoSyncAjustes(c[k]):c[k]);
   });
   return out;
