@@ -14,7 +14,7 @@
     var nombre=catName(d.id), mes=function(i){ return mesDe(d.yms[i],y); }, v0=d.de==null?null:d.vals[d.de], hay=d.vals.filter(function(v){ return v!=null; }).length;
     var al=function(i){
       var v=d.vals[i], x=v==null||v0==null?0:Math.round((v-v0)*100)/100;
-      return {lado:mes(i),cifra:v,bien:x<=0&&v!=null&&v0!=null&&i!==d.de&&i!==n,
+      return {lado:mes(i),cifra:v,bien:x<=0&&v!=null&&v0!=null&&i!==n,
         sub:v==null?t("ch_d_sin"):i===n?tf("ch_d_curso",{d:d.hoy.d}):v0==null||i<d.de?t("ch_d_medias"):i===d.de?t("ch_d_base"):x?tf(x>0?"ch_d_mas":"ch_d_menos",{x:eur(Math.abs(x)),m:mes(d.de)}):tf("ch_d_igual",{m:mes(d.de)})};
     };
     var uno=al(d.en);
