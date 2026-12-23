@@ -38,6 +38,14 @@
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
     `Aely-<versión>-sin-firmar.ipa` (30 días). Corta si el binario no es arm64, si falta el iPad
     o si el bundle web no lleva sellada la versión de `VERSION`.
+    El mismo job corta si dentro aparece algo de la prueba de 120 Hz (`ios/Prueba120/comprobar-ipa.sh`).
+    Solo en la rama `ios/prueba-120` saca además `Fuvy-PRUEBA-120-<versión>-sin-firmar.ipa` (artefacto
+    `fuvy-prueba-120-ipa`, 7 días), compilado con la condición `FUVY_PRUEBA`: se puede inspeccionar por
+    cable y quita el límite de 60 de WebKit con una preferencia privada. **No es publicable.** De fábrica
+    el límite sigue puesto; se cambia en Ajustes del sistema > Fuvy y cuenta al reabrir la app. Lleva el
+    mismo identificador que la normal, así que se instala encima. Código: `Prueba120.swift`.
+    `ios-prueba120.yml` (solo esa rama) la arranca en un iPad simulado y comprueba que el límite se
+    apaga y se vuelve a poner; no mide los 120, porque el simulador va a 60.
   - `simulador`: compila para simulador, ejecuta el esquema ReceiptTests, abre la app en un iPad simulado y sube dos capturas
     (vertical y horizontal, 7 días) y `Aely-simulador.zip`.
   - `recorrido`: crea en el runner un target de pruebas de interfaz (`ios/UITests/`, que no está
