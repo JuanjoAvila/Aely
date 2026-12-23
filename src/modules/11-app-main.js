@@ -1439,7 +1439,7 @@ function App(){
       // (invalid_request) y dejaba al usuario dando vueltas aunque el banco dijera «OK».
       if(issues.length){
         const lbl=issues[0].ent?entOf(issues[0].ent).label:(issues[0].aspsp||"🏦");
-        const claveNoti=bankCorto(issues[0]) ? "bk_issue_corto" : issues[0].kind==="pending" ? "bk_notif_pending"
+        const claveNoti=issues[0].kind==="pending" ? "bk_notif_pending"
           : (issues[0].kind==="noacct" ? "bk_notif_noacct" : "bk_notif_one");
         const msg=issues.length>1
           ? tf("bk_notif_n",{n:issues.length})
@@ -2137,9 +2137,7 @@ function App(){
       return runBrokerSync({manual:true,soloTr:true});
     });
   };
-  const falloBanco=function(m,e){ bankAvisaFallo(stateRef.current, showToast, m, e); };
-  const bancoConectado=function(nombre){
-    bankRenuevaLlego(nombre);
+  const bancoConectado=function(){
     showToast("✓ "+t("bank_connected"));
     set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     vueltaDelBanco();
@@ -2167,19 +2165,19 @@ function App(){
     conTitular(function(u){
     if(!bankVueltaAdmite("confirm", u, Date.now())){
       bankConfirmAcaba(tok,false);
-      falloBanco("⚠ "+t("bank_err_state")); return;
+      showToast("⚠ "+t("bank_err_state")); return;
     }
-    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); return d; }); };
+    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
     canjea().then(null,function(e){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
-    }).then(function(d){
+    }).then(function(){
       bankConfirmAcaba(tok,true);
       bankVueltaCierra();
-      bancoConectado(d.aspsp_name);
+      bancoConectado();
     },function(e){
       bankConfirmAcaba(tok,false);
-      falloBanco("⚠ "+t("bank_error"),e);
+      showToast("⚠ "+t("bank_error"));
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
     });
@@ -2193,7 +2191,7 @@ function App(){
       else if(resto.indexOf("confirm:")===0) vueltaBancoConfirma(resto.slice(8));
       else {
         // SEC-01: códigos cortos del Edge; el texto crudo de la URL NO se pinta (4.23.0).
-        falloBanco(bankCallbackErrorToast(parts.slice(2).join("|")));
+        showToast(bankCallbackErrorToast(parts.slice(2).join("|")));
       }
       return;
     }
@@ -2339,7 +2337,7 @@ function App(){
     else if(bankParam==="confirm") vueltaBancoConfirma(params.get("t"));
     else if(bankParam==="error"){
       // SEC-01: mismos códigos que el puente nativo; NUNCA pintar `msg` crudo (4.23.0).
-      falloBanco(bankCallbackErrorToast(params.get("msg")||""));
+      showToast(bankCallbackErrorToast(params.get("msg")||""));
     }
   },[]);
 
@@ -2609,12 +2607,11 @@ function App(){
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
     showToast(t("bank_connecting"));
-    bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
+    bankConnectOnce(aspsp,"ES").then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
-        if(e&&e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
-        falloBanco("⚠ "+t("bank_error"),e);
+        showToast("⚠ "+t("bank_error"));
       });
   };
   useEffect(function(){

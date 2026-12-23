@@ -3940,6 +3940,10 @@ function usePasosCarril(trackRef, scrollRef, paso){
 function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, totals, banks, destinos, onClose, onSaved, onEditOther, onRemove, ensayo}){
   const edit=mode==="edit";
   const y=totals.curYear, m=totals.curMonth, today=totals.today, cur=y*12+m;
+  /* El mes de «Solo <mes>»: el de abrir la hoja, aunque se guarde pasada la medianoche del día 1. Solo
+     cambia si ese mes ya no admite el cambio, y entonces se vuelve a preguntar. `marcado`: al elegirlo
+     ya estaba marcado pagado a mano. */
+  const [abierta,setAbierta]=useState({y:y,m:m,marcado:false});
   // El origen son los bancos de recibos; el destino, cualquier cuenta tuya: con solo un banco de
   // recibos la lista salía vacía y no se podía crear el traspaso (caso real del 21/11/2026).
   const bancosDestino=Array.from(new Set((destinos||[]).concat(banks)));
@@ -4078,7 +4082,10 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   };
   const [f,setF]=useState(inicial);
   const [fresh,setFresh]=useState(false);
-  const [scope,setScope]=useState("desde");
+  const [scope,setScope]=useState("desde");   // null: lo elegido dejó de valer y falta elegir otra vez
+  const [repregunta,setRepregunta]=useState(false);
+  const [escrito,setEscrito]=useState(null);
+  const hoyRef=useRef(0); hoyRef.current=cur*100+today;
   const [gone,setGone]=useState(false);
   const [padFor,setPadFor]=useState(null);
   const [tecleado,setTecleado]=useState(false);
@@ -4207,6 +4214,15 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     else if(viejo&&!f.reparto.length){ base.amount=it.amount; base.bankAmount=it.bankAmount; }
     return base;
   };
+  const otroMes=abierta.y*12+abierta.m!==y*12+m, hastaDia=otroMes?new Date(abierta.y,abierta.m,0).getDate():today;
+  const cobrado=function(s,e){ return fixedPaymentState(s,e,abierta.y,abierta.m,hastaDia).paid; };
+  const pagadoYa=edit&&kind==="fixed"&&vivo?cobrado(state,vivo):false;
+  /* Movido «Solo diciembre» y tocado otra vez su día de siempre: el recibo no cambia, no había nada que
+     guardar y se quedaba movido (beta 4.26.337, 23/12/2026). Cobrado por el banco o marcado pagado a mano,
+     el mes no se reescribe: la marca no es un cobro y `fixedPaymentState` no la ve. */
+  const cerrado=function(s,e){ return cobrado(s,e)||fixedMarcadoAMano(e,abierta.y,abierta.m)!=null; };
+  const movido=edit&&kind==="fixed"&&vivo&&occursIn(vivo,abierta.m)&&!cerrado(state,vivo)?fixedSoloMes(vivo,abierta.y,abierta.m):null;
+  const vuelve=!!(movido&&cleanDay(movido.day))&&!!tocado.dia&&f.mode==="rec"&&!hasSchedule(vivo)&&cleanDay(f.day)!=null&&cleanDay(f.day)===cleanDay(vivo.day);
   const cambios=edit&&kind==="fixed"?(function(){
     const d=borrador(), p={};
     let ks=[];
@@ -4225,15 +4241,33 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       if(!goalSyncEqual(a,b)) p[k]=b;
     });
     if(p.amount!=null&&rp4Cent(p.amount)===rp4Cent(it.amount)) delete p.amount;
+    if(vuelve) p.day=cleanDay(f.day);
     return p;
   })():null;
   // «Solo este mes / Desde ahora» (SPEC §7): solo si cambian importe o día de un recibo de los de
   // cada vez, que se cobra este mes y aún no se ha pagado. Pagado ya, «Desde ahora» no lo toca.
-  const pagadoYa=edit&&kind==="fixed"&&vivo?fixedPaymentState(state,vivo,y,m,today).paid:false;
-  const conScope=!!cambios&&("amount" in cambios||"day" in cambios)&&f.mode==="rec"&&!hasSchedule(it)&&!(it.bankAmount>0)&&!f.reparto.length
-    &&occursIn(it,m)&&occursIn(Object.assign({},it,cambios),m)&&!pagadoYa&&!("freq" in cambios)&&!("months" in cambios);
+  const importa=!!cambios&&("amount" in cambios||"day" in cambios);
+  const cabe=function(s,e,Y,M,T){ return occursIn(e,M)&&!hasSchedule(e)&&!(e.bankAmount>0)&&!fixedPaymentState(s,e,Y,M,T).paid; };
+  const pregunta=function(Y,M,T){
+    return importa&&f.mode==="rec"&&!hasSchedule(it)&&!(it.bankAmount>0)&&!f.reparto.length&&!("freq" in cambios)&&!("months" in cambios)
+      &&occursIn(it,M)&&occursIn(Object.assign({},it,cambios),M)&&cabe(state,vivo,Y,M,T);
+  };
+  const conScope=pregunta(abierta.y,abierta.m,hastaDia);
+  /* El alcance elegido no se cambia solo: con «Solo diciembre» puesto, si diciembre se cobraba antes de
+     guardar, el cambio pasaba a todos los meses (repaso del 23/12/2026). Si ya no vale, no se guarda y se
+     pregunta otra vez; también si no había nada que preguntar en diciembre y ya es enero, que sí lo tiene. */
+  const marcadoLuego=function(e){ return !abierta.marcado&&fixedMarcadoAMano(e,abierta.y,abierta.m)!=null; };
+  const caduca=importa&&(scope==="mes"?!conScope||marcadoLuego(vivo):otroMes&&!conScope&&pregunta(y,m,today));
+  const sinAlcance=caduca||importa&&scope==null;
+  const sc=importa&&scope!=="desde"?scope:"desde";
+  // Lo mismo con lo guardado AHORA. «Desde ahora» con el mes ya pagado no lo tocaba: si ese pago se deshace, sí lo tocaría.
+  const vale=function(s){
+    const e=(s.fixed||[]).find(function(x){ return x.id===row.id; });
+    if(!e||!importa) return true;
+    return sc==="mes"?cabe(s,e,abierta.y,abierta.m,hastaDia)&&!marcadoLuego(e):sc==="desde"&&(!pagadoYa||cobrado(s,e));
+  };
   const guardar=function(){
-    if(savedRef.current||!listo) return;
+    if(savedRef.current||!listo||sinAlcance) return;
     savedRef.current=true;
     const nombre=String(f.name).trim();
     if(esFlujo){
@@ -4290,14 +4324,33 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
       });
       onSaved("oneoff",nombre,tf("rp4_saved",{name:nombre}));
     } else {
-      const sc=conScope?scope:"desde";
-      // Un «Lo descuento» que entra, cambia o sale mueve también la cuota de esa deuda.
-      const cambio=function(s){ return deudasTrasReparto(s,fixedEditarRecibo(s,row.id,cambios,sc,y,m,today)); };
+      const cambio=function(s){
+        const e=(s.fixed||[]).find(function(x){ return x.id===row.id; });
+        if(!e||!vale(s)) return s;
+        const p=Object.assign({},cambios), solo={};
+        // Otra vez con lo guardado AHORA: otro móvil pudo marcarlo pagado con la hoja abierta.
+        if(vuelve&&cerrado(s,e)) delete p.day;
+        // Un 31 en un mes de 30 vuelve como 30, que es su día ese mes: con el 31 quedaba un «solo este mes» de más.
+        else if(vuelve&&(sc==="mes"||otroMes)&&occursIn(e,abierta.m)) p.day=diaDelMes(p.day,abierta.y,abierta.m);
+        // Ya en otro mes, lo de «solo ese mes» va al suyo y lo demás del recibo, desde hoy.
+        if(otroMes) ["day","amount"].forEach(function(k){ if(k in p&&(sc==="mes"||k==="day"&&vuelve)){ solo[k]=p[k]; delete p[k]; } });
+        let out=s;
+        if(Object.keys(solo).length&&!cobrado(s,e)&&occursIn(e,abierta.m)) out=fixedEditarRecibo(out,row.id,solo,"mes",abierta.y,abierta.m,hastaDia);
+        if(Object.keys(p).length) out=fixedEditarRecibo(out,row.id,p,otroMes?"desde":sc,y,m,today);
+        // Un «Lo descuento» que entra, cambia o sale mueve también la cuota de esa deuda.
+        return deudasTrasReparto(s,out);
+      };
       if(Object.keys(cambios).length){
+        const alTocar=hoyRef.current;
         descuentoPregunta(state,cambio).then(function(fix){
-          set(function(s){ return conDescuentoFijado(fix,cambio(s)); });
-          onSaved("fixed",nombre,tf(sc==="mes"?"rp4_saved_mes":"rp4_saved",{name:nombre}));
-          swipe.close();
+          /* Mientras se contestaba lo de la deuda pudo entrar el cobro o pasar el día: se mira al escribir. En su
+             propio turno y sin `flushSync`: con prisa React se saltaba un cobro recién llegado sin pintar, y la
+             hoja se cerraba como guardada sin guardar nada (nube, 23/12/2026). */
+          setTimeout(function(){
+            const r={entra:false,aviso:tf(sc==="mes"&&!otroMes?"rp4_saved_mes":"rp4_saved",{name:nombre}),nombre:nombre};
+            if(hoyRef.current===alTocar) set(function(s){ r.entra=vale(s); return r.entra?conDescuentoFijado(fix,cambio(s)):s; });
+            setEscrito(r);
+          },0);
         });
         return;
       }
@@ -4305,6 +4358,18 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     }
     swipe.close();
   };
+  // Con el estado ya escrito se sabe si entró: si no, la hoja sigue abierta. Antes que lo de abajo, que mira `savedRef`.
+  useLayoutEffect(function(){
+    if(!escrito) return;
+    if(!escrito.entra){ savedRef.current=false; return; }
+    onSaved("fixed",escrito.nombre,escrito.aviso);
+    swipe.close();
+  },[escrito]);
+  useLayoutEffect(function(){
+    if(!caduca||savedRef.current) return;
+    if(otroMes) setAbierta({y:y,m:m,marcado:false});
+    setScope(null); setRepregunta(true);
+  });
   const siguiente=function(e){
     if(!ok[paso]) return;
     /* El segundo toque de un doble toque en «Siguiente»/«Listo» cae ya en el resumen (`detail` 2):
@@ -4313,7 +4378,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     ir(resumido?4:paso+1);
   };
   const ctaLabel=paso===4?(edit?t("rp4_guardar"):t("rp4_add")):(resumido?t("rp4_listo"):t("rp4_next"));
-  const ctaOn=ok[paso]&&(paso<4||listo);
+  const ctaOn=ok[paso]&&(paso<4||listo&&!sinAlcance);
   const titulos=esFlujo?[f.fk==="transfer"?"fl_t_name_tr":"fl_t_name","fl_t_amount","fl_t_when",f.fk==="transfer"?"fl_t_from":"fl_t_to",edit?"fl_t_edit":"rp4_t_sum"]
     :["rp4_t_name","rp4_t_amount","rp4_t_when","rp4_t_account",edit?"rp4_t_edit":"rp4_t_sum"];
   const bankLabel=function(b){ return b?entOf(b).label:"—"; };
@@ -4418,7 +4483,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   const dias=function(sel,pick){
     const out=[];
     for(let d=1;d<=31;d++) out.push(React.createElement("button",{type:"button",key:d,className:"rp4-day num"+(sel===d?" on":""),"aria-pressed":sel===d?"true":"false",
-      "data-rp4-dia":d,onClick:function(){ pick(d); toca("when"); }}, d));
+      "data-rp4-dia":d,onClick:function(){ pick(d); toca("when","dia"); }}, d));
     return React.createElement("div",{className:"rp4-days",ref:diasRef}, out);
   };
   const tarjeta=function(x,i,n,soloUna){
@@ -4544,7 +4609,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     .concat(traspaso?[["fl_r_dest",bankLabel(f.to),3]]:[]);
   const pausa=edit&&kind==="fixed"&&vivo?pr6PausaTxt({kind:"fixed",item:vivo},cur):"";
   const baja=edit?pr6Baja(f.name):null;
-  const mesNombre=lower(monthLong(m-1));
+  const mesNombre=lower(monthLong(abierta.m-1));
   // Más opciones › ¿Lo pagas con alguien? (SPEC §7): rejilla de personas, una fila por cada una
   // con su importe (vacío = a partes iguales) y tu parte, que es lo que queda.
   // La primera persona de un compartido de antes se lleva lo que no es tuyo: tu parte no cambia.
@@ -4672,13 +4737,15 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
           !bloqueado&&pr6Chev());
       })),
     repUI,
-    conScope&&React.createElement("div",{key:"sc",className:"rp4-scope",role:"radiogroup","aria-label":t("rp4_scope"),"data-testid":"rp4-scope"},
+    repregunta&&importa&&cerrado(state,vivo)&&React.createElement("div",{key:"scp",className:"hint",role:"status","data-testid":"rp4-scope-pagado"},
+      tf("rp4_mes_pagado",{m:pr6Cap(monthLong(abierta.m-1))})),
+    (conScope||repregunta&&importa)&&React.createElement("div",{key:"sc",className:"rp4-scope",role:"radiogroup","aria-label":t("rp4_scope"),"data-testid":"rp4-scope"},
       [["mes",tf("rp4_solo_mes",{m:mesNombre})],["desde",t("pr6_desde_ahora")]].map(function(o){
         const on=scope===o[0];
-        return React.createElement("button",{type:"button",role:"radio","aria-checked":on?"true":"false",key:o[0],className:"rp4-mode"+(on?" on":""),"data-rp4-scope":o[0],
-          onClick:function(){ setScope(o[0]); }}, o[1]);
+        return React.createElement("button",{type:"button",role:"radio","aria-checked":on?"true":"false",key:o[0],className:"rp4-mode"+(on?" on":""),"data-rp4-scope":o[0],disabled:o[0]==="mes"&&!conScope,
+          onClick:function(){ setAbierta({y:abierta.y,m:abierta.m,marcado:fixedMarcadoAMano(vivo,abierta.y,abierta.m)!=null}); setScope(o[0]); }}, o[1]);
       })),
-    conScope&&scope==="mes"&&amt>0&&React.createElement("div",{key:"scx",className:"hint","data-testid":"rp4-scope-mes"}, tf("rp4_mes_cobra",{x:eur(amt)})),
+    conScope&&scope==="mes"&&!otroMes&&amt>0&&React.createElement("div",{key:"scx",className:"hint","data-testid":"rp4-scope-mes"}, tf("rp4_mes_cobra",{x:eur(amt)})),
     pausa&&React.createElement("button",{type:"button",key:"pa",className:"pr6-btn pr6-btn-wide","data-act":"bill-resume",
       onClick:function(){ set(function(s){ return fixedPausa(s,row.id,0,0); }); }}, pr6Cap(pausa)+" · "+t("pr6_reanudar")),
     edit&&gone&&baja&&React.createElement("a",{key:"bj",className:"pr6-baja",href:baja.url,target:"_blank",rel:"noopener noreferrer"}, tf("rp4_baja_antes",{name:baja.name})),
@@ -5140,10 +5207,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const [raw,setRaw]=useState("");
   const [note,setNote]=useState("");
   const [cat,setCat]=useState("super");
-  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia. Va con la suya
-  // ({cat, v}) porque el buscador pone las dos a la vez, y limpiar a ciegas borraba la recién elegida.
-  const [subMano,setSubMano]=useState(null), sub=subMano&&subMano.cat===cat?subMano.v:null;
-  useEffect(function(){ setSubMano(function(m){ return m&&m.cat===cat?m:null; }); },[cat]);
+  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia.
+  const [sub,setSub]=useState(null);
+  useEffect(function(){ setSub(null); },[cat]);
   const [nc,setNc]=useState(false);
   // Moneda en la que tecleas el importe (NO la de pantalla). Por defecto la de visualización;
   // se puede cambiar a liras/dólares/… sin tocar Ajustes.
@@ -5422,9 +5488,8 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
   };
   const cats=XC.filter(function(c){ return c.id!=="otros"; }).concat(XC.filter(function(c){ return c.id==="otros"; }));
-  const pickCat=function(id,s){
+  const pickCat=function(id){
     setCat(id); setTocadaAMano(true);
-    if(s) setSubMano({cat:id,v:s});
   };
   const payMode=bank==="efectivo"?"cash":(nc?"transfer":"card");
   /* Lo que escribe cada opción es lo que hoy guardaba cada mando (DIS-03): salir de Efectivo vuelve
@@ -5519,7 +5584,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
             document.addEventListener("click",fin,true);
             const tm=setTimeout(fin,600);
           },kb:kbVista,
-          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:function(v){ setSubMano({cat:cat,v:v}); },
+          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:setSub,
           numpad:React.createElement(NumPad,{value:raw,onChange:setRaw}),testPrefix:"ap",catRowsMax:2,
           catsFirst:textSizeOf(state)==="big"||textSizeOf(state)==="huge",
           // Con letra Muy grande o Enorme no cabe la fila de cabecera: «Todas ›» va al final de la fila que se desliza.
