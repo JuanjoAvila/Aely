@@ -1,6 +1,6 @@
 {
   "name": "aely",
-  "version": "4.26.339",
+  "version": "4.26.337",
   "private": true,
   "description": "Aely — PWA de finanzas personales (+ envoltorio Android con Capacitor)",
   "scripts": {

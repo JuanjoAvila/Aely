@@ -193,6 +193,72 @@ function suite(c){
       assert.equal(c.gxFilaInfo(e,s,"es").titulo,null); delete e.renamePending;
     }
   });
+  /* UNA SOLA LÍNEA, CON EL VALOR QUE ÉL ESCRIBIÓ (23/12/2026). Solo se pinta distinto. */
+  const linea=s=>s.expenses.filter(e=>c.dividendoLineas(s).has(e.id)).map(e=>e.id).sort();
+  const INV={category:"inversion"}, ACME=con(ENTRA,{merchant:"Dividendos de acme",obName:"Movimiento",category:"inversion"}), COMPRA=con(SALE,INV);
+  const titulo=(s,n)=>c.gxFilaInfo(s.expenses.find(e=>e.id===uuid(n)),s,"es").titulo, otraFila=(n,f,x)=>con(f,Object.assign({id:uuid(n)},x||{}));
+  caso("las dos en Inversión y la entrada con el nombre del valor: una línea que dice cuál, sin tocar nada",()=>{
+    const s=estado([ACME,COMPRA]), antes=JSON.stringify(s);
+    assert.deepEqual(linea(s),LOS_DOS);
+    for(const n of [1,2]) assert.equal(titulo(s,n),"Dividendo de Acme, reinvertido");
+    // La que no se repite es la compra; la entrada se ve siempre.
+    assert.deepEqual([1,2].map(n=>c.gxFilaInfo(s.expenses[n-1],s,"es").conEntra),[null,uuid(1)]);
+    assert.equal(JSON.stringify(s),antes); assert.deepEqual(par(s),[]);
+    assert.deepEqual(linea(estado([ACME,con(COMPRA,{date:"2026-12-23T12:00:00.000Z"})])),LOS_DOS);
+  });
+  caso("dicho en la ficha y renombrada después: la misma línea",()=>{
+    const s=dicho(c,estado([ENTRA,SALE])); s.expenses.find(e=>e.id===uuid(1)).merchant="Dividendo de Acme reinvertido"; s.expenses=s.expenses.slice();
+    assert.deepEqual(par(s),LOS_DOS); assert.equal(titulo(s,1),"Dividendo de Acme, reinvertido"); assert.equal(titulo(s,2),"Dividendo de Acme, reinvertido");
+  });
+  caso("sin el valor no se inventa, y un nombre suyo que no es de dividendo manda",()=>{
+    for(const [nombre,visto] of [["Dividendo reinvertido",null],["Dividendo mensual",null],["Dividendos",null]]) assert.equal(titulo(estado([con(ACME,{merchant:nombre}),COMPRA]),1),visto,nombre);
+    assert.equal(titulo(estado([con(ACME,{merchant:"Dividendos"}),COMPRA]),2),"Dividendo reinvertido");
+    assert.deepEqual(linea(estado([con(ACME,{merchant:"Lo de Acme"}),COMPRA])),[]);
+    assert.deepEqual(linea(estado([con(ACME,{merchant:"Movimiento"}),COMPRA])),[]);
+  });
+  caso("lo que no cuadra se queda en dos filas",()=>{
+    const no=(nombre,filas,mas)=>assert.deepEqual(linea(estado(filas,mas)),[],nombre);
+    no("importes distintos",[ACME,con(COMPRA,{amount:X+0.01})]);
+    no("sin la entrada",[COMPRA]); no("sin la salida",[ACME]);
+    no("la salida, antes",[ACME,con(COMPRA,{date:"2026-12-21T12:00:00.000Z"})]);
+    no("a dos días",[con(ACME,{date:"2026-12-20T12:00:00.000Z"}),COMPRA]);
+    no("la salida no está en Inversión",[ACME,SALE]); no("la entrada sigue de ingreso",[con(ACME,{category:"ingreso"}),COMPRA]);
+    no("la salida es de otro comercio",[ACME,con(COMPRA,{merchant:"Acme Corp"})]);
+    no("la salida lleva nota",[ACME,con(COMPRA,{note:"Compra de otra cosa"})]);
+    no("con ella la app compró fondo",[ACME,con(COMPRA,{investInvId:"f1",investShares:0.0047})]);
+    no("otra salida igual",[ACME,COMPRA,otraFila(6,COMPRA)]); no("otra salida igual al otro día",[ACME,COMPRA,otraFila(6,COMPRA,{date:"2026-12-24T12:00:00.000Z"})]);
+    no("otra salida igual cerca de la compra",[ACME,con(COMPRA,{date:"2026-12-23T12:00:00.000Z"}),otraFila(6,COMPRA,{date:"2026-12-26T12:00:00.000Z"})]);
+    no("dos dividendos y sus compras, al otro día",[ACME,otraFila(6,ACME,{merchant:"Dividendos de beta"}),...[2,7].map(n=>otraFila(n,COMPRA,{date:"2026-12-23T12:00:00.000Z"}))]);
+    no("otra entrada igual sin nombre",[ACME,COMPRA,otraFila(6,ENTRA)]);
+    no("dos cuentas",[con(ACME,{obAcc:"a"}),con(COMPRA,{obAcc:"b"})]); no("de una no se sabe la cuenta",[con(ACME,{obAcc:"a"}),COMPRA]);
+    no("la salida es el cargo de un aviso de recompensa",[con(AVISO,{amount:X,merchant:"Saveback",obName:"Saveback",category:"inversion",date:"2026-12-22T12:00:00.000Z"}),ACME,COMPRA]);
+    no("borrada",[ACME,COMPRA],{deleted:[c.expenseDeletionKey(COMPRA)]});
+    // Un pago de tarjeta del mismo importe no es otra candidata: tiene su comercio.
+    assert.deepEqual(linea(estado([ACME,COMPRA,otraFila(6,CAFE,{amount:X,date:"2026-12-22T12:00:00.000Z"})])),LOS_DOS);
+  });
+  caso("dos dividendos iguales el mismo día: cada uno su línea, sin cruzarse ni sobrar",()=>{
+    const s=estado([ACME,COMPRA,otraFila(6,ACME,{merchant:"Dividendos de beta"}),otraFila(7,COMPRA)]), l=c.dividendoLineas(s);
+    assert.equal(l.size,4); assert.equal(new Set(s.expenses.filter(e=>e.amount>0).map(e=>l.get(e.id).entra.id)).size,2);
+    assert.equal(titulo(s,1),"Dividendo de Acme, reinvertido"); assert.equal(titulo(s,6),"Dividendo de Beta, reinvertido");
+    const r=estado(s.expenses.slice().reverse()); for(const e of s.expenses) assert.equal(c.dividendoLineas(r).get(e.id).entra.id,l.get(e.id).entra.id);
+  });
+  caso("si dijo que no es un dividendo, dos filas",()=>{
+    const a=pantalla(c,dicho(c,estado([ENTRA,SALE]))); a.no(1);
+    a.state=Object.assign({},a.state,{expenses:a.state.expenses.map(e=>con(e,e.amount<0?{category:"inversion",merchant:"Dividendos de acme"}:INV))});
+    assert.deepEqual(linea(a.state),[]);
+  });
+  caso("la compra sin destino conocido no toma el nombre del fondo; el plan y lo que compró la app, sí",()=>{
+    const plan={accounts:[{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:900,rewardInv:"f1",monthlyInvest:150}]};
+    const s=estado([con(COMPRA,{amount:50}),otraFila(6,COMPRA,{amount:150}),otraFila(7,COMPRA,{amount:50,investInvId:"f1"}),otraFila(8,COMPRA,{amount:-150}),otraFila(9,COMPRA,{amount:20,merchant:"Compra de Acme"})],plan);
+    const l=n=>c.gxFilaInfo(s.expenses.find(e=>e.id===uuid(n)),s,"es");
+    assert.equal(l(2).recibo,"Inversión en Trade Republic"); assert.equal(l(2).titulo,"Inversión en Trade Republic");
+    assert.equal(l(6).recibo,"Inversión: Fondo ficticio"); assert.equal(l(6).titulo,null);
+    assert.equal(l(7).recibo,"Inversión: Fondo ficticio");
+    assert.equal(c.inversionEtiqueta(s,s.expenses[3]),"Inversión en Trade Republic");
+    assert.equal(l(9).recibo,"Inversión en Trade Republic"); assert.equal(l(9).titulo,null);
+    s.accounts=copia(plan.accounts); s.accounts[0].monthlyInvestTo="f2"; s.investments=s.investments.concat([{id:"f2",ent:"trade_republic",name:"Otro fondo",cur:"EUR",shares:1,value:1,cost:1}]);
+    assert.equal(c.inversionEtiqueta(s,s.expenses[1]),"Inversión: Otro fondo");
+  });
 
   nada("devolución y compra del mismo importe: la compra dejó su aviso",[AVISO,ENTRA,SALE,fila(9,"2026-12-22",X,"Tienda Ejemplo","ropa",{source:"macrodroid"})]);
   nada("el aviso de esa compra, marcado como posible repetido",[AVISO,ENTRA,SALE,fila(9,"2026-12-20",X,"Tienda Ejemplo","ropa",{source:"macrodroid",possibleDup:true})]);
@@ -584,8 +650,27 @@ const MUTANTES=[
   [G,"(nombrada||gemela)?\"mano\":null)","false?\"mano\":null)"],
   [G,":nombrada||conQuien?\"no\":null;",":null;"],
   [G,"(nombrada||gemela)?\"mano\":null)","(nombrada||gemela&&!fila.reciboId)?\"mano\":null)"],
-  [B,"const d=dividendoFecha(s,antes,ahora);","const d=null;"],
+  [G,"dividendoFecha(s,orig,upd)","null"],
   [G,"if((sinNombre?newCat!==\"inversion\":","if((false?newCat!==\"inversion\":"],
+  // Una sola línea (23/12/2026).
+  [B,"!x.investInvId&&!x.reciboId&&!x.debtId","!x.reciboId&&!x.debtId"],
+  [B,"if(dicha(x)||x.category!==\"inversion\"||x.possibleDup","if(x.category!==\"inversion\"||x.possibleDup"],
+  [B,"if(dicha(x)||x.category!==\"inversion\"||x.possibleDup","if(dicha(x)||x.possibleDup"],
+  [B,"||!grupo.every(apta)) return;",") return;"],
+  [B,"<=DIVIDENDO_DUDA_DIAS; }); };\n    const grupo","<=1; }); };\n    const grupo"],
+  [B,"if(a.length!==b.length||a.some","if(a.some"],
+  [B,"cta(x)!==cta(b[i])||!dividendoCasan(x,b[i])||","!dividendoCasan(x,b[i])||"],
+  [B,"||!dividendoCasan(x,b[i])||cerca(b[i])","||cerca(b[i])"],
+  [B,"||cerca(b[i]).length!==grupo.length",""],
+  [B,"||a.length>1&&diaCivilDe(x)!==diaCivilDe(b[i])",""],
+  [B,"\n      &&!String(x.concept||\"\").trim()&&!String(x.note||\"\").trim()","\n      "],
+  [B,"&&!avisoRecompensaGemelo(s,x);\n  };\n  const filas",";\n  };\n  const filas"],
+  [B,"!x.autoGemelo&&!expenseIsTombstoned(x,del)&&(","!x.autoGemelo&&("],
+  [B,"if(sale.amount>0) pon(lista","if(false) pon(lista"],
+  [G,"conEntra:linea&&linea.sale.id===e.id?String(linea.entra.id):null","conEntra:linea?String(linea.entra.id):null"],
+  [G,"sinNombre||!!dividendoValor(nombre)","true"],
+  ["01-i18n.js","const plan=acc.monthlyInvest>0&&Math.round(e.amount*100)===Math.round(acc.monthlyInvest*100)&&porId(","const plan=porId("],
+  ["01-i18n.js","porId(acc.monthlyInvestTo||acc.rewardInv)","porId(acc.rewardInv)"],
 ];
 const vivos=[];
 for(const [file,de,a] of MUTANTES){

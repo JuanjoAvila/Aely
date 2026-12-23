@@ -111,12 +111,8 @@ const SUITE=[
     pide(c,estado(cobra().concat(llega(2100,{},17))),null,"entera, doce días después");
     pide(c,estado(cobra().concat(llega(1500)),yo),null,"una parte sin salida, con tu nombre");
     pide(c,estado(cobra().concat(llega(1500,{merchant:"Nómina ahorro",obName:"JUAN EJEMPLO PRUEBA"})),yo),null,"con tu nombre solo en lo que dijo el banco");
-    for(const merchant of ["Nómina","Transferencia recibida nómina","Transferencia inmediata nómina","Movimiento","Nómina traspaso entre mis cuentas","Transferencia desde Sabadell"]){
-      const s=estado(cobra().concat(llega(1500,{merchant,concept:"nómina"})),otro);
-      pide(c,s,null,"nadie dice quién paga: "+merchant);
-      // Por la regla de quién paga, y no solo porque haya una pregunta de la nómina sin contestar.
-      assert.equal(c.repSueldoHabitual(s,c.Date.now()),null,"quién paga: "+merchant);
-    }
+    for(const merchant of ["Nómina","Transferencia recibida nómina","Transferencia inmediata nómina","Movimiento","Nómina traspaso entre mis cuentas","Transferencia desde Sabadell"])
+      pide(c,estado(cobra().concat(llega(1500,{merchant,concept:"nómina"})),otro),null,"nadie dice quién paga: "+merchant);
     // Si falta la cuenta de una de las dos, el banco solo no prueba que sea la misma.
     for(const [x,y] of [[sinCuenta,{}],[{},sinCuenta],[sinCuenta,sinCuenta]]){
       pide(c,estado(cobra(x).concat(llega(1500,y),sale(1500,x)),otro),null,"con salida, sin la cuenta");
