@@ -2216,7 +2216,7 @@ let _haySesion=null;   // null = todavía no se ha leído
    dejó ninguna y se le avisaría siempre. */
 let _saliendo=false;
 function mcSesionVista(hay){
-  if(hay&&!_saliendo) store.set("mc_sesion",1);   // al salir, el token puede renovarse a la vez: eso no es entrar
+  if(hay&&!_saliendo) mcSesionMarca();   // al salir, el token puede renovarse a la vez: eso no es entrar
   if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
   _haySesion=!!hay;
   try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
@@ -2225,8 +2225,21 @@ function mcSesionGuardada(){
   try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
   catch(e){ return true; }   // sin poder mirar no se afirma nada
 }
+// De quién es una sesión guardada, sin pedírsela a la librería: null si no hay o no se lee.
+function mcSesionDe(k){ try{ return JSON.parse(localStorage.getItem(k)).user.id||null; }catch(e){ return null; } }
+/* Pone la marca si queda guardada la sesión de una cuenta que existe. La de una cuenta borrada se queda en el aparato
+   cuando la red se corta justo al salir: avisar al caducar sería hablarle de una cuenta que ya borró. */
+function mcSesionMarca(){
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i); if(!/^sb-.+-auth-token$/.test(k)) continue;
+      const ap=mcApartado(mcSesionDe(k));
+      if(!(ap&&ap.borrada)){ store.set("mc_sesion",1); return; }
+    }
+  }catch(e){}
+}
 // Antes de crear el cliente, que borra la guardada si ya no vale: así se avisa también a quien la pierde al abrir.
-if(mcSesionGuardada()) store.set("mc_sesion",1);
+mcSesionMarca();
 function mcSesionCerrada(dueno){
   if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
   const ap=mcApartado(dueno);
@@ -2346,18 +2359,10 @@ const cloud = (function(){
       if(error) throw error;
     },
     // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
-    async signOut(borrada){
+    async signOut(){
       _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
-      try{
-        if(sb) await sb.auth.signOut();
-        // Cuenta ya borrada y la red se corta justo al salir: esa sesión no vale para nada. Se quita la guardada y,
-        // sin ella, la librería cierra sin red. Si se quedara, al caducar se avisaría de una cuenta que no existe.
-        if(sb&&borrada===true&&mcSesionGuardada()){
-          for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i); if(/^sb-.+-auth-token$/.test(k)) localStorage.removeItem(k); }
-          await sb.auth.signOut();
-        }
-      }
-      finally{ _saliendo=false; if(mcSesionGuardada()) store.set("mc_sesion",1); }
+      try{ if(sb) await sb.auth.signOut(); }
+      finally{ _saliendo=false; mcSesionMarca(); }
     },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
@@ -3367,11 +3372,16 @@ const cloud = (function(){
     },
     async deleteAccount(password){
       if(!sb) throw new Error("nube no disponible");
-      const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password } });
+      // La petición sale con la sesión leída aquí, y así se sabe de quién es el OK aunque en otra pestaña entre otra cuenta.
+      const yo=await cloud.session(), de=yo&&yo.user.id;
+      const {data,error}=await sb.functions.invoke('delete-account',Object.assign({ body:{ password:password } }, yo?{ headers:{ Authorization:"Bearer "+yo.access_token } }:null));
       // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
       if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
-      await cloud.signOut(true);   // por aquí también se sale queriendo: sin quitar la marca, Inicio avisaría siempre
+      mcOlvidaCuenta(de);   // antes de salir: si la salida falla, su sesión ya no vuelve a poner la marca
+      // Por aquí también se sale queriendo, y quita la marca. Pero si mientras tanto ha entrado otra cuenta, la sesión y la marca son suyas.
+      const queda=mcSesionDe(sb.auth.storageKey);
+      if(!queda||queda===de) await cloud.signOut();
       return data;
     },
     // ---- Hogar compartido (snapshots Fase 1) ----

@@ -20,7 +20,8 @@ vm.runInContext(i18n + "\n;globalThis.LANG=LANG;", textos);
 
 const CLAVE = "sb-nube-auth-token", ahora = () => Math.floor(Date.now() / 1000);
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const sesion = (dura) => ({ access_token: b64({ alg: "HS256", typ: "JWT" }) + "." + b64({ sub: "uno", exp: ahora() + dura }) + ".x", refresh_token: "r", expires_in: 3600, expires_at: ahora() + dura, token_type: "bearer", user: { id: "uno" } });
+const sesion = (dura, id = "uno") => ({ access_token: b64({ alg: "HS256", typ: "JWT" }) + "." + b64({ sub: id, exp: ahora() + dura }) + ".x", refresh_token: "r", expires_in: 3600, expires_at: ahora() + dura, token_type: "bearer", user: { id } });
+const quien = (auth) => JSON.parse(Buffer.from(auth.split(".")[1], "base64url")).sub;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
 
 /** Abre la app con lo guardado en `disco`. `red`: "va", "no" (sin cobertura) o "echa" (la nube ya no acepta la sesión). */
@@ -34,14 +35,15 @@ async function abre(disco, red = "va", idioma = {}, dueno = "uno") {
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
     statePushCache: new Map(), bankRenuevaCierra() {}, mcSandbox: () => false, mcStateKey: () => "k", MC_APARTADO_SUFIJO: "_apartado", mcAvisosClaves: () => [], edgeErrorCode: async () => "", t: (k) => (k in idioma ? idioma[k] : k),
     useState: (v) => [v, () => {}], useEffect() {}, React: { createElement: (tipo, p, ...h) => ({ tipo, p, h }) },
-    mcDatosFetch: async (url) => {
+    mcDatosFetch: async (url, o) => {
+      if (/delete-account|\/logout/.test(url)) app.pide.push((/logout/.test(url) ? "salir " : "borrar ") + quien(new Headers(o.headers).get("authorization")));
       if (app.red === "no" || (app.corta && /\/logout/.test(url))) throw new TypeError("Failed to fetch");
-      if (/delete-account/.test(url)) return json({ ok: true });
+      if (/delete-account/.test(url)) { await app.responde; return json({ ok: true }); }
       if (/\/logout/.test(url)) return new Response(null, { status: 204 });
       if (/\/token/.test(url)) return app.red === "echa" ? json({ code: 400, error_code: "refresh_token_not_found", msg: "x" }, 400) : json(sesion(3600));
       return json({});
     } };
-  const app = { red, disco, g };
+  const app = { red, disco, g, pide: [] };
   g.window = g; g.self = g; g.globalThis = g;
   vm.createContext(g); vm.runInContext(sdk, g); vm.runInContext(fuente, g);
   // Como en 11-app-main: con cada aviso de la librería y con la primera lectura. La franja se vuelve a mirar en cada «mc-sesion».
@@ -102,18 +104,52 @@ await t("con los idiomas de antes en la caché no sale ninguna clave", async () 
 });
 /* Borrar la cuenta también es salir queriendo. La invitada tiene delante la cartera de otra persona: esa cuenta no se
    ha borrado, y sin quitar la marca Inicio decía «Se ha cerrado tu sesión» para siempre. */
-for (const [quien, dueno] of [["la cuenta propia", "uno"], ["una cuenta invitada", "la-otra"]]) for (const corta of [false, true])
-  await t("borrar " + quien + (corta ? " con la red cortada justo al salir" : "") + ": ni un momento de aviso, ni al reabrir", async () => {
-    const a = await abre(conSesion(), "va", ES, dueno); a.corta = corta; a.asoma.length = 0;
+for (const [cual, dueno] of [["la cuenta propia", "uno"], ["una cuenta invitada", "la-otra"]]) {
+  await t("borrar " + cual + ": ni un momento de aviso, ni al reabrir", async () => {
+    const a = await abre(conSesion(), "va", ES, dueno); a.asoma.length = 0;
     await a.g.cloud.deleteAccount("x");
     assert.equal(a.asoma.length > 0, true, "la app se entera de que ya no hay sesión");
     const antes = a.franja(); a.g.mcOlvidaCuenta("uno");
     assert.deepEqual([a.asoma.includes(true), antes, a.franja()], [false, false, false]);
-    assert.deepEqual([a.disco.has(CLAVE), a.disco.has("mc_sesion")], [false, false]);
+    assert.deepEqual([a.disco.has(CLAVE), a.disco.has("mc_sesion"), a.pide], [false, false, ["borrar uno", "salir uno"]]);
     assert.equal((await abre(a.disco, "echa", ES, dueno)).franja(), false, "al reabrir");
   });
-for (const [quien, dueno] of [["propia", "uno"], ["invitada", "la-otra"]])
-  await t("si el borrado de la cuenta " + quien + " no llega a hacerse, la sesión sigue; si luego se la cierran, se avisa", async () => {
+  // La sesión de la cuenta borrada se queda en el aparato hasta que caduca: ni entonces ni al reabrir se avisa de ella.
+  for (const reabre of [false, true]) await t("borrar " + cual + " con la red cortada justo al salir: al caducar" + (reabre ? " tras reabrir" : "") + " no se avisa", async () => {
+    let a = await abre(conSesion(), "va", ES, dueno); a.corta = true;
+    await a.g.cloud.deleteAccount("x"); a.g.mcOlvidaCuenta("uno");
+    assert.deepEqual([a.disco.has(CLAVE), a.disco.has("mc_sesion"), a.franja(), a.pide], [true, false, false, ["borrar uno", "salir uno"]]);
+    if (reabre) { a = await abre(a.disco, "va", ES, dueno); assert.equal(a.disco.has("mc_sesion"), false, "al reabrir la marca no vuelve"); }
+    caduca(a.disco); a.corta = false; a.red = "echa"; a.asoma.length = 0; await a.g.cloud.session();
+    assert.deepEqual([a.disco.has(CLAVE), a.asoma.length > 0, a.asoma.includes(true), a.franja()], [false, true, false, false]);
+    assert.equal((await abre(a.disco, "va", ES, dueno)).franja(), false, "al reabrir");
+  });
+}
+/* Con la respuesta tardando, en otra pestaña entra otra cuenta: el OK es de la de antes, y ni la sesión ni la marca de
+   quien acaba de entrar se tocan. */
+for (const corta of [false, true])
+  await t("otra cuenta entra antes de que conteste el borrado" + (corta ? ", y la red se corta" : "") + ": sigue dentro", async () => {
+    const a = await abre(conSesion(), "va", ES); let suelta; a.responde = new Promise((r) => { suelta = r; }); a.corta = corta;
+    const borra = a.g.cloud.deleteAccount("x");
+    for (let i = 0; i < 100 && !a.pide.length; i++) await new Promise((r) => setTimeout(r, 2));
+    const suya = JSON.stringify(sesion(3600, "dos")); a.disco.set(CLAVE, suya); a.disco.set("mc_sesion", "1");
+    let quitada = false; const del = a.g.store.del; a.g.store.del = (k) => { if (k === "mc_sesion") quitada = true; del(k); };
+    suelta(); assert.equal((await borra).ok, true);
+    assert.deepEqual([a.pide, a.disco.get(CLAVE) === suya, a.disco.get("mc_sesion"), quitada], [["borrar uno"], true, "1", false]);
+    assert.equal((await a.g.cloud.session()).user.id, "dos");
+    assert.deepEqual([a.g.mcApartado("uno"), a.g.mcApartado("dos")].map((x) => !!(x && x.borrada)), [true, false]);
+    // Y si luego se la cierran a ella, a ella sí se le avisa.
+    a.corta = false; const b = await abre(new Map([...a.disco, [CLAVE, JSON.stringify(sesion(-100, "dos"))]]), "echa", ES, "dos");
+    assert.equal(b.franja(), true);
+  });
+await t("el borrado sale con la sesión de quien lo pide aunque otra cuenta entre justo antes de enviarlo", async () => {
+  const a = await abre(conSesion(), "va", ES), lee = a.g.cloud.session;
+  a.g.cloud.session = async () => { const s = await lee(); a.disco.set(CLAVE, JSON.stringify(sesion(3600, "dos"))); return s; };
+  await a.g.cloud.deleteAccount("x");
+  assert.deepEqual(a.pide, ["borrar uno"]); assert.equal((await lee()).user.id, "dos");
+});
+for (const [cual, dueno] of [["propia", "uno"], ["invitada", "la-otra"]])
+  await t("si el borrado de la cuenta " + cual + " no llega a hacerse, la sesión sigue; si luego se la cierran, se avisa", async () => {
     const a = await abre(conSesion(), "va", ES, dueno); a.red = "no";
     await assert.rejects(a.g.cloud.deleteAccount("x"));
     assert.deepEqual([a.disco.has(CLAVE), a.disco.get("mc_sesion"), a.franja()], [true, "1", false]);
