@@ -2128,3 +2128,7 @@ reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador c
 retiene o rechaza. Vigilan que haya una sola subida por cambio, que sin red no se lancen intentos en ráfaga, que nada pase a la cuenta
 que entre después ni salga del modo pruebas, y que los dos móviles acaben igual. Leen `public/index.html`: hay que compilar antes.
 Pesa 564 s y va repartida.
+
+Toque que espera a su fichero (23/12/2026): `tests/toque-que-espera.test.mjs` retiene `ayuda.js` e `informe.js` y cambia
+mientras la cartera, la sesión, la pantalla o el mes; con `AELY_SOURCE_REF=<sha>` corre contra una revisión anterior.
+En el navegador, `e2e/toque-que-espera.spec.mjs` y los dos últimos casos de `e2e/otra-cuenta.spec.mjs`.
