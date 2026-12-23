@@ -27,10 +27,10 @@ const enteroEnTitulo = async (loc) => {
   expect(await loc.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 };
 
-const abre = async (page, par) => {
+const abre = async (page, par, mas = {}) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.clock.install({ time: now });
-  await seedLoggedInDashboard(page, { accounts, investments, settings, budget: 0, expenses: [NOMINA, CAFE, AVISO, ...par] });
+  await seedLoggedInDashboard(page, { accounts, investments, settings, budget: 0, expenses: [NOMINA, CAFE, AVISO, ...par], ...mas });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   await dismissNews(page);
@@ -95,4 +95,21 @@ test("★ elegir Inversión en la lista de categorías mueve solo esa fila y no 
   await expect(ficha.getByTestId("exp-traspaso-derivado")).toHaveCount(0);
   await expect(suelta.locator(".nm-title")).toHaveText("Movimiento");
   await intacto(page, DUDA, ["ingreso", "inversion"]);
+});
+
+/* El otro móvil ya dijo que sí y aquí falta una de las dos filas (23/12/2026): la ficha ofrecía otra pareja, y al pulsarla
+   quedaba guardada aunque después llegara la buena. */
+test("★ la fila de un dividendo ya dicho no se ofrece con otra mientras la suya no baja", async ({ page }) => {
+  const [entra, sale] = CENTIMOS, otra = fila(6, "trade_republic", 21, -0.47, "Movimiento", "ingreso"), par = [otra, sale];
+  const si = "traspasoNo|dividendo|" + JSON.stringify([entra, sale].map((f) => [f.id, JSON.stringify([f.ent, f.date.slice(0, 10), f.amount, f.merchant])]).concat("si"));
+  const suelta = await abre(page, par, { reciboNo: [si], reciboNoAt: { [si]: now.getTime() - 3600000 } }), ficha = page.locator(".v4-exp-sheet");
+  await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
+  for (const f of [suelta, gastosRoot(page).locator(`button.v4-mov[data-expense-id="${sale.id}"]`)]) {
+    await f.click();
+    await expect(ficha.locator('[data-testid$="-cat-more"], [data-testid$="-cat-elegida"]').first()).toBeVisible();
+    await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(0);
+    await page.goBack();
+    await expect(ficha).toHaveCount(0);
+  }
+  await intacto(page, par, ["ingreso", "otros"]);
 });

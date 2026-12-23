@@ -324,6 +324,48 @@ function suite(c){
   caso("con la otra fila aún sin bajar no se toca la que está: ni vuelve a contar ni se pregunta",()=>{
     for(const n of [1,2]){ const v=nube(dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE]))); v.expenses=v.expenses.filter(e=>e.id!==uuid(n)); assert.deepEqual(copia(c.reconcileObDupes(v).recat),[]); assert.deepEqual(pide(v),[]); }
   });
+  /* La fila de un «sí» a la que le falta la otra es de esa pareja (revisión del 23/12/2026): el botón ofrecía otra, y al pulsarlo
+     quedaba guardada. Se comparan los ids, no los totales: con el mismo importe cuadran aunque la pareja sea la que no es. */
+  const quien=s=>s.expenses.map(e=>{ const o=c.dividendoReinvertido(e,s)||c.dividendoPosible(e,s)||c.dividendoDescartado(e,s); return o?+e.id.slice(-6)+(c.dividendoReinvertido(e,s)?"=":"?")+ +o.id.slice(-6):""; }).filter(Boolean).sort();
+  const E3=x=>con(ENTRA,Object.assign({id:uuid(13),date:"2026-12-21T12:00:00.000Z"},x)), S4=x=>con(SALE,Object.assign({id:uuid(14),date:"2026-12-23T12:00:00.000Z"},x));
+  // El otro móvil: sin la fila `n` y con `mas`, en sus categorías o en las viejas. Devuelve también la que falta.
+  const aMedias=(s,n,mas,vieja)=>{ const v=nube(s), falta=v.expenses.find(e=>e.id===uuid(n)); v.expenses=v.expenses.filter(e=>e.id!==uuid(n)).concat(copia(mas)); if(vieja) v.expenses.forEach(e=>{ if(e.id===uuid(3-n)) e.category=e.amount<0?"ingreso":"otros"; }); return [v,falta]; };
+  const llega=(v,falta,id)=>sinc(Object.assign({},v,{expenses:v.expenses.concat(id?con(falta,{id:id}):falta)}));
+  caso("la fila de un «sí» a la que le falta la otra no se ofrece con ninguna, ni al revés, y al llegar es la pareja que dijo",()=>{
+    const si=dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE]));
+    for(const [n,mas] of [[1,[E3()]],[2,[S4()]]]) for(const vieja of [0,1]) for(const via of [s=>s,copia,s=>Object.assign(c.slimForCloud(s),{expenses:s.expenses,bankTx:[]})]) for(const id of [null,"ffffffff"+uuid(n).slice(8)]){
+      const [v0,falta]=aMedias(si,n,mas,vieja), v=via(sinc(v0)); assert.deepEqual(quien(v),[]); assert.deepEqual(copia(c.reconcileObDupes(v0).recat),[]);
+      const a=pantalla(c,v); for(const k of [3-n,n===1?13:14]) a.div(k);
+      assert.deepEqual(copia(a.state.reciboNo),copia(si.reciboNo),"pulsar no guarda otra pareja"); assert.deepEqual(quien(llega(a.state,falta,id)),["1=2","2=1"]);
+    }
+    // Aunque sobren filas iguales ese mismo día.
+    const hoy={date:SALE.date,obOrd:2}; assert.deepEqual(quien(aMedias(si,1,[E3(hoy),con(E3(hoy),{id:uuid(15),obOrd:3}),S4(hoy)],1)[0]),[]);
+    // Las otras dos, si casan entre sí, se preguntan como si la que falta ya estuviera.
+    const dia={date:"2026-12-20T12:00:00.000Z"}, [w,f]=aMedias(si,1,[E3(dia),S4(dia)]); assert.deepEqual(quien(w),["13?14","14?13"]); assert.deepEqual(quien(llega(w,f)),["13?14","14?13","1=2","2=1"]);
+  });
+  caso("también espera tras un «no», un deshacer o un cambio de fecha; si se borró de verdad, la otra queda libre",()=>{
+    const di=(...pasos)=>{ const a=pantalla(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE])); pasos.forEach(([que,...x],i)=>{ c.__ahora=AHORA+i*60000; a[que](...x); }); c.__ahora=AHORA; return a.state; };
+    const no=di(["div",1],["no",1]), [v,f]=aMedias(no,1,[E3()]); assert.deepEqual(quien(v),[]); assert.deepEqual([cat(sinc(v),2),cat(sinc(v),13)],["otros","ingreso"]); assert.deepEqual(quien(llega(v,f)),["1?2","2?1"]);
+    assert.deepEqual(quien(aMedias(di(["div",1],["borra",1],["deshaz"]),1,[E3()],1)[0]),[]);
+    const E32=E3({date:ENTRA.date,obOrd:2}), movida=di(["div",1],["fecha",1,"2026-12-21"]), [m,g]=aMedias(movida,1,[E32],1);
+    assert.deepEqual(quien(m),[]); assert.deepEqual(quien(llega(m,g)),["1=2","2=1"]);
+    // Ida y vuelta: manda el último día, venga como venga ordenada la lista.
+    const vuelta=di(["div",1],["fecha",1,"2026-12-21"],["fecha",1,"2026-12-22"]); vuelta.reciboNo.reverse(); assert.deepEqual(quien(aMedias(vuelta,1,[E32],1)[0]),[]);
+    for(const [borrada,otra] of [[di(["div",1],["borra",1]),E3()],[di(["div",1],["fecha",1,"2026-12-21"],["borra",1]),E32]]) assert.deepEqual(quien(sinc(aMedias(borrada,2,[SALE,otra])[0])),["13?2","2?13"]);
+  });
+  caso("la que no llega nunca no deja a la otra atrapada: cuenta donde está y elegir su categoría la suelta",()=>{
+    const [v]=aMedias(dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE])),1,[E3()],1); assert.equal(mes(sinc(v)).gastos,1510+47);
+    const a=pantalla(c,v); a.setCat(2,"otros"); assert.deepEqual(quien(a.state),["13?2","2?13"]);
+    const b=pantalla(c,copia(v)); b.setCat(2,"super"); assert.equal(cat(sinc(b.state),2),"super");
+  });
+  caso("a la que espera a la otra no la mueve ninguna regla, ni compra, y enlazarla a un recibo sí quita el «sí»",()=>{
+    const si=dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE])), lejos=S4({date:"2026-12-25T12:00:00.000Z"});
+    assert.deepEqual(copia(c.reconcileObDupes(aMedias(si,2,[lejos],1)[0]).recat),[],"otra salida de días después no se la lleva");
+    const k=pantalla(c,aMedias(si,2,[lejos],1)[0]); k.setCat(14,"inversion"); assert.equal(cat(k.state,1),"ingreso");
+    const [v,f]=aMedias(si,1,[],1), a=pantalla(c,v); a.setCat(2,"inversion"); assert.deepEqual(copia(a.state.investments),estado([]).investments); assert.deepEqual(copia(a.state.reciboNo),copia(si.reciboNo)); assert.deepEqual(quien(llega(a.state,f)),["1=2","2=1"]);
+    const [w,g]=aMedias(si,1,[],1); w.expenses.find(e=>e.id===uuid(2)).reciboId="r"; w.fixed=[{id:"r",day:22,freq:"mes",account:"trade_republic",name:"Luz Ejemplo",amount:X}];
+    const u=sinc(w); delete u.expenses.find(e=>e.id===uuid(2)).reciboId; u.fixed=[]; const z=llega(u,g); assert.deepEqual(par(z),[]); assert.deepEqual([cat(z,1),cat(z,2)],["ingreso","otros"]);
+  });
   caso("cambiarle la fecha en su ficha no deshace el dividendo, y el móvil con otros ids la sigue encontrando",()=>{
     const a=pantalla(c,dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE]))); a.fecha(1,"2026-12-21");
     const v=nube(a.state); v.expenses.forEach(e=>{ if(e.id===uuid(1)) e.id=uuid(77); });
@@ -412,8 +454,20 @@ const MUTANTES=[
   [B,"[div.par,div.medio].forEach(function(m){ m","[div.par].forEach(function(m){ m"],
   [B,"div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; ","[].forEach(function(e){ "],
   [B,"cat:contar(e), firme:true }","cat:contar(e) }"],
-  [B,"||d.filas[1-i]||borrada(d.v[1-i])))","||d.filas[1-i]))"],
-  [B,"||d.filas[1-i]||borrada(d.v[1-i])))","||true))"],
+  [B,"&&!d.filas[1-i]&&!borrada(d.v[1-i]);","&&!d.filas[1-i];"],
+  [B,"r.espera.set(de(x),si); if(si) return; }","r.espera.set(de(x),si); }"],
+  // La fila que espera a la otra (23/12/2026).
+  [B,"else if(falta){","else if(falta&&si){"],
+  [B,"if(falta&&si&&i===1&&dividendoEsDeRecibo(s,x)) r.deRecibo.push(d);\n      else if","if"],
+  [B,"d.filas.filter(Boolean)","d.filas"],
+  [B,"&&!reg.espera.has(String(x.id))&&dividendoFilaApta(","&&dividendoFilaApta("],
+  [B,"||reg.medio.has(k)||reg.espera.has(k)||","||reg.medio.has(k)||"],
+  [B,"if(si) usadoTwin[id]=1; });","});"],
+  [B,"    fechas.forEach(function(f){ if(f.v[0][0]===q[0]||f.v[0][1]===q[1]) q=f.v[1]; });\n",""],
+  [B,"fechas.sort(function(a,b){ return a.at-b.at; }).forEach(","fechas.forEach("],
+  [G,"&&!div.espera.has(String(e.id)); })","; })"],
+  [G,"&&(enEspera||s.expenses","&&(false||s.expenses"],
+  [G,"&&!enEspera&&(nombrada","&&(nombrada"],
   [B,"if(entran.length||borrada){","if(false){"],
     [B,"g.catAckAt==null&&String(g.date).slice(0,7)===madridYmdParts(Date.now()).ym)","g.catAckAt==null)"],
   [B,"entran.some(function(e){ return e.category===\"ingreso\"&&esGemeloCashback(e,g); })","true"],
@@ -429,11 +483,11 @@ const MUTANTES=[
   [B,"return b.at-a.at||(a.k<b.k?-1:1); }).forEach(function(d){","return a.at-b.at||(a.k<b.k?-1:1); }).forEach(function(d){"],
   [B,"hora=Math.max(hora,d.at+1); });","{} });"],
   [B,"r.duda.add(de(x));","{}"],
-  [B,"if(que===\"fecha\") fechas.push(v); else","if(que===\"fecha\"); else"],
+  [B,"if(que===\"fecha\") fechas.push({v:v,at:Number(at[k])||0}); else","if(que===\"fecha\"); else"],
   [B,"if(!dividendoEsDeRecibo(s,b)) return pon(","if(true) return pon("],
   [B,"      r.deRecibo.push(d);\n",""],
-  [B,"[dividendoClave(d.filas,\"no\")],true,d.at+1)","[dividendoClave(d.filas,\"no\")],true,d.at-1)"],
-  [B,"return !reg.mano.has(String(x.id))&&dividendoFilaApta(","return dividendoFilaApta("],
+  [B,",\"no\")],true,d.at+1)",",\"no\")],true,d.at-1)"],
+  [B,"return !reg.mano.has(String(x.id))&&","return "],
   [B,"||espera(f.bankAmount)",""],
   [B,"return f&&espera(fixedBancoIn(f,m,y));","return false;"],
   [B,"const libre=function(o){ return dividendoEsDeRecibo(s,e.amount>0?e:o)?null:o; }","const libre=function(o){ return o; }"],
