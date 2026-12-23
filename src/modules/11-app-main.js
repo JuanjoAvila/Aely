@@ -240,9 +240,6 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
-    // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
-    // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
-    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
     if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
@@ -551,6 +548,11 @@ function App(){
       return Promise.resolve(null);
     }
     const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
+    /* Un día repetido por un móvil sin actualizar ocupa en la nube el hueco del más antiguo de los 14 que
+       viajan: solo entonces se comparan los que quedan. Sin repetidos se miran todos, o una corrección del
+       más antiguo no subía (23/12/2026). */
+    const caben={},deNube=read.baseData&&slimForCloud(read.baseData).accountBalanceHistory||{},limpio=mergeAccountBalanceHistory({},deNube);
+    Object.keys(limpio).forEach(function(k){if(deNube[k].length>=14&&limpio[k].length<deNube[k].length)caben[k]=limpio[k].length;});
     // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
     const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     // Tras releer a otro móvil, el cache del último ACK tiene otra revisión. Un sello local
@@ -562,6 +564,9 @@ function App(){
       const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
+      // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
+      const hist=value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
+      Object.keys(caben).forEach(function(k){if(hist[k])hist[k]=hist[k].slice(-caben[k]);});
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -1090,7 +1095,10 @@ function App(){
           // La nube lleva una ventana corta: un cliente antiguo no debe borrar los cierres
           // locales. El marcador sólo delimita este historial, nunca concede una sesión.
           if(sessionRef.current&&sessionRef.current.user&&sessionRef.current.user.id===u){
-            baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,baseObj.accountBalanceHistory):cloudState.accountBalanceHistory||{};
+            /* Con lo local más nuevo, `baseObj` traía el histórico de aquí y la nube no se miraba: la víspera que
+               corregía a mano el móvil atrasado se perdía, y se le devolvía la de antes (23/12/2026). */
+            const visto=prev._stateSync&&prev._stateSync.owner===u&&prev._stateSync.base||{};
+            baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,cloudState.accountBalanceHistory,localNewer&&!goalState._goalSync.cloudOnly?visto.accountBalanceHistory||{}:null):cloudState.accountBalanceHistory||{};
             baseObj.assetValueHistory=sameOwner?mergeAccountBalanceHistory(prev.assetValueHistory,baseObj.assetValueHistory):cloudState.assetValueHistory||{};
             baseObj._historyOwner=du;
           }
@@ -3201,7 +3209,7 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){
@@ -4286,6 +4294,12 @@ function App(){
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
+    const fingerStep=y-fingerLastY.current;
+    if(Math.abs(fingerStep)>=2){
+      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
+      fingerScrollDir.current=fingerStep<0?1:-1;
+      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
+    }
     const ddx=x-startX.current, ddy=y-startY.current;
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
@@ -4673,22 +4687,11 @@ function App(){
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
     const c=function(e){ gestRef.current.c(e); };
-    /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
-       esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
-    const d=function(e){
-      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
-      if(!dragging.current||Math.abs(paso)<2) return;
-      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
-      fingerScrollDir.current=paso<0?1:-1;
-      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
-    };
-    el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
     el.addEventListener("touchmove", m, {passive:false});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
-      el.removeEventListener("touchmove", d, true);
       el.removeEventListener("touchstart", s);
       el.removeEventListener("touchmove", m);
       el.removeEventListener("touchend", t);
@@ -5032,7 +5035,7 @@ function App(){
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),key:id,onScroll:onPageScroll},
       show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
@@ -5094,7 +5097,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),

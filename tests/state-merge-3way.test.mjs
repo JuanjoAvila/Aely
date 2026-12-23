@@ -30,10 +30,35 @@ function hoy(local,nube,localNewer){ return localNewer?local:Object.assign({},lo
 test('existe la fusión pura y la base se arma sin lo que viaja aparte',()=>{
   assert.equal(typeof c.fusionarEstado3,'function');
   assert.equal(typeof c.estadoSyncBase,'function');
-  const base=c.estadoSyncBase(Object.assign(cartera(),{bankTx:[{x:1}],accountBalanceHistory:{c1:[1,2]},_stateSync:{owner}}));
-  ['expenses','bankTx','accountBalanceHistory','debts','fixed','goals','_stateSync','_savedAt'].forEach(k=>assert.ok(!(k in base),k));
+  const base=c.estadoSyncBase(Object.assign(cartera(),{bankTx:[{x:1}],assetValueHistory:{i1:[1,2]},_stateSync:{owner}}));
+  ['expenses','bankTx','accountBalanceHistory','assetValueHistory','debts','fixed','goals','_stateSync','_savedAt'].forEach(k=>assert.ok(!(k in base),k));
   igual(base.accounts,cartera().accounts);
   assert.ok(!('_stateSync' in c.slimForCloud(Object.assign(cartera(),{_stateSync:{owner,base}}))),'la base nunca sube a la nube');
+});
+
+/* El histórico de saldos SÍ va en la base desde el 23/12/2026: `mergeAccountBalanceHistory` necesita saber qué días
+   ha tocado este móvil para no devolver la víspera de antes. La fusión general lo sigue dejando a su camino. */
+test('del histórico de saldos la base guarda solo los 14 días que viajan, y la fusión ni lo mezcla ni lo apunta',()=>{
+  const dias=n=>Array.from({length:n},(_,i)=>({day:new Date(Date.UTC(2026,11,23-n+i+1)).toISOString().slice(0,10),value:1000+i}));
+  const ini=Object.assign(cartera(),{accountBalanceHistory:{'acc:c1':dias(60)}}),base=c.estadoSyncBase(ini);
+  igual(base.accountBalanceHistory,{'acc:c1':dias(60).slice(-14)});
+  assert.equal(base.accountBalanceHistory['acc:c1'][0].day,'2026-12-10');
+  const con=v=>{const h=copy(ini.accountBalanceHistory);h['acc:c1'][58].value=v;return h;};                     // la víspera, 22/12
+  const local={...copy(ini),_savedAt:5000,accountBalanceHistory:con(1234)};
+  const nube={...copy(c.slimForCloud(ini)),_savedAt:3000,budget:950};nube.accountBalanceHistory['acc:c1'][12].value=5678;
+  for(const [localNewer,suyo] of [[true,local],[false,nube]]){
+    const f=c.fusionarEstado3(base,local,nube,{localNewer});
+    assert.equal(f.estado.budget,950,'lo demás sí se fusiona');
+    assert.equal(f.estado.accountBalanceHistory,suyo.accountBalanceHistory,'el histórico sale como estaba');
+    assert.ok(!f.claves.includes('accountBalanceHistory'));assert.equal(f.conflictos.length,0);
+  }
+  // Quien lo mezcla es su camino: aquí nadie tocó la víspera, entra la de la nube; si se tocó, se queda la de aquí.
+  const mezcla=mio=>c.mergeAccountBalanceHistory(mio,nube.accountBalanceHistory,base.accountBalanceHistory)['acc:c1'];
+  assert.equal(mezcla(copy(ini.accountBalanceHistory))[58].value,5678);assert.equal(mezcla(local.accountBalanceHistory)[58].value,1234);
+  assert.equal(mezcla(copy(ini.accountBalanceHistory)).length,60,'los días que ya no viajan se quedan');
+  const sube=c.slimForCloud({...local,_stateSync:{owner,base},_sinBase:{owner,base},_baseSalida:{owner,_stateSync:{owner,base}}});
+  assert.ok(!['_stateSync','_sinBase','_baseSalida'].some(x=>x in sube),'la base nunca sube, tampoco la guardada al salir');
+  assert.equal(sube.accountBalanceHistory['acc:c1'].length,14);
 });
 
 test('A cambia una deuda y B el saldo de una cuenta: quedan los dos',()=>{

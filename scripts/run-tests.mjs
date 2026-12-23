@@ -384,6 +384,7 @@ const steps = [
   ["recibos-pausa-cifra", ["node", "--test", "tests/recibos-pausa-cifra.test.mjs"]],
   ["fin25-charge-months", ["node", "--test", "--test-concurrency=1", "tests/fin25-charge-months.test.mjs"]],
   ["saldos-cierres-por-clave", ["node", "--test", "tests/saldos-cierres-por-clave.test.mjs"]],
+  ["historico-medianoche", ["node", "--test", "tests/historico-medianoche.test.mjs"]],
   ["delta-mes-cuenta", ["node", "--test", "tests/delta-mes-cuenta.test.mjs"]],
   ["cuentas-clave-repetida", ["node", "--test", "tests/cuentas-clave-repetida.test.mjs"]],
   ["hist-pagos-mensuales", ["node", "tests/hist-pagos-mensuales.test.mjs"]],
