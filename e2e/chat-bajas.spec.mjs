@@ -2,8 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 
 /* «VER CUÁLES HAN SUBIDO», ENTERO (24/12/2026): marcar, la página de baja, lo que queda vigilado y el aviso cuando vuelven a cobrar.
-   Un aviso que no llega, o que llega dos veces, solo se ve abriendo la app. Datos inventados; reloj de las fixtures: 26/9/2026.
-   La hoja la pone el chat (`MC_CHAT.hoja`): aquí la sujeta un marco mínimo que cumple su contrato. */
+   Un aviso que no llega, o que llega dos veces, solo se ve abriendo la app. Datos inventados; reloj de las fixtures: 26/9/2026. */
 
 const cobro = (name, day, i, amount) => ({ id: name.slice(0, 2) + i, date: `2026-${String(4 + i).padStart(2, "0")}-${day}T10:00:00Z`, amount, category: "suscripciones", merchant: name, source: "ob", ent: "trade_republic", status: "BOOK" });
 const serie = (name, day, de, a) => [de, de, de, a, a, a].map((x, i) => cobro(name, day, i, x));
@@ -20,38 +19,30 @@ const cobra = (page, e) => page.evaluate((e) => MC_ASIST.set((s) => Object.assig
 async function abre(page, extra = {}) {
   await installFixtureClock(page);
   await seedLoggedInDashboard(page, { ...base, ...extra, settings: { ...base.settings, ...extra.settings } });
-  await page.addInitScript(() => { window.__avisos = []; });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
 }
-/** El chat, con su contrato: `hoja` monta lo que le dan y `di` apunta la respuesta. Devuelve los botones de la respuesta. */
-async function chat(page) {
-  return page.evaluate(async () => {
-    if (!window.MC_CHAT) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "chat.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    window.__dicho = []; window.__gestos = [];
-    MC_CHAT.di = (r) => { window.__dicho.push(r); return true; };
-    MC_CHAT.gesto = (g) => window.__gestos.push(g);
-    MC_CHAT.hoja = (que) => {
-      const d = document.createElement("div"); d.id = "marco"; document.body.appendChild(d);
-      d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:min(640px,calc(100dvh - 110px));overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:20px 18px 18px";
-      const raiz = ReactDOM.createRoot(d), cierra = () => { raiz.unmount(); d.remove(); };
-      raiz.render(typeof que === "function" ? que(cierra) : que);
-      return { cierra };
-    };
-    await Promise.all([trozoCarga("calendario-subs.js", "CalendarioSubs"), trozoCarga("chat-bajas.js", "cbBotones")]);
-    return window.cbBotones().map((b) => b.texto);
-  });
+const chat = (page) => page.locator(".ch-hoja");
+const boton = (page, name) => chat(page).getByRole("button", { name, exact: true });
+/** Se abre la ardilla y se le pregunta en qué se va el dinero: de ahí cuelga el botón. */
+async function pregunta(page) {
+  if (!(await chat(page).count())) await page.locator(".ardilla").first().click();
+  await chat(page).locator('[data-pregunta="dinero"]').click();
+  await expect(chat(page).locator(".ch-tarj").last()).toBeVisible();
+  await expect(chat(page).locator(".ch-puntos")).toHaveCount(0);
 }
-const toca = (page) => page.evaluate(() => { window.cbBotones()[0].fn(); });
+async function subidas(page, nombre = "Ver cuáles han subido") {
+  await pregunta(page); await boton(page, nombre).last().click();
+  await expect(page.getByTestId("cb-sube")).toBeVisible();
+}
 const fila = (page, name) => page.getByTestId("cb-sube").getByRole("checkbox", { name: new RegExp(name) });
 test.use({ viewport: { width: 412, height: 755 }, deviceScaleFactor: 2 });
 
 test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuando la vuelven a cobrar", async ({ page }) => {
   await abre(page);
-  expect(await chat(page)).toEqual(["Ver cuáles han subido"]);
-  await toca(page);
+  await subidas(page);
   const hoja = page.getByTestId("cb-sube"), quitar = page.getByTestId("cb-quitar");
   await expect(hoja.getByRole("heading")).toHaveText("Estas tres han subido");
   expect(plano(await hoja.innerText())).toContain("Son 4,60 € más al mes.");
@@ -63,7 +54,6 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   expect(plano(await quitar.innerText())).toBe("Quitar 3 y ahorrar 59,48 € al mes");
   await fila(page, "Spotify").click();
   expect(plano(await quitar.innerText())).toBe("Quitar 2 y ahorrar 47,49 € al mes");
-  expect(await page.evaluate(() => window.__gestos)).toEqual(["", "", "contenta", ""]);
   await quitar.click();
 
   const baja = page.getByTestId("cb-baja");
@@ -76,9 +66,11 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   await baja.locator(".cb-b", { hasText: "Gimnasio" }).getByRole("switch").click();
   await expect(page.getByTestId("cb-listo")).toHaveText("Listo, vigila una");
   await page.getByTestId("cb-listo").click();
-  await expect(page.locator("#marco")).toHaveCount(0);
-  const dicho = await page.evaluate(() => window.__dicho.map((r) => [r.estado, r.tarjeta.titulo, r.tarjeta.nota, r.tarjeta.botones.length]));
-  expect(dicho).toEqual([["Yo vigilo", "1 en vigilancia", "Netflix. Si te la vuelven a cobrar, te aviso.", 1]]);
+  await expect(baja).toHaveCount(0);
+  const dicho = chat(page).locator(".ch-tarj").last();
+  await expect(dicho).toContainText("1 en vigilancia");
+  await expect(dicho).toContainText("Netflix. Si te la vuelven a cobrar, te aviso.");
+  await expect(chat(page).locator(".ch-estado")).toHaveText("Yo vigilo");
   expect((await estado(page, "subsVigila")).map((v) => v.nombre)).toEqual(["Netflix"]);
 
   // El cargo del mes que viene, y otro que aún está retenido: avisa el firme, y solo una vez aunque se vuelva a abrir.
@@ -100,10 +92,17 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
 
 test("lo vigilado se quita desde la hoja, y entonces ya no avisa", async ({ page }) => {
   await abre(page);
-  await chat(page); await toca(page);
+  await subidas(page);
   await fila(page, "Netflix").click(); await page.getByTestId("cb-quitar").click(); await page.getByTestId("cb-listo").click();
+  await expect(page.getByTestId("cb-baja")).toHaveCount(0);
+  // Desde la propia respuesta se llega a lo vigilado, y atrás devuelve al chat.
+  await boton(page, "Ver lo que vigilo").click();
+  await expect(page.getByTestId("cb-vigila")).toContainText("Netflix");
+  await page.goBack();
+  await expect(page.getByTestId("cb-vigila")).toHaveCount(0);
+  await expect(chat(page)).toBeVisible();
   // Las que siguen subiendo, y debajo lo vigilado; la vigilada ya no se ofrece.
-  await toca(page);
+  await boton(page, "Ver cuáles han subido").click();
   await expect(page.getByTestId("cb-sube").getByRole("checkbox")).toHaveCount(2);
   const sigue = page.getByTestId("cb-sigue");
   await expect(sigue).toHaveAttribute("aria-checked", "true");
@@ -118,10 +117,13 @@ test("lo vigilado se quita desde la hoja, y entonces ya no avisa", async ({ page
 
 test("sin subidas no ofrece nada, y con los importes ocultos no enseña ninguno", async ({ page }) => {
   await abre(page, { expenses: serie("Netflix", "05", 14.99, 14.99) });
-  expect(await chat(page)).toEqual([]);
-  await page.evaluate((l) => MC_ASIST.set((s) => Object.assign({}, s, { expenses: l })), base.expenses);
-  await page.evaluate(() => { DISP.oculto = true; });
-  await toca(page);
+  await pregunta(page);
+  await expect(boton(page, "Ver cuáles han subido")).toHaveCount(0);
+  await page.goBack();
+  await expect(chat(page)).toHaveCount(0);
+  await page.evaluate((l) => MC_ASIST.set((s) => Object.assign({}, s, { expenses: l, settings: Object.assign({}, s.settings, { ocultarImportes: true }) })), base.expenses);
+  await expect.poll(() => page.evaluate(() => DISP.oculto)).toBe(true);
+  await subidas(page);
   await fila(page, "Netflix").click();
   expect(await page.getByTestId("cb-sube").innerText()).not.toMatch(/\d,\d\d/);
   await page.getByTestId("cb-quitar").click();
@@ -131,10 +133,13 @@ test("sin subidas no ofrece nada, y con los importes ocultos no enseña ninguno"
 for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) test(`Enorme a 360 cabe entero: ${lang}, ${theme}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await abre(page, { settings: { theme, lang, textSize: "huge" } });
-  await chat(page); await toca(page);
+  await pregunta(page);
+  await chat(page).getByRole("button", { name: await page.evaluate(() => t("cb_ver")) }).click();
+  await expect(page.getByTestId("cb-sube")).toBeVisible();
+  await page.waitForTimeout(700);
   const cabe = async (id) => {
     const mal = await page.getByTestId(id).evaluate((e) => {
-      const m = document.getElementById("marco").getBoundingClientRect(), r = [];
+      const m = document.querySelector(".ch-panel").getBoundingClientRect(), r = [];
       e.querySelectorAll("button,a,h2,p,.cb-n,.cb-n span,.cb-i,.cb-t").forEach((x) => { const b = x.getBoundingClientRect(); if (b.right > m.right + 1 || b.left < m.left - 1 || x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== "inline") r.push(x.className + ":" + x.textContent.slice(0, 40)); });
       return r;
     });
@@ -147,5 +152,7 @@ for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) t
   await cabe("cb-sube");
   await page.getByTestId("cb-quitar").click();
   await cabe("cb-baja");
+  // El segundo paso se ve desde su título.
+  expect(await page.getByTestId("cb-baja").evaluate((e) => e.getBoundingClientRect().top >= document.querySelector(".ch-panel").getBoundingClientRect().top)).toBe(true);
   if (process.env.CB_FOTO) await page.screenshot({ path: `${process.env.CB_FOTO}/xl-${lang}-${theme}-2.png` });
 });
