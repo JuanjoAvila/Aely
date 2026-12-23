@@ -1041,7 +1041,7 @@ function App(){
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
         // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
-        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt);
+        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt,stateRef.current);
         // LAST-WRITE-WINS: si lo LOCAL es más reciente (p.ej. cambios hechos sin conexión),
         // NO lo pisamos con la nube vieja; solo unimos los gastos (aditivo). Si la nube es más
         // nueva o igual, adoptamos su estado. Los gastos SIEMPRE se mezclan (nunca se pierden).

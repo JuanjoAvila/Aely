@@ -41,6 +41,7 @@ function entorno(src, visible = "visible") {
   const fila = c.expenseFromRow, mezcla = c.mergeExpensesFromCloud;
   c.expenseFromRow = function () { tarea().filas++; return fila.apply(this, arguments); };
   c.mergeExpensesFromCloud = function () { tarea().mezclas++; return mezcla.apply(this, arguments); };
+  env.cedeReal = c.mcCedeHilo;
   c.mcCedeHilo = () => new Promise((ok) => setTimeout(() => {
     const n = env.tareas.push({ filas: 0, mezclas: 0 }) - 1;
     if (env.alCeder) env.alCeder(n);
@@ -153,4 +154,22 @@ test("con pocas filas o con la app escondida no se cede el hilo", async () => {
   await pocas.pull(); assert.equal(pocas.tareas.length, 1);
   const oculta = prepara(real, "hidden");
   await oculta.pull(); assert.equal(oculta.tareas.length, 1);
+});
+
+test("si se esconde a media lectura, acaba sin esperar al temporizador y ni pierde ni dobla nada", async () => {
+  const v = prepara(deUnTiron), debe = foto(v, await v.pull());
+  for (const n of [1, 12, 25]) {
+    // Con la app escondida, Android puede tener el temporizador parado hasta que se vuelve: aquí no salta nunca.
+    const e = prepara(real); let descansos = 0, cede = false;
+    e.c.mcCedeHilo = () => { cede = true; const p = e.cedeReal(); cede = false; return p; };
+    e.c.setTimeout = (f, ms) => { if (cede && ++descansos >= n) { e.c.document.visibilityState = "hidden"; if (descansos > n) return 0; } return setTimeout(f, ms); };
+    const r = await Promise.race([e.pull(), new Promise((ok) => setTimeout(ok, 1500, "parada"))]);
+    assert.notEqual(r, "parada", "se quedó esperando, escondida en el descanso " + n);
+    assert.equal(descansos, n, "ni un descanso más");
+    assert.deepEqual(foto(e, r), debe);
+    // Al volver se lee otra vez, y lo mismo no cambia nada.
+    e.c.document.visibilityState = "visible"; e.c.setTimeout = setTimeout;
+    const s = e.stateRef.current; await e.pull();
+    assert.equal(e.stateRef.current, s);
+  }
 });

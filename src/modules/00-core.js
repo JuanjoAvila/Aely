@@ -5792,7 +5792,8 @@ const LECTURA_A_RATOS=400, LECTURA_RATO_MS=8;
 function lecturaGrande(rows){
   return Array.isArray(rows) && rows.length>LECTURA_A_RATOS && typeof document!=="undefined" && document.visibilityState==="visible";
 }
-function mcCedeHilo(){ return new Promise(function(sigue){ setTimeout(sigue,0); }); }
+// Si la app se esconde a media lectura, lo que queda va seguido: con el temporizador frenado esperaría a que él volviera.
+function mcCedeHilo(){ return document.visibilityState==="visible" ? new Promise(function(sigue){ setTimeout(sigue,0); }) : Promise.resolve(); }
 async function lecturaARatos(rows, estado, vigente, readStartedAt){
   const foto=estado(), reglas=USER_CAT_RULES, propias=USER_OVERRIDES;
   const vale=function(){ return vigente() && reglas===USER_CAT_RULES && propias===USER_OVERRIDES && mcMismoEstadoSinSellos(foto, estado()); };
@@ -6632,11 +6633,19 @@ function goalSyncKeepEqual(prev,next){
    tenerla en sus deps (el ciclo de nómina mira 45 días atrás a la hora exacta, el reparto mira el mes) y quien
    los ponía al día en cada lectura de después era justo esa sustitución. Conservar también entonces dejaría cifras de
    ayer; una señal de «día nuevo» no basta, porque el ciclo cambia sin cambiar el día. El día sí se mira: abrir
-   a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden). */
-function nubePuedeConservar(calculado,ahora){
+   a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden).
+   Tampoco si en ese rato vence algo a su hora exacta: la nómina a los 45 días (`lastPaydayOf`), el sueldo a los 40 y 110
+   (`repSueldoHabitual`), la lectura de Trade Republic al día y a los 30 (`saldoLoMandaPuenteNativo`) o un apunte con
+   hora de dentro de un momento. Si se conserva justo ahí, lo vencido sigue contando hasta la próxima lectura. */
+function nubePuedeConservar(calculado,ahora,s){
   if(!(ahora>=calculado&&ahora-calculado<30000)) return false;   // un reloj que retrocede tampoco vale
   const dia=function(ms){ return new Date(ms).toDateString()+netWorthDay(ms); };
-  return dia(calculado)===dia(ahora);
+  if(dia(calculado)!==dia(ahora)) return false;
+  const vence=function(ms){ return [0,1,30,40,45,110].some(function(d){ const t=ms+d*86400000; return t>=calculado&&t<=ahora; }); };
+  const exps=s&&s.expenses||[], marcas=gastosMs(exps);
+  // `gastosMs` pone «ahora» a una fecha ilegible, y esa no vence: contarla dejaría sin conservar siempre.
+  return ![s&&s.lastTrCash,s&&s.lastTrSync].some(function(x){ return x&&vence(new Date(x).getTime()); })
+    &&!exps.some(function(e,i){ return vence(marcas[i])&&!!e&&!isNaN(_pdMs(String(e.date||"").trim())); });
 }
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
    Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va

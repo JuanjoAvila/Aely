@@ -2,6 +2,7 @@
 // meta de Libertad. Oráculo a mano en céntimos; el reloj es el sábado 21/11/2026 (Madrid).
 // Cifras inventadas (el repo es público).
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import {cargarMotor,base,mov,dia,AHORA} from "./helpers/plan-reparto-fixture.mjs";
 
 const c=cargarMotor();
@@ -156,6 +157,12 @@ t("al cambiar el día se rehace, el del móvil o solo el de Madrid, y Mi ciclo n
     mira(s,"2026-11-21T23:30:00Z",true,"en Canarias sigue siendo el 21, en Madrid ya es el 22");
     mira(s,"2026-11-22T00:30:00Z",true,"cambia el día del móvil");
     mira(s,"2026-12-01T09:00:00Z",true,"cambia el mes");
+    // La app abierta de un día para otro, o una regla recién enseñada, con el MISMO estado delante: también se rehace.
+    const quieta=Object.assign({},s), cuenta=(iso)=>{ const T=reloj(iso); return veces(()=>m.gastoRealMedio(quieta,T)); };
+    assert.ok(cuenta("2026-11-20T10:00:00Z")>0); assert.equal(cuenta("2026-11-20T18:00:00Z"),0,"el mismo día no");
+    assert.ok(cuenta("2026-11-21T10:00:00Z")>0,"otro día con el mismo estado");
+    m.__otras={"tienda rara|sabadell|1":{cat:"ocio",at:1}}; vm.runInContext("USER_CAT_RULES=__otras",m);
+    assert.ok(cuenta("2026-11-21T10:00:00Z")>0,"otras reglas con el mismo estado");
     // Los meses son naturales y cerrados: con Mi ciclo o sin él, la misma cifra.
     const T=reloj("2026-11-21T22:50:00Z");
     assert.deepEqual(plano(nat),plano(m.gastoRealMedio(estado(seis),T)));

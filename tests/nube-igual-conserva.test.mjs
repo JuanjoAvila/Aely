@@ -122,3 +122,22 @@ test("una lectura que conserva no estrena la hora de lo pintado: la siguiente, p
   reloj.ms+=20000;antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),MEZCLA,"40 s desde lo pintado");
   reloj.ms+=5000;antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),[],"recién rehecho vuelve a conservar");
 });
+/* El medio minuto de conservar puede caer justo encima de una hora exacta: el mismo día, segundos antes y segundos después. */
+test("★ si la nómina cumple sus 45 días entre abrir y leer, la lectura rehace y el ciclo ya no la cuenta",async()=>{
+  const vence=Date.parse(nomina().expenses[0].date)+45*864e5,reloj={ms:vence-20000},m=movil(conBase(nomina()),{data:nomina(),updated_at:"r1"},reloj),memo=ciclo(m.c);
+  await m.sync();assert.ok(memo(m.estado()),"todavía la cuenta");
+  reloj.ms=vence+5000;await m.sync();
+  assert.equal(m.c.lastPaydayOf(m.estado().expenses),null,"premisa: recién abierta no la contaría");assert.equal(memo(m.estado()),null);
+});
+test("★ si el saldo de Trade Republic cumple 30 días entre abrir y leer, la lectura rehace",async()=>{
+  const reloj={ms:Date.parse("2026-10-05T10:00:00Z")},cobro=new Date(reloj.ms+15000-30*864e5).toISOString(),s=()=>({...semilla(),lastTrCash:cobro});
+  const m=movil(conBase(s()),{data:s(),updated_at:"r1"},reloj);
+  await m.sync();reloj.ms+=25000;const antes=m.estado();await m.sync();
+  assert.deepEqual(rehechos(antes,m.estado()),MEZCLA);
+});
+test("solo cuentan los límites que caen dentro del rato, y una fecha ilegible no vence nunca",()=>{
+  const c=movil(semilla(),null).c,a=Date.parse("2026-10-05T10:00:00Z"),b=a+10000,D=864e5,con=ms=>({expenses:[{id:"x",date:new Date(ms).toISOString()}]}),f=s=>c.nubePuedeConservar(a,b,s);
+  for(const d of [0,1,30,40,45,110]){assert.equal(f(con(a+5000-d*D)),false,d+" días");assert.equal(f(con(a-5000-d*D)),true,d+" días, vencido ya al abrir");assert.equal(f(con(b+5000-d*D)),true,d+" días, vence después");}
+  for(const k of ["lastTrCash","lastTrSync"])assert.equal(f({expenses:[],[k]:new Date(a+5000-30*D).toISOString()}),false,k);
+  for(const date of ["sin fecha","",null,undefined])assert.equal(f({expenses:[{id:"x",date}]}),true,String(date));
+});

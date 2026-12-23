@@ -1353,13 +1353,15 @@ function gastoRealMedio(state, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
-  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
-  if(hit&&hit.mesKey===mesKey) return hit.val;
   // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
   // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
-  const hoy=new Date().toDateString()+netWorthDay(), u=_gastoRealUltimo;
-  if(state&&u&&u.mesKey===mesKey&&u.hoy===hoy&&u.reglas===USER_CAT_RULES&&mcMismoEstadoSinSellos(u.s,state)){
-    _gastoRealMemo.set(state,{mesKey:mesKey,val:u.val});
+  // Se miran también con el mismo estado: la app abierta de un día para otro no lo cambia.
+  const mesKey=inicioDeMesMs(nowMs), hoy=new Date().toDateString()+netWorthDay();
+  const vale=function(x){ return !!x&&x.mesKey===mesKey&&x.hoy===hoy&&x.reglas===USER_CAT_RULES; };
+  const hit=state&&_gastoRealMemo.get(state), u=_gastoRealUltimo;
+  if(vale(hit)) return hit.val;
+  if(state&&vale(u)&&mcMismoEstadoSinSellos(u.s,state)){
+    _gastoRealMemo.set(state,u);
     return u.val;
   }
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
@@ -1411,8 +1413,8 @@ function gastoRealMedio(state, nowMs){
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
     vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
   if(state){
-    _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
     _gastoRealUltimo={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,val:val};
+    _gastoRealMemo.set(state,_gastoRealUltimo);
   }
   return val;
 }
