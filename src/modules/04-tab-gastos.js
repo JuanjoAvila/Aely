@@ -844,7 +844,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, fila, cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
     }).catch(function(){});
   };
-  const setCat=function(ex,newCat){
+  // `dividendo`: viene del botón de la ficha, el único sitio donde se dice que dos filas son un dividendo reinvertido.
+  const setCat=function(ex,newCat,dividendo){
     if(withdrawalPending.current[ex.id]||sourceActionBusy(ex.id)) return;
     if(newCat==="traspaso" && canRecognizeWithdrawal(ex)){ recognizeWithdrawal(ex); return; }
     const mkey=catKey(ex.merchant);
@@ -878,13 +879,18 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // gemela va con ella — si no, sigue contando como ingreso del mes (2026-08-04, queja suya:
       // «me lo detecta duplicado en inversiones y luego como ingreso al principio del mes»).
       // Las dos patas del dividendo reinvertido van y vuelven juntas: si no, contaría solo media pareja (22/12/2026).
-      const aInv=newCat==="inversion", div=dividendoRegistro(s), exId=String(ex.id), media=!aInv&&div.medio.get(exId);
-      let otraPata=dividendoReinvertido(ex,s)||(aInv?dividendoPosible(ex,s)||dividendoDescartado(ex,s):media&&media.category==="inversion"?media:null), twinId=null;
-      if(aInv&&!otraPata){
-        // La que ya es de una pareja no se le quita, y primero la que casa por fecha con esta.
-        const libres=s.expenses.filter(function(e){ return e&&!div.par.has(String(e.id))&&!div.medio.has(String(e.id)); });
-        const lista=libres.filter(function(e){ return e.category==="ingreso"&&dividendoCasan(e,ex); }).concat(libres), tw=lista[findCashbackTwin(lista,ex)];
-        if(tw&&dividendoCasan(tw,ex)) otraPata=tw; else twinId=tw?tw.id:null;
+      const aInv=newCat==="inversion", div=dividendoRegistro(s), exId=String(ex.id), fila=s.expenses.find(function(e){ return e.id===ex.id; })||ex;
+      const junta=dividendo===true?dividendoPosible(fila,s)||dividendoDescartado(fila,s):null;
+      if(dividendo===true&&!junta) return s;
+      const casada=!aInv&&(div.par.get(exId)||div.medio.get(exId))||null, otraPata=junta||(casada&&casada.category==="inversion"?casada:null);
+      /* Elegir Inversión en la lista de categorías mueve esa fila y nada más (23/12/2026): si ese día entró lo mismo, ni se
+         lleva la entrada ni compra participaciones. Antes la app lo daba por dividendo aunque fuera el pago de un recibo. */
+      const gemela=aInv&&!junta&&s.expenses.some(function(e){ return e&&e.id!==ex.id&&sinComercioReal(e.obName!=null?e.obName:e.merchant)&&dividendoCasan(e,fila); });
+      let twinId=null;
+      if(aInv&&!junta&&!gemela){
+        // La que ya es de una pareja no se le quita.
+        const libres=s.expenses.filter(function(e){ return e&&!div.par.has(String(e.id))&&!div.medio.has(String(e.id)); }), tw=libres[findCashbackTwin(libres,ex)];
+        twinId=tw?tw.id:null;
       }
       const otraCat=aInv?newCat:otraPata&&otraPata.amount<0?"ingreso":"otros";
       // Marcar a mano un round-up/cashback como "Inversión" (o deshacerlo) compra/vende de verdad
@@ -915,7 +921,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
-        } else if(!wasInv && willBeInv && (esAviso || e.amount<0 || otraPata)){
+        } else if(!wasInv && willBeInv && (esAviso || e.amount<0 || otraPata || isTarget&&gemela)){
           // nada: no es una compra de esta ficha, y el dinero que ENTRA no compra participaciones
           // (lo que compró el dividendo reinvertido ya viene en la cartera)
         } else if(!wasInv && willBeInv){
@@ -937,10 +943,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
          («Movimiento») no se aprende regla ni override y la sincronización la volvía a pasar a traspaso
          (`salidasTraspasoPropio`, re-revisión 230, P2-2). Va en `reciboNo`, que viaja entre móviles. */
       // Igual con lo que la sincronización pasa sola a Inversión (22/12/2026).
-      const sinNombre=ex.category==="inversion"&&!otraPata&&sinComercioReal(ex.obName!=null?ex.obName:ex.merchant);
+      const sinNombre=ex.category==="inversion"&&!casada&&sinComercioReal(ex.obName!=null?ex.obName:ex.merchant);
       if((sinNombre?newCat!=="inversion":ex.category==="traspaso"||traspasoPropioDerivado(ex,s))&&newCat!=="traspaso"&&esFilaDeBanco(ex)) Object.assign(fuera,traspasoPropioNoPon(s,ex,Date.now()));
-      // Lo del dividendo se dice de esa pareja y de ninguna otra igual.
-      Object.assign(fuera,dividendoDice(Object.assign({},s,fuera,{expenses:s.expenses}),otraPata?[ex,otraPata]:[ex],aInv&&!!otraPata));
+      // Lo dicho del dividendo queda con su hora, para que mande sobre lo que otro móvil dijera antes. Inversión elegida a
+      // mano también se apunta (`mano`), o el otro móvil la tomaría por la que movía sola la versión anterior.
+      const nombrada=dividendoNombrada(s,fila), conQuien=casada||(div.mano.has(exId)?null:dividendoPosible(fila,s)||div.pareja.get(exId)||null);
+      const dice=junta?"si":aInv?(fila.category!=="inversion"&&!div.medio.has(exId)&&(nombrada||gemela)?"mano":null):nombrada||conQuien?"no":null;
+      if(dice) Object.assign(fuera,dividendoDice(Object.assign({},s,fuera,{expenses:s.expenses}),junta?[fila,junta]:dice==="no"&&conQuien&&!div.mano.has(String(conQuien.id))?[fila,conQuien]:[fila],dice));
       // «Esto no es la cuota»: lápida para que `marcarCuotasDeDeuda` no la vuelva a meter (4.21.0).
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
@@ -1386,11 +1395,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       ["category","noCard"].forEach(function(k){if(upd[k]!==orig[k])pending[k]=upd[k];});
       if(Object.keys(pending).length)upd.expenseEditPending=pending;
     }
-    set(function(s){ const otra=newDay!==origDay&&dividendoReinvertido(orig,s); return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
+    set(function(s){ return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
       expenses:s.expenses.map(function(x){ return x.id===orig.id?upd:x; })
     },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
-    // La pareja de dividendo guarda la fecha de cada fila: con la nueva, el otro móvil la sigue encontrando.
-    otra?dividendoDice(s,[upd,otra],true):null),orig,upd),orig,upd); });
+    // Lo dicho de un dividendo guarda la fecha de cada fila: con la nueva, el otro móvil la sigue encontrando.
+    dividendoFecha(s,orig,upd)),orig,upd),orig,upd); });
     // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
     if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd}); subeEdicionesDeGasto(editCola.current); }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
@@ -3799,11 +3808,11 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     React.createElement("div",{style:{marginBottom:8}},tf(paymentRelation&&paymentRelation.kind==="fixed"&&paymentRelation.id===reciboDe.id?"f_recibo_marca":"f_recibo_quiza",{name:reciboMarca})),
     React.createElement("div",{className:"v4-chips wrap"},reciboSi,
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-recibo-no",onClick:function(){ quitarRecibo(exp); }},t("f_recibo_no"))));
-  const dividendo=!!dividendoReinvertido(exp,state), dividendoOfrece=!dividendo&&!!dividendoPosible(exp,state), parDerivado=dividendo||!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
+  const dividendo=!!dividendoReinvertido(exp,state), dividendoOfrece=!dividendo&&!!(dividendoPosible(exp,state)||dividendoDescartado(exp,state)), parDerivado=dividendo||!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
   const afterMeta=React.createElement(React.Fragment,null,
     parDerivado&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t(dividendo?"f_dividendo":"f_traspaso_derivado")),
     parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",style:{marginBottom:16},onClick:function(){ noEsTraspaso(exp); }},t(dividendo?"f_dividendo_no":"f_traspaso_no")),
-    dividendoOfrece&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-dividendo-si",style:{marginBottom:16},onClick:function(){ setCat(exp,"inversion"); }},t("f_dividendo_si")),
+    dividendoOfrece&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-dividendo-si",style:{marginBottom:16},onClick:function(){ setCat(exp,"inversion",true); }},t("f_dividendo_si")),
     calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
     duplicate,paired,reciboAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).

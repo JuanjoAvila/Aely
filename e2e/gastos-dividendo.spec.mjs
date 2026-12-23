@@ -65,7 +65,7 @@ test("★ el dividendo de céntimos cuenta hasta que él lo dice, se ve lo que e
   await no.click();
   await expect(page.locator(".toast")).toHaveText(/^Vuelve a contar en .*Ingreso/);
   await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
-  await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(0);   // ya contestó: no se le vuelve a preguntar
+  await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(1);   // el mismo botón es la única vuelta atrás
   await intacto(page, CENTIMOS, ["ingreso", "otros"]);
 });
 
@@ -82,4 +82,17 @@ test("★ de más de un euro cuenta hasta que él dice que es un dividendo", asy
   await expect(si).toHaveCount(0);
   await expect(ficha.getByTestId("exp-traspaso-no")).toBeVisible();
   await intacto(page, DUDA, ["inversion", "inversion"]);
+});
+
+test("★ elegir Inversión en la lista de categorías mueve solo esa fila y no compra nada", async ({ page }) => {
+  const suelta = await abre(page, DUDA);
+  await gastosRoot(page).locator(`button.v4-mov[data-expense-id="${DUDA[1].id}"]`).click();
+  const ficha = page.locator(".v4-exp-sheet");
+  await expect(ficha.getByTestId("exp-dividendo-si")).toBeVisible();
+  await ficha.locator('[data-testid$="-cat-more"], [data-testid$="-cat-elegida"]').first().click();
+  await page.locator('.v4-ficha-cat-sheet [data-testid="expense-all-cat-inversion"]').click();
+  await expect.poll(() => desglose(page)).toBe("entra 919,61 € − sale 13,20 €");
+  await expect(ficha.getByTestId("exp-traspaso-derivado")).toHaveCount(0);
+  await expect(suelta.locator(".nm-title")).toHaveText("Movimiento");
+  await intacto(page, DUDA, ["ingreso", "inversion"]);
 });
