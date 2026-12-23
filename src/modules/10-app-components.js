@@ -154,10 +154,11 @@ function LockScreen({onUnlock}){
 function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const ios=bio.nativeIOS();
   const uid = session && session.user ? session.user.id : null;
+  const roto=startMode==="roto";   // vuelta de un enlace del correo caducado o ya usado
   // startMode: "up" abre directo en "Crear cuenta" (onboarding → registro sin pasar por login;
   // feedback pareja 2026-07-10, punto 5). Por defecto "in" (iniciar sesión), como siempre.
-  const [mode,setMode]=useState(recovery?"newpass":(startMode||"in"));
-  const [email,setEmail]=useState((session&&session.user&&session.user.email)||"");
+  const [mode,setMode]=useState(recovery?"newpass":roto?"reset":(startMode||"in"));
+  const [email,setEmail]=useState((!roto&&session&&session.user&&session.user.email)||"");
   const [pass,setPass]=useState("");
   const [busy,setBusy]=useState(false);
   const enviando=useRef(false);
@@ -209,7 +210,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!email){ showToast(t("au_need_email")); return; }
     setBusy(true);
     cloud.resetPassword(email.trim())
-      .then(function(){ showToast(t("au_reset_sent")); setMode("in"); })
+      .then(function(){ showToast(t("au_reset_sent")); if(uid) onClose(); else setMode("in"); })
       .catch(function(e){ showToast(errTxt(e)); })
       .then(function(){ setBusy(false); });
   };
@@ -223,16 +224,18 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   };
   // Recuperación: poner contraseña nueva (se llega desde el enlace del email; ya hay sesión temporal).
   if(mode==="newpass"){
-    return React.createElement("div",{style:overlay,onClick:onClose},
-      React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{className:"serif",style:title}, t("au_newpass_title")),
+    // Tocar fuera no la cierra, y cancelar dice cómo queda: cerrarla sin querer dejaba dentro con una contraseña que no se sabe.
+    return React.createElement("div",{style:overlay},
+      React.createElement("div",{style:card,"data-testid":"auth-nueva"},
+        React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})}, t("au_newpass_title")),
+        React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"10px"}},session&&session.user.email),
         React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:"new-password",onChange:function(e){ setPass(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:saveNewPass}, busy?"…":t("au_newpass_save")),
-        React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
+        React.createElement("button",{style:linkSoft,onClick:function(){ showToast(t("au_newpass_later")); onClose(); }},t("au_cancel"))
       )
     );
   }
-  if(uid){
+  if(uid&&mode!=="reset"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
         React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
@@ -259,10 +262,11 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   if(mode==="reset"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{className:"serif",style:title}, t("au_reset_title")),
+        React.createElement("div",{className:"serif",style:title}, t(roto?"au_roto_title":"au_reset_title")),
+        roto && React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px",lineHeight:1.45,marginBottom:"10px"}}, t("au_roto_sub")),
         React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:sendReset}, busy?"…":t("au_reset_send")),
-        React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
+        !uid && React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
       )
     );

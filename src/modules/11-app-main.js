@@ -1824,6 +1824,9 @@ function App(){
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
+      // Contraseña ya puesta, aquí o en otra pestaña: la hoja sobra.
+      if(ev==="USER_UPDATED"){ setRecovery(false); setShowAuth(false); }
+      if(ev==="ENLACE_ROTO"){ setAuthStart("roto"); setShowAuth(true); }
       // login ya acredita otro titular si había sesión; dropTx no debe releer esos IDs.
       /* Abrir la app con la sesión ya puesta NO es un login: aquí llega igual (INITIAL_SESSION o
          TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
@@ -5050,11 +5053,13 @@ function App(){
     style:{position:"fixed",top:0,left:0,right:0,zIndex:2147483647,padding:"16px",background:"var(--bg)",color:"var(--text)",borderBottom:"2px solid var(--accent)",fontSize:14}},t("mode_change_reopen"));
   // Con su propio AskHost: la salida de emergencia del candado («No puedo usar la huella») es un
   // askConfirm, y sin host caía al confirm nativo de Android (y ahora, a cancelar).
+  // `key`: con la hoja de entrar ya abierta, el enlace tiene que cambiarla por la de la contraseña nueva.
+  const authHoja=showAuth && React.createElement(AuthPanel,{key:recovery?"nueva":authStart,session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart});
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
     React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
-    showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
+    authHoja,
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
 
@@ -5116,7 +5121,7 @@ function App(){
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
-    showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
+    authHoja,
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
     React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
