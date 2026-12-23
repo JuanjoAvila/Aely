@@ -98,11 +98,12 @@ for (const [locale, entrar] of [["es-ES", "Entrar"], ["en-GB", "Enter"], ["ca-ES
     });
     const nube = await conUnBanco(page, context);
     await cierraDesdeFuera(page, nube, true); await cierraAvisos(page);
-    expect(quitados).toBeGreaterThan(0);
     await expect(raiz(page)).not.toContainText("ses_");
     await expect(franja(page)).toHaveCount(0);
     await abreBancos(page);
     await expect(bancos(page).locator('[data-act="bk-entrar"]')).toHaveText(entrar);
+    // Al final: sin el aviso no hay textos que quitar y el caso tiene que caer arriba, por el botón que falta.
+    expect(quitados).toBeGreaterThan(0);
     await expect(bancos(page)).not.toContainText("ses_");
   });
 });
