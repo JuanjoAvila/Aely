@@ -298,6 +298,8 @@ test("un bimestral de fin de mes que entró el 2 sigue contando desde su mes, y 
   igual([SEP,OCT,NOV].map(k=>lee(M,k).length),[1,0,1]);
   const T=modelo(estado(con("Netflix",["2026-02-10","2026-05-10","2026-08-10"]),{fixed:[f("n","Netflix",9,10,{freq:"trimestral",months:[2,5,8,11]})]}));
   igual([ym(2026,2),ym(2026,5),ym(2026,8),NOV].map(k=>T.mes(k).cobros.map(x=>x.pag)),[[true],[true],[true],[false]]);
+  // Y con su cobro del banco detrás: es lo que abre la ficha y de donde sale el último importe.
+  igual([ym(2026,2),ym(2026,5),ym(2026,8)].map(k=>T.mes(k).cobros.map(x=>!!x.fila)),[[true],[true],[true]]);
 });
 
 test("mirar no toca el estado",()=>{
