@@ -31,7 +31,7 @@ async function abre(disco, red = "va", idioma = {}) {
     CustomEvent: class { constructor(t) { this.type = t; } }, document: { visibilityState: "hidden", baseURI: loc.href, addEventListener() {} }, history: { state: null, replaceState() {} },
     CONFIG: { SUPABASE_URL: "https://nube.supabase.co", SUPABASE_ANON_KEY: "publica" },
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
-    statePushCache: new Map(), mcSandbox: () => false, mcApartado: () => null, t: (k) => (k in idioma ? idioma[k] : k),
+    statePushCache: new Map(), bankRenuevaCierra() {}, mcSandbox: () => false, mcApartado: () => null, t: (k) => (k in idioma ? idioma[k] : k),
     useState: (v) => [v, () => {}], useEffect() {}, React: { createElement: (tipo, p, ...h) => ({ tipo, p, h }) },
     mcDatosFetch: async (url) => {
       if (app.red === "no") throw new TypeError("Failed to fetch");
