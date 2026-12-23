@@ -339,7 +339,7 @@ t("marcar a mano le quita la lápida si la tenía", () => {
   assert.deepEqual(Array.from(r.state.cuotaNo), ["otra"]);
 });
 
-/* ─── 4.26.343: la cuota puesta a mano llega al otro aparato ─── */
+/* ─── 4.26.344: la cuota puesta a mano llega al otro aparato ─── */
 
 const otroAparato = (s, e) => Object.assign({}, conSuelo([cli.expenseFromRow({ id: e.id, fecha: e.date, importe: e.amount,
   comercio: e.merchant, cat: "deudas", source: cli.expenseSourceForCloud(e) })]), { cuotaMano: s.cuotaMano, cuotaNo: s.cuotaNo });
@@ -400,6 +400,17 @@ t("★ con muchas enlazadas no se pierde ninguna: un aparato nuevo recibe tambi�
     const nuevo = otroAparato(s, s.expenses.find((x) => x.id === filas[0].id));
     assert.equal(cli.marcarCuotasDeDeuda(nuevo).state.expenses[0].debtId, "suelo");
   });
+});
+
+t("quitar cuotas a mano: la lista de quitadas guarda 200, y la 201 suelta la más antigua sin devolver su cuota", () => {
+  for (const [antes, quedan] of [[198, 199], [199, 200], [200, 200]]) {
+    const e = g(iso(Y, M, 8), 300, "Movimiento", "macrodroid"), otras = Array.from({ length: antes }, (_, i) => "otra" + i);
+    const s = cli.marcarCuotaAMano(conSuelo([e], { cuotaNo: otras }), e.id, "suelo").state;
+    const f = cli.cuotaFuera(s, s.expenses.find((x) => x.id === e.id)), k = cli.keyOfExpense(e);
+    assert.deepEqual([f.cuotaNo.length, f.cuotaNo.at(-1), f.cuotaNo[0]], [quedan, k, antes === 200 ? "otra1" : "otra0"]);
+    // La de su fila no depende de esa lista.
+    assert.equal(cli.marcarCuotasDeDeuda(conSuelo([Object.assign({}, e, { category: "deudas" })], { cuotaMano: f.cuotaMano, cuotaNo: [] })), null);
+  }
 });
 
 /* Dos avisos iguales (día, importe y comercio) comparten `keyOfExpense`: la marca es de UNA fila, por su id. */
