@@ -1483,22 +1483,24 @@ function accountBalanceRows(state, shownAcc){
 }
 /* DOS MÓVILES A CADA LADO DE LA MEDIANOCHE (22/12/2026). Solo se miraba el último punto: con el del 24
    ya puesto por el otro móvil, el que seguía en el 23 añadía otro 23 detrás, y los dos se respondían sin
-   parar (20 subidas en vez de 4) pisando el cierre del 23. Si ya hay un día posterior, el de este móvil
-   se pone en su sitio solo cuando falta; el que estaba no se toca y el posterior es del otro móvil. */
-function recordAccountBalances(hist, day, rows){
+   parar (20 subidas en vez de 4) pisando el cierre del 23. Cada móvil escribe solo su día y en su sitio.
+   `luego` es el día que será aquí dentro de una hora: si el posterior cabe ahí, el otro ya cruzó la
+   medianoche, y la cifra que él ya apuntó en su día es un eco que no pisa el cierre de la víspera. Una
+   distinta es de aquí (corregida a mano, un gasto) y se guarda. Un posterior más lejano lo puso un reloj
+   adelantado: no congela los días de los demás (23/12/2026). */
+function recordAccountBalances(hist, day, rows, luego){
   var out=hist||{}, changed=false;
   (rows||[]).forEach(function(r){
     if(!r.key||typeof r.value!=="number"||!Number.isFinite(r.value)) return;
     const prev=out[r.key]||[], last=prev[prev.length-1];
     if(last&&last.day===day&&last.value===r.value) return;
-    const tarde=last&&last.day>day;
-    if(tarde&&prev.some(function(p){ return p&&p.day===day; })) return;
+    const tarde=last&&last.day>day, mio=tarde&&prev.find(function(p){ return p&&p.day===day; });
+    if(mio&&(mio.value===r.value||last.day<=luego&&last.value===r.value)) return;
     if(!changed){ out=Object.assign({},out); changed=true; }
-    const list=prev.filter(function(p){ return p&&p.day&&typeof p.value==="number"&&Number.isFinite(p.value); }).slice(last&&last.day===day?-400:-399);
-    if(list.length&&list[list.length-1].day===day) list[list.length-1]={day:day,value:r.value};
-    else list.push({day:day,value:r.value});
+    const list=prev.filter(function(p){ return p&&p.day&&p.day!==day&&typeof p.value==="number"&&Number.isFinite(p.value); });
+    list.push({day:day,value:r.value});
     if(tarde) list.sort(function(a,b){ return a.day<b.day?-1:1; });
-    out[r.key]=list;
+    out[r.key]=list.slice(-400);
   });
   return out;
 }
@@ -1655,7 +1657,7 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
 const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];

@@ -581,13 +581,13 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
      movimientos potencialmente truncados: hasta el segundo día la ficha dice que empieza hoy. */
   React.useEffect(function(){
     if(parte!=="cuentas"||!balanceReady) return;
-    const today=netWorthDay();
+    const today=netWorthDay(), luego=netWorthDay(Date.now()+36e5);
     const rows=accountBalanceRows(state,shownAcc);
     const current=state.accountBalanceHistory||{};
     // La misma regla que escribe decide si hace falta: con otra aparte, se pedía una escritura sin fin.
-    if(recordAccountBalances(current,today,rows)===current) return;
+    if(recordAccountBalances(current,today,rows,luego)===current) return;
     set(function(s){
-      const all=recordAccountBalances(s.accountBalanceHistory,today,rows);
+      const all=recordAccountBalances(s.accountBalanceHistory,today,rows,luego);
       return all!==s.accountBalanceHistory?Object.assign({},s,{accountBalanceHistory:all}):s;
     },false);
   },[parte,balanceReady,state.accounts,state.obAccounts,state.accountBalanceHistory,totals]);

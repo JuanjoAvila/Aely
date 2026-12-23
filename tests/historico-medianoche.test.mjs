@@ -16,14 +16,24 @@ const junta=(a,b)=>plano(c.mergeAccountBalanceHistory({k:a},{k:b}).k);
 const CORTES=[["día","2026-12-22","2026-12-23","2026-12-24"],["mes","2026-11-29","2026-11-30","2026-12-01"],["año","2026-12-30","2026-12-31","2027-01-01"]];
 
 for(const [corte,antes,vispera,hoy] of CORTES){
-  test("cambio de "+corte+": el móvil que sigue en la víspera no la repite ni la pisa",()=>{
+  // `luego`, el último dato, es el día que será en este móvil dentro de una hora.
+  test("cambio de "+corte+": lo que ya apuntó el otro en su día no pisa la víspera",()=>{
     const hist={k:[p(antes,900),p(vispera,1000),p(hoy,1234)]};
-    assert.equal(c.recordAccountBalances(hist,vispera,[{key:"k",value:5678}]),hist,"misma referencia: no hay nada que subir");
+    assert.equal(c.recordAccountBalances(hist,vispera,[{key:"k",value:1234}],hoy),hist,"misma referencia: no hay nada que subir");
+    assert.equal(c.recordAccountBalances(hist,vispera,[{key:"k",value:1000}],hoy),hist);
+  });
+  test("cambio de "+corte+": corregida a mano en el móvil que sigue en ella, la víspera se guarda",()=>{
+    const hist={k:[p(antes,900),p(vispera,1000),p(hoy,1234)]},bien=[p(antes,900),p(vispera,1050),p(hoy,1234)];
+    const uno=c.recordAccountBalances(hist,vispera,[{key:"k",value:1050}],hoy);
+    assert.deepEqual(plano(uno.k),bien,"en su sitio y sin tocar el día del otro");
+    assert.equal(c.recordAccountBalances(uno,vispera,[{key:"k",value:1050}],hoy),uno);
+    assert.deepEqual(junta(hist.k,bien),bien,"y llega al otro móvil");
+    assert.deepEqual(junta(hist.k,hist.k.concat(p(vispera,1050))),bien,"también si la corrige un móvil sin actualizar");
   });
   test("cambio de "+corte+": si la víspera falta, entra una vez y en su sitio",()=>{
-    const uno=c.recordAccountBalances({k:[p(antes,900),p(hoy,1234)]},vispera,[{key:"k",value:1234}]);
+    const uno=c.recordAccountBalances({k:[p(antes,900),p(hoy,1234)]},vispera,[{key:"k",value:1234}],hoy);
     assert.deepEqual(plano(uno.k),[p(antes,900),p(vispera,1234),p(hoy,1234)]);
-    assert.equal(c.recordAccountBalances(uno,vispera,[{key:"k",value:5678}]),uno);
+    assert.equal(c.recordAccountBalances(uno,vispera,[{key:"k",value:1234}],hoy),uno);
   });
   test("cambio de "+corte+": lo repetido por un móvil sin actualizar se ordena sin pisar la víspera",()=>{
     const limpio=[p(antes,900),p(vispera,1000),p(hoy,5678)];
@@ -37,7 +47,7 @@ for(const [corte,antes,vispera,hoy] of CORTES){
     // A sigue en la víspera, B ya está en hoy. Cada vuelta: baja lo del otro, apunta lo suyo y sube si cambia.
     let nube={k:[p(antes,900),p(vispera,1000)]},A=nube,B=nube,subidas=0;
     const vuelta=(mio,day)=>{
-      const n=c.recordAccountBalances(c.mergeAccountBalanceHistory(mio,nube),day,[{key:"k",value:5678}]);
+      const n=c.recordAccountBalances(c.mergeAccountBalanceHistory(mio,nube),day,[{key:"k",value:5678}],hoy);
       if(JSON.stringify(n)!==JSON.stringify(nube)){nube=n;subidas++;}
       return n;
     };
@@ -59,6 +69,14 @@ test("un móvil con la fecha muy adelantada no deja a los demás sin apuntar sus
   h=c.recordAccountBalances(h,"2026-12-23",[{key:"k",value:3}]);
   h=c.recordAccountBalances(h,"2026-12-24",[{key:"k",value:4}]);
   assert.deepEqual(plano(h.k),[p("2026-12-22",1),p("2026-12-23",3),p("2026-12-24",4),p("2027-12-24",2)]);
+});
+
+test("con un día posterior de un reloj adelantado, el de hoy se sigue corrigiendo aunque coincida la cifra",()=>{
+  let h={k:[p("2026-12-31",900),p("2027-01-01",1234),p("2027-02-01",4444)]};
+  for(const v of [1300,4444]){
+    h=c.recordAccountBalances(h,"2027-01-01",[{key:"k",value:v}],"2027-01-01");
+    assert.deepEqual(plano(h.k),[p("2026-12-31",900),p("2027-01-01",v),p("2027-02-01",4444)]);
+  }
 });
 
 test("el tope de 400 días se mantiene al meter la víspera que faltaba",()=>{
@@ -105,4 +123,31 @@ for(const [corte,ancla,antes,despues] of [["mes","2026-11",new Date(2026,10,30,2
 test("un ancla más de un mes adelantada (reloj mal puesto) sigue volviendo a su sitio",()=>{
   assert.equal(cierra(sinCerrar("2027-03"),+new Date(2026,11,10)).trAnchor,"2026-12");
   assert.equal(cierra(sinCerrar("2027-01"),+new Date(2026,10,10)).trAnchor,"2026-11");
+});
+
+/* QUÉ SUBE. Se ejecuta el `pushAppState` de la App: de los 14 días que viajan se comparaban 13, y una corrección
+   que solo tocaba el más antiguo no llegaba nunca al otro móvil (23/12/2026). */
+const app=read("src/modules/11-app-main.js").replace(/\r\n/g,"\n"),desde=app.indexOf("  const pushAppState=function("),hasta=app.indexOf("  const notifyGoalConflicts=",desde);
+const empuja=async(nube,mio)=>{
+  const ref=current=>({current}),subidas=[],read={owner:"u",ready:true,baseData:{accountBalanceHistory:{k:nube}}};
+  const dep={cloudReadRef:ref(read),sessionRef:ref({user:{id:"u"}}),cloudPullRef:ref(null),cloudUpdatedAtRef:ref("t"),cloud:{pushState:(u,data)=>{subidas.push(plano(data.accountBalanceHistory.k));return new Promise(()=>{});}}};
+  for(const k of ["mcSinBase","slimForCloud","mergeAccountBalanceHistory","obConfirmedMerge","obConfirmedJoin","obConfirmedPack","obStateCanonical","planSyncEditToken"])dep[k]=c[k];
+  const push=new Function(...Object.keys(dep),app.slice(desde,hasta)+"\nreturn pushAppState;")(...Object.values(dep));
+  const r=push("u",{accountBalanceHistory:{k:mio}});
+  if(!subidas.length)assert.equal((await r).unchanged,true);
+  return subidas;
+};
+const catorce=Array.from({length:14},(_,i)=>p("2026-12-"+(11+i),100+i));
+test("con 14 días limpios, corregir el más antiguo sube; sin cambios, no",async()=>{
+  assert.ok(desde>0&&hasta>desde);
+  assert.equal((await empuja(catorce,catorce)).length,0);
+  const corregida=[p(catorce[0].day,77),...catorce.slice(1)];
+  assert.deepEqual(await empuja(catorce,corregida),[corregida]);
+});
+test("un día repetido por un móvil sin actualizar no provoca una subida, y una corrección sí",async()=>{
+  // El repetido (eco de la víspera) echó de la nube el día más antiguo.
+  const nube=catorce.slice(1).concat(p(catorce[12].day,catorce[13].value));
+  assert.equal((await empuja(nube,catorce)).length,0,"ordenar lo suyo no es un cambio");
+  const corregida=catorce.map((x,i)=>i===1?p(x.day,77):x);
+  assert.deepEqual(await empuja(nube,corregida),[corregida],"el más antiguo de los que quedan también cuenta");
 });

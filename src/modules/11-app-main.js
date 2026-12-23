@@ -548,6 +548,11 @@ function App(){
       return Promise.resolve(null);
     }
     const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
+    /* Un día repetido por un móvil sin actualizar ocupa en la nube el hueco del más antiguo de los 14 que
+       viajan: solo entonces se comparan los que quedan. Sin repetidos se miran todos, o una corrección del
+       más antiguo no subía (23/12/2026). */
+    const caben={},deNube=read.baseData&&slimForCloud(read.baseData).accountBalanceHistory||{},limpio=mergeAccountBalanceHistory({},deNube);
+    Object.keys(limpio).forEach(function(k){if(deNube[k].length>=14&&limpio[k].length<deNube[k].length)caben[k]=limpio[k].length;});
     // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
     const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     // Tras releer a otro móvil, el cache del último ACK tiene otra revisión. Un sello local
@@ -559,11 +564,9 @@ function App(){
       const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
-      // El histórico se compara ya en orden y sin días repetidos: ordenar lo que subió un móvil sin
-      // actualizar no es un cambio, y subirlo hacía que él lo repitiera otra vez. De los 14 días que
-      // viajan se miran 13: el repetido ocupa el hueco del más antiguo.
+      // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
       const hist=value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
-      Object.keys(hist).forEach(function(k){hist[k]=hist[k].slice(-13);});
+      Object.keys(caben).forEach(function(k){if(hist[k])hist[k]=hist[k].slice(-caben[k]);});
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
