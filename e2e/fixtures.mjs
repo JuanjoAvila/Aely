@@ -284,6 +284,12 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           const reject = window.__e2eExpenseRejectUpdate || window.__monthlyReject;
           let matched = reject ? [] : rows.filter(rowMatches);
           const apply = () => {
+            // Como la base: 'now' es su hora, y un UPDATE que cae en la terna de otra fila no toca nada (23/12/2026).
+            if (tabla === "expenses" && patch.created_at === "now") patch.created_at = new Date().toISOString();
+            if (tabla === "expenses" && ["fecha", "importe", "comercio"].some((k) => k in patch) && matched.some((r) => {
+              const t = expenseTerna({ ...r, ...patch });
+              return t !== expenseTerna(r) && rows.some((o) => o !== r && expenseTerna(o) === t);
+            })) return finish(resolve, { data: null, error: { code: "23505", message: "Synthetic unique expenses" } }, delay);
             matched.forEach((r) => Object.assign(r, patch));
             if (window.__e2ePersistCloud) window.__e2ePersistCloud();
             finish(resolve, { data: selectRows(matched), error: null }, delay);

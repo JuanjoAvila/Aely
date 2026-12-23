@@ -188,6 +188,26 @@ test("dos gastos iguales llevados al mismo día siguen siendo dos, aquí, en la 
   expect.soft((await estado(await otroMovil(browser, nube))).gastos, "otro móvil").toEqual(quiere);
 });
 
+// Cada móvil corrige sin red la suya y las dos quedan iguales: la nube no admite dos filas idénticas (23/12/2026).
+test("dos compras corregidas a lo mismo en dos móviles sin red siguen siendo dos en los tres sitios", async ({ page, context, browser }) => {
+  const { nube, uno } = await conGastos(page, context, [["Igual", 12], ["Igual", 13], ["Quieto", 50]]);
+  nube.tablas.expenses[1].fecha = nube.tablas.expenses[0].fecha; await recarga(page); await alFrente(page);
+  const otro = await otroMovil(browser, nube), que = /rest\/v1\//, corta = (r) => r.abort();
+  await context.route(que, corta); await otro.context().route(que, corta);
+  await corrige(page, /Igual[\s\S]*12/, { importe: 15 }); await corrige(otro, /Igual[\s\S]*13/, { importe: 15 });
+  for (const [p, c] of [[page, context], [otro, otro.context()]]) {
+    await c.unroute(que, corta); await p.evaluate(() => window.dispatchEvent(new Event("online"))); await alFrente(p); await p.waitForTimeout(3000);
+  }
+  await alFrente(page); await alFrente(otro);
+  const quiere = ["Igual:15", "Igual:15", "Quieto:50"];
+  expect.soft(enNube(nube, uno).gastos, "la nube").toEqual(quiere);
+  expect.soft((await estado(page)).gastos, "este móvil").toEqual(quiere);
+  expect.soft((await estado(otro)).gastos, "el otro").toEqual(quiere);
+  await recarga(page); await recarga(otro);
+  expect.soft((await estado(page)).gastos, "este, recargado").toEqual(quiere);
+  expect.soft((await estado(otro)).gastos, "el otro, recargado").toEqual(quiere);
+});
+
 for (const ultimo of ["este", "el otro"])
   test("otro aparato toca lo mismo mientras tanto y el último en corregir es " + ultimo, async ({ page, context, browser }) => {
     const { nube, uno } = await conGastos(page, context, [["Importe", 12], ["Mismo", 70], ["MismaFecha", 71], ["DeOtro", 60], ["OtroBorra", 20], ["YoBorro", 21], ["ElBorra", 22], ["Quieto", 50]]);

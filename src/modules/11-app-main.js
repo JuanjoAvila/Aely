@@ -776,19 +776,25 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)]) return;
+        if(expenseIsTombstoned(e, delSet)){ tapados.push(e); return; }
         const id=tableKeys[keyOfExpense(e)];
         if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
-      if(ver.cambia.length||ver.gana.length||ver.pierde.length){
+      if(ver.cambia.length||ver.gana.length||ver.pierde.length||ver.hueco.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
-        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
+        const pon=function(f){ set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:f(prev); },false); };
+        ver.hueco.forEach(function(p){ aparte.add(p.mia); });
+        ver.cambia.concat(ver.gana).forEach(function(p){
+          aparte.add(p.mia);
+          subeVersion(p, readDu, function(){ return stateRef.current.expenses||[]; }, function(de,a){ pon(function(prev){ return adoptaHueco(prev,de,a); }); });
+        });
         backfill=backfill.filter(function(e){ return !aparte.has(e); });
         incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
-        set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);
+        pon(function(prev){ return aplicaVersiones(prev, ver); });
       }
       subirGastosEnLotes(backfill, "backfill");
       /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS (B09-D, 2026-09-08).
