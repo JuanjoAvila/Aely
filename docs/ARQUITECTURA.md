@@ -932,8 +932,6 @@ conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/con
 Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
-Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
-`public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
