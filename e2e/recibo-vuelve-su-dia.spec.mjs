@@ -24,8 +24,8 @@ const guardado = async (page) => { await page.waitForTimeout(400); return page.e
 const hoja = (page) => page.locator('.v4-sheet[data-sheet="recibo-pasos"]');
 const dia = (recibos, id) => recibos.getByTestId("plan-due").locator('[data-recibo="' + id + '"] .dt .d');
 
-async function pasaAlDia(page, recibos, n) {
-  await recibos.getByTestId("plan-due").locator('[data-recibo="fixed_luz"]').click();
+async function pasaAlDia(page, recibos, n, lista = "plan-due") {
+  await recibos.getByTestId(lista).locator('[data-recibo="fixed_luz"]').click();
   await page.locator('.v4-sheet[data-sheet="recibo"] [data-act="editar"]').click();
   await expect(hoja(page)).toHaveAttribute("data-paso", "4");
   await hoja(page).locator('[data-rp4-paso="4"] [data-rp4-fila="2"]').click();
@@ -56,4 +56,31 @@ test("mover un recibo «Solo octubre» y elegir otra vez su día lo deja como es
   await expect(dia(recibos, "fixed_luz")).toHaveText("28");
   await expect(dia(recibos, "fixed_gas")).toHaveText("25");
   expect(await guardado(page)).toEqual(antes);
+});
+
+// Repaso del 23/12/2026: marcado a mano no es un cobro del banco, y la hoja lo tomaba por pendiente.
+test("marcado pagado a mano, elegir su día de siempre ni pregunta ni lo cambia", async ({ page }) => {
+  const luz = Object.assign(recibo("luz", "Luz", 50, 28), { soloMes: { [YM]: { day: 15, amt: 60 } }, pagadoAMano: { [YM]: 15 } });
+  const recibos = await abrePlan(page, [luz, recibo("gas", "Gas", 30, 25)]);
+  const antes = await guardado(page);
+  expect(antes[0]).toEqual(luz);
+  await recibos.getByTestId("plan-paid").locator(".pr6-paid-h").click();
+  await pasaAlDia(page, recibos, 28, "plan-paid");
+  await expect(page.getByTestId("rp4-scope")).toHaveCount(0);
+  await hoja(page).locator(".rp4-cta").click();
+  await expect(hoja(page)).toHaveCount(0);
+  expect(await guardado(page)).toEqual(antes);
+});
+
+test("abierta en octubre y guardada en noviembre: «Solo octubre» sigue siendo octubre", async ({ page }) => {
+  const luz = Object.assign(recibo("luz", "Luz", 50, 28), { soloMes: { [YM]: { day: 22 }, [YM + 1]: { day: 20 } } });
+  const recibos = await abrePlan(page, [luz, recibo("gas", "Gas", 30, 25)]);
+  await pasaAlDia(page, recibos, 28);
+  await page.getByTestId("rp4-scope").getByRole("radio", { name: "Solo octubre" }).click();
+  await page.clock.setSystemTime(new Date("2026-11-01T09:00:00+01:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  // El Plan de detrás ya va por noviembre; la hoja sigue preguntando por el mes en que se abrió.
+  await expect(dia(recibos, "fixed_luz")).toHaveText("20");
+  await soloOctubre(page);
+  expect((await guardado(page))[0].soloMes).toEqual({ [YM + 1]: { day: 20 } });
 });

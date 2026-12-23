@@ -20,17 +20,18 @@ const TOTALES=corta(lee("11-app-main.js"),"const totals=useMemo(()=>{","\n\n  co
 
 function motor(Y,M,D){
   const c=cargarMotor(null,Date.UTC(Y,M-1,D,11)), ym=Y*12+M;
-  const hoja=vm.runInNewContext("(function(state,vivo,it,f,tocado,scope,y,m,today){var edit=true,kind='fixed',row={id:it.id},amt=f.amount,rr=null,viejo=false,pr=null;\n"+CENT+"\n"
+  const hoja=vm.runInNewContext("(function(state,vivo,it,f,tocado,scope,y,m,today,abierta){var edit=true,kind='fixed',row={id:it.id},amt=f.amount,rr=null,viejo=false,pr=null;\n"+CENT+"\n"
     +CUERPO+GUARDA+"\nreturn {cambios:cambios,pregunta:conScope,sc:sc,cambio:cambio,state:Object.keys(cambios).length?cambio(state):state};})",c);
   const totales=vm.runInNewContext("(function(state,calendarDay){"+TOTALES+";return totals;})",c);
   /* Una visita a la hoja: `o.dia` toca ese día, `o.importe` teclea otro, `o.frecuencia` toca solo la frecuencia. */
+  // `o.abierta`: el mes en que se abrió la hoja, si se guarda ya en otro.
   const edita=(s,o,scope="mes",id="r1")=>{
     const it=s.fixed.find(e=>e.id===id), tocado={};
     const f={name:it.name,amount:o.importe||it.bankAmount||it.amount,mode:"rec",freq:it.freq,months:it.months||[],day:o.dia||it.day,account:it.account,reparto:[],category:it.category||""};
     if(o.dia) TOCA.forEach(k=>{ tocado[k]=true; });
     if(o.importe) tocado.amount=true;
     if(o.frecuencia) tocado.when=true;
-    return hoja(s,it,it,f,tocado,scope,Y,M,D);
+    return hoja(s,it,it,f,tocado,scope,Y,M,D,o.abierta||{y:Y,m:M});
   };
   const cifras=s=>copia({plan:c.planReparto(s),cargos:c.planChargesMonth(s,M,Y,D),siguiente:c.planChargesMonth(s,M===12?1:M+1,M===12?Y+1:Y,null),limite:c.limiteSugerido(s),totales:totales(s,D)});
   return {c,ym,edita,cifras};
@@ -132,4 +133,52 @@ test("dos móviles, uno en la 338: la vuelta llega al otro y una edición suya d
     const x=mezcla(movido,l,r); assert.deepEqual(x.conflicts,[]);
     assert.equal(x.rows[0].name,"Piscina sintética"); assert.equal(x.rows[0].soloMes,undefined); assert.equal(x.rows[0].day,29);
   }
+});
+
+test("marcado pagado a mano: ni se pregunta ni se toca, y al desmarcarlo sigue con su importe y su día",()=>{
+  // El caso del repaso: 120 € el 29, diciembre movido al 17 y a 130 €, marcado pagado a mano el 17.
+  const {c,ym,edita,cifras}=motor(2026,12,23), s=estado(2026,12,29,{soloMes:{[ym]:{day:17,amt:130}}}), m=c.fixedMarcarAMano(s,"r1",2026,12,17);
+  const pendiente=x=>copia(c.planChargesMonth(x,12,2026,23).pendingBills).filter(r=>r.day===17&&r.amount===130).length;
+  assert.equal(c.fixedEstadoMes(m,m.fixed[0],2026,12,23).paid,true); assert.equal(c.fixedPaymentState(m,m.fixed[0],2026,12,23).paid,false,"no es un cobro del banco");
+  assert.equal(pendiente(s),1);
+  // Un cargo de 60 € de los 130 no lo paga: sigue mandando la marca.
+  const medias=copia(m); medias.accounts=[{id:"c1",ent:"sabadell",role:"fijos",value:2380}]; medias.bankTx=[{id:"p",ent:"sabadell",date:"2026-12-17",amount:60,merchant:"GIMNASIO SINTETICO",status:"BOOK"}];
+  assert.equal(c.fixedPaymentState(medias,medias.fixed[0],2026,12,23).paid,false);
+  for(const scope of ["mes","desde"]){
+    for(const x of [m,medias]){ const r=edita(x,{dia:29},scope); assert.equal(r.pregunta,false,scope); assert.equal(r.state,x,scope+": ni un campo"); }
+    const des=c.fixedMarcarAMano(edita(m,{dia:29},scope).state,"r1",2026,12,null);
+    assert.deepEqual(recibo(des),recibo(s)); assert.equal(pendiente(des),1); assert.deepEqual(cifras(des),cifras(s),scope+": desmarcado, como antes de marcarlo");
+    // Desmarcado sí vuelve; y solo diciembre: una marca de noviembre no lo impide.
+    assert.deepEqual(recibo(edita(des,{dia:29},scope).state).soloMes,{[ym]:{amt:130}});
+    assert.equal(recibo(edita(c.fixedMarcarAMano(s,"r1",2026,11,29),{dia:29},scope).state).soloMes[ym].day,undefined);
+  }
+});
+
+test("otro móvil lo marca pagado a mano con la hoja abierta: se guarda lo demás y el día se queda",()=>{
+  const {c,ym,edita,cifras}=motor(2026,12,23), s=estado(2026,12,29,{soloMes:{[ym]:{day:17,amt:130}}}), m=copia(c.fixedMarcarAMano(s,"r1",2026,12,17));
+  m.fixed[0].name="Piscina sintética";
+  for(const scope of ["mes","desde"]){
+    const r=edita(s,{dia:29},scope); assert.equal(r.pregunta,true);
+    assert.equal(r.cambio(m),m,scope+": ni un campo, y el nombre nuevo del otro móvil sigue"); assert.deepEqual(cifras(r.cambio(m)),cifras(m));
+    assert.deepEqual(recibo(c.fixedMarcarAMano(r.cambio(m),"r1",2026,12,null)).soloMes,{[ym]:{day:17,amt:130}});
+  }
+  // Un 31 en febrero, cobrado mientras: el día de siempre no se queda en 28.
+  const f=motor(2027,2,20), a=estado(2027,2,31,{soloMes:{[f.ym]:{day:17}}}), pagado=estado(2027,2,31,{soloMes:{[f.ym]:{day:17}},paidYm:f.ym,paidDay:17});
+  assert.equal(f.edita(a,{dia:31}).cambio(pagado),pagado);
+});
+
+test("hoja abierta en diciembre y guardada en enero: «Solo diciembre» es diciembre, y enero no se toca",()=>{
+  const dic=2026*12+12, abierta={y:2026,m:12}, x=motor(2027,1,1), s=estado(2026,12,29,{soloMes:{[dic]:{day:17},[dic+1]:{day:20}}});
+  for(const scope of ["mes","desde"]){
+    const r=x.edita(s,{dia:29,abierta},scope);
+    assert.deepEqual(recibo(r.state),Object.assign(recibo(s),{soloMes:{[dic+1]:{day:20}}}),scope); assert.deepEqual(x.cifras(r.state).cargos,x.cifras(s).cargos,scope+": enero igual");
+    // Pagado diciembre, a mano o por el banco, no se toca nada.
+    const mano=x.c.fixedMarcarAMano(s,"r1",2026,12,17), q=x.edita(mano,{dia:29,abierta},scope); assert.equal(q.state,mano); assert.equal(r.cambio(mano),mano);
+    const banco=estado(2026,12,29,{soloMes:{[dic]:{day:17}},paidYm:dic,paidDay:17}); assert.equal(r.cambio(banco),banco);
+  }
+  // Mover y cambiar importe «Solo diciembre» también es diciembre; «Desde ahora» sigue siendo desde hoy.
+  assert.deepEqual(recibo(x.edita(s,{dia:22,importe:140,abierta}).state),Object.assign(recibo(s),{soloMes:{[dic]:{day:22,amt:140},[dic+1]:{day:20}}}));
+  assert.deepEqual(copia(x.edita(s,{importe:140,abierta},"desde").state),copia(x.edita(s,{importe:140},"desde").state));
+  // Abierta y guardada en enero, enero es el que vuelve.
+  assert.deepEqual(recibo(x.edita(s,{dia:29}).state).soloMes,{[dic]:{day:17}});
 });
