@@ -173,6 +173,7 @@ const steps = [
   ["taxonomia-completa", ["node", "tests/taxonomia-completa.test.mjs"]],
   ["f860c-feria-suscripciones", ["node", "tests/f860c-feria-suscripciones.test.mjs"]],
   ["f860d-catalogo-completo", ["node", "tests/f860d-catalogo-completo.test.mjs"]],
+  ["categorias-buscar", ["node", "tests/categorias-buscar.test.mjs"]],
   ["categoria-belleza", ["node", "tests/categoria-belleza.test.mjs"]],
   ["autocat-marcas", ["node", "tests/autocat-marcas.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
