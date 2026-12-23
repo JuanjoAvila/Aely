@@ -3467,17 +3467,17 @@ function App(){
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
-  const wNoAnclas=wV2?JSON.stringify(budW.noAnclas||[]):"";
+  const wNoAnclas=wV2?JSON.stringify(budW.noAnclas||[]):"", wRestar=wV2&&budW.cycle&&budW.restar!=null?budW.restar:null;
   // Se prepara el alcance compartido para la entrega propia de ingest; el activo sigue legacy.
   useEffect(function(){
     if(!wV2) return;
     // La nómina que abre el ciclo no cuenta en su neto; su identidad debe viajar con la ventana.
     // En el mes natural viajan las nóminas y los ingresos grandes que no lo son (ver `widgetScopeOf`).
     const w=state.widgetPeriod;
-    if(w && w.v===2 && w.scope===wScope && JSON.stringify(w.noAnclas||[])===wNoAnclas) return;
+    if(w && w.v===2 && w.scope===wScope && JSON.stringify(w.noAnclas||[])===wNoAnclas && (w.restar==null?null:w.restar)===wRestar) return;
     const next=widgetPeriodOf(budW,wAnchor,wScope);
     set(function(s){ return Object.assign({},s,{widgetPeriod:next}); },false);
-  },[wV2,wScope,wNoAnclas,state.widgetPeriod]);
+  },[wV2,wScope,wNoAnclas,wRestar,state.widgetPeriod]);
   /* CON UNA CUENTA DE ESE BANCO SIN LEER NO HAY SALDO QUE MANDAR (22/12/2026): el widget suma las de
      ese banco y daría por bueno un cero o una suma a medias, también con la app cerrada. Sin `cash` ni
      `safeLiq` quita la línea del saldo y «Puedes gastar» es lo que deja el presupuesto, como cuando no

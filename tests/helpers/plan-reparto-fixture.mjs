@@ -6,9 +6,9 @@ import {createLogicSandbox,extractPureLogicSource} from "../../scripts/load-pure
 
 const read=f=>fs.readFileSync(new URL("../../"+f,import.meta.url),"utf8");
 export const AHORA=Date.parse("2026-11-21T11:00:00Z");
-// `ahora`: otro reloj (ms) para casos de otro mes; sin él, el sábado 21/11.
+// `ahora`: otro reloj (ms) para casos de otro mes; sin él, el sábado 21/11. Con {t:ms} el reloj se mueve sin volver a cargar el motor.
 export function cargarMotor(mutar,ahora){
-  const T=ahora||AHORA;
+  const R=ahora&&typeof ahora==="object"?ahora:{t:ahora||AHORA};
   const order=JSON.parse(read("src/build-order.json"));
   const js=order.map(f=>{
     // Ofrecer y usar la despensa va aparte del index; en la app comparten ámbito global, y aquí también.
@@ -16,7 +16,7 @@ export function cargarMotor(mutar,ahora){
     return mutar&&f===(mutar.modulo||"17-plan-reparto.js")?mutar(t):t;
   }).join("\n");
   const html=read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js);
-  class Reloj extends Date{constructor(...a){super(...(a.length?a:[T]));}static now(){return T;}}
+  class Reloj extends Date{constructor(...a){super(...(a.length?a:[R.t]));}static now(){return R.t;}}
   const c=createLogicSandbox({Date:Reloj});
   vm.runInNewContext(extractPureLogicSource(html),c);
   return c;

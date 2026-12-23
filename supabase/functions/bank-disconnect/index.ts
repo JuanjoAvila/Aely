@@ -13,7 +13,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, ebFailure, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
 import { decryptSessionId } from "../_shared/token_store.ts";
-import { revocarSesionGuardada } from "../_shared/eb-revocar.ts";
 import { withCors } from "../_shared/cors.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { uidDeDatos } from "../_shared/datos.ts";
@@ -88,14 +87,11 @@ Deno.serve(withCors(async (req: Request) => {
       .eq("user_id", datosUid).eq("aspsp_name", aspsp_name).eq("id", link.id);
     deletion = link.session_id == null ? deletion.is("session_id", null) : deletion.eq("session_id", link.session_id);
     deletion = link.state_issued_at == null ? deletion.is("state_issued_at", null) : deletion.eq("state_issued_at", link.state_issued_at);
-    const { data: removed, error } = await deletion.select("id,renov");
+    const { data: removed, error } = await deletion.select("id");
     // P3-09: ni el mensaje de PostgREST ni el de la excepción salen al cliente.
     if (error) return jsonResp({ ok: false, error: "error" }, 500);
 
     if (!removed || !removed.length) return jsonResp({ ok: false, error: "enlace cambiado; vuelve a intentarlo" }, 409);
-    // Renovación sin confirmar: su permiso también se cierra. Se lee de la fila BORRADA, así cuenta
-    // el que llegara del banco después de la lectura de arriba.
-    if (removed[0].renov?.session_id) await revocarSesionGuardada(removed[0].renov.session_id);
     return jsonResp({ ok: true });
   } catch (e) {
     return jsonResp({ ok: false, error: "error" }, 500);

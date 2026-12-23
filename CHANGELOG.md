@@ -1,17 +1,3 @@
-## [4.26.338] — 2026-12-23 · Candidata de beta: «¿Es la misma nómina?», y el servidor de renovar un banco en el repo
-
-- **Por qué**: quien cobra en un banco y se pasa la nómina a otro con «NOMINA» en el concepto salía cobrando dos veces, y «Entra» y «Libre» subían de más. Decidirlo por el texto se equivocaba en los dos sentidos, así que se pregunta.
-- **La pregunta**: en Gastos, «Por revisar» enseña los apuntes de los que habla. Sin respuesta no cambia ninguna cifra; con el «sí» se cuenta una vez y con el «no» siguen las dos. Se deshace en el aviso y en la ficha.
-- **El «sí» vale para las filas tal como se vieron**: si después cambia el importe, el banco, la cuenta o la referencia, las cifras vuelven a ser las de antes de contestar y se pregunta otra vez.
-- **La salida que llega después del «sí»** se pregunta siempre. Si dos móviles contestan distinto se enseña el conflicto; no gana la hora.
-- **Con algo sin contestar** no se propone límite en la hoja del presupuesto.
-- **Dónde se guarda**: en `reciboNo`, sin campos nuevos ni cambios en el servidor.
-- **Límite conocido**: un móvil sin actualizar sigue enseñando las cifras de antes, aunque se haya dicho que sí en otro.
-- **Renovar un banco (servidor)**: entra en el repo el código que ya está en producción desde las 14:57 del 23/12, con las migraciones 0033, 0037 y 0039: el permiso que funciona no se toca hasta tener guardado el nuevo. Esta beta no despliega nada. El aviso en la app cuando la renovación no llega al final va aparte.
-- **Pruebas**: `nomina-reenviada` (63 casos y 35 mutantes), `bank-renovar` y, en el navegador, `gastos-misma-nomina`.
-- **Descriptores de beta**: ninguno nuevo; los que leen el motor de Gastos suman al final lo que ahora alcanzan (1.938 dependencias en 87 alcances). Nada se quita.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.337] — 2026-12-23 · Candidata de beta: el límite sugerido cuenta los recibos de fin de mes y el movido de día
 
 - **Por qué**: era el límite conocido de la 4.26.334. Al pasar de un mes largo a uno corto, un cargo del 28 al 30 no caía en ningún mes del ciclo y la hoja proponía de más justo lo que costaba.
