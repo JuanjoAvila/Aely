@@ -37996,6 +37996,7 @@ function tabOrderOf(s){
    (descargas, notis, service worker) sigue en 12-boot.js, que publica window._mc* y avisa
    por eventos. El mapa completo:
      1) WEB (PWA):  Service Worker esperando  → evento "mc-sw-update"  → pill «actualizar».
+        El navegador solo lo mira al cargar; con la ventana abierta lo pregunta el tic.
      2) OTA (APK):  bundle web nuevo (Capgo)  → evento "mc-ota-ready"  → pill; entra solo
         al próximo arranque si no lo tocas.
      3) APK:        apk.json con versionCode mayor → evento "mc-apk-update" → instalador.
@@ -38028,6 +38029,8 @@ function useUpdates(){
     var tick=function(){
       if(window._mcCheckOtaUpdates) window._mcCheckOtaUpdates();
       if(window._mcCheckApkUpdate) window._mcCheckApkUpdate();
+      // Solo existe en la web. Si ya había una esperando antes de montar esto, su evento se perdió.
+      if(window._mcCheckSwUpdate&&window._mcCheckSwUpdate()) setUpdateReady(true);
     };
     setTimeout(tick, 150);
     var onVis=function(){ if(document.visibilityState==="visible") tick(); };
@@ -39736,7 +39739,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f31d03b14c533a2c179046eb3ed5649d1af26a791ec46ed7384da277bc488b25";
+var _rnSha="6d15367ad633a517d39607498d49061a49c0f188e4b1d26da17be48e8600496f";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -53571,7 +53574,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // recarga sola"). En su lugar, cuando hay una versión nueva ESPERANDO, avisamos con un
   // botón "Actualizar": SOLO al pulsarlo activamos el SW nuevo y recargamos (control del
   // usuario, sin sorpresas). Si no pulsa, la versión nueva entra sola al siguiente arranque.
-  var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false;
+  var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false, _mcReg=null, _mcMirado=0, _mcHabiaControl=false;
   function _mcSignalUpdate(w){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
@@ -53588,13 +53591,32 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
+  /* La ventana del PC se queda abierta semanas y el navegador solo mira si hay versión nueva al
+     cargar la página: seguía en la vieja sin enterarse (orden 82, 23/12/2026). Lo llama el tic de
+     useUpdates; dice si hay una esperando, y NUNCA recarga. El freno es de 29 min y no de 30 para
+     que el propio tic de 30 no se lo salte por unos milisegundos. */
+  window._mcCheckSwUpdate=function(){
+    if(!_mcReg) return false;
+    if(Math.abs(Date.now()-_mcMirado)>=29*60*1000){
+      _mcMirado=Date.now();
+      // Ventana abierta desde la primera visita: al cargar no había control, pero lo que llegue ya es versión nueva.
+      if(_mcReg.active){
+        _mcHabiaControl=true;
+        if(_mcReg.waiting&&_mcReg.waiting!==_mcWaiting) _mcSignalUpdate(_mcReg.waiting);
+      }
+      // Sin red no se gasta el turno: se vuelve a mirar en el siguiente tic, sin error ni aviso.
+      _mcReg.update().catch(function(){ _mcMirado=0; });
+    }
+    return !!(_mcWaiting&&_mcReg.waiting);
+  };
   window.addEventListener('load', function(){
     /* ¿Había SW controlando ANTES de registrar? Eso distingue actualización de primera instalación.
        Antes se miraba el controller vivo dentro de `statechange`, pero en WebKit (Safari/iPhone)
        el `installed` llega cuando el SW ya hizo `clients.claim()`, y la PRIMERA visita salía con
        «Nueva versión» falsa (5 de 6 arranques medidos; 2026-12-03, e2e-ios/sw-aviso-version). */
-    var _mcHabiaControl=!!navigator.serviceWorker.controller;
+    _mcHabiaControl=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(function(reg){
+      _mcReg=reg; _mcMirado=Date.now();   // registrar ya ha mirado
       if(reg.waiting && _mcHabiaControl) _mcSignalUpdate(reg.waiting);  // ya había una esperando
       reg.addEventListener('updatefound', function(){
         var nw=reg.installing; if(!nw) return;

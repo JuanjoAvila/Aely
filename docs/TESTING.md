@@ -2026,6 +2026,9 @@ con la medianoche de Madrid entre los relojes de dos móviles: ni días repetido
 el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles
 puede ser la versión publicada 4.26.310, que se saca de su tag.
 
+`tests/web-vieja-pwa.test.mjs` y `e2e/web-version-nueva.spec.mjs` (23/12/2026) vigilan la web con la ventana abierta:
+que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino.
+
 `tests/saldos-cierres-por-clave.test.mjs` (14/11/2026) vigila una a una las reglas de `accountBalanceRows` que el e2e no separa: una sola cuenta sin identificador (también `0` o vacío) no deja cierre, un saldo desconocido no se apunta como cero (el cero real sí), dos cuentas en la misma clave no dejan ninguno y lo guardado queda intacto, y las claves únicas guardan lo mismo que antes.
 
 `e2e/recibos-prototipo.spec.mjs` (10/11/2026, 4.26.217) compara con el prototipo lo visual de la auditoría de la 4.26.216: «Por pagar» y la categoría que no repite el nombre, «QUEDA POR PAGAR EN NOVIEMBRE» en un renglón a 360 px, el banco elegido legible en tema claro, «Tus recibos» (chip relleno, el banco filtra avisos y personas, cuota en una línea, cifra sin contar), el ojo (tapa todas las cifras de dinero y se recuerda al volver) y el dibujo de cada sugerencia del alta.

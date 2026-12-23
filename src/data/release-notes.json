@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.324",
+  "d": "2026-12-23",
+  "t": {
+   "es": "El ordenador avisa cuando hay versión nueva",
+   "en": "Your computer tells you when there is a new version",
+   "ca": "L’ordinador avisa quan hi ha una versió nova"
+  },
+  "items": {
+   "es": [
+    "Si usas Aely en el navegador y dejas la ventana abierta, ahora sale el aviso cuando hay una versión nueva. Se actualiza cuando lo tocas, nunca sola."
+   ],
+   "en": [
+    "If you use Aely in the browser and leave the window open, you now get a notice when there is a new version. It updates when you tap it, never on its own."
+   ],
+   "ca": [
+    "Si fas servir Aely al navegador i deixes la finestra oberta, ara surt l’avís quan hi ha una versió nova. S’actualitza quan el toques, mai sola."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo y vuelve a abrirla. BIEN: arranca como siempre y con tus datos. MAL: se queda cargando, se recarga sola o el aviso de versión nueva sale una y otra vez."
+   ],
+   "en": [
+    "Close the app completely and open it again. RIGHT: it starts as usual with your data. WRONG: it stays loading, reloads on its own, or the new version notice keeps coming back."
+   ],
+   "ca": [
+    "Tanca l’app del tot i torna-la a obrir. BÉ: arrenca com sempre i amb les teves dades. MALAMENT: es queda carregant, es recarrega sola o l’avís de versió nova surt una vegada i una altra."
+   ]
+  }
+ },
+ {
   "v": "4.26.323",
   "d": "2026-12-23",
   "t": {

@@ -1,3 +1,13 @@
+## [4.26.324] — 2026-12-23 · Candidata de beta: la web abierta se entera de que hay versión nueva
+
+- **Por qué**: en el navegador el service worker solo se comprobaba al cargar la página. Una ventana del PC que no se cierra nunca seguía días en la versión vieja, sin aviso.
+- **Transporte (`_mcCheckSwUpdate`, 12)**: mira si hay versión nueva con un freno de 29 minutos; si falla la red, el siguiente intento no espera. Si ya había una descargada sin avisar, lo dice.
+- **Aviso (`useUpdates`, 10)**: el repaso periódico y la vuelta a primer plano llaman a esa comprobación. Nunca recarga sola: la versión entra al tocar el aviso o al abrir de nuevo.
+- **APK**: no registra service worker, así que nada cambia ahí; sigue con su propia actualización.
+- **Pruebas**: `web-vieja-pwa` (Node) y el e2e `web-version-nueva`; los dos fallan con el código de antes.
+- **Sin cubrir**: una ventana abierta con una versión anterior a esta no trae la comprobación y hay que recargarla una vez. Y si la red se corta justo al descargar la portada, la versión nueva puede quedar sin copia para abrir sin conexión; ya era así.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.323] — 2026-12-23 · Candidata de beta: el mes se cierra una sola vez entre dos móviles
 
 - **Por qué**: con dos móviles abiertos en la medianoche de un cambio de mes, el que aún iba por el mes viejo devolvía `trAnchor` atrás, el otro volvía a cerrar el mes (nómina sumada y gasto y recibos restados otra vez) y se respondían sin fin. Con cifras inventadas, un saldo de 2.300 € acababa en 11.400 €. El cierre es idéntico en la 4.26.310, la 4.26.320 y la 4.26.321: les pasa a todas.
