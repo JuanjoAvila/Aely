@@ -1398,13 +1398,21 @@ const store = {
    en local — pero los recupera del primer sync, porque la tabla `expenses` de la nube es la fuente
    de verdad. */
 const EXP_SUFFIX="_exp";
+/* Dentro de cada lista los días van en orden. Un punto que llega DESPUÉS de uno posterior lo ha puesto
+   una versión de antes en un móvil al que aún no le había llegado la medianoche (23, 24, 23): si ese día
+   ya estaba, no le pisa el cierre (22/12/2026, ver `recordAccountBalances`). */
 function mergeAccountBalanceHistory(local, incoming){
   local=local||{};incoming=incoming||{};if(local===incoming)return local;
   let out=local,changed=false;
   Object.keys(incoming).forEach(function(key){
     const before=Array.isArray(local[key])?local[key]:[],by={};
-    before.concat(Array.isArray(incoming[key])?incoming[key]:[]).forEach(function(p){
-      if(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value))by[p.day]=p;
+    [before,Array.isArray(incoming[key])?incoming[key]:[]].forEach(function(l){
+      let max="";
+      l.forEach(function(p){
+        if(!(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value)))return;
+        if(p.day>=max)max=p.day;else if(by[p.day])return;
+        by[p.day]=p;
+      });
     });
     const list=Object.keys(by).sort().slice(-400).map(function(day){return by[day];});
     if(list.length===before.length&&list.every(function(p,i){return p.day===before[i].day&&p.value===before[i].value&&p.born===before[i].born&&p.legacy===before[i].legacy;}))return;
