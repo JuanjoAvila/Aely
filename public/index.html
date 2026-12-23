@@ -22317,7 +22317,9 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
 function BudgetSheet({open, budget, state, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
      histórico con cada gasto. Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const sug=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
+  const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
+  // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
+  const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
   const [b,setB]=useState(partida);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
@@ -22332,8 +22334,16 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  // Los céntimos solo si los hay: la cuenta tiene que cuadrar con el Plan sin llenarse de «,00».
-  const din=function(c){ return c%100?eur(c/100):eur0(c/100); };
+  /* De dónde sale la propuesta, en una línea: sin céntimos y con el € solo al final. El ahorro es lo que falta para que las cifras que se LEEN den la
+     propuesta: lo que ya apartan las metas no va aquí, porque Inicio lo quita después. Su palabra es la del Plan: con los idiomas
+     de antes en la caché, una clave nueva saldría cruda. */
+  const enteras=function(c){ return Math.round(c/100*DISP.k); }, cifras=sug?[sug.sueldos,sug.rec,sug.deudas,sug.c].map(enteras):[0,0,0,0];
+  // En otra moneda, redondear cada cifra puede dejar los sueldos una unidad por debajo de lo que suman las demás.
+  cifras[0]=Math.max(cifras[0],cifras[1]+cifras[2]+cifras[3]); cifras[3]=cifras[0]-cifras[1]-cifras[2]-cifras[3];
+  const cuenta=cifras.map(function(n,i){ return [["s","r","d",""][i],n]; }).filter(function(x){ return x[1]>0; }).map(function(x,i,l){
+    const e=eur0(x[1]/DISP.k), n=i<l.length-1?e.slice(0,-1-DISP.sym.length):e;
+    return x[0]?tf("v4_budget_sug_"+x[0],{x:n}):t("rpt_aho").toLowerCase()+" "+n;
+  }).join(" − ");
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -22347,13 +22357,11 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
             React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
           ),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center"}},
+          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
               onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
-              [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
-                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
-                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
+            // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
+            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
@@ -37575,12 +37583,17 @@ function repSueldoHabitual(state, now){
   });
   return reenviada?null:total;
 }
-/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026). Recibos y deudas son los de
+/* LÍMITE DE GASTO SUGERIDO, en céntimos: sueldos − recibos − deudas (petición del dueño, 21/12/2026), dejando un 20 % para ahorrar. Recibos y deudas son los de
    `planReparto`, para que la cuenta sea la misma que enseña el Plan. La cuota de «Restar del presupuesto» ya baja el límite en
    Inicio y en Gastos, y aquí no se resta otra vez; deuda a deuda, porque una cobrada por menos de su cuota abarataba las demás.
    null = no hay nada que proponer. Sin recibos ni deudas saldría el sueldo entero, que no es un límite. Tampoco con dos recibos o dos
    deudas que comparten identificador (no se sabe cuál es cuál), ni con una cuota de «Restar» que este ciclo Inicio no quita por caer
-   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos. */
+   en el borde: el siguiente sí la quita y ninguna cifra vale para los dos.
+   EL 20 % DE LOS SUELDOS ES PARA AHORRAR (regla 50/30/20, 23/12/2026: «me está diciendo que me gaste el resto»). Lo que apartan las
+   metas ya baja el límite en Inicio, así que va dentro de ese 20 % y no se quita otra vez; si apartan más, manda lo que apartan. Una
+   regla mensual cuenta por lo que aparta cada mes (con la nómina retrasada hay dos apuntes en un ciclo) y la de por ingreso, cuando se
+   confirma. La que va en % del límite se despeja sobre la propia propuesta: si no, guardarla la cambiaba. La despensa sube el límite
+   de un mes y no entra. Si el 20 % no cabe, lo que quepa: en Inicio tienen que quedar 100 €, que es lo mínimo que se propone. */
 function limiteSugerido(state, nowMs){
   state=state||{};
   const now=nowMs!=null?nowMs:Date.now(), sueldos=repSueldoHabitual(state,now);
@@ -37590,8 +37603,20 @@ function limiteSugerido(state, nowMs){
   if(!(r.rec>0)&&!(r.deu>0)) return null;
   if(r.deudas.some(function(x){ return x.restar&&x.c>0&&!(r.porDeuda[x.id]>0); })) return null;
   const deudas=r.deudas.reduce(function(a,x){ return a+Math.max(0,x.c+x.finalC-(r.porDeuda[x.id]||0)); },0);
-  const c=Math.floor((sueldos-r.rec-deudas)/1000)*1000; // a la baja a 10 €: es una propuesta, no una cifra al céntimo
-  return c>=10000?{c:c,sueldos:sueldos,rec:r.rec,deudas:deudas}:null;
+  // En euros enteros es como se lee la cuenta: que redondear no la deje un euro corta.
+  const euros=function(c){ return Math.round(c/100)*100; }, P=r.periodo;
+  const queda=Math.min(sueldos-r.rec-deudas,euros(sueldos)-euros(r.rec)-euros(deudas));
+  if(!(queda>=10000)) return null;
+  const restar=r.deudas.reduce(function(a,x){ return a+(r.porDeuda[x.id]||0); },0);
+  let metas=0, pct=0;
+  ((state.settings&&state.settings.reservaRules)||[]).forEach(function(g){
+    if(!g||g.mensual!==true||!reservaMetaActiva(state,g.goalId)||!(g.value>0)) return;
+    if(g.kind==="pct") pct+=g.value; else metas+=repCts(g.value);
+  });
+  metas+=Math.max(0,repCts(reservedSince({reservaLog:(state.reservaLog||[]).filter(function(x){ return x&&!x.mensual&&!esDespensa(x); })},P.startMs,P.gastoEndMs)));
+  // A la baja a 10 €: es una propuesta, no una cifra al céntimo.
+  const c=Math.floor(Math.min(queda,pct<100?(Math.max(queda-sueldos/5,10000+restar)+metas)*100/(100-pct):queda)/1000)*1000;
+  return {c:c,sueldos:sueldos,rec:r.rec,deudas:deudas};
 }
 
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.
@@ -39894,7 +39919,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="36de98956d5888ff2454011fd7893514a25d2c54eeaf660c16c23fe0e66c60ee";
+var _rnSha="f2a65200ded76d35686ae5bfd97889b3015ab09a4da0f536780a7d1edc36add9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
