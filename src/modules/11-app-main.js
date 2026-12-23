@@ -551,11 +551,10 @@ function App(){
       return Promise.resolve(null);
     }
     const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
-    /* Un día repetido por un móvil sin actualizar ocupa en la nube el hueco del más antiguo de los 14 que
-       viajan: solo entonces se comparan los que quedan. Sin repetidos se miran todos, o una corrección del
-       más antiguo no subía (23/12/2026). */
-    const caben={},deNube=read.baseData&&slimForCloud(read.baseData).accountBalanceHistory||{},limpio=mergeAccountBalanceHistory({},deNube);
-    Object.keys(limpio).forEach(function(k){if(deNube[k].length>=14&&limpio[k].length<deNube[k].length)caben[k]=limpio[k].length;});
+    /* Un día repetido por un móvil sin actualizar echa de la nube el más antiguo de los 14 que viajan. La base
+       lo recuerda (`estadoSyncPull`): si aquí vale lo mismo no hay nada que subir, y si se ha corregido, sí.
+       Sin ese recuerdo se sube una vez, y el acuse ya lo deja apuntado (23/12/2026). */
+    const meta=snapshot._stateSync,visto=meta&&meta.owner===u&&meta.base&&meta.base.accountBalanceHistory||{};
     // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
     const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     // Tras releer a otro móvil, el cache del último ACK tiene otra revisión. Un sello local
@@ -564,12 +563,11 @@ function App(){
        identidad, a la invitada el paquete de X no se abría (null) y cada lectura que fusionaba
        acababa en un PATCH sin nada nuevo (p-dc-menores, 06/12/2026). */
     const payloadKey=function(data,remote){
-      const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
+      const value=slimForCloud(remote?Object.assign({},data,{accountBalanceHistory:mergeAccountBalanceHistory(visto,data.accountBalanceHistory)}):data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
       value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       // Se compara ordenado: ordenar lo de un móvil sin actualizar no es un cambio que subir.
-      const hist=value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
-      Object.keys(caben).forEach(function(k){if(hist[k])hist[k]=hist[k].slice(-caben[k]);});
+      value.accountBalanceHistory=mergeAccountBalanceHistory({},value.accountBalanceHistory);
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
