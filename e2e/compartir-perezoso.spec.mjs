@@ -23,7 +23,7 @@ const enCache = (page, f) => page.evaluate(async (f) => {
 }, f);
 async function esperaPrecache(page) {
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
-  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
+  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js", "ayuda.js", "proyeccion.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
 }
 const filaCompartir = async (page) => {
   const fila = page.locator(".set-row", { hasText: "Compartir cartera" }).first();
@@ -164,6 +164,39 @@ test("Compartido y un viaje no van en el index y abren sin red la primera vez, i
   await page.locator(".sh-card").filter({ hasText: "Londres" }).click();
   await expect(page.getByTestId("viaje")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("viaje-total")).toContainText("412");
+  expect(errores).toEqual([]);
+});
+
+test("«Pregúntame» no va en el index y abre y contesta sin red la primera vez", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seedLoggedInDashboard(page);
+  await page.goto("/");
+  await recargaSinRed(page, context);
+  expect(await enElIndex(page, "HelpAssistant")).toBe(false);
+  await page.locator(".page-live .ardilla").click();
+  const hoja = page.locator('[data-sheet="help"]');
+  await expect(hoja).toBeVisible({ timeout: 10_000 });
+  await hoja.locator("#help-question").fill("¿Dónde añado el efectivo?");
+  await hoja.locator(".aely-help-send").click();
+  await expect(hoja.locator(".aely-help-phrase")).not.toBeEmpty();
+  await expect(hoja.getByTestId("help-cta")).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("la proyección de las inversiones no va en el index y se despliega sin red la primera vez", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seedLoggedInDashboard(page, { settings: { lang: "es", autoPrices: false },
+    investments: [{ id: "fondo", name: "Fondo inventado", ent: "myinvestor", cost: 900, value: 1000 }] });
+  await page.goto("/");
+  await recargaSinRed(page, context);
+  expect(await enElIndex(page, "Projection")).toBe(false);
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  await page.getByRole("button", { name: /Ver todas tus inversiones/i }).click();
+  await page.locator("[data-inv-projection-card] button.v4-mov").click();
+  await expect(page.locator("[data-inv-projection] input[type=range]")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("[data-inv-projection]")).toContainText("€");
   expect(errores).toEqual([]);
 });
 
