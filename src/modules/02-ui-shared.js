@@ -411,9 +411,12 @@ function AvisoTrSordo({expenses}){
 /* El informe del mes (la imagen, su vista previa y guardarlo) va en src/lazy/informe.js. Leído ya en reposo se dibuja en el
    mismo toque; si aún no está, se pide y, si no llega, se dice. */
 function shareMonthReport(state, tt, showToast, opt){
-  const dibuja=function(){ informeMes(state, tt, showToast, opt); };
-  if(typeof informeMes==="function") return dibuja();
-  trozoCarga("informe.js","informeMes").then(dibuja,function(){ if(showToast) showToast(t("err_offline")); });
+  trozoToque("informe.js","informeMes",function(yo,tarde){
+    /* Si hubo que esperar, lo de ahora: puede haberse apuntado algo. Salvo que haya cambiado el mes: el informe es del mes en
+       que se tocó, y va entero con la foto de ese momento. */
+    const vivo=tarde&&budgetYmKey(yo.ms)===budgetYmKey()&&MC_ASIST.st;
+    informeMes(vivo?vivo.current:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
+  },function(){ if(showToast) showToast(t("err_offline")); });
 }
 /* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
    (`saveToDownloads`); en navegador, `<a download>` con blob. */

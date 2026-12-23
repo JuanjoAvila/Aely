@@ -3984,6 +3984,8 @@
   /* Centrado con los dos bordes y `fit-content`, no con left:50%: así el aviso solo podía usar la mitad
      de la pantalla y una frase larga (el del informe del mes) salía en una columna estrecha (D-05). */
   .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;box-sizing:border-box;text-align:center;bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastsube .3s ease;}
+  .toque-espera{display:flex;margin-bottom:56px;align-items:center;gap:6px;padding:3px 6px 3px 18px;}
+  .toque-espera button{min-height:44px;padding:0 12px;background:none;border:0;color:var(--mint);font:inherit;}
   .toast.toast-low{bottom:calc(24px + var(--safe-bottom));}
   .offline-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:rgba(226,160,95,.16);border:1px solid rgba(226,160,95,.5);color:#E2A05F;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;z-index:210;white-space:nowrap;box-shadow:var(--shadow);}
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}
@@ -14357,9 +14359,12 @@ function AvisoTrSordo({expenses}){
 /* El informe del mes (la imagen, su vista previa y guardarlo) va en src/lazy/informe.js. Leído ya en reposo se dibuja en el
    mismo toque; si aún no está, se pide y, si no llega, se dice. */
 function shareMonthReport(state, tt, showToast, opt){
-  const dibuja=function(){ informeMes(state, tt, showToast, opt); };
-  if(typeof informeMes==="function") return dibuja();
-  trozoCarga("informe.js","informeMes").then(dibuja,function(){ if(showToast) showToast(t("err_offline")); });
+  trozoToque("informe.js","informeMes",function(yo,tarde){
+    /* Si hubo que esperar, lo de ahora: puede haberse apuntado algo. Salvo que haya cambiado el mes: el informe es del mes en
+       que se tocó, y va entero con la foto de ese momento. */
+    const vivo=tarde&&budgetYmKey(yo.ms)===budgetYmKey()&&MC_ASIST.st;
+    informeMes(vivo?vivo.current:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
+  },function(){ if(showToast) showToast(t("err_offline")); });
 }
 /* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
    (`saveToDownloads`); en navegador, `<a download>` con blob. */
@@ -32901,7 +32906,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
    (ingresos en negativo + inversión/traspaso): sirve para el efectivo de TR, NO para «has gastado
    X de tus Y». Aquí se excluyen neutras, se resta lo reservado al presupuesto, y `shown` es lo
    que pinta la cabecera de Gastos (lo gastado, o el balance si gTotalMode lo pide). */
-function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
+function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod, relojMs){
   // Gastos puede explorar otras fechas; los lectores sin ventana explícita conservan su contrato.
   const period=selectedPeriod||budgetPeriodOf(state,nowMs);
   const startMs=period.startMs;
@@ -32917,7 +32922,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   const nominas=[], noNominas=[], traspasos=[], grandes=[], noAnclas=[];
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
-  const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
+  const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs,relojMs);
   const exps=state.expenses||[], marcas=gastosMs(exps), sinEnlazar=repCuotasSinEnlazar(state);
   exps.forEach(function(e,i){
     const ms=marcas[i];
@@ -36956,7 +36961,7 @@ function reservaDeudasPeriodo(state, P){
 }
 /* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
    enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
-function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
+function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs, relojMs){
   if(!repHayInterruptor(state)) return {euros:0};
   /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
      presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
@@ -36966,7 +36971,8 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  if(P.endMs<=Date.now()) return {euros:0};
+  // `relojMs` es el del toque: el informe pedido el 31 a las 23:59 se dibuja ya en enero y sigue siendo el mes en curso.
+  if(P.endMs<=(relojMs!=null?relojMs:Date.now())) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
   return {euros:r.total>0?r.total/100:0};
 }
@@ -38210,6 +38216,54 @@ function trozoCarga(src, nombre){
 // Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
 function trozosCalienta(lista){
   mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
+}
+/* EL TOQUE QUE ESPERA A SU TROZO (Chatin, 23/12/2026). Lo que se abre de un toque pero se dibuja con lo que hay (la Ayuda, el
+   informe del mes) no puede usar lo de cuando llega ni lo de cuando se tocó sin mirar: con la red lenta salía con cifras
+   viejas, encima de otra pantalla, con la sesión ya cerrada o con el mes cambiado. Aquí queda el momento del toque, y al llegar
+   se abre solo si siguen la misma cartera y la misma pantalla. Vive UNO: el último toque manda, así que dos no abren dos. */
+var _toque=null, _toquePinta=null;
+function toqueCartera(){ return [mcStateKey(),mcDataUidDe(mcMiUid)||""]; }
+function toqueSitio(){
+  let tab="";
+  try{ tab=document.querySelector(".botnav-tab.active").getAttribute("data-tour"); }catch(e){}
+  return [tab,_mcBackStack[_mcBackStack.length-1]];
+}
+/* `abre(yo, tarde)`: `tarde` es que hubo que esperar, y entonces lo del toque puede haberse quedado viejo.
+   `falla`: no llegó, y quien tocó sigue delante. */
+function trozoToque(src, nombre, abre, falla){
+  const de=toqueCartera(), en=toqueSitio();
+  const yo={ms:Date.now(),abajo:!!en[1],
+    // Sin sesión todavía (la app acaba de abrirse) no es otra cartera: es la misma, aún sin nombre.
+    suya:function(){ const x=toqueCartera(); return x[0]===de[0]&&(!de[1]||x[1]===de[1]); },
+    sigue:function(){ const x=toqueSitio(); return _toque===yo&&yo.suya()&&x[0]===en[0]&&x[1]===en[1]; },
+    fin:function(){ if(_toque===yo) _toque=null; if(_toquePinta) _toquePinta(); }};
+  _toque=yo;
+  if(typeof globalThis[nombre]==="function"){ if(_toquePinta) _toquePinta(); abre(yo,false); return; }
+  yo.espera=true;
+  if(_toquePinta) _toquePinta();
+  const acaba=function(f){ return function(){ const va=yo.sigue(); yo.espera=false; if(va) f(yo,true); if(!va||f===falla) yo.fin(); }; };
+  trozoCarga(src,nombre).then(acaba(abre),acaba(falla));
+}
+/* Lo que se ve mientras tanto, con su Cancelar. No tapa nada: se puede seguir usando la app, y si se va a otra pantalla
+   se esconde. Los 300 ms son para que con la red normal no parpadee. */
+function EsperaToque(){
+  const [,pinta]=useState(0);
+  useEffect(function(){
+    const p=function(){ pinta(function(n){ return n+1; }); };
+    _toquePinta=p;
+    // Al irse la app (candado, error) no queda nadie esperando.
+    return function(){ if(_toquePinta===p) _toquePinta=null; _toque=null; };
+  },[]);
+  const yo=_toque, espera=!!(yo&&yo.espera);
+  useEffect(function(){
+    if(!espera) return undefined;
+    const iv=setInterval(function(){ if(_toquePinta) _toquePinta(); },150);
+    return function(){ clearInterval(iv); };
+  },[espera]);
+  if(!espera||Date.now()-yo.ms<300||!yo.sigue()) return null;
+  return React.createElement("div",{className:"toast toque-espera"+(yo.abajo?" toast-low":""),role:"status"},
+    React.createElement("span",null,t("tq_abriendo")),
+    React.createElement("button",{type:"button",onClick:yo.fin},t("fj_cancel")));
 }
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
 // Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
@@ -39667,7 +39721,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c52562069eb122d2e6eecf333334d396522be13febe470258a90269f5c0dd95e";
+var _rnSha="9a1a1303473613a0c55651f90e212f26a20b257a222ad5244d9eb7aba176ab76";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -46754,6 +46808,8 @@ function helpOpenDetail(state, totals, onConsent){
     helpAiOk:!!(state.settings&&state.settings.helpAiOk),
     helpAiAsked:!!(state.settings&&state.settings.helpAiAsked),
     onConsent:onConsent,
+    // Si la hoja tarda en llegar, lo mismo con lo que hay entonces.
+    alDia:function(){ return helpOpenDetail(MC_ASIST.st.current, MC_ASIST.tt, onConsent); },
     snap:helpSnap(state, totals)
   };
 }
@@ -46800,8 +46856,15 @@ function HelpHost(){
   const triggerRef=React.useRef(null);
   React.useEffect(function(){
     const onOpen=function(e){
-      const d=(e&&e.detail)||{};
-      triggerRef.current=document.activeElement;
+      const boton=document.activeElement;
+      const pide=function(){ trozoToque("ayuda.js","HelpAssistant",abre,function(){
+        askConfirm({title:t("err_offline"),cancel:t("au_close"),ok:t("help_try_again")}).then(function(otra){ if(otra) setTimeout(pide,0); });
+      }); };
+      const abre=function(yo,tarde){ yo.fin(); muestra(tarde&&e.detail&&e.detail.alDia&&MC_ASIST.st?e.detail.alDia():(e&&e.detail)||{},boton); };
+      pide();
+    };
+    const muestra=function(d,boton){
+      triggerRef.current=boton;
       setCtx({
         simple:!!d.simple,
         hiddenTabs:Array.isArray(d.hiddenTabs)?d.hiddenTabs:[],
@@ -46826,7 +46889,7 @@ function HelpHost(){
   },[]);
   // Está montado desde que se entra: aprovecha para dejar leídas también las piezas sueltas de otras pantallas.
   useEffect(function(){ trozosCalienta([["ayuda.js","HelpAssistant"],["proyeccion.js","Projection"],["informe.js","informeMes"]]); },[]);
-  if(!open) return null;
+  if(!open) return React.createElement(EsperaToque,null);
   const signedIn=!!(typeof window!=="undefined"&&window.__mcEmail);
   const navigate=function(id){
     try{
@@ -46890,7 +46953,6 @@ function HelpHost(){
   // `ctx` ya viene saneado de `onOpen`: no se repasa otra vez al pintar.
   return React.createElement(PuertaTrozo,{src:"ayuda.js",comp:"HelpAssistant",p:Object.assign({},ctx,{
     onClose:closeAndRestore,
-    showToast:function(m){ askConfirm({title:m,cancel:t("au_close"),ok:t("help_try_again")}).then(function(otra){ if(otra) setOpen(true); }); },
     online:online, signedIn:signedIn,
     onAction:function(id){
       if(!Object.prototype.hasOwnProperty.call(HELP_ACTION_LABELS,id)) return;
@@ -50205,6 +50267,7 @@ function App(){
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
+  MC_ASIST.tt=totals;   // para lo que se abre tarde (`trozoToque`): las cifras de ahora, no las del toque
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){

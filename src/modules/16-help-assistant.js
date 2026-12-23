@@ -86,6 +86,8 @@ function helpOpenDetail(state, totals, onConsent){
     helpAiOk:!!(state.settings&&state.settings.helpAiOk),
     helpAiAsked:!!(state.settings&&state.settings.helpAiAsked),
     onConsent:onConsent,
+    // Si la hoja tarda en llegar, lo mismo con lo que hay entonces.
+    alDia:function(){ return helpOpenDetail(MC_ASIST.st.current, MC_ASIST.tt, onConsent); },
     snap:helpSnap(state, totals)
   };
 }
@@ -132,8 +134,15 @@ function HelpHost(){
   const triggerRef=React.useRef(null);
   React.useEffect(function(){
     const onOpen=function(e){
-      const d=(e&&e.detail)||{};
-      triggerRef.current=document.activeElement;
+      const boton=document.activeElement;
+      const pide=function(){ trozoToque("ayuda.js","HelpAssistant",abre,function(){
+        askConfirm({title:t("err_offline"),cancel:t("au_close"),ok:t("help_try_again")}).then(function(otra){ if(otra) setTimeout(pide,0); });
+      }); };
+      const abre=function(yo,tarde){ yo.fin(); muestra(tarde&&e.detail&&e.detail.alDia&&MC_ASIST.st?e.detail.alDia():(e&&e.detail)||{},boton); };
+      pide();
+    };
+    const muestra=function(d,boton){
+      triggerRef.current=boton;
       setCtx({
         simple:!!d.simple,
         hiddenTabs:Array.isArray(d.hiddenTabs)?d.hiddenTabs:[],
@@ -158,7 +167,7 @@ function HelpHost(){
   },[]);
   // Está montado desde que se entra: aprovecha para dejar leídas también las piezas sueltas de otras pantallas.
   useEffect(function(){ trozosCalienta([["ayuda.js","HelpAssistant"],["proyeccion.js","Projection"],["informe.js","informeMes"]]); },[]);
-  if(!open) return null;
+  if(!open) return React.createElement(EsperaToque,null);
   const signedIn=!!(typeof window!=="undefined"&&window.__mcEmail);
   const navigate=function(id){
     try{
@@ -222,7 +231,6 @@ function HelpHost(){
   // `ctx` ya viene saneado de `onOpen`: no se repasa otra vez al pintar.
   return React.createElement(PuertaTrozo,{src:"ayuda.js",comp:"HelpAssistant",p:Object.assign({},ctx,{
     onClose:closeAndRestore,
-    showToast:function(m){ askConfirm({title:m,cancel:t("au_close"),ok:t("help_try_again")}).then(function(otra){ if(otra) setOpen(true); }); },
     online:online, signedIn:signedIn,
     onAction:function(id){
       if(!Object.prototype.hasOwnProperty.call(HELP_ACTION_LABELS,id)) return;

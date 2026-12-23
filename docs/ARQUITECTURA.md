@@ -955,6 +955,10 @@ Inversiones (`Projection` → `src/lazy/proyeccion.js` → `public/proyeccion.js
 mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`). `trozosCalienta` los deja leídos en
 reposo, ya arrancada la app (al premontar Ajustes o al montar `HelpHost`), para que abrirlo no tarde más que antes.
 
+La Ayuda y el informe pasan por `trozoToque` (15): se dibujan con cifras, así que lo que llega tarde se abre solo si siguen
+la misma cartera y la misma pantalla, con el estado de entonces; el informe es siempre el del mes en que se tocó. Vive un
+toque, el último, y si tarda se ve `EsperaToque` con su «Cancelar» (`tests/toque-que-espera`, `e2e/toque-que-espera`).
+
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
 fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage`, cada uno en su clave
 (`micartera_aviso:<uid>:<id>`, para que una pestaña no pise lo de otra) y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):

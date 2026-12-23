@@ -104,7 +104,7 @@ function reservaDeudasPeriodo(state, P){
 }
 /* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
    enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
-function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
+function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs, relojMs){
   if(!repHayInterruptor(state)) return {euros:0};
   /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
      presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
@@ -114,7 +114,8 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  if(P.endMs<=Date.now()) return {euros:0};
+  // `relojMs` es el del toque: el informe pedido el 31 a las 23:59 se dibuja ya en enero y sigue siendo el mes en curso.
+  if(P.endMs<=(relojMs!=null?relojMs:Date.now())) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
   return {euros:r.total>0?r.total/100:0};
 }

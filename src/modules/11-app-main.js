@@ -3304,6 +3304,7 @@ function App(){
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
+  MC_ASIST.tt=totals;   // para lo que se abre tarde (`trozoToque`): las cifras de ahora, no las del toque
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){

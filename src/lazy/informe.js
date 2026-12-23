@@ -4,8 +4,8 @@
    Fuera del index desde el 23/12/2026: la pide `shareMonthReport` (02-ui-shared), que es quien lo abre desde Inicio y Ajustes.
    ============================================================ */
 function informeMes(state, tt, showToast, opt){
+  opt=opt||{};
   try{
-    opt=opt||{};
     // Paleta FIJA por tema (mismos hex que el CSS). No se lee getComputedStyle: en algunos
     // móviles el "modo oscuro automático" del navegador reescribe/oscurece las variables CSS
     // y el informe salía con textos negros ilegibles. Así los colores son deterministas.
@@ -27,14 +27,13 @@ function informeMes(state, tt, showToast, opt){
     g.fillStyle=grad; g.fillRect(0,0,W,H*0.5);
     g.textBaseline="top";
     // Mes del informe: opt (mes cerrado) o el mes en curso. Nombre de fichero igual.
-    const winStart=opt.startMs!=null?opt.startMs:inicioDeMesMs(opt.nowMs!=null?opt.nowMs:Date.now());
+    // El reloj se mira UNA vez, en el toque (`opt.nowMs`): dibujando ya en enero salía enero, o diciembre a medias.
+    const ahora=opt.nowMs!=null?opt.nowMs:Date.now();
+    const winStart=opt.startMs!=null?opt.startMs:inicioDeMesMs(ahora);
     const winEnd=opt.endMs!=null?opt.endMs:null;
-    const labelParts=typeof madridYmdParts==="function"?madridYmdParts(winStart+5*864e5):null;
-    const mesRaw=opt.ym
-      ? (monthLong((labelParts?labelParts.m:1)-1)+" "+(labelParts?labelParts.y:""))
-      : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
-    const mes=String(mesRaw).replace(/\s+$/,"");
-    const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
+    const labelParts=madridYmdParts(winStart+5*864e5);
+    const mes=monthLong(labelParts.m-1)+" "+labelParts.y;
+    const ymFile=opt.ym||labelParts.ym;
     // La ardilla va con el color del texto: es blanca en los temas oscuros y se ve también en el claro.
     let xNombre=72;
     if(ARDILLA.d){
@@ -49,7 +48,7 @@ function informeMes(state, tt, showToast, opt){
     g.fillStyle=muted; g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_spent").toUpperCase(), 116, 252);
     // Misma cifra que Resumen/Gastos (`monthBudgetStats`), no thisMonthSpent.
     const bs=winEnd!=null?closedMonthBudgetStats(state,winStart,winEnd)
-      :monthBudgetStats(state,winStart+12*864e5);
+      :monthBudgetStats(state,winStart+12*864e5,null,null,null,ahora);
     // La barra mide lo mismo que Inicio y la tarjeta del mes cerrado (`limiteDeStats`, 26/10/2026).
     if(winEnd==null) bs.against=limiteDeStats(bs,state).against;
     // La cifra lleva el rótulo «Gastado»: la misma que en Gastos y el Plan (21/12/2026).
@@ -98,19 +97,22 @@ function informeMes(state, tt, showToast, opt){
     g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, ty+38);
     g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(falta&&(!cabe||tt.ningunSaldo)?"—":eur0(tt.netWorth), 112, ty+80);
     g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
+    const yo=opt.toque;
     cv.toBlob(function(b){
+      // Entre el dibujo y la imagen también cabe otro toque, otra pantalla u otra cartera.
+      if(yo){ const va=yo.sigue(); yo.fin(); if(!va) return; }
       if(!b){ if(showToast) showToast(errTxt()); return; }
       // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely (y Aely, el de antes de Fuvy).
       const fname="fuvy-informe-"+ymFile+".png";
-      monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
+      monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast, yo);
     },"image/png");
-  }catch(e){ if(showToast) showToast(errTxt(e)); }
+  }catch(e){ if(opt.toque) opt.toque.fin(); if(showToast) showToast(errTxt(e)); }
 }
 /* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
    lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
    a descargar sin ver qué salía. En iOS Compartir es la acción principal y abre la hoja
    del sistema. En el navegador es una alternativa si admite compartir ficheros. */
-function monthReportPreview(blob, fname, title, showToast){
+function monthReportPreview(blob, fname, title, showToast, yo){
   const url=URL.createObjectURL(blob);
   const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
   const cap=typeof window!=="undefined"&&window.Capacitor;
@@ -120,6 +122,8 @@ function monthReportPreview(blob, fname, title, showToast){
     .then(function(v){
       // La imagen ya se ha desmontado con la hoja: la URL sobra.
       setTimeout(function(){ URL.revokeObjectURL(url); },0);
+      // Con la vista previa abierta se cerró la sesión o entró otra cartera: esa imagen ya no es de quien mira.
+      if(v&&yo&&!yo.suya()){ if(showToast) showToast(t("rp_otra")); return; }
       if(v===true) saveMonthReport(blob, fname, showToast);
       else if(v==="alt") navigator.share({files:[file], title:"Fuvy"}).catch(function(err){
         // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
