@@ -135,6 +135,11 @@ const despensa = ["despensa-oferta.js", "despensa.js"].map((f) => fs.readFileSyn
 fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
 console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
+/* El calendario de suscripciones: las cuentas, la hoja que se pasa y la pantalla. Se pide en reposo (Expenses, 04-tab-gastos). */
+const calendario = ["calendario-logica.js", "calendario-hoja.js", "calendario-subs.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "calendario-subs.js"), calendario);
+console.log(`  · public/calendario-subs.js (${(calendario.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
 if (!shell.includes(MARK)) {
