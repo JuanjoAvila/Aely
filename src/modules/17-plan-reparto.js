@@ -102,6 +102,8 @@ function reservaDeudasPeriodo(state, P){
   });
   return out;
 }
+// El límite de gastos que queda tras las reservas y las cuotas de «Restar del presupuesto», en céntimos; puede ser negativo.
+function repLimiteRaw(bud, reservasC, deudasC){ return bud-reservasC-deudasC; }
 /* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
    enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
 function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
@@ -354,7 +356,7 @@ function planReparto(state, o){
      lleva la cuota: enlazada es cajón «deuda» y sin enlazar la quita `sinEnlazar`), y lo que queda de presupuesto es una
      previsión aparte (`previsto`): la hoja la dice en una línea, sin mezclarla con lo que ya ha pasado. */
   const bud=typeof state.budget==="number"&&state.budget>0?repCts(state.budget):null;
-  const limRaw=bud==null?null:bud-reservasC-resD.total, lim=limRaw==null?null:Math.max(0,limRaw);
+  const limRaw=bud==null?null:repLimiteRaw(bud,reservasC,resD.total), lim=limRaw==null?null:Math.max(0,limRaw);
   const gasC=gastado;
   /* Contra el límite, los otros ingresos dan margen, como en Gastos e Inicio (`against`): sin esto la hoja decía «De más
      55,56 €» con Gastos en «84,79 € por debajo» (21/12/2026). Lo gastado que se enseña sigue siendo el entero. */

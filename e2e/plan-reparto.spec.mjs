@@ -17,8 +17,8 @@ const base = (extra) => Object.assign({ __seedOnce: true, bankTx: [], flows: [],
   debts: [prestamo], goals: [{ id: "g1", name: "Viaje a Japón", emoji: "✈️", target: 3000, saved: 100, deadline: "2027-08" }],
   aportaciones: [{ id: "a1", name: "Fondo indexado", amount: 200, ent: "myinvestor" }], reservaLog: [] }, extra || {});
 
-async function abrePlan(page, estado) {
-  await installFixtureClock(page);
+async function abrePlan(page, estado, ahora) {
+  await installFixtureClock(page, ahora);
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
   await seedLoggedInDashboard(page, estado);
   await page.goto("/");
@@ -137,6 +137,31 @@ test("Deudas: cabecera, filas, ficha con escalera e interruptor que baja el pres
   await expect(ficha).toHaveCount(0);
 });
 
+/* La ficha rehacía el reparto entero dos veces en cada pintado: con muchos gastos la pantalla se quedaba quieta al tocar la deuda
+   (23/12/2026). Se cuentan los repartos, no los milisegundos, que en una máquina cargada bailan. */
+test("Deudas: abrir la ficha no rehace el reparto, y mover el interruptor sí", async ({ page }) => {
+  await abrePlan(page, base({ debts: [prestamo, gimnasio] }));
+  await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
+  const fila = page.locator('[data-seg="deudas"] [data-debt-id="d1"]'), ficha = page.getByTestId("plan-deuda-ficha");
+  await expect(fila).toBeVisible();
+  await page.evaluate(() => {
+    const real = window.planReparto;
+    window.__veces = 0;
+    window.planReparto = function () { window.__veces++; return real.apply(this, arguments); };
+  });
+  const veces = () => page.evaluate(() => window.__veces);
+  // El arranque aún repinta por su cuenta: se espera a que lleve dos segundos callado.
+  await expect.poll(async () => { const a = await veces(); await page.waitForTimeout(2000); return (await veces()) - a; }, { timeout: 30_000 }).toBe(0);
+  await page.evaluate(() => { window.__veces = 0; });
+  await fila.click();
+  await expect(ficha.locator('[data-pv="m"]')).toContainText("260,00");
+  expect(await veces()).toBe(0);
+  // Y el contador cuenta: con el interruptor movido, el reparto se rehace.
+  await ficha.locator('[data-act="restar-presupuesto"]').click();
+  await expect(ficha.locator('[data-act="restar-presupuesto"]')).toHaveAttribute("aria-checked", "true");
+  await expect.poll(veces).toBeGreaterThan(0);
+});
+
 test("Deudas: puertas de siempre — editar, amortizar, poner día y archivadas siguen ahí", async ({ page }) => {
   const sinDia = { id: "d3", ent: "familia", name: "Portátil a plazos", value: 360, original: 550, monthly: 45, amort: 45, months: 10, asOf: YM - 2, account: "sabadell" };
   delete sinDia.day;
@@ -228,4 +253,34 @@ test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", 
   await expect(hoja).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText(/entra 1\.500,00.*sale 3,20/);
+});
+
+/* La ficha saca el periodo y lo gastado del reparto que la lista ya tiene: si ese reparto no mira el día, abrirla el 1 sin datos
+   nuevos avisaba de pasarse con lo gastado el mes anterior. */
+test("Deudas: al cambiar de mes sin datos nuevos, la ficha no arrastra el aviso del mes anterior", async ({ page }) => {
+  await abrePlan(page, base({ debts: [Object.assign({ restarPres: true }, prestamo)], fixed: [], goals: [], aportaciones: [],
+    settings: Object.assign({}, settings, { reservaRules: [] }),
+    expenses: [{ id: "nov", date: "2026-11-05T10:00:00.000Z", amount: 1000, category: "super", merchant: "Comercio", ent: "sabadell", source: "manual" }] }),
+    Date.parse("2026-11-30T23:00:00+01:00"));
+  await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
+  const fila = page.locator('[data-seg="deudas"] [data-debt-id="d1"]'), ficha = page.getByTestId("plan-deuda-ficha");
+  await fila.click();
+  await expect(ficha.locator('[data-pv="w"]')).toContainText("60,00");
+  await ficha.locator(".rpt-sx").click();
+  await expect(ficha).toHaveCount(0);
+  // Pasa la medianoche con la app abierta: solo cambia la hora.
+  await page.evaluate((a) => {
+    const Antes = window.Date, salto = a - Antes.now();
+    function Despues(...args) {
+      const v = args.length ? args : [Antes.now() + salto];
+      return new.target ? Reflect.construct(Antes, v, new.target) : new Antes(v[0]).toString();
+    }
+    Object.setPrototypeOf(Despues, Antes);
+    Despues.prototype = Antes.prototype;
+    Despues.now = () => Antes.now() + salto;
+    window.Date = Despues;
+  }, Date.parse("2026-12-01T10:00:00+01:00"));
+  await fila.click();
+  await expect(ficha.locator('[data-pv="m"]')).toContainText("260,00");
+  await expect(ficha.locator('[data-pv="w"]')).toHaveCount(0);
 });
