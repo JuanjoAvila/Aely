@@ -57,6 +57,11 @@ t("el index no arrastra el diccionario grande en castellano", () => {
   assert.ok(html.includes(JSON.stringify(srcLang.es.eb_title).slice(1, -1)), "falta eb_title de arranque");
 });
 
+// Con el worker publicado, una actualización cortada abre este index con los textos de antes (23/12/2026).
+t("las claves nuevas de PESO 3 van en el index: con textos viejos salen en castellano, no crudas", () => {
+  for (const k of ["tq_abriendo", "rp_otra"]) assert.ok(html.includes(JSON.stringify(srcLang.es[k])), k);
+});
+
 t("public/i18n/es.json tiene las mismas claves y textos que la fuente", () => {
   assert.deepEqual(es, JSON.parse(JSON.stringify(srcLang.es)));
   assert.ok(Object.keys(es).length > 1000);

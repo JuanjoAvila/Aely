@@ -105,7 +105,7 @@ En Plan → Deudas, un saldo estimado a cero pide confirmar la liquidación. Des
 
 - **Frontend:** React 18 (inlineado, **sin paso de build en navegador**, usando `React.createElement` directo — NO JSX, NO Babel)
 - **Persistencia local:** `localStorage` con sistema de migraciones versionado (`_dataVer`)
-- **PWA:** Service Worker *stale-while-revalidate* + manifest; botón «Nueva versión» cuando hay update esperando
+- **PWA:** Service Worker (cada versión entra entera; iconos y notas, *stale-while-revalidate*) + manifest; botón «Nueva versión» cuando hay update esperando
 - **App Android:** Capacitor + bundle local + OTA (`version.json` / `bundle.zip`) + lector nativo de notificaciones TR
 - **Backend de datos:** Supabase (Postgres + Auth + Edge Functions). Login email+contraseña + desbloqueo biométrico
 - **Captura automática:** lector nativo en la app Android (sustituye MacroDroid) → POST a Edge Function `ingest` con token por usuario

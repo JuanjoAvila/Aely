@@ -1319,9 +1319,12 @@ La app usa `React.createElement` directo. Meter JSX + Babel en el navegador prov
 **Tests:** unit (Node), Deno (Edge Functions), Playwright E2E — ver [TESTING.md](TESTING.md).
 
 ### 3. Service Worker stale-while-revalidate
-Caché al instante + revalidación en segundo plano. Cadena de versión sellada en CI.
-Un index nuevo solo se guarda cuando sus trozos (`public/*.js` sacados del index) ya están guardados, y un worker
-nuevo no se instala sobre otro si le falta alguno: sin red queda la versión anterior entera (`tests/sw-trozos-sin-red`).
+Caché al instante + revalidación en segundo plano para iconos, notas y avisos. Cadena de versión sellada en CI.
+La portada, sus trozos (`public/*.js` sacados del index), `vendor/` y los textos de `i18n/` van en paquete: el worker
+los guarda todos al instalarse, los sirve solo de su propia caché y no se instala sobre otro si le falta alguno. Una
+versión entra entera con el botón «Nueva versión» o al cerrar y abrir, no al recargar; si la descarga se corta, sigue
+la anterior entera y se reintenta al abrir (`tests/sw-trozos-sin-red`). Los dos botones «Recargar» de emergencia
+también dejan pasar a la que espera.
 
 **Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
 abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al

@@ -98,8 +98,11 @@ export function quitarAssignsLang(js, lang) {
    vía honesta de bajar del tope (los recortes de CSS y código muerto daban <2 KiB). En el bundle
    solo quedan las claves que hacen falta si la app revienta ANTES de tener el diccionario: la
    pantalla de error tiene que poder decir qué pasa y ofrecer recargar/exportar aunque el JSON
-   no haya llegado. Todo lo demás espera a ensureLangPack("es") en el arranque (12-boot). */
-export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail"];
+   no haya llegado. Todo lo demás espera a ensureLangPack("es") en el arranque (12-boot).
+   Y las claves nuevas de PESO 3 (23/12/2026): hasta que entre el worker nuevo manda el ya publicado, que tras
+   una actualización cortada puede abrir esta portada con los textos de antes. Ahí salen en castellano, no
+   la clave cruda. Sobran en cuanto la web publicada lleve ya este `sw.js`. */
+export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail", "tq_abriendo", "rp_otra"];
 
 /** Extrae es/en/ca a disco y devuelve el JS sin esos diccionarios (es deja ES_INLINE). */
 export function extraerIdiomasDelBundle(js, opts) {
