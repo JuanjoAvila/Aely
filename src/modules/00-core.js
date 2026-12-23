@@ -3530,9 +3530,10 @@ function bankDeletionScope(g,scoped){
 }
 function bankDeletionLink(e){
   const g={aviso:"",banco:expenseDeletionKey(e)};
-  if(e.extId){g.bankRef=String(e.extId);g.ent=expenseBankOf(e)||"";g.bankRefV=2;g.bankRefSign=obPolarity(e.amount);}
+  if(e.extId) gemeloRef(g,e).ent=expenseBankOf(e)||"";
   return g;
 }
+function gemeloRef(g,e){ g.bankRef=String(e.extId);g.bankRefV=2;g.bankRefSign=obPolarity(e.amount);return g; }
 // El mapa de lápidas se cachea por la referencia de deleted. Su índice también: recorrer
 // 500 claves por cada fila convertía un render de 20000 movimientos en diez millones.
 const obAbsorptionIndexes=new WeakMap(),expenseConfirmedSets=new WeakMap();
@@ -4493,7 +4494,9 @@ function lapidasUnion(local, nube){
    `auto`, `ent`, `at` y `separado`: separar guarda una decisión con hora sobre el mismo vínculo. */
 const GEMELOS_MAX=500;
 function gemeloAvisoKey(e){ return keyOfExpense(e); }
-function gemeloDe(aviso, filaBanco){ return { avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; }
+/* La referencia del banco viaja en el vínculo (23/12/2026): la fila se borra con «es el mismo» y, sin ella, otro móvil no
+   distinguía el cargo que pagó un recibo de otro igual. La de un pendiente no, que cambia al contabilizarse. */
+function gemeloDe(aviso, filaBanco){ const g={ avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; return filaBanco.extId&&!filaBanco.obPending?gemeloRef(g,filaBanco):g; }
 function pushGemelos(list, nuevos){
   const base=(list||[]).filter(function(g){ return g && typeof g.aviso==="string"; });
   const firma=function(g){ return (g.avisoId||g.aviso)+"\u0000"+g.banco; };

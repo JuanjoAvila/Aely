@@ -2366,6 +2366,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -4717,6 +4749,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -6898,6 +6962,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -8106,6 +8202,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "native": [
@@ -10132,6 +10232,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -12313,6 +12445,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -13009,6 +13173,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "auditoria": {
@@ -15182,6 +15350,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -15833,6 +16033,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ]
   },
@@ -19274,6 +19478,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "unidades": true
@@ -21333,6 +21561,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -23499,6 +23759,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -26672,6 +26964,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -28025,6 +28345,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -29142,6 +29498,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasoSeguro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -30464,6 +30824,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -32978,6 +33370,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "edge": [
@@ -33793,6 +34217,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -35957,6 +36385,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -38332,6 +38788,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -40189,6 +40673,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -40897,6 +41385,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -42498,6 +43022,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -43222,6 +43750,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ]
   },
@@ -45331,6 +45863,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -47512,6 +48080,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -49524,6 +50124,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "unidades": true
@@ -51690,6 +52314,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "native": [
@@ -53846,6 +54502,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -55851,6 +56539,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "edge": [
@@ -58685,6 +59397,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "edge": [
@@ -60660,6 +61392,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -64036,6 +64800,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "edge": [
@@ -66228,6 +67012,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -68314,6 +69130,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -71413,6 +72233,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "unidades": true
@@ -73098,6 +73938,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -76769,6 +77613,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "edge": [
@@ -77430,6 +78294,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "edge": [
@@ -79081,6 +79949,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -81445,6 +82317,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -82138,6 +83038,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "edge": [
@@ -83599,6 +84535,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -85073,6 +86013,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -86535,6 +87479,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -88086,6 +89034,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -89814,6 +90766,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -92664,6 +93620,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -94746,6 +95706,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -97221,6 +98213,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -98639,6 +99659,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -100361,6 +101385,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -102370,6 +103398,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -104058,6 +105118,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "native": [
@@ -106099,6 +107163,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -108677,6 +109745,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -110748,6 +111844,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -112440,6 +113540,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "native": [
@@ -114445,6 +115549,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -117047,6 +118155,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -120466,6 +121606,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "unidades": true
@@ -124092,6 +125256,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "unidades": true
@@ -126354,6 +127542,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -128054,6 +129270,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "native": [
@@ -129665,6 +130885,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -131494,6 +132746,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -133128,6 +134412,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -135575,6 +136863,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
       }
     ],
     "edge": [
@@ -137052,6 +138360,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -138606,6 +139918,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
       }
     ],
     "edge": [
@@ -140248,6 +141576,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -142598,6 +143930,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -145289,6 +146649,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -147592,6 +148980,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -149890,6 +151306,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -152184,6 +153628,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -154245,6 +155717,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -156596,6 +158072,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -158982,6 +160486,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -161299,6 +162807,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -163704,6 +165240,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -165476,6 +167040,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -168166,6 +169766,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -170828,6 +172456,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -173170,6 +174826,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -175259,6 +176947,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -177534,6 +179226,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -179182,6 +180906,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "edge": [
@@ -181725,6 +183453,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -183565,6 +185325,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -185028,6 +186820,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "native": [
@@ -186105,6 +187901,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -188281,6 +190113,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -189734,6 +191570,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -190587,6 +192427,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -192879,6 +194755,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -195337,6 +197217,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -197633,6 +199545,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -200617,6 +202533,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -201970,6 +203890,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -204323,6 +206247,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -206544,6 +208500,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -208330,6 +210314,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -210704,6 +212692,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -212102,6 +214122,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -213921,6 +215945,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -216097,6 +218153,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -218538,6 +220622,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -220840,6 +222956,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -223154,6 +225274,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -226179,6 +228303,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -229228,6 +231380,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -232340,6 +234520,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -235150,6 +237362,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -238273,6 +240513,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -240572,6 +242844,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -243436,6 +245744,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -245341,6 +247677,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -247420,6 +249760,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -249012,6 +251356,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
       }
     ],
     "unidades": true
@@ -250994,6 +253354,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -252572,6 +254936,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
       }
     ],
     "unidades": true
@@ -254768,6 +257148,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -256709,6 +259093,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -258382,6 +260770,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
       }
     ],
     "unidades": true
@@ -261508,6 +263912,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -262466,6 +264898,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -263706,6 +266142,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true
@@ -266180,6 +268620,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "categoriaApuntar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -268307,6 +270783,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -270455,6 +272963,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -272750,6 +275290,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -274841,6 +277413,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -277311,6 +279915,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboApuntadoAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsLaCopia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboCobradoAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLink"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboEsEseCobro"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionLegacyKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankDeletionScope"
       }
     ],
     "unidades": true
@@ -278770,6 +281406,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloRef"
       }
     ],
     "unidades": true

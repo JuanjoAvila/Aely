@@ -8133,9 +8133,10 @@ function bankDeletionScope(g,scoped){
 }
 function bankDeletionLink(e){
   const g={aviso:"",banco:expenseDeletionKey(e)};
-  if(e.extId){g.bankRef=String(e.extId);g.ent=expenseBankOf(e)||"";g.bankRefV=2;g.bankRefSign=obPolarity(e.amount);}
+  if(e.extId) gemeloRef(g,e).ent=expenseBankOf(e)||"";
   return g;
 }
+function gemeloRef(g,e){ g.bankRef=String(e.extId);g.bankRefV=2;g.bankRefSign=obPolarity(e.amount);return g; }
 // El mapa de lápidas se cachea por la referencia de deleted. Su índice también: recorrer
 // 500 claves por cada fila convertía un render de 20000 movimientos en diez millones.
 const obAbsorptionIndexes=new WeakMap(),expenseConfirmedSets=new WeakMap();
@@ -9096,7 +9097,9 @@ function lapidasUnion(local, nube){
    `auto`, `ent`, `at` y `separado`: separar guarda una decisión con hora sobre el mismo vínculo. */
 const GEMELOS_MAX=500;
 function gemeloAvisoKey(e){ return keyOfExpense(e); }
-function gemeloDe(aviso, filaBanco){ return { avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; }
+/* La referencia del banco viaja en el vínculo (23/12/2026): la fila se borra con «es el mismo» y, sin ella, otro móvil no
+   distinguía el cargo que pagó un recibo de otro igual. La de un pendiente no, que cambia al contabilizarse. */
+function gemeloDe(aviso, filaBanco){ const g={ avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; return filaBanco.extId&&!filaBanco.obPending?gemeloRef(g,filaBanco):g; }
 function pushGemelos(list, nuevos){
   const base=(list||[]).filter(function(g){ return g && typeof g.aviso==="string"; });
   const firma=function(g){ return (g.avisoId||g.aviso)+"\u0000"+g.banco; };
@@ -15205,9 +15208,9 @@ function settingsDeps(settings, keys){
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
 const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
-const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -27799,14 +27802,14 @@ function fixedPaymentBookRival(s,e,y,m,identity){
     p.identity===fixedPaymentIdentity(p.bank,p)&&!reciboVetado(s,e.id,identity)?p:null;
 }
 // `bookTx` (solo con BOOK: fecha, referencia y textos del cargo) abre el camino por importe y día.
-function fixedPaymentAutoOwner(s,e,y,m,bank,merchant,amount,category,book,identity,bookTx){
+function fixedPaymentAutoOwner(s,e,y,m,bank,merchant,amount,category,book,identity,bookTx,aMano){
   if(!fixedPaymentUnique(s,e)) return false;
   var name=recNorm(merchant),best=-2,winners=[],tx=book&&bookTx&&bookTx.date?{ent:bank,id:bookTx.id,date:bookTx.date,amount:amount,merchant:merchant,concept:bookTx.concept,note:bookTx.note,card:bookTx.card}:null;
   fixedPaymentContenders(s,y,m).forEach(function(f){
     var other=book&&identity&&f.kind==="fixed"&&f.id!==e.id&&(s.fixed||[]).find(function(r){ return r.id===f.id; });
     var rival=other&&fixedPaymentBookRival(s,other,y,m,identity);
     if(rival) f=Object.assign({},f,{name:rival.receiptName});
-    var n=recNorm(f.name),full=recFrase(n,name);
+    var n=recNorm(f.name),full=recFrase(n,name,aMano);
     var exact=Math.round(Number(f.amount)*100)===Math.round(Number(amount)*100);
     var porNombre=true;
     if(book){
@@ -27942,6 +27945,25 @@ function reciboDichoAMano(x,e,ym){
   var c=x.category||"otros",suya=/^(otros|recibos)?$/,vale=" "+recNorm([e.name,"recibo pago mes de del",ym].concat(Object.values(MON_I18N).map(function(l){ return l.long[ym.slice(5)-1]; })).join(" "))+" ";
   return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
     recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
+}
+/* LA CATEGORÍA QUE DEJA PUESTA LA HOJA DE APUNTAR (23/12/2026). Nadie tocaba la categoría y un recibo suyo se guardaba en
+   «Súper»: para `reciboDichoAMano` eso es otra compra y contaba en Recibos y otra vez en Gastos. Si lo escrito es un recibo
+   suyo, la hoja pone la de ese recibo, a la vista; en cuanto la persona elige una, manda la suya (`tocadaAMano`).
+   Con su banco y sus céntimos es ese pago: su categoría o, si no la tiene (o es «Otros»), «Recibos», salvo que la de siempre
+   ya valga. Si no cuadra, la de siempre, y la del recibo solo si no hay otra. Dos recibos que no coinciden: no se adivina.
+   Si el banco ya lo cobró antes de esa fecha, lo que se apunta es otra compra: la hoja no propone la del recibo. */
+function categoriaApuntar(s,o){
+  var texto=String(o.concepto||"").trim(),kw=sugerenciaApuntar(o).kwCat,ym=String(o.fecha||isoLocal()).slice(0,7),y=Number(ym.slice(0,4)),m=Number(ym.slice(5));
+  if(o.tocadaAMano||!texto) return {cat:null};
+  var hoy=isoLocal(),dia=hoy.slice(0,7)===ym?Number(hoy.slice(8)):new Date(y,m,0).getDate();
+  var suyos=(s.fixed||[]).filter(function(f){ var n=f&&recNorm(f.name); return n&&recFrase(n,recNorm(texto),true)&&reciboDichoAMano({merchant:texto},f,ym)&&!reciboCobradoAntes(reciboCobro(s,f,y,m,fixedPaymentState(s,f,y,m,dia)),o.fecha||hoy); });
+  var pagan=suyos.filter(function(f){ return accOf(f)===o.banco&&o.importe>0&&Math.round(Number(fixedBancoIn(f,m,y))*100)===Math.round(Number(o.importe)*100); });
+  var cats=(pagan.length?pagan:suyos).map(function(f){
+    var c=CAT[f.category]&&!CAT_NEUTRAS[f.category]&&!/^(otros|recibos|ingreso)$/.test(f.category)?f.category:null;
+    return pagan.length?c||(kw&&reciboDichoAMano({merchant:texto,category:kw},f,ym)?kw:"recibos"):kw||c;
+  });
+  var una=cats[0]&&cats.every(function(c){ return c===cats[0]; })?cats[0]:null;
+  return {cat:una||kw,deRecibo:!!una&&una!==kw};
 }
 function fixedExpenseEligible(s,x,e,y,m,today){
   var target=fixedBancoIn(e,m,y);
@@ -28238,6 +28260,7 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
   return persisted?paidDay:null;
 }
 // `aMano`: la misma búsqueda por nombre, admitiendo lo apuntado a mano (`reciboApuntadoAMano`). Nunca da el recibo por pagado.
+// Ahí valen los nombres cortos (Luz, Gas, IBI): las cuatro letras son por los textos del banco, y a mano `reciboDichoAMano` mira cada palabra.
 function fixedPaymentState(s,e,y,m,today,aMano){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
   var target=fixedBancoIn(e,m,y);
@@ -28280,13 +28303,13 @@ function fixedPaymentState(s,e,y,m,today,aMano){
   // nombre completo y los céntimos deben identificar un único recibo incluso en otra
   // entidad; un token genérico o importe parecido requiere confirmación expresa (10/10).
   var name=recNorm(e.name);
-  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=4){
+  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=(aMano?1:4)){
     var rows=fixedPaymentExpenseRows(s,name,ym,target).filter(function(x){
       if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source)&&reciboDichoAMano(x,e,ym))||String(x.date||"").slice(0,7)!==ym) return false;
       if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR"||expenseBankOf(x)==="efectivo") return false;
       if(Math.round(Number(x.amount)*100)!==Math.round(Number(target)*100)) return false;
       var merchant=recNorm(x.obName!=null?x.obName:x.merchant);
-      if(merchant.length<4||(" "+merchant+" ").indexOf(" "+name+" ")<0) return false;
+      if(!aMano&&merchant.length<4||(" "+merchant+" ").indexOf(" "+name+" ")<0) return false;
       // Los cuatro creadores no ponen categoría en el recibo: su ausencia no es
       // una categoría distinta. Si existe, sigue vetando comercios incompatibles.
       if(expenseBankOf(x)!==bank&&e.category&&x.category&&x.category!=="otros"&&x.category!==e.category) return false;
@@ -28299,7 +28322,7 @@ function fixedPaymentState(s,e,y,m,today,aMano){
       book=book&&fixedPaymentContenders(s,y,m).some(function(f){
         return f.bank===expenseBankOf(x)&&recNameMatch(f.name,merchant)&&recAmtClose(f.amount,Number(x.amount));
       });
-      if(!fixedPaymentAutoOwner(s,e,y,m,expenseBankOf(x),merchant,Number(x.amount),x.category,book)) return false;
+      if(!fixedPaymentAutoOwner(s,e,y,m,expenseBankOf(x),merchant,Number(x.amount),x.category,book,null,null,aMano)) return false;
       return !(s.fixed||[]).some(function(f){
         var p=fixedPaymentProof(s,f,y,m,today);
         return f.id!==e.id&&p&&p.identity===fixedPaymentIdentity(expenseBankOf(x),x);
@@ -30367,8 +30390,8 @@ function recNorm(s){
 }
 function recTokens(s){ return recNorm(s).split(" ").filter(function(w){ return w.length>=4; }); }
 // Un nombre ya normalizado, entero y por palabras completas dentro de otro. Con menos de cuatro
-// letras no identifica a nadie. Una sola regla para el motor de pagos y la etiqueta del cargo.
-function recFrase(n,texto){ return n.length>=4&&(" "+texto+" ").indexOf(" "+n+" ")>=0; }
+// letras no identifica a nadie, salvo en lo apuntado a mano (`corto`). Una sola regla para el motor de pagos y la etiqueta del cargo.
+function recFrase(n,texto,corto){ return corto&&!!n&&(" "+texto+" ").indexOf(" "+n+" ")>=0||n.length>=4&&(" "+texto+" ").indexOf(" "+n+" ")>=0; }
 // ¿comparten nombre? (uno contiene al otro, o un token ≥4 en común)
 function recNameMatch(a,b){
   const na=recNorm(a), nb=recNorm(b);
@@ -31902,14 +31925,62 @@ const RECIBOS_SIN_MARCA=new WeakMap();
    (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
    sigue por pagar hasta que lo cobre el banco: aquí solo se decide que la fila no suma en Gastos.
    Ante la duda NO se descarta el gasto, cuenta como siempre: otra categoría, otra cosa en el nombre o la nota (`reciboDichoAMano`), dos iguales, otro importe, otro mes, otro banco o efectivo,
-   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
-   sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
+   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta), ya pagado con otro cargo que
+   sigue en la lista o cobrado por el banco antes de esa fecha (`reciboEsLaCopia`). Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
+// El cobro que se conoce de este recibo. Con la fila del banco marcada como repetida de otro apunte, su prueba guardada ya no lo
+// da por pagado, pero sigue diciendo que el banco lo cobró. Lo que él negó («No es este recibo») no cuenta.
+function reciboCobro(s, f, y, m, st){
+  const q=st.paid ? null : fixedPaymentStoredProof(s,f,y,m);
+  return q && q.kind==="book" && fixedPaymentModelMatches(q,f,m) && !reciboVetado(s,f.id,q.identity) ? { paid:true, day:recDay(fixedPaymentBookDate(s,q)), proof:q } : st;
+}
+// ¿El banco ya había cobrado este recibo antes de esa fecha? El adelantado se cobró el mes anterior.
+function reciboCobradoAntes(st, fecha){ return st.paid && (st.adelantado || recDay(fecha)>st.day); }
+/* LO APUNTADO DESPUÉS DE QUE EL BANCO COBRE EL RECIBO ES OTRA COMPRA (23/12/2026, revisión). Con el cobro del 26 en el extracto,
+   en su prueba guardada o en la marca del mes, un apunte del 28 con el mismo nombre desaparecía de Gastos. Es la copia de ese
+   cobro solo si lo dice un vínculo de `gemelos`, que viaja a la nube: la app unió ese cargo con ESTE apunte, él dijo «es el
+   mismo» o borró la fila del banco (vínculo sin aviso). El de otro apunte no vale.
+   ¿ES ESE COBRO? Banco, cuenta o referencia conocidos y distintos: es otro cargo (-1). Borrar uno de otro banco, del mismo
+   día e importe, escondía una compra de verdad. Lo es (1) con la misma referencia, o con el mismo contenido si va unido a un
+   apunte o consta la misma cuenta. Lo demás no se sabe (0): una segunda fila igual, otro nombre o, sin prueba guardada, un
+   borrado, que del mes marcado solo se conocen el día y el importe. La referencia sola no basta: hay bancos que la repiten. */
+function reciboEsEseCobro(g, ref, cobro){
+  const k=bankDeletionLegacyKey(g), d=k.split("|"), banco=bankDeletionScope(g,true), de=banco.charAt(0)==="[" ? JSON.parse(banco) : [banco];
+  const otro=function(a,b){ return !!a && !!b && String(a)!==String(b); };
+  if(otro(de[0],cobro.banco) || otro(de[1],cobro.cuenta) || otro(ref,cobro.ref)) return -1;
+  const dias=Math.abs(Date.parse(d[0])-Date.parse(cobro.dia))/864e5;
+  if(ref && cobro.ref) return dias<=7 && Number(d[1])===Number(cobro.importe) ? 1 : 0;
+  const igual=cobro.clave ? k===cobro.clave : dias===0 && Number(d[1])===Number(cobro.importe) && !/\|#\d+$/.test(k);
+  return igual && (g.avisoId || g.aviso || de[1] && cobro.cuenta) ? 1 : 0;
+}
+// 1: es la copia de ese cobro. -1: él o la app lo unieron a otro cargo del banco, así que es otra compra. 0: no se sabe.
+function reciboEsLaCopia(s, x, st){
+  const id=reciboPagadoCon(st), q=id ? JSON.parse(id) : null, p=st.proof, clave=!st.bankTx && p && p.key || "";
+  const tx=st.bankTx || clave && fixedPaymentTxs(s,clave)[0] || (!p && st.expense ? {id:st.expense.extId,acc:st.expense.obAcc} : {});
+  // Sin referencia del banco, la clave de la prueba lleva el día y el importe: eso no es una referencia.
+  const ref=clave && clave.indexOf(p.bank+"|"+p.date+"|")!==0 ? clave.slice(clave.indexOf("|")+1) : "";
+  const cobro={ banco:q ? q[0] : expenseBankOf(x), cuenta:tx.acc, ref:tx.id || ref, importe:q ? q[2] : x.amount,
+    dia:q ? q[1] : String(x.date).slice(0,8)+String(st.day).padStart(2,"0"), clave:q ? keyOfExpenseLegacy({date:q[1],amount:q[2],merchant:q[3]}) : "" };
+  let copia=false, otra=false, ajeno=false, borrado=false;
+  (s.gemelos||[]).concat(s.expenses.filter(function(r){ return r && r.possibleDup && r.possibleDupOf===x.id; }).map(function(r){
+    return Object.assign(bankDeletionLink(Object.assign({},r,{merchant:r.obName||r.merchant})),{avisoId:x.id});
+  })).forEach(function(g){
+    if(!g || g.separado) return;
+    const suyo=g.avisoId ? g.avisoId===x.id : g.aviso && g.aviso===gemeloAvisoKey(x), es=reciboEsEseCobro(g, g.bankRef || x.extId, cobro);
+    if(suyo){ if(es>0) copia=true; else if(es<0) otra=true; }
+    else if(es>0){ if(g.avisoId || g.aviso) ajeno=true; else borrado=true; }
+  });
+  // Un apunte que ya lleva la referencia de otro cargo no es el que él borró.
+  return copia ? 1 : otra ? -1 : borrado && !ajeno && (!x.extId || !cobro.ref || String(x.extId)===String(cobro.ref)) ? 1 : 0;
+}
 function reciboApuntadoAMano(s, f, y, m, today, st, filas){
   const p=st.proof, id=reciboPagadoCon(st);
   filas=filas.filter(function(r){ return isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f); });
   if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId; });
   if(!filas.length || fixedSinCobroIn(f,y,m)) return;
   const x=fixedPaymentState(s,f,y,m,today,true).expense;
+  const cobro=reciboCobro(s,f,y,m,st);
+  const copia=filas.indexOf(x)>=0 && cobro.paid ? reciboEsLaCopia(s,x,cobro) : 0;
+  if(copia<0 || filas.indexOf(x)>=0 && reciboCobradoAntes(cobro,x.date) && !copia) return;
   // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
   if(filas.indexOf(x)>=0 && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){
     return r && !r.possibleDup && esFilaDeBanco(r) && (r.reciboId===f.id && String(r.date).slice(0,7)===String(x.date).slice(0,7) || id===fixedPaymentIdentity(expenseBankOf(r),r)); })) return x;
@@ -39272,7 +39343,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="1c273d8dcd59680f4291b78667f82e8137ccf8da18d8999fdacc0d0c51570e65";
+var _rnSha="37d6ff624ea9ae4ac039093c1c18f1c40982ae5a1ba0958c121e94471bfeea11";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45834,8 +45905,6 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const guardadoRef=useRef(false);
   // Dedo puesto mientras se escribe: el blur de un toque en la hoja llega en el `mousedown`.
   const dedoRef=useRef(false);
-  const noteRef=useRef(note); noteRef.current=note;
-  const tocadaRef=useRef(tocadaAMano); tocadaRef.current=tocadaAMano;
   const bankOpts=useMemo(function(){
     const seen={}; const out=[];
     (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } });
@@ -45860,7 +45929,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(open&&!ensayo){
       guardadoRef.current=false;
       setKind("gasto"); setRaw(""); setNote(""); setCat("super"); setNc(false);
-      setTocadaAMano(false);
+      setTocadaAMano(false); deReciboRef.current=false;
       setDate(isoLocal()); setCalOpen(false); setBankOpen(false); setCurOpen(false); setAllCatsOpen(false);
       setConceptoFoco(false); setKbPad(0); setVvAlto(0); setKbVista(false); kbTokRef.current++;
       setKbPrevio(false); previoRef.current=false; tecladoVistoRef.current=false; clearTimeout(previoTmRef.current); setKbYa(false);
@@ -45874,15 +45943,25 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
       setEntryCur(String(last).toUpperCase());
     }
   },[open]);
-  /* Debounce 400 ms (brief opción A). Refs: el timer no debe pillarse el texto viejo. */
+  /* Un recibo suyo lleva la categoría del recibo (`categoriaApuntar`); si deja de ser él, vuelve la de arranque.
+     Devuelve la que queda: `save` la pide otra vez, que tocar «Apuntar» antes de los 400 ms guardaba la vieja (23/12/2026). */
+  const sugiereRef=useRef(null), deReciboRef=useRef(false);
+  sugiereRef.current=function(){
+    if(tocadaAMano) return cat;
+    const sug=categoriaApuntar(state,{ concepto:note, importe:entryCur==="EUR"?parseNumPadRaw(raw):null, banco:bank, fecha:date });
+    const queda=sug.cat||(deReciboRef.current?"super":cat);
+    if(queda!==cat) setCat(queda);
+    deReciboRef.current=!!sug.deRecibo;
+    return queda;
+  };
+  /* Debounce 400 ms (brief opción A). Ref: el timer no debe pillarse el texto viejo. */
   useEffect(function(){
     if(!open || kind!=="gasto") return undefined;
-    const tKw=setTimeout(function(){
-      const sug=sugerenciaApuntar({ concepto:String(noteRef.current||"").trim(), tocadaAMano:tocadaRef.current });
-      if(sug.kwCat) setCat(sug.kwCat);
-    }, 400);
+    const tKw=setTimeout(function(){ sugiereRef.current(); }, 400);
     return function(){ clearTimeout(tKw); };
   },[open, note, kind]);
+  // El importe, el banco y el día dicen si es ese recibo: sin espera, que lo siguiente es «Apuntar».
+  useEffect(function(){ if(open && kind==="gasto") sugiereRef.current(); },[raw, entryCur, bank, date]);
   /* Si el teclado se superpone sin encoger la WebView, lo que tapa es lo que sobra entre el alto de
      la ventana y el de visualViewport: la hoja se sube eso (como la ayuda, 16-help-assistant). Si
      la WebView se encoge, ese hueco es 0; en los dos casos el tope es el alto que queda a la vista. */
@@ -46027,14 +46106,14 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     }
     guardadoRef.current=true;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-    const isIn=kind==="ingreso";
+    const isIn=kind==="ingreso", catFin=isIn?"ingreso":sugiereRef.current();
     // Guardamos en € (base de la app); lo tecleado iba en entryCur.
     const amtEur=+toEurAmt(amt, entryCur, state).toFixed(2);
     const e={
       id:mcExpenseId(), date:date||isoLocal(),
       amount:isIn?-Math.abs(amtEur):Math.abs(amtEur),
-      merchant:note.trim()||(isIn?t("cat_ingreso"):catName(cat)),
-      category:isIn?"ingreso":cat, source:"manual"
+      merchant:note.trim()||(isIn?t("cat_ingreso"):catName(catFin)),
+      category:catFin, source:"manual"
     };
     if(!isIn && nc) e.noCard=true;
     if(bank) e.ent=bank;   // banco elegido → filtro por banco en Gastos (y viaja en source)
