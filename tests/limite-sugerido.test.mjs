@@ -1,4 +1,4 @@
-// EL LÍMITE DE GASTO QUE PROPONE LA HOJA DEL PRESUPUESTO: sueldos − recibos − deudas (`limiteSugerido`, 23/12/2026).
+// EL LÍMITE DE GASTO QUE PROPONE LA HOJA DEL PRESUPUESTO: sueldos − recibos − deudas, dejando un 20 % para ahorrar (`limiteSugerido`, 23/12/2026).
 // Motor real con el reloj clavado (por defecto, el 21/11/2026) y cifras inventadas: el repo es público. Mejor no proponer nada
 // que proponer una cifra falsa, así que cada caso dudoso exige null. Después, familias AL AZAR: cuando propone, ni un céntimo de
 // más ni de menos en el sueldo. Al final, MUTANTES: cada uno rompe una regla y la suite tiene que caer.
@@ -11,12 +11,30 @@ const nomina=(id,d,m,eur=2100,extra)=>mov(id,1,-eur,Object.assign({date:dia(d,m)
 const recibo=(amount,extra)=>Object.assign({id:"r1",name:"Alquiler sintético",amount,day:10,freq:"mes",account:"sabadell"},extra||{});
 const deuda=extra=>Object.assign({id:"d1",name:"Préstamo sintético",value:12000,monthly:300,months:40,day:25,asOf:NOV-6,account:"sabadell"},extra||{});
 const vieja=(d=1,m=7)=>mov("vieja",1,20,{date:dia(d,m),category:"super",source:"ob:sabadell",merchant:"Compra de prueba"});
-// Un sueldo de 2.100 € al mes, 640 € de recibos y una cuota de 300 €: 1.160 €.
+// Un sueldo de 2.100 € al mes, 640 € de recibos y una cuota de 300 €: quedan 1.160 € y, sin los 420 € de ahorro, 740 €.
 const estado=(expenses,over)=>base(Object.assign({budget:0,expenses:[vieja()].concat(expenses),fixed:[recibo(640)],debts:[deuda()]},over||{}));
 const tresMeses=[nomina("ago",28,8),nomina("sep",28,9),nomina("oct",28,10)];
-const pide=(c,s,quiero,msg)=>{ const r=c.limiteSugerido(s); assert.deepEqual(r&&[r.c,r.sueldos,r.rec,r.deudas],quiero&&quiero.map(x=>Math.round(x*100)),msg); };
+/* `quiero` = [lo que queda tras pagar, sueldos, recibos, deudas]. La propuesta sale de ahí sin mirar el motor: menos el 20 % de los
+   sueldos, y si no cabe entero, 100 €. Metas y «Restar» tienen sus casos aparte, con la cifra escrita. */
+const conAhorro=(queda,sueldos)=>Math.max(100,Math.floor((queda-sueldos/5+1e-6)/10)*10);
+const pide=(c,s,quiero,msg)=>{
+  const r=c.limiteSugerido(s);
+  assert.deepEqual(r&&[r.sueldos,r.rec,r.deudas],quiero&&quiero.slice(1).map(x=>Math.round(x*100)),msg);
+  if(quiero){ const [q,a,b,d]=quiero; assert.equal(Math.floor((a-b-d+1e-6)/10)*10,q,"la expectativa no cuadra: "+msg); assert.equal(r.c,conAhorro(a-b-d,a)*100,msg); }
+};
 const BIEN=[1160,2100,640,300];
 const taller=(id,d,m,eur=900,extra)=>nomina(id,d,m,eur,Object.assign({merchant:"Nómina Taller SL"},extra||{}));
+
+// Metas: una regla mensual (o por ingreso, con `mensual:undefined`) que aparta para un viaje.
+const META={id:"g1",name:"Viaje sintético",target:90000,saved:0};
+const metas=(value,x,over)=>Object.assign({goals:[META],settings:{expenseBanks:["sabadell"],reservaRules:[Object.assign({id:"k",name:"",kind:"fixed",value,goalId:"g1",mensual:true},x||{})]}},over||{});
+const grande=(monthly,x)=>deuda(Object.assign({monthly,value:90000,months:200},x||{}));
+/* La propuesta y, si se guarda, lo que Inicio deja para gastar ese mes, ya con las metas y «Restar» quitadas. */
+const va=(c,s,propone,inicio,msg)=>{
+  const r=c.limiteSugerido(s);
+  assert.equal(r&&r.c,propone==null?null:propone*100,msg);
+  if(r) assert.equal(c.planReparto(c.applyReservaMensual(Object.assign({},s,{budget:r.c/100})),{}).presupuestoRaw,inicio*100,msg+": Inicio");
+};
 
 /* `c` es el motor a 21/11 y `en(ms)` el mismo motor (con su mutante) a otra hora. */
 const SUITE=[
@@ -166,11 +184,67 @@ const SUITE=[
     s.budget=c.limiteSugerido(s).c/100;
     const inicio=c.dashboardBudgetStats(s);
     assert.equal(inicio.reserved,300);
-    assert.equal(inicio.budget,2100-640-300);
+    assert.equal(inicio.budget,2100-640-300-420);
     const dos=estado(tresMeses,{debts:[deuda({restarPres:true}),deuda({id:"d2",name:"Coche sintético",monthly:120})]});
     pide(c,dos,[1340,2100,640,120]);
-    dos.budget=1340;
-    assert.equal(c.dashboardBudgetStats(dos).budget,2100-640-300-120);
+    dos.budget=c.limiteSugerido(dos).c/100;
+    assert.equal(c.dashboardBudgetStats(dos).budget,2100-640-300-120-420);
+  }],
+  ["queda un 20 % para ahorrar; si no cabe entero, lo que quepa, sin bajar de 100 €",c=>{
+    va(c,estado(tresMeses),740,740,"base");
+    va(c,estado(tresMeses,{debts:[]}),1040,1040,"sin deudas");
+    va(c,estado(tresMeses,{fixed:[],debts:[grande(1785)]}),100,100,"deudas del 85 %");
+    va(c,estado(tresMeses,{debts:[grande(1040)]}),100,100,"recibos y deudas, el 80 % justo");
+    va(c,estado(tresMeses,{debts:[grande(930)]}),110,110,"casi el 75 %");
+    va(c,estado(tresMeses,{debts:[grande(1370)]}),null,null,"quedan 90 €");
+    va(c,estado(tresMeses,{debts:[grande(1785)]}),null,null,"deudas del 85 % y recibos");
+    va(c,estado(tresMeses,{fixed:[recibo(643.25)]}),730,730,"con céntimos");
+  }],
+  ["lo que ya apartan las metas va dentro de ese 20 %; si apartan más, manda lo que apartan",c=>{
+    va(c,estado(tresMeses,metas(105)),840,735,"5 %");
+    va(c,estado(tresMeses,metas(420)),1160,740,"20 %");
+    va(c,estado(tresMeses,metas(630)),1160,530,"30 %");
+    // En % del límite: se resuelve sobre la propia propuesta, y guardada no cambia.
+    for(const budget of [0,900,820]) va(c,estado(tresMeses,metas(10,{kind:"pct"},{budget})),820,738,"10 % del límite, con "+budget);
+    va(c,estado(tresMeses,metas(50,{kind:"pct"})),1160,580,"50 % del límite");
+    va(c,estado(tresMeses,metas(100,{kind:"pct"})),1160,0,"todo el límite");
+    const dos=metas(60,{kind:"pct"}); dos.settings.reservaRules.push(Object.assign({},dos.settings.reservaRules[0],{id:"k2"}));
+    assert.equal(c.limiteSugerido(estado(tresMeses,dos)).c,116000,"dos que suman el 120 %");
+    // Una meta cumplida o borrada ya no aparta.
+    va(c,estado(tresMeses,metas(105,{},{goals:[Object.assign({},META,{done:true})]})),740,740,"cumplida");
+    va(c,estado(tresMeses,metas(105,{},{goals:[]})),740,740,"borrada");
+    // La regla por ingreso baja el límite cuando la confirmas; la de otro mes, no.
+    const pagada=(v,fecha)=>metas(v,{mensual:undefined},{reservaLog:[{id:"x",ruleId:"k",goalId:"g1",amount:v,date:fecha||dia(3),incomeKey:"n"}]});
+    va(c,estado(tresMeses,pagada(105)),840,735,"por ingreso");
+    va(c,estado(tresMeses,pagada(630)),1160,530,"por ingreso, 30 %");
+    va(c,estado(tresMeses,pagada(630,dia(3,10))),740,740,"por ingreso, el mes pasado");
+    va(c,estado(tresMeses,metas(630,{mensual:undefined})),740,740,"por ingreso, sin confirmar");
+    // Con deudas y metas no caben ni el 20 % ni los 100 €: lo que quede.
+    va(c,estado(tresMeses,metas(315,{},{debts:[grande(940)]})),410,95,"no cabe entero, con metas");
+  }],
+  ["con la nómina retrasada lo apartado de dos meses no cuenta doble",(c,en)=>{
+    const now=Date.parse("2026-12-03T11:00:00Z"), d=en(now), s=estado(tresMeses,metas(105));
+    s.settings.budgetCycle=true;
+    const t=d.applyReservaMensual(d.applyReservaMensual(s,Date.parse("2026-11-21T11:00:00Z")),now);
+    assert.equal(d.planReparto(t,{}).reservasC,21000,"el caso tiene que tener los dos apartados");
+    assert.equal(d.limiteSugerido(t).c,84000);
+  }],
+  ["la despensa sube el límite de un mes y no mueve la propuesta",c=>{
+    const s=estado(tresMeses,{reservaLog:[{id:"dp",amount:-80,date:dia(4),despensa:80}]});
+    assert.equal(c.limiteSugerido(s).c,74000);
+    va(c,estado(tresMeses,Object.assign(metas(105),{reservaLog:s.reservaLog})),840,735+80,"con metas");
+    const ing=metas(105,{mensual:undefined}); ing.reservaLog=s.reservaLog.concat([{id:"x",ruleId:"k",goalId:"g1",amount:105,date:dia(3),incomeKey:"n"}]);
+    va(c,estado(tresMeses,ing),840,735+80,"con una meta por ingreso");
+  }],
+  ["con «Restar», en Inicio queda lo mismo que sin él",c=>{
+    va(c,estado(tresMeses,{debts:[deuda({restarPres:true})]}),1040,740,"cuota de 300");
+    va(c,estado(tresMeses,metas(105,{},{debts:[deuda({restarPres:true})]})),1140,735,"y metas");
+    va(c,estado(tresMeses,{fixed:[recibo(10)],debts:[grande(1785,{restarPres:true})]}),1880,95,"el 85 %: los 100 € son lo que queda en Inicio");
+  }],
+  ["proponer no cambia nada: ni el límite guardado ni el Plan",c=>{
+    const s=estado(tresMeses,metas(105,{},{budget:900})), antes=JSON.stringify(s), plan=JSON.stringify(c.planReparto(s,{}));
+    assert.equal(c.limiteSugerido(s).c,84000);
+    assert.equal(JSON.stringify(s),antes); assert.equal(JSON.stringify(c.planReparto(s,{})),plan);
   }],
   ["una cuota que se resta y se cobró por menos no abarata las demás",c=>{
     // 120 € de cuota con «Restar» que el banco cobró a 80 €, y otra de 300 € sin marcar: aquí se restan los 300 enteros.
@@ -382,6 +456,15 @@ const SUITE=[
     va(r,Object.assign({day:28},JUL),240,"nómina retrasada y julio al 17");
     // Una cuota de deuda no se mueve un solo mes: una, también con su pago final.
     pide(en1,con({},[],{fixed:[recibo(640)],debts:[deuda({monthly:120,value:6000,day:29,asOf:Y+5})]}),[1340,2100,640,120],"cuota el 29");
+  }],
+  ["la cuenta cuadra en euros enteros, también con céntimos",c=>{
+    const R=azar(120), u=x=>Math.round(x/100);
+    for(let i=0;i<400;i++){
+      const s=estado([nomina("a",28,8,2100.4),nomina("b",28,9,2100.4),nomina("c",28,10,2100.4)],metas(R.eur(300,700),{},{fixed:[recibo(R.eur(300,900))],debts:[deuda({monthly:R.eur(50,300)})]})), r=c.limiteSugerido(s);
+      assert.ok(r&&r.c%1000===0&&u(r.sueldos)-u(r.rec)-u(r.deudas)-u(r.c)>=0,"la línea no cuadra: "+JSON.stringify(r));
+    }
+    // 2.100,40 − 639,90 − 300,50 son 1.160 justos, pero en pantalla se lee 2.100 − 640 − 301 = 1.159.
+    va(c,estado([nomina("a",28,8,2100.4),nomina("b",28,9,2100.4),nomina("c",28,10,2100.4)],metas(630,{},{fixed:[recibo(639.9)],debts:[deuda({monthly:300.5})]})),1150,520,"por un euro");
   }],
   ["dos recibos o dos deudas con el mismo identificador: no se sabe cuál es cuál",c=>{
     pide(c,estado(tresMeses,{fixed:[recibo(640),recibo(200,{name:"Garaje sintético"})]}),null);
@@ -617,8 +700,22 @@ const MUTANTES=[
   ["La cuota cobrada por menos abarata las demás", "r.deudas.reduce(function(a,x){ return a+Math.max(0,x.c+x.finalC-(r.porDeuda[x.id]||0)); },0)", "Math.max(0,r.deu-r.reservaDeudas)"],
   ["«Restar del presupuesto» se resta dos veces", "-(r.porDeuda[x.id]||0)", ""],
   ["Sin recibos ni deudas propone el sueldo entero", "if(!(r.rec>0)&&!(r.deu>0)) return null;", ""],
-  ["Propone menos de 100 €", "c>=10000?", "c>0?"],
-  ["Redondea hacia arriba", "Math.floor((sueldos", "Math.ceil((sueldos"],
+  ["Propone menos de 100 €", "if(!(queda>=10000)) return null;", "if(!(queda>0)) return null;"],
+  ["Redondea hacia arriba", "Math.floor(Math.min(", "Math.ceil(Math.min("],
+  ["La cuenta sale de los céntimos y en pantalla falta un euro", "euros(sueldos)-euros(r.rec)-euros(deudas)", "Infinity"],
+  ["Propone gastarlo todo, sin ahorro", "queda-sueldos/5", "queda"],
+  ["Si el 20 % no cabe, no deja los 100 €", "Math.max(queda-sueldos/5,10000+restar)", "(queda-sueldos/5)"],
+  ["Los 100 € sin mirar «Restar»", "10000+restar", "10000"],
+  ["Las metas se restan dos veces", "+metas)*100/(100-pct)", ")*100/(100-pct)"],
+  ["Lo que las metas apartan de más sube el límite", "Math.min(queda,pct<100?", "Math.min(Infinity,pct<100?"],
+  ["Las metas en % se restan dos veces", "*100/(100-pct)", ""],
+  ["Con más del 100 % del límite sale una cifra negativa", "pct<100?", "true?"],
+  ["Una meta cumplida sigue apartando", "||!reservaMetaActiva(state,g.goalId)", ""],
+  ["Una regla por ingreso cuenta sin confirmarla", "if(!g||g.mensual!==true||", "if(!g||"],
+  ["La regla por ingreso confirmada se resta dos veces", "metas+=Math.max(0,repCts(", "metas+=0*Math.max(0,repCts("],
+  ["Lo apartado este mes cuenta además de su regla", "x&&!x.mensual&&!esDespensa(x)", "x&&!esDespensa(x)"],
+  ["La despensa cuenta como si no se apartara", "x&&!x.mensual&&!esDespensa(x)", "x&&!x.mensual"],
+  ["Lo apartado otros meses también cuenta", "P.startMs,P.gastoEndMs)))", "0,P.gastoEndMs)))"],
 ];
 const fuente=fs.readFileSync(new URL("../src/modules/17-plan-reparto.js",import.meta.url),"utf8");
 let vivos=0;
