@@ -1,4 +1,4 @@
-// LA TABLA CERRADA DE LOS TRASPASOS EN EL PLAN (23/12/2026): 37 casos por mes y ciclo, «split» y «net» (148 filas).
+// LA TABLA CERRADA DE LOS TRASPASOS EN EL PLAN (23/12/2026): 37 casos por mes y ciclo, «split» y «net» (148 filas), más cuatro (38-41) que se añadieron el mismo día.
 // El Plan solo quita de «Entran» una llegada con PRUEBA de que es tuya (`traspasoSeguro`, 08). Con duda, cada
 // pantalla dice lo mismo que la publicada, y eso se comprueba contra ella: el motor publicado es este mismo sin la
 // línea del Plan, así que «peor que la publicada» no es una opinión. Nombres e importes inventados.
@@ -17,7 +17,7 @@ const estado=(filas,ciclo,modo,perfil)=>JSON.parse(JSON.stringify({budget:900,
   accounts:[{id:"cx",ent:"caixabank",role:"ambos",spendFrom:true,value:1000},{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:1000}],
   expenses:FIJAS.concat(filas),fixed:[{id:"r",name:"Fibra",amount:40,day:25,freq:"mes",account:"caixabank"}],debts:[],oneoffs:[],flows:[],deleted:[],investments:[],assets:[],aportaciones:[],reservaLog:[],goals:[]}));
 
-const MARTA="TRANSFERENCIA A MARTA VIDAL", TR="TRANSFERENCIA A TRADE REPUBLIC", PAGO="Pago a Marta Vidal";
+const MARTA="TRANSFERENCIA A MARTA VIDAL", TR="TRANSFERENCIA A TRADE REPUBLIC", PAGO="Pago a Marta Vidal", CON_INICIAL="Nadia M Prueba Ejemplo";
 // [nº, caso, filas, publicada «Entran», debe «Entran», Gastos (igual en las dos), perfil]. Libre = Entran − 140 salvo la 10.
 const TABLA=[
   [1,"sin traspaso",[],1800,1800,1800],
@@ -57,8 +57,13 @@ const TABLA=[
   [35,"titular con concepto libre",[sale(null,{concept:"Vacaciones"}),entra()],1950,1800,1800],
   [36,"anónimo del todo, sin perfil",[sale("TRANSFERENCIA"),entra()],1950,1800,1800,false],
   [37,"pareja buena, luego «no es un traspaso»",[sale(),entra()],1950,1800,1800],
+  // Añadidas el 23/12/2026: salían peor que la publicada. Una inicial de más o de menos puede ser un familiar.
+  [38,"sale a tu nombre con una inicial de más",[sale("TRANSFERENCIA A "+CON_INICIAL),entra()],1950,1950,1800],
+  [39,"llega de tu nombre con una inicial de más",[sale("TRANSFERENCIA"),entra("TRANSFERENCIA DE "+CON_INICIAL)],1950,1950,1800],
+  [40,"tu nombre lleva inicial y el de la salida no",[sale(),entra()],1950,1950,1800,CON_INICIAL],
+  [41,"el título es el concepto copiado, con «transferencia a»",[sale(null,{concept:"TRANSFERENCIA A "+TITULAR}),entra()],1950,1950,1800],
 ];
-const VETO=[2,17,18,20,30,31,34,36,37];
+const VETO=[2,17,18,20,30,31,34,36,37,38,39,40,41];
 // Todo lo que enseñan Gastos e Inicio, para comparar entero y no solo la cifra de ingresos.
 const pantallas=(c,s)=>JSON.stringify([c.monthBudgetStats(s,AHORA,null,s.settings.gTotalMode,c.budgetPeriodOf(s,AHORA)),c.dashboardBudgetStats(s)]);
 const plan=(c,s)=>{ const p=c.planReparto(s,{}); return [p.entra/100,p.libre/100,p.gastado/100]; };
@@ -82,7 +87,7 @@ function suite(c){
       assert.equal(c.traspasosPropiosDe(v).size,0,"sin pareja tras el veto");
     });
   }
-  assert.equal(filas,148);
+  assert.equal(filas,164);
 
   /* Fuera de la tabla: ni un texto que no sea de la lista cerrada quita el ingreso, esté en la casilla que esté. */
   const ajenos=["Marta Vidal",PAGO,"Pago","Luis Prueba Ejemplo","Nadia Prueba","Revolut","N26","CaixaBank","Alquiler","Issued credit transfer","Trade Republic Marta Vidal","M Vidal 123"];
@@ -113,6 +118,22 @@ function suite(c){
   igual("un nombre de una palabra no acredita",[sale("TRANSFERENCIA A NADIA"),entra()],"Nadia");
   igual("un nombre de una palabra detrás del banco tampoco",[sale(TR+" NADIA"),entra()],"Nadia");
 
+  // La inicial, en cada casilla que se compara con tu nombre; y el título copiado, en cada pata y con y sin prefijo.
+  igual("sale a tu nombre, llega de otro con inicial",[sale(),entra("TRANSFERENCIA DE "+CON_INICIAL)]);
+  igual("inicial en el concepto de la llegada",[sale(),entra(null,{concept:CON_INICIAL})]);
+  igual("inicial en el concepto de la salida a tu banco",[sale(TR,{concept:CON_INICIAL}),entra()]);
+  igual("banco y tu nombre con inicial",[sale(TR+" "+CON_INICIAL),entra()]);
+  igual("inicial al final",[sale("TRANSFERENCIA A "+TITULAR+" M."),entra()]);
+  igual("un «de» de más",[sale("TRANSFERENCIA A Nadia de Prueba Ejemplo"),entra()]);
+  igual("otra inicial",[sale("TRANSFERENCIA A Nadia L Prueba Ejemplo"),entra()],CON_INICIAL);
+  igual("renombrada a tu nombre con inicial",[sale(CON_INICIAL,{obName:"TRANSFERENCIA A "+TITULAR}),entra()]);
+  igual("renombrada a algo neutro, y el banco dijo tu nombre con inicial",[sale("TRANSFERENCIA",{obName:"TRANSFERENCIA A "+CON_INICIAL}),entra()]);
+  igual("título copiado sin prefijo en la llegada",[sale("TRANSFERENCIA"),entra("TRANSFERENCIA DE "+TITULAR,{concept:TITULAR})]);
+  igual("título copiado en la nota",[sale(null,{note:"TRANSFERENCIA A "+TITULAR+" · SEPA"}),entra()]);
+  igual("título copiado sin el prefijo",[sale(null,{concept:TITULAR}),entra()]);
+  igual("título copiado, el banco",[sale(TR,{concept:TR}),entra()]);
+  igual("título copiado en la llegada",[sale("TRANSFERENCIA"),entra("TRANSFERENCIA DE "+TITULAR,{concept:"TRANSFERENCIA DE "+TITULAR})]);
+
   const propio=(n,movs,perfil)=>caso(n,()=>{ const s=estado(movs,false,"net",perfil);
     assert.deepEqual(plan(c,s),[1800,1660,100],"traspaso acreditado"); assert.equal(pantallas(c,s),pantallas(publicada,s)); });
   propio("tu nombre en la llegada y salida sin nombre",[sale("TRANSFERENCIA"),entra(TITULAR)]);
@@ -123,6 +144,11 @@ function suite(c){
   propio("tu banco con S.A.U.",[sale("TRANSFERENCIA A TRADE REPUBLIC BANK S.A.U."),entra()]);
   propio("tu banco como acreedor, sin «transferencia a»",[sale("Trade Republic"),entra()]);
   propio("tu nombre con la nota que manda el banco",[sale(null,{note:"Vacaciones · Transferencia SEPA emitida"}),entra()]);
+  propio("la llegada se llama «Ingreso»",[sale(),entra("Ingreso")]);
+  propio("la misma inicial en los dos sitios",[sale("TRANSFERENCIA A Nadia M. Prueba Ejemplo REF 123"),entra()],CON_INICIAL);
+  propio("la misma inicial, apellidos delante",[sale("TRANSFERENCIA A PRUEBA EJEMPLO NADIA M"),entra()],CON_INICIAL);
+  propio("la misma inicial en la llegada",[sale("TRANSFERENCIA"),entra("TRANSFERENCIA DE "+CON_INICIAL)],CON_INICIAL);
+  propio("título copiado, pero la llegada te nombra",[sale(null,{concept:"TRANSFERENCIA A "+TITULAR}),entra(TITULAR)]);
   propio("un apellido repetido",[sale(TR+" Luis Garcia Garcia"),entra()],"Luis Garcia Garcia");
   return fallos;
 }
@@ -134,14 +160,24 @@ assert.deepEqual(fallos,[],fallos.length+" fallos:\n"+fallos.slice(0,20).join("\
 const M8="08-motor-bank.js", MUTANTES=[
   ["17-plan-reparto.js",LINEA,"const propio=traspasoPropioDerivado(e,state);"],
   ["17-plan-reparto.js",LINEA,"const propio=false;"],
-  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","(mio||sale.every(limpio))&&(mio"],
-  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","sale.every(limpio)&&(mio"],
-  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","(mio"],
-  [M8,"(mio?[sale[0]]:sale).every(limpio)&&(mio","(mio?[sale[0]]:sale).every(limpio)&&(false"],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&","(mio||sale.every(limpio))&&"],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&","sale.every(limpio)&&"],
+  [M8,"(mio?[sale[0]]:sale).every(limpio)&&",""],
+  [M8,"entra.every(x=>x===\"ingreso\"||limpio(x))&&(mio","(mio"],
+  [M8,"entra.every(x=>x===\"ingreso\"||limpio(x))&&(mio","entra.every(x=>x===\"ingreso\"||limpio(x))&&(false"],
+  [M8,"entra.every(x=>x===\"ingreso\"||limpio(x))&&(mio","entra.every(limpio)&&(mio"],
+  [M8,"titular.indexOf(\" \")>0&&palabras(sin(n))===palabras(recNorm(s.settings.profile.fullName))","traspasoDelTitular(titular,n)"],
+  [M8,"titular.indexOf(\" \")>0&&palabras(","titular&&palabras("],
+  [M8,"n.split(\" \").sort().join(\" \")","n"],
+  [M8,"&&tuyo(benef)&&dado(sale,benef);","&&dado(sale,benef);"],
+  [M8,"&&tuyo(benef)&&dado(sale,benef);","&&tuyo(benef);"],
+  [M8,"(tuyo(n)||[n","(traspasoDelTitular(titular,n)||[n"],
+  [M8,"const sin=n=>n.replace(TRASPASO_A_RE,\"\")","const sin=n=>n"],
+  [M8,".replace(TRASPASO_DE_RE,\"\").replace(TRASPASO_COLA_RE,\"\");",".replace(TRASPASO_COLA_RE,\"\");"],
   [M8,"x.concept].concat(String(x.note||\"\").split(\" · \"))","x.concept]"],
   [M8,"x.concept].concat(String(x.note||\"\").split(\" · \"))","x.concept,String(x.note||\"\").split(\" · \")[0]]"],
-  [M8,"&&sale.indexOf(benef,2)<0",""],
-  [M8,"&&entra.indexOf(n.replace(TRASPASO_DE_RE,\"\"),2)<0",""],
+  [M8,"||alBanco(benef)&&dado(sale,benef)","||alBanco(benef)"],
+  [M8,"tuyo(n)&&dado(entra,n)","tuyo(n)"],
   [M8,"n===\"movimiento\"||n.indexOf(\"n26\")<0&&","n===\"movimiento\"||"],
   [M8,"[n,\"transf \"+n].some(","[n].some("],
   [M8,"n===\"ingreso\"||n===\"movimiento\"||traspasoTextoNeutro(\"\",n)));","true));"],
@@ -154,4 +190,4 @@ for(const [modulo,de,a] of MUTANTES){
   if(!suite(cargarMotor(m)).length){ vivos++; console.error("VIVO:",de,"→",a); }
 }
 assert.equal(vivos,0,vivos+" mutantes vivos");
-console.log("plan-traspaso-tabla: 148/148 filas y "+MUTANTES.length+" mutantes cazados");
+console.log("plan-traspaso-tabla: 164/164 filas y "+MUTANTES.length+" mutantes cazados");

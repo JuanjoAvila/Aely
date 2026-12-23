@@ -6361,19 +6361,23 @@ function traspasoSeguro(s,o,e,titular){
   // Los dos nombres delante y, desde el 2, lo que se escribió: el concepto y cada trozo de la nota.
   const [sale,entra]=[o,e].map(x=>[x.merchant,x.obName,x.concept].concat(String(x.note||"").split(" · ")).map(recNorm));
   const banco=recNorm(entOf(expenseBankOf(e)).label), benef=(sale[1]||sale[0]).replace(TRASPASO_A_RE,"");
+  /* «Tu nombre» es aquí palabra por palabra, en cualquier orden: el detector de Gastos se salta las iniciales y los «de»,
+     y con una inicial de más o de menos puede ser un familiar. Y un nombre que solo repite el concepto (con «transferencia a» o sin él) lo pudo escribir quien paga: no acredita. */
+  const sin=n=>n.replace(TRASPASO_A_RE,"").replace(TRASPASO_DE_RE,"").replace(TRASPASO_COLA_RE,"");
+  const palabras=n=>n.split(" ").sort().join(" "), tuyo=n=>titular.indexOf(" ")>0&&palabras(sin(n))===palabras(recNorm(s.settings.profile.fullName));
+  const dado=(v,n)=>v.slice(2).map(sin).indexOf(sin(n))<0;
   const alBanco=function(n){ return (n+" ").indexOf(banco+" ")===0; };
   const limpio=function(x){
     let n=x.replace(TRASPASO_A_RE,"");
     if(alBanco(n)) n=n.slice(banco.length).replace(/^(?: (?:bank|banco|s ?a(?: ?u)?|s ?e|a ?g|gmbh|n ?v|plc|sucursal|en|espana|branch)\b)+/,"").trim();
     // «SEPA» o «REF 123» sueltos valen como detrás de «transferencia»; N26 lleva cifras, pero es un banco y no una referencia.
-    return n==="movimiento"||n.indexOf("n26")<0&&[n,"transf "+n].some(y=>traspasoTextoNeutro(titular,y.replace(TRASPASO_COLA_RE,"")));
+    return n==="movimiento"||n.indexOf("n26")<0&&(tuyo(n)||[n,"transf "+n].some(y=>traspasoTextoNeutro("",y.replace(TRASPASO_COLA_RE,""))));
   };
   // A tu nombre entero, el concepto es tuyo («Vacaciones») y no desmiente nada; el nombre que dio el banco, sí.
-  const mio=aNombreDelTitular(s,o);
-  return (mio?[sale[0]]:sale).every(limpio)&&(mio
-    // Un nombre que solo repite el concepto lo pudo escribir quien paga: no acredita de quién es la cuenta.
-    ||alBanco(benef)&&sale.indexOf(benef,2)<0
-    ||entra.slice(0,2).some(n=>traspasoDelTitular(titular,n)&&entra.indexOf(n.replace(TRASPASO_DE_RE,""),2)<0)
+  const mio=aNombreDelTitular(s,o)&&tuyo(benef)&&dado(sale,benef);
+  return (mio?[sale[0]]:sale).every(limpio)&&entra.every(x=>x==="ingreso"||limpio(x))&&(mio
+    ||alBanco(benef)&&dado(sale,benef)
+    ||entra.slice(0,2).some(n=>tuyo(n)&&dado(entra,n))
     // El anónimo: nadie nombra a nadie en ninguna de las dos patas. Se deshace con «no es un traspaso».
     ||sale.concat(entra).every(n=>n==="ingreso"||n==="movimiento"||traspasoTextoNeutro("",n)));
 }
