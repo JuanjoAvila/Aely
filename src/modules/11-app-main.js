@@ -1802,7 +1802,7 @@ function App(){
       clearTimeout(tmr);
       if(!alive) return;
       if(sessionRef.current!==s)renewPull(s);
-      setSession(sessionRef.current=s);
+      setSession(sessionRef.current=s); mcSesionVista(!!s);
       if(!s){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
       if(s){if(!resumePull&&!cloudPullRef.current)mcScheduleIdle(()=>{ if(sessionRef.current===s&&!cloudPullRef.current){ if(alive) syncFromCloud(s); } },2500,"arranque");}else boot();
     }, ()=>{ clearTimeout(tmr); boot(); });
@@ -1814,7 +1814,7 @@ function App(){
       // cancela su espera de commit, que React puede descartar sin ejecutar sus efectos.
       if(prev!==s)renewPull(s);
       if(!s||login){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
-      setSession(sessionRef.current=s);
+      setSession(sessionRef.current=s); mcSesionVista(!!s);
       // Cerrar sesión rompe la asociación implícita del extracto local con el titular. El
       // próximo login no debe heredar sus apuntes, aunque no exista cartera en la nube.
       // Otra cuenta (o ninguna): ni gastos memorizados ni hora de lectura de la anterior.
@@ -2475,6 +2475,18 @@ function App(){
     });
     return function(){ try{ Promise.resolve(h).then(function(x){ x&&x.remove&&x.remove(); }); }catch(e){} };
   },[]);
+  /* En un ordenador, Escape es el «atrás» del móvil: cierra la capa de arriba. Solo unas pocas hojas lo
+     atendían; Ajustes, el perfil, Apuntar o la ficha de un gasto no (23/12/2026). En `window` llega
+     después de esas hojas, que ya cortan o marcan la tecla, y aquí no se cierra otra más. */
+  useEffect(function(){
+    const tecla=function(e){
+      if(e.key!=="Escape"||e.defaultPrevented||e.repeat||e.isComposing) return;
+      if(!document.documentElement.classList.contains("mc-pc")||document.querySelector(".tour-wrap")) return;
+      if(_mcBackCloseNative()) e.preventDefault();
+    };
+    window.addEventListener("keydown",tecla);
+    return function(){ window.removeEventListener("keydown",tecla); };
+  },[]);
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.
@@ -2607,7 +2619,7 @@ function App(){
   // Banner «Reconectar {banco}» de Cartera: el ÚNICO toque que lanza la autorización.
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
-    if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
+    if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
     showToast(t("bank_connecting"));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
@@ -5215,6 +5227,8 @@ function App(){
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
+    // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
+    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
     React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
