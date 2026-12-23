@@ -432,10 +432,14 @@ for(const lang of ["es","ca"]) test(`la propuesta cabe a 360 px con la letra Eno
     const abajo=function(s){ return el.querySelector(s).getBoundingClientRect().bottom; };
     const guardar=abajo(".v4-cta"), chip=el.querySelector("[data-testid='budget-sheet-sugerido']").getBoundingClientRect().height;
     cuerpo.scrollTop=cuerpo.scrollHeight; // lo que no quepa, se alcanza deslizando
-    return {fuera,ancho:cuerpo.scrollWidth-cuerpo.clientWidth,chip,guardar,alto:window.innerHeight,
+    const cifra=document.createRange(); cifra.selectNodeContents(el.querySelector(".v4-ob-stepper .serif"));
+    return {fuera,lineas:new Set(Array.from(cifra.getClientRects()).map(function(r){ return Math.round(r.top); })).size,
+      cuenta:el.querySelector("[data-testid='budget-sheet-sugerido-cuenta']").textContent,ancho:cuerpo.scrollWidth-cuerpo.clientWidth,chip,guardar,alto:window.innerHeight,
       ultima:abajo("[data-testid='budget-sheet-sugerido-cuenta']"),cuerpo:cuerpo.getBoundingClientRect().bottom};
   });
   expect(m.fuera).toEqual([]);
+  expect(m.lineas,"la cifra y su € en la misma línea").toBe(1);
+  expect(m.cuenta,"ninguna cifra se separa de su €").not.toContain(" €");
   expect(m.ancho).toBeLessThanOrEqual(1);
   expect(m.chip).toBeGreaterThanOrEqual(44);
   expect(m.guardar,"«Guardar» se ve sin deslizar").toBeLessThanOrEqual(m.alto);

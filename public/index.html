@@ -3756,7 +3756,8 @@
   .v4-ob-stepper button{width:56px;height:56px;border-radius:16px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font-size:28px;font-weight:700;cursor:pointer;font-family:inherit;}
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
   /* El editor mensual conserva su cifra compacta; el ritmo que estrenó aquí ya es el común. */
-  .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
+  .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;white-space:nowrap;}
+  html.hugetext .v4-budget-sheet .v4-ob-stepper{gap:8px;} /* con 18 px, el € de la cifra se iba solo a otra línea */
   /* La propuesta y su cuenta alargan la hoja: con letra Enorme en un móvil bajo, «Guardar» quedaba por debajo de la pantalla
      (22/12/2026). Se desplaza el cuerpo y el botón se queda, con los márgenes que ya tenía la hoja. */
   .v4-sheet.v4-budget-sheet{padding-bottom:calc(36px + var(--safe-bottom));}
@@ -22343,7 +22344,8 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
               onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
             React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
               [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
-                .map(function(x){ return tf(x[0],{x:din(x[1])}); }).join(" − ")))),
+                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
+                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
@@ -39798,7 +39800,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="8904ec497cc15a575b8cd1a962b32fdd0e7704e2d5897af2dfe084539e22c46c";
+var _rnSha="9bce2b3690ad2c70991e17a8d80ee4cc0e9fe437202e10d63adc35dd5293b87d";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
