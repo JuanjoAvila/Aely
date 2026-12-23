@@ -289,7 +289,7 @@ function asistPide(text, ui){
   }).catch(function(){ return false; });
 }
 
-function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked}){
+function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked,chat}){
   const [question,setQuestion]=useState("");
   const [asked,setAsked]=useState("");
   const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low, extra} */
@@ -448,6 +448,42 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
      con Grande y Enorme subía de más (23/12/2026). */
   const sheetStyle=kbPad?{maxHeight:"calc(("+vvAlto+"px - var(--safe-top) - 8px) / var(--zoom,1))",marginBottom:"calc("+kbPad+"px / var(--zoom,1))"}:null;
 
+  const estadoIA=remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on"));
+  const respuesta=answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
+      answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
+      React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
+      answer.extra||null,
+      ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
+        t(ctaLabel)),
+      answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
+        stepsOpen?t("help_steps_hide"):t("help_steps_show")),
+      stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
+        helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
+      answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
+        answer.topicIds.map(function(tid){
+          return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
+        })),
+      answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
+        HELP_TOPICS.slice(0,4).map(function(x){
+          return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
+        })),
+      online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
+      online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
+      consentOpen && React.createElement("div",{className:"aely-help-consent"},
+        React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
+        React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
+        React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
+          React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
+          React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
+    );
+  const avisoIA=remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice));
+  const temaDe=function(x){ const title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); };
+  /* El chat de la ardilla (src/lazy/chat.js) pone la hoja y el hilo; lo que se contesta aquí va dentro tal cual. */
+  if(chat) return React.createElement(window.ChatArdilla,{question:question,setQuestion:setQuestion,answer:answer,busy:busy,send:send,kb:kbPad,sheetStyle:sheetStyle,
+    sheetRef:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },sheetTouch:swipe.sheetTouch,requestClose:requestClose,respuesta:respuesta,estadoIA:estadoIA,avisoIA:avisoIA,temas:HELP_TOPICS,
+    tema:function(x){ temaDe(x); setQuestion(""); },
+    corta:function(){ requestRef.current++; setBusy(false); setAnswer(null); setStepsOpen(false); setConsentOpen(false); setRemoteNotice(null); }});
+
   return React.createElement("div",{className:"v4-sheet-back aely-help-back",onClick:requestClose,"data-help-kb":kbPad?"1":"0"},
     React.createElement("div",Object.assign({className:"v4-sheet aely-help-sheet","data-sheet":"help",role:"dialog","aria-modal":"true","aria-labelledby":"help-title",style:sheetStyle,ref:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
@@ -457,39 +493,13 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         React.createElement("button",{type:"button",className:"aely-help-x","data-act":"back","aria-label":t("au_close"),onClick:requestClose},"✕")),
       React.createElement("div",{className:"aely-help-body v4-sheet-body"},
         React.createElement("p",{className:"hint aely-help-intro"}, t("help_intro")),
-        remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on")),
+        estadoIA,
         !answer && React.createElement("div",{className:"aely-help-topics"},
           HELP_TOPICS.map(function(x){
-            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ var title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); }}, t(x.title));
+            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ temaDe(x); }}, t(x.title));
           })),
-        answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
-          answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
-          React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
-          answer.extra||null,
-          ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
-            t(ctaLabel)),
-          answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
-            stepsOpen?t("help_steps_hide"):t("help_steps_show")),
-          stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
-            helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
-          answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-            answer.topicIds.map(function(tid){
-              return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
-            })),
-          answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-            HELP_TOPICS.slice(0,4).map(function(x){
-              return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
-            })),
-          online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
-          online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
-          consentOpen && React.createElement("div",{className:"aely-help-consent"},
-            React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
-            React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
-            React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
-              React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
-              React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
-        ),
-        remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice))
+        respuesta,
+        avisoIA
       ),
       React.createElement("form",{className:"aely-help-composer",onSubmit:send},
         React.createElement("textarea",{id:"help-question",className:"v4-bills-search aely-help-q",rows:2,maxLength:600,value:question,
@@ -524,11 +534,15 @@ function HelpHost(){
   const [open,setOpen]=React.useState(false);
   const [ctx,setCtx]=React.useState({simple:false,hiddenTabs:[],hasCash:true,snap:{},helpAiOk:false,helpAiAsked:false,onConsent:null});
   const [online,setOnline]=React.useState(true);
-  const triggerRef=React.useRef(null);
+  const triggerRef=React.useRef(null), toqueRef=React.useRef(0);
+  React.useEffect(function(){ trozosCalienta([["chat.js","ChatArdilla"]]); },[]);
   React.useEffect(function(){
     const onOpen=function(e){
       const d=(e&&e.detail)||{};
-      triggerRef.current=document.activeElement;
+      const sale=document.activeElement, toque=++toqueRef.current;
+      const abre=function(){ triggerRef.current=sale; setOpen(true); };
+      const chat=function(){ return typeof window.ChatArdilla==="function"; };
+      const listo=function(){ setCtx(function(c){ return Object.assign({},c,{chat:chat()}); }); abre(); };
       setCtx({
         simple:!!d.simple,
         hiddenTabs:Array.isArray(d.hiddenTabs)?d.hiddenTabs:[],
@@ -536,9 +550,17 @@ function HelpHost(){
         snap:d.snap&&typeof d.snap==="object"?d.snap:{},
         helpAiOk:!!d.helpAiOk,
         helpAiAsked:!!d.helpAiAsked,
-        onConsent:typeof d.onConsent==="function"?d.onConsent:null
+        onConsent:typeof d.onConsent==="function"?d.onConsent:null,
+        chat:chat()
       });
-      setOpen(true);
+      if(chat()) return abre();
+      /* El chat viene en su fichero. Si no ha llegado se le espera poco, y si no llega se abre la hoja de siempre: nunca un toque
+         muerto. Solo abre si en ese rato no ha cambiado de pestaña, de pantalla ni de cartera (mismas condiciones que `trozoToque`). */
+      const aqui=function(){ const b=document.querySelector(".botnav-tab.active"); return [b&&b.getAttribute("data-tour"),mcStateKey(),_mcBackStack[_mcBackStack.length-1]].concat(uid?mcDataUidDe(mcMiUid)||"":[]); };
+      const uid=mcDataUidDe(mcMiUid), antes=aqui();
+      Promise.race([trozoCarga("chat.js","ChatArdilla"),new Promise(function(ok){ setTimeout(ok,900); })]).catch(function(){}).then(function(){
+        if(toque===toqueRef.current&&aqui().every(function(x,i){ return x===antes[i]; })) listo();
+      });
     };
     const onNet=function(){ if(navigator.onLine!==false) setOnline(true); else redViva().then(function(ok){ setOnline(!!ok); }); };
     window.addEventListener("mc-open-help", onOpen);
