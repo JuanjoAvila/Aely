@@ -12,7 +12,10 @@
     "beta-panel-reopen",
     "avisos",
     "logs-privacidad",
-    "hogar-endurecido"
+    "hogar-endurecido",
+    "dos-moviles-medianoche",
+    "splash",
+    "tableta-ancho"
   ],
   "node": [
     "recibos-tabla",
@@ -28,6 +31,8 @@
     "presupuesto-rendimiento",
     "relevant-tests",
     "i18n-keys",
+    "historico-medianoche",
+    "ios-nativa",
     "docs-frescura"
   ]
 }

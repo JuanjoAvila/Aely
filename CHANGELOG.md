@@ -1,4 +1,4 @@
-## [4.26.329] — 2026-12-23 · Candidata de beta: el recibo apuntado a mano cuenta una vez, y las pantallas aparte aguantan una red lenta
+## [4.26.331] — 2026-12-23 · Candidata de beta: el recibo apuntado a mano cuenta una vez, y las pantallas aparte aguantan una red lenta
 
 - **Por qué (recibos)**: un alquiler que estaba en Recibos y además apuntado a mano sumaba en los dos sitios: «te faltan 750» cuando sobraban 250.
 - **Apuntado a mano (`reciboApuntadoAMano`, `reciboDichoAMano`, 08)**: la fila deja de sumar en Gastos si dice que es ese recibo: nombre completo, céntimos, mes, banco y categoría, y un solo candidato. Con cualquier duda cuenta como gasto, como hasta ahora. El recibo sigue por pagar hasta que lo cobre el banco.
@@ -10,7 +10,9 @@
 - **Copias**: la comparación viaja con su visor (`CopiasVisor`), fuera de la portada.
 - **Pruebas**: `recibos-tabla` (la tabla cerrada, 30 filas), `recibo-apuntado-a-mano`, `dinero-ciclo`, `puerta-trozo` (todas las pantallas aparte, con el reloj simulado) y, en el navegador, `compartir-perezoso` y `sw-red-cortada`.
 - **Límite**: el salto desde un service worker anterior a la 4.26.326 sigue como estaba.
-- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Producción dentro**: se mezcla la 4.26.330 de `main`. El arreglo del cierre de mes ya venía con la beta 4.26.323, así que el código de la app no cambia; entran el minificado con cinco nativas más por referencia, su nota, su lista de pruebas y sus e2e (`dos-moviles-medianoche` contra la 4.26.320, `splash` y `tableta-ancho`).
+- **El número**: la 4.26.329 no llegó a salir. Se salta para quedar por encima de la 4.26.330 de producción y que ningún móvil baje de número.
+- **Descriptores de beta**: 132 tandas suman al final 557 lecturas, las del recibo apuntado a mano y las del saldo mostrado. El ancla de `fin28-aviso-enlace-manual` sigue a su línea, que ahora lleva también `soloVeto`: sin eso la suite de la noche no la encontraba.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.330] — 2026-12-23 · Candidata a producción: el mes se cierra una sola vez entre dos móviles
