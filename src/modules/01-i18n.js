@@ -2219,66 +2219,66 @@ Object.assign(LANG.ca,{rw_pick:"Tria'n la posició a Cartera", rw_ru:"Round up",
 // Gastos v5, tanda 2: secciones (Movimientos / Categorías / Suscripciones) y sus cabeceras.
 Object.assign(LANG.es,{gv5_secciones:"Secciones de Gastos", gv5_sec_movs:"Movimientos", gv5_sec_cats:"Categorías", gv5_sec_subs:"Suscripciones",
   gv5_subs_globo:"{n} por revisar", gv5_cats_pre:"{period} por categoría",
-  gv5_cats_vacio:"Aún no hay gastos que cuenten en este periodo.", gv5_subs_n:"al mes · {n} por revisar", gv5_subs_none:"nada por revisar",
-  gv5_subs_ok_t:"Todo en orden", gv5_subs_ok_d:"Aquí saldrán los cobros repetidos que no estén en Recibos."});
+  gv5_cats_vacio:"Aún no hay gastos que cuenten en este periodo."});
 Object.assign(LANG.en,{gv5_secciones:"Spending sections", gv5_sec_movs:"Transactions", gv5_sec_cats:"Categories", gv5_sec_subs:"Subscriptions",
   gv5_subs_globo:"{n} to review", gv5_cats_pre:"{period} by category",
-  gv5_cats_vacio:"No spending that counts in this period yet.", gv5_subs_n:"a month · {n} to review", gv5_subs_none:"nothing to review",
-  gv5_subs_ok_t:"All clear", gv5_subs_ok_d:"Repeating charges not in Bills will show up here."});
+  gv5_cats_vacio:"No spending that counts in this period yet."});
 Object.assign(LANG.ca,{gv5_secciones:"Seccions de Despeses", gv5_sec_movs:"Moviments", gv5_sec_cats:"Categories", gv5_sec_subs:"Subscripcions",
   gv5_subs_globo:"{n} per revisar", gv5_cats_pre:"{period} per categoria",
-  gv5_cats_vacio:"Encara no hi ha despeses que comptin en aquest període.", gv5_subs_n:"al mes · {n} per revisar", gv5_subs_none:"res per revisar",
-  gv5_subs_ok_t:"Tot en ordre", gv5_subs_ok_d:"Aquí sortiran els càrrecs repetits que no siguin a Rebuts."});
+  gv5_cats_vacio:"Encara no hi ha despeses que comptin en aquest període."});
 // Gastos v5, tanda 3: tocar una categoría filtra (píldora) y el límite va por pulsación larga o el chip.
 Object.assign(LANG.es,{gv5_cats_hint:"Toca para filtrar · mantén pulsado para el límite",
   gv5_fil_n:"{n} movimientos", gv5_fil_n1:"1 movimiento", gv5_fil_quitar:"Quitar el filtro de {x}",
   gv5_fil_lim_poner:"Poner límite", gv5_fil_lim:"Límite {x}", gv5_fil_quedan:"quedan {x}", gv5_fil_pasado:"{x} de más"});
 // Gastos v5, tanda 4: Suscripciones como bandeja con su ficha (SPEC §6.1, §6.3 y §6.4).
-Object.assign(LANG.es,{gv5_sub_info:"Suscripciones detectadas", gv5_sub_i_que_t:"Qué aparece aquí", gv5_sub_i_que:"Cobros que se repiten y que todavía no están en Recibos.",
-  gv5_sub_i_como_t:"Cómo se detectan", gv5_sub_i_como:"Mismo comercio y mismo importe, cada semana, mes o año. El súper, la gasolina y los bares no cuentan.",
-  gv5_sub_i_hacer_t:"Qué puedes hacer", gv5_sub_i_hacer:"Pásala a Recibos (se apunta en tu cuenta de Recibos), márcala como dada de baja o déjala como gasto normal.", gv5_sub_i_ok:"Entendido",
-  gv5_sub_seguidos:"{n} meses seguidos", gv5_sub_de:"{n} de {m} meses", gv5_sub_almes:"al mes",
-  gv5_sub_sem_seguidas:"{n} semanas seguidas", gv5_sub_anios_seguidos:"{n} años seguidos", gv5_sub_cadames:"Cada mes", gv5_sub_cadasem:"Cada semana", gv5_sub_cadaanio:"Cada año",
-  gv5_sub_alasem:"a la semana", gv5_sub_alanio:"al año", gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Se cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_vuelve:"Ha vuelto a cobrar después de darla de baja",
-  gv5_sub_dia:"Se cobra el día {d}", gv5_sub_sinbanco:"banco: — (apuntada a mano)", gv5_sub_ultimos:"Últimos cobros",
-  gv5_sub_anio:"Unos {y} al año.", gv5_sub_anio_si:"Unos {y} al año si se cobra todos los meses.",
-  gv5_sub_importe:"Importe para Recibos", gv5_sub_recibos:"Pasar a Recibos",
-  gv5_sub_recibos_ok:"✓ «{n}» pasa a Recibos ({b})",
-  gv5_sub_baja:"Ya la he dado de baja", gv5_sub_baja_q:"¿Ya has dado de baja «{n}»?", gv5_sub_baja_sub:"Sale de esta lista. Si vuelve a cobrarte, aparecerá otra vez con un aviso.",
-  gv5_sub_baja_si:"Sí, ya la he dado de baja", gv5_sub_baja_ok:"«{n}» sale de la lista · si vuelve a cobrar, saldrá aquí",
-  gv5_sub_no_q:"¿«{n}» no es una suscripción?", gv5_sub_no_sub:"Se queda como un gasto normal y no volverá a salir aquí. No se puede deshacer."});
+Object.assign(LANG.es,{cs_titulo:"Suscripciones", cs_aria:"Calendario de suscripciones", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes siguiente", cs_porpagar:"por pagar en {m}", cs_pagado:"pagado en {m}",
+  cs_proximas:"Próximas", cs_pagadas:"Pagadas", cs_pagada:"pagada", cs_aparte:"cobro aparte", cs_revisar:"Por revisar", cs_vacon:"va con {x}", cs_yava:"Ya va con {x}", cs_dos:"La pagas dos veces", cs_sinrecibo:"¿En qué recibo viene?",
+  cs_vacia:"Sin suscripciones", cs_anade:"Añadir una que viene en un recibo", cs_cual:"¿Cuál viene en un recibo?", cs_dentro:"Va dentro de…", cs_elige:"Elegir el recibo que la incluye", cs_dia:"día {d}",
+  cs_c_video:"Vídeo", cs_c_musica:"Música", cs_c_series:"Series", cs_c_deporte:"Deporte", cs_c_nube:"Nube", cs_c_prensa:"Prensa",
+  cs_que:"¿Qué es?", cs_q_sub:"Suscripción", cs_q_sub_d:"opcional", cs_q_rec:"Recibo", cs_q_rec_d:"obligatorio", cs_q_no:"Gasto suelto", cs_q_no_d:"no se repite",
+  cs_misma:"¿Es la misma que «{x}»?", cs_misma_si:"Sí, la misma", cs_misma_no:"No, son dos", cs_distintas:"Son distintas", cs_esrecibo:"Es un recibo",
+  cs_baja_plan:"También se quita de tus recibos, así que cambia lo que cuenta el Plan. Los meses cerrados se quedan como están.",
+  cs_s_va:"{x} va con {y}", cs_s_quitada:"{x}, quitada", cs_s_sinpar:"{x} ya no va en un recibo", cs_s_sub:"{x}, en Suscripciones", cs_s_rec:"{x}, en Recibos", cs_s_no:"{x}, gasto suelto", cs_s_baja:"{x}, de baja", cs_s_solo:"{x}, solo con {y}", cs_s_misma:"Es la misma",
+  cs_l_hoy:"Hoy", cs_l_pag:"Pagada", cs_l_dentro:"Viene en un recibo", cs_essub:"Es una suscripción"});
+Object.assign(LANG.es,{gv5_sub_info:"Suscripciones detectadas",
+  gv5_sub_cadasem:"Cada semana",
+  gv5_sub_vuelve:"Ha vuelto a cobrar después de darla de baja",
+  gv5_sub_baja:"Ya la he dado de baja", gv5_sub_baja_q:"¿Ya has dado de baja «{n}»?",
+  gv5_sub_baja_si:"Sí, ya la he dado de baja"});
 Object.assign(LANG.en,{gv5_cats_hint:"Tap to filter · hold to set a limit",
   gv5_fil_n:"{n} transactions", gv5_fil_n1:"1 transaction", gv5_fil_quitar:"Remove the {x} filter",
   gv5_fil_lim_poner:"Set limit", gv5_fil_lim:"Limit {x}", gv5_fil_quedan:"{x} left", gv5_fil_pasado:"{x} over"});
-Object.assign(LANG.en,{gv5_sub_info:"Detected subscriptions", gv5_sub_i_que_t:"What shows up here", gv5_sub_i_que:"Charges that repeat and aren't in Bills yet.",
-  gv5_sub_i_como_t:"How they're detected", gv5_sub_i_como:"Same shop and same amount, every week, month or year. Groceries, fuel and bars don't count.",
-  gv5_sub_i_hacer_t:"What you can do", gv5_sub_i_hacer:"Move it to Bills (it goes on your Bills account), mark it cancelled or leave it as a normal expense.", gv5_sub_i_ok:"Got it",
-  gv5_sub_seguidos:"{n} months in a row", gv5_sub_de:"{n} of {m} months", gv5_sub_almes:"a month",
-  gv5_sub_sem_seguidas:"{n} weeks in a row", gv5_sub_anios_seguidos:"{n} years in a row", gv5_sub_cadames:"Every month", gv5_sub_cadasem:"Every week", gv5_sub_cadaanio:"Every year",
-  gv5_sub_alasem:"a week", gv5_sub_alanio:"a year", gv5_sub_dia_sem:"Every {d}", gv5_sub_dia_anio:"Charged on {d}", gv5_sub_eqmes:"{x} a month", gv5_sub_vuelve:"It charged again after you cancelled it",
-  gv5_sub_dia:"Charged on day {d}", gv5_sub_sinbanco:"bank: — (added by hand)", gv5_sub_ultimos:"Latest charges",
-  gv5_sub_anio:"About {y} a year.", gv5_sub_anio_si:"About {y} a year if it's charged every month.",
-  gv5_sub_importe:"Amount for Bills", gv5_sub_recibos:"Move to Bills",
-  gv5_sub_recibos_ok:"✓ \"{n}\" moved to Bills ({b})",
-  gv5_sub_baja:"I've cancelled it", gv5_sub_baja_q:"Have you cancelled \"{n}\"?", gv5_sub_baja_sub:"It leaves this list. If it charges you again, it'll come back with a warning.",
-  gv5_sub_baja_si:"Yes, I've cancelled it", gv5_sub_baja_ok:"\"{n}\" left the list · if it charges again, it'll show up here",
-  gv5_sub_no_q:"\"{n}\" isn't a subscription?", gv5_sub_no_sub:"It stays as a normal expense and won't show up here again. This can't be undone."});
+Object.assign(LANG.en,{cs_titulo:"Subscriptions", cs_aria:"Subscriptions calendar", cs_mes_ant:"Previous month", cs_mes_sig:"Next month", cs_porpagar:"to pay in {m}", cs_pagado:"paid in {m}",
+  cs_proximas:"Coming up", cs_pagadas:"Paid", cs_pagada:"paid", cs_aparte:"separate charge", cs_revisar:"To review", cs_vacon:"comes with {x}", cs_yava:"It already comes with {x}", cs_dos:"You're paying for it twice", cs_sinrecibo:"Which bill includes it?",
+  cs_vacia:"No subscriptions", cs_anade:"Add one that comes with a bill", cs_cual:"Which one comes with a bill?", cs_dentro:"Included in…", cs_elige:"Choose the bill that includes it", cs_dia:"day {d}",
+  cs_c_video:"Video", cs_c_musica:"Music", cs_c_series:"Series", cs_c_deporte:"Sport", cs_c_nube:"Cloud", cs_c_prensa:"News",
+  cs_que:"What is it?", cs_q_sub:"Subscription", cs_q_sub_d:"optional", cs_q_rec:"Bill", cs_q_rec_d:"a must", cs_q_no:"One-off", cs_q_no_d:"doesn't repeat",
+  cs_misma:"Is it the same as \"{x}\"?", cs_misma_si:"Yes, the same", cs_misma_no:"No, there are two", cs_distintas:"They're different", cs_esrecibo:"It's a bill",
+  cs_baja_plan:"It's also removed from your bills, so what the Plan counts will change. Closed months stay as they are.",
+  cs_s_va:"{x} comes with {y}", cs_s_quitada:"{x}, removed", cs_s_sinpar:"{x} no longer comes with a bill", cs_s_sub:"{x}, in Subscriptions", cs_s_rec:"{x}, in Bills", cs_s_no:"{x}, one-off", cs_s_baja:"{x}, cancelled", cs_s_solo:"{x}, only with {y}", cs_s_misma:"It's the same one",
+  cs_l_hoy:"Today", cs_l_pag:"Paid", cs_l_dentro:"Comes with a bill", cs_essub:"It's a subscription"});
+Object.assign(LANG.en,{gv5_sub_info:"Detected subscriptions",
+  gv5_sub_cadasem:"Every week",
+  gv5_sub_vuelve:"It charged again after you cancelled it",
+  gv5_sub_baja:"I've cancelled it", gv5_sub_baja_q:"Have you cancelled \"{n}\"?",
+  gv5_sub_baja_si:"Yes, I've cancelled it"});
 Object.assign(LANG.ca,{gv5_cats_hint:"Toca per filtrar · mantén premut per al límit",
   gv5_fil_n:"{n} moviments", gv5_fil_n1:"1 moviment", gv5_fil_quitar:"Treu el filtre de {x}",
   gv5_fil_lim_poner:"Posa un límit", gv5_fil_lim:"Límit {x}", gv5_fil_quedan:"en queden {x}", gv5_fil_pasado:"{x} de més"});
-Object.assign(LANG.ca,{gv5_sub_info:"Subscripcions detectades", gv5_sub_i_que_t:"Què hi apareix", gv5_sub_i_que:"Càrrecs que es repeteixen i que encara no són a Rebuts.",
-  gv5_sub_i_como_t:"Com es detecten", gv5_sub_i_como:"Mateix comerç i mateix import, cada setmana, mes o any. El súper, la benzina i els bars no compten.",
-  gv5_sub_i_hacer_t:"Què hi pots fer", gv5_sub_i_hacer:"Passa-la a Rebuts (s'apunta al teu compte de Rebuts), marca-la com a donada de baixa o deixa-la com a despesa normal.", gv5_sub_i_ok:"Entesos",
-  gv5_sub_seguidos:"{n} mesos seguits", gv5_sub_de:"{n} de {m} mesos", gv5_sub_almes:"al mes",
-  gv5_sub_sem_seguidas:"{n} setmanes seguides", gv5_sub_anios_seguidos:"{n} anys seguits", gv5_sub_cadames:"Cada mes", gv5_sub_cadasem:"Cada setmana", gv5_sub_cadaanio:"Cada any",
-  gv5_sub_alasem:"a la setmana", gv5_sub_alanio:"l'any", gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Es cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_vuelve:"Ha tornat a cobrar després de donar-la de baixa",
-  gv5_sub_dia:"Es cobra el dia {d}", gv5_sub_sinbanco:"banc: — (apuntada a mà)", gv5_sub_ultimos:"Últims càrrecs",
-  gv5_sub_anio:"Uns {y} l'any.", gv5_sub_anio_si:"Uns {y} l'any si es cobra cada mes.",
-  gv5_sub_importe:"Import per a Rebuts", gv5_sub_recibos:"Passa a Rebuts",
-  gv5_sub_recibos_ok:"✓ «{n}» passa a Rebuts ({b})",
-  gv5_sub_baja:"Ja l'he donada de baixa", gv5_sub_baja_q:"Ja has donat de baixa «{n}»?", gv5_sub_baja_sub:"Surt d'aquesta llista. Si et torna a cobrar, tornarà a aparèixer amb un avís.",
-  gv5_sub_baja_si:"Sí, ja l'he donada de baixa", gv5_sub_baja_ok:"«{n}» surt de la llista · si torna a cobrar, sortirà aquí",
-  gv5_sub_no_q:"«{n}» no és una subscripció?", gv5_sub_no_sub:"Es queda com una despesa normal i no tornarà a sortir aquí. No es pot desfer."});
+Object.assign(LANG.ca,{cs_titulo:"Subscripcions", cs_aria:"Calendari de subscripcions", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes següent", cs_porpagar:"per pagar · {m}", cs_pagado:"pagat · {m}",
+  cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_aparte:"cobrament a part", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
+  cs_vacia:"Sense subscripcions", cs_anade:"Afegir-ne una que ve en un rebut", cs_cual:"Quina ve en un rebut?", cs_dentro:"Va dins de…", cs_elige:"Triar el rebut que la inclou", cs_dia:"dia {d}",
+  cs_c_video:"Vídeo", cs_c_musica:"Música", cs_c_series:"Sèries", cs_c_deporte:"Esport", cs_c_nube:"Núvol", cs_c_prensa:"Premsa",
+  cs_que:"Què és?", cs_q_sub:"Subscripció", cs_q_sub_d:"opcional", cs_q_rec:"Rebut", cs_q_rec_d:"obligatori", cs_q_no:"Despesa solta", cs_q_no_d:"no es repeteix",
+  cs_misma:"És la mateixa que «{x}»?", cs_misma_si:"Sí, la mateixa", cs_misma_no:"No, en són dues", cs_distintas:"Són diferents", cs_esrecibo:"És un rebut",
+  cs_baja_plan:"També es treu dels teus rebuts, així que canvia el que compta el Pla. Els mesos tancats es queden com estan.",
+  cs_s_va:"{x} va amb {y}", cs_s_quitada:"{x}, treta", cs_s_sinpar:"{x} ja no va en un rebut", cs_s_sub:"{x}, a Subscripcions", cs_s_rec:"{x}, a Rebuts", cs_s_no:"{x}, despesa solta", cs_s_baja:"{x}, de baixa", cs_s_solo:"{x}, només amb {y}", cs_s_misma:"És la mateixa",
+  cs_l_hoy:"Avui", cs_l_pag:"Pagada", cs_l_dentro:"Ve en un rebut", cs_essub:"És una subscripció"});
+Object.assign(LANG.ca,{gv5_sub_info:"Subscripcions detectades",
+  gv5_sub_cadasem:"Cada setmana",
+  gv5_sub_vuelve:"Ha tornat a cobrar després de donar-la de baixa",
+  gv5_sub_baja:"Ja l'he donada de baixa", gv5_sub_baja_q:"Ja has donat de baixa «{n}»?",
+  gv5_sub_baja_si:"Sí, ja l'he donada de baixa"});
 // Gastos v5, tanda 5: hoja de Filtros definitiva (SPEC §7) y adiós a «Actualizar gastos».
 Object.assign(LANG.es,{gv5_fil_reset:"Restablecer", gv5_fil_todas:"Las {n}", gv5_fil_ver:"Ver {x}",
   gv5_fil_nube:"Los gastos guardados en la nube, también los de las notificaciones, se traen solos al abrir la app y al volver a ella. No consulta tus bancos.",
@@ -4304,7 +4304,7 @@ function median(arr){ const a=(arr||[]).slice().sort(function(x,y){return x-y;})
      Plan), lo enlazado a un recibo (`reciboId`), traspasos e inversiones, posibles duplicados y el
      gasto diario (`NO_CAT`): el súper o la gasolina pueden caer un mes 50 € justos y no son
      una suscripción.
-   Lo que ya es un recibo por nombre o por el motor de pagos lo quita la vista (`subsDeRecibos`).
+   Lo que ya es un recibo por nombre o por el motor de pagos lo casa el calendario (`csEnlaces`), que no lo cuenta dos veces.
    Devuelve {key,mkey,name,cat,per,amount,mensual,yearly,months,span,last,active,ult,lastMs}:
    `amount` es lo de CADA cobro (la mediana de los tres últimos), `mensual` lo que pesa al mes,
    `months`/`span` los cobros y los periodos del primero al último (iguales = ninguno saltado). */
@@ -4327,13 +4327,13 @@ function detectSubscriptions(expenses){
     for(let i=0;i<PERIODOS.length;i++){
       const p=PERIODOS[i];
       if(ms.length<p.min) continue;
-      let slots=1, ok=true;
+      let slots=1, ok=true, dos=true;
       for(let j=1;j<ms.length && ok;j++){
         const d=(ms[j]-ms[j-1])/864e5, k=Math.round(d/p.d);
         if(k<1 || k>p.salto || Math.abs(d-k*p.d)>p.tol+(k-1)) ok=false;
-        slots+=k;
+        slots+=k; if(k!==2) dos=false;
       }
-      if(ok && ms.length*2>=slots) return {p:p, slots:slots};
+      if(ok && ms.length*2>=slots) return {p:p, slots:slots, cada:dos?2:1};
     }
     return null;
   };
@@ -4376,7 +4376,9 @@ function detectSubscriptions(expenses){
       const active=p.viva ? nowMs-lastMs<=p.viva*864e5 : last>=activeCut;
       const porAnio=p.per==="mes"?12:p.per==="semana"?52:1;
       hallados.push({ mkey:k, name:g.name, cat:g.cat, per:p.per, amount:amount, mensual:+(amount*porAnio/12).toFixed(2),
-        yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs });
+        yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs,
+        // Para el calendario (src/lazy): todos sus cobros, por referencia, y 2 si cobra un periodo sí y otro no.
+        todos:rows, cada:r.cada });
     });
     // La clave de siempre (`catKey`, la que guardan «descartar» y «dada de baja») para la más cara;
     // si el mismo comercio cobra otra, la suya lleva el importe para no pisarse.

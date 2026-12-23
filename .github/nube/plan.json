@@ -1,0 +1,10 @@
+{"rojos":[],"verdes":[
+"e2e/revisar-beta.spec.mjs",
+"e2e/otra-cuenta.spec.mjs e2e/despensa.spec.mjs",
+"e2e/gastos-calendario-subs.spec.mjs",
+"e2e/gastos-v5-subs.spec.mjs e2e/gastos-suscripciones-deteccion.spec.mjs e2e/gastos-suscripciones-movil.spec.mjs e2e/gastos-v5-filtro.spec.mjs e2e/gastos-v5-secciones.spec.mjs e2e/gastos-v5-ciclos.spec.mjs e2e/gastos-v5.spec.mjs e2e/gastos-cajones.spec.mjs e2e/privacidad-consentimiento.spec.mjs e2e/ios-traspaso-categoria.spec.mjs",
+"e2e/dos-moviles-suscripciones.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/dos-moviles-relojes.spec.mjs e2e/recibo-anual-mes.spec.mjs e2e/recibos-ya-pagados-banco.spec.mjs e2e/recibos-dinero.spec.mjs e2e/recibo-cargo-en-gastos.spec.mjs e2e/recibos-cobro-distinto.spec.mjs e2e/recibo-cargo-pendiente.spec.mjs e2e/recibos-tres-y-duplicado.spec.mjs",
+"e2e/plan-recibos-qa.spec.mjs e2e/plan-recibos-t2.spec.mjs e2e/plan-recibos-t3.spec.mjs e2e/plan-recibos-t4.spec.mjs e2e/plan-recibos-t5.spec.mjs e2e/plan-recibos-t6.spec.mjs e2e/plan-recibos-v6.spec.mjs e2e/plan-reparto.spec.mjs e2e/plan-ingresos-recibos.spec.mjs e2e/plan-swipe-segmento.spec.mjs e2e/plan-cabecera-cifras.spec.mjs e2e/plan-cifras-255.spec.mjs",
+"e2e/smoke.spec.mjs e2e/csp.spec.mjs e2e/botnav-esconder.spec.mjs e2e/persistencia.spec.mjs e2e/savedat-arranque.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/inicio-offline.spec.mjs e2e/sin-red-al-volver.spec.mjs e2e/sw-red-cortada.spec.mjs e2e/listas-render.spec.mjs e2e/inicio-v42.spec.mjs e2e/inicio-cargos.spec.mjs e2e/inicio-tocar-abre.spec.mjs",
+"e2e/rendimiento-tabs.spec.mjs"
+],"maquinas":["1/2","2/2"]}
