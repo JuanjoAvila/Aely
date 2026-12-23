@@ -534,7 +534,11 @@ function calHoja(o){
     requestAnimationFrame(function(){ if(pos.seg==null&&motor) motor.limpia(); });
   }
   // Lo de React (toques y lista) espera a que la hoja esté quieta: en pleno vuelo costaba el hueco.
-  function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){ if(debe) refresca(); o.posada(k); },16); }
+  function aterriza(k){ posa(k); clearTimeout(tras); tras=setTimeout(function(){
+    if(debe) refresca(); o.linea(k);
+    // La cifra y la lista, en cuadros distintos: juntas se comían tres seguidos al soltar el dedo.
+    tras=setTimeout(function(){ tras=0; o.posada(k); },48);
+  },16); }
   const ritmo=function(){ const f=Math.abs(meta-(pos.seg==null?pos.k:pos.seg+x0)); return f>2.2?3.2:f>1.05?2.4:1; };
   function sigue(){
     if(pos.seg==null){ if(meta===pos.k) return prepara(); if(meta>pos.k) abre(pos.k,0); else abre(pos.k-1,1); }
@@ -557,10 +561,10 @@ function calHoja(o){
   }
   function ve(k,conDedo){
     k=Math.max(o.min,Math.min(o.max,k)); if(k===meta&&pos.seg==null) return;
-    meta=k; clearTimeout(tras); if(dia!=null) elige(null);
+    meta=k; clearTimeout(tras); tras=0; if(dia!=null) elige(null);
     if(!motor&&W) monta();
     if(plano()){ clearTimeout(vuelve); posa(k); o.linea(k); o.posada(k); if(o.quieta.animate) o.quieta.animate([{opacity:.25},{opacity:1}],{duration:180}); return; }
-    sigue(); if(!conDedo) tras=setTimeout(function(){ o.linea(meta); o.fuera(); },24);
+    sigue(); if(!conDedo) tras=setTimeout(function(){ tras=0; o.linea(meta); o.fuera(); },24);
   }
 
   /* ---- Dedo ---- */
@@ -624,7 +628,8 @@ function calHoja(o){
     paso:function(n){ ve(meta+n); },
     comido:function(e){ if(comeClic&&e.detail){ comeClic=false; return true; } return false; },
     mes:function(){ return meta; },
-    volando:function(){ return pos.seg!=null; },
+    // Hasta que la lista está puesta, los días que hay debajo son los del mes anterior.
+    volando:function(){ return pos.seg!=null||!!tras; },
     // A la vista se monta el motor en reposo; lejos, se devuelve su memoria de vídeo.
     aLaVista:function(si){
       visto_=si; clearTimeout(ocio);
@@ -890,7 +895,7 @@ function calLetras(){
       if(vacia) return undefined;
       var capa=raiz.current.parentElement, vivo=true, o={cal:R.cal,quieta:R.quieta,anillas:R.anillas,hueco:R.hueco,ardilla:R.ardilla,aro:R.aro,
         ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:pinta, hoy:m.hoy, min:min, max:max,
-        linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; linea(k); setDia(null); setVista({k:k,dia:null}); }};
+        linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; setDia(null); setVista({k:k,dia:null}); }};
       var a=api.current=calHoja(o); R.o=o; a.mide(); setAncho(capa.clientWidth);
       var ro=new ResizeObserver(function(){ if(capa.clientWidth){ a.mide(); setAncho(capa.clientWidth); } }); ro.observe(capa);
       if(document.fonts) Promise.all(["700 18px Manrope","500 18px Manrope"].map(function(x){ return document.fonts.load(x); })).then(function(){ if(vivo){ a.fuentes(); R.cal.dataset.listo="1"; } },function(){});

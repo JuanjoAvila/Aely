@@ -245,7 +245,7 @@
       if(vacia) return undefined;
       var capa=raiz.current.parentElement, vivo=true, o={cal:R.cal,quieta:R.quieta,anillas:R.anillas,hueco:R.hueco,ardilla:R.ardilla,aro:R.aro,
         ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:pinta, hoy:m.hoy, min:min, max:max,
-        linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; linea(k); setDia(null); setVista({k:k,dia:null}); }};
+        linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; setDia(null); setVista({k:k,dia:null}); }};
       var a=api.current=calHoja(o); R.o=o; a.mide(); setAncho(capa.clientWidth);
       var ro=new ResizeObserver(function(){ if(capa.clientWidth){ a.mide(); setAncho(capa.clientWidth); } }); ro.observe(capa);
       if(document.fonts) Promise.all(["700 18px Manrope","500 18px Manrope"].map(function(x){ return document.fonts.load(x); })).then(function(){ if(vivo){ a.fuentes(); R.cal.dataset.listo="1"; } },function(){});
@@ -379,5 +379,7 @@
       hoja,aviso);
   }
   window.calSubsModelo=csModelo;
+  // «Es una suscripción» en la ficha de un recibo: a la luz o al seguro no se les ofrece, salvo que se marcaran a mano como recibo.
+  window.calSubsPuede=function(f){ return csTipo(f.name,f.category,f.tipo)!=="sub"&&(f.tipo==="recibo"||csTipo(f.name,f.category==="recibos"?"":f.category)!=="recibo"); };
   window.CalendarioSubs=CalendarioSubs;
 })();
