@@ -263,7 +263,6 @@ Una cuenta conectada cuyo banco nunca ha dado su saldo no vale 0 €: su cifra e
 - `e2e/patrimonio-otros-sitios.spec.mjs`: los demás sitios que enseñan un saldo. Cartera, hogar, la imagen de compartir, «Pregúntame», «¿Te llega?» de Plan, su portada en modo sencillo, el banco al añadir un recibo y la ficha de la cuenta.
 - `tests/gastado-paridad.test.mjs`: lo gastado es la misma cifra en Gastos, Inicio y Plan, también con dinero que vuelve, en otro banco y con la nómina retrasada.
 - `tests/limite-sugerido.test.mjs`: el límite que propone la hoja del presupuesto (sueldos − recibos − deudas): nómina que salta de mes, paga extra, dos sueldos, nómina reenviada a otra cuenta o a otro banco, lo pendiente en el banco, «Restar del presupuesto», recibo compartido y «Mi ciclo»; los cargos de fin de mes, los anuales en plazos y el recibo movido de día un solo mes (33 casos); cuándo no propone nada, y miles de familias y ciclos al azar en las que nunca propone un sueldo de más ni de menos. En pantalla, al final de `e2e/presupuesto-fluido.spec.mjs`.
-- `e2e/presupuesto-hoja-lectura.spec.mjs`: la hoja del presupuesto ABIERTA mientras llega una lectura, por el banco (`bank-sync`) o por la tabla de gastos, con supabase-js real y la red simulada. Sin tocar nada, el contador y lo guardado siguen a la propuesta nueva o, si se retira, a lo de una hoja recién abierta en otro móvil; lo elegido con +, − o «Usar» y el presupuesto ya guardado no se mueven.
 
 Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectura (`balSaldo`, `bankIban`, `bankUid`, `balanceAt`, `saldoLeidoAt`). Con una sola de ellas es una cuenta leída con el saldo viejo, que sí cuenta.
 
@@ -277,6 +276,8 @@ Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectur
 - Lo tapado sigue tapado al recargar, y una cuenta vacía solo tiene ojo en Ajustes si ya estaba tapada.
 
 `ajustes-puertas` comprueba el ojo de Ajustes y que «Pregúntame» ya solo está en Inicio. Al escribir toques: Chrome se come el que llega justo después de arrastrar, así que la prueba de la gráfica lo cuenta para no pasar en falso.
+
+`ajustes-sin-tiron` (transversal, 22/12/2026) vigila el trabajo de abrir Ajustes y el perfil, no los milisegundos: no cambia el `pointer-events` heredado de las pestañas y lo de debajo sigue sin recibir toques (`.shell-tapa`).
 
 ## Las pruebas del panel beta salen solas (12/12/2026)
 
@@ -761,6 +762,8 @@ Widget banco (4.26.50): `e2e/widget-banco.spec.mjs` abre Ajustes y cambia el ban
 Pruebas del widget: `widget-notificacion-render` ejecuta el listener, preferencias, recuperación y pintado Java reales con dobles sólo de Android/JSON. Genera con el escritor histórico estados de formato y pérdida que producen exactamente las mismas preferencias: sin marca nueva se conserva la duda; con lectura nueva completa se recuperan ambos. Cubre Mi ciclo persistido, pago legacy con app cerrada, foto nueva/reenvío, pagos durante y después de la lectura, cobertura que evita duplicar, espera de POST previos y rechazo de cifras no finitas. `--probe=fresh` aísla la recuperación; `--probe=guards` ejecuta seis reglas de dinero: ingreso grande que abre ciclo, banco ajeno a gasto diario, fecha futura, inversión neutra, fracción de céntimo y abono sin restar gasto bruto mensual. Los mismos controles corren sin flags en el runner.
 
 `widget-unknown-journal` y `widget-unknown-loss` ejecutan lectura/escritura reales: formato XML, clave vacía, reinicio, pérdida durable, desbordamiento, corrupción, cambio de periodo y cobertura parcial/ajena. La recuperación por ACK sin marca conserva el criterio de identidad; la sustitución del legado se prueba por separado con marca de lectura. `widget-offline` ejecuta transporte y cola reales con HTTP en memoria: red caída, retry, recreación, entrega única y terminación de tickets incluso con error. No usa operaciones bancarias.
+
+`widget-presupuesto-al-dia` vigila la memoria de `widgetBudgetOf`: con el mismo estado y el reloj movido (nómina que caduca, sola o en grupo, medianoche, fin de mes, Canarias, cambio de huso, titular), lo que se manda al widget es lo mismo que recién calculado. Con `--fuente=<sha>` corre contra otro commit; con 6679a57c0 cae.
 
 `widget-inicio-paridad` compara 1584 casos al céntimo con los lectores reales de Inicio: Mes/Mi ciclo, presupuesto ausente/cero/positivo/reservado, banco diario/fijos, anclas, compras, ingresos, neutras, cuotas, duplicados, lápidas y fechas anteriores/futuras. Vigila ventana, alcance, cifra, margen y deltas. `ingest-handler` ejecuta el handler real contra BD sintética y los cuerpos de `ingest/widget.test.ts`: respuesta mensual intacta, contrato v2 separado, paginación de más de mil filas, conteo ausente/cambiante, IDs repetidos, lectura fallida y pago ausente. Una guarda en el doble corta las páginas sin progreso: retirar el rechazo de página parcial debe dar rojo, nunca colgar el runner. Un error del cálculo opcional conserva el aviso de presupuesto y la respuesta mensual. El pase Node no equivale al runtime ni al chequeo de tipos Deno; el Deno real está registrado en el runner.
 

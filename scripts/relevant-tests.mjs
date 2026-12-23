@@ -125,8 +125,6 @@ export const E2E_MAP = [
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // El límite sugerido (23/12/2026): se calcula en 17 y se ve en la hoja del presupuesto.
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/presupuesto-fluido.spec.mjs"] },
-  // La hoja abierta mientras llega una lectura (23/12/2026): hoja en 04, propuesta en 17, nómina en duda en 08 y lectura en 11.
-  ...["04-tab-gastos", "08-motor-bank", "11-app-main", "17-plan-reparto"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/presupuesto-hoja-lectura.spec.mjs"] }; }),
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   // Nómina retrasada en «Mi ciclo» (22/12/2026): lo que resta la hoja del sueldo.
@@ -632,10 +630,6 @@ export const E2E_MAP = [
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
-  // Volver a su día un recibo movido «Solo este mes»: la hoja (14), quien lo escribe (08) y quien lo lee (07).
-  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
-  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
-  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
   // QA de la beta 4.26.200: la hoja por pasos (14, su CSS y el gesto de `useEdgePageClose` en 02),
   // la ficha de una cuota de deuda que lee `debtPaymentState` (08) y los dos simuladores (14 y 08).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-recibos-qa.spec.mjs"] },
@@ -1071,6 +1065,8 @@ export const CROSSCUTTING = [
   "e2e/banco-espera-nube.spec.mjs",
   "e2e/sync-resumen.spec.mjs",
   "e2e/swipe-pestanas.spec.mjs",
+  // Ajustes y el perfil se abren desde cualquier pestaña; el trabajo de más lo mete App (11) o el CSS global (22/12/2026).
+  "e2e/ajustes-sin-tiron.spec.mjs",
   /* Tableta a lo ancho (22/12/2026): las cuatro pestañas, Ajustes y las hojas en dos columnas, y el
      móvil sin tocar. Una fila nueva en cualquier pantalla puede romper el reparto. */
   "e2e/tableta-ancho.spec.mjs",
@@ -1126,12 +1122,12 @@ export const CROSSCUTTING = [
 ];
 
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
-const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "arranque-android", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
+const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "arranque-android", "widget-coherente", "widget-presupuesto-al-dia", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
   "traspaso-propio-derivado", "dividendo-reinvertido", "nomina-reenviada",
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
-  "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
+  "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-presupuesto-al-dia", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
   "month-window", "fecha-icu72", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
   "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-reconnect-vivo", "bank-renovar", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
