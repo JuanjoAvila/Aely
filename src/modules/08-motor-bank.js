@@ -4815,6 +4815,15 @@ function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
 function admiteMarcaDe(x, f){
   return !!x && !!f && !x.debtId && !metaDeGasto(x) && (x.source==="ob" || x.source==="ob-hist") && expenseBankOf(x)===accOf(f);
 }
+/* LO APUNTADO A MANO ES DEL RECIBO POR LO QUE DICE, NO PORQUE LO PAGUE (23/12/2026): deshacer su «no es este recibo» es
+   quitar el veto y nada más. Enlazarlo escribía un pago que nadie había dicho, y con el recibo ya pagado por el extracto
+   no cabía: el gasto se quedaba en Gastos sin vuelta atrás. → el estado sin el veto, o null si no es ese caso. */
+function sinVetoAMano(s, x, fijo, ahora){
+  const claves=x&&fijo&&isManualExpenseSource(x.source)?reciboNoDe(s, fijo.id, reciboNoIdentidad(x), x.id):[];
+  if(!claves.length) return null;
+  const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
+  return (reciboSinMarca(x, libre)||{}).f===fijo ? conSaldoMostrado(s, libre) : null;
+}
 /* CONFIRMAR A MANO EL PAGO CON UN CARGO DEL QUE SE DIJO «NO ES ESTE RECIBO» DESHACE AQUELLO: lo
    último que dijo la persona manda. Se levanta el veto (sin esto el vínculo se guardaba y el
    motor lo ignoraba) y el cargo recupera su marca, que es como estaba antes de vetarlo y como
@@ -4825,15 +4834,6 @@ function admiteMarcaDe(x, f){
    ni vínculo: deshacer su veto es solo devolverle la marca, y si no la admite no hay nada que
    deshacer. → {state, e} (la fila marcada, para subirla; null si no admite marca) o null si no
    había veto que deshacer. */
-/* LO APUNTADO A MANO ES DEL RECIBO POR LO QUE DICE, NO PORQUE LO PAGUE (23/12/2026): deshacer su «no es este recibo» es
-   quitar el veto y nada más. Enlazarlo escribía un pago que nadie había dicho, y con el recibo ya pagado por el extracto
-   no cabía: el gasto se quedaba en Gastos sin vuelta atrás. → el estado sin el veto, o null si no es ese caso. */
-function sinVetoAMano(s, x, fijo, ahora){
-  const claves=x&&fijo&&isManualExpenseSource(x.source)?reciboNoDe(s, fijo.id, reciboNoIdentidad(x), x.id):[];
-  if(!claves.length) return null;
-  const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
-  return (reciboSinMarca(x, libre)||{}).f===fijo ? conSaldoMostrado(s, libre) : null;
-}
 function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahora){
   const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
   const fijo=x && (s.fixed||[]).find(function(r){ return r && r.id===fixedId; });

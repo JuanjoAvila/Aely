@@ -16,13 +16,15 @@ function trozoCarga(src, nombre){
   /* Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload salta igual; y un
      fichero con varias pantallas puede venir de la caché de antes de que naciera la que se pide (Actividad con el
      copias.js viejo, 23/12/2026). Pintar el componente entonces tiraba la app entera a la pantalla de error. Con red se
-     tira esa copia y se baja una vez; sin red se deja, que las otras pantallas sí las abre. */
-  const hay=function(){ if(typeof window[nombre]!=="function") throw new Error(src); };
-  const p=_trozos[src]=(_trozos[src]||pide(src)).then(hay).catch(function(e){
-    if(!window.caches||navigator.onLine===false) throw e;
-    return caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.open(k).then(function(c){ return c.delete(src,{ignoreSearch:true}); }); })); })
-      .then(function(){ return pide(src+"?v="+Date.now()); }).then(hay);
-  });
+     vuelve a pedir: el service worker da la copia que tiene y baja la nueva por detrás, así que tras un respiro ya es la
+     buena. No se borra nada: si la red falla, la copia vieja sigue abriendo las demás pantallas. */
+  const mira=function(quedan){ return function(){
+    if(typeof window[nombre]==="function") return undefined;
+    if(!quedan||navigator.onLine===false) throw new Error(src);
+    return new Promise(function(ok){ setTimeout(ok,700); })
+      .then(function(){ return pide(src+"?v="+Date.now()); }).then(mira(quedan-1));
+  }; };
+  const p=_trozos[src]=(_trozos[src]||pide(src)).then(mira(3));
   // Sin soltar la promesa, un corte de red dejaría la pantalla rota hasta reabrir la app.
   p.catch(function(){ if(_trozos[src]===p) delete _trozos[src]; });
   return p;
