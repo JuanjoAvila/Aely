@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.326",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Actualizaciones que no se quedan a medias",
+   "en": "Updates that don't stop halfway",
+   "ca": "Actualitzacions que no es queden a mitges"
+  },
+  "items": {
+   "es": [
+    "En la web, si te quedas sin conexión mientras llega una versión nueva, sigue abriendo entera la que ya tenías."
+   ],
+   "en": [
+    "On the web, if you lose your connection while a new version is arriving, the one you already had still opens in full."
+   ],
+   "ca": [
+    "Al web, si et quedes sense connexió mentre arriba una versió nova, la que ja tenies es continua obrint sencera."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo, pon el modo avión y ábrela. BIEN: abre con tus datos y, en Ajustes, el conversor de monedas también abre. MAL: se queda en blanco o el conversor no abre."
+   ],
+   "en": [
+    "Close the app completely, turn on airplane mode and open it. RIGHT: it opens with your data and, in Settings, the currency converter opens too. WRONG: it stays blank or the converter doesn't open."
+   ],
+   "ca": [
+    "Tanca l’app del tot, posa el mode avió i obre-la. BÉ: s’obre amb les teves dades i, a Ajustos, el conversor de monedes també s’obre. MALAMENT: es queda en blanc o el conversor no s’obre."
+   ]
+  }
+ },
+ {
   "v": "4.26.325",
   "d": "2026-12-23",
   "t": {

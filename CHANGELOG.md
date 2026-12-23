@@ -1,3 +1,12 @@
+## [4.26.326] — 2026-12-23 · Candidata de beta: una actualización cortada a mitad no deja pantallas sin abrir
+
+- **Por qué**: el service worker guardaba la portada nueva nada más bajar. Si la red caía antes de que llegasen los ficheros que van aparte de ella (conversor, tour, copias…), al reabrir sin conexión esas pantallas no abrían, y en la versión anterior sí.
+- **Portada (`public/sw.js`, `conSusTrozos`)**: la nueva se guarda solo cuando todos los ficheros que pide ya están guardados; hasta entonces queda la anterior entera.
+- **Instalación**: sobre una versión ya guardada, no se instala otra si por falta de red no llega la portada o uno de esos ficheros; se reintenta después. Un 404 no frena, para no dejar la web sin actualizar nunca.
+- **Pruebas**: `sw-trozos-sin-red` (Node, con el service worker real) y el e2e `sw-red-cortada`, que pasa de una versión a otra en el navegador y corta la red a mitad; los dos fallan con el código de antes.
+- **Sin cubrir**: durante una actualización manda el service worker viejo, así que esto protege desde la siguiente versión. Se comprueba que el fichero está, no que sea de la misma versión.
+- **Nativo**: la APK no registra service worker. Solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.325] — 2026-12-23 · Candidata de beta: el enlace de «¿Olvidaste tu contraseña?» pide siempre la nueva
 
 - **Por qué**: con buena red, el aviso de la librería llegaba antes de que la app escuchase y se perdía: salía la bienvenida en vez de la hoja de la contraseña nueva.
