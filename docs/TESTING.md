@@ -2122,6 +2122,8 @@ Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta
 que entre en el mismo móvil ni lo vea ni se lo lleve, y que dos compras iguales sigan siendo dos. Pesa 815 s y va repartida.
+`tests/corregir-a-la-vez.test.mjs` pone hasta tres móviles con la cola, la bajada y la nube de verdad contra una tabla común
+(clave, índice único y hora del servidor): dos correcciones que acaban iguales, en los dos órdenes y con cortes entre medias.
 
 Subir al esconder la app y repetir lo que falla (23/12/2026): `tests/subida-repite.test.mjs` ejecuta el efecto de subida de App con
 reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador con dos móviles y una nube de mentira que se corta, se

@@ -61,7 +61,7 @@ await test("aplicar: gana la de aquí (la otra queda retirada) o la de la nube (
   assert.ok(gana.deleted.includes(c.expenseDeletionKey(suya)));
   const pierde=c.aplicaVersiones(s,c.versionesDeGasto(s,s.expenses,[fila(suya,T+60000)]));
   es(pierde.expenses.map(e=>e.amount),[9]);
-  assert.equal(c.aplicaVersiones(s,{cambia:[],gana:[],pierde:[]}),s);
+  assert.equal(c.aplicaVersiones(s,{cambia:[],gana:[],hueco:[],pierde:[]}),s);
 });
 await test("la fila de la nube retirada por una lápida antigua (sin id) no gana: el gasto de aquí se queda",()=>{
   const s=edita(con(viejo),viejo,mia,T), k=c.keyOfExpenseLegacy(suya);
@@ -123,12 +123,20 @@ const p0=main.indexOf("      const delSet=expenseDeletedSet("), p1=main.indexOf(
 const editaJs=gastosJs.match(/let upd=Object\.assign\(\{\},orig,\{merchant:merch[\s\S]*?if\(newDay!==origDay\) upd\.date=newDay;[^\n]*\n[^\n]*/);
 assert.ok(p0>0&&p1>p0&&editaJs,"no se encuentran los bloques reales");
 const corrige=(s,id,importe,dia)=>{ const orig=s.expenses.find(e=>e.id===id), origDay=orig.date.slice(0,10);
-  const upd=new Function("orig","merch","signed","cat","newDay","origDay","state","ranuraLibre",editaJs[0]+"\nreturn upd;")(orig,orig.merchant,importe||orig.amount,orig.category,dia||origDay,origDay,s,c.ranuraLibre);
+  const upd=new Function("orig","merch","signed","cat","newDay","origDay","state","ranuraLibre","borradosPorSubir","esFilaDeBanco",editaJs[0]+"\nreturn upd;")(orig,orig.merchant,importe||orig.amount,orig.category,dia||origDay,origDay,s,c.ranuraLibre,c.borradosPorSubir,c.esFilaDeBanco);
   return edita(s,orig,upd,T); };
 const alta=(tabla,e,ms)=>{ const f=Object.assign(fila(e,ms||T),{source:c.expenseSourceForCloud(e)});
   if(!tabla.some(r=>r.id===f.id||Date.parse(r.fecha)===Date.parse(f.fecha)&&r.importe===f.importe&&r.comercio===f.comercio)) tabla.push(f); };
-const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.fila.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
-const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti"];
+const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.mia.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
+// Del banco y los avisos: solo se toma la cifra de la nube si es seguro que es el mismo apunte.
+const banco={source:"ob",ent:"caixa",obAcc:"a1"};
+for(const [nombre,mio,suyo,toma] of [["sin referencia, corregido aquí",banco,{},true],["con la misma referencia ya se funden",Object.assign({extId:"R1"},banco),{},false],
+  ["a mano aquí y del banco en la nube",{source:"manual"},banco,false],["del banco aquí y a mano en la nube",banco,{source:"manual"},false],["de un aviso aquí y del banco en la nube",{source:"macrodroid",ent:"caixa"},{source:"ob"},false]])
+  await test("corregido en los dos, "+nombre+": "+(toma?"toma la cifra de la nube":"no se toca"),()=>{
+    const e=gasto(15,Object.assign({cifraEditAt:T-60000},mio)), x=gasto(17,Object.assign({},mio,suyo)), s={expenses:[e],deleted:[c.keyOfExpense(gasto(12,mio))],deletedAt:{[c.keyOfExpense(gasto(12,mio))]:T-60000}};
+    const v=c.versionesDeGasto(s,s.expenses,[Object.assign(fila(x,T),{source:c.expenseSourceForCloud(x)})]);
+    assert.deepEqual([v.cambia.length,v.gana.length,v.pierde.length,Array.from(v.hueco,p=>p.buena.amount).join()],[0,0,0,toma?"17":""]); });
+const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","adoptaHueco","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti"];
 // `subeVersion`: null es sin red. Devuelve el estado como queda en el móvil.
 function lee(s,tabla,subeVersion){
   s=Object.assign({_historyOwner:"u1"},s); const ses={user:{id:"u1"}}, rows=JSON.parse(JSON.stringify(tabla)), altas=[];
@@ -149,7 +157,7 @@ for(const [que,m1,m2] of U) for(const red of [true,false]) for(const [cambio,imp
     else dos.date=new Date(Date.parse(dos.date)+1).toISOString();
     const tabla=[]; [uno,dos].forEach(e=>alta(tabla,e,T-86400000)); assert.equal(tabla.length,2);
     let A=con(...tabla.map(r=>c.expenseFromRow(r))), B=JSON.parse(JSON.stringify(A));
-    for(const id of junto?[N(1),N(2)]:[N(1)]){ A=corrige(A,id,importe,dia); if(red) sube(tabla)({fila:{id},buena:A.expenses.find(e=>e.id===id)}); }
+    for(const id of junto?[N(1),N(2)]:[N(1)]){ A=corrige(A,id,importe,dia); if(red) sube(tabla)({mia:{id},buena:A.expenses.find(e=>e.id===id)}); }
     const pon=sube(tabla), d=dia?"03":"20", x=importe||12, quiere=["1:"+x+"@"+d,"2:"+x+"@"+d];
     A=lee(A,tabla,pon); A=lee(A,tabla,pon); es(ids(A),quiere);
     es(tabla.map(r=>r.id.slice(-1)).sort(),["1","2"]);
