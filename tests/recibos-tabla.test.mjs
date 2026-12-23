@@ -56,7 +56,8 @@ const con=(filas,fixed=[ALQ],hoy=HOY,ciclo=true)=>{ pon(hoy);
 const cajon=(s,id="a")=>c.expenseBucket(s.expenses.find(e=>e.id===id),s);
 const ve=s=>{ const P=plan(s); return [cajon(s),...euros(P.rec,P.gastado,P.libre)]; };
 const CONTRATO="INMOBILIARIA EJEMPLO SL";   // el extracto lo llama de otra manera
-const extracto=s=>({...s,bankTx:[{ent:"sabadell",id:"txb",date:"2026-11-26T10:00:00Z",amount:500,merchant:CONTRATO,status:"BOOK"}]});
+// La fila del banco lleva la referencia de su apunte del extracto: con dos distintas serían dos cargos (23/12/2026).
+const extracto=(s,id="x-b")=>({...s,bankTx:[{ent:"sabadell",id,date:"2026-11-26T10:00:00Z",amount:500,merchant:CONTRATO,status:"BOOK"}]});
 // «No es este recibo» desde su ficha. La 4.26.320 no tenía ese botón para lo apuntado a mano: se queda como estaba.
 const veta=s=>{ const x=s.expenses.find(e=>e.id==="a"), r=c.reciboSinMarca(x,s), u=r&&c.quitarPagoDelExtracto(s,s.fixed[0],x,r.y,r.m,r.today,reloj.t); assert.ok(u||COPIA); return u?u.state:s; };
 const OCIO={category:"ocio",catAckAt:Date.parse(HOY),note:"Compra de entradas, no alquiler"}, C=(...x)=>["cuenta",...x], R=(...x)=>["recibo",...x];
@@ -88,6 +89,11 @@ const cobro=fila("n2","2026-11-25T08:00:00Z",-1500,"Nomina Empresa SL","ingreso"
 for(const dia of ["2026-11-23","2026-11-24"]) caso("apuntado el "+dia.slice(8)+", antes de la nómina y del día del recibo",C(500,0,1000),R(500,0,1000),()=>ve(con([mano("a",dia),cobro])));
 caso("lo mismo, el día de la nómina",C(500,0,1000),R(500,0,1000),()=>ve(con([mano("a","2026-11-24"),cobro],[ALQ],"2026-11-25T11:00:00Z")));
 caso("lo mismo, y luego cobra el banco",C(500,0,1000),C(500,0,1000),()=>ve(con([mano("a","2026-11-24"),cobro,banco("b")])));
+
+if(!COPIA) test("la copia dudosa con otra referencia que el cargo del extracto es otro cargo: cuenta si consta de quién es copia",()=>{
+  const s=extracto(con([mano("a"),dudosa({merchant:CONTRATO})]),"otra"), gemelos=json(c.gemelosDeImportacion(s.expenses.filter(e=>e.id==="b"),s.expenses));
+  assert.equal(gemelos.length,1); assert.deepEqual(ve({...s,gemelos}),C(1000,500,0)); assert.deepEqual(ve(s),R(1000,0,500),"sin el vínculo, como siempre");
+});
 
 test("las 30 filas de la tabla, exactas",()=>{
   assert.equal(tabla.length,30);

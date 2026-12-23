@@ -173,7 +173,6 @@ const steps = [
   ["taxonomia-completa", ["node", "tests/taxonomia-completa.test.mjs"]],
   ["f860c-feria-suscripciones", ["node", "tests/f860c-feria-suscripciones.test.mjs"]],
   ["f860d-catalogo-completo", ["node", "tests/f860d-catalogo-completo.test.mjs"]],
-  ["categorias-buscar", ["node", "tests/categorias-buscar.test.mjs"]],
   ["categoria-belleza", ["node", "tests/categoria-belleza.test.mjs"]],
   ["autocat-marcas", ["node", "tests/autocat-marcas.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
@@ -203,10 +202,6 @@ const steps = [
   // Quitar un banco tiene que limpiar SU cuenta de Cartera, y un enlace a medio autorizar tiene
   // que avisar. Los tres sustos de CaixaBank del 11/9.
   ["quitar-banco-y-pendiente", ["node", "tests/quitar-banco-y-pendiente.test.mjs"]],
-  // Renovar un banco vivo y no llegar al final: sigue funcionando, se cortó o nunca estuvo (23/12).
-  ["bancos-no-renovado", ["node", "tests/bancos-no-renovado.test.mjs"]],
-  // Cambiar de cartera entre el toque y la salida: el permiso no sale en la otra (23/12).
-  ["bancos-otra-cartera", ["node", "tests/bancos-otra-cartera.test.mjs"]],
   ["bancos-sin-cuentas", ["node", "tests/bancos-sin-cuentas.test.mjs"]],
   // Mis bancos y Cartera, mismo saldo por cuenta (Mis bancos sumaba la base del anclaje, 2/12).
   ["mis-bancos-saldo", ["node", "tests/mis-bancos-saldo.test.mjs"]],
@@ -385,6 +380,7 @@ const steps = [
   ["dinero-240-clientes", ["node", "--test", "tests/dinero-240-clientes.test.mjs"]],
   ["dinero-ciclo", ["node", "--test", "tests/dinero-ciclo.test.mjs"]],
   ["recibo-apuntado-a-mano", ["node", "--test", "tests/recibo-apuntado-a-mano.test.mjs"]],
+  ["recibo-categoria-hoja", ["node", "--test", "tests/recibo-categoria-hoja.test.mjs"]],
   ["recibos-tabla", ["node", "--test", "tests/recibos-tabla.test.mjs"]],
   ["puerta-trozo", ["node", "--test", "tests/puerta-trozo.test.mjs"]],
   ["valor-con-marca", ["node", "--test", "tests/valor-con-marca.test.mjs"]],

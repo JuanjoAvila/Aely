@@ -739,49 +739,11 @@ function subRekey(s,old,next){
   const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
   return Object.assign({},s,{subcats:out});
 }
-/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
-   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
-const CAT_ANTES={cat_sinonimos:["@bares:bar tapas canas cervezas;@salud:podologo podologa parafarmacia;cafe:cafe desayunos;farmacia:medicinas medicamentos pastillas",
-  "@bares:pub tapas beers;@salud:podiatrist parapharmacy;cafe:coffee breakfast;farmacia:medicines medication pills",
-  "@bares:bar tapes canyes cerveses;@salud:podoleg podologa parafarmacia;cafe:cafe esmorzars;farmacia:medicines medicaments pastilles"]};
-function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
-function subName(id){ return catTexto("sub_"+id); }
+function subName(id){ return t("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
-
-/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
-   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
-   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
-const _sinCat={txt:null,m:null};
-function catSinonimos(){
-  const txt=catTexto("cat_sinonimos");
-  if(_sinCat.txt!==txt){
-    const m={};
-    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
-    _sinCat.txt=txt; _sinCat.m=m;
-  }
-  return _sinCat.m;
-}
-const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
-/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
-   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
-function buscaCategorias(q, ids){
-  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
-  const todas=palabras(q); if(!todas.length) return [];
-  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
-  const junto=pide.join(" "), sin=catSinonimos(), out=[];
-  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
-  const mira=function(cat,sub){
-    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
-    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
-    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
-    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
-  };
-  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
-  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
-}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -2053,8 +2015,6 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
-// Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
-function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
    uno y el verificador encontraba otro: los gastos de la invitada mezclados y subidos a la tabla de X,
    el rescate por formato inválido y las claves que la fila de X no trae (quedaba el valor de ella).
@@ -2220,17 +2180,14 @@ function mcDatosFiltro(q, session){
 // Va como `global.fetch` del cliente: así la cabecera llega a tablas, RPC y `functions.invoke`.
 // Los móviles con versión vieja no la mandan y la RLS les enseña solo lo suyo (sin mezclar).
 function mcDatosFetch(input, init){
-  let me=null;
   try{
-    const h=new Headers(init&&init.headers);me=mcJwtSub(h.get("Authorization"));const du=mcDataUidDe(me);
+    const h=new Headers(init&&init.headers),me=mcJwtSub(h.get("Authorization")),du=mcDataUidDe(me);
     // `prices` y `help-assistant` no llevan datos de nadie (cotizaciones; la pregunta y el cupo son de
     // la identidad) y con su CORS desplegado rechazan la cabecera: sin ella, y no dependen de
     // redesplegarlas para que la invitada tenga precios y ayuda (medio 4 de p2b, medio 2 de verif-p2b).
     const url=String(input&&input.url||input||"");
     if(me&&du!==me&&!/\/functions\/v1\/(?:prices|help-assistant)(?:[?#/]|$)/.test(url)){ h.set("x-aely-datos",du); init=Object.assign({},init,{headers:h}); }
   }catch(e){}
-  // Último punto antes de salir y sin más esperas: el permiso del banco, solo para la cartera en la que se tocó.
-  if(/\/functions\/v1\/bank-connect(?:[?#/]|$)/.test(String(input&&input.url||input||""))&&(!_bankToque||_bankToque!==mcDatosToque(me))) return Promise.reject(bankOtraCartera());
   return (typeof fetch==="function"?fetch:window.fetch)(input, init);
 }
 
@@ -2301,7 +2258,7 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
+    async signOut(){ if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -2936,8 +2893,7 @@ const cloud = (function(){
       // el `ok` de siempre, que la app sigue aceptando.
       const confirm=native ? await bankPuenteConfirma() : true;
       const {data,error}=await sb.functions.invoke('bank-connect',{ body:{ aspsp_name:aspsp_name||"Banco de Sabadell", country:(country||"ES"), platform:(native?"app":"web"), confirm:confirm } });
-      // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
-      if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
+      if(error) throw error;
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
       let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
       bankVueltaAbre(u, Date.now());
@@ -4645,7 +4601,31 @@ function lapidasUnion(local, nube){
    `auto`, `ent`, `at` y `separado`: separar guarda una decisión con hora sobre el mismo vínculo. */
 const GEMELOS_MAX=500;
 function gemeloAvisoKey(e){ return keyOfExpense(e); }
-function gemeloDe(aviso, filaBanco){ return { avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) }; }
+/* LO QUE ÉL CONTESTA GUARDA QUÉ CARGO ERA (23/12/2026). La fila del banco se borra con «es el mismo» y otro móvil no distinguía el cargo
+   que pagó un recibo de otro igual de otra cuenta. `dicho` da un segundo vínculo con el banco, la cuenta y la referencia DENTRO de
+   `banco`, que es por lo que se unen dos móviles: si cada uno contestó de un cargo distinto quedan los dos, en el orden que sea, y una
+   versión anterior los guarda enteros (los campos que no conoce los tira). La referencia de un pendiente va aparte: cambia al contabilizarse.
+   NO LE QUITA EL SITIO A NADIE. Con 499 vínculos echaba al más antiguo, y su aviso quedaba libre para otro cargo. Lleva la hora en
+   negativo, según el día del apunte: una versión anterior, que al pasar de 500 tira la hora más baja, lo suelta antes que a los demás. */
+function gemeloDe(aviso, filaBanco, dicho){
+  const g={ avisoId:(aviso&&aviso.id)?String(aviso.id):undefined, aviso:gemeloAvisoKey(aviso), banco:keyOfExpense(filaBanco) };
+  if(dicho){
+    const ref=String(filaBanco.extId||""), id=[expenseBankOf(filaBanco)||"",String(filaBanco.obAcc||"")];
+    return gemeloCargo(g,id.concat(filaBanco.obPending ? ["",ref||"?"] : [ref]),keyOfExpense(Object.assign({},filaBanco,{merchant:filaBanco.obName||filaBanco.merchant})));
+  }
+  return g;
+}
+// `auto` va porque sin él una versión anterior no guarda la hora.
+function gemeloCargo(g, id, clave){
+  return { avisoId:g.avisoId, aviso:g.aviso, banco:"expense-account|"+encodeURIComponent(JSON.stringify(id))+"|"+clave, auto:true, at:(Date.parse((g.aviso||clave).slice(0,10))||0)/864e5-1e6 };
+}
+/* «SON DISTINTOS» TAMBIÉN VIAJA (23/12/2026). Un móvil decía «es el mismo» y el otro «son distintos» del mismo cargo, y cada uno se quedaba con su
+   cifra para siempre. Va con otro `aviso`: así no reclama el apunte, que sigue libre, y al unir caben las dos respuestas en cualquier orden. */
+function gemeloDistinto(g){ return { aviso:"distinto|"+(g.avisoId||g.aviso), banco:g.banco, auto:true, at:g.at }; }
+// Del mismo cargo se dijo una cosa en cada móvil: ninguna manda.
+function gemeloNegado(list, g){ const n=gemeloDistinto(g); return g.at<0 && list.some(function(o){ return o && o.aviso===n.aviso && o.banco===n.banco; }); }
+// [banco, cuenta, referencia, la del pendiente] de un vínculo, hasta donde los lleve.
+function gemeloCargoDe(g){ const de=bankDeletionScope(g,true); return de.charAt(0)==="[" ? JSON.parse(de) : [de]; }
 function pushGemelos(list, nuevos){
   const base=(list||[]).filter(function(g){ return g && typeof g.aviso==="string"; });
   const firma=function(g){ return (g.avisoId||g.aviso)+"\u0000"+g.banco; };
@@ -4656,7 +4636,15 @@ function pushGemelos(list, nuevos){
     const k=firma(g);
     const at=Number(g.at)||0;
     if(ya[k]){
-      const i=out.findIndex(function(x){ return firma(x)===k; }), old=out[i];
+      const i=out.findIndex(function(x){ return firma(x)===k; }), otraRef=g.bankRef&&out[i].bankRef&&String(g.bankRef)!==String(out[i].bankRef);
+      // Cada móvil borró un cargo de otra referencia: además del suyo, los dos guardan los dos. La marca no gasta sitio: queda si los dos no caben.
+      if((otraRef||g.otraRef)&&!out[i].otraRef){ if(out===base) out=base.slice(); out[i]=Object.assign({},out[i],{otraRef:true}); }
+      const old=out[i];
+      if(otraRef) [old,g].forEach(function(v){
+        const de=gemeloCargoDe(v), n=gemeloCargo({aviso:""},[de[0],de[1]||"",String(v.bankRef)],bankDeletionLegacyKey(v));
+        if(ya[firma(n)]) return;
+        ya[firma(n)]=1; if(out===base) out=base.slice(); out.push(n);
+      });
       if(g.bankRef&&!old.bankRef){if(out===base)out=base.slice();out[i]=Object.assign({},old,{bankRef:String(g.bankRef),ent:g.ent||old.ent,...(g.bankRefV===2&&[-1,0,1].includes(g.bankRefSign)?{bankRefV:2,bankRefSign:g.bankRefSign}:{})});}
       if(!g.auto||at<(old.at||0)||(at===(old.at||0)&&(!g.separado||old.separado))) return;
       if(out===base) out=base.slice();
@@ -4667,18 +4655,58 @@ function pushGemelos(list, nuevos){
     if(out===base) out=base.slice();
     const it={aviso:g.aviso, banco:g.banco};
     if(g.bankRef){it.bankRef=String(g.bankRef);it.ent=g.ent||"";if(g.bankRefV===2&&[-1,0,1].includes(g.bankRefSign)){it.bankRefV=2;it.bankRefSign=g.bankRefSign;}}
+    if(g.otraRef) it.otraRef=true;
     if(g.avisoId) it.avisoId=String(g.avisoId);
     if(g.auto){ it.auto=true; it.at=at; if(g.ent) it.ent=g.ent; if(g.separado) it.separado=true; }
     out.push(it);
   });
   if(out===base) return list||base;
-  // Una separación reciente no se pierde al unir muchos vínculos automáticos sin decisión humana.
-  return out.length>GEMELOS_MAX ? out.slice().sort(function(a,b){ return (a.at||0)-(b.at||0); }).slice(-GEMELOS_MAX) : out;
+  out=gemelosEnTope(out);
+  // Lo que no cabe vuelve a llegar del otro móvil: con la misma lista no hay nada que guardar ni que subir.
+  return list && out.length===list.length && out.every(function(g,i){ return g===list[i]; }) ? list : out;
 }
-/* Quita el vínculo de un apunte OB (por su clave) — «son distintos». */
-function quitarGemeloDe(list, bancoKey){
+/* EL TOPE ES PARA LO QUE PONE LA APP, NO PARA LO QUE CONTESTA ÉL (23/12/2026, revisión). Con 498 guardados, «son distintos» se confirmaba y al
+   sincronizar se soltaba por falta de sitio: el gasto dejaba de contar en los tres móviles. Las respuestas sobre un apunte a mano (`at` negativa)
+   no gastan sitio ni se sueltan: son unas pocas al mes. De lo demás quedan 500 y se va antes lo que no lleva hora de una decisión suya, por la
+   fecha del cargo y no por el orden de llegada, que al unir cambia en cada móvil. Un vínculo así ya no protege nada: su aviso solo se puede
+   reclamar a `DUP_DIAS` del cargo, y para salir tiene que haber 500 más nuevos. */
+function gemelosEnTope(list){
+  const resto=list.filter(function(g){ return !(g.at<0); }); let sobran=resto.length-GEMELOS_MAX;
+  if(sobran<=0) return list;
+  const hora=function(g){ return g.at>1 ? g.at : 0; }, dia=new Map(resto.map(function(g){ return [g,bankDeletionLegacyKey(g).slice(0,10)]; }));
+  const fuera=new Set(resto.sort(function(a,b){ return hora(a)-hora(b)||(dia.get(a)<dia.get(b)?-1:dia.get(a)>dia.get(b)?1:0); }).slice(0,sobran));
+  return list.filter(function(g){ return !fuera.has(g); });
+}
+/* LO QUE CONTESTÓ VIAJA TAMBIÉN APARTE (23/12/2026). Un móvil sin actualizar, con 500 vínculos, suelta las respuestas al unir y sube la nube sin
+   ellas. Una clave que no conoce la devuelve tal cual, así que en `gemelosDicho` siguen ahí para el móvil que entre después. Objeto y no lista:
+   la fusión de esas versiones junta los objetos clave a clave. */
+function gemelosDeDichos(mapa){
+  return Object.keys(mapa||{}).map(function(k){
+    const v=mapa[k]||{}, i=k.indexOf("|expense-account|"), de=k.slice(0,i);
+    return i<0||!(v.at<0) ? null : Object.assign(v.aviso ? {avisoId:de,aviso:v.aviso} : {aviso:de},{banco:k.slice(i+1),auto:true,at:v.at});
+  }).filter(Boolean);
+}
+/* «SON DISTINTOS» NO SE VUELVE A PREGUNTAR (23/12/2026). La fila puede bajar otra vez marcada, o importarla otro móvil. Si de ese cargo exacto
+   ya se dijo, y nadie dijo lo contrario, la marca se quita aquí también. Con otro apunte de por medio no se sabe de cuál es, y se pregunta. */
+function sinRepetidosContestados(s){
+  const list=s&&s.gemelos||[], no=new Map();
+  list.forEach(function(g){ if(g&&g.at<0&&g.aviso.indexOf("distinto|")===0) no.set(g.banco,(no.get(g.banco)||[]).concat(g.aviso.slice(9))); });
+  if(!no.size) return s;
+  let cambia=false;
+  const expenses=(s.expenses||[]).map(function(e){
+    if(!e||!e.possibleDup||!esFilaDeBanco(e)) return e;
+    const de=no.get(gemeloDe({},e,true).banco), k=keyOfExpense(e);
+    if(!de||(e.possibleDupOf ? de.indexOf(e.possibleDupOf)<0 : false)) return e;
+    if(list.some(function(g){ return g&&(g.avisoId||g.aviso)&&g.aviso.indexOf("distinto|")!==0&&(g.at<0 ? g.banco===gemeloDe({},e,true).banco : g.banco===k&&de.indexOf(g.avisoId)<0); })) return e;
+    cambia=true; const u=Object.assign({},e); delete u.possibleDup; delete u.possibleDupOf; return u;
+  });
+  return cambia ? Object.assign({},s,{expenses:expenses}) : s;
+}
+/* Quita el vínculo de un apunte OB (por su clave) — «son distintos». La clave no lleva banco ni cuenta: `deOtro` son los apuntes
+   que se unieron a otro cargo de la misma clave, y esa respuesta no la cambia esta. */
+function quitarGemeloDe(list, bancoKey, deOtro){
   if(!Array.isArray(list) || !list.length) return list;
-  const out=list.filter(function(g){ return !(g && g.banco===bancoKey); });
+  const out=list.filter(function(g){ return !(g && g.banco===bancoKey && !(deOtro && deOtro.indexOf(g.avisoId)>=0)); });
   return out.length===list.length ? list : out;
 }
 /* ENTRE MÓVILES, LOS VÍNCULOS SE UNEN, NO SE PISAN (12/10/2026, revisión de la entrega 1). El
@@ -4691,7 +4719,8 @@ function quitarGemeloDe(list, bancoKey){
    y gana a la copia antigua (en empate también gana separar). Los vínculos manuales anteriores
    siguen sin decisión con hora y pueden volver desde un móvil atrasado. Devuelve la lista local
    tal cual si la nube no aporta nada. */
-function fusionarGemelos(local, nube){
+function fusionarGemelos(local, nube, dichos){
+  if(dichos) nube=(Array.isArray(nube)?nube:[]).concat(gemelosDeDichos(dichos));
   if(!Array.isArray(nube) || !nube.length) return Array.isArray(local) ? local : (nube||[]);
   return pushGemelos(Array.isArray(local) ? local : [], nube);
 }
@@ -5565,7 +5594,10 @@ function resolvePossibleDup(state, expenseId, same){
   if(!ex || !ex.possibleDup) return state;
   const bancoKey=keyOfExpense(ex);
   if(same){
-    const twinId=ex.possibleDupOf;
+    // La fila bajada de otro móvil no dice de cuál es: lo dice el vínculo de la importación, si solo hay uno. Sin él, «es el mismo» no
+    // guardaba de qué apunte era y ese recibo daba 60 o 110 según el móvil donde se contestara (23/12/2026).
+    const vinculos=ex.possibleDupOf?[]:(state.gemelos||[]).filter(function(g){ return g && g.banco===bancoKey && g.avisoId && !g.auto && !(g.at<0); });
+    const twinId=ex.possibleDupOf||(vinculos.length===1?vinculos[0].avisoId:"");
     const twin=twinId && (state.expenses||[]).find(function(e){ return e && e.id===twinId; });
     let expenses=(state.expenses||[]).filter(function(e){ return e && e.id!==expenseId; });
     // Si el gemelo no tenía extId del banco, se lo pasa la fila OB al fundirse.
@@ -5578,7 +5610,7 @@ function resolvePossibleDup(state, expenseId, same){
     // sobrevive en `gemelos` para que el siguiente apunte igual del banco no lo vuelva a pedir.
     // Sin gemelo localizable (fila bajada de otro móvil) el rastro queda «sin aviso» para que el
     // importador no lo tome por un «es el mismo» de una versión anterior.
-    const gemelos=pushGemelos(state.gemelos, [twin ? gemeloDe(twin, ex) : {aviso:"", banco:bancoKey}]);
+    const gemelos=pushGemelos(state.gemelos, [twin ? gemeloDe(twin, ex) : {aviso:"", banco:bancoKey}].concat(twin && isManualExpenseSource(twin.source) ? gemeloDe(twin, ex, true) : []));
     const out=Object.assign({},state,{expenses:expenses});
     if(gemelos!==state.gemelos) out.gemelos=gemelos;
     return saldoTrasResolverRepetido(state, out, ex);
@@ -5590,8 +5622,16 @@ function resolvePossibleDup(state, expenseId, same){
     delete u.possibleDup; delete u.possibleDupOf;
     return u;
   })});
-  const sueltos=quitarGemeloDe(state.gemelos, bancoKey);
-  if(sueltos!==state.gemelos) out.gemelos=sueltos;
+  const unidos={}, de=ex.possibleDupOf;
+  (state.gemelos||[]).forEach(function(g){ if(g && g.banco===bancoKey) unidos[g.avisoId]=1; });
+  const aMano=(state.expenses||[]).filter(function(e){ return e && unidos[e.id] && isManualExpenseSource(e.source); });
+  let deOtro=aMano.filter(function(e){ return de ? e.id!==de : e.extId && e.extId!==ex.extId; });
+  // En una fila bajada de otro móvil no consta de cuál es: con dos posibles no se deshace ninguno.
+  if(!de && aMano.length-deOtro.length>1) deOtro=aMano;
+  const sueltos=quitarGemeloDe(state.gemelos, bancoKey, deOtro.map(function(e){ return e.id; }));
+  const suyos=(state.expenses||[]).filter(function(e){ return e && isManualExpenseSource(e.source) && (e.id===de || unidos[e.id] && deOtro.indexOf(e)<0); });
+  const gemelos=suyos.length ? pushGemelos(sueltos, suyos.map(function(e){ return gemeloDistinto(gemeloDe(e, ex, true)); })) : sueltos;
+  if(gemelos!==state.gemelos) out.gemelos=gemelos;
   return saldoTrasResolverRepetido(state, out, ex);
 }
 /* RESOLVER UN POSIBLE REPETIDO Y EL SALDO DE LA CUENTA DIARIA (ronda 240, revisión de dinero P2-A,
@@ -5795,7 +5835,7 @@ function preferBookedExpenses(rows,delSet){
    obAbsorbedConfirmed (obAbsorbedJoin/obConfirmedJoin), goals/_goalSync/reservaLog y
    settings.reservaRules (goalSyncPull), fixed/debts/debtDeleted/_planSync (planSyncPull),
    deleted/deletedAt (lapidasUnion), reciboBorrado/reciboBorradoAt (recibosBorradosUnion),
-   reciboNo/reciboNoAt (reciboNoUnion), gemelos (fusionarGemelos), accountBalanceHistory/
+   reciboNo/reciboNoAt (reciboNoUnion), gemelos/gemelosDicho (fusionarGemelos), accountBalanceHistory/
    assetValueHistory/_balHistoryRevision/_historyOwner (mergeAccountBalanceHistory),
    settings.pr6Fotos (pr6FotosUnion), settings.profile (perfilSinDatosBanco: la nube no lleva lo
    del banco), ahorroMes (va con las reservas), y los sellos _savedAt/lastSync/lastBackup/_dataVer.
@@ -5805,7 +5845,7 @@ function preferBookedExpenses(rows,delSet){
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
 const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
-  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
+  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos","gemelosDicho",
   "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
 const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
@@ -7043,6 +7083,10 @@ function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;delete c.borradosPend;
   delete c._goalSync;
   delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;
+  // Lo que contestó él, también aparte: ver `gemelosDeDichos`.
+  const dichos=Object.assign({},s.gemelosDicho);
+  (s.gemelos||[]).forEach(function(g){ if(g&&g.at<0) dichos[(g.avisoId||g.aviso)+"|"+g.banco]=g.avisoId ? {at:g.at,aviso:g.aviso} : {at:g.at}; });
+  if(Object.keys(dichos).length) c.gemelosDicho=dichos;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;
@@ -7226,37 +7270,14 @@ function bankConfirmToken(raw){
   const m=String(raw||"");
   return /^[A-Za-z0-9_-]{43}$/.test(m) ? m : "";
 }
-/* El permiso sale para la cartera que se veía AL TOCAR (23/12/2026): mientras se leen las filas se podía
-   cambiar de cartera y el banco se conectaba en la otra. `me` lo da quien llama, en el mismo toque. */
-var _bankToque="";
-function bankOtraCartera(k){ const e=new Error("cartera"); e.code="cartera"; e.txt=k||"bank_error_cartera"; return e; }
-function bankOtraCarteraTxt(e){ return "⚠ "+t(bankTexto(e.txt)?e.txt:"bank_error"); }
-function bankConnectOnce(aspsp_name, country, me){
+function bankConnectOnce(aspsp_name, country){
   if(_bankConnectBusy){
     const err=new Error("busy");
     err.code="busy";
     return Promise.reject(err);
   }
-  const toque=mcDatosToque(me);
-  if(!toque) return Promise.reject(bankOtraCartera("bx_e_datos_no_disponibles"));
-  _bankToque=toque;
-  // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
-  let id="", antes=null;
-  _bankConnectBusy=bankFilasPronto()
-    .then(function(f){
-      if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
-      antes=bankRenuevaMarca();
-      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u);
-      return cloud.bankConnect(aspsp_name, country);
-    })
-    // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
-    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){
-      // No llegó a salir: no hubo intento. Solo si la marca sigue siendo la suya (cerrar sesión la quita).
-      if(e&&e.code==="cartera"){ const p=bankRenuevaMarca(); if(id&&p&&p.i===id) bankRenuevaPon(antes); }
-      else if(e) e.intento=id;
-      throw e;
-    })
-    .finally(function(){ _bankConnectBusy=null; _bankToque=""; });
+  _bankConnectBusy=Promise.resolve(cloud.bankConnect(aspsp_name, country))
+    .finally(function(){ _bankConnectBusy=null; });
   return _bankConnectBusy;
 }
 

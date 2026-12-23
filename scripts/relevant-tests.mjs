@@ -261,10 +261,6 @@ export const E2E_MAP = [
   ...["02-ui-shared", "14-v4-screens", "08-motor-bank", "01-i18n"]
     .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] },
-  // Renovar un banco vivo sin llegar al final (23/12): qué se dice en Cartera, en el aviso y en Mis bancos.
-  ...["00-core", "01-i18n", "02-ui-shared", "08-motor-bank", "10-app-components", "11-app-main"]
-    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-no-renovado.spec.mjs"] }; }),
-  { file: "src/shell.html", specs: ["e2e/bancos-no-renovado.spec.mjs"] },
   // Ronda R2 de bancos (18/11): Conexiones como pantalla hija; entrar, salir y volver al origen.
   { file: "src/modules/10-app-components.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/bancos-acordeon.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/bancos-lista-fresca.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
@@ -837,8 +833,6 @@ export const E2E_MAP = [
     "e2e/subcategorias-817.spec.mjs",
     // #860: «Todas las categorías» al pie de Categorías abre el catálogo entero.
     "e2e/f860d-catalogo.spec.mjs",
-    // Buscar una categoría escribiendo, también las de dentro, en Apuntar, Modificar y el catálogo.
-    "e2e/categorias-buscar.spec.mjs",
     "e2e/gastos-diario-filtro.spec.mjs", "e2e/gastos-cabecera-bancos.spec.mjs", "e2e/gastos-orden.spec.mjs",
     "e2e/gastos-categorias-presupuesto.spec.mjs", "e2e/gastos-periodo-categorias.spec.mjs", "e2e/gastos-suelta-filas.spec.mjs",
     "e2e/gastos-deudas.spec.mjs", "e2e/cartera-ficha-cuenta.spec.mjs", "e2e/presupuesto-fluido.spec.mjs",
@@ -990,7 +984,7 @@ export const E2E_MAP = [
     "e2e/inicio-cargos.spec.mjs",
     "e2e/help-assistant.spec.mjs",
     "e2e/pulido-apuntar.spec.mjs", "e2e/pulido-numpad.spec.mjs",
-    "e2e/apuntar-sheet.spec.mjs", "e2e/apuntar-doble-toque.spec.mjs", "e2e/apuntar-sugerencia.spec.mjs", "e2e/listas-render.spec.mjs", "e2e/plan-swipe-segmento.spec.mjs",
+    "e2e/apuntar-sheet.spec.mjs", "e2e/apuntar-doble-toque.spec.mjs", "e2e/apuntar-sugerencia.spec.mjs", "e2e/apuntar-recibo-categoria.spec.mjs", "e2e/listas-render.spec.mjs", "e2e/plan-swipe-segmento.spec.mjs",
     "e2e/cartera-inversiones.spec.mjs", "e2e/cartera-orden-hogar.spec.mjs",
     "e2e/efectivo-apuntar.spec.mjs", "e2e/cartera-ficha-cuenta.spec.mjs", "e2e/plan-gestionar.spec.mjs",
     "e2e/plan-cover.spec.mjs", "e2e/perfil-filas-vacias.spec.mjs", "e2e/perfil-sin-datos-banco.spec.mjs",
@@ -1036,7 +1030,6 @@ export const CROSSCUTTING = [
   "e2e/categoria-belleza.spec.mjs",
   "e2e/subcategorias-817.spec.mjs",
   "e2e/f860d-catalogo.spec.mjs",
-  "e2e/categorias-buscar.spec.mjs",
   "e2e/divisas-sin-cambio.spec.mjs",
   "e2e/fixtures-news.spec.mjs",
   "e2e/persistencia.spec.mjs",
