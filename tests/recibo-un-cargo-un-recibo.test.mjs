@@ -20,7 +20,7 @@ const REF='20261002213646522190S1',IBAN='ES0000000000000000008405',BOOK='COMPRA 
 const paid=(s,m=10,t=18)=>{const p=c.planChargesMonth(s,m,2026,t);return Object.fromEntries(p.pendingBills.concat(p.paidBills).filter(r=>r.id.startsWith('fixed_')).sort((a,b)=>a.id<b.id?1:-1).map(r=>[r.id.slice(6),r.paid]));};
 const moneyOf=s=>JSON.stringify({plan:c.planChargesMonth(s,10,2026,18),inicio:c.dashboardBudgetStats(s),widget:c.monthBudgetStats(s,c.Date.now()),balance:c.monthNetForAccount(s,'sabadell',2026,10,18)});
 const relation=(s,x=s.expenses[0])=>c.expensePaymentRelationUI(s,x);
-const bookProof=(f,date,ref=REF,amount=29.99)=>c.fixedPaymentBind({kind:'book',key:'sabadell|'+ref,identity:JSON.stringify(['sabadell',date,amount,BOOK]),date,bank:'sabadell',merchant:BOOK,amount,model:c.fixedPaymentModel(f,Number(date.slice(5,7)))},f,Number(date.slice(5,7)));
+const bookProof=(f,date,ref=REF,amount=29.99)=>c.fixedPaymentBind({kind:'book',key:'sabadell|'+ref,identity:JSON.stringify(['sabadell',date,amount,BOOK]),date,bank:'sabadell',acc:IBAN,merchant:BOOK,amount,model:c.fixedPaymentModel(f,Number(date.slice(5,7)))},f,Number(date.slice(5,7)));
 // El caso real: YouTube acreditado por su BOOK del 5/10; Spotify, mismo banco y céntimos, sin prueba.
 function state({bookDate='2026-10-05',chargeDate='2026-10-02',feed=true,proof=true}={}){
   const yt={id:'yt',name:'YouTube Premium',amount:29.99,account:'sabadell',freq:'mes',day:2};
