@@ -7451,12 +7451,13 @@ function bankIssuesTrasLeer(prevIssues, links, dbLinks){
     return i&&!solo.set[String(i.aspsp||"").toLowerCase()]&&!(i.ent&&solo.ents[i.ent]);
   }).concat(nuevos);
 }
-/* `corto`: a medio autorizar, pero YA tenía conexión (guarda sus cuentas, su IBAN o su última lectura).
+/* `corto`: a medio autorizar, pero YA tenía conexión: guarda su última lectura. Las cuentas y el IBAN no
+   lo prueban, que el banco nuevo al que solo le falta confirmar también los trae.
    Intentar renovarlo lo dejó sin permiso: decirle «no llegó a conectarse» era mentira (23/12/2026). */
 function bankIssuesOf(links, dbLinks){
   const corto={};
   (dbLinks||[]).forEach(function(l){
-    if(l && (l.iban || l.last_sync || (l.accounts||[]).length)) corto[String(l.aspsp_name||"").toLowerCase()]=true;
+    if(l && l.last_sync) corto[String(l.aspsp_name||"").toLowerCase()]=true;
   });
   const pend=function(nm){ return Object.assign({ aspsp:nm, ent:entFromAspsp(nm), kind:"pending" }, corto[String(nm||"").toLowerCase()]?{corto:true}:null); };
   const out=(links||[]).filter(function(l){

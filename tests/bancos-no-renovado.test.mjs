@@ -19,8 +19,8 @@ cli.localStorage = {
   removeItem: (k) => { guardado.delete(k); },
 };
 const MIN = 60_000, DIA = 86_400_000, T0 = Date.UTC(2026, 11, 23, 10);
-const VU = new Date(T0 + 30 * DIA).toISOString();
-const fila = (x) => Object.assign({ aspsp_name: "CaixaBank", status: "active", valid_until: VU, accounts: [{ uid: "c1" }] }, x);
+const VU = new Date(T0 + 30 * DIA).toISOString(), LEIDO = new Date(T0 - MIN).toISOString();
+const fila = (x) => Object.assign({ aspsp_name: "CaixaBank", status: "active", valid_until: VU, last_sync: LEIDO, accounts: [{ uid: "c1" }] }, x);
 const S = { bankIssues: [], obAccounts: [{ aspsp: "CaixaBank", key: "c1" }], settings: {} };
 let fallos = 0;
 const t = (nombre, fn) => {
@@ -80,8 +80,8 @@ t("un banco cortado que ya se intenta reconectar no cuenta como renovación", ()
 t("a medio autorizar: el que tenía conexión se distingue del que nunca la tuvo", () => {
   const de = (x) => cli.bankIssuesOf([], [Object.assign({ aspsp_name: "CaixaBank", status: "pending", accounts: [] }, x)])[0];
   assert.equal(!!de({}).corto, false);
-  assert.equal(de({ accounts: [{ uid: "c1" }] }).corto, true);
-  assert.equal(de({ iban: "ES00" }).corto, true);
+  // Un banco nuevo al que solo le falta confirmar ya trae sus cuentas y su IBAN, y nunca ha leído nada.
+  assert.equal(!!de({ iban: "ES00", accounts: [{ uid: "c1" }] }).corto, false);
   assert.equal(de({ last_sync: VU }).corto, true);
   // También si el aviso llega por la respuesta de la lectura, que no trae las cuentas.
   assert.equal(cli.bankIssuesOf([{ aspsp: "CaixaBank", ok: false, pending: true }], [fila({ status: "pending" })])[0].corto, true);

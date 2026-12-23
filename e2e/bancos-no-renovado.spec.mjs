@@ -87,7 +87,7 @@ test("★ la fila se cortó al intentarlo: nunca «sigue funcionando», y Mis ba
 });
 
 test("el que nunca llegó a conectarse sigue siendo «a medio conectar»", async ({ page }) => {
-  await abre(page, { fila: { status: "pending", accounts: [], last_sync: null }, url: "/?bank=error&msg=error",
+  await abre(page, { fila: { status: "pending", last_sync: null }, url: "/?bank=error&msg=error",
     issues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "pending" }] });
   await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
   await cartera(page);
@@ -100,4 +100,16 @@ test("renovado de verdad (la fila trae otra fecha): sin aviso", async ({ page })
   await expect(page.locator(".v4-cartera, .page").first()).toBeVisible();
   await page.waitForTimeout(1200);
   await expect(page.locator(".v4-bank-issues")).toHaveCount(0);
+});
+
+test("★ sale al banco y vuelve por su cuenta, sin respuesta: se avisa al volver a la app", async ({ page }) => {
+  await abre(page);
+  await cartera(page);
+  await page.waitForTimeout(1200);
+  await expect(page.locator(".v4-bank-issues")).toHaveCount(0);
+  await page.evaluate((m) => {
+    localStorage.setItem("mc_bk_renueva", JSON.stringify(m));
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, { n: "CaixaBank", v: VU, t: Date.now() - 11 * 60_000 });
+  await expect(page.locator(".v4-bank-issues.soon .v4-bank-issue")).toContainText(SIGUE + DIA);
 });
