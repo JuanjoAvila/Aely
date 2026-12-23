@@ -365,7 +365,7 @@ const conSueldo=(over)=>{
 async function entrar(page,over,largo){
   await page.clock.install({time:new Date("2026-11-21T11:00:00Z")});
   const s=conSueldo(over);
-  if(largo){ s.expenses.slice(1).forEach(function(e){ e.amount=-14444; }); s.fixed[0].amount=4644; s.debts[s.debts.length-1].monthly=2404; }
+  if(largo){ s.expenses.slice(1).forEach(function(e){ e.amount=-14444; }); s.fixed[0].amount=4644; Object.assign(s.debts[s.debts.length-1],{value:120000,monthly:2404}); }
   await seedLoggedInDashboard(page,s);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({timeout:30_000});
@@ -501,6 +501,7 @@ for(const lang of ["es","en","ca"]) for(const largo of [false,true]) test(`la pr
 
 // En dólares, redondear cada cifra por su lado dejaba los sueldos (2.615) un dólar por debajo de lo que suman las demás.
 test("en otra moneda la cuenta también suma lo que propone",async({page})=>{
+  await page.route(/api\.frankfurter\.(dev|app)/,function(r){ return r.abort(); }); // con el cambio de hoy, las cifras serían otras
   await entrar(page,conMeta(630,{currency:"USD"},{fxRates:{USD:.803}}));
   await page.locator(".v4-budget").click();
   const sheet=page.locator(".v4-budget-sheet");
