@@ -22323,15 +22323,18 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
   // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
   const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
-  const [b,setB]=useState(partida);
+  /* `mano` es lo elegido en esta apertura (− + o «Usar»). Sin elegir se ve `partida`, que sigue a los datos: con la hoja abierta antes de que
+     llegaran se quedaba en los 700 € de relleno y «Guardar» los guardaba (repaso del 23/12/2026). */
+  const [mano,setMano]=useState(null), b=mano==null?partida:mano;
+  const suma=function(n){ setMano(function(x){ return Math.max(100,(x==null?partida:x)+n); }); };
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open) setB(partida);
+    if(open) setMano(null);
   }
-  useEffect(function(){ if(open) setB(partida); },[open,budget]);
+  useEffect(function(){ if(open) setMano(null); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
@@ -22353,14 +22356,14 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
           React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
           React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
           React.createElement("div",{className:"v4-ob-stepper"},
-            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
+            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ suma(-50); }},"−"),
             React.createElement("div",{className:"serif num"}, eur0(b)),
-            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
+            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
           ),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
           sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
-              onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
+              onClick:function(){ setMano(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
             // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
             React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
@@ -39938,7 +39941,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="3c20b8e7b71d7fee52abd3de244787b17e9ae38f3f7e48102eee5a1cbb9cad03";
+var _rnSha="479ae979c8bfbbd041bb0ef3ec9ed79cf05c16a9b5af9c040dc5275f3a659a5c";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

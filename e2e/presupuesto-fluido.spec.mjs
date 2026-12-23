@@ -451,6 +451,26 @@ test("con la hoja abierta al cambiar de mes, la propuesta pasa a ser la del mes 
   expect(await presupuestoGuardado(page)).toBe(900);
 });
 
+// Los datos cambian bajo la hoja sin tocar nada: se cambia de mes y se vuelve a la app. Lo que se ve es lo que se guarda.
+for(const [caso,antes,ve,guarda] of [
+  ["sin haber elegido nada, la cifra sigue a la propuesta",null,"640 €",640],
+  ["con − o + ya tocado, se respeta lo elegido","+","790 €",790],
+  ["con «Usar» ya tocado, se respeta lo elegido","usar","740 €",740],
+]) test(`la propuesta cambia con la hoja abierta: ${caso}`,async({page})=>{
+  await entrar(page,{budget:0,fixed:[{id:"r1",name:"Alquiler sintético",amount:640,day:10,freq:"mes",account:"sabadell"},{id:"r2",name:"Seguro sintético",amount:100,day:20,freq:"anual",months:[11],account:"sabadell"}]},false,"2026-10-31T22:30:00Z");
+  const sheet=page.locator(".v4-budget-sheet"), chip=sheet.getByTestId("budget-sheet-sugerido"), cifraHoja=sheet.locator(".v4-ob-stepper .serif");
+  await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
+  await expect(cifraHoja).toHaveText("740 €");
+  if(antes==="+") await sheet.getByRole("button",{name:"+",exact:true}).click();
+  if(antes==="usar") await chip.click();
+  await page.clock.setSystemTime(new Date("2026-10-31T23:30:00Z"));
+  await page.evaluate(()=>{ document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("focus")); });
+  await expect(chip).toHaveText("Usar 640 €");
+  await expect(cifraHoja).toHaveText(ve);
+  await sheet.getByRole("button",{name:"Guardar"}).click();
+  await expect.poll(()=>presupuestoGuardado(page)).toBe(guarda);
+});
+
 // Con las metas por encima del 20 % no se quita nada para ahorrar: los 5 € que sobran de redondear a 1.160 no son un ahorro.
 for(const lang of ["es","en","ca"]) test(`lo que sobra de redondear va como total, no como ahorro (${lang})`,async({page})=>{
   await entrar(page,conMeta(630,{lang},{fixed:[{id:"r1",name:"Alquiler sintético",amount:635,day:10,freq:"mes",account:"sabadell"}]}));
