@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   ipa:
+    if: false
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -148,6 +149,7 @@ jobs:
           if-no-files-found: error
 
   simulador:
+    if: false
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -346,6 +348,8 @@ jobs:
               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
               > "recorrido-$MODELO.log" 2>&1 || FALLO=1
             tail -n 60 "recorrido-$MODELO.log"
+            echo "--- toques $MODELO"
+            grep -E '^ *t = .*(Tap |Synthesize|Find the "(4|2|Apuntar)|Launch|Not hittable|hittable)' "recorrido-$MODELO.log" | head -n 200 || true
             echo "--- medidas $MODELO"
             grep -E 'MEDIDA|error:|XCTAssert|failed' "recorrido-$MODELO.log" | grep -v '^Test Case.*passed' | head -n 80 || true
             xcrun simctl shutdown "$UDID" || true
@@ -385,6 +389,8 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: aely-ios-capturas-recorrido
-          path: capturas/
+          path: |
+            capturas/
+            recorrido-*.log
           retention-days: 7
           if-no-files-found: warn

@@ -40,3 +40,26 @@
   }
   setInterval(pinta,250);
 })();
+/* Diagnóstico del teclado de Apuntar (23/12/2026): en la 4.26.328 el recorrido tecleó 42 y se apuntaron
+   2 €. Anota qué recibe la página en cada toque y el importe que queda, en una etiqueta «TECLAS …». */
+(function(){
+  var t0=Date.now(), log=[], el=null, antes=Date.now();
+  function cta(){ var b=document.querySelectorAll(".v4-cta"), r=[]; for(var i=0;i<b.length;i++) if(b[i].getClientRects().length) r.push(b[i].textContent.trim()); return r.join("/")||"-"; }
+  function apunta(s){ log.push((Date.now()-t0)+":"+s); if(log.length>40) log.shift(); }
+  ["touchstart","touchend","touchcancel","pointercancel","click"].forEach(function(n){
+    document.addEventListener(n,function(e){
+      var b=e.target&&e.target.closest&&e.target.closest("button"), k=document.querySelector(".v4-keys");
+      var p=e.changedTouches?e.changedTouches[0]:e;
+      apunta(n+" ["+(b?(b.getAttribute("aria-label")||b.textContent).trim().slice(0,20):(e.target&&e.target.className)||"?")+"] "+Math.round(p.clientX||0)+","+Math.round(p.clientY||0)+" teclas="+(k?Math.round(k.getBoundingClientRect().top):"-"));
+      if(n==="click") setTimeout(function(){ apunta("queda "+cta()); },60);
+    },{capture:true,passive:true});
+  });
+  var hubo=false;
+  setInterval(function(){
+    var a=Date.now(); if(a-antes>400) apunta("PARON "+(a-antes)+"ms"); antes=a;
+    var k=!!document.querySelector(".v4-keys"); if(k!==hubo){ hubo=k; apunta(k?"teclado montado":"teclado fuera"); }
+    if(!document.body) return;
+    if(!el){ el=document.createElement("div"); el.setAttribute("role","img"); el.style.cssText="position:fixed;left:0;top:2px;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);"; document.body.appendChild(el); }
+    el.setAttribute("aria-label","TECLAS cta="+cta()+" | "+log.join(" ; "));
+  },100);
+})();
