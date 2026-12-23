@@ -19,6 +19,8 @@
     '.cs-aro{position:absolute;left:0;top:0;width:48px;height:46px;margin:-22px 0 0 -23px;box-sizing:border-box;border-radius:16px;border:2px solid var(--text);opacity:0;pointer-events:none;transition:opacity .16s;}'+
     // La ardilla asoma por detrás del calendario y se agacha cuando le pasa la hoja por encima.
     '.cs-ardilla{position:absolute;right:20px;top:-66px;width:98px;height:98px;pointer-events:none;transition:transform .42s cubic-bezier(.3,1.35,.5,1);will-change:transform;}'+
+    // En la tableta la sección hace su propio scroll y le cortaba la cabeza: ahí el sitio lo pone el calendario.
+    'html.mc-ancho .cs-cal{margin-top:66px;}'+
     '.cs-ardilla.agachada{transform:translateY(74px);transition:transform .12s ease-in;}'+
     // El fondo de la cabecera termina antes de su última línea para no cortarle la cabeza; encogida la tapa como siempre.
     '[data-secc="subs"] .gx-head:not(.compact)::before{bottom:28px;}'+
@@ -387,7 +389,8 @@
           if(a.volando()) return;
           var d=b&&b.dataset.d&&+b.dataset.d!==dia?+b.dataset.d:null; if(d==null&&dia==null) return; a.elige(d); marca(d);
         }},
-        h("div",{className:"cs-ardilla",ref:refs.ardilla,"aria-hidden":true},h(Ardilla)),
+        // Con la letra Enorme el calendario mide menos de 320 y la ardilla pisaba la «i»: encoge con él.
+        h("div",{className:"cs-ardilla",ref:refs.ardilla,"aria-hidden":true,style:{zoom:Math.max(.6,Math.min(1,(W-150)/170))}},h(Ardilla)),
         h("div",{className:"cs-escena"},h("div",{className:"cs-taco"}),h("div",{className:"cs-taco"}),h("canvas",{className:"cs-quieta",ref:refs.quieta}),h("canvas",{className:"cs-anillas",ref:refs.anillas})),
         h("div",{ref:refs.hueco}),h("div",{className:"cs-aro",ref:refs.aro}),
         h("div",{className:"cs-toques"},
