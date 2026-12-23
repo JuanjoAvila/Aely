@@ -218,35 +218,21 @@ test("un tirón corto vuelve a su sitio sin cambiar de sección", async ({ page 
   expect(await panel(page, "movs").evaluate((el) => el.style.transform)).toBe("");
 });
 
-test("Suscripciones: las detectadas salen con globito y su suma al mes", async ({ page }) => {
+test("Suscripciones: las detectadas salen en el calendario y ya no en Movimientos", async ({ page }) => {
   await abre(page, { expenses: expenses.concat(subs) });
-  await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveText("1");
-  await expect(tab(page, "subs")).toHaveAttribute("aria-label", "Suscripciones · 1 por revisar");
-  // Ya no están en Movimientos.
-  await expect(panel(page, "movs").locator(".gx-sub")).toHaveCount(0);
+  await expect(panel(page, "movs").getByTestId("sub-fila")).toHaveCount(0);
   await gastosSeccion(page, "subs");
-  await expect(gastosCifra(page)).toHaveText("12,99 €");
-  await expect(gastosEstado(page)).toHaveText("al mes · 1 por revisar");
-  const filas = panel(page, "subs").locator(".gx-sub");
+  const filas = panel(page, "subs").getByTestId("sub-fila");
   await expect(filas).toHaveCount(1);
   await expect(filas.first()).toContainText("Netflix");
-  // La acción de siempre (tanda 4: desde su ficha y confirmando): descartarla la quita, el globito
-  // se va y la sección dice que todo está bien.
-  await filas.first().click();
-  await page.locator('[data-sheet="sub-ficha"] [data-sub-accion="no"]').click();
-  await page.locator(".askback .btn-primary").click();
-  await expect(filas).toHaveCount(0);
-  await expect(gastosRoot(page).getByTestId("gastos-subs-globo")).toHaveCount(0);
-  await expect(panel(page, "subs")).toContainText("Todo en orden");
-  await expect(gastosEstado(page)).toHaveText("nada por revisar");
+  await expect(gastosEstado(page)).toContainText("por pagar en septiembre");
 });
 
-test("Suscripciones vacía dice «Todo en orden»", async ({ page }) => {
+test("Suscripciones vacía lo dice, y sin inventar un cero", async ({ page }) => {
   await abre(page);
   await gastosSeccion(page, "subs");
-  await expect(panel(page, "subs").locator(".gx-vacio-t")).toHaveText("Todo en orden");
-  await expect(gastosEstado(page)).toHaveText("nada por revisar");
-  await expect(gastosCifra(page)).toHaveText("0,00 €");
+  await expect(panel(page, "subs")).toContainText("Sin suscripciones");
+  await expect(gastosCifra(page)).toContainText("—");
 });
 
 /* La captura de la tanda 2 enseñaba DOS filas «Otros» (90 y 15 €): una categoría con un id que ya
