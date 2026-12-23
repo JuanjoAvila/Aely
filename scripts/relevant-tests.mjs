@@ -158,6 +158,9 @@ export const E2E_MAP = [
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cascada.spec.mjs"] },
+  // Recibos vacío: la tarjeta que abre «A dónde va tu sueldo» (22/12/2026).
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-ahorro-sin-recibos.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-ahorro-sin-recibos.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-cifras-255.spec.mjs"] },
@@ -219,6 +222,8 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/inicio-tocar-abre.spec.mjs"] },
   // Al bajar en Inicio nada se ve por debajo de la hora y los iconos del móvil (22/12/2026).
   ...["src/shell.html", "src/modules/11-app-main.js"].map(function (f) { return { file: f, specs: ["e2e/inicio-barra-estado.spec.mjs"] }; }),
+  // Lo mismo en Cartera, Gastos y Plan (23/12/2026).
+  ...["src/shell.html", "src/modules/11-app-main.js"].map(function (f) { return { file: f, specs: ["e2e/barra-estado-pestanas.spec.mjs"] }; }),
   // Ronda de diseño 240 (encargos D y E): resumen de Deudas/Metas, Ajustes con iconos de trazo y sin
   // nada cortado, Perfil en filas y el aviso abajo con Ajustes abierto.
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/diseno-240-plan-ajustes.spec.mjs"] },
@@ -662,6 +667,8 @@ export const E2E_MAP = [
   // El teclado del iPhone va encima de la página: los diálogos con campo suben sobre él (22/12/2026).
   { file: "src/modules/05-dialogs-inv.js", specs: ["e2e/dialogo-teclado.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/dialogo-teclado.spec.mjs"] },
+  // Las hojas que se recolocan con el teclado, en los cuatro tamaños de letra: con Pequeña se cortaba «Preguntar» (23/12/2026).
+  ...["src/modules/05-dialogs-inv.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/shell.html"].map((file) => ({ file, specs: ["e2e/hojas-con-teclado.spec.mjs"] })),
   { file: "src/modules/01-i18n.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
   // Ronda 242: «Amortizar ahora» dentro de la ficha (sin botón en la tarjeta, apagado con algo tecleado).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-amortizar-ficha.spec.mjs"] },
@@ -985,6 +992,8 @@ export const CROSSCUTTING = [
   /* Diccionarios fuera del index (recorte-lang 12/12): si es.json no llega sin red, TODA la app
      sale en claves crudas. Lo rompe el SW, el arranque o cualquier t() al cargar un módulo. */
   "e2e/arranque-offline-idiomas.spec.mjs",
+  /* Cartera vacía en las cuatro pestañas y Plan completo, es/en/ca: sin NaN ni claves crudas (22/12/2026). */
+  "e2e/pantallas-vacias.spec.mjs",
   "e2e/tr-monthly-invest-confirm.spec.mjs",
   "e2e/inicio-mes-futuro.spec.mjs",
   "e2e/backclose-handover.spec.mjs", "e2e/botnav-indicador.spec.mjs",

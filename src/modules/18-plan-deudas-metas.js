@@ -50,6 +50,23 @@ function PlanMesTap({state,totals,onOpen,children}){
     "aria-label":t("rpt_ver_reparto")+(r.falta>0?". "+t("rpt_faltan")+" "+rptC(r.falta):""),onClick:onOpen},
     children);
 }
+// El título de la cifra. En catalán, «a l'octubre» con los meses que empiezan por vocal; en los otros idiomas no toca nada.
+function planQuedaTxt(m){ return tf("v4_plan_left",{month:monthLong(m-1)}).replace(/ al (?=[aeiou])/," a l'"); }
+/* Recibos sin nada apuntado: sin la tarjeta del mes no había por dónde abrir la hoja, ni llegar desde ella a Ahorro (22/12/2026).
+   Solo sale si hay sueldo o ahorro que repartir: con la app recién estrenada la pantalla se queda con su única acción. Con cargos
+   repetidos sin importar la cifra es «—»: un «0,00 €» por pagar sería mentira. */
+function PlanSueldoVacio({state,totals,month,cifra,onOpen}){
+  const r=useReparto(state,totals);
+  if(!(r.entra>0||r.ahoPlan>0)) return null;
+  return React.createElement("div",{className:"v4-card v4-card-hero pr6-sum pr6-flat rise","data-testid":"plan-summary"},
+    React.createElement("div",{className:"pr6-vista"},
+      React.createElement("div",{className:"pr6-sum-h"},
+        React.createElement("div",{className:"plan-tit"},
+          React.createElement("div",{className:"v4-micro"}, planQuedaTxt(month)),
+          RptInfo({onClick:onOpen}))),
+      React.createElement(PlanMesTap,{state:state,totals:totals,onOpen:onOpen},
+        React.createElement("div",{className:"serif num pr6-big"}, cifra))));
+}
 /* La «i» que abre «A dónde va tu sueldo», pegada al título: es LA MISMA de «Patrimonio neto» en Inicio. La propia, en
    verde y suelta a la derecha de la cifra, se veía a media pantalla y llamaba la atención (feedback 26/11). */
 function RptInfo({onClick,testid}){

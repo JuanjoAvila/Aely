@@ -1978,14 +1978,15 @@
   .v4-plan-techo{position:sticky;top:0;z-index:6;height:0;margin:0 -18px;pointer-events:none;}
   .v4-plan-techo::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));height:calc(var(--safe-top) + 18px);
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  /* Inicio, igual, pero solo con la página bajada (22/12/2026: el saludo y la ardilla se pisaban con la hora). Arriba del todo no se
-     pinta: al deslizar de pestaña la página es transparente y un trozo liso se vería sobre el degradado. Va en `.page` y no
-     dentro de Inicio porque en tableta es una rejilla y ahí `sticky` se queda en su fila. No ocupa sitio. */
-  .page[data-pag="dash"]::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--safe-top);
+  /* Inicio y Cartera, igual, pero solo con la página bajada (22/12/2026: el saludo, la ardilla y el título se pisaban con la hora).
+     Arriba del todo no se pinta: al deslizar de pestaña la página es transparente y un trozo liso se vería sobre el degradado. Va en
+     `.page` y no dentro de Inicio porque en tableta es una rejilla y ahí `sticky` se queda en su fila. No ocupa sitio. En tableta
+     también Gastos: allí su cabecera no lleva fondo y la lista pasaba por debajo de la hora. */
+  .page:is([data-pag="dash"],[data-pag="cartera"])::before,html.mc-ancho .page[data-pag="gastos"]::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--safe-top);
     margin:0 -18px calc(-1 * var(--safe-top));transform:translateY(calc(-1 * (var(--safe-top) + 10px)));pointer-events:none;visibility:hidden;
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  .page[data-pag="dash"][data-bajada]::before{visibility:visible;}
-  html.mc-ancho .page[data-pag="dash"]::before{margin-left:-28px;margin-right:-28px;}
+  .page:is([data-pag="dash"],[data-pag="cartera"])[data-bajada]::before,html.mc-ancho .page[data-pag="gastos"][data-bajada]::before{visibility:visible;}
+  html.mc-ancho .page:is([data-pag="dash"],[data-pag="cartera"],[data-pag="gastos"])::before{margin-left:-28px;margin-right:-28px;}
   .gx-head::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));bottom:0;z-index:-1;
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;
     transition:bottom .2s var(--ease),box-shadow .2s var(--ease);}
@@ -4166,6 +4167,8 @@ html:has(.aely-help-back) .askback{z-index:12001;}
 /* Con el teclado abierto la hoja ya se apoya encima de él (marginBottom del componente): la zona
    segura queda tapada y sumarla dejaba otro hueco sobre el teclado. */
 .aely-help-back[data-help-kb="1"] .aely-help-composer{padding-bottom:10px;}
+/* Escribiendo, la frase y las sugerencias sobran: quedan el título, la caja y el botón. La respuesta no se recoge. */
+.aely-help-back[data-help-kb="1"] :is(.aely-help-intro,.aely-help-remote-status,.aely-help-body>.aely-help-topics){display:none;}
 .aely-help-q{width:100%;min-height:52px;max-height:96px;padding:10px 12px;resize:none;box-sizing:border-box;font-size:16px;}
 .aely-help-send{width:100%;height:44px;border-radius:12px;font-size:14px;font-weight:700;}
 .aely-help-topics{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}
