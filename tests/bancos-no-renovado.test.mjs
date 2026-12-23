@@ -14,7 +14,8 @@ import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 const cli = loadPureLogicFromFile();
 vm.runInContext("globalThis.__LANG=LANG;globalThis.cloud=cloud;globalThis.__idioma=function(l){CURLANG=l;};", cli);
 // El simulacro de la casa no guarda nada: sin uno que guarde, «sin aviso» saldría en verde por no haber marca.
-const guardado = new Map();
+// Y con el dueño de la cartera ya sabido: sin saberlo no se sale al banco (bancos-otra-cartera).
+const guardado = new Map([["mc_datos_dueno", '{"u1":"u1","u2":"u2","u3":"u3"}']]);
 cli.localStorage = {
   getItem: (k) => (guardado.has(k) ? guardado.get(k) : null),
   setItem: (k, v) => { guardado.set(k, String(v)); },
@@ -140,7 +141,7 @@ cli.setTimeout = (f, ms) => setTimeout(f, ms > 4000 ? 9e6 : ms / 50);
 nube.bankLinks = () => new Promise(() => {});
 await espera("la lectura no contesta: se sale igual al banco, y el segundo intento también", async () => {
   nube.bankConnect = async () => ({ url: "https://bank.invalid/" });
-  for (let i = 0; i < 2; i++) assert.equal((await enSeguida(cli.bankConnectOnce("CaixaBank", "ES"))).url, "https://bank.invalid/");
+  for (let i = 0; i < 2; i++) assert.equal((await enSeguida(cli.bankConnectOnce("CaixaBank", "ES", "u1"))).url, "https://bank.invalid/");
 });
 await espera("la lectura no contesta tras el fallo: sale el aviso de siempre, una vez", async () => {
   sale(); let dicho = [];
@@ -158,7 +159,7 @@ await espera("la petición se queda sin respuesta: aviso de siempre, aunque la f
 });
 await espera("la lectura llega tarde: no deja marca ni repite el aviso", async () => {
   let suelta; nube.bankLinks = () => new Promise((ok) => { suelta = ok; });
-  await enSeguida(cli.bankConnectOnce("CaixaBank", "ES")); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
+  await enSeguida(cli.bankConnectOnce("CaixaBank", "ES", "u1")); suelta([fila()]); await new Promise((r) => setTimeout(r, 20));
   assert.equal(falla(), false);
 });
 
@@ -171,7 +172,7 @@ cli.setTimeout = () => 0;
 const caixa = fila(), revolut = fila({ aspsp_name: "Revolut", accounts: [{ uid: "r1" }] }), DOS = [caixa, revolut];
 const S2 = { bankIssues: [], obAccounts: [{ aspsp: "CaixaBank", key: "c1" }, { aspsp: "Revolut", key: "r1" }], settings: {} };
 let quien = "u1"; const sesion = nube.session; nube.session = async () => ({ user: { id: quien } });
-const viaja = async (n, falla) => { nube.bankLinks = async () => DOS; nube.bankConnect = async () => { if (falla) throw falla; return { url: "https://bank.invalid/" }; }; return cli.bankConnectOnce(n, "ES"); };
+const viaja = async (n, falla) => { nube.bankLinks = async () => DOS; nube.bankConnect = async () => { if (falla) throw falla; return { url: "https://bank.invalid/" }; }; return cli.bankConnectOnce(n, "ES", quien); };
 const vuelveMal = (e, txt) => new Promise((ok) => cli.bankAvisaFallo(S2, ok, txt || "genérico", e));
 const enCartera = (filas) => { const l = cli.bankNoRenovado(S2, filas || DOS, ahora, ahora, quien); return l ? l.aspsp_name : null; };
 const carrera = (nombre, fn) => espera(nombre, async () => { limpia(); ahora = T0; quien = "u1"; await enSeguida(fn()); });
@@ -203,10 +204,10 @@ await carrera("un solo viaje que falla sí dice su banco, y el que falla sin lle
 });
 await carrera("antes de tener la dirección del banco nadie ha salido: un error que llega no es suyo", async () => {
   await viaja("CaixaBank"); ahora += MIN; let deja; nube.bankConnect = () => new Promise((ok) => { deja = ok; });
-  const v = cli.bankConnectOnce("Revolut", "ES"); await new Promise((r) => setTimeout(r, 5));
+  const v = cli.bankConnectOnce("Revolut", "ES", quien); await new Promise((r) => setTimeout(r, 5));
   assert.equal(await vuelveMal(), "genérico"); assert.equal(enCartera(), null); deja({ url: "x" }); await v;
   limpia(); nube.bankConnect = () => new Promise((ok) => { deja = ok; });
-  const w = cli.bankConnectOnce("Revolut", "ES"); await new Promise((r) => setTimeout(r, 5));
+  const w = cli.bankConnectOnce("Revolut", "ES", quien); await new Promise((r) => setTimeout(r, 5));
   assert.equal(await vuelveMal(), "genérico"); assert.equal(enCartera(), null); deja({ url: "x" }); await w;
 });
 await carrera("el mismo banco dos veces: el error puede ser del primer viaje, no se afirma nada del segundo", async () => {

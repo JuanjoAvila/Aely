@@ -475,7 +475,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(!cloud.enabled()||!uid){ showToast(t("bp_need_login")); return; }
     setBusy(name); showToast(t("bank_connecting"));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
-    bankConnectOnce(name, country||"ES").then(function(d){
+    bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
@@ -488,6 +488,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       .catch(function(e){
         setBusy("");
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
+        if(e&&e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         const msg=(e&&e.message)||String(e);
         bankAvisaFallo(state, showToast, "⚠ "+t("bank_error"), e);

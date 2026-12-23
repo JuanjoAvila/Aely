@@ -1,0 +1,11 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/bancos-no-renovado.spec.mjs e2e/bancos-reconnect.spec.mjs e2e/conexiones-origen.spec.mjs e2e/bancos-lista-fresca.spec.mjs e2e/brokers-sesion-chip.spec.mjs e2e/bancos-caduca-aviso.spec.mjs",
+  "e2e/mis-bancos-d1.spec.mjs e2e/bancos-acordeon.spec.mjs e2e/bancos-sin-cuentas.spec.mjs e2e/bancos-d2.spec.mjs e2e/brokers-selector.spec.mjs e2e/bancos-avisos-compactos.spec.mjs e2e/bancos-quitar-pending.spec.mjs e2e/quitar-banco.spec.mjs"
+ ],
+ "maquinas": [
+  "1/2",
+  "2/2"
+ ]
+}
