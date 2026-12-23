@@ -195,7 +195,7 @@ for (const platform of ["ios","android","web"]) {
     Date:class extends Date { constructor(...a){super(...(a.length?a:[now.getTime()]));} },
     state:{onboarded:true,fixed:[{id:"a",day:16,name:"A"},{id:"b",day:1,name:"B"}]}, locked:false,showAuth:false,
     totals:{curYear:2026,curMonth:12,today:15}, useMemo:fn=>fn(), receiptEveProducer:()=>()=>({body:"saldo"}),
-    localStorage:{getItem:()=>null,setItem(){}}, occursIn:()=>true,fixedSinCobroIn:()=>false,isPaidIn:()=>false,
+    localStorage:{getItem:()=>null,setItem(){}}, occursIn:()=>true,fixedSinCobroIn:()=>false,fixedAvisoPagado:()=>false,
     fixedPagadoFuera:()=>false,cobradoAdelantado:()=>false,accOf:()=>"",dayIn:e=>e.day,occAmountIn:()=>12,
     calendarDay:"",CURLANG:"ca",DISP:{},mcSandbox:()=>false,eur:String,t:k=>"ca."+k,tf:k=>"ca."+k
   });

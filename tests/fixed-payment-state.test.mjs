@@ -567,7 +567,7 @@ const paymentGuards=[
     const paid=ctx.fixedPaymentState(Object.assign({},recordedState,{fixed:[bill],expenses:[row]}),bill,2026,9,30);
     assert.equal(paid.paidBank,"sabadell","no sustituye banco confirmado por una inferencia");assert.equal(paid.paidAmount,null,"no inventa importe para el pago persistido");
   }},
-  {id:"identidad-pruebas-duplicada",from:'return f.id!==e.id&&q&&q.identity===p.identity&&fixedPaymentModelMatches(q,f,m);',to:'return false;',check(ctx){
+  {id:"identidad-pruebas-duplicada",from:'return f.id!==e.id&&q&&q.identity===p.identity&&fixedPaymentAtada(q,f,y,m);',to:'return false;',check(ctx){
     const row=Object.assign({},recorded,{merchant:"Pago explícito",obName:"Pago explícito",source:"manual:sabadell"}),other=Object.assign({},fixed,{id:"otro",name:"Otro recibo"});
     const state=Object.assign({},recordedState,{fixed:[fixed,other],expenses:[row]});
     const linked=ctx.linkFixedPayment(state,row.id,fixed.id,2026,9,30),p=linked.fixed[0].paymentProofs[2026*12+9];
