@@ -12,6 +12,12 @@ const base = {
   accounts: [{ id: "tr", ent: "trade_republic", name: "Efectivo", value: 3000, role: "ambos", spendFrom: true }],
   expenses: [...serie("Netflix", "05", 13.99, 14.99), ...serie("Spotify", "09", 10.99, 11.99), ...serie("Gimnasio Roble", "02", 29.9, 32.5)],
 };
+// Un recibo de cada tres meses y a medias, y otra de la que el banco solo dice la pasarela.
+const NUBE = [["2025-12", 60], ["2026-03", 60], ["2026-06", 72], ["2026-09", 72]].map(([m, amount], i) => ({ ...cobro("Nube Pro", "05", 0, amount), id: "nu" + i, date: m + "-05T10:00:00Z", reciboId: "r-nube" }));
+const raras = {
+  fixed: [{ id: "r-nube", name: "Nube Pro", amount: 36, bankAmount: 72, freq: "trimestral", months: [3, 6, 9, 12], day: 5, account: "trade_republic", category: "suscripciones" }],
+  expenses: [...base.expenses, ...NUBE, ...serie("PayPal", "12", 9.99, 10.49)],
+};
 const plano = (s) => s.replace(/\u00a0/g, " ");
 const estado = (page, k) => page.evaluate((k) => JSON.parse(JSON.stringify(MC_ASIST.st.current[k] || [])), k);
 const cobra = (page, e) => page.evaluate((e) => MC_ASIST.set((s) => Object.assign({}, s, { expenses: s.expenses.concat([e]) })), e);
@@ -131,9 +137,25 @@ test("sin subidas no ofrece nada, y con los importes ocultos no enseña ninguno"
   expect(await page.getByTestId("cb-baja").innerText()).not.toMatch(/\d,\d\d/);
 });
 
+test("lo trimestral y a medias se dice al mes y en su parte; de una pasarela sola no promete avisar", async ({ page }) => {
+  await abre(page, raras);
+  await subidas(page);
+  expect(plano(await fila(page, "Nube Pro").innerText())).toContain("de 30,00 € a 36,00 € cada tres meses (tu parte), desde junio");
+  await fila(page, "Nube Pro").click();
+  expect(plano(await page.getByTestId("cb-quitar").innerText())).toBe("Quitar 1 y ahorrar 12,00 € al mes");
+  await fila(page, "PayPal").click();
+  await page.getByTestId("cb-quitar").click();
+  const b = (n) => page.getByTestId("cb-baja").locator(".cb-b", { hasText: n });
+  await expect(b("Nube Pro").getByRole("switch")).toHaveCount(1);
+  await expect(b("PayPal").getByRole("switch")).toHaveCount(0);
+  await expect(b("PayPal")).toContainText("no puedo avisarte si vuelve a cobrar");
+  await page.getByTestId("cb-listo").click();
+  await expect.poll(async () => (await estado(page, "subsVigila")).map((v) => [v.nombre, v.imp])).toEqual([["Nube Pro", 72]]);
+});
+
 for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) test(`Enorme a 360 cabe entero: ${lang}, ${theme}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await abre(page, { settings: { theme, lang, textSize: "huge" } });
+  await abre(page, { settings: { theme, lang, textSize: "huge" }, ...raras });
   await pregunta(page);
   await chat(page).getByRole("button", { name: await page.evaluate(() => t("cb_ver")) }).click();
   await expect(page.getByTestId("cb-sube")).toBeVisible();

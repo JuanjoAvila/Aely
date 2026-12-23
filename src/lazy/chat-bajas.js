@@ -5,33 +5,57 @@
 /* ---- 1. Quién ha subido ----
    Los cobros son los del calendario (`csModelo`): ya sabe cuáles son de cada una y de qué cuenta. Una subida son DOS
    precios fijos, al céntimo, cada uno en dos periodos distintos y el nuevo mayor. Con un solo cobro no se sabe si es el
-   precio nuevo, una prorrata o un cobro doble, y no se dice. Una pagada en otra moneda cambia de céntimos cada mes: no
-   tiene precio fijo en euros, así que tampoco sale. La devolución es negativa y no llega al calendario. */
+   precio nuevo, una prorrata o un cobro doble, y no se dice. Lo anual, con uno y un año entre los dos: como en `csPrecio`,
+   no se espera otro año para creérselo. Una pagada en otra moneda cambia de céntimos cada mes: no tiene precio fijo en
+   euros, así que tampoco sale. La devolución es negativa y no llega al calendario. */
+/* Cuántas veces cobra al año (`n`) y cada cuántos meses (`cada`; 0 si van salteados). Un recibo trae `per:"mes"` aunque sea
+   trimestral: sus meses son los que marca Recibos, y contarlo como mensual triplicaba el ahorro (repaso del 24/12). */
+function cbCadencia(it){
+  if(it.per==="semana") return {n:FREQ_M.semana*12/(it.cada||1),cada:0};
+  const anual=it.per==="anio";
+  if(!it.fijo) return {n:(anual?1:12)/(it.cada||1),cada:(anual?12:1)*(it.cada||1)};
+  const ms=chargeMonths(it.fijo), n=ms.length||(anual?1:12);
+  return {n:n,cada:ms.every(function(m,i){ return ((ms[(i+1)%n]-m+11)%12+1)*n===12; })?12/n:0};
+}
+/* Qué parte de cada cargo es suya. En un recibo compartido el banco cobra el total y todas las pantallas cuentan lo suyo; se
+   guarda la proporción porque el precio que acaba de subir puede no estar aún en el recibo. */
+function cbParte(it,hoy){
+  const f=it.fijo; if(!f) return 1;
+  for(let i=0;i<12;i++){
+    const a=csAM(hoy.ym+i); if(!occursIn(f,a.m)||fixedSoloMes(f,a.y,a.m)) continue;
+    const mio=Number(occAmountIn(f,a.m,a.y)), banco=Number(fixedBancoIn(f,a.m,a.y));
+    return mio>=0&&banco>0&&csCent(mio)!==csCent(banco)?mio/banco:1;
+  }
+  return 1;
+}
 function cbNiveles(it){
-  const medio=(it.per==="semana"?7:it.per==="anio"?365.25:30.44)*(it.cada||1)*CS_DIA/2, out=[];
+  const medio=365.25/cbCadencia(it).n*CS_DIA/2, out=[];
   it.filas.filter(function(r){ return csFirme(r.e)&&r.amount>0; }).forEach(function(r){
     const u=out[out.length-1], c=csCent(r.amount);
     if(u&&u.c===c&&(u.e.origCur||"")===(r.e.origCur||"")){ if(r.ms-u.ms>medio){ u.n++; u.ms=r.ms; } }
-    else out.push({c:c,n:1,ms:r.ms,ym:csYmDe(String(r.e.date)),e:r.e});
+    else out.push({c:c,n:1,ini:r.ms,ms:r.ms,ym:csYmDe(String(r.e.date)),e:r.e});
   });
   return out;
 }
 // Lo que pesa al mes, en céntimos: con ellos se suma, y así el botón dice justo la suma de lo marcado.
-function cbMensual(it,c){ return Math.round(it.per==="semana"?c*52/12:it.per==="anio"?c/12:c/(it.cada||1)); }
+function cbMensual(it,c){ return Math.round(c*cbCadencia(it).n/12); }
 /* De este último año: «desde marzo» no puede ser el marzo de hace dos. */
 function cbSubidas(m, vigila){
-  const corte=new Date(m.hoy.y,m.hoy.m-3,1).getTime();
   return m.items.filter(function(it){
-    const u=it.filas[it.filas.length-1];
-    return !it.dentro&&!it.baja&&u&&(it.serie?it.viva:u.ms>=corte)&&!cbVigilada(it,vigila);
+    // Lo que el calendario no sabe si es una suscripción (`ojo`: la academia, la peluquería) no se ofrece para quitar.
+    const u=it.filas[it.filas.length-1]; if(!u||it.dentro||it.baja||it.ojo||cbVigilada(it,vigila)) return false;
+    return it.serie?it.viva:u.ms>=new Date(m.hoy.y,m.hoy.m-2-Math.max(1,Math.ceil(12/cbCadencia(it).n)),1).getTime();
   }).map(function(it){
-    const l=cbNiveles(it), a=l[l.length-1], de=l[l.length-2];
-    if(!a||!de||a.n<2||de.n<2||a.c<=de.c||a.ym<m.hoy.ym-11) return null;
+    const cad=cbCadencia(it), anual=cad.n===1, min=anual?1:2, l=cbNiveles(it), a=l.pop();
+    // El precio de antes es el último que fue fijo: un cobro suelto entre los dos no lo es.
+    const de=l.filter(function(x){ return x.n>=min; }).pop();
+    if(!a||!de||a.n<min||a.ym<m.hoy.ym-11||anual&&(a.ini-de.ms<300*CS_DIA||a.c>de.c*1.6)) return null;
     // Cobrada en otra moneda, o cambiada de moneda: los euros se mueven solos. Sube si sube en la suya.
     const x=de.e, y=a.e;
     if((x.origCur||"")!==(y.origCur||"")||y.origCur&&!(Math.abs(y.origAmount)>Math.abs(x.origAmount))) return null;
-    const mes=cbMensual(it,a.c);
-    return {key:it.key,nombre:it.nombre,cat:it.cat,per:it.per,cada:it.cada||1,de:de.c/100,a:a.c/100,desde:a.ym,mes:mes,mas:mes-cbMensual(it,de.c),item:it};
+    const p=cbParte(it,m.hoy), ca=Math.round(a.c*p), cd=Math.round(de.c*p), mes=cbMensual(it,ca);
+    if(ca<=cd) return null;
+    return {key:it.key,nombre:it.nombre,cat:it.cat,per:it.per,cobros:cad.n,cada:cad.cada,parte:p!==1,de:cd/100,a:ca/100,desde:a.ym,mes:mes,mas:mes-cbMensual(it,cd),item:it};
   }).filter(Boolean).sort(function(a,b){ return b.mas-a.mas||b.mes-a.mes||(a.nombre<b.nombre?-1:1); });
 }
 function cbSuma(l,campo){ return l.reduce(function(t,x){ return t+x[campo]; },0)/100; }
@@ -44,81 +68,111 @@ function cbSuma(l,campo){ return l.reduce(function(t,x){ return t+x[campo]; },0)
 const CB_DIA=864e5;
 function cbHoy(ms){ const p=madridYmdParts(ms); return p.ym+"-"+String(p.d).padStart(2,"0"); }
 function cbDia(e){ return typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}/.test(e.date)?e.date.slice(0,10):cbHoy(dateMs(e.date)); }
-function cbNombres(e){ return [e.merchant,e.obName].map(catKey).filter(Boolean); }
+/* Los nombres que dicen QUÉ COMERCIO es. El de la pasarela sola («PayPal», «PAYPAL *1234567») vale para cualquier compra: con él,
+   unos zapatos pagados por PayPal avisaban como el juego dado de baja (repaso del 24/12). Con nombre detrás sí vale. */
+const CB_PASARELA=/^(paypal|pypl|pp|stripe|klarna|sumup|izettle|zettle|redsys|adyen|mollie|paddle|sequra|aplazame|bizum|sq|pay)$/;
+const CB_RELLENO=/^(europe|sarl|et|cie|sca|www|com|net|es|google|apple|amazon|compra|pago|pagos|cargo|recibo|tarjeta|en|de|con|por)$/;
+function cbPropio(k){
+  const w=k.split(/[^a-z0-9]+/).filter(Boolean);
+  return !w.some(function(x){ return CB_PASARELA.test(x); })||w.some(function(x){ return x.length>1&&!/\d/.test(x)&&!CB_PASARELA.test(x)&&!CB_RELLENO.test(x)&&!BASE_SOCIEDAD[x]; });
+}
+function cbNombres(e){ return [e.merchant,e.obName].map(catKey).filter(function(k){ return k&&cbPropio(k); }); }
 // Un cobro de verdad: ni ingreso, ni traspaso, ni el posible repetido, que es el mismo cargo leído dos veces.
 function cbCargo(e){ return !!e&&e.amount>0&&!e.possibleDup&&!e.autoGemelo&&!CAT_NEUTRAS[e.category]&&e.category!=="ingreso"; }
-function cbCerca(a,b){ return Math.abs(a-b)<=Math.max(0.5,Math.max(a,b)*0.1); }
 function cbVigilada(it,vigila){
   return (vigila||[]).find(function(v){ return v&&v.per===it.per&&(v.tiendas||[]).some(function(k){ return it.mkeys.indexOf(k)>=0; })
-    &&(!v.varias||cbCerca(v.imp,it.filas.length?it.filas[it.filas.length-1].amount:v.imp)); })||null;
+    &&(!v.varias||it.filas.some(function(r){ return csCent(r.amount)===csCent(v.imp); })); })||null;
 }
-/* Lo que se guarda al marcarla. `varias`: ese comercio cobra más cosas (una tienda de aplicaciones, dos suscripciones), y
-   entonces solo avisa un cargo de su importe. `vistos`: los cobros retenidos que ya estaban; al confirmarse entran con
-   fecha de después y no son un cobro nuevo. */
+/* Lo que se guarda al marcarla. Sin ningún nombre propio (`tiendas` vacía) no hay a quién vigilar, y la hoja lo dice.
+   `varias`: ese comercio cobra más cosas (una tienda de aplicaciones, dos suscripciones). `otras`: las que se repiten, con su
+   importe, su último cobro y cada cuántos días: con eso se sabe qué cargos son de la que sigue activa. `vistos`: los
+   retenidos y los del día, que ya estaban; al confirmarse entran con fecha de después y no son un cobro nuevo. */
 function cbVigilancia(it, state, ahora){
-  const u=it.filas[it.filas.length-1], tiendas=Array.from(new Set(it.mkeys.concat.apply(it.mkeys,it.filas.slice(-3).map(function(r){ return cbNombres(r.e); }))));
-  const suyas=new Set(it.filas.map(function(r){ return r.e; })), hoy=cbHoy(ahora), imp=u.amount;
+  const filas=it.filas, u=filas[filas.length-1], tiendas=Array.from(new Set(it.mkeys.filter(cbPropio).concat.apply([],[it.mkeys.filter(cbPropio)].concat(filas.slice(-3).map(function(r){ return cbNombres(r.e); })))));
+  const suyas=new Set(filas.map(function(r){ return r.e; })), hoy=cbHoy(ahora), imp=u.amount, d=365.25/cbCadencia(it).n, por=new Map();
   const del=(state.expenses||[]).filter(function(e){ return cbCargo(e)&&cbNombres(e).some(function(k){ return tiendas.indexOf(k)>=0; }); });
-  return {id:"vg-"+uid(),nombre:it.nombre,cat:it.cat,per:it.per,tiendas:tiendas,imp:imp,desde:hoy,en:ahora,
-    varias:del.some(function(e){ return !suyas.has(e)&&!cbCerca(e.amount,imp)&&ahora-dateMs(e.date)<400*CB_DIA; }),
-    vistos:del.filter(function(e){ return !csFirme(e); }).map(cbHuella)};
+  const mas=del.filter(function(e){ return !suyas.has(e)&&csFirme(e)&&ahora-dateMs(e.date)<400*CB_DIA; });
+  mas.forEach(function(e){ csPone(por,csCent(e.amount),dateMs(e.date)); });
+  const otras=[]; por.forEach(function(l,c){
+    l.sort(function(a,b){ return a-b; }); const g=l.slice(1).map(function(x,i){ return (x-l[i])/CB_DIA; }).sort(function(a,b){ return a-b; });
+    if(g.length&&g[g.length>>1]>5) otras.push({c:c,u:l[l.length-1],g:Math.round(g[g.length>>1])});
+  });
+  // Dos iguales al mismo precio llegan juntas del calendario: cobra dos veces por periodo.
+  const igual=filas.filter(function(r){ return csCent(r.amount)===csCent(imp); });
+  if(igual.filter(function(r,i){ return i&&r.ms-igual[i-1].ms<d*CB_DIA*0.8; }).length>1) otras.push({c:csCent(imp),u:u.ms,g:Math.round(d)});
+  return {id:"vg-"+uid(),nombre:it.nombre,cat:it.cat,per:it.per,tiendas:tiendas,imp:imp,desde:hoy,en:ahora,varias:mas.length>0||otras.length>0,otras:otras,
+    vistos:del.filter(function(e){ return !csFirme(e)||cbDia(e)>=hoy; }).map(cbHuella)};
 }
 function cbHuella(e){ return {e:String(e.id||""),x:e.extId||null,f:cbDia(e),c:Math.round(e.amount*100)}; }
-/* ¿Es `e` el cargo de esta huella? Por su id o por la referencia del banco. Si aquella fila ya no está (el banco la cambió
-   por la firme, o la del aviso del móvil por la suya), por importe y fecha cercana; si está, son dos cargos. */
-function cbEs(h,e,hay){
-  if(h.e&&h.e===String(e.id)||h.x&&(h.x===e.extId||h.x===e.obPendingRef)) return true;
-  const c=Math.round(e.amount*100);
-  return !(h.e&&hay.has(h.e))&&Math.abs(c-h.c)<=Math.max(50,h.c*0.02)&&Math.abs(Date.parse(cbDia(e))-Date.parse(h.f))<=7*CB_DIA;
+/* ¿Es `e` el cargo de esta huella? Por su id o por la referencia del banco, que solo vale cerca: hay quien repite la misma cada
+   mes. Si aquella fila ya no está (el banco la cambió por la firme, o la del aviso del móvil por la suya), por importe y
+   fecha; si está, son dos cargos. `dias`: lo que puede tardar en confirmarse, siempre menos que el cobro siguiente. */
+function cbEs(h,e,hay,dias){
+  if(h.e&&h.e===String(e.id)) return true;
+  const lejos=Math.abs(Date.parse(cbDia(e))-Date.parse(h.f))/CB_DIA;
+  if(h.x&&(h.x===e.extId||h.x===e.obPendingRef)&&lejos<=Math.max(6,dias*1.5)) return true;
+  return !!hay&&!(h.e&&hay.has(h.e))&&Math.abs(Math.round(e.amount*100)-h.c)<=Math.max(50,h.c*0.02)&&lejos<=dias;
 }
-/* Los cargos por los que hay que avisar AHORA, cada uno una vez. Solo los firmes y de un día posterior al de la marca: del
-   mismo día no se sabe si fue antes o después. Una huella tapa un solo cargo. */
+/* Qué es cada cargo de su comercio, por fecha: "si", "duda" (cobra más cosas y puede ser de otra), "hoy" (el día en que la marcó: no
+   se sabe si fue antes de darla de baja) o nada. Las otras gastan un cargo suyo por periodo: el segundo ya no se explica con ellas. */
+function cbClases(v,suyos){
+  const ult=(v.otras||[]).map(function(o){ return {c:o.c,u:o.u,g:o.g*0.8*CB_DIA}; }), mio=Math.round(v.imp*100);
+  return suyos.map(function(e){
+    const c=Math.round(e.amount*100), o=ult.find(function(o){ return o.c===c; });
+    if(o){ const ms=dateMs(e.date); if(ms-o.u>=o.g){ o.u=ms; return null; } return {e:e,como:"duda"}; }
+    if(v.varias&&c!==mio) return c>=mio*0.6&&c<=mio*1.6?{e:e,como:"duda"}:null;
+    return {e:e,como:cbDia(e)===v.desde?"hoy":"si"};
+  }).filter(Boolean);
+}
+/* Los cargos por los que hay que avisar AHORA, cada uno una vez. Solo los firmes y desde el día de la marca. Una huella tapa un solo
+   cargo, y el sello de lo avisado vale para toda vigilancia de ese comercio: marcada en dos móviles hay dos, y avisaba dos veces. */
 function cbNuevos(state){
   const vigila=(state.subsVigila||[]).filter(function(v){ return v&&v.id&&v.desde&&Array.isArray(v.tiendas); });
   if(!vigila.length) return [];
   const desde=vigila.reduce(function(a,v){ return v.desde<a?v.desde:a; },vigila[0].desde), del=expenseDeletedSet(state), hay=new Set(), van=[];
   (state.expenses||[]).forEach(function(e){
     if(!e) return; if(e.id) hay.add(String(e.id));
-    if(cbCargo(e)&&!e.obPending&&cbDia(e)>desde&&!expenseIsTombstoned(e,del)) van.push(e);
+    if(cbCargo(e)&&!e.obPending&&cbDia(e)>=desde&&!expenseIsTombstoned(e,del)) van.push(e);
   });
-  const out=[], dichos=new Set();
+  const out=[], dichos=new Map();
   vigila.forEach(function(v){
-    const huellas=(v.vistos||[]).concat((state.subsAvisado||[]).filter(function(a){ return a&&a.v===v.id; }));
-    const suyos=van.filter(function(e){ return cbDia(e)>v.desde&&cbNombres(e).some(function(k){ return v.tiendas.indexOf(k)>=0; })&&(!v.varias||cbCerca(e.amount,v.imp)); })
-      .sort(function(a,b){ return cbDia(a)<cbDia(b)?-1:1; });
-    const usada=new Set(), tapa=function(e,vale){ const i=huellas.findIndex(function(h,n){ return !usada.has(n)&&vale(h,e); }); if(i>=0) usada.add(i); return i>=0; };
+    const es=function(k){ return v.tiendas.indexOf(k)>=0; }, sem=v.per==="semana";
+    const huellas=(v.vistos||[]).map(function(h){ return {h:h,d:sem?5:14}; }).concat((state.subsAvisado||[]).filter(function(a){ return a&&(a.t||[]).some(es); }).map(function(h){ return {h:h,d:sem?5:7}; }));
+    const suyos=van.filter(function(e){ return cbDia(e)>=v.desde&&cbNombres(e).some(es); }).sort(function(a,b){ return dateMs(a.date)-dateMs(b.date); });
+    const usada=new Set(), libre=function(hay){ return function(x){ const i=huellas.findIndex(function(y,n){ return !usada.has(n)&&cbEs(y.h,x.e,hay,y.d); }); if(i>=0) usada.add(i); return i<0; }; };
     // Primero las que se reconocen por su id: si no, un cargo parecido gastaba la huella de otro.
-    const fijo=function(h,e){ return cbEs(Object.assign({},h,{f:""}),e,hay); };
-    suyos.filter(function(e){ return !tapa(e,fijo); }).filter(function(e){ return !tapa(e,function(h,x){ return cbEs(h,x,hay); }); }).forEach(function(e){
-      // Marcada en los dos móviles a la vez hay dos vigilancias de la misma: un aviso.
-      if(dichos.has(e)) return; dichos.add(e);
-      out.push({v:v,e:e,sello:Object.assign({id:v.id+"|"+e.id,v:v.id},cbHuella(e))});
+    cbClases(v,suyos).filter(libre(null)).filter(libre(hay)).forEach(function(x){
+      const e=x.e, n=cbNombres(e), y=dichos.get(e);
+      // Marcadas las dos de la misma empresa, cada cargo es de la suya: si una lo sabe, manda sobre la que duda.
+      if(y){ if(x.como==="si"&&y.como!=="si"){ y.v=v; y.como="si"; } return; }
+      const z={v:v,e:e,como:x.como,sello:Object.assign({id:"av|"+n[0]+"|"+cbDia(e)+"|"+(e.extId||e.id),t:n},cbHuella(e))};
+      dichos.set(e,z); out.push(z);
     });
   });
   return out;
 }
 
 /* ---- 3. Dónde se dan de baja ----
-   Solo direcciones oficiales comprobadas una a una el `f` de su fila: responden, son del dominio del servicio y, o su propia
-   ayuda las da para cancelar, o son esa ayuda. HBO Max, DAZN, Movistar Plus+, Audible, Canva, Adobe y Crunchyroll se quedan
-   fuera: contestan lo mismo a una dirección inventada o no se dejan leer, así que no se sabe si la página es esa. La
-   primera que casa manda: lo cobrado por Google o Apple con su nombre se cancela en su servicio. */
+   Solo direcciones oficiales. La prueba no es que respondan (casi todas llevan a la entrada igual con una ruta inventada): es la
+   página de AYUDA del propio servicio que las enlaza para cancelar, leída el `f` de su fila y apuntada a su lado; donde pone
+   «ayuda», la fila es esa página. HBO Max, DAZN, Movistar Plus+, Audible, Canva, Adobe y Crunchyroll, sin esa prueba, se quedan
+   fuera. La primera que casa manda: lo cobrado por Google o Apple con su nombre se cancela en su servicio. */
 const CB_BAJAS=[
-  {re:/netflix/, url:"https://www.netflix.com/cancelplan", f:"2026-12-24"},
-  {re:/spotify/, url:"https://www.spotify.com/account/subscription/manage/", f:"2026-12-24"},
-  {re:/disney ?(\+|plus)/, url:"https://www.disneyplus.com/es-es/commerce/account", f:"2026-12-24"},
-  {re:/prime ?video|(amazon|amzn).*prime/, url:"https://www.amazon.es/mm/pipeline/cancellation", f:"2026-12-24"},
-  {re:/youtube/, url:"https://www.youtube.com/paid_memberships", f:"2026-12-24"},
-  {re:/google one|google storage/, url:"https://support.google.com/googleone/answer/9056360?hl=es", f:"2026-12-24"},
-  {re:/google play/, url:"https://play.google.com/store/account/subscriptions", f:"2026-12-24"},
-  {re:/apple\.com\/bill|itunes|icloud|apple (music|tv|one|arcade)/, url:"https://account.apple.com/account/manage/section/subscriptions", f:"2026-12-24"},
-  {re:/microsoft 365|office 365|microsoft\*365/, url:"https://account.microsoft.com/services/microsoft365", f:"2026-12-24"},
-  {re:/playstation|ps plus/, url:"https://www.playstation.com/es-es/support/store/cancel-ps-store-subscription/", f:"2026-12-24"},
-  {re:/chatgpt|openai/, url:"https://help.openai.com/es-es/articles/7232927-canceling-your-chatgpt-subscription", f:"2026-12-24"},
-  {re:/claude\.ai|anthropic/, url:"https://claude.ai/settings/billing", f:"2026-12-24"},
-  {re:/dropbox/, url:"https://www.dropbox.com/account/billing", f:"2026-12-24"},
-  {re:/deezer/, url:"https://support.deezer.com/hc/es/articles/214349245", f:"2026-12-24"},
-  {re:/filmin/, url:"https://ayuda.filmin.es/es/support/solutions/articles/47001259971", f:"2026-12-24"}
+  {re:/netflix/, url:"https://www.netflix.com/cancelplan", f:"2026-12-24"}, // help.netflix.com/es-es/node/407
+  {re:/spotify/, url:"https://www.spotify.com/account/subscription/manage/", f:"2026-12-24"}, // support.spotify.com/es/article/cancel-premium
+  {re:/disney ?(\+|plus)/, url:"https://help.disneyplus.com/es/article/disneyplus-cancel", f:"2026-12-24"}, // ayuda; sale en help.disneyplus.com/csp/region-sitemap?country=ES
+  {re:/prime ?video|(amazon|amzn).*prime/, url:"https://www.amazon.es/mm/pipeline/cancellation", f:"2026-12-24"}, // amazon.es/gp/help/customer/display.html?nodeId=GTJQ7QZY7QL2HK4Y
+  {re:/youtube/, url:"https://www.youtube.com/paid_memberships", f:"2026-12-24"}, // support.google.com/youtube/answer/6308278
+  {re:/google one|google storage/, url:"https://support.google.com/googleone/answer/9056360?hl=es", f:"2026-12-24"}, // ayuda
+  {re:/google play/, url:"https://play.google.com/store/account/subscriptions", f:"2026-12-24"}, // support.google.com/googleplay/answer/7018481
+  {re:/apple\.com\/bill|itunes|icloud|apple (music|tv|one|arcade)/, url:"https://account.apple.com/account/manage/section/subscriptions", f:"2026-12-24"}, // support.apple.com/es-es/118428
+  {re:/microsoft 365|office 365|microsoft\*365/, url:"https://account.microsoft.com/services/microsoft365", f:"2026-12-24"}, // support.microsoft.com/es-es/accounts-billing/subscriptions/cancel-a-microsoft-365-subscription
+  {re:/playstation|ps plus/, url:"https://www.playstation.com/es-es/support/store/cancel-ps-store-subscription/", f:"2026-12-24"}, // ayuda
+  {re:/chatgpt|openai/, url:"https://help.openai.com/es-es/articles/7232927-canceling-your-chatgpt-subscription", f:"2026-12-24"}, // ayuda
+  {re:/claude\.ai|anthropic/, url:"https://claude.ai/settings/billing", f:"2026-12-24"}, // support.claude.com/en/articles/8325617
+  {re:/dropbox/, url:"https://www.dropbox.com/account/billing", f:"2026-12-24"}, // help.dropbox.com/es-es/plans/downgrade-dropbox-individual-plans
+  {re:/deezer/, url:"https://support.deezer.com/hc/es/articles/214349245", f:"2026-12-24"}, // ayuda
+  {re:/filmin/, url:"https://ayuda.filmin.es/es/support/solutions/articles/47001259971", f:"2026-12-24"} // ayuda
 ];
 function cbPagina(nombres){ return CB_BAJAS.find(function(b){ return nombres.some(function(n){ return b.re.test(catKey(n)); }); })||null; }
 
@@ -129,9 +183,9 @@ const _cbYa=new Set();
 function cbAvisa(state,o){
   const x=cbNuevos(state).find(function(x){ return !_cbYa.has(x.sello.id); }); if(!x) return false;
   _cbYa.add(x.sello.id);
-  const txt=function(){ return tf("cb_av_b",{n:x.v.nombre,x:eur(x.e.amount)}); };
+  const txt=function(){ return tf(x.como==="si"?"cb_av_b":x.como==="hoy"?"cb_av_h":"cb_av_d",{n:x.v.nombre,x:eur(x.e.amount)}); };
   if(o.nat&&o.nat.showNotification){
-    try{ Promise.resolve(o.nat.showNotification({title:t("cb_av_t"),body:txt(),gotoTarget:"exp|"+x.e.amount+"|"+(x.e.merchant||x.v.nombre),tag:"vuelve-"+x.sello.id})).catch(function(){}); }catch(e){}
+    try{ Promise.resolve(o.nat.showNotification({title:t(x.como==="si"?"cb_av_t":"cb_av_t2"),body:txt(),gotoTarget:"exp|"+x.e.amount+"|"+(x.e.merchant||x.v.nombre),tag:"vuelve-"+x.sello.id})).catch(function(){}); }catch(e){}
   }
   o.toast(txt);
   o.set(function(s){ const l=s.subsAvisado||[]; return l.some(function(a){ return a&&a.id===x.sello.id; })?s:Object.assign({},s,{subsAvisado:l.concat([x.sello])}); });
