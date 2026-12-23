@@ -11122,8 +11122,9 @@ function goalSyncEqual(a,b){
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
-   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
-   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
+   Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
+   aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se
+   acepta: gana el mayor. Lo que de verdad sobra se mira al pintar (`despensaAlDia`).
    `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
 function esDespensa(x){ return !!x&&Number.isFinite(x.despensa); }
 // Los que son un toque; los que llevan `de` los escribe `despensaCon`.
@@ -11145,24 +11146,23 @@ function despensaPar(a, b){
   return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
 }
 function despensaUne(g, x){
-  const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
+  const vg=g.v||1, vx=x.v||1, extra={};
   // En orden: los dos móviles tienen que escribir lo mismo.
   const vio=Array.from(new Set((g.vio||[]).concat(x.vio||[]))).sort();
   if(vio.length) extra.vio=vio;
-  /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
-     ese móvil pudo contar con el resto para otra vez. */
-  if(vg!==vx){
-    const baja=queda===g?x:g;
-    return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
-  }
+  // Vuelta a usar tras deshacerla, manda la última.
+  if(vg!==vx) return Object.assign({},vx>vg?x:g,extra);
   const f=despensaMs, mg=despensaMes(f(g)), mx=despensaMes(f(x));
-  // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
-  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
-  extra.amount=Math.max(g.amount,x.amount);
+  // En el mes del primero. Dentro de él, la que sigue sin cerrar: si toca cerrarla, se ve al pintar.
+  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!g.cerrada, q={};
+  if(x.deshecha||g.deshecha){ extra.amount=0; extra.deshecha=true; }else extra.amount=Math.min(g.amount,x.amount);
   if(suya) extra.date=x.date;
-  if(x.cerrada||g.cerrada) extra.cerrada=true;
-  if(x.q||g.q){ const q=extra.q=Object.assign({},g.q); Object.keys(x.q||{}).forEach(function(k){ q[k]=Math.max(q[k]||0,x.q[k]); }); }
-  return Object.assign({},g,extra);
+  const out=Object.assign({},g,extra);
+  if(!x.cerrada) delete out.cerrada;
+  delete out.q;
+  Object.keys(g.q||{}).forEach(function(k){ if(x.q&&x.q[k]>0) q[k]=Math.min(g.q[k],x.q[k]); });
+  if(Object.keys(q).length) out.q=q;
+  return out;
 }
 /* El registro con lo que se ha quitado a un toque de un mes que ya pasó (`q`, en céntimos por mes): ese mes no se toca, y la baja
    va en un asiento positivo en el mes en que se quitó. Se rehace desde el toque, así que no puede quedar suelto. */
@@ -15428,9 +15428,9 @@ function settingsDeps(settings, keys){
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio.
    `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró. */
 const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaMano","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
-const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","cuotaMano","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -18714,6 +18714,10 @@ const GX_BUSCA_DEDO={
   onTouchStart:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); },
   onTouchMove:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); }
 };
+/* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
+   sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
+   `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
+function gastosVeMovs(){ try{ window.dispatchEvent(new CustomEvent("mc-gastos-movs")); }catch(e){} }
 function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, forceAllTs, onGoPlan, onGoInversiones, onRefreshExpenses}){
   /* «Ver todo» desde una ficha puede llegar antes de que Gastos termine de montar. Conservamos
      ese destino solo durante la navegación: el estado inicial lo consume y el evento cubre el
@@ -18732,9 +18736,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     cycleEnabledPrev.current=cycleEnabled;
     setPreset(cycleEnabled?"cycle":"months");
   },[cycleEnabled]);
-  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: entrar en Gastos es
-     siempre venir a ver movimientos. El ref es para quien vive fuera del render (el observador
-     de la paginación, el tirón). */
+  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: abrir la app es venir a
+     ver movimientos. El ref es para quien vive fuera del render (el observador de la paginación,
+     el tirón). */
   const [secc,setSecc]=useState("movs");
   const seccRef=useRef(secc); seccRef.current=secc;
   /* EN TABLETA (`mc-ancho`) Movimientos está siempre a la derecha y la columna de la izquierda enseña
@@ -18758,24 +18762,27 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const cicloSelRef=useRef(cicloSel); cicloSelRef.current=cicloSel;
   const catFilRef=useRef(catFil); catFilRef.current=catFil;
   const mesSelRef=useRef(mesSel); mesSelRef.current=mesSel;
-  /* Al salir de Gastos vuelve a Movimientos, sin filtro de categoría y en el mes en curso: todas
-     las puertas de entrada (Inicio «Ver gastos», «Ver todo» de una cuenta, la notificación,
-     importar) vienen a ver movimientos, y quedarse en Categorías o filtrado haría que aterrizaran
-     en otra cosa. Se hace en un hueco libre y solo si sigue fuera: no puede costar un render en
-     mitad del gesto de cambiar de pestaña. */
+  /* Al salir de Gastos se sueltan el filtro de categoría y el mes elegido, pero la SECCIÓN se queda:
+     ir un momento a Plan desde el calendario y volver lo perdía (dueño, 23/12/2026). A Movimientos
+     lleva la puerta que viene a verlos (`gastosVeMovs`). Se hace en un hueco libre y solo si sigue
+     fuera: no puede costar un render en mitad del gesto de cambiar de pestaña. */
   useEffect(function(){
     let fuera=false;
     return mcOnGastosActive(function(active){
       fuera=!active;
-      if(active || seccRef.current==="movs" && !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
+      if(active || !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
       mcScheduleIdle(function(){
         if(!fuera) return;
-        if(seccRef.current!=="movs") setSecc("movs");
         if(catFilRef.current) setCatFil(null);
         if(mesSelRef.current) setMesSel(null);
         if(cicloSelRef.current!=null) setCicloSel(null);
       }, 1500);
     });
+  },[]);
+  useEffect(function(){
+    const h=function(){ setSecc("movs"); setCatFil(null); setMesSel(null); setCicloSel(null); };
+    window.addEventListener("mc-gastos-movs",h);
+    return function(){ window.removeEventListener("mc-gastos-movs",h); };
   },[]);
   // Tras importar una hoja: salta a "Todo" — lo importado suele traer fechas fuera del mes en
   // curso, y "Este mes" las tapaba en silencio (feedback 2026-08-01).
@@ -19292,6 +19299,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
         if(prevNo.indexOf(k)<0) fuera.cuotaNo=prevNo.concat([k]).slice(-200);
+        if(s.cuotaMano && s.cuotaMano[k]){ fuera.cuotaMano=Object.assign({},s.cuotaMano); delete fuera.cuotaMano[k]; }
         // Y olvida el comercio que se aprendió al marcarla a mano, o el siguiente cargo volvería (4.22.2).
         const ak=cuotaAliasKey(ex);
         if(ak && s.cuotaAlias && s.cuotaAlias[ak]){ fuera.cuotaAlias=Object.assign({},s.cuotaAlias); delete fuera.cuotaAlias[ak]; }
@@ -32511,21 +32519,50 @@ function cuotaAliasKey(e){
   return k ? ent+"|"+k : null;
 }
 const CUOTA_ALIAS_DIAS=15;
+/* LA CUOTA PUESTA A MANO VIAJA (23/12/2026). En una fila del banco la marca va en `source`; la del aviso del
+   móvil y la apuntada a mano no la pueden llevar ahí, así que el otro aparato no se enteraba y hacía otras
+   cuentas. Va en el estado, `state.cuotaMano` = {clave del gasto: deuda}, y `fusionarEstado3` la junta clave
+   a clave. → la deuda que él eligió para esa fila, o null. «Esto no es la cuota» (`cuotaNo`) manda.
+   SIN TOPE, a propósito: cada entrada es un toque suyo, y un tope tiraría el enlace más antiguo sin decirlo. */
+function cuotaManoDe(s, e){
+  const k=s&&s.cuotaMano&&e&&e.amount>0&&!e.possibleDup?keyOfExpense(e):null;
+  const id=k&&Object.prototype.hasOwnProperty.call(s.cuotaMano,k)&&(s.cuotaNo||[]).indexOf(k)<0?s.cuotaMano[k]:null;
+  return id&&(s.debts||[]).some(function(d){ return d&&d.id===id; })?id:null;
+}
+const cuotaViajaEnFila=function(e){ return expenseSourceForCloud(e).indexOf("~deuda.")>=0; };
+/* Y quitarla también llega: sin esto, el aparato que la recibió se la quedaba para siempre. La categoría la
+   trae la nube en la lectura siguiente, que ya no encuentra una cuota que proteger. */
+function cuotaManoQuita(s){
+  const no=new Set(s.cuotaNo||[]); let out=s.expenses||[];
+  if(no.size) out.forEach(function(e,i){
+    if(!e||!e.debtId||!e.debtManual||e.cuotaPend||cuotaViajaEnFila(e)||!no.has(keyOfExpense(e))) return;
+    if(out===s.expenses) out=out.slice();
+    const y=Object.assign({}, e); delete y.debtId; delete y.debtManual; out[i]=y;
+  });
+  return out===s.expenses||!s.expenses?s:Object.assign({}, s, { expenses:out });
+}
 function cuotasDeDeudaPorMarcar(s){
   const todas=((s&&s.debts)||[]).filter(function(d){ return d && d.id; });
   // La última cuota se reconoce aunque ya haya dejado el saldo a 0 (revisión de dinero 234, H-A2).
   const debts=todas.filter(function(d){ return debtCuotaReciente(d); });
   const alias=(s&&s.cuotaAlias)||{};
   const hayAlias=Object.keys(alias).length>0;
-  if(!debts.length && !hayAlias) return [];
+  const out=[], tomado=new Set();
+  const exps=(s&&s.expenses)||[];
+  // Lo que él puso a mano en otro aparato, lo primero: ocupa su cuota y no compite con lo que se deduce.
+  if(s&&s.cuotaMano) exps.forEach(function(e){
+    const id=cuotaManoDe(s,e);
+    if(id&&(e.debtId!==id||!e.debtManual)){ tomado.add(e); out.push({ e:e, debtId:id, mano:true }); }
+  });
+  if(!debts.length && !hayAlias) return out;
   const desde=cuotaDesdeMs();
   const no={}; ((s&&s.cuotaNo)||[]).forEach(function(k){ no[k]=1; });
-  const exps=(s&&s.expenses)||[];
-  const usada=cuotasUsadas(todas, exps);
+  const aMano=new Map(out.map(function(a){ return [a.e,a.debtId]; }));
+  const usada=cuotasUsadas(todas, aMano.size?exps.map(function(e){ return aMano.has(e)?Object.assign({},e,{category:DEUDA_CAT.id,debtId:aMano.get(e),debtManual:true}):e; }):exps);
   const cands=[], sueltos=[];
   exps.forEach(function(e){
     // Una aportación a meta ya tiene dueño: el motor no la reclama como cuota (una marca por gasto).
-    if(!e || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
+    if(!e || tomado.has(e) || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
     // A mano, solo si ya está en «Deudas» (se re-deduce la deuda tras reinstalar).
     if(isManualExpenseSource(e.source) && e.category!=="deudas") return;
     // Un traspaso o una inversión no casa SOLO con una cuota… salvo que él ya enseñó ese comercio
@@ -32549,7 +32586,6 @@ function cuotasDeDeudaPorMarcar(s){
     }
   });
   cands.sort(function(a,b){ return a.score-b.score; });
-  const out=[], tomado=new Set();
   cands.forEach(function(c){
     if(usada[c.key] || tomado.has(c.e)) return;
     usada[c.key]=1; tomado.add(c.e);
@@ -32581,14 +32617,15 @@ function expenseSourceActionSnapshot(s,id){
 }
 /* Aplica la pasada. Puro: devuelve `{state, marcadas}` (las filas YA marcadas, para subirlas) o
    null si no hay nada que marcar — así el efecto que la llama no entra en bucle. */
-function marcarCuotasDeDeuda(s){
-  const asig=cuotasDeDeudaPorMarcar(s);
-  if(!asig.length) return null;
-  const por=new Map(); asig.forEach(function(a){ por.set(a.e, a.debtId); });
+function marcarCuotasDeDeuda(s0){
+  const s=s0?cuotaManoQuita(s0):s0, asig=cuotasDeDeudaPorMarcar(s);
+  if(!asig.length) return s===s0?null:{ state:s, marcadas:[] };
+  const por=new Map(), mano=new Set(); asig.forEach(function(a){ por.set(a.e, a.debtId); if(a.mano) mano.add(a.e); });
   const marcadas=[];
   const expenses=(s.expenses||[]).map(function(e){
     if(!por.has(e)) return e;
     const n=Object.assign({}, e, { category:DEUDA_CAT.id, debtId:por.get(e) });
+    if(mano.has(e)){ n.debtManual=true; delete n.reciboId; delete n.goalId; delete n.metaPend; }   // como `marcarCuotaAMano`
     marcadas.push(n);
     return n;
   });
@@ -32617,6 +32654,7 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if((s.cuotaNo||[]).indexOf(k)>=0) out.cuotaNo=(s.cuotaNo||[]).filter(function(x){ return x!==k; });
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
+  if(!cuotaViajaEnFila(e)) { out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[k]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
 /* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
@@ -37603,7 +37641,7 @@ function repCuotaPropia(state, d, y, m, today){
 const _repSinEnlazarMemo=new WeakMap();
 function repCuotasSinEnlazar(state){
   const exps=(state&&state.expenses)||[];
-  const k=[state&&state.debts,state&&state.cuotaNo,state&&state.cuotaAlias];
+  const k=[state&&state.debts,state&&state.cuotaNo,state&&state.cuotaAlias,state&&state.cuotaMano];
   const hit=_repSinEnlazarMemo.get(exps);
   if(hit&&hit.k.every(function(x,i){ return x===k[i]; })) return hit.m;
   const m=new Map();
@@ -38197,7 +38235,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado,s.catOverrides];
+    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -38620,7 +38658,7 @@ function RptMetaFicha({g,state,h,onClose}){
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
 function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.accounts,state.obAccounts,state.obLabels]);
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.cuotaMano,state.accounts,state.obAccounts,state.obLabels]);
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
   const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
@@ -40394,7 +40432,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c9a4fb985cb9533f6db66675f6324f2ccf72373346593bd58ee9950714c8cb4d";
+var _rnSha="988890390f80695af9b45c9d37ee7094c9588dfafd2767bd23eb499095fd4012";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40610,7 +40648,7 @@ function setIco(k, fallback){
 }
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -41232,7 +41270,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
-      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
+      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(vista, totals, showToast); }),
     grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
@@ -48042,7 +48080,7 @@ function HelpHost(){
         fab.click();
         return;
       }
-      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g) g.click(); return; }
+      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g){ React.startTransition(gastosVeMovs); g.click(); } return; }
       if(id==="accounts"){ var c=document.querySelector('.botnav-tab[data-tour="cartera"]'); if(c) c.click(); return; }
       if(id==="goals"||id==="debts"||id==="receipts"){
         var ptab=document.querySelector('.botnav-tab[data-tour="plan"]');
@@ -48765,26 +48803,32 @@ function App(){
       if(sub) sub.then(function(h){ if(h&&h.remove) return h.remove(); }).catch(function(){});
     };
   },[]);
-  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Escribe solo, así que espera a la
-     lectura de la nube en curso, gastos incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no
-     sobra nada, y lo que baja no vuelve a subir. Si esa lectura falla, vale lo que hubiera desde la última buena; y sin ninguna,
-     solo tras una edición de aquí, que ya hizo este estado más nuevo. */
-  const despensaLectura=useRef(null);
+  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Solo se PINTA:
+     abrir la app no puede bajar, vaciar ni cerrar lo guardado (23/12/2026). `vista` es el estado con eso puesto, para las pantallas,
+     el widget y los avisos; lo que se guarda, se sube o se copia es `state`. Espera a la lectura de la nube en curso, gastos
+     incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no sobra nada. */
+  const [despVista,setDespVista]=useState(null), despensaLectura=useRef(null);
   useEffect(function(){
     let vivo=true;
-    (pullOkRef.current||Promise.resolve(false)).then(function(ok){
+    const pon=function(){
       if(!vivo) return;
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })){ setDespVista(null); return; }
+      // Va aparte del index (precacheado). Si no llega, se ve lo guardado.
+      trozoCarga("despensa.js","mcDespensa").then(function(){
+        if(vivo) setDespVista(function(v){ return despensaVista(state,v); });
+      },function(){});
+    };
+    if(!cloudReadRef.current) pon();
+    (pullOkRef.current||Promise.resolve(false)).then(function(ok){
       const leida=cloudReadRef.current;
       if(ok) despensaLectura.current=leida;
-      if(cloud.enabled()&&(leida?leida!==despensaLectura.current:!planSyncEditToken(state))) return;
-      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })) return;
-      // Va aparte del index (precacheado). Si no llega, lo añadido sigue contando igual y se pone al día en cuanto llegue.
-      trozoCarga("despensa.js","mcDespensa").then(function(){
-        if(vivo) despensaPon(state,set);
-      },function(){});
+      if(!cloud.enabled()||!leida||leida===despensaLectura.current) pon();
     });
     return function(){ vivo=false; };
   },[state]);
+  const vista=useMemo(function(){
+    return despVista&&goalSyncEqual(despVista.de,state.reservaLog)?Object.assign({},state,{reservaLog:despVista.log}):state;
+  },[state,despVista]);
   // INC-0410 mensual: límite del asiento del mes en App.
   const wR=useRef(false),wS=useRef(0),wP=useRef(null),wC=useRef([]),wRead=useRef(null),wOwner=useRef(null);
   const bankJustConnected=useRef(false);    // marca la vuelta de ?bank=ok para sincronizar en cuanto haya sesión
@@ -50357,6 +50401,7 @@ function App(){
     }
     if(g==="gastos" || g.indexOf("exp|")===0){
       const gi=tabOrderOf(stateRef.current).indexOf("gastos");
+      gastosVeMovs();
       if(gi>=0) setTab(gi);
       if(g.indexOf("exp|")===0){
         const parts=g.split("|");
@@ -50489,7 +50534,7 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
@@ -51421,8 +51466,8 @@ function App(){
 
   /* Una sola racha compartida por Inicio y el detector de logros. Con históricos grandes,
      calcularla otra vez dentro de cada pantalla triplicaba el recorrido al terminar un sync. */
-  const budgetStreak=useMemo(function(){ return underBudgetStreak(state); },
-    [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,state.reservaLog,
+  const budgetStreak=useMemo(function(){ return underBudgetStreak(vista); },
+    [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,vista.reservaLog,
      state.settings&&state.settings.expenseBanks,state.settings&&state.settings.gTotalMode,budgetMonth].concat(stateDeps(state,RECIBO_STATE)));
 
   const [pricing,setPricing]=useState(false);
@@ -51568,7 +51613,7 @@ function App(){
     query();
     return function(){ vivo=false; clearTimeout(tm); };
   },[]);
-  const budW=wV2?dashboardBudgetStats(state):monthBudgetStats(state,Date.now());
+  const budW=wV2?dashboardBudgetStats(vista):monthBudgetStats(vista,Date.now());
   const trAccW=widgetBankOf(state);
   const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
   const wAnchor=wPay?keyOfExpense(wPay.inc):"";
@@ -51954,7 +51999,7 @@ function App(){
     if(state.onboarded===false||locked) return;
     // Antes de restaurar la sesión no hay permiso para avisar ni se debe gastar el sello.
     if(typeof alertCalendar!=="undefined"&&alertCalendar.ios&&(!alertAccount||showAuth)) return;
-    const bs=dashboardBudgetStats(state);
+    const bs=dashboardBudgetStats(vista);
     const bud=bs.budget!=null?bs.budget:0; if(!(bud>0)) return;
     const spent=Math.max(0, bs.against||0);
     const pct=spent/bud*100;
@@ -51974,7 +52019,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
+  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,vista.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){
@@ -52005,7 +52050,7 @@ function App(){
 
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
-    const g=gamifOf(state, totals, budgetStreak);
+    const g=gamifOf(vista, totals, budgetStreak);
     const stored=state.badges||[];
     const nowUnlocked=g.badges.filter(function(b){return b.unlocked;}).map(function(b){return b.id;});
     const fresh=nowUnlocked.filter(function(id){ return stored.indexOf(id)<0; });
@@ -52016,7 +52061,7 @@ function App(){
     if(levelUp){ showToast(tf("gm_levelup",{n:g.lvl+1})); }   // rediseño 1c: subir de nivel = aviso tranquilo, sin confeti (el confeti se reserva a metas)
     else if(fresh.length && seeded){ showToast(tf("gm_badge_new",{x:t("gm_b_"+fresh[0])})); }
   },[state.expenses,state.goals,state.budget,state.budgetByMonth,state.trRewardsTotal,
-     state.accounts,state.reservaLog,state.settings&&state.settings.expenseBanks,
+     state.accounts,vista.reservaLog,state.settings&&state.settings.expenseBanks,
      state.settings&&state.settings.gTotalMode,budgetStreak].concat(stateDeps(state,RECIBO_STATE)));
   const fetchPrices=function(silent){
     refreshFx();   // y también al pulsar "Precios USD"
@@ -52097,6 +52142,13 @@ function App(){
     goTab(i);
     const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
     if(pg) pg.scrollTop=0;
+  };
+  /* Entrar en Gastos a ver movimientos. En transición, para que el cambio de sección y el de pestaña
+     salgan en la misma pasada (ver `goTab`). Apuntar sin salir de Gastos no mueve de sección. */
+  const goGastosMovs=function(){
+    const i=tabIds.indexOf("gastos");
+    if(i>=0&&i!==tabRef.current) React.startTransition(gastosVeMovs);
+    goTabTop(i);
   };
   /* ADÓNDE LLEVA «Abrir en Cartera ›» DE LA FILA GRIS DE INVERSIONES (Gastos v5, 25/10/2026).
      El destino vive SOLO aquí a propósito: cuando exista la pestaña de inversiones (petición
@@ -53124,7 +53176,7 @@ function App(){
   const TABBYID={}; TABS.forEach(function(tt){ TABBYID[tt.id]=tt; });
   const pageFor=function(id){
     const simple=!!(state.settings&&state.settings.simpleMode);
-    if(id==="dash") return React.createElement(Dashboard,{state:state,totals:totals,set:set,showToast:showToast,
+    if(id==="dash") return React.createElement(Dashboard,{state:vista,totals:totals,set:set,showToast:showToast,
       onOpenSettings:function(){ setDrawerOpen(true); },
       onOpenProfile:function(){
         // Montar cerrado un frame y luego abrir: si montas ya con .open no hay animación de entrada.
@@ -53135,21 +53187,21 @@ function App(){
       // (`focusExp`), que sin id casa por importe y comercio.
       onGoGastos:function(e){
         if(e&&e.id) setGotoExp({id:e.id,amount:Math.abs(Number(e.amount)||0),merchant:e.merchant||"",ts:Date.now()});
-        const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i);
+        goGastosMovs();
       },
       // `foco`: {reciboId} o {goalId} para abrir ese recibo o esa meta al llegar (ver PlanTab).
       onGoPlan:function(seg,foco){ if(seg) setPlanGoto(Object.assign({id:seg,ts:Date.now()},foco||null)); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); }});
     // Sin prop `active`: ver `mcOnGastosActive` — si viaja por props, entrar en Gastos
     // reconstruye el árbol entero encima del gesto (asimetría Deudas→Gastos vs →Cartera).
-    if(id==="gastos") return React.createElement(Expenses,{state:state,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
+    if(id==="gastos") return React.createElement(Expenses,{state:vista,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
       // «Abrir en Plan · Deudas/Metas» de las filas grises (Gastos v5): mismo camino que Inicio.
       // `debtId`: si todas las cuotas del bloque son de una misma deuda, se aterriza en su tarjeta.
       onGoPlan:function(seg,debtId){ if(seg) setPlanGoto({id:seg,ts:Date.now(),debtId:debtId}); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); },
       onGoInversiones:goInversiones});
-    if(id==="plan") return React.createElement(PlanTab,{state:state,set:set,totals:totals,showToast:showToast,simple:simple,gotoSeg:planGoto,clearGoto:function(){ setPlanGoto(null); }});
+    if(id==="plan") return React.createElement(PlanTab,{state:vista,set:set,totals:totals,showToast:showToast,simple:simple,gotoSeg:planGoto,clearGoto:function(){ setPlanGoto(null); }});
     // El «Sincronizar» de Cartera actualiza TODO lo conectado: Open Banking + TR + MyInvestor
     // (petición 2026-07-18: «que también sincronice Trade Republic y MyInvestor»).
-    if(id==="cartera") return React.createElement(CarteraTab,{state:state,set:set,totals:totals,fetchPrices:fetchPrices,pricing:pricing,simple:simple,showToast:showToast,onBankSync:sincronizarAMano,syncInv,onReconnectBank:reconnectBank});
+    if(id==="cartera") return React.createElement(CarteraTab,{state:vista,set:set,totals:totals,fetchPrices:fetchPrices,pricing:pricing,simple:simple,showToast:showToast,onBankSync:sincronizarAMano,syncInv,onReconnectBank:reconnectBank});
     return null;
   };
 
@@ -53189,7 +53241,7 @@ function App(){
     tabIds.forEach(function(id){ if(id!=="gastos") out[id]=pageFor(id); });
     return out;
     // eslint-disable-next-line
-  },[state, totals, budgetStreak, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, langLoaded]);
+  },[vista, totals, budgetStreak, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, langLoaded]);
   /* Gastos iba en memo aparte POR la prop `active` — y esa prop era el lag. Ahora se entera
      por bus (`mcSetGastosActive` abajo) y comparte deps con las otras: entrar/salir de Gastos
      ya NO reconstruye Expenses. Se deja el memo propio por si mañana vuelve a necesitar algo
@@ -53197,7 +53249,7 @@ function App(){
   const contenidoGastos=useMemo(function(){
     return tabIds.indexOf("gastos")>=0 ? pageFor("gastos") : null;
     // eslint-disable-next-line
-  },[state, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
+  },[vista, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
   // Aviso barato a Expenses: sin setState en App que no haga falta, y sin re-render de Gastos.
   useEffect(function(){ mcSetGastosActive(tabIds[tab]==="gastos"); },[tab, tabIds]);
   useEffect(function(){ mcSetCarteraActive(tabIds[tab]==="cartera"); },[tab, tabIds]);
@@ -53305,8 +53357,9 @@ function App(){
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
-      goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+      goGastos:goGastosMovs}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
+      goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
@@ -53342,7 +53395,7 @@ function App(){
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+      drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",

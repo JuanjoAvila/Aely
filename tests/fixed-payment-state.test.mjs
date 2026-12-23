@@ -295,6 +295,8 @@ function createdBill(ctx,route,merchant){
   let state=Object.assign({},base,{fixed:[],bankTx:[],expenses:[]});
   const set=fn=>{state=fn(state);},noop=()=>{},element=ctx.React.createElement;
   ctx.React.createElement=(type,props,...children)=>({type,props:props||{},children});
+  // El calendario sujeta el hueco del mes con este gancho desde la 342 (23/12/2026); aquí no se pinta nada.
+  ctx.React.useInsertionEffect=noop;
   const nodes=root=>{const out=[];function walk(x){if(Array.isArray(x)){x.forEach(walk);return;}if(!x||typeof x!=="object")return;out.push(x);(x.children||[]).forEach(walk);}walk(root);return out;};
   try{
     let tree;
