@@ -4316,6 +4316,29 @@ function trMonthlyImportPlan(s,add,txs,now){
   });
   return {rows:changed.size?rows:add,changed:changed};
 }
+/* LO QUE TRAE EL BANCO TAMBIÉN PUEDE SER OTRA IGUAL (23/12/2026). Una fila que ya cambió de cuenta y, después, otra
+   compra igual en una de las que tuvo: si el banco no da su referencia no se sabe cuál es, y al entrar suelta se
+   fundía con la siguiente igual (se veían dos compras de tres). Ante la duda el cambio se deshace ANTES de
+   importar, y se decide como si no se hubiera hecho. Ella misma no cuenta como otra: es su referencia o, sin
+   referencia, una sola en la cuenta en la que está. */
+function separaConElBanco(s, txs, links){
+  const cambiada=function(e){ return e&&e.obAccAntes; };
+  if(!(txs||[]).length||!(s.expenses||[]).some(cambiada)) return s;
+  // La pendiente que se contabiliza con otra referencia sigue siendo ella.
+  const movidas=obReconcilePending(s.expenses,txs,links).expenses.filter(cambiada);
+  const importes=new Set(movidas.map(function(e){ return e.amount; })), sola={}, otras=[];
+  txs.forEach(function(tx){
+    if(!tx||!importes.has(tx.amount)) return;
+    const f={date:String(tx.date),amount:tx.amount,merchant:tx.merchant||(tx.amount<0?"Ingreso":"Compra"),source:"ob",ent:tx.ent,obAcc:tx.acc}, k=keyOfExpenseLegacy(f);
+    const ella=movidas.find(function(e){
+      if(expenseBankOf(e)!==tx.ent||!clavesDeIgual(e).includes(k)) return false;
+      return tx.id?tx.id===e.extId||tx.id===e.obPendingRef:(!tx.acc||String(tx.acc)===String(e.obAcc))&&!sola[e.id];
+    });
+    if(ella){ if(!tx.id) sola[ella.id]=1; } else otras.push(f);
+  });
+  const rows=separaIguales(s.expenses,otras);
+  return rows===s.expenses?s:Object.assign({},s,{expenses:rows});
+}
 function importObExpenses(s, txs, links){
   if(!txs || !txs.length) return null;
   // El enriquecido de después no puede gastar otra vez el BOOK que ya cubrió un PDNG
@@ -4323,6 +4346,7 @@ function importObExpenses(s, txs, links){
   const response=obPendingResponses.get(txs);if(response)response.expenseIds=new Set((s.expenses||[]).map(function(e){return e&&e.id;}));
   const settled=obReconcilePending(s.expenses||[],txs,links), coveredPending=obCoveredPending(txs);
   if(settled.expenses!==s.expenses)s=Object.assign({},s,{expenses:settled.expenses});
+  s=separaConElBanco(s,txs,links);
   const ents=expenseBankEnts(s);
   const allow={}; ents.forEach(function(e){ allow[e]=1; });
   const daily=(s.accounts||[]).find(function(a){ return accDaily(a); });
@@ -5345,6 +5369,10 @@ function expenseSourceActionSnapshot(s,id){
   if(!e)return null;
   // Un NO remoto sólo añade protección; el resto del movimiento y sus vínculos sí invalidan el acuse tardío.
   const row=Object.assign({},e);delete row.ownTransferRejected;
+  // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
+  delete row.obAcc;delete row.obAccAntes;
+  // Con la cuenta puede venir otro día: se compara con el que tenía.
+  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }

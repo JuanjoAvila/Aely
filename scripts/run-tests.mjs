@@ -239,6 +239,8 @@ const steps = [
   // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
   ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
+  // El banco corrige la cuenta de un movimiento: sigue siendo uno, no se cuenta dos veces (23/12).
+  ["cuenta-corregida", ["node", "tests/cuenta-corregida.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],

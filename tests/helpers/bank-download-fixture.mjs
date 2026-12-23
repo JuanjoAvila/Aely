@@ -29,7 +29,7 @@ export const old={ent:"caixabank",id:"old",date:day(-2),amount:7,merchant:"Antes
 export function updater(source,links,overrides={},logic=ctx,commit=false){
   const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),viejo=source.indexOf("      // sube las importadas",start),end=viejo>=0?viejo:source.indexOf("      // INC-2909-03:",start);
   assert.ok(start>=0&&end>start);
-  const names=["flattenBankTx","importObExpenses","trMonthlyImportPlan","applyInvestBuy","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","marcarCargosEnlazados","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo","obDupesTrasImportar"];
+  const names=["flattenBankTx","separaConElBanco","importObExpenses","trMonthlyImportPlan","applyInvestBuy","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","marcarCargosEnlazados","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo","obDupesTrasImportar"];
   const proof=[];
   let state={accounts:[{id:"cx",ent:"caixabank",value:100,role:"diario"}],investments:[],fixed:[],oneoffs:[],flows:[],debts:[],goals:[],assets:[],obAccounts:[],settings:{expenseBanks:["caixabank"]},bankTx:[old],deleted:["lapida-sintetica"],gemelos:[{id:"gemelo-previo",status:"kept"}],expenses:[{id:"guardado",extId:"old",source:"ob",ent:"caixabank",date:day(-2),amount:7,merchant:"Antes",category:"otros",reciboId:"marca-previa"}]};
   state=Object.assign(state,overrides);
