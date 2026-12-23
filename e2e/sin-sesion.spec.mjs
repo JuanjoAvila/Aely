@@ -7,7 +7,8 @@ import { nubeFalsa } from "./helpers/nube-falsa.mjs";
 import { CLAVE, UNO, DOS, ID2, raiz, pestana, idDe, lista, recarga, cierraAvisos, empieza, alta, entrar, cierraDesdeFuera, salir } from "./helpers/sesion.mjs";
 import { gastosAbreGasto, padTeclea } from "./fixtures.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
-test.describe.configure({ mode: "parallel", timeout: 180_000 });
+test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ mode: "parallel" });
 
 const dia = (d) => String(d).slice(8, 10);
 // Cada gasto en una línea: los que cambian de fecha llevan el día detrás, para verlo también.
