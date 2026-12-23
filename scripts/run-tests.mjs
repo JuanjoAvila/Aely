@@ -238,6 +238,8 @@ const steps = [
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
   ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
+  // Marcar a mano una compra como Inversión no la suma al fondo del plan, y quitarla no resta dos veces (23/12).
+  ["inversion-a-mano", ["node", "tests/inversion-a-mano.test.mjs"]],
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
   // El banco corrige la cuenta de un movimiento: sigue siendo uno, no se cuenta dos veces (23/12).
   ["cuenta-corregida", ["node", "tests/cuenta-corregida.test.mjs"]],
