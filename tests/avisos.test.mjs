@@ -15,18 +15,24 @@ const YO = "11111111-1111-4111-8111-111111111111", OTRA = "22222222-2222-4222-82
 
 function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = {}) {
   const ls = disco || new Map(Object.entries({ _mcAdminProfile: JSON.stringify({ uid, isAdmin: true }), _mcChannel: canal, mc_datos_dueno: JSON.stringify({ [uid]: uid }), ...guardado }));
-  const localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (x.lleno) throw new Error("QuotaExceededError"); ls.set(k, String(v)); }, removeItem: (k) => ls.delete(k) };
-  const x = { ls, filas: [], sesion: uid, red: true, pierde: 0, freno: false, admin, inserts: 0, lleno: false };
+  const localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => { if (x.lleno || String(v).length > x.tope) throw new Error("QuotaExceededError"); ls.set(k, String(v)); }, removeItem: (k) => ls.delete(k) };
+  const x = { ls, filas: [], sesion: uid, red: true, pierde: 0, freno: false, admin, inserts: 0, lleno: false, tope: Infinity,
+    hora: 1.8e12, reten: false, espera: [], antes: null, rechaza: null, relojes: [], locks: null };
   const from = (tabla) => {
     const f = []; let nueva = null;
     const q = {
       select: () => q, limit: () => q, eq: (k, v) => { f.push([k, v]); return q; }, insert: (v) => { nueva = v; return q; },
       maybeSingle: async () => (x.red ? { data: { is_admin: x.admin }, error: null } : { data: null, error: new Error("sin red") }),
-      then: (ok, mal) => Promise.resolve().then(() => {
+      then: (ok, mal) => Promise.resolve().then(async () => {
         assert.equal(tabla, "app_events");
         if (!x.red) return { data: null, error: new Error("sin red") };
+        if (!nueva && x.antes) { const f = x.antes; x.antes = null; f(); }
         if (!nueva) return { data: x.filas.filter((r) => f.every(([k, v]) => r[k] === v)), error: null };
         x.inserts++;
+        if (x.reten) await new Promise((r) => x.espera.push(r));
+        if (x.nollega) { x.nollega = false; return { data: null, error: new Error("sin respuesta"), status: 0 }; }
+        if (x.rechaza === nueva.message) return { data: null, error: new Error("rechazada"), status: 400 };
+        if (nueva.user_id !== x.sesion) return { data: null, error: new Error("RLS"), status: 403 };
         if (x.freno) return { data: [], error: null };
         x.filas.push({ id: x.filas.length + 1, ...nueva });
         if (x.pierde-- > 0) return { data: null, error: new Error("respuesta perdida") };
@@ -35,7 +41,9 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
     };
     return q;
   };
-  const c = createLogicSandbox({ localStorage, crypto: webcrypto, Uint8Array, Event, fetch: async () => { throw new Error("sin red"); } });
+  class Reloj extends Date { static now() { return x.hora; } }
+  const c = createLogicSandbox({ localStorage, Date: Reloj, AbortController,
+    setTimeout: (f, ms) => { x.relojes.push({ f, ms }); return x.relojes.length; }, clearTimeout: (n) => { if (n) x.relojes[n - 1] = null; }, crypto: webcrypto, Uint8Array, Event, fetch: async () => { throw new Error("sin red"); } });
   Object.assign(c.window, { localStorage, supabase: { createClient: () => ({ from, auth: { onAuthStateChange() {}, getSession: async () => ({ data: { session: x.sesion ? { user: { id: x.sesion } } : null } }) } }) } });
   vm.runInNewContext(src, c);
   vm.runInContext(lee("src/modules/12-boot.js").match(/^function mcChannel\(\).*$/m)[0], c);
@@ -44,10 +52,23 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
   x.corre("mcMiUid=" + JSON.stringify(uid));
   x.pon = (a, de = uid) => x.corre(`mcAvisosGuarda(${JSON.stringify(de)},[${JSON.stringify(a)}].concat(mcAvisosLee(${JSON.stringify(de)})))`);
   x.cola = (de = uid) => JSON.parse(x.corre(`JSON.stringify(mcAvisosLee(${JSON.stringify(de)}))`));
+  // El último reloj vivo de `ms`: los 20 s de una petición colgada o el reintento.
+  x.vence = (ms) => { const i = x.relojes.findLastIndex((r) => r && r.ms === ms), r = x.relojes[i]; assert.ok(r, "no hay reloj de " + ms); x.relojes[i] = null; return r.f(); };
+  x.vivos = () => x.relojes.filter(Boolean).map((r) => r.ms);
+  // Ejecuta el `enviar` de la hoja tal cual, con lo que la hoja tenía cogido al pintarse.
+  x.hoja = (texto, exp = null, state = {}) => {
+    const f = lee("src/lazy/paneles.js"), i = f.indexOf("  const enviar=function(){"), j = f.indexOf("  const responde=function", i);
+    assert.ok(i > 0 && j > i);
+    x.corre(`globalThis.dicho=[];globalThis.borrado=false;globalThis.pulsa=(()=>{const tipo="idea",txt=${JSON.stringify(texto)},candado={current:false},de=mcMiUid,exp=${JSON.stringify(exp)},propia=true,state=${JSON.stringify(state)},lista=mcAvisosLee(de),showToast=(m)=>dicho.push(m),setYendo=()=>{},setTipo=()=>{},setTxt=()=>{borrado=true;};const avisosVacia=()=>Promise.resolve(false);` + f.slice(i, j) + "return enviar;})()");
+    return () => x.corre("pulsa()");
+  };
   x.vacia = () => x.corre("avisosVacia()");
   return x;
 }
 const aviso = (id = "av-a", mas = {}) => ({ id, tipo: "importe", texto: "El café sale mal", at: "2026-12-20T10:00:00.000Z", ver: "4.26.300", ...mas });
+
+const pasos = async (listo) => { for (let i = 0; i < 200 && !listo(); i++) await Promise.resolve(); assert.ok(listo(), "no llegó a pasar"); };
+const MIN = 60000;
 
 let mal = 0;
 async function t(nombre, fn) { try { await fn(); console.log("  ✓ " + nombre); } catch (e) { mal++; console.log("  ✗ " + nombre + ": " + e.message); } }
@@ -100,6 +121,129 @@ await t("la cola es de cada persona, se borra con su cuenta y avisa si no cabe",
   x.corre(`mcOlvidaCuenta(${JSON.stringify(YO)})`);
   assert.deepEqual([x.cola().length, x.cola(OTRA).length], [0, 1]);
   x.lleno = true; assert.equal(x.pon(aviso()), false);
+});
+/* Tabla cerrada del 23/12/2026: ni se pierde, ni se duplica, ni sale con la sesión de otro. */
+await t("sin saber si entró, no se repite el insert hasta pasados 2 minutos; entonces sale UNA fila", async () => {
+  const x = app(); x.nollega = true; x.pon(aviso());
+  assert.equal(await x.vacia(), false); assert.equal(await x.vacia(), false); assert.equal(x.inserts, 1);
+  x.hora += 2 * MIN + 1;
+  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts], [1, 2]);
+});
+await t("20 s con el insert en vuelo: la siguiente tanda no manda otro y acaba en UNA fila", async () => {
+  const x = app(); x.pon(aviso()); x.reten = true;
+  const a = x.vacia(); await pasos(() => x.espera.length === 1);
+  x.vence(20000); assert.equal(await a, false);
+  assert.equal(await x.vacia(), false); assert.equal(x.inserts, 1, "segundo insert en vuelo");
+  x.reten = false; x.espera[0](); await pasos(() => x.filas.length === 1);
+  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.inserts, x.cola()[0].ok], [1, 1, true]);
+});
+await t("una lectura que contesta pasados los 20 s ya no manda nada", async () => {
+  const x = app(); x.pon(aviso()); x.antes = () => x.vence(20000);
+  assert.equal(await x.vacia(), false); for (let i = 0; i < 50; i++) await Promise.resolve();
+  assert.equal(x.inserts, 0);
+});
+await t("dos pestañas con el mismo aviso: UNA fila, con y sin cerrojo del navegador", async () => {
+  for (const con of [false, true]) {
+    const x = app(); x.pon(aviso()); const y = app({ disco: x.ls }); y.filas = x.filas;
+    if (con) {
+      let cogido = false;
+      const locks = { request: async (n, o, f) => { if (cogido) return f(null); cogido = true; try { return await f({}); } finally { cogido = false; } } };
+      for (const z of [x, y]) { z.locks = locks; z.corre("navigator").locks = locks; }
+    }
+    await Promise.all([x.vacia(), y.vacia()]);
+    assert.deepEqual([x.filas.length, x.inserts + y.inserts, x.cola()[0].ok], [1, 1, true], "cerrojo " + con);
+    assert.equal(await y.vacia(), true); assert.equal(x.filas.length, 1);
+  }
+});
+await t("con el formulario abierto, lo que guardó otra pestaña no se pierde", () => {
+  const x = app(); x.pon(aviso("av-1")); const pulsa = x.hoja("Nueva idea");
+  app({ disco: x.ls }).pon(aviso("av-2")); pulsa();
+  const ids = x.cola().map((a) => a.id);
+  assert.ok(ids.includes("av-1") && ids.includes("av-2") && ids.length === 3, ids.join());
+});
+await t("si otra pestaña pisa la cola con una lectura vieja, el aviso nuevo se repone y sale una vez", async () => {
+  const x = app(); const vieja = x.ls.get("micartera_avisos"); x.hoja("Nueva idea")();
+  if (vieja === undefined) x.ls.delete("micartera_avisos"); else x.ls.set("micartera_avisos", vieja);
+  assert.equal(x.cola().length, 0);
+  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.cola().length, x.cola()[0].ok], [1, 1, true]);
+  // Cuenta olvidada: lo repuesto no puede resucitarla.
+  const y = app(); y.hoja("Otra")(); y.corre(`mcOlvidaCuenta(${JSON.stringify(YO)})`);
+  assert.equal(await y.vacia(), true); assert.deepEqual([y.cola().length, y.inserts], [0, 0]);
+});
+await t("el freno se reintenta solo, cada vez más espaciado, y para al salir", async () => {
+  const x = app(); x.freno = true; x.pon(aviso()); await x.vacia();
+  const vistos = [];
+  for (let i = 0; i < 7; i++) { assert.equal(x.vivos().length, 1, "un solo reloj"); const ms = x.vivos()[0]; vistos.push(ms / MIN); x.hora += ms; await x.vence(ms); }
+  assert.deepEqual(vistos, [1, 2, 4, 8, 16, 30, 30]);
+  x.freno = false; x.hora += 30 * MIN; await x.vence(30 * MIN);
+  assert.deepEqual([x.filas.length, x.vivos().length], [1, 0]);
+});
+await t("uno rechazado por la nube queda pendiente y no tapa a los demás", async () => {
+  const x = app(); x.pon(aviso("av-b")); x.pon(aviso("av-a")); x.rechaza = "av-a";
+  assert.equal(await x.vacia(), false);
+  assert.deepEqual(x.filas.map((f) => f.message), ["av-b"]); assert.ok(!x.cola().find((a) => a.id === "av-a").ok);
+});
+await t("cambio de cuenta: lo de A no sale con la sesión de B, tampoco a mitad, y sale al volver A", async () => {
+  const x = app(); x.pon(aviso());
+  x.antes = () => { x.sesion = OTRA; };                        // cambia la sesión con la tanda en marcha
+  assert.equal(await x.vacia(), false); assert.equal(x.inserts, 0);
+  x.sesion = YO; x.antes = () => x.corre("mcMiUid=" + JSON.stringify(OTRA));   // cambia lo que pinta la app
+  assert.equal(await x.vacia(), false); assert.equal(x.inserts, 0);
+  assert.deepEqual([x.cola().length, x.cola(OTRA).length], [1, 0]);
+  x.corre("mcMiUid=" + JSON.stringify(YO));
+  assert.equal(await x.vacia(), true); assert.deepEqual([x.filas.length, x.filas[0].user_id], [1, YO]);
+});
+await t("cuenta o cartera cambiadas con el formulario abierto: ni a nombre de otro ni con datos ajenos", () => {
+  const exp = { id: "m1", date: "2026-12-20", merchant: "Tienda inventada", amount: 3, category: "otros" };
+  const x = app(); let pulsa = x.hoja("Texto", exp); pulsa(); assert.equal(x.cola()[0].mov.id, "m1");
+  pulsa = x.hoja("Texto", exp); x.ls.set("mc_datos_dueno", JSON.stringify({ [YO]: OTRA })); pulsa();
+  assert.deepEqual([x.cola().length, x.cola()[0].mov, x.cola()[0].diag], [2, undefined, undefined]);
+  pulsa = x.hoja("Texto", exp); x.corre("mcMiUid=" + JSON.stringify(OTRA)); pulsa();
+  assert.deepEqual([x.cola().length, x.cola(OTRA).length, x.corre("dicho.length"), x.corre("borrado")], [2, 0, 1, false]);
+});
+await t("cierre a medias: al reabrir, si la fila está no se repite; si no salió, sale una vez", async () => {
+  const x = app(); x.pon(aviso()); x.reten = true; x.vacia(); await pasos(() => x.espera.length === 1);
+  const y = app({ disco: x.ls }); y.filas = x.filas;           // reabierta con el insert todavía viajando
+  assert.equal(await y.vacia(), false); assert.equal(y.inserts, 0);
+  const z = app({ disco: new Map(x.ls) }); z.hora += 3 * MIN;   // y si nunca llegó
+  assert.equal(await z.vacia(), true); assert.equal(z.filas.length, 1);
+  x.reten = false; x.espera[0](); await pasos(() => x.filas.length === 1);
+  assert.equal(await y.vacia(), true); assert.deepEqual([x.filas.length, y.inserts], [1, 0]);
+});
+await t("móvil lleno: se dice y el texto sigue; lo ya guardado se envía sin pedir más sitio", async () => {
+  const x = app(); x.lleno = true; const pulsa = x.hoja("Texto"); pulsa();
+  assert.deepEqual([x.cola().length, x.corre("dicho.length"), x.corre("borrado")], [0, 1, false]);
+  const y = app(); y.hoja("Texto")(); y.tope = y.ls.get("micartera_avisos").length;
+  assert.equal(await y.vacia(), true); assert.deepEqual([y.filas.length, y.cola()[0].ok], [1, true]);
+  // Ni el intento cabe: no se manda. Sin él no se sabría si repetir.
+  const z = app(); z.hoja("Texto")(); z.lleno = true;
+  assert.equal(await z.vacia(), false); assert.equal(z.inserts, 0);
+  // Se llena entre el envío y el acuse: pendiente, y al hacer sitio encuentra la suya.
+  const w = app(); w.hoja("Texto")(); w.reten = true; const p = w.vacia(); await pasos(() => w.espera.length === 1);
+  w.lleno = true; w.reten = false; w.espera[0](); assert.equal(await p, false);
+  w.lleno = false; assert.equal(await w.vacia(), true); assert.deepEqual([w.filas.length, w.inserts], [1, 1]);
+});
+await t("entrar en el modo pruebas a mitad del envío no deja salir nada", async () => {
+  const x = app(); x.pon(aviso()); x.antes = () => x.corre("mcSandboxTransition(true)");
+  assert.equal(await x.vacia(), false); assert.equal(x.inserts, 0);
+});
+await t("detail es siempre JSON entero y cabe; lo escrito sale completo", async () => {
+  for (const c of ['"', "\\", "\u0001", "ñ", "😀"]) {
+    const texto = c.repeat(2000 / c.length), x = app();
+    x.pon(aviso("av-a", { texto, mov: { id: "m1", merchant: c.repeat(900), amount: 3 }, diag: Array.from({ length: 7 }, () => c.repeat(900)).join("\n") }));
+    assert.equal(await x.vacia(), true);
+    const f = x.filas[0], d = JSON.parse(f.detail);
+    assert.ok(f.detail.length <= 16000, String(f.detail.length)); assert.equal(d.texto, texto);
+  }
+});
+await t("el diagnóstico no lleva nada de otros recibos ni referencias", () => {
+  const x = app(), exp = { id: "m1", date: "2026-12-20", merchant: "Tienda inventada", amount: 30, category: "otros", source: "ob:sabadell#accREFSECRETA", extId: "EXTSECRETO", ent: "sabadell" };
+  const state = { expenses: [exp], bankTx: [{ id: "TXSECRETA", ent: "sabadell", date: "2026-12-20", merchant: "Tienda inventada", amount: 30, acc: "CUENTASECRETA" }],
+    fixed: [{ id: "fSECRETO", name: "Clínica (secreta) → otra", amount: 77.31, freq: "mensual", day: 3, acc: "sabadell" }, { id: "f2SECRETO", name: "Colegio SECRETO", amount: 30, freq: "mensual", day: 20, acc: "sabadell" }] };
+  x.hoja("Texto", exp, state)();
+  const d = x.cola()[0].diag;
+  assert.match(d, /^recibos del mes: .+ \d/m, "no cuenta los motivos: " + d);
+  assert.doesNotMatch(d, /SECRET|secret|Cl[ií]nica|Colegio|77[.,]31|Tienda/i);
 });
 await t("«Arreglado» solo con la versión puesta; un «no» vuelve a preguntar con el arreglo siguiente", async () => {
   const x = app(), arreglo = (res, ver) => x.corre(`avisoArreglo({id:"av-a"},${JSON.stringify(res)},"${ver}")`);

@@ -114,34 +114,70 @@ function SugerenciasHoja({state, set, showToast, onClose}){
 function avisoId(){
   return "av-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
 }
-var _avisosYendo=null;
+/* La tabla no tiene clave única: un insert sin respuesta puede haber entrado. Se apunta en la cola antes de mandarlo y,
+   mientras no pasen estos 2 minutos, solo se busca su fila; no se manda otra. Vale también tras cerrar la app y entre
+   pestañas. AVISO_LIBRE ocupa lo mismo que una fecha: apuntar el intento no necesita sitio con el móvil lleno. */
+const AVISO_GRACIA=120000, AVISO_LIBRE=1e12;
+var _avisosYendo=null, _avisosNuevos={}, _avisosReloj=0, _avisosEspera=60000;
 /* Envía lo pendiente, de uno en uno. `true` = no queda nada. Una sola tanda a la vez: arranque, vuelta de la
    red y botón pueden coincidir. */
 function avisosVacia(){
-  if(!_avisosYendo) _avisosYendo=avisosTanda();
+  if(!_avisosYendo) _avisosYendo=avisosTurno().then(function(ok){
+    _avisosYendo=null;
+    const de=mcAvisosDe();
+    if(ok&&de&&mcAvisosLee(de).some(mcAvisoPendiente)) return avisosVacia();   // llegó otro al cerrar la tanda
+    // Con la red puesta nadie más lo despierta (freno, nube caída): se insiste, cada vez más espaciado.
+    clearTimeout(_avisosReloj);
+    if(ok||!de) _avisosEspera=60000;
+    else{ _avisosReloj=setTimeout(avisosVacia,_avisosEspera); _avisosEspera=Math.min(_avisosEspera*2,1800000); }
+    return ok;
+  });
   return _avisosYendo;
 }
+// Entre pestañas manda el cerrojo del navegador; donde no lo haya queda la marca del intento.
+async function avisosTurno(){
+  const cerrojo=typeof navigator!=="undefined"&&navigator.locks;
+  try{ return cerrojo?await cerrojo.request("mc-avisos",{ifAvailable:true},function(c){ return c?avisosTanda():false; }):await avisosTanda(); }catch(e){ return false; }
+}
+// Siempre sobre lo que hay AHORA en el disco: otra pestaña puede haber guardado desde que se pintó la lista.
+function avisoPon(de, id, mas){
+  return mcAvisosGuarda(de,mcAvisosLee(de).map(function(x){
+    return x.id===id?Object.assign({},x,mas):x.va&&x.va.id===id?Object.assign({},x,{va:Object.assign({},x.va,mas)}):x;
+  }).filter(function(x,i){ return i<40||mcAvisoPendiente(x); }));
+}
+// Dos pestañas que escriben en el mismo instante: la que pierde repone lo suyo en su siguiente tanda.
+function avisosRepon(de){
+  Object.keys(_avisosNuevos).forEach(function(id){
+    const n=_avisosNuevos[id]; if(n.de!==de) return;
+    const lista=mcAvisosLee(de), borrada=(mcApartado(de)||{}).borrada;
+    if(borrada||lista.some(function(x){ return x.id===id; })||mcAvisosGuarda(de,[n.a].concat(lista))) delete _avisosNuevos[id];
+  });
+}
 async function avisosTanda(){
-  await null;   // sin esto, una salida temprana limpiaría el candado antes de que lo pusieran
-  try{
-    for(;;){
-      const de=mcAvisosDe(); if(!de) return false;
-      const a=mcAvisosLee(de).find(mcAvisoPendiente); if(!a) return true;
-      const va=a.ok?a.va:null;
-      const m=va?{id:va.id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined});
-      let salio=false;
-      // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app.
-      try{ salio=await Promise.race([cloud.aviso(de,m),new Promise(function(r){ setTimeout(r,20000,false); })]); }catch(e){}
-      if(salio!==true) return false;
-      const lista=mcAvisosLee(de).map(function(x){
-        if(x.id!==a.id) return x;
-        if(!va) return Object.assign({},x,{ok:true,mov:undefined,diag:undefined});   // enviado: ya no ocupa
-        return x.va&&x.va.id===va.id?Object.assign({},x,{va:Object.assign({},x.va,{ok:true})}):x;
-      }).filter(function(x,i){ return i<40||mcAvisoPendiente(x); });
-      if(!mcAvisosGuarda(de,lista)) return false;
-      window.dispatchEvent(new Event("mc-avisos"));
-    }
-  }finally{ _avisosYendo=null; }
+  const vistos={}; let todo=true;
+  for(;;){
+    const de=mcAvisosDe(); if(!de) return false;
+    avisosRepon(de);
+    const a=mcAvisosLee(de).find(function(x){ return mcAvisoPendiente(x)&&!vistos[x.ok?x.va.id:x.id]; }); if(!a) return todo;
+    const va=a.ok?a.va:null, id=va?va.id:a.id;
+    const m=va?{id:id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined,intento:undefined});
+    vistos[id]=1;
+    let salio, reloj, vencido=false, marcado=false;
+    const corte=typeof AbortController==="function"?new AbortController():null;
+    const marca=function(){
+      if(vencido||mcSandboxTransition()||mcAvisosDe()!==de) return false;
+      const x=mcAvisosLee(de).find(function(y){ return y.id===a.id; }), y=va?x&&x.va:x;
+      if(!y||y.id!==id||y.ok||Math.abs(Date.now()-(y.intento||0))<AVISO_GRACIA) return false;
+      return marcado=avisoPon(de,id,{intento:Date.now()});
+    };
+    // Una red colgada no contesta nunca y dejaría la cola cerrada hasta reabrir la app.
+    try{ salio=await Promise.race([cloud.aviso(de,m,marca,corte&&corte.signal),new Promise(function(r){ reloj=setTimeout(function(){ vencido=true; if(corte) corte.abort(); r(); },20000); })]); }catch(e){}
+    clearTimeout(reloj);
+    if(salio===undefined) return false;   // sin red o sin respuesta: a los demás les pasaría igual
+    if(salio!==true){ todo=false; if(salio===false&&marcado) avisoPon(de,id,{intento:AVISO_LIBRE}); continue; }
+    if(!avisoPon(de,id,{ok:true,mov:undefined,diag:undefined,intento:undefined})) return false;   // enviado: ya no ocupa
+    window.dispatchEvent(new Event("mc-avisos"));
+  }
 }
 /* Lo ya arreglado baja en su fichero, como las novedades: [{id, v}]. Sin red o mal formado, no hay arreglos. */
 function avisosResueltos(){
@@ -156,9 +192,21 @@ function avisoArreglo(a, res, ver){
 }
 // Un «no» vuelve a preguntar cuando sale un arreglo posterior; un «sí» queda cerrado.
 function avisoPregunta(a, v){ return !!(a.ok&&v&&(!a.va||(!a.va.si&&mcIsNewer(v,a.va.v)))); }
+/* Del diagnóstico de «Paga un recibo» sale solo el porqué, contado: su texto entero lleva nombre, importe y referencia de
+   todos los recibos del mes, y quien avisa habla de un movimiento. El motivo va tras la última flecha, sin su paréntesis. */
+function avisoDiag(state, exp){
+  const n={}, rel=expensePaymentRelationUI(state,exp), igual=fixedPaymentIdentity(expenseBankOf(exp),exp);
+  reciboDiagText(state,exp).split("\n").forEach(function(l){
+    if(l.indexOf("RECIBO ")!==0) return;
+    const m=l.slice(l.lastIndexOf("→ ")+2).replace(/ \(.*$/,""); n[m]=(n[m]||0)+1;
+  });
+  return ["origen:"+String(exp.source||"-").split(/[:#~]/)[0]+" estado:"+(exp.status||"-")+" posible repetido:"+!!exp.possibleDup+" relación:"+(rel?rel.kind:"-"),
+    "iguales en el extracto:"+(state.bankTx||[]).filter(function(x){ return fixedPaymentIdentity(x.ent,x)===igual; }).length,
+    "recibos del mes: "+(Object.keys(n).map(function(m){ return m+" "+n[m]; }).join(" · ")||"ninguno")].join("\n");
+}
 function avisoMov(state, exp){
   let diag;
-  try{ diag=reciboDiagText(state,exp); }catch(e){}   // un diagnóstico roto no puede impedir contar el fallo
+  try{ diag=avisoDiag(state,exp); }catch(e){}   // un diagnóstico roto no puede impedir contar el fallo
   return {mov:{id:exp.id,date:exp.date,merchant:exp.merchant,amount:exp.amount,income:!!exp.income,category:exp.category,sub:exp.sub,bank:expenseBankOf(exp)},diag:diag};
 }
 function AvisosHoja({exp, state, showToast, onClose}){
@@ -173,10 +221,10 @@ function AvisosHoja({exp, state, showToast, onClose}){
   const pinta=function(){ setVez(function(n){ return n+1; }); };
   useEffect(function(){
     let vivo=true;
-    window.addEventListener("mc-avisos",pinta);
+    window.addEventListener("mc-avisos",pinta); window.addEventListener("storage",pinta);
     avisosResueltos().then(function(r){ if(vivo) setRes(r); });
     avisosVacia();
-    return function(){ vivo=false; window.removeEventListener("mc-avisos",pinta); };
+    return function(){ vivo=false; window.removeEventListener("mc-avisos",pinta); window.removeEventListener("storage",pinta); };
   },[]);
   useEffect(function(){ if(!de) onClose(); },[de]);
   if(!de) return null;
@@ -187,14 +235,18 @@ function AvisosHoja({exp, state, showToast, onClose}){
   const lista=mcAvisosLee(de);
   const enviar=function(){
     if(!tipo||candado.current) return;
-    const a=Object.assign({id:avisoId(),tipo:tipo,texto:txt.trim(),at:new Date().toISOString(),ver:CONFIG.APP_VERSION,donde:exp?"movimiento":"ajustes"},
-      exp&&propia?avisoMov(state,exp):null);
-    if(!mcAvisosGuarda(de,[a].concat(lista))){ showToast(t("av_full")); return; }
+    // Con el formulario abierto pueden cambiar la cuenta o la cartera: se vuelve a mirar al guardar.
+    if(mcAvisosDe()!==de){ showToast(t("err_generic")); return; }
+    const a=Object.assign({id:avisoId(),tipo:tipo,texto:txt.trim(),at:new Date().toISOString(),ver:CONFIG.APP_VERSION,donde:exp?"movimiento":"ajustes",intento:AVISO_LIBRE},
+      exp&&propia&&mcDataUidDe(de)===de&&!mcDatosDudoso(de)?avisoMov(state,exp):null);
+    if(!mcAvisosGuarda(de,[a].concat(mcAvisosLee(de)))){ showToast(t("av_full")); return; }
+    _avisosNuevos[a.id]={de:de,a:a};
     candado.current=true; setYendo(true); setTipo(null); setTxt("");
     avisosVacia().then(function(ok){ candado.current=false; setYendo(false); showToast(t(ok?"av_sent":"av_saved")); });
   };
   const responde=function(a,v,si){
-    mcAvisosGuarda(de,mcAvisosLee(de).map(function(x){ return x.id===a.id?Object.assign({},x,{va:{id:avisoId(),si:si,v:v,at:new Date().toISOString(),ver:CONFIG.APP_VERSION}}):x; }));
+    if(mcAvisosDe()!==de) return;
+    if(!avisoPon(de,a.id,{va:{id:avisoId(),si:si,v:v,at:new Date().toISOString(),ver:CONFIG.APP_VERSION,intento:AVISO_LIBRE}})) showToast(t("av_full"));
     pinta(); avisosVacia();
   };
   const para=function(e){ e.stopPropagation(); };   // los gestos del portal suben a la pestaña o al cajón

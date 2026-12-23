@@ -63,6 +63,25 @@ test("desde Ajustes sin red: se guarda, sobrevive a recargar y al volver sale un
   expect(await avisos(page)).toHaveLength(1);
 });
 
+test("dos pestañas: ninguna pisa el aviso de la otra y cada uno sale una sola vez", async ({ page, context }) => {
+  const otra = await context.newPage();
+  await abre(page); await abre(otra);
+  for (const p of [page, otra]) await p.evaluate(() => { window.__avisoReal = cloud.aviso; cloud.aviso = () => Promise.reject(new Error("sin red")); });
+  await abreAjustes(page);
+  await page.locator(".settings-push.open .set-row", { hasText: "Contar un problema" }).click();
+  await page.getByTestId("aviso-idea").click();
+  // Con el formulario ya abierto, la otra pestaña guarda el suyo.
+  await otra.evaluate(() => mcAvisosGuarda("e2e-user", [{ id: "av-otra", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "4.0.0" }].concat(mcAvisosLee("e2e-user"))));
+  await page.getByTestId("aviso-enviar").click();
+  await expect(page.getByTestId("aviso-estado")).toHaveText(["Pendiente de enviar", "Pendiente de enviar"]);
+  await otra.evaluate(() => trozoCarga("paneles.js", "AvisosHoja"));
+  for (const p of [page, otra]) await p.evaluate(() => { cloud.aviso = window.__avisoReal; });
+  await expect.poll(async () => { await Promise.all([page, otra].map((p) => p.evaluate(() => avisosVacia()))); return page.evaluate(() => mcAvisosLee("e2e-user").some(mcAvisoPendiente)); }).toBe(false);
+  const ids = (await avisos(page)).concat(await avisos(otra)).map((f) => f.message);
+  expect(ids).toHaveLength(2); expect(new Set(ids).size).toBe(2);
+  await expect(page.getByTestId("aviso-estado")).toHaveText(["Enviado", "Enviado"]);
+});
+
 test.describe("con un arreglo publicado", () => {
 // El service worker responde con su copia de avisos-resueltos.json y se salta el page.route.
 test.use({ serviceWorkers: "block" });

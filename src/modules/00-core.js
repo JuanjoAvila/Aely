@@ -2136,9 +2136,18 @@ function mcAvisosLee(de){
 function mcAvisosGuarda(de,lista){
   try{
     const x=JSON.parse(localStorage.getItem(MC_AVISOS))||{};
-    if(lista) x[de]=lista; else delete x[de];
+    if(lista&&lista.length) x[de]=lista; else delete x[de];
     localStorage.setItem(MC_AVISOS,JSON.stringify(x)); return true;
   }catch(e){ return false; }
+}
+/* Lo que viaja, siempre JSON entero y dentro del tope de la tabla (16.000): cortar el texto ya serializado lo dejaba
+   ilegible. 2.000 caracteres ocupan como mucho 12.000 escapados, así que lo escrito cabe siempre; cae antes lo demás. */
+function mcAvisoDetalle(a){
+  const d=Object.assign({},a,{texto:a.texto?mcLogText(a.texto):undefined,
+    mov:a.mov?Object.assign({},a.mov,{merchant:mcLogText(a.mov.merchant).slice(0,200)}):undefined,
+    diag:a.diag?String(a.diag).split("\n").map(mcLogText).join("\n").slice(0,2000):undefined});
+  ["diag","mov"].forEach(function(k){ if(d[k]&&JSON.stringify(d).length>15900){ delete d[k]; d.corto=true; } });
+  return JSON.stringify(d);
 }
 function mcAvisoPendiente(a){ return !a.ok||!!(a.va&&!a.va.ok); }
 // Al arrancar y al volver la red: sin nada pendiente no se baja ni el trozo.
@@ -3174,32 +3183,32 @@ const cloud = (function(){
       });
       if(error) throw error;
     },
-    /* «Contar un problema» (orden 69): kind 'aviso' en app_events, con su id propio en `message`. `true` solo
-       si la fila está: el freno de la tabla (0 filas SIN error) no es un envío, y un reintento cuya respuesta se
-       perdió encuentra la suya en vez de repetirla. `de` es el dueño de la cola: otra sesión no envía lo ajeno. */
-    async aviso(de,a){
+    /* «Contar un problema» (orden 69): kind 'aviso' en app_events, con su id propio en `message`. `true` si la fila está
+       (también la de un intento cuya respuesta se perdió); `false` si seguro que no entró: el freno de la tabla son 0 filas
+       SIN error; `null` si no toca. Si lanza después de `marca`, no se sabe. La tabla no tiene clave única, así que quien
+       impide repetir es `marca`: se llama pegada al insert, vuelve a mirar cuenta y cola, y deja apuntado el intento. */
+    async aviso(de,a,marca,corte){
       if(!sb) throw new Error("sin nube");
-      const {data:{session}}=await sb.auth.getSession();
-      if(!session||session.user.id!==de) throw new Error("otra sesión");
+      const suya=async function(){ const {data:{session}}=await sb.auth.getSession(); return !!session&&session.user.id===de; };
+      if(!await suya()) throw new Error("otra sesión");
       const yo=await sb.from('profiles').select('is_admin').maybeSingle();
       if(yo.error) throw yo.error;
       if(!yo.data||yo.data.is_admin!==true) throw new Error("solo administrador");
       const ya=await sb.from('app_events').select('id,message').eq('user_id',de).eq('kind','aviso').eq('message',a.id).limit(1);
       if(ya.error) throw ya.error;
       if((ya.data||[]).some(function(f){ return f.message===a.id; })) return true;
-      const d=Object.assign({},a,{texto:a.texto?mcLogText(a.texto):undefined,
-        mov:a.mov?Object.assign({},a.mov,{merchant:mcLogText(a.mov.merchant).slice(0,200)}):undefined,
-        // Línea a línea: mcLogText corta a 2000 y el diagnóstico entero es más largo.
-        diag:a.diag?String(a.diag).split("\n").map(mcLogText).join("\n").slice(0,7000):undefined});
-      const {data,error}=await sb.from('app_events').insert({
+      if(!await suya()||!marca()) return null;
+      const q=sb.from('app_events').insert({
         user_id:de,
         email:null,
         kind:'aviso',
         message:a.id,
-        detail:JSON.stringify(d).slice(0,16000),
+        detail:mcAvisoDetalle(a),
         app_version:CONFIG.APP_VERSION,
         platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
       }).select('id');
+      const {data,error,status}=await (corte&&q.abortSignal?q.abortSignal(corte):q);
+      if(error&&status>=400&&status<500) return false;
       if(error) throw error;
       return !!(data&&data.length);
     },
