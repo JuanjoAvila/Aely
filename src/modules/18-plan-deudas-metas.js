@@ -27,7 +27,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado,s.catOverrides];
+    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -450,7 +450,7 @@ function RptMetaFicha({g,state,h,onClose}){
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
 function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.accounts,state.obAccounts,state.obLabels]);
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.cuotaMano,state.accounts,state.obAccounts,state.obLabels]);
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
   const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
