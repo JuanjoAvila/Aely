@@ -1,23 +1,3 @@
-## [4.26.341] — 2026-12-23 · Candidata de beta: el límite sugerido deja un 20 % para ahorrar, un recibo movido vuelve a su día y el aviso de renovar es de su cartera
-
-- **Por qué**: «Tu presupuesto del mes» proponía gastar todo lo que quedaba tras recibos y deudas. Ahora deja un 20 % de los sueldos (regla 50/30/20). El límite ya guardado no cambia.
-- **Lo que apartan las metas va dentro de ese 20 %**: Inicio ya lo quita, así que no se quita otra vez. Si apartan más, manda lo que apartan; si el 20 % no cabe, se deja lo que quepa, con 100 € como mínimo para gastar.
-- **Lo que aún se va a apartar en el ciclo** se le pregunta a `applyReservaMensual`, también por el día 1 que caiga dentro: así la propuesta no salta al reabrir ni al cambiar de mes.
-- **Sin cifra que cuadre, no se propone nada**: con una regla en % y una meta a la que le falta poco puede no haber ninguna estable. La hoja sale sin «Usar».
-- **La cuenta, en una línea** (`limiteCuenta`): sueldos − recibos − deudas − ahorro, en unidades enteras de la moneda que se ve, y siempre suma lo propuesto. Encoge la letra si no cabe.
-- **La hoja abierta sigue a los datos**: si llega una lectura y no se ha tocado nada, el contador y «Guardar» van con la propuesta nueva. Antes se quedaban en la retirada y «Guardar» la guardaba. Lo elegido con +, − o «Usar» se respeta.
-- **Límite conocido, se arregla antes de producción**: con la nómina retrasada no se prevé lo que se aparte el día 1, y la propuesta puede cambiar ese día.
-- **Recibo movido «Solo este mes»**: al elegir otra vez su día de siempre no se guardaba nada, porque la hoja comparaba con el día habitual y no con el de ese mes. Ahora se quita la excepción de ese mes y los demás no se tocan.
-- **El alcance elegido no cambia solo**: si el mes se cobra, se marca pagado o cambia mientras la hoja está abierta, no se guarda y se vuelve a preguntar («Diciembre ya está pagado»). Antes, con «Solo diciembre» puesto, el cambio pasaba a todos los meses.
-- **La hoja no dice que guardó si no guardó**: con `flushSync`, React se saltaba un cobro recién llegado. Ahora se escribe en su propio turno y se cierra cuando lo escrito ha entrado.
-- **Límite conocido, se arregla antes de producción**: si otro móvil borra el recibo con la hoja abierta, sale el aviso de guardado aunque ya no exista.
-- **El aviso de «no renovado» es de su cartera**: guarda la persona y la cartera en las que se intentó (`mcDatosSeguro`, `bankRenuevaMia`) y no sale en otra. Cierra el límite que quedó en la 4.26.339.
-- **Al cambiar de cartera, los bancos de la anterior se van en el acto**: el «caduca en 4 días · Renovar» seguía puesto en la nueva. Y si la persona o la cartera cambian con el permiso ya pedido, la app no sale al banco.
-- **Peso**: la descarga principal queda en 630.805 B con gzip y 2.226.586 B minificada; no se toca ningún tope.
-- **Pruebas**: `limite-sugerido`, `recibo-vuelve-su-dia` y `bancos-no-renovado` en Node; `presupuesto-hoja-lectura`, `presupuesto-fluido`, `recibo-vuelve-su-dia` y `bancos-no-renovado` en el navegador.
-- **Descriptores de beta**: ninguno nuevo; los que ya leían esas pantallas suman al final lo que ahora alcanzan (371 dependencias en 98 alcances, por el aviso de renovar). Nada se quita.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.340] — 2026-12-23 · Candidata de beta: el calendario de suscripciones
 
 - **Por qué**: la lista de tarjetas no decía cuándo se cobra cada suscripción ni cuánto queda por pagar. Gastos → Suscripciones pasa a ser el calendario del mes; las tarjetas y su ficha se quitan.

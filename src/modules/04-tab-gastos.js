@@ -1103,10 +1103,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // EDITAR un gasto (comercio / importe / gasto↔ingreso): para corregir lo que la ingesta parsea
   // mal (financiación Cofidis que notifica el TOTAL pero TR solo cobra la cuota, bizums antiguos
   // que entraron como gasto…). En la nube la clave es fecha|importe|comercio → se hace tombstone
-  // de la fila vieja (deleted + deleteExpense) y se inserta la corregida, o el pull la resucitaría.
+  // de la clave vieja (o el pull la resucitaría) y se corrige su fila (`correctExpense`).
   const [editExp,setEditExp]=useState(null);   // {id, merchant, amount, income} — usado por el sheet de detalle
   const editCola=useRef({pend:[], fin:Promise.resolve()});   // escrituras de `saveEdit` en la nube
   const renameState=useRef(state);renameState.current=state;
+  editCola.current.lista=function(){ return renameState.current.expenses||[]; };
+  editCola.current.adopta=function(de,a,pisada){ set(function(s){ return adoptaHueco(s,de,a,false,pisada); }); };
   const renameSequence=useRef(0);
   const renameTimer=useRef(0), retryRef=useRef(null);
   /* Cada fallo espera antes del siguiente intento (2 s, 8 s y luego cada 30 s). Sin espera, el
@@ -1281,7 +1283,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     if(splitByEdit) separarGemelo(orig);
     let upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
     if(newDay!==origDay) upd.date=newDay;
-    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses,orig,upd);
+    if(signed!==orig.amount||newDay!==origDay) upd=gastoCorregido(state,orig,upd,Date.now());
     /* Al renombrar un movimiento del banco, guardar CÓMO LO LLAMABA ÉL (2026-08-17). El dedup de
        Open Banking casa por día|importe|comercio, así que sin esto el siguiente sync no reconoce
        la fila renombrada y vuelve a meter el gasto — el caso de «Movimiento» de Trade Republic,
@@ -1313,12 +1315,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       ["category","noCard"].forEach(function(k){if(upd[k]!==orig[k])pending[k]=upd[k];});
       if(Object.keys(pending).length)upd.expenseEditPending=pending;
     }
+    const dudosa=edicionDudosa(state,orig,upd);
     set(function(s){ return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
       expenses:s.expenses.map(function(x){ return x.id===orig.id?upd:x; })
-    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
+    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlCorregir(s,orig,upd,0,dudosa),
     dichoAlEditar(s,orig,upd)),orig,upd),orig,upd); });
-    // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
-    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner}); subeEdicionesDeGasto(editCola.current); }
+    // A la nube, detrás de la edición anterior (`subeEdicionesDeGasto`).
+    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner, dudosa:dudosa}); subeEdicionesDeGasto(editCola.current); }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
   };
 
@@ -3938,38 +3941,24 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
    del límite está en Plan, en el detalle de Gastos. */
 function BudgetSheet({open, budget, state, onClose, onSave}){
   /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
-     histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
-     Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const hoy=open?madridYmdParts(Date.now()):null;
-  const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
-  // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
-  const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
+     histórico con cada gasto. Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
+  const sug=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[!!open].concat(RPT_DEPS_REPARTO(state||{})));
   const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
-  /* `mano` es lo elegido en esta apertura (− + o «Usar»). Sin elegir se ve `partida`, que sigue a los datos: con la hoja abierta antes de que
-     llegaran se quedaba en los 700 € de relleno y «Guardar» los guardaba (repaso del 23/12/2026). */
-  const [mano,setMano]=useState(null), b=mano==null?partida:mano;
-  const suma=function(n){ setMano(function(x){ return Math.max(100,(x==null?partida:x)+n); }); };
+  const [b,setB]=useState(partida);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open) setMano(null);
+    if(open) setB(partida);
   }
-  useEffect(function(){ if(open) setMano(null); },[open,budget]);
+  useEffect(function(){ if(open) setB(partida); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  /* De dónde sale la propuesta, en una línea: sin céntimos y con el símbolo solo al final. Lo que ya apartan las metas no va aquí, porque
-     Inicio lo quita después. La palabra del ahorro es la del Plan: con los idiomas de antes en la caché, una clave nueva saldría cruda. */
-  const L=sug&&limiteCuenta(sug,DISP.k), trozos=[];
-  if(L){
-    const num=function(n){ return eur0(n/DISP.k).slice(0,-1-DISP.sym.length); };
-    [["s",L.s],["r",L.r],["d",L.d]].forEach(function(x){ if(x[1]>0) trozos.push(tf("v4_budget_sug_"+x[0],{x:num(x[1])})); });
-    if(L.a>0) trozos.push(t("rpt_aho").toLowerCase()+" "+num(L.a));
-  }
-  const cuenta=L?trozos.join(" − ")+(L.a<=0&&L.q!==Math.round(sug.c/100*DISP.k)?" = "+eur0(L.q/DISP.k):" "+DISP.sym):"";
+  // Los céntimos solo si los hay: la cuenta tiene que cuadrar con el Plan sin llenarse de «,00».
+  const din=function(c){ return c%100?eur(c/100):eur0(c/100); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -3978,16 +3967,18 @@ function BudgetSheet({open, budget, state, onClose, onSave}){
           React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
           React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
           React.createElement("div",{className:"v4-ob-stepper"},
-            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ suma(-50); }},"−"),
+            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
             React.createElement("div",{className:"serif num"}, eur0(b)),
-            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
+            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
           ),
           /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
+          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center"}},
             React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
-              onClick:function(){ setMano(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
+              onClick:function(){ setB(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
+            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0"}},
+              [["v4_budget_sug_s",sug.sueldos],["v4_budget_sug_r",sug.rec],["v4_budget_sug_d",sug.deudas]].filter(function(x){ return x[1]>0; })
+                // Espacios duros: si no cabe en una línea parte entre sumandos, nunca entre la cifra y su €.
+                .map(function(x){ return tf(x[0],{x:din(x[1])}).replace(/ /g,"\u00a0"); }).join(" −\u00a0")))),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

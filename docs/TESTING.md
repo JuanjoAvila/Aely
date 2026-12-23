@@ -263,7 +263,6 @@ Una cuenta conectada cuyo banco nunca ha dado su saldo no vale 0 €: su cifra e
 - `e2e/patrimonio-otros-sitios.spec.mjs`: los demás sitios que enseñan un saldo. Cartera, hogar, la imagen de compartir, «Pregúntame», «¿Te llega?» de Plan, su portada en modo sencillo, el banco al añadir un recibo y la ficha de la cuenta.
 - `tests/gastado-paridad.test.mjs`: lo gastado es la misma cifra en Gastos, Inicio y Plan, también con dinero que vuelve, en otro banco y con la nómina retrasada.
 - `tests/limite-sugerido.test.mjs`: el límite que propone la hoja del presupuesto (sueldos − recibos − deudas): nómina que salta de mes, paga extra, dos sueldos, nómina reenviada a otra cuenta o a otro banco, lo pendiente en el banco, «Restar del presupuesto», recibo compartido y «Mi ciclo»; los cargos de fin de mes, los anuales en plazos y el recibo movido de día un solo mes (33 casos); cuándo no propone nada, y miles de familias y ciclos al azar en las que nunca propone un sueldo de más ni de menos. En pantalla, al final de `e2e/presupuesto-fluido.spec.mjs`.
-- `e2e/presupuesto-hoja-lectura.spec.mjs`: la hoja del presupuesto ABIERTA mientras llega una lectura, por el banco (`bank-sync`) o por la tabla de gastos, con supabase-js real y la red simulada. Sin tocar nada, el contador y lo guardado siguen a la propuesta nueva o, si se retira, a lo de una hoja recién abierta en otro móvil; lo elegido con +, − o «Usar» y el presupuesto ya guardado no se mueven.
 
 Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectura (`balSaldo`, `bankIban`, `bankUid`, `balanceAt`, `saldoLeidoAt`). Con una sola de ellas es una cuenta leída con el saldo viejo, que sí cuenta.
 
@@ -2132,6 +2131,8 @@ Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta
 que entre en el mismo móvil ni lo vea ni se lo lleve, y que dos compras iguales sigan siendo dos. Pesa 815 s y va repartida.
+`tests/corregir-a-la-vez.test.mjs` pone hasta tres móviles con la cola, la bajada y la nube de verdad contra una tabla común
+(clave, índice único y hora del servidor): dos correcciones que acaban iguales, en los dos órdenes y con cortes entre medias.
 
 Subir al esconder la app y repetir lo que falla (23/12/2026): `tests/subida-repite.test.mjs` ejecuta el efecto de subida de App con
 reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador con dos móviles y una nube de mentira que se corta, se

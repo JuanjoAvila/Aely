@@ -32,7 +32,7 @@ function transport(){
    for(const row of incoming){if(rows.some(r=>['user_id','fecha','importe','comercio'].every(k=>r[k]===row[k])))continue;rows.push(row);added.push({id:row.id});}
    return {data:added,error:null};
   }})};}};
- const batch=vm.runInNewContext(batchSource,{sb,withNotaFallback:fn=>fn(true,true,true),expenseSourceForCloud:c.expenseSourceForCloud,isExpenseUuid:c.isExpenseUuid,
+ const batch=vm.runInNewContext(batchSource,{sb,withNotaFallback:fn=>fn(true,true,true),filaDeGasto:c.filaDeGasto,isExpenseUuid:c.isExpenseUuid,
   // FIN-17 (143): el batch consulta el registro de absorciones confirmadas del dueño antes de subir.
   // P2: y sube a nombre del uid de datos (mcDataUid real del bundle, no un doble).
   ...Object.fromEntries(["obConfirmedCanUpload","obConfirmedRead","obConfirmedBlocked","obConfirmedMatches","mcDataUid"].map(n=>[n,vm.runInContext(n,c)])),Date});

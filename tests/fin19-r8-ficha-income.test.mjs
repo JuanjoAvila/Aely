@@ -108,12 +108,12 @@ for(const f of fixtures.map(f=>({...f,category:'ingreso'})))test('FIN19 R8 real 
  env.decide('Nombre elegido');r.stages.push(exactIncome(env,f,chosen,'save creates pending'));
  env.persist();r.stages.push(exactIncome(env,f,chosen,'pending survives reload'));
  await writeRealQueue(env);
- // addExpense may return false without select even after a real insertion: the promise is no ACK.
- assert.equal(env.deletes,1);assert.equal(env.inserts.length,1);assert.equal(env.uploadResults.at(-1),false);
+ // The correction changes the row in place: nothing is deleted or inserted, and the promise is no ACK.
+ assert.equal(env.deletes,0);assert.equal(env.inserts.length,0);assert.equal(env.writes.filter(w=>w.patch).length,1);
  const wire={user_id:owner,fecha:original.date,importe:f.amount,comercio:'Nombre elegido',cat:'bares',
   source:'ob:sabadell#refincome-a#accaccount-a#n2',no_card:true,id:uuid(1),nota:'Nota sintética',
-  nota_edit:false,importe_orig:null,divisa:null,ob_name:f.merchant};
- assert.deepEqual(plain(env.remote),[wire],'exact row inserted by the unmodified writer');
+  nota_edit:false,importe_orig:null,divisa:null,ob_name:f.merchant,created_at:new Date(now).toISOString()};
+ assert.deepEqual(plain(env.remote).map(r=>({nota_edit:false,importe_orig:null,divisa:null,...r})),[wire],'exact row written by the unmodified writer');
  r.stages.push(exactIncome(env,f,chosen,'fulfilled writer alone keeps pending'));
  await env.pull();
  const confirmed={...original,merchant:'Nombre elegido',category:'bares',noCard:true};

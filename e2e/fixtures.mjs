@@ -98,9 +98,6 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
     const cloudDelays = overrides.__cloudDelays || {};
     delete overrides.__cloudDelays;
     window.__e2eCloudDelays = cloudDelays;
-    // Una espera «suelta» no va por reloj: contesta cuando la prueba llama a `__e2eSuelta[nombre]()`.
-    window.__e2eSuelta = {};
-    const espera = (nombre, v) => new Promise((r) => { if (v === "suelta") window.__e2eSuelta[nombre] = r; else setTimeout(r, v); });
     const cloudErrors = overrides.__cloudErrors || {};
     delete overrides.__cloudErrors;
     const sessionDelay = overrides.__sessionDelayMs || 0;
@@ -287,6 +284,12 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           const reject = window.__e2eExpenseRejectUpdate || window.__monthlyReject;
           let matched = reject ? [] : rows.filter(rowMatches);
           const apply = () => {
+            // Como la base: 'now' es su hora, y un UPDATE que cae en la terna de otra fila no toca nada (23/12/2026).
+            if (tabla === "expenses" && patch.created_at === "now") patch.created_at = new Date().toISOString();
+            if (tabla === "expenses" && ["fecha", "importe", "comercio"].some((k) => k in patch) && matched.some((r) => {
+              const t = expenseTerna({ ...r, ...patch });
+              return t !== expenseTerna(r) && rows.some((o) => o !== r && expenseTerna(o) === t);
+            })) return finish(resolve, { data: null, error: { code: "23505", message: "Synthetic unique expenses" } }, delay);
             matched.forEach((r) => Object.assign(r, patch));
             if (window.__e2ePersistCloud) window.__e2ePersistCloud();
             finish(resolve, { data: selectRows(matched), error: null }, delay);
@@ -336,8 +339,6 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           return tableResult(resolve, delay);
         }
         let data = Array.isArray(cloudRows[tabla]) ? cloudRows[tabla].slice() : [];
-        // Un banco sembrado con dueño solo sale si se pide ese dueño: sin esto, el de la otra cartera se colaba en la propia.
-        if (tabla === "bank_links") data = data.filter((r) => r.user_id == null || rowMatches(r));
         const out = cloudErrors[tabla] ? { data: null, error: { message: cloudErrors[tabla] } } : { data, error: null };
         finish(resolve, out, delay);
       };
@@ -356,8 +357,8 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
             /* Con `__authEventUserId` la sesión nueva es la que devuelve también `getSession`, como en
                supabase-js: la app pregunta de quién son los datos con la sesión (dos correos, 286) y
                una identidad distinta en el evento y en la sesión dejaba la cartera sin bajar. */
-            espera("auth", authEventDelay).then(() => { if(authEventUserId && authEvent!=="SIGNED_OUT") otherSession={user:{id:authEventUserId,email:"other@test.local"}};
-              cb(authEvent,authEvent==="SIGNED_OUT"?null:otherSession||session); });
+            setTimeout(() => { if(authEventUserId && authEvent!=="SIGNED_OUT") otherSession={user:{id:authEventUserId,email:"other@test.local"}};
+              cb(authEvent,authEvent==="SIGNED_OUT"?null:otherSession||session); }, authEventDelay);
             return { data: { subscription: { unsubscribe: () => {} } } };
           },
           signOut: async () => {},
@@ -366,7 +367,7 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
         rpc: async (nombre, args) => {
           (window.__e2eRpcCalls || (window.__e2eRpcCalls = [])).push({ name: nombre, args: args || null });
           // `delayMs`: una RPC lenta deja ver qué hace la app MIENTRAS espera la respuesta (p2d).
-          if (cloudRpc[nombre] && cloudRpc[nombre].delayMs) await espera(nombre, cloudRpc[nombre].delayMs);
+          if (cloudRpc[nombre] && cloudRpc[nombre].delayMs) await new Promise((r) => setTimeout(r, cloudRpc[nombre].delayMs));
           return cloudRpc[nombre] || { data: null, error: { code: "PGRST202", message: "Could not find the function public." + nombre } };
         },
         functions: { invoke: async (nombre, opts) => {
@@ -374,7 +375,7 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           rec.push({ name: nombre, body: (opts && opts.body) || null });
           // `__cloudDelays["fn:<nombre>"]`: la función Edge contesta tarde, como el banco de verdad.
           // Al instante, React junta en un solo pintado el aviso de antes y el resultado de después.
-          if (cloudDelays["fn:" + nombre]) await espera("fn:" + nombre, cloudDelays["fn:" + nombre]);
+          if (cloudDelays["fn:" + nombre]) await new Promise((r) => setTimeout(r, cloudDelays["fn:" + nombre]));
           if (window.__monthlyFeed && nombre === "bank-sync") return window.__monthlyFeed;
           return cloudFns[nombre] || { data: {}, error: null };
         } },
