@@ -6,9 +6,10 @@
 - **Límite conocido**: si la elección se niega por una operación en curso, la hoja se cierra sin decirlo. No se guarda nada mal.
 - **Renovar un banco (app)**: si no se llega al final, Cartera dice hasta qué día sigue funcionando y deja reintentar. Solo se afirma con la fila del banco leída después del intento; sin red o sin saberlo, sale el aviso genérico.
 - **Límite conocido, se arregla antes de producción**: al cambiar entre la cartera propia y la compartida a mitad de una renovación, ese aviso puede salir en la otra si tiene el mismo banco. No toca datos.
+- **El permiso, en la cartera del toque**: renovar o conectar espera a leer los bancos antes de pedir el permiso, y si en ese rato se cambiaba de cartera salía en la otra. La identidad y la cartera se toman al tocar y se comparan antes de llamar y al salir la petición (`mcDatosFetch`); si han cambiado o no se saben, no sale nada y un aviso pide repetirlo. Guardián: `bancos-otra-cartera`, con la nube de verdad y un servidor falso.
 - **Peso**: el tope de descarga sube de 613 a 628 KiB con gzip (`tests/presupuesto-rendimiento.test.mjs`). Las dos piezas juntas miden 630.702 B y con 613 se pasaban por 2.990 B; el aire que queda es para lo que viene detrás. El minificado sigue en 2188 KiB.
 - **Pruebas**: `categorias-buscar` y `bancos-no-renovado`, en Node y en el navegador.
-- **Descriptores de beta**: ninguno nuevo; los que ya leían esas pantallas suman al final lo que ahora alcanzan (1.002 dependencias en 108 alcances). Nada se quita.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían esas pantallas suman al final lo que ahora alcanzan (1.002 dependencias en 108 alcances, y 48 más en nueve por el freno al cambiar de cartera). Nada se quita.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.338] — 2026-12-23 · Candidata de beta: «¿Es la misma nómina?», y el servidor de renovar un banco en el repo

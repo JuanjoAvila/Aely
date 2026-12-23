@@ -52757,6 +52757,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosDudoso"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosSabido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcDatosSinSaber"
       }
     ],
     "unidades": true
@@ -59633,6 +59661,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosDudoso"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosSabido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcDatosSinSaber"
       }
     ],
     "edge": [
@@ -127640,6 +127696,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -131494,6 +131566,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -262826,6 +262914,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -272475,6 +272579,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -277610,6 +277730,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
       }
     ],
     "unidades": true
@@ -278645,6 +278781,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosDudoso"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosSabido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcDatosSinSaber"
       }
     ],
     "unidades": true
@@ -279978,6 +280142,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "BANK_RENUEVA_PIDE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCarteraTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankOtraCartera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosDudoso"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcDatosSabido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankToque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcDatosSinSaber"
       }
     ],
     "unidades": true
