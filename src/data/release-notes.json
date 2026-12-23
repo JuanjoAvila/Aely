@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.339",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Encuentra la categoría escribiendo",
+   "en": "Find a category by typing",
+   "ca": "Troba la categoria escrivint"
+  },
+  "items": {
+   "es": [
+    "Al elegir la categoría de un gasto ya puedes escribir: con «medicinas» sale Farmacia, dentro de Salud, y se ponen las dos de un toque.",
+    "Si renovar un banco no llega al final, la app te dice hasta qué día sigue funcionando y te deja reintentarlo."
+   ],
+   "en": [
+    "When choosing an expense's category you can now type: “medicine” brings up Pharmacy, inside Health, and one tap sets both.",
+    "If renewing a bank doesn't finish, the app tells you until what day it keeps working and lets you try again."
+   ],
+   "ca": [
+    "En triar la categoria d'una despesa ja pots escriure: amb «medicines» surt Farmàcia, dins de Salut, i es posen totes dues amb un toc.",
+    "Si renovar un banc no arriba al final, l'app et diu fins a quin dia continua funcionant i et deixa tornar-ho a provar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Toca el botón de apuntar, abre todas las categorías y escribe «medicinas». BIEN: sale «Farmacia y medicinas», de Salud, y al tocarla quedan puestas las dos. MAL: no sale nada o solo se pone Salud.",
+    "Abre un gasto en Gastos, abre todas las categorías, escribe «café» y elige «Cafeterías». BIEN: el gasto queda en Bares y Cafeterías, y sigue así al cerrar y volver a abrir. MAL: cambia solo una de las dos o cambia otro gasto.",
+    "Escribe algo que no exista, como «zzz», y bórralo. BIEN: dice que no hay resultados y luego vuelve la lista entera. MAL: se queda vacía o el teclado tapa lo que buscas.",
+    "Solo si en Cartera un banco te pide «Renovar»: púlsalo y cancela en la página del banco. BIEN: dice «No se ha renovado. Sigue funcionando hasta el día…», con la fecha de antes, y ese banco sigue trayendo saldo. MAL: dice que se ha desconectado o la fecha es otra."
+   ],
+   "en": [
+    "Tap the add button, open all the categories and type “medicine”. RIGHT: “Pharmacy & medicines”, from Health, appears and tapping it sets both. WRONG: nothing appears or only Health is set.",
+    "Open an expense in Spending, open all the categories, type “café” and choose “Cafés”. RIGHT: the expense shows both the main category and Cafés, and still does after closing and reopening it. WRONG: only one of them changes or a different expense changes.",
+    "Type something that doesn't exist, like “zzz”, then clear it. RIGHT: it says there are no results and then the full list comes back. WRONG: it stays empty or the keyboard covers what you are looking for.",
+    "Only if a bank in your Portfolio asks you to renew: tap it and cancel on the bank's page. RIGHT: it says “Not renewed. It keeps working until…”, with the same date as before, and that bank still brings its balance. WRONG: it says it was disconnected or the date is different."
+   ],
+   "ca": [
+    "Toca el botó d'apuntar, obre totes les categories i escriu «medicines». BÉ: surt «Farmàcia i medicines», de Salut, i en tocar-la queden posades totes dues. MALAMENT: no surt res o només es posa Salut.",
+    "Obre una despesa a Despeses, obre totes les categories, escriu «cafè» i tria «Cafeteries». BÉ: la despesa queda amb la principal i Cafeteries, i continua així en tancar-la i tornar-la a obrir. MALAMENT: només canvia una de les dues o canvia una altra despesa.",
+    "Escriu alguna cosa que no existeixi, com «zzz», i esborra-ho. BÉ: diu que no hi ha resultats i després torna la llista sencera. MALAMENT: es queda buida o el teclat tapa el que busques.",
+    "Només si a Cartera un banc et demana renovar: prem-ho i cancel·la a la pàgina del banc. BÉ: diu «No s'ha renovat. Continua funcionant fins al dia…», amb la data d'abans, i aquest banc continua portant el saldo. MALAMENT: diu que s'ha desconnectat o la data és una altra."
+   ]
+  }
+ },
+ {
   "v": "4.26.338",
   "d": "2026-12-23",
   "t": {
