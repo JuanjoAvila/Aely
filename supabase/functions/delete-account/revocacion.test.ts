@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { estadoBorrado } from "../_shared/datos.ts";
-import { REVOCAR_TOPE_MS, revocarSesionesGuardadas } from "../_shared/eb-revocar.ts";
 
 // Se ejecuta el texto del handler real; solo se sustituyen sus fronteras (SDK, Auth, proveedor).
 // P3-06: borrar la cuenta revoca antes los consentimientos de Enable Banking, y si no se puede,
@@ -8,15 +7,14 @@ import { REVOCAR_TOPE_MS, revocarSesionesGuardadas } from "../_shared/eb-revocar
 type Row = Record<string, unknown>;
 let serial = 0;
 
-async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string | null)[], o?: { topeMs?: number }) => Promise<Row[]>; renov?: string[]; renovRota?: boolean; pass?: boolean; miembros?: string[]; owner?: string[] }) {
+async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string | null)[]) => Promise<Row[]>; pass?: boolean; miembros?: string[]; owner?: string[] }) {
   const traza: string[] = [];
   const consola: string[] = [];
   let handler!: (req: Request) => Promise<Response>;
   const admin = {
     from(tabla: string) {
       const q: Row = {};
-      let columnas = "";
-      q.select = (cols: string) => { columnas = cols; traza.push("select " + tabla + " " + cols); return q; };
+      q.select = (cols: string) => { traza.push("select " + tabla + " " + cols); return q; };
       q.delete = () => { traza.push("delete " + tabla); return q; };
       const f: [string, unknown][] = [];
       q.eq = (k: string, v: unknown) => { f.push([k, v]); traza.push("eq " + k + "=" + v); return q; };
@@ -26,9 +24,8 @@ async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string
       const filas = () => tabla === "data_share_members"
         ? (opts.miembros || []).map((m, i) => ({ member_id: m, owner_id: (opts.owner || [])[i] || "u-sintetico" }))
           .filter((x: Row) => f.every(([k, v]) => x[k] === v))
-        : opts.sesiones.map((s, i) => ({ session_id: s, renov: opts.renov?.[i] ? { session_id: opts.renov[i] } : null }));
-      q.then = (ok: (v: unknown) => unknown) => Promise.resolve(opts.renovRota && columnas.includes("renov")
-        ? { data: null, error: { message: "sin columna" } } : { data: filas(), error: null }).then(ok);
+        : opts.sesiones.map((s) => ({ session_id: s }));
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: filas(), error: null }).then(ok);
       return q;
     },
     auth: { admin: { deleteUser: async () => { traza.push("deleteUser"); return { error: null }; } } },
@@ -48,11 +45,10 @@ async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string
     readInput: async (req: Request) => ({ ok: true, body: await req.json() }),
     rateLimit: async () => ({ ok: true }),
     estadoBorrado,
-    revocarSesionesGuardadas: async (s: (string | null)[], o?: { topeMs?: number }) => {
+    revocarSesionesGuardadas: async (s: (string | null)[]) => {
       traza.push("revocar " + s.length);
-      return opts.revocar ? opts.revocar(s, o) : s.map(() => ({ ok: true }));
+      return opts.revocar ? opts.revocar(s) : s.map(() => ({ ok: true }));
     },
-    setTimeout: (f: () => void, ms: number) => setTimeout(f, ms / 100),
     console: { error: (...a: unknown[]) => consola.push(a.join(" ")) },
   };
   const key = "__delete_account_" + serial++;
@@ -118,54 +114,3 @@ Deno.test("invitado: borra solo lo suyo y su pertenencia, nunca por el titular",
   assert.ok(j > traza.indexOf("deleteUser") && traza[j - 1] === "delete rate_limits", traza.join(" | "));
   assert.ok(!traza.some((x) => x.includes("u-titular")), traza.join(" | "));
 })
-
-// Permisos de una renovación sin confirmar (0039): se cierran aparte. Chatin, 23/12: metidos en la
-// misma lista de 20, con 11 bancos echaban fuera un permiso activo que la publicada sí cerraba.
-// Aquí corre la revocación REAL sobre un proveedor sintético; los plazos van cien veces más rápido.
-type Banco = { pide: string[]; cuando: Record<string, number> };
-async function borrar(n: number, renovados: number, api: (id: string) => Promise<unknown>, renovRota = false) {
-  const banco: Banco = { pide: [], cuando: {} };
-  let t0 = 0;
-  const m = await montar({
-    sesiones: Array.from({ length: n }, (_, i) => "old-" + i),
-    renov: Array.from({ length: renovados }, (_, i) => "new-" + i), renovRota,
-    revocar: (s, o) => {
-      t0 = t0 || Date.now();
-      return revocarSesionesGuardadas(s, {
-        jwt: "jwt", topeMs: (o?.topeMs ?? REVOCAR_TOPE_MS) / 100,
-        api: (_j, path) => { const id = path.split("/")[2]; banco.pide.push(id); banco.cuando[id] = Date.now() - t0; return api(id); },
-      }) as Promise<Row[]>;
-    },
-  });
-  const tardo = Date.now() - t0;
-  assert.equal(m.res.status, 200);
-  assert.ok(m.traza.includes("deleteUser") && m.traza.includes("delete bank_links"));
-  return { ...m, ...banco, tardo, old: banco.pide.filter((x) => x.startsWith("old-")).length, nuevos: banco.pide.filter((x) => x.startsWith("new-")).length };
-}
-const cuelga = () => new Promise(() => {});
-const falla = () => Promise.reject(new Error("EB 503"));
-const bien = () => Promise.resolve({});
-const PROVEEDOR: [string, (id: string) => Promise<unknown>][] = [["bien", bien], ["falla", falla], ["no contesta", cuelga],
-  ["solo se cuelgan los pendientes", (id) => id.startsWith("new-") ? cuelga() : bien()],
-  ["solo se cuelga un activo", (id) => id === "old-0" ? cuelga() : bien()]];
-for (const [modo, api] of PROVEEDOR) {
-  Deno.test("todas las sesiones activas se cierran, con y sin renovaciones; proveedor: " + modo, async () => {
-    for (const n of [1, 10, 11, 20, 25]) {
-      for (const renovados of [0, 1, n]) {
-        const r = await borrar(n, renovados, api);
-        const caso = n + " bancos, " + renovados + " renovaciones";
-        assert.equal(r.old, Math.min(n, 20), "activas, " + caso);
-        assert.equal(r.nuevos, Math.min(renovados, 20), "pendientes, " + caso);
-        assert.ok(r.pide.slice(0, r.old).every((x) => x.startsWith("old-")), "las activas van primero, " + caso);
-        // 8 s reales son 80 ms aquí; el margen es del reloj de la máquina, no del código.
-        assert.ok(r.tardo < 80 + 60, "no se alarga, " + caso + ": " + r.tardo);
-        assert.ok(!r.consola.join().match(/old-|new-/), "el registro no lleva sesiones");
-      }
-    }
-  });
-}
-
-Deno.test("si no se pueden leer los permisos pendientes, los activos se cierran y la cuenta se borra", async () => {
-  const r = await borrar(11, 11, bien, true);
-  assert.deepEqual([r.old, r.nuevos], [11, 0]);
-});

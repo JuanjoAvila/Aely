@@ -691,8 +691,8 @@ const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la cat
    (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
    ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
    que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
-const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
-  salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
+const SUBCATS={bares:["cafe","tapas","restaurante","delivery","comida_rapida","copas"],
+  salud:["farmacia","dentista","optica","medico","podologia","parafarmacia","fisio","psicologo","analisis"],
   coche:["taller","itv","lavado","ruedas","recambios","renting"],
   hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
@@ -720,30 +720,86 @@ function subsOf(cat){ return Object.prototype.hasOwnProperty.call(SUBCATS,cat)?S
 function resolveSub(cat,sub){ return sub&&subsOf(cat).indexOf(sub)>=0?sub:null; }
 function subOf(e,s){
   const m=s&&s.subcats;
-  return e&&m&&typeof m==="object"?resolveSub(e.category,m[keyOfExpense(e)]):null;
+  return e&&m&&typeof m==="object"?resolveSub(e.category,subLee(m,e)):null;
+}
+/* LAS QUE UN MÓVIL SIN ACTUALIZAR NO CONOCE (23/12/2026). Al corregir importe, fecha o nombre, la 4.26.337 y las
+   de antes quitan la clave vieja y no ponen la nueva si el id no les suena: Podología se perdía en todos los
+   móviles. Van además con una marca que no cambia al corregir, y que esas versiones llevan y traen sin tocar.
+   Manda la clave del gasto: lo que se elija después en un móvil viejo gana a la marca. */
+const SUB_NUEVAS={tapas:1,podologia:1,parafarmacia:1};
+/* La referencia del banco antes que el id: dos móviles que leen el banco a la vez dan ids distintos al mismo cargo.
+   La del pendiente también, que al contabilizarse cambia. El id queda detrás: es la marca de cuando no había referencia. */
+function subMarcas(e){
+  const refs=esFilaDeBanco(e)&&e.amount?[e.extId,e.obPendingRef].filter(Boolean):[];
+  return refs.map(function(r){ return "#"+obReferenceKey(expenseBankOf(e),r,e.amount); }).concat(e.id?["#"+e.id]:[]);
+}
+function subLee(m,e){
+  const v=m[keyOfExpense(e)]; if(v||!subsOf(e.category).some(function(x){ return SUB_NUEVAS[x]; })) return v;
+  return subMarcas(e).map(function(k){ return m[k]; }).find(Boolean);
 }
 function subPon(map,e,sub){
   const k=keyOfExpense(e),v=sub==null?null:resolveSub(e&&e.category,sub);
   if(sub!=null&&!v) return map;
   const out=Object.assign({},map||{});
   if(v) out[k]=v; else delete out[k];
+  // Con referencia no se apunta por id: el otro móvil tiene otro, no podría quitarla y volvería sola.
+  if(e) subMarcas(e).forEach(function(x,i,todas){ if(SUB_NUEVAS[v]&&(i<todas.length-1||!i)) out[x]=v; else delete out[x]; });
   return out;
 }
 /* Editar importe/fecha/comercio (o el ACK de un renombrado) cambia `keyOfExpense`: la sub se
    muda a la clave nueva, o se quedaba huérfana y el gasto volvía a «sin concretar» en todos los
    móviles. Si la principal cambió y la sub no le vale, se cae. */
 function subRekey(s,old,next){
-  const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?m[k]:null;
+  const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?subLee(m,old):null;
   if(!v||!next||keyOfExpense(next)===k&&resolveSub(next.category,v))return s;
-  const out=Object.assign({},m);delete out[k];
-  const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
-  return Object.assign({},s,{subcats:out});
+  const nv=resolveSub(next.category,v),out=subPon(m,old,null);
+  return Object.assign({},s,{subcats:nv?subPon(out,next,nv):out});
 }
-function subName(id){ return t("sub_"+id); }
+/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
+   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
+const CAT_ANTES={sub_tapas:["Bares y tapas","Bars & tapas","Bars i tapes"],sub_podologia:["Podología","Podiatry","Podologia"],
+  sub_parafarmacia:["Parafarmacia","Parapharmacy","Parafarmàcia"],
+  cat_sinonimos:["cafe:cafe desayunos;tapas:bar tapa cana cervezas;farmacia:medicinas medicamentos pastillas;podologia:podologo podologa",
+    "cafe:coffee breakfast;tapas:pub beers;farmacia:medicines medication pills;podologia:podiatrist",
+    "cafe:cafe esmorzars;tapas:bar tapa canya cerveses;farmacia:medicines medicaments pastilles;podologia:podoleg podologa"]};
+function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
+function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
+
+/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
+   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
+   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
+const _sinCat={txt:null,m:null};
+function catSinonimos(){
+  const txt=catTexto("cat_sinonimos");
+  if(_sinCat.txt!==txt){
+    const m={};
+    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
+    _sinCat.txt=txt; _sinCat.m=m;
+  }
+  return _sinCat.m;
+}
+const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
+/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
+   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
+function buscaCategorias(q, ids){
+  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
+  const todas=palabras(q); if(!todas.length) return [];
+  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
+  const junto=pide.join(" "), sin=catSinonimos(), out=[];
+  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
+  const mira=function(cat,sub){
+    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
+    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
+    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
+    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
+  };
+  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
+  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
+}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -4573,7 +4629,7 @@ function expenseRenameAck(s,orig,intent,ack){
     if(!e.notePending&&(e.noteEditAt||0)===(orig.noteEditAt||0)&&e.note===orig.note&&ack.nota_edit){after.note=ack.nota||undefined;after.noteEdited=true;}
     return after;
   });
-  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after),nominaEdita(s,before,after)),before,after),before,after):s;
+  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after)),before,after),before,after):s;
 }
 // → {deleted[, deletedAt]}. La lista local, tal cual, si la nube no aporta nada: la leen los `useMemo`.
 function lapidasUnion(local, nube){
