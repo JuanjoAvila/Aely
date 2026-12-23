@@ -361,6 +361,7 @@ const recorte312=u=>{
 const MUDADOPESO=new Map([
   ["src/modules/10-app-components.js|BetaReviewPanel",{file:"src/lazy/panel-beta.js",function:"BetaReviewHoja"}],
   ["src/modules/13-hogar.js|HogarSection",{file:"src/lazy/compartido.js",function:"HogarSection"}],
+  ["src/modules/06-sync-brokers.js|Projection",{file:"src/lazy/proyeccion.js",function:"Projection"}],
   // La hoja de «Pregúntame»: las citas por texto conservan el suyo; la última acababa en la función de detrás, que se queda.
   ["src/modules/16-help-assistant.js|  /* El teclado móvil reduce visualViewport",{file:"src/lazy/ayuda.js",from:"  /* El teclado móvil reduce visualViewport",to:"  },[]);"}],
   ["src/modules/16-help-assistant.js|  const sheetStyle=kbPad?",{file:"src/lazy/ayuda.js",from:"  const sheetStyle=kbPad?",to:"\"data-help-kb\":kbPad?\"1\":\"0\"},"}],

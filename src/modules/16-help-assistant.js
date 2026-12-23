@@ -156,7 +156,8 @@ function HelpHost(){
       window.removeEventListener("offline", onNet);
     };
   },[]);
-  useEffect(function(){ trozosCalienta([["ayuda.js","HelpAssistant"]]); },[]);
+  // Está montado desde que se entra: aprovecha para dejar leídas también las piezas sueltas de otras pantallas.
+  useEffect(function(){ trozosCalienta([["ayuda.js","HelpAssistant"],["proyeccion.js","Projection"]]); },[]);
   if(!open) return null;
   const signedIn=!!(typeof window!=="undefined"&&window.__mcEmail);
   const navigate=function(id){

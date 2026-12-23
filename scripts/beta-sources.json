@@ -67971,7 +67971,7 @@
         "function": "Investments"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/proyeccion.js",
         "function": "Projection"
       },
       {
@@ -138453,7 +138453,7 @@
         "function": "Investments"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/proyeccion.js",
         "function": "Projection"
       },
       {
