@@ -84,3 +84,51 @@ test("abierta en octubre y guardada en noviembre: «Solo octubre» sigue siendo 
   await soloOctubre(page);
   expect((await guardado(page))[0].soloMes).toEqual({ [YM + 1]: { day: 20 } });
 });
+
+/* Repaso del 23/12/2026 (2.ª vuelta): con «Solo octubre» elegido, si octubre se cobraba antes de guardar, el cambio pasaba a
+   todos los meses. El cobro llega como desde otro móvil: por el mismo `set` de la app, con la hoja abierta. */
+const cobraLuz = (page, ym, d) => page.evaluate(([ym, d]) => MC_ASIST.set((s) => Object.assign({}, s, {
+  fixed: s.fixed.map((e) => e.id === "luz" ? Object.assign({}, e, { paidYm: ym, paidDay: d }) : e) })), [ym, d]);
+const alcance = (page, name) => page.getByTestId("rp4-scope").getByRole("radio", { name });
+
+test("«Solo octubre», se cobra y ya es noviembre: no se guarda y pregunta por noviembre", async ({ page }) => {
+  const luz = Object.assign(recibo("luz", "Luz", 50, 28), { soloMes: { [YM]: { day: 24 }, [YM + 1]: { day: 20 } } });
+  const recibos = await abrePlan(page, [luz, recibo("gas", "Gas", 30, 25)]);
+  await pasaAlDia(page, recibos, 22);
+  await alcance(page, "Solo octubre").click();
+  await cobraLuz(page, YM, 18);
+  await page.clock.setSystemTime(new Date("2026-11-01T09:00:00+01:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(alcance(page, "Solo noviembre")).toHaveAttribute("aria-checked", "false");
+  await expect(alcance(page, "Desde ahora")).toHaveAttribute("aria-checked", "false");
+  const cobrado = await guardado(page);
+  expect(cobrado[0]).toMatchObject({ day: 28, amount: 50, soloMes: luz.soloMes, paidYm: YM });
+  await hoja(page).locator(".rp4-cta").click({ force: true });
+  expect(await guardado(page)).toEqual(cobrado);
+  await expect(hoja(page)).toHaveCount(1);
+  await alcance(page, "Solo noviembre").click();
+  await hoja(page).locator(".rp4-cta").click();
+  await expect(hoja(page)).toHaveCount(0);
+  expect((await guardado(page))[0]).toMatchObject({ day: 28, amount: 50, soloMes: { [YM]: { day: 24 }, [YM + 1]: { day: 22 } } });
+});
+
+test("«Solo octubre» y se cobra justo al guardar: no pasa a todos los meses, lo dice y se elige otra vez", async ({ page }) => {
+  const recibos = await abrePlan(page, [recibo("luz", "Luz", 50, 28), recibo("gas", "Gas", 30, 25)]);
+  await pasaAlDia(page, recibos, 22);
+  await alcance(page, "Solo octubre").click();
+  // El cobro y el toque en la misma vuelta: la hoja aún no se ha repintado con él.
+  await page.evaluate(([ym]) => {
+    MC_ASIST.set((s) => Object.assign({}, s, { fixed: s.fixed.map((e) => e.id === "luz" ? Object.assign({}, e, { paidYm: ym, paidDay: 18 }) : e) }));
+    document.querySelector('.v4-sheet[data-sheet="recibo-pasos"] .rp4-cta').click();
+  }, [YM]);
+  await expect(page.getByTestId("rp4-scope-pagado")).toHaveText("Octubre ya está pagado");
+  await expect(alcance(page, "Solo octubre")).toBeDisabled();
+  await expect(alcance(page, "Desde ahora")).toHaveAttribute("aria-checked", "false");
+  const luz = (await guardado(page))[0];
+  expect(luz).toMatchObject({ day: 28, amount: 50, paidYm: YM });
+  expect(luz.soloMes).toBeUndefined();
+  await alcance(page, "Desde ahora").click();
+  await hoja(page).locator(".rp4-cta").click();
+  await expect(hoja(page)).toHaveCount(0);
+  expect((await guardado(page))[0]).toMatchObject({ day: 22, soloMes: { [YM]: { day: 28 } }, paidYm: YM });
+});

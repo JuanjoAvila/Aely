@@ -12,7 +12,10 @@ const copia=x=>JSON.parse(JSON.stringify(x));
 const corta=(t,a,b)=>{ const i=t.indexOf(a),j=i<0?-1:t.indexOf(b,i); assert.ok(j>0,"sin ancla: "+a); return t.slice(i,j); };
 const H=lee("14-v4-screens.js"), HOJA=H.slice(H.indexOf("function ReciboPasos("));
 const CUERPO=corta(HOJA,"  const borrador=function(){\n","  const guardar=function(){\n");
-const GUARDA=corta(HOJA,'      const sc=conScope?scope:"desde";\n',"      if(Object.keys(cambios).length){\n");
+const GUARDA=corta(HOJA,"      const cambio=function(s){\n","      if(Object.keys(cambios).length){\n");
+// Lo que hace la hoja cuando lo elegido deja de valer, y lo que escribe el botón de guardar.
+const CADUCA=corta(HOJA,"    if(!caduca) return;\n","  });\n");
+const ESCRIBE=corta(HOJA,"        const alTocar=hoyRef.current;\n","        return;\n");
 // Lo que apunta el botón del día, sacado de su propio onClick.
 const TOCA=JSON.parse("["+/"data-rp4-dia":d,onClick:function\(\)\{ pick\(d\); toca\(([^)]*)\)/.exec(HOJA)[1]+"]");
 const CENT=/(?:const rp4Cent=|function rp4Cent\()[^\n]*/.exec(H)[0];
@@ -22,6 +25,26 @@ function motor(Y,M,D){
   const c=cargarMotor(null,Date.UTC(Y,M-1,D,11)), ym=Y*12+M;
   const hoja=vm.runInNewContext("(function(state,vivo,it,f,tocado,scope,y,m,today,abierta){var edit=true,kind='fixed',row={id:it.id},amt=f.amount,rr=null,viejo=false,pr=null;\n"+CENT+"\n"
     +CUERPO+GUARDA+"\nreturn {cambios:cambios,pregunta:conScope,sc:sc,cambio:cambio,state:Object.keys(cambios).length?cambio(state):state};})",c);
+  /* La hoja ABIERTA de verdad: `h` guarda lo elegido entre pinturas, `h.pinta(estado, reloj)` es un repintado con sus efectos y
+     `h.guarda(alPreguntar)` toca «Guardar»; `alPreguntar` cambia algo mientras se contesta lo de la deuda. */
+  const pinta=vm.runInNewContext("(function(h,y,m,today){var edit=true,kind='fixed',state=h.state,it=h.it,row={id:it.id},vivo=(state.fixed||[]).find(function(e){return e.id===it.id;})||it;\n"
+    +"var f=h.f,tocado=h.tocado,amt=f.amount,rr=null,viejo=false,pr=null,scope=h.scope,abierta=h.abierta,repregunta=h.repregunta,cur=y*12+m,hoyRef=h.hoyRef,savedRef=h.savedRef,listo=true,nombre=f.name;hoyRef.current=cur*100+today;\n"
+    +"var setAbierta=function(v){h.abierta=v;h.otra=true;},setScope=function(v){h.scope=v;h.otra=true;},setRepregunta=function(v){h.repregunta=v;};\n"
+    +"var set=function(fn){h.state=fn(h.state);},ReactDOM={flushSync:function(fn){fn();}},tf=function(k){return k;},onSaved=function(a,b,k){h.aviso=k;},swipe={close:function(){h.cerrada=true;}};\n"
+    +"var descuentoPregunta=function(){return {then:function(fn){if(h.alPreguntar)h.alPreguntar();fn(null);}};},conDescuentoFijado=function(fix,s){return s;};\n"
+    +CENT+"\n"+CUERPO+"h.otra=false;(function(){"+CADUCA+"})();\n"
+    +"h.ve={pregunta:conScope||repregunta&&importa,solo:conScope,mes:abierta.m,elegido:scope,puede:!sinAlcance};\n"
+    +"h.toca=function(){if(savedRef.current||!listo||sinAlcance)return;savedRef.current=true;"+GUARDA+"if(Object.keys(cambios).length){"+ESCRIBE+"return;}h.cerrada=true;};})",c);
+  const abre=(s,o,id="r1")=>{
+    const it=copia(s.fixed.find(e=>e.id===id)), tocado={}, h={state:s,it,scope:"desde",abierta:{y:Y,m:M,marcado:false},repregunta:false,hoyRef:{current:0},savedRef:{current:false},cerrada:false,hoy:[Y,M,D]};
+    if(o.dia) TOCA.forEach(k=>{ tocado[k]=true; });
+    if(o.importe) tocado.amount=true;
+    h.tocado=tocado; h.f={name:it.name,amount:o.importe||it.amount,mode:"rec",freq:it.freq,months:it.months||[],day:o.dia||it.day,account:it.account,reparto:[],category:it.category||""};
+    h.pinta=(st,hoy)=>{ if(st) h.state=st; if(hoy) h.hoy=hoy; let n=0; do{ pinta(h,...h.hoy); assert.ok(++n<5,"no para de repintar"); }while(h.otra); return h.ve; };
+    h.elige=k=>{ assert.ok(k!=="mes"||h.ve.solo,"«Solo» está apagado"); const e=h.state.fixed.find(x=>x.id===id); h.scope=k; h.abierta={y:h.abierta.y,m:h.abierta.m,marcado:c.fixedMarcadoAMano(e,h.abierta.y,h.abierta.m)!=null}; return h.pinta(); };
+    h.guarda=al=>{ h.alPreguntar=al; h.toca(); h.alPreguntar=null; if(!h.cerrada) h.pinta(); return h.state; };
+    h.pinta(); return h;
+  };
   const totales=vm.runInNewContext("(function(state,calendarDay){"+TOTALES+";return totals;})",c);
   /* Una visita a la hoja: `o.dia` toca ese día, `o.importe` teclea otro, `o.frecuencia` toca solo la frecuencia. */
   // `o.abierta`: el mes en que se abrió la hoja, si se guarda ya en otro.
@@ -34,7 +57,7 @@ function motor(Y,M,D){
     return hoja(s,it,it,f,tocado,scope,Y,M,D,o.abierta||{y:Y,m:M});
   };
   const cifras=s=>copia({plan:c.planReparto(s),cargos:c.planChargesMonth(s,M,Y,D),siguiente:c.planChargesMonth(s,M===12?1:M+1,M===12?Y+1:Y,null),limite:c.limiteSugerido(s),totales:totales(s,D)});
-  return {c,ym,edita,cifras};
+  return {c,ym,edita,abre,cifras};
 }
 const nominas=(Y,M)=>[3,2,1].map(k=>{ const n=Y*12+M-1-k; return mov("n"+k,1,-2100,{date:dia(28,n%12+1,Math.floor(n/12)),category:"ingreso",merchant:"Nómina Empresa SL",source:"ob:sabadell"}); });
 const estado=(Y,M,day,extra)=>base({budget:0,investments:[],assets:[],bankTx:[],obAccounts:[],expenses:[mov("vieja",1,20,{date:dia(1,M>5?M-5:M+7,M>5?Y:Y-1),category:"super",source:"ob:sabadell"})].concat(nominas(Y,M)),
@@ -181,4 +204,80 @@ test("hoja abierta en diciembre y guardada en enero: «Solo diciembre» es dicie
   assert.deepEqual(copia(x.edita(s,{importe:140,abierta},"desde").state),copia(x.edita(s,{importe:140},"desde").state));
   // Abierta y guardada en enero, enero es el que vuelve.
   assert.deepEqual(recibo(x.edita(s,{dia:29}).state).soloMes,{[dic]:{day:17}});
+});
+
+/* Repaso del 23/12/2026 (2.ª vuelta): «Solo diciembre» elegido, diciembre se cobra antes de guardar y el cambio pasaba a todos
+   los meses. El alcance elegido no se cambia solo: si deja de valer no se escribe nada y se vuelve a preguntar. */
+const DIC=2026*12+12, ENE=DIC+1;
+const elCaso=()=>estado(2026,12,29,{soloMes:{[DIC]:{day:17},[ENE]:{day:20}}});
+const cobra=(s,ym,day)=>{ const x=copia(s); Object.assign(x.fixed[0],{paidYm:ym,paidDay:day}); return x; };
+const cobros=(c,s,M,Y)=>copia(c.planChargesMonth(s,M,Y,M===1?1:0).pendingBills).filter(r=>/r1$/.test(r.id)).map(r=>[r.day,r.amount]);
+
+test("el caso del repaso: «Solo diciembre», diciembre se cobra y se guarda en enero: no se escribe nada y se pregunta por enero",()=>{
+  const j=motor(2027,1,1), h=motor(2026,12,16).abre(elCaso(),{dia:22,importe:140});
+  assert.deepEqual(copia(h.ve),{pregunta:true,solo:true,mes:12,elegido:"desde",puede:true});
+  h.elige("mes");
+  const pagado=cobra(elCaso(),DIC,17), ve=h.pinta(pagado,[2027,1,1]);
+  assert.deepEqual(copia(ve),{pregunta:true,solo:true,mes:1,elegido:null,puede:false},"pregunta por enero, sin nada elegido, y no deja guardar");
+  assert.equal(h.guarda(),pagado,"ni un campo"); assert.equal(h.cerrada,false);
+  assert.deepEqual(cobros(j.c,h.state,1,2027),[[20,120]]); assert.deepEqual(cobros(j.c,h.state,2,2027),[[28,120]]);
+  // «Solo enero» es solo enero: febrero y el diciembre pagado, igual.
+  h.elige("mes"); h.guarda();
+  assert.equal(h.cerrada,true); assert.equal(h.aviso,"rp4_saved_mes");
+  assert.deepEqual(recibo(h.state),Object.assign(recibo(pagado),{soloMes:{[DIC]:{day:17},[ENE]:{day:22,amt:140}}}));
+  assert.deepEqual(cobros(j.c,h.state,2,2027),[[28,120]]);
+  // Y «Desde ahora», elegido a propósito, cambia de enero en adelante y deja diciembre como se pagó.
+  const k=motor(2026,12,16).abre(elCaso(),{dia:22,importe:140}); k.elige("mes"); k.pinta(pagado,[2027,1,1]); k.elige("desde"); k.guarda();
+  assert.deepEqual(cobros(j.c,k.state,1,2027),[[22,140]]); assert.deepEqual(cobros(j.c,k.state,2,2027),[[22,140]]);
+  assert.deepEqual(recibo(k.state).soloMes,{[DIC]:{day:17,amt:120}}); assert.equal(k.aviso,"rp4_saved");
+});
+
+test("sin cambiar de mes: el cobro entra antes de repintar, o entre el toque y la escritura, y tampoco se ensancha",()=>{
+  for(const o of [{dia:22,importe:140},{dia:22},{importe:140}]) for(const cuando of ["repintada","sin repintar","con la pregunta de la deuda abierta"]){
+    const que=JSON.stringify(o)+" "+cuando, pagado=cobra(elCaso(),DIC,17), h=motor(2026,12,18).abre(elCaso(),o); h.elige("mes");
+    if(cuando==="repintada") h.pinta(pagado); else if(cuando==="sin repintar") h.state=pagado;
+    h.guarda(cuando.startsWith("con")?()=>{ h.state=pagado; }:null);
+    assert.equal(h.state,pagado,que); assert.equal(h.cerrada,false,que);
+    assert.deepEqual(copia(h.ve),{pregunta:true,solo:false,mes:12,elegido:null,puede:false},que);
+    h.guarda(); assert.equal(h.state,pagado,que+": otro toque tampoco");
+    h.elige("desde"); h.guarda(); assert.equal(h.cerrada,true,que);
+    assert.equal(recibo(h.state).soloMes[DIC].day,17,que+": diciembre, como se pagó");
+  }
+});
+
+test("cambia el día, o el mes, con la pregunta de la deuda abierta: no se escribe con lo de ayer",()=>{
+  const s=elCaso(), h=motor(2026,12,31).abre(s,{dia:22,importe:140}); h.elige("mes");
+  h.guarda(()=>{ h.hoy=[2027,1,1]; h.hoyRef.current=ENE*100+1; });
+  assert.equal(h.state,s); assert.equal(h.cerrada,false);
+  // Diciembre sigue sin cobrar: lo elegido vale y el siguiente toque va a diciembre.
+  assert.deepEqual(copia(h.ve),{pregunta:true,solo:true,mes:12,elegido:"mes",puede:true});
+  h.guarda(); assert.deepEqual(recibo(h.state),Object.assign(recibo(s),{soloMes:{[DIC]:{day:22,amt:140},[ENE]:{day:20}}}));
+  const una=h.state; h.guarda(); assert.equal(h.state,una,"doble toque: una sola escritura");
+});
+
+test("otro móvil lo marca pagado a mano, le cambia la frecuencia o lo comparte: se vuelve a preguntar",()=>{
+  const {c,abre}=motor(2026,12,23), s=elCaso(), con=x=>{ const n=copia(s); Object.assign(n.fixed[0],x); return n; };
+  for(const [que,otro,solo] of [["marcado",copia(c.fixedMarcarAMano(s,"r1",2026,12,17)),true],["frecuencia",con({freq:"año",months:[5]}),false],
+    ["compartido",con({bankAmount:120,amount:60}),false],["en pagos",con({freq:"año",schedule:[{m:12,day:5,amt:60}]}),false]]){
+    for(const repinta of [true,false]){
+      const h=abre(s,{dia:22,importe:140}); h.elige("mes"); if(repinta) h.pinta(otro); else h.state=otro;
+      h.guarda(); assert.equal(h.state,otro,que); assert.equal(h.cerrada,false,que);
+      assert.deepEqual(copia(h.ve),{pregunta:true,solo,mes:12,elegido:null,puede:false},que);
+    }
+  }
+  // Borrado en el otro móvil: ni se queda atascada ni lo resucita.
+  const sin=copia(s); sin.fixed.shift(); const h=abre(s,{dia:22}); h.elige("mes"); h.pinta(sin); h.guarda(); assert.deepEqual(h.state,sin); assert.equal(h.cerrada,true);
+});
+
+test("abierta con el mes ya pagado: si el pago se deshace, no se reescribe ese mes sin preguntar; y en enero se pregunta por enero",()=>{
+  const pagado=cobra(elCaso(),DIC,17), h=motor(2026,12,18).abre(pagado,{importe:140});
+  assert.equal(h.ve.pregunta,false); const s=elCaso(); h.state=s; h.guarda();
+  assert.equal(h.state,s); assert.equal(h.cerrada,false); assert.equal(h.ve.pregunta,true);
+  const k=motor(2026,12,18).abre(pagado,{importe:140}); assert.deepEqual(copia(k.pinta(null,[2027,1,1])),{pregunta:true,solo:true,mes:1,elegido:null,puede:false});
+  k.guarda(); assert.equal(k.state,pagado);
+});
+
+test("«Desde ahora» elegido y el cobro entra mientras: se guarda, y el mes pagado se queda como se pagó",()=>{
+  const {c,abre}=motor(2026,12,18), pagado=cobra(elCaso(),DIC,17), h=abre(elCaso(),{dia:22,importe:140}); h.elige("desde"); h.state=pagado; h.guarda();
+  assert.equal(h.cerrada,true); assert.deepEqual(recibo(h.state).soloMes[DIC],{day:17,amt:120}); assert.deepEqual(cobros(c,h.state,2,2027),[[22,140]]);
 });
