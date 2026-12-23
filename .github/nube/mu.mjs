@@ -1,0 +1,14 @@
+import fs from "node:fs"; import { spawnSync } from "node:child_process";
+const D = process.argv[2], F = D + "/public/index.html", o = fs.readFileSync(F, "utf8");
+const M = [["la duda no cuenta","!!(p&&p.x) && !(now-p.d<BANK_RENUEVA_DURA)","!!(p&&p.x)"],["la duda no caduca","!(now-p.d<BANK_RENUEVA_DURA)","!p.d"],["sin mirar si salio","!!(p&&p.x) &&","!!p &&"],
+["la lectura no comprueba el intento","l=q&&q.i===id&&bankNoRenovado(","l=q&&bankNoRenovado("],["hora de la respuesta","x.r, Date.now(), ini, x.u, x.o","x.r, Date.now(), Date.now(), x.u, x.o"],["la fila no se mira de quien es","bankRenuevaMia(p)&&p.u===u&&p.o===o?","bankRenuevaMia(p)&&p.o===o?"],
+["el fallo no mira el intento","!bankRenuevaMia(p)||p.i!==id","!bankRenuevaMia(p)"],["el error de aqui sin intento","(e&&e.intento)||",""],["el codigo state cuenta",'generico==="⚠ "+t("bank_err_state")||',""],["exito de otro banco cierra","nombre ? p.n!==nombre :","nombre ? false :"],
+["ok sin nombre cierra siempre","p.v&&!bankRenuevaSola(p,Date.now())","false"],["al cerrar sesion se olvida la salida","p.x?p.t:p.d;","0;"],["salir no apunta la anterior","t:now, d:a.x?a.t:a.d}","t:now}"],["no se apunta que salio","bankRenuevaFuera(id); return d;","return d;"],
+["lo conectado deja duda","llego&&bankRenuevaSola(p,Date.now())?0:",""],["un banco nuevo no es salida","  bankRenuevaPon(p);\n  return p.i;","  bankRenuevaPon(l?p:null);\n  return p.i;"],["sin sitio, marca vieja","try{ localStorage.removeItem(BANK_RENUEVA_KEY); if(p)","try{ if(!p) localStorage.removeItem(BANK_RENUEVA_KEY); if(p)"],["la cartera de ahora no cuenta"," && mcDatosSeguro(p.u)===p.o;",";"],["un intento sin cartera vale","!!(p&&p.r&&p.o) && mcDatosSeguro(p.u)===p.o","!!(p&&p.r) && (!p.o||mcDatosSeguro(p.u)===p.o)"],["la cartera de las filas no cuenta","p.u===u&&p.o===o?","p.u===u?"],["sin mirar de que cartera es el intento","pasa=bankRenuevaMia(p)&&","pasa=p&&p.r&&"],
+["el fallo se apunta en otra cartera","if(!bankRenuevaMia(p)||p.i!==id)","if(!p||!p.r||p.i!==id)"],["la salida no guarda la cartera","u:u||\"\", o:o||\"\", t:now","u:u||\"\", t:now"],["cambia de cartera mientras llegan","u===de.u&&mcDatosSeguro(u)===de.o?de.o","u===de.u?de.o"],
+["red cuenta como fallo","bankCanjeFalloDeRed(e)||generico","generico"]];
+let mal = 0; const corre = () => { const r = spawnSync("node", ["tests/bancos-no-renovado.test.mjs"], { cwd: D, encoding: "utf8" }); return [r.status, (r.stderr.match(/✗ .{0,70}/g) || []).length]; };
+console.log("LIMPIO", corre());
+for (const [n, a, b] of M) { let A = a, B = b; if (o.includes("\r\n")) { A = a.replace(/\n/g, "\r\n"); B = b.replace(/\n/g, "\r\n"); } const k = o.split(A).length - 1; if (k !== 1) { console.log("ANCLA", k, n); mal++; continue; }
+  fs.writeFileSync(F, o.replace(A, () => B)); const r = corre(); console.log(r[0] === 1 ? "CAE " : "VIVE", n, r[1]); if (r[0] !== 1) mal++; }
+fs.writeFileSync(F, o); console.log(M.length, "mutantes; mal", mal); process.exit(mal ? 1 : 0);

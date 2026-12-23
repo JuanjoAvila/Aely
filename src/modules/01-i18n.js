@@ -204,6 +204,7 @@ const LANG = {
     bk_tr_notif_title:"Trade Republic está desconectado",
     bk_tr_notif_body:"La sesión caducó · toca para ver el aviso en Cartera",
     bk_issue_pending:"{bank} se quedó a medio conectar", bk_issue_pending_sub:"Empezaste a conectarlo pero el banco no llegó a dar el permiso, así que no trae ni saldo ni movimientos. Vuelve a intentarlo desde aquí.", bk_notif_pending:"{bank} no llegó a conectarse · toca para terminar",
+    bk_issue_corto:"{bank} se ha desconectado", bk_issue_corto_sub:"La renovación no llegó a terminar: no trae saldo ni movimientos hasta que lo reconectes.", bk_noren:"No se ha renovado. Sigue funcionando hasta el día {x}",
     bk_issue_noacct:"{bank} está conectado a medias", bk_issue_noacct_sub:"El enlace existe pero el banco no da ninguna cuenta. Vuelve a conectarlo y elige las cuentas que quieres ver.",
     bs_dead:"Sesión caducada", bs_cta:"Reconectar", bs_aria:"{broker}: sesión caducada, último dato {x}. Reconectar",
     bs_aria_0:"{broker}: sesión caducada. Reconectar", bk_mi_notif_title:"MyInvestor está desconectado",
@@ -557,6 +558,7 @@ const LANG = {
     bk_tr_notif_title:"Trade Republic is disconnected",
     bk_tr_notif_body:"The session expired · tap to see the warning in Portfolio",
     bk_issue_pending:"{bank} was left half-connected", bk_issue_pending_sub:"You started connecting it but the bank never granted permission, so it brings no balance and no transactions. Try again from here.", bk_notif_pending:"{bank} never finished connecting · tap to finish",
+    bk_issue_corto:"{bank} was disconnected", bk_issue_corto_sub:"The renewal didn't finish: no balance or transactions until you reconnect it.", bk_noren:"Not renewed. It keeps working until {x}",
     bk_issue_noacct:"{bank} is only half connected", bk_issue_noacct_sub:"The link exists but the bank returns no account. Connect it again and pick the accounts you want to see.",
     bs_dead:"Session expired", bs_cta:"Reconnect", bs_aria:"{broker}: session expired, last data {x}. Reconnect",
     bs_aria_0:"{broker}: session expired. Reconnect", bk_mi_notif_title:"MyInvestor is disconnected",
@@ -899,6 +901,7 @@ const LANG = {
     bk_tr_notif_title:"Trade Republic està desconnectat",
     bk_tr_notif_body:"La sessió ha caducat · toca per veure l'avís a Cartera",
     bk_issue_pending:"{bank} es va quedar a mig connectar", bk_issue_pending_sub:"Vas començar a connectar-lo però el banc no va arribar a donar el permís, així que no porta ni saldo ni moviments. Torna-ho a provar des d'aquí.", bk_notif_pending:"{bank} no va arribar a connectar-se · toca per acabar",
+    bk_issue_corto:"{bank} s'ha desconnectat", bk_issue_corto_sub:"La renovació no va arribar a acabar: no porta saldo ni moviments fins que el reconnectis.", bk_noren:"No s'ha renovat. Continua funcionant fins al dia {x}",
     bk_issue_noacct:"{bank} està connectat a mitges", bk_issue_noacct_sub:"L'enllaç existeix però el banc no dóna cap compte. Torna a connectar-lo i tria els comptes que vulguis veure.",
     bs_dead:"Sessió caducada", bs_cta:"Reconnecta", bs_aria:"{broker}: sessió caducada, darrera dada {x}. Reconnecta",
     bs_aria_0:"{broker}: sessió caducada. Reconnecta", bk_mi_notif_title:"MyInvestor està desconnectat",
@@ -5895,26 +5898,4 @@ Object.assign(LANG.ca,{
   cd_kicked:"Ja no comparteix la teva cartera", cd_in:"Comparteixes la cartera de qui t'ha convidat.", cd_in_since:"Comparteixes la cartera de qui t'ha convidat des del {d}.",
   cd_other_phones:"Si fas servir Fuvy en un altre mòbil, actualitza'l.", cd_leave:"Sortir de la cartera compartida", cd_leave_q:"Vols sortir de la cartera compartida?",
   cd_leave_sub:"Tornaràs a la teva cartera. La compartida es queda amb qui t'ha convidat.", cd_leave_ok:"Sortir", cd_left:"Has tornat a la teva cartera"
-});
-// «¿Es la misma nómina?» (23/12/2026): la pregunta de Gastos y lo que se ve luego en la ficha.
-Object.assign(LANG.es,{
-  nq_t:"Por revisar", nq_q:"¿Es la misma nómina?", nq_q_sal:"¿Salió de aquí esa nómina?", nq_conf:"En dos móviles se contestó distinto.",
-  nq_h_e:"Llegada", nq_h_n:"Nómina", nq_h_s:"Salida", nq_ninguna:"Ninguna de estas",
-  nq_si:"Sí, es la misma", nq_no:"No, es otra", nq_si_sal:"Sí", nq_no_sal:"No",
-  nq_ok_si:"Se cuenta una sola vez", nq_ok_no:"Cuentan las dos", nq_ok_sal:"Esa salida ya no cuenta", nq_ok_sal_no:"Esa salida sigue contando",
-  nq_f_e:"Es la misma nómina del {d}: no cuenta.", nq_f_s:"Es la salida de la nómina del {d}: no cuenta.", nq_f_no:"Dijiste que es otra nómina: cuenta."
-});
-Object.assign(LANG.en,{
-  nq_t:"To review", nq_q:"Is it the same salary?", nq_q_sal:"Did that salary leave from here?", nq_conf:"Two phones gave different answers.",
-  nq_h_e:"Arrived", nq_h_n:"Salary", nq_h_s:"Left", nq_ninguna:"None of these",
-  nq_si:"Yes, the same", nq_no:"No, another one", nq_si_sal:"Yes", nq_no_sal:"No",
-  nq_ok_si:"Counted only once", nq_ok_no:"Both count", nq_ok_sal:"That payment no longer counts", nq_ok_sal_no:"That payment still counts",
-  nq_f_e:"Same salary as {d}: not counted.", nq_f_s:"Where the salary of {d} left from: not counted.", nq_f_no:"You said it is another salary: it counts."
-});
-Object.assign(LANG.ca,{
-  nq_t:"Per revisar", nq_q:"És la mateixa nòmina?", nq_q_sal:"Va sortir d'aquí aquella nòmina?", nq_conf:"En dos mòbils es va contestar diferent.",
-  nq_h_e:"Arribada", nq_h_n:"Nòmina", nq_h_s:"Sortida", nq_ninguna:"Cap d'aquestes",
-  nq_si:"Sí, és la mateixa", nq_no:"No, és una altra", nq_si_sal:"Sí", nq_no_sal:"No",
-  nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
-  nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
 });
