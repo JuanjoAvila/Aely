@@ -1398,13 +1398,26 @@ const store = {
    en local — pero los recupera del primer sync, porque la tabla `expenses` de la nube es la fuente
    de verdad. */
 const EXP_SUFFIX="_exp";
-function mergeAccountBalanceHistory(local, incoming){
+/* Dentro de cada lista los días van en orden. Un punto que llega DESPUÉS de uno posterior lo ha puesto
+   una versión de antes en un móvil al que aún no le había llegado la medianoche (23, 24, 23). Si trae la
+   misma cifra que el posterior es su eco y no pisa el cierre; si trae otra, se corrigió allí y vale
+   (23/12/2026, la misma regla que `recordAccountBalances`).
+   Con `base` (los días de la última nube que vio este móvil) lo local es lo más nuevo: de la nube entran
+   los días que aquí faltan o que aquí nadie ha tocado desde entonces. */
+function mergeAccountBalanceHistory(local, incoming, base){
   local=local||{};incoming=incoming||{};if(local===incoming)return local;
+  if(base)base=mergeAccountBalanceHistory({},base);
   let out=local,changed=false;
   Object.keys(incoming).forEach(function(key){
-    const before=Array.isArray(local[key])?local[key]:[],by={};
-    before.concat(Array.isArray(incoming[key])?incoming[key]:[]).forEach(function(p){
-      if(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value))by[p.day]=p;
+    const before=Array.isArray(local[key])?local[key]:[],by={};let mio=null;
+    [before,Array.isArray(incoming[key])?incoming[key]:[]].forEach(function(l,nube){
+      let max=null;
+      if(nube&&base){mio=Object.assign({},by);(base[key]||[]).forEach(function(p){if(mio[p.day]&&mio[p.day].value===p.value)delete mio[p.day];});}
+      l.forEach(function(p){
+        if(!(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.day||"")&&typeof p.value==="number"&&Number.isFinite(p.value)))return;
+        if(!max||p.day>=max.day)max=p;else if(by[p.day]&&p.value===max.value)return;
+        if(!mio||!mio[p.day])by[p.day]=p;
+      });
     });
     const list=Object.keys(by).sort().slice(-400).map(function(day){return by[day];});
     if(list.length===before.length&&list.every(function(p,i){return p.day===before[i].day&&p.value===before[i].value&&p.born===before[i].born&&p.legacy===before[i].legacy;}))return;
@@ -5554,11 +5567,12 @@ function estadoSyncAjustes(v){
   if(!v||typeof v!=="object"||Array.isArray(v))return v;
   const out=Object.assign({},v);ESTADO3_AJUSTES_FUERA.forEach(function(k){delete out[k];});return out;
 }
-// La base es la foto de lo que viaja (slimForCloud) sin lo que tiene sincronización propia.
+// La base es la foto de lo que viaja (slimForCloud) sin lo que tiene sincronización propia. El histórico de
+// saldos la tiene, pero necesita saber qué días tocó este móvil (`mergeAccountBalanceHistory`).
 function estadoSyncBase(s){
   const c=slimForCloud(s||{}),out={};
   Object.keys(c).forEach(function(k){
-    if(ESTADO3_FUERA.has(k)||c[k]===undefined)return;
+    if(ESTADO3_FUERA.has(k)&&k!=="accountBalanceHistory"||c[k]===undefined)return;
     out[k]=goalSyncCopy(k==="settings"?estadoSyncAjustes(c[k]):c[k]);
   });
   return out;
@@ -5694,7 +5708,15 @@ function fusionarEstado3(base, local, nube, opts){
 function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
   const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
   const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
-  return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:estadoSyncBase(remote),conflictos:f?f.conflictos.slice(0,50):[]}};
+  /* Un móvil sin actualizar repite un día y echa de la nube el más antiguo de los 14. Aquí sí se vio: se queda
+     en la base, o al corregirlo no se distinguía de uno que nadie ha tocado y no subía (23/12/2026). */
+  const base=estadoSyncBase(remote),hist=base.accountBalanceHistory||{},antes=fiable&&meta&&meta.base&&meta.base.accountBalanceHistory||{};
+  Object.keys(hist).forEach(function(k){
+    const limpio=mergeAccountBalanceHistory({},{k:hist[k]}).k||[];
+    if(!antes[k]||!limpio.length||hist[k].length<14||limpio.length===hist[k].length)return;
+    hist[k]=antes[k].filter(function(p){return p.day<limpio[0].day;}).concat(limpio).slice(-14);
+  });
+  return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:base,conflictos:f?f.conflictos.slice(0,50):[]}};
 }
 // Tras un envío confirmado la nube es lo enviado: esa es la base nueva (como `planSyncAck`).
 function estadoSyncAck(prev,owner,sent,expected,revision){
