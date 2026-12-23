@@ -325,7 +325,7 @@ export const CLIENTES = {
 export function recibe(state, links, tipo, { volcado = true, c = ctx } = {}) {
   if (c === ctx) usa(state);
   // El cliente de producción no pasa la respuesta al importador: no conoce el suelo.
-  const add = (tipo === "prod" ? c.importObExpenses(state, c.flattenBankTx(links)) : importa(c.flattenBankTx, c.importObExpenses, state, links)) || [];
+  const add = (tipo === "prod" ? c.importObExpenses(state, c.flattenBankTx(links)) : importa(c.flattenBankTx, c.separaConElBanco, c.importObExpenses, state, links)) || [];
   if (tipo !== "nuevo") { state.expenses = add.concat(state.expenses); return; }
   const p = recogeAcuse(links, relojMovil);
   const expenses = add.length ? add.concat(state.expenses) : state.expenses;
