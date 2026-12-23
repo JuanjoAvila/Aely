@@ -3216,6 +3216,13 @@ const startOfMonth=(d)=>{ d=d||new Date(); return new Date(inicioDeMesMs(d)); };
    La nómina entra el último día LABORABLE del mes (sin falta). */
 const mk=(y,m)=> y+"-"+String(m+1).padStart(2,"0");                 // "2026-06"
 const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
+/* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
+   ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
+   enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
+function ahoraDelSaldo(s){
+  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+  return s&&s.trAnchor===mkOf(sig) ? sig : n;
+}
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
   const d=new Date(y, m+1, 0);                                      // último día del mes
   while(d.getDay()===0 || d.getDay()===6) d.setDate(d.getDate()-1);  // retrocede si cae finde
@@ -3551,12 +3558,15 @@ function insumosSaldoGasto(state){
     return ms[i]>=desde && expenseCountsCash(e, state);
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
-  const injTR=(trAcc && nominaYaEntro()) ? accInject(trAcc) : 0;
-  const rec=recompensasEstimadas(state, trAcc, thisMonthExp, +monthStart, true);
+  // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
+  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
+  const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
+  const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
+  const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
   const roundup=rec.ru, saveback=rec.sb;
   const monthlyInvest=trAcc ? (trAcc.monthlyInvest||0) : 0;
-  const now=new Date();
   const curMonth=now.getMonth()+1, curYear=now.getFullYear(), today=now.getDate();
+  const sy=dia.getFullYear(), sm=dia.getMonth()+1, sd=dia.getDate();
   // Un término por BANCO, no por cuenta: con dos cuentas de recibos del mismo banco se sumaba
   // dos veces y además cada una se lo restaba entero (ronda 238). Lo carga `cuentaDelNetoDeBanco`.
   const paidNetByBank={}, cuentaDe={};
@@ -3565,13 +3575,13 @@ function insumosSaldoGasto(state){
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
     cuentaDe[a.ent]=a.id!=null?a.id:a;
     // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237).
-    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,curYear,curMonth,today)+cobrosLeidosDelMes(state,a.ent,curYear,curMonth,today);
+    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd);
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
-  const spentByBank=gastoDelMesPorBanco(thisMonthExp, trAcc&&trAcc.ent);
+  const spentByBank=gastoDelMesPorBanco(expSaldo, trAcc&&trAcc.ent);
   // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
-  if(accounts.some(isEfectivoEnt)){ const ms=+monthStart; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
+  if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
   // Qué sobre lo resta, sin enumerar por lo mismo que `cuentaDe`.
   Object.defineProperty(spentByBank,"sobre",{value:sobreDelGasto(accounts)});
   return { trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
@@ -3876,7 +3886,9 @@ function reconcileTR(s){
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
   if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
-  s.trAnchor=cmKey;
+  // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
+  // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
+  s.trAnchor=mkOf(ahoraDelSaldo(s));
   return s;
 }
 

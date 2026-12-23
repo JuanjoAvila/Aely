@@ -2021,6 +2021,11 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 
 `e2e/saldos-sin-bucle.spec.mjs` (14/11/2026), transversal, carga `estadoHeredado()` tal cual (sus cuentas de banco conectadas no tienen `key`) y otro estado con dos cuentas que comparten clave; pasado el arranque cuenta las escrituras de `micartera_v3*` durante 3 s envolviendo `localStorage.setItem` (como mucho una; en bucle eran siete), cambia de pestaña y comprueba que ninguna de esas cuentas deja cierre ni pisa el que hubiera.
 
+`tests/historico-medianoche.test.mjs` y `e2e/dos-moviles-medianoche.spec.mjs` (22/12/2026) vigilan el histórico de saldos
+con la medianoche de Madrid entre los relojes de dos móviles: ni días repetidos, ni el cierre de la víspera pisado por
+el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. La hora va fijada, y uno de los móviles
+puede ser la versión publicada 4.26.310, que se saca de su tag.
+
 `tests/saldos-cierres-por-clave.test.mjs` (14/11/2026) vigila una a una las reglas de `accountBalanceRows` que el e2e no separa: una sola cuenta sin identificador (también `0` o vacío) no deja cierre, un saldo desconocido no se apunta como cero (el cero real sí), dos cuentas en la misma clave no dejan ninguno y lo guardado queda intacto, y las claves únicas guardan lo mismo que antes.
 
 `e2e/recibos-prototipo.spec.mjs` (10/11/2026, 4.26.217) compara con el prototipo lo visual de la auditoría de la 4.26.216: «Por pagar» y la categoría que no repite el nombre, «QUEDA POR PAGAR EN NOVIEMBRE» en un renglón a 360 px, el banco elegido legible en tema claro, «Tus recibos» (chip relleno, el banco filtra avisos y personas, cuota en una línea, cifra sin contar), el ojo (tapa todas las cifras de dinero y se recuerda al volver) y el dibujo de cada sugerencia del alta.
