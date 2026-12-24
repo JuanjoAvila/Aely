@@ -29,7 +29,7 @@ export const PAQUETE_FIJO = {
     // Que arranque y que no salga nada fuera.
     "check-syntax", "ota-firma", "guard-privacy", "security",
     // Guardar y mezclar sin perder.
-    "persist-commit", "state-merge-3way", "pull-sin-cambios", "pull-a-ratos", "merge-expenses-cloud", "expense-id-cloud",
+    "persist-commit", "state-merge-3way", "pull-sin-cambios", "merge-expenses-cloud", "expense-id-cloud",
     "compras-identicas-ids", "backup-snapshot", "goals-three-way", "pr297-r2-plan-sync",
     "fin04-first-pull", "fin04-commit", "fin04-plan-three-way",
     // Otra cuenta.
@@ -225,13 +225,7 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
     catch (e) { if (vigente) throw e; avisos.push(e.message + " (ya corregida)"); continue; }
     deno ||= l.deno;
     for (const s of l.e2e) {
-      // Solo frena la lista vigente. Una ya corregida sigue en el historial, y con el error fijo ningún
-      // commit posterior podía salir de ahí (la 4.26.350, 24/12/2026). No tapa nada: aquí nunca corre.
-      if (esPerf(s)) {
-        if (vigente) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
-        avisos.push(ruta + ": " + s + " es de rendimiento, corre con la suite entera (ya corregida)");
-        continue;
-      }
+      if (esPerf(s)) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
       if (enDisco(s)) { e2e.add(s); continue; }
       // También si se borró o se renombró después: la lista vigente promete una prueba que nadie corre.
       if (vigente) throw new ErrorLista(ruta + " nombra " + s + " y no existe: si se borró o cambió de nombre, corrige esa lista");
