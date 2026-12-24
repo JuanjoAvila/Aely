@@ -1,3 +1,14 @@
+## [4.26.349] — 2026-12-24 · Candidata de beta: el cobro de la noche del día 1 cae en su mes
+
+- **Por qué**: la hora se guarda en UTC. Un cobro del 1/10 a las 00:15 en España es «2026-09-30T22:15Z», y al cortar el texto Suscripciones, Recibos y el Plan lo ponían en septiembre: dos cobros en un mes y el siguiente sin pagar. En el calendario de suscripciones pasaba desde la 4.26.340.
+- **Una sola función, `diaMadrid`** (`08-motor-bank`), dice de qué día es un movimiento, con el mes de Madrid que ya usaba el presupuesto (también en Canarias). Una fecha sin hora ya es un día y no se mueve. Pasan por ella Suscripciones, Recibos, Plan, las cuotas de Deudas, lo que llega cada mes y la ardilla.
+- **Las claves guardadas no cambian** (`fixedPaymentIdentity`, `keyOfExpense`): siguen con el corte de siempre, para no soltar lo que ya está enlazado o borrado. Un cargo del día 1 enlazado a mano antes de esta versión guarda el día UTC: su pago se lee en el mes de España del cargo, sin reescribir el dato al abrir, para que un móvil sin actualizar lo siga viendo.
+- **Límites conocidos** de la 4.26.339, la 4.26.340 y la 4.26.341: su línea dice lo que pasa hoy; antes decía que se arreglaban antes de producción.
+- **Peso**: la descarga principal queda en 637.565 B con gzip y 2.248.162 B minificada; no se toca ningún tope.
+- **Pruebas**: `dia-uno-madrid` (Node) y `dia-uno` (navegador, en Madrid y en Canarias), nuevas; en rojo con el código de la 4.26.346.
+- **Descriptores de beta**: ninguno nuevo; 712 dependencias más en 134 alcances por las funciones del día en España (`diaMadrid`, `flowYm` y las `fixedPayment*`), ninguna quitada.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.348] — 2026-12-24 · Candidata de beta: cada suscripción, con el logo de su marca
 
 - **Un logo equivocado es peor que ninguno**: el logo sale solo si el nombre es esa marca sin duda. Dos marcas en el mismo nombre, una dentro de otra palabra o una palabra corriente se quedan en el icono de la categoría, y en «Otros», en sus iniciales. Tampoco lo llevan la tienda ni el estadio con el nombre de una suscripción («Netflix Store», «Spotify Camp Nou»), ni «Disney» con otra palabra al lado («Disney on Ice»).
