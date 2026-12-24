@@ -151,12 +151,13 @@ test("un recibo vencido sin cobro acreditado es cargo de hoy: filas, cifra, píl
   await expect(sab).toContainText("Sin cobrar, ya restado del saldo+ 30,00 €");
   await expect(sab.getByTestId("llega-cifra")).toHaveText("te faltan130,00 €");
   await expect(sab.getByTestId("llega-tip")).toHaveText("Pasa 130 € a Sabadell antes del 25");
-  // Inicio: el mismo saldo y el Teléfono en «Para revisar» como «No ha llegado», por su importe.
+  // Inicio: el mismo saldo y el Teléfono en «Por revisar» como «No ha llegado», por su importe.
   await page.locator(".v4-sheet-back").first().click({ position: { x: 20, y: 20 } });
   await expect(hoja).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  // Con 3 días de retraso Plan (premontado) también tiene su «Para revisar»: se descarta su página.
-  const inicio = page.locator(".page-live").filter({ hasText: "Por revisar" }).filter({ hasNotText: "Tu plan del mes" });
+  // Con 3 días de retraso Plan (premontado) también tiene su «Por revisar», y Gastos el suyo: se mira
+  // la página de Inicio por su nombre, no por el texto.
+  const inicio = page.locator('.page-live[data-pag="dash"]').filter({ hasText: "Por revisar" });
   await expect(inicio).toContainText("770,00 €");
   await expect(inicio).toContainText(/Teléfono\s*Sabadell · No ha llegado\s*30,00 €/);
   expect(await saldoVisto(page)).toEqual([770]);

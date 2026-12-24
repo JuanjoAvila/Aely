@@ -48,7 +48,7 @@ for(const lang of ['es','en','ca']){
     await expect(due.locator('.v4-section-h')).toHaveText(await page.evaluate(()=>t('v4_aun_saldra')));
     await expect(due).toContainText('Movimiento previsto');await expect(page.getByTestId('plan-transfers')).toHaveCount(0);
     await expect(due).toContainText(await page.evaluate(()=>t('v4_payment_mixed_hint')));
-    if(lang==='ca')await expect(page.getByTestId('plan-unconfirmed')).toContainText('No compta');
+    if(lang==='ca')await expect(page.getByTestId('plan-unconfirmed')).toContainText('No suma');
     await unchangedRound2(page);
   });
   test('R2 separate remaining and confirmation '+lang,async({page},info)=>{

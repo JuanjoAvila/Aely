@@ -106,7 +106,7 @@ try{
  }else if(scenario==='note-zero'){
   await expOpen(pages[0]);db.expenses=[];record('delete-remote-before-note',{});
   await noteEdit(pages[0],'Nota pendiente');await sleep(700);const before=await snap('zero-note-response',pages);
-  check('zero-row note has visible unconfirmed warning',before.clients[0].toasts.some(x=>/no.*(guard|confirm)|could not|no.*desat/i.test(x.text)),true);
+  check('zero-row note has visible unconfirmed warning',before.clients[0].toasts.some(x=>x.text.startsWith('Puede que la nota solo esté en este móvil.')),true);
   check('pending intent survives locally',before.clients[0].state.expenses[0].note,'Nota pendiente');
   check('pending note is not marked confirmed',before.clients[0].state.expenses[0].notePending,true);
   await pages[0].reload();await ready(pages[0]);await expOpen(pages[0]);

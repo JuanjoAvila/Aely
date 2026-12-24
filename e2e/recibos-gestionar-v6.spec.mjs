@@ -71,13 +71,13 @@ test("cabecera, tarjeta con desglose y secciones con sus cifras: la de arriba es
   const motor = await page.evaluate(() => { const s = mcLoadRaw(mcStateKey()); return billsHeroTotal(s, null); });
   expect(cent(motor)).toBe(cent(total));
 
-  // Recibos: tres a la vista por día (el dueño, 11/11/2026; la SPEC decía cuatro), casilla «N DÍA», «categoría · banco», y «Ver los 10».
+  // Recibos: tres a la vista por día (el dueño, 11/11/2026; la SPEC decía cuatro), casilla «N día», «categoría · banco», y «Ver los 10».
   const serv = sec(hub, "serv");
   await expect(serv.locator(".pr6-sec-h")).toContainText("Recibos");
   await expect(serv.locator('[data-act="bill-add"]')).toHaveText("Añadir");
   await expect(serv.locator(":scope > .pr6-row")).toHaveCount(3);
   await expect(serv.locator(":scope > .pr6-row").first()).toHaveAttribute("data-bill-id", "alq");
-  await expect(fila(hub, "alq").locator(".dt")).toHaveText("1DÍA");
+  await expect(fila(hub, "alq").locator(".dt")).toHaveText("1día");
   await expect(fila(hub, "alq").locator(".sub")).toHaveText("Hogar · Sabadell");
   await expect(fila(hub, "alq").locator(".am")).toHaveText("850,00 €");
   await expect(fila(hub, "agua").locator(".sub")).toHaveText("Sabadell · cada tres meses");
@@ -344,7 +344,7 @@ test("la nómina del último laborable enseña su día; sin día ni cobro, «sin
     { id: "nom", name: "Nómina", kind: "income", amount: 1800, day: null, when: "last", to: "sabadell" },
     { id: "ext", name: "Extra", kind: "income", amount: 200, day: null, to: "sabadell" }] });
   // Octubre de 2026: el 31 es sábado, el último laborable es el viernes 30.
-  await expect(fila(hub, "nom").locator(".dt")).toHaveText("30DÍA");
+  await expect(fila(hub, "nom").locator(".dt")).toHaveText("30día");
   await expect(fila(hub, "ext").locator(".dt")).toHaveText("—");
   await expect(fila(hub, "ext").locator(".sub")).toHaveText("sin día fijo · ingreso · Sabadell");
 });

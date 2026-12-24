@@ -7,11 +7,11 @@ let CURLANG = "es";
 const LANGS = [["es","Español"],["en","English"],["ca","Català"]];
 const LANG = {
   es:{
-    tr_monthly_title:"Inversión mensual", tr_monthly_question:"¿Es tu aportación mensual?", tr_monthly_semantic:"Las próximas del mismo plan, cuenta e importe, a principios de mes, se reconocerán solas.", tr_monthly_confirm:"Confirmar inversión", tr_monthly_done:"Aportación confirmada.", tr_monthly_error:"Puede que no se haya guardado. Vuelve a intentarlo.",
+    tr_monthly_title:"Inversión mensual", tr_monthly_question:"¿Es tu aportación mensual?", tr_monthly_semantic:"Las próximas del mismo plan, cuenta e importe, a principios de mes, se reconocerán solas.", tr_monthly_confirm:"Confirmar inversión", tr_monthly_done:"Aportación confirmada.", tr_monthly_error:"Quizá no se guardó. Vuelve a intentarlo.",
     f_incomeown_action:"Es un traspaso entre mis cuentas",f_incomeown_income:"Contar como ingreso",f_incomeown_income_hint:"Solo cambia esta entrada. La salida se cambia en su ficha.",f_incomeown_peer:"Marcar también la salida de {amount} en {bank}",f_incomeown_done:"Entrada marcada como traspaso.",f_incomeown_income_done:"La entrada cuenta como ingreso.",f_incomeown_partial:"Entrada guardada. Puede que la salida no. Vuelve a intentarlo.",
     f_source_pending:"Guardando cambio…",f_source_unconfirmed:"Puede que no se haya guardado",
-    f_source_save_error:"Puede que no se haya guardado. Vuelve a intentarlo.",f_source_refresh:"Actualizar movimientos",
-    f_owntransfer_title:"¿Lo enviaste a otra cuenta tuya?", f_owntransfer_sub:"Han entrado {amount} en {bank}. Si es tu mismo dinero, esta salida no contará como gasto.", f_owntransfer_yes:"Sí, es mi dinero", f_owntransfer_no:"No, es un pago", f_owntransfer_pending:"Guardando tu respuesta…", f_owntransfer_done:"Traspaso confirmado. Ya no cuenta como gasto.", f_owntransfer_rejected:"Guardado. No te lo volveremos a preguntar.", f_owntransfer_error:"Puede que no se haya guardado. Vuelve a intentarlo.",
+    f_source_save_error:"Quizá no se guardó. Vuelve a intentarlo.",f_source_refresh:"Actualizar movimientos",
+    f_owntransfer_title:"¿Lo enviaste a otra cuenta tuya?", f_owntransfer_sub:"Han entrado {amount} en {bank}. Si es tu mismo dinero, esta salida no contará como gasto.", f_owntransfer_yes:"Sí, es mi dinero", f_owntransfer_no:"No, es un pago", f_owntransfer_pending:"Guardando tu respuesta…", f_owntransfer_done:"Traspaso confirmado. Ya no cuenta como gasto.", f_owntransfer_rejected:"Guardado. No te lo volveremos a preguntar.", f_owntransfer_error:"Quizá no se guardó. Vuelve a intentarlo.",
     mode_change_reopen:"Cierra y vuelve a abrir la app para terminar el cambio de modo.",
     beta_review_intro:"Revisa lo nuevo. Aprobar una tanda no la publica; su entrega se comprueba aparte.",
     notes_unavailable:"No se han podido comprobar las novedades. Conecta y vuelve a intentarlo.",
@@ -1551,7 +1551,7 @@ Object.assign(LANG.es,{
   
   
   gb_g_debt:"Cuotas de deuda", 
-  gb_g_in:"Lo que entra y lo que mueves", gb_g_in_sub:"Nómina y traspasos entre tus cuentas",
+  gb_g_in:"Lo que entra y lo que mueves", gb_g_in_sub:"Nómina y pasos entre tus cuentas",
   
   gb_locked:"Se cambia en Deudas", gb_step_what:"¿Qué es?",
   gb_step_how_much:"¿Cuánto?", gb_step_how_often:"¿Cada cuánto?", gb_months_q:"¿En qué meses?", gb_step_monthyear:"¿Qué mes?",
@@ -1574,7 +1574,7 @@ Object.assign(LANG.en,{
   
   gb_g_debt:"Debt instalments", 
   gb_g_in:"What comes in and what you move",
-  gb_g_in_sub:"Salary and transfers between your accounts", 
+  gb_g_in_sub:"Salary and transfers between accounts", 
   gb_locked:"Changed in Debts", 
   gb_step_what:"What is it?", gb_step_how_much:"How much?", gb_step_how_often:"How often?", gb_months_q:"In which months?",
   gb_step_monthyear:"Which month?", gb_step_when:"Which day?", gb_step_account:"Which account does it come out of?", gb_when_first:"First working day",
@@ -1596,7 +1596,7 @@ Object.assign(LANG.ca,{
   
   gb_g_debt:"Quotes de deute", 
   gb_g_in:"El que entra i el que mous",
-  gb_g_in_sub:"Nòmina i traspassos entre els teus comptes", 
+  gb_g_in_sub:"Nòmina i traspassos entre comptes", 
   gb_locked:"Es canvia a Deutes",
   gb_step_what:"Què és?", gb_step_how_much:"Quant?", gb_step_how_often:"Cada quant?", gb_months_q:"En quins mesos?",
   gb_step_monthyear:"Quin mes?", gb_step_when:"Quin dia?", gb_step_account:"De quin compte surt?", gb_when_first:"Primer dia feiner",
@@ -2267,7 +2267,7 @@ Object.assign(LANG.ca,{gv5_fil_n:"{n} moviments", gv5_fil_n1:"1 moviment", gv5_f
   gv5_fil_lim_poner:"Posa un límit", gv5_fil_lim:"Límit {x}", gv5_fil_quedan:"en queden {x}", gv5_fil_pasado:"{x} de més"});
 Object.assign(LANG.ca,{cs_titulo:"Subscripcions", cs_aria:"Calendari de subscripcions", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes següent", cs_porpagar:"per pagar · {m}", cs_pagado:"pagat · {m}",
   cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_aparte:"càrrec a part", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
-  cs_vacia:"Sense subscripcions", cs_anade:"Afegeix-ne una d'inclosa en una altra", cs_cual:"Quines tens incloses?", cs_dentro:"Va dins de…", cs_elige:"Tria on va inclosa", cs_dia:"dia {d}",
+  cs_vacia:"Sense subscripcions", cs_anade:"Afegeix inclosa en una altra", cs_cual:"Quines tens incloses?", cs_dentro:"Va dins de…", cs_elige:"Tria on va inclosa", cs_dia:"dia {d}",
   cs_inc_q:"{x} te n'inclou alguna?", cs_mas:"Més", cs_ninguna:"No, cap", cs_llama:"Com es diu?", cs_nombre:"Canvia el nom", cs_s_van:"{n} van amb {y}", cs_s_ning:"{x} no n'inclou cap", cs_s_nom:"Ara és {x}",
   cs_que:"Què és?", cs_q_sub:"Subscripció", cs_q_sub_d:"opcional", cs_q_rec:"Rebut", cs_q_rec_d:"obligatori", cs_q_no:"Despesa solta", cs_q_no_d:"no es repeteix",
   cs_misma:"És la mateixa que «{x}»?", cs_misma_si:"Sí, la mateixa", cs_misma_no:"No, en són dues", cs_distintas:"Són diferents", cs_esrecibo:"És un rebut",
