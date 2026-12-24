@@ -1,5 +1,61 @@
 [
  {
+  "v": "4.26.348",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Tus suscripciones, con su logo",
+   "en": "Your subscriptions, with their logos",
+   "ca": "Les teves subscripcions, amb el seu logo"
+  },
+  "items": {
+   "es": [
+    "En Suscripciones, cada cobro lleva el logo de su marca: en el calendario, en la lista y en su ficha.",
+    "Si la marca no se reconoce con seguridad, sale el icono de lo que es o sus iniciales.",
+    "Si dos cobros caen el mismo día, el calendario enseña los dos.",
+    "Las que van dentro de otro recibo se distinguen por un borde a rayas.",
+    "El logo de Filmin es de Comunidad Filmin S.L. (Wikimedia Commons, CC BY-SA 4.0), adaptado."
+   ],
+   "en": [
+    "In Subscriptions, every charge shows its brand's logo: on the calendar, in the list and in its details.",
+    "If the brand can't be recognised for certain, you see an icon for what it is, or its initials.",
+    "If two charges fall on the same day, the calendar shows both.",
+    "The ones included in another bill have a dashed border.",
+    "The Filmin logo is by Comunidad Filmin S.L. (Wikimedia Commons, CC BY-SA 4.0), adapted."
+   ],
+   "ca": [
+    "A Subscripcions, cada cobrament porta el logo de la seva marca: al calendari, a la llista i a la seva fitxa.",
+    "Si la marca no es reconeix amb seguretat, surt la icona del que és o les seves inicials.",
+    "Si dos cobraments cauen el mateix dia, el calendari ensenya tots dos.",
+    "Les que van dins d'un altre rebut es distingeixen per una vora de ratlles.",
+    "El logo de Filmin és de Comunidad Filmin S.L. (Wikimedia Commons, CC BY-SA 4.0), adaptat."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre Suscripciones y mira el calendario y la lista. BIEN: cada marca conocida lleva su logo y las demás, un icono o sus iniciales. MAL: sale el logo de otra marca o un cuadro vacío.",
+    "En el calendario, toca un día con dos cobros. BIEN: se ven los dos logos y se abren los dos cobros. MAL: falta uno o están cortados.",
+    "Abre una suscripción que va dentro de otro recibo. BIEN: su logo lleva un borde a rayas y la ficha dice con cuál va. MAL: sale como una suscripción suelta.",
+    "Pasa de mes varias veces con el dedo. BIEN: va suave y los logos salen a la vez que los días. MAL: hay tirones o los logos parpadean.",
+    "Con la app abierta un rato, pon el modo avión, ciérrala y vuelve a Suscripciones. BIEN: siguen los logos. MAL: desaparecen."
+   ],
+   "en": [
+    "In Spending, open Subscriptions and look at the calendar and the list. RIGHT: every known brand has its logo and the rest an icon or their initials. WRONG: you see another brand's logo or an empty box.",
+    "On the calendar, tap a day with two charges. RIGHT: you see both logos and both charges open. WRONG: one is missing or they are cut off.",
+    "Open a subscription that is included in another bill. RIGHT: its logo has a dashed border and its details say which one it goes with. WRONG: it looks like a separate subscription.",
+    "Swipe through the months several times. RIGHT: it moves smoothly and the logos appear together with the days. WRONG: it stutters or the logos flicker.",
+    "After using the app for a while, turn on airplane mode, close it and go back to Subscriptions. RIGHT: the logos are still there. WRONG: they disappear."
+   ],
+   "ca": [
+    "A Despeses, obre Subscripcions i mira el calendari i la llista. BÉ: cada marca coneguda porta el seu logo i les altres, una icona o les inicials. MALAMENT: surt el logo d'una altra marca o un quadre buit.",
+    "Al calendari, toca un dia amb dos cobraments. BÉ: es veuen els dos logos i s'obren els dos cobraments. MALAMENT: en falta un o estan tallats.",
+    "Obre una subscripció que va dins d'un altre rebut. BÉ: el seu logo porta una vora de ratlles i la fitxa diu amb quin va. MALAMENT: surt com una subscripció a part.",
+    "Passa de mes diverses vegades amb el dit. BÉ: va suau i els logos surten alhora que els dies. MALAMENT: hi ha estrebades o els logos parpellegen.",
+    "Amb l'app oberta una estona, posa el mode avió, tanca-la i torna a Subscripcions. BÉ: els logos hi segueixen. MALAMENT: desapareixen."
+   ]
+  }
+ },
+ {
   "v": "4.26.347",
   "d": "2026-12-24",
   "t": {
