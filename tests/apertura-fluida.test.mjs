@@ -55,13 +55,36 @@ test("recién abierta, un ensayo no cae entre dos toques: espera a que pare de m
   assert.equal(e.hechos.length, 1, "al parar tiene que ensayarse, una vez");
 });
 
-test("sin nadie tocando se ensaya en el acto, y pasada la apertura basta la calma de siempre", () => {
+test("recién abierta, el primero tampoco se cuela antes del primer toque", () => {
   const e = ensayos();
   e.pasa(1000); e.avisa("mc-splash-gone");
-  e.ensaya("sola");
-  assert.deepEqual(e.hechos, [["sola", 1000]]);
+  e.pasa(900); e.ensaya("hoja"); e.pasa(500);
+  assert.deepEqual(e.hechos, [], "ensayó nada más entrar, justo cuando iba a tocar");
+  e.pasa(5000);
+  assert.equal(e.hechos.length, 1, "sin nadie tocando tiene que ensayarse igual");
+});
+
+test("los aplazados salen de uno en uno, y si vuelve a tocar los demás esperan", () => {
+  const e = ensayos();
+  e.pasa(1000); e.avisa("mc-splash-gone"); e.toca();
+  for (const h of ["a", "b", "c", "d"]) e.ensaya(h);
+  while (!e.hechos.length) e.pasa(50);
+  e.pasa(100);
+  assert.equal(e.hechos.length, 1, "cayeron varios de golpe");
+  e.toca(); e.pasa(2000);
+  assert.equal(e.hechos.length, 1, "siguió ensayando con alguien tocando otra vez");
+  e.pasa(20000);
+  assert.deepEqual(e.hechos.map((x) => x[0]), ["a", "b", "c", "d"], "ninguno se pierde ni se repite, y en su orden");
+  for (let i = 1; i < 4; i++) assert.ok(e.hechos[i][1] - e.hechos[i - 1][1] >= 300, "dos ensayos pegados");
+});
+
+test("pasada la apertura basta la calma de siempre, y sin nadie tocando se ensaya en el acto", () => {
+  const e = ensayos();
+  e.pasa(1000); e.avisa("mc-splash-gone");
   e.pasa(20000); e.toca(); e.pasa(700); e.ensaya("luego");
-  assert.deepEqual(e.hechos[1], ["luego", 21700]);
+  assert.deepEqual(e.hechos, [["luego", 21700]]);
+  e.pasa(60000); e.ensaya("sola");
+  assert.deepEqual(e.hechos[1], ["sola", 81700]);
 });
 
 test("con el dedo puesto o una hoja abierta no se ensaya por mucho que dure", () => {
