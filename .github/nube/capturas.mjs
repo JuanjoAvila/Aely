@@ -1,0 +1,1 @@
+await import("./u.mjs");

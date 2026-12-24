@@ -132,20 +132,21 @@ function LogoInv({nombre, ent, size, kind}){
    icono de la categoría. Suscripciones, y luego Gastos y Recibos, llaman a esto y a nada más. */
 let _marcas=null;
 function marcasCarga(){ return _marcas=_marcas||trozoCarga("marcas.js","mcMarcaDe").catch(function(){ _marcas=null; }); }
-// Quien pinta iconos la llama una vez: pide la tabla y repinta cuando llega.
-function useMarcas(){
+// Quien pinta iconos la llama una vez: pide la tabla y repinta cuando llega. `espera`: aún no, que la pantalla se está abriendo.
+function useMarcas(espera){
   const [hay,setHay]=useState(!!window.mcMarcaDe);
-  useEffect(function(){ marcasCarga().then(function(){ setHay(!!window.mcMarcaDe); }); },[]);
+  useEffect(function(){ if(!espera) marcasCarga().then(function(){ setHay(!!window.mcMarcaDe); }); },[espera]);
   return hay;
 }
 function iconoDe(nombre, cat){
   const m=window.mcMarcaDe?mcMarcaDe(nombre,cat):{}, c=catOf(cat);
   return {marca:m.marca,icon:m.icon||c.icon,color:m.color||c.color,ini:!m.marca&&!m.icon&&c.id==="otros"?inicialesDe(nombre,2):""};
 }
+// A partir de 46 (la fila de Gastos) el dibujo de la categoría mide lo que en la fila de Inicio.
 function IconoDe({nombre, cat, size}){
   const x=iconoDe(nombre,cat), liso=x.marca||x.ini;
   return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","aria-hidden":true,
-    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.58),
+    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:size>45?0.46:0.58),
       background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:liso&&"inset 0 0 0 1px var(--line)"}},
     x.marca?mcMarcaSvg(x.marca,size*0.64):x.ini||x.icon);
 }
@@ -3393,7 +3394,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
   adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, todasEnFila, catRowsMax,
-  sub, onSub, catsIngreso}){
+  sub, onSub, catsIngreso, icono}){
   const isIn=kind==="ingreso";
   /* Modificar (`numpadOpen` definido): el teclado no está siempre puesto. Asomaba cortado bajo los
      ajustes y, en un movimiento del banco, ni siquiera servía (el dueño, 16/11). Al tocar el importe
@@ -3644,6 +3645,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
             "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
             onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
       })));
+  // `icono`: el de un gasto ya apuntado, pegado a su nombre. En Apuntar todavía no hay de quién y no se envuelve nada.
+  const conIcono=function(campo){ return icono?React.createElement("div",{className:"v4-ficha-con"},icono,campo):campo; };
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),
         "data-testid":testPrefix||"expense-ficha","data-kb":kb?"1":null,ref:bodyRef,
@@ -3673,11 +3676,11 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
          línea, un concepto largo dejaba un trozo de letra pegado al borde mientras se escribía y «…» al
          terminar (filtro de diseño 239). Sigue siendo una línea de texto: Intro es «Listo» y un salto
          pegado pasa a espacio. Modificar sigue con su campo de siempre. */
-      React.createElement(onConceptFocus?"textarea":"input",{className:"v4-input v4-exp-name v4-ficha-concept"+(onConceptFocus?" v4-ficha-concept-area":""),
+      conIcono(React.createElement(onConceptFocus?"textarea":"input",{className:"v4-input v4-exp-name v4-ficha-concept"+(onConceptFocus?" v4-ficha-concept-area":""),
         value:concept||"",placeholder:t("f_concept_ph"),ref:conceptoRef,rows:onConceptFocus?1:undefined,
         enterKeyHint:onConceptFocus?"done":undefined,onFocus:onConceptFocus,
         onKeyDown:onConceptFocus?function(e){ if(e.key==="Enter"){ e.preventDefault(); e.target.blur(); } }:undefined,
-        onChange:function(e){ onConcept(onConceptFocus?e.target.value.replace(/[\r\n]+/g," "):e.target.value); },onBlur:onConceptBlur}),
+        onChange:function(e){ onConcept(onConceptFocus?e.target.value.replace(/[\r\n]+/g," "):e.target.value); },onBlur:onConceptBlur})),
       /* Con letra Muy grande o Enorme no cabe todo encima del teclado: las categorías, que se tocan
          en casi cada apunte, suben por delante del pago, que casi siempre se queda como viene. */
       catsFirst ? [catsBlock,metaBlock] : [metaBlock,catsBlock],
