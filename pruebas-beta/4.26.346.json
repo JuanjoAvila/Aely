@@ -1,0 +1,27 @@
+{
+  "que": "Gastos se queda en la sección en la que estaba al ir a otra pestaña y volver; lo que abre los movimientos sigue acabando en Movimientos",
+  "e2e": [
+    "gastos-seccion-queda",
+    "gastos-v5-secciones",
+    "gastos-calendario-subs",
+    "gastos-subs-tiron",
+    "cartera-ficha-cuenta",
+    "import-hoja",
+    "apuntar-sheet",
+    "tour-tutorial",
+    "swipe-pestanas"
+  ],
+  "node": [
+    "gastos-active-bus",
+    "calendario-subs",
+    "help-assistant",
+    "presupuesto-rendimiento",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "ci-reparto-e2e",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}
