@@ -5,10 +5,11 @@ import fs from "node:fs";
 import vm from "node:vm";
 import {codeMask} from "../scripts/beta-source-code.mjs";
 import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
-const root=new URL("../",import.meta.url),core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8");
-let app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
+const root=new URL("../",import.meta.url);
+let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8"),app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
 const mutant=process.env.INC0410_REVIEW_MUTANT;
-if(mutant){const [a,b]=mutant==="M9"?["if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state))","if(true)"]:["goalSyncAck(prev,u,sent,expected,r.updated_at)","goalSyncAck(prev,u,stateRef.current,expected,r.updated_at)"];assert.ok(app.includes(a));app=app.replace(a,b);}
+if(mutant==="pierde"){const a="suyo=rw?sr:sl;";assert.ok(core.includes(a));core=core.replace(a,"suyo=sr;");}
+else if(mutant){const [a,b]=mutant==="M9"?["if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current))","if(true)"]:["goalSyncAck(prev,du,sent,expected,r.updated_at)","goalSyncAck(prev,du,stateRef.current,expected,r.updated_at)"];assert.ok(app.includes(a));app=app.replace(a,b);}
 function block(s,t){const mask=codeMask(s),start=mask.indexOf(t);assert.ok(start>=0,t);let i=mask.indexOf("{",start)+1,n=1;for(;n&&i<mask.length;i++){if(mask[i]==="{")n++;if(mask[i]==="}")n--;}assert.equal(n,0);return s.slice(start,i);}
 const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v)),owner="synthetic-owner",key="test-goals";
 function logic(){
@@ -59,9 +60,17 @@ test("d: un móvil conserva regla,presupuesto y meta tras push fallido si nube n
 test("e: ACK real por pushAppState no re-sella _savedAt",async()=>{
  const b=machine(based(seed()),null),before=b.state()._savedAt,p=b.push();b.ack();await p;assert.equal(b.state()._savedAt,before);
 });
-test("f: saved,target,done,doneAt se deciden como grupo financiero coherente",()=>{
+// Guardar aquí y cambiar el objetivo allí no chocan (tabla v7): se quedan los dos, y cumplida sale de ellos.
+test("f: guardar 1000 aquí y subir el objetivo a 5000 allí conserva los dos y deja de estar cumplida",()=>{
  const {c}=logic(),base=seed().goals,l=copy(base),r=copy(base);l[0]={...l[0],saved:1000,done:true,doneAt:"synthetic-time"};r[0].target=5000;
- const m=c.mergeGoalsThreeWay(base,l,r).goals[0];assert.equal(m.done,false);assert.equal(m.saved,0);assert.equal(m.target,5000);assert.equal(m.doneAt,null);
+ const m=c.mergeGoalsThreeWay(base,l,r),g=m.goals[0];assert.equal(g.done,false);assert.equal(g.saved,1000);assert.equal(g.target,5000);assert.equal(g.doneAt,null);assert.equal(m.conflicts.length,0);
+ // Ida y vuelta: subida la unión, ni quien la hizo ni el otro tienen ya nada que cambiar.
+ const nube={...seed(),goals:copy(m.goals)};
+ for(const suya of [m.goals,r]){
+  const una=c.goalSyncPull({...based({...seed(),goals:base}),goals:copy(suya)},copy(nube),owner,"r1",false),s={...seed(),goals:una.goals,_goalSync:una._goalSync};
+  assert.deepEqual(copy(una.goals),copy(m.goals));
+  const dos=c.goalSyncPull(s,copy(nube),owner,"r1",false);assert.equal(dos.goals,s.goals,"la misma lista: nada que subir");assert.equal(dos._goalSync.conflicts.length,0);
+ }
 });
 test("g-M12: ACK real conserva foto enviada mientras se edita durante la petición",async()=>{
  const b=machine(based(seed()),null),sent=copy(b.state()),p=b.push();b.edit(s=>({...s,goals:[{...s.goals[0],saved:25}]}));b.ack();await p;
@@ -71,6 +80,7 @@ test("g-M12: ACK real conserva foto enviada mientras se edita durante la petici�
    scrollear): tomarlo por edición reenviaba tras cada ACK — lagazo de Gastos del 25/10. */
 test("g-M9: contar pushes del efecto real mata el bucle de ACK",async()=>{
  const b=machine(based(seed()),null),c=b.c,refs=[],timers=new Map();let hook=0,effect,next=0;
+ c.window.addEventListener=()=>{};c.window.removeEventListener=()=>{};
  const render=vm.runInContext("(function(state,uid,useRef,useEffect,setTimeout,clearTimeout,pushAppState,t,showToast,syncFromCloud,sessionRef,obAbsorbedWriteBlocked,stateRef,cloudMergeKey){const cloudPushPendingRef={current:false};"+b.effectSource+"})",c);
  function frame(){hook=0;render(b.state(),owner,v=>refs[hook++]||(refs[hook-1]={current:v}),(fn,deps)=>{if(!effect||deps.some((v,i)=>v!==effect.deps[i])){if(effect?.clean)effect.clean();effect={deps,clean:fn()};}},fn=>{timers.set(++next,fn);return next;},id=>timers.delete(id),b.pushFunction,x=>x,()=>{},()=>{},b.deps.sessionRef,b.deps.obAbsorbedWriteBlocked,b.deps.stateRef,b.deps.cloudMergeKey);}
  frame();for(let i=0;i<4;i++){if(!timers.size)break;const [id,fn]=timers.entries().next().value;timers.delete(id);fn();b.ack();for(let j=0;j<12;j++)await Promise.resolve();frame();frame();}
