@@ -94,6 +94,7 @@ const LANG = {
     help_try_again:"Probar otra vez",
     help_unavailable:"OpenAI no ha podido responder ahora. La ayuda local sigue disponible.",
     help_unknown:"No lo tengo claro. Elige un tema o explica qué querías hacer.",
+    tq_abriendo:"Abriendo…", rp_otra:"Ha cambiado la cartera. Crea la imagen otra vez.",
     help_wait:"Buscando una guía…",
     ch_calc:"Calculado en tu móvil con tus movimientos", ch_mirando:"Mirando tus movimientos…", ch_falla:"No he podido calcularlo. Prueba otra vez.", ch_miro:"Miro tus movimientos",
     ch_que:"¿Qué quieres saber?", ch_escribe:"Escribe o dicta", ch_mas:"Más ayuda", ch_hoy:"hoy",
@@ -452,6 +453,7 @@ const LANG = {
     help_try_again:"Try again",
     help_unavailable:"OpenAI could not answer right now. Local help is still available.",
     help_unknown:"I am not sure. Choose a topic or say what you wanted to do.",
+    tq_abriendo:"Opening…", rp_otra:"The portfolio has changed. Create the image again.",
     help_wait:"Finding a guide…",
     ch_calc:"Worked out on your phone from your transactions", ch_mirando:"Looking at your transactions…", ch_falla:"I could not work it out. Try again.", ch_miro:"I look at your transactions",
     ch_que:"What do you want to know?", ch_escribe:"Type or dictate", ch_mas:"More help", ch_hoy:"today",
@@ -796,6 +798,7 @@ const LANG = {
     help_try_again:"Tornar-ho a provar",
     help_unavailable:"OpenAI no ha pogut respondre ara. L’ajuda local continua disponible.",
     help_unknown:"No ho tinc clar. Tria un tema o explica què volies fer.",
+    tq_abriendo:"Obrint…", rp_otra:"Ha canviat la cartera. Torna a crear la imatge.",
     help_wait:"Cercant una guia…",
     ch_calc:"Calculat al teu mòbil amb els teus moviments", ch_mirando:"Mirant els teus moviments…", ch_falla:"No ho he pogut calcular. Torna-ho a provar.", ch_miro:"Miro els teus moviments",
     ch_que:"Què vols saber?", ch_escribe:"Escriu o dicta", ch_mas:"Més ajuda", ch_hoy:"avui",
@@ -3208,6 +3211,18 @@ const MC_TZ="Europe/Madrid";
    app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
    con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
 function mcIsoDe(fmt, when){
+  // AL ABRIR, UN DÍA DE MADRID POR GASTO (24/12/2026): con 6.000 gastos Intl se llevaba una décima parte del primer
+  // dibujo, el atasco que se nota en el móvil. Desde 1980 Madrid va 1 o 2 h por delante de UTC: antes de las 22:00 UTC
+  // es el mismo día y desde las 23:00 el siguiente; solo la hora de en medio depende del cambio de hora y se pregunta.
+  // Si España cambiara de huso, `tests/dia-madrid-sin-intl.test.mjs` lo dice. El espejo del servidor da lo mismo.
+  let z=fmt.mcZona; if(z===undefined){ const o=fmt.resolvedOptions?fmt.resolvedOptions():{}; z=fmt.mcZona=(o.timeZone==="Europe/Madrid"||o.timeZone==="UTC")&&o.year&&o.month?[o.timeZone==="UTC",o.day?10:7]:null; }
+  const u=+when, h=z&&u>=315532800000&&u<4e12?(z[0]?0:Math.floor(u/36e5)%24):22;
+  if(h!==22){
+    // El texto de cada día se guarda: hacerlo de nuevo cuesta lo mismo que Intl. Son pocos miles por muchos años que haya.
+    const n=Math.floor((h===23?u+36e5:u)/864e5), v=mcIsoDe.dias||(mcIsoDe.dias=new Map()); let d=v.get(n);
+    if(!d) v.set(n,d=new Date(n*864e5).toISOString().slice(0,10));
+    return z[1]===10?d:d.slice(0,7);
+  }
   // Leer las piezas cuesta el doble que el texto y al abrir se llama dos veces por gasto: si el texto ya
   // viene en ISO, como en cualquier móvil al día, vale tal cual. Con ICU 72 no casa y van las piezas.
   const s=fmt.format(when); if(/^\d{4}-\d\d(-\d\d)?$/.test(s)) return s;
