@@ -7,7 +7,12 @@ import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/
 
 const MUT = [
   // El 73: quien ya había leído el total no cuenta, y cada asiento se dice una vez.
-  ["if(x&&x.vio===ap.id) suyos[x.id]=true;", ""],
+  ["if(x&&x.vio&&(x.vio===ap.id||(ap.suyas||[]).indexOf(x.vio)>=0)) suyos[x.id]=true;", ""],
+  // Aportar encima del total no cierra su apunte, y quien había leído el total de antes sigue sin contar.
+  ["nueva?m.m===\"+\"&&[ap.id,ap.de]", "nueva?false&&[ap.id,ap.de]"],
+  ["||(ap.suyas||[]).indexOf(x.vio)>=0", ""],
+  [":(ap.suyas||[]).indexOf(id)>=0)){", ":false)){"],
+  ["desde=goalSyncNum(x.desde+mueve)", "desde=x.desde"],
   ["Object.assign({},ap,{sabe:hay,dicho:queda}", "Object.assign({},ap,{dicho:queda}"],
   // El mismo asiento con otra cifra.
   ["out[x.id]=[x.amount,typeof x.aportado===\"number\"?x.aportado:x.amount]", "out[x.id]=[0,0]"],
@@ -107,6 +112,33 @@ test("73: dos totales seguidos con la respuesta perdida: cuenta desde el último
   // Un envío sin respuesta y otro cambio del mismo campo antes de leer: vale lo de la nube, y se dice (R5d).
   const s = v(sv).saved; if (s === 250) assert.deepEqual(B.mira(), [HAY_250]); else { assert.equal(s, 230); assert.equal(de(B), 1); assert.equal(B.copias("v")[0].total, 200); }
   await quieto(sv, [A, B]);
+});
+const MAS_50 = "Entraron 50 € más de reservas: hay 260 €";
+test("73: fijar 200 y aportar 10 antes de leer: se dice una vez y las cifras cuadran, también tras reiniciar", async () => {
+  for (const reinicia of [false, true]) for (const primero of ["A", "B"]) for (const sube of [false, true]) {
+    const sv = nube(semilla(), GASTOS); let [A, B] = await varios(sv, [0, 0]);
+    pon(A, 200); if (sube) await A.sube(); reserva(B); A.suma("v", 10); if (reinicia) A = await A.reinicia();
+    if (primero === "A") { await va(A); await va(B); } else { await va(B); await va(A); }
+    await asienta(sv, [A, B]); assert.equal(nubeDe(sv), "260/100"); assert.deepEqual(A.mira(true), [MAS_50]); A = await A.reinicia(); await va(A); assert.deepEqual(A.mira(), [MAS_50]);
+    A = await A.reinicia(); await va(A); assert.deepEqual(A.mira(), [], "visto, no se repite"); assert.deepEqual(A.copias("v"), []); assert.equal(de(A), 0); await quieto(sv, [A, B]);
+  }
+});
+test("73: aportar con el aviso aún sin ver no lo borra, y sale con la cifra de ahora", async () => {
+  for (const otro of [false, true]) {
+    const sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]); pon(A, 200); reserva(B); await va(B); await va(A); assert.deepEqual(A.mira(true), [HAY_250]);
+    A.suma("v", 10); assert.deepEqual(A.mira(true), [MAS_50]);
+    // Fijar otro total sí lo cierra: se ha puesto viendo la cifra de ahora.
+    if (otro) pon(A, 400);
+    assert.deepEqual(A.mira(), otro ? [] : [MAS_50]); await asienta(sv, [A, B]); assert.equal(nubeDe(sv), otro ? "400/100" : "260/100"); await quieto(sv, [A, B]);
+  }
+});
+test("73: el asiento de quien ya había leído el total no se cuenta como nuevo por aportar después", async () => {
+  const sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]); pon(A, 200); await va(A); await va(B); reserva(B); A.suma("v", 10); await va(B); await asienta(sv, [A, B]);
+  assert.equal(nubeDe(sv), "260/100"); assert.deepEqual(A.mira(), []); await quieto(sv, [A, B]);
+});
+test("73: el total llegó sin respuesta y el aporte de después se perdió: el choque y, luego, las reservas sobre el total", async () => {
+  const sv = nube(semilla(), GASTOS); let [A, B] = await varios(sv, [0, 0]); pon(A, 200); A.red.pierde = true; await A.sube(); A.suma("v", 10); A = await A.reinicia();
+  reserva(B); await asienta(sv, [B, A]); assert.equal(nubeDe(sv), "250/100"); assert.equal(de(A), 1); assert.deepEqual(A.copias("v").map((k) => k.n[0][1]), [10]); assert.deepEqual(A.mira(), [HAY_250]); await quieto(sv, [A, B]);
 });
 test("73: apartada espera a que vuelva; otro titular ni lo ve ni lo borra", async () => {
   const sv = nube(semilla(), GASTOS), [A, B, C] = await varios(sv);

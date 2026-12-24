@@ -7223,10 +7223,17 @@ function goalAvisosPaso(v,prev,s){
   });
   const base=(meta.base||[]).concat(meta.apartadas||[]);
   lista.forEach(g=>{
-    const m=g&&g.marca, id=goalSyncMarcaId(g), ap=g&&w.apuntes[g.id];
+    const m=g&&g.marca, id=goalSyncMarcaId(g); let ap=g&&w.apuntes[g.id];
     const cierra=()=>{ delete w.apuntes[g.id]; w.cola=w.cola.filter(x=>x.tipo!=="73"||x.goalId!==g.id); };
-    // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
-    if(id&&m.m!=="?"&&(!ap||ap.id!==id)&&id!==goalSyncMarcaId(base.find(x=>x&&x.id===g.id))){
+    const nueva=id&&m.m!=="?"&&(!ap||ap.id!==id)&&id!==goalSyncMarcaId(base.find(x=>x&&x.id===g.id));
+    /* Aportar encima del total puesto (o que la nube se quede con el total y no con ese aporte) no quita que falten por contar reservas:
+       el apunte sigue con la marca nueva y la cifra que tocaría. `suyas`, las marcas de antes: quien vio una ya sabía el total. */
+    if(ap&&ap.id!==id&&(nueva?m.m==="+"&&[ap.id,ap.de].indexOf(m.de||"")>=0:(ap.suyas||[]).indexOf(id)>=0)){
+      const dicho=goalSyncNum(Math.max(0,Object.keys(ap.sabe).reduce((n,k)=>n+ap.sabe[k][1],m.s))), mueve=goalSyncNum(dicho-ap.dicho), total=ap.total;
+      w.cola=w.cola.map(x=>{ if(x.tipo!=="73"||x.goalId!==g.id) return x; const desde=goalSyncNum(x.desde+mueve); return Object.assign({},x,{id:id,desde:desde,primera:desde===goalSyncNum(total)}); });
+      ap=w.apuntes[g.id]=Object.assign({},ap,{id:id,de:m.de||"",dicho:dicho,suyas:(ap.suyas||[]).filter(x=>x!==id).concat(ap.id).slice(-30)});
+    } else if(nueva){
+      // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
       cierra();
       if(m.m==="="&&!m.por) w.apuntes[g.id]={id:id,de:m.de||"",total:g.saved,dicho:g.saved,sabe:goalAvisosAsientos(log,g.id)};
       return;
@@ -7246,7 +7253,7 @@ function goalAvisosPaso(v,prev,s){
     if((s.goals||[]).indexOf(g)<0) return;
     const hay=goalAvisosAsientos(log,g.id);
     if(goalSyncEqual(hay,ap.sabe)) return;
-    const suyos={}; log.forEach(x=>{ if(x&&x.vio===ap.id) suyos[x.id]=true; });
+    const suyos={}; log.forEach(x=>{ if(x&&x.vio&&(x.vio===ap.id||(ap.suyas||[]).indexOf(x.vio)>=0)) suyos[x.id]=true; });
     const nuevos=Object.keys(hay).filter(k=>!ap.sabe[k]&&!suyos[k]), mas=goalSyncNum(nuevos.reduce((n,k)=>n+hay[k][1],0));
     const otro=Object.keys(ap.sabe).some(k=>!goalSyncEqual(hay[k],ap.sabe[k]));
     // Los de quien ya había leído el total no se cuentan, pero mueven la cifra de la que parte el aviso siguiente.
