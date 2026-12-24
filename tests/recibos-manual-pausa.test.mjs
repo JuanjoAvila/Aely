@@ -77,7 +77,7 @@ if(baselineSelector){
 function harness(s=fixture(),baseline=false){
  const c=withOwnerStorage(loadPureLogic(html)),h={c,s,slots:[],cursor:0};
  c.Date=class extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}};
- c.setStateRaw=fn=>{h.s=fn(h.s);};
+ c.setStateRaw=fn=>{h.s=fn(h.s);};c.cloudMergeKey={current:Symbol("merge")};
  h.set=vm.runInContext('(function(){'+setter+'return set;})()',c);c.set=h.set;
  h.render=()=>{c.state=h.s;c.set=h.set;c.totals=c.insumosSaldoGasto(h.s);c.shownAcc=a=>c.saldoCuentaMostrada(a,c.totals);h.cursor=0;return vm.runInContext('(function(){'+writer+'return{save:guardarSaldoDe};})()',c);};
  h.shown=(id='a')=>cents(c.saldoCuentaMostrada(h.s.accounts.find(a=>a.id===id),c.insumosSaldoGasto(h.s)));
