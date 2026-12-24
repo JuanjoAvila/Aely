@@ -6397,7 +6397,7 @@ function esTraspasoPropio(s, tx){
    `borrar:[]`. Puede RECATEGORIZAR la salida de un cashback/round-up a
    «Inversión» (neutra) sin borrar la entrada. Contrato de identidad y
    recovery van en tickets siguientes. Ver syncCloudExpenses (solo recat). */
-function reconcileObDupes(state){
+function reconcileObDupes(state, antes){
   const exps=(state&&state.expenses)||[];
   if(!exps.length) return { state:state, borrar:[], recat:[] };
   // Solo sync diario (`ob`). El histórico (`ob-hist`) ya pasó por preview + dedup 1:1;
@@ -6407,12 +6407,29 @@ function reconcileObDupes(state){
   /* Cashback: solo recat de la salida si hay rewardInv. setExpenseCat aún
      empareja por atributos — migrar a ID de fila antes de tocar el índice. */
   const recat=[];
-  const usadoTwin={}, div=dividendoRegistro(state), contar=function(e){ return e.amount<0?"ingreso":"otros"; };
+  const usadoTwin={}, div=dividendoRegistro(state), contar=function(e){ return div.elige.get(String(e.id))||(e.amount<0?"ingreso":"otros"); };
   /* De lo que él dijo de un dividendo no opina ninguna otra regla, y las dos categorías acaban como lo último dicho aunque
      la nube traiga una vieja: firmes (`catStale`) hasta que las tenga. */
   [div.par,div.medio].forEach(function(m){ m.forEach(function(o){ usadoTwin[o.id]=1; if(o.category!=="inversion") recat.push({ expense:o, cat:"inversion", firme:true }); }); });
   div.espera.forEach(function(si,id){ if(si) usadoTwin[id]=1; });
-  div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; recat.push({ expense:e, cat:contar(e), firme:true }); });
+  /* LO QUE OTRA VERSIÓN DEVUELVE NO SE PELEA (24/12/2026). La publicada pasa sola la salida a Inversión en cada bajada y la beta
+     la ponía otra vez a contar: con un móvil de cada, las dos escribían en la nube sin fin. Se corrige una vez;
+     si aquí (`antes`) ya contaba y la nube la trae como la deja esa versión, sigue como estaba y no se escribe nada. */
+  const calla={}, alFondo=function(g){
+    const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
+    return !!acc&&!(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01);   // el aporte fijo va aparte
+  };
+  // Como lo mira ella: sin fijarse en la cuenta, y con un aviso de Saveback mueve también la entrada.
+  const laMueve=function(e){ return exps.some(function(x){
+    if(!x||Math.abs(ownTransferCents(x))!==Math.abs(ownTransferCents(e))) return false;
+    if(recompensaDe(x)==="saveback") return Math.abs(dateMs(x.date)-dateMs(e.date))<=10*864e5;
+    return e.amount>0&&x.amount<0&&x.category!=="inversion"&&alFondo(e)&&esGemeloCashback(Object.assign({},x,{obAcc:null}),e);
+  }); };
+  const seQueda=function(e){
+    const p=antes&&laMueve(e)&&(antes.expenses||[]).find(function(x){ return x&&x.id===e.id; });
+    return !!p&&p.category!=="inversion"&&!!(calla[e.id]=p);
+  };
+  div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; if(!seQueda(e)) recat.push({ expense:e, cat:contar(e), firme:true }); });
   // La fila que es de un recibo no es un dividendo. Se apunta, o soltarla del recibo devolvería el «sí» viejo.
   let dicho=null;
   div.deRecibo.forEach(function(d){ dicho=reciboNoPon(Object.assign({},state,dicho),[dividendoClave(d.filas.filter(Boolean),"no")],true,d.at+1); });
@@ -6455,15 +6472,13 @@ function reconcileObDupes(state){
     const borrada=!entran.length&&borradas.some(function(f){ return dividendoCasan(f,g); });
     if(entran.length||borrada){
       /* Un móvil sin actualizar pasa solo la salida a Inversión: vuelve a contar. Con otra entrada igual ya en
-         Inversión lo decidió alguien; y un mes cerrado se queda como está. */
+         Inversión lo decidió alguien; y un mes cerrado se queda como estaba en cada móvil. */
       if(g.category==="inversion"&&!g.catStale&&!g.investInvId&&!g.reciboId&&(borrada||entran.some(function(e){ return e.category==="ingreso"&&esGemeloCashback(e,g); }))&&
-        !entran.some(function(e){ return e.category==="inversion"; })&&
+        !entran.some(function(e){ return e.category==="inversion"; })&&!seQueda(g)&&
         g.catAckAt==null&&diaMadrid(g.date).slice(0,7)===madridYmdParts(Date.now()).ym) recat.push({ expense:g, cat:"otros" });
       return;
     }
-    const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
-    if(!acc) return;
-    if(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01) return;   // el aporte fijo va aparte
+    if(!alFondo(g)) return;
     const i=findCashbackTwin(exps, g);
     if(i<0 || usadoTwin[exps[i].id]) return;
     usadoTwin[exps[i].id]=1;
@@ -6472,14 +6487,18 @@ function reconcileObDupes(state){
     if(g.category==="otros" && !g.catStale && !vetada) recat.push({ expense:g, cat:"inversion" });
   });
   salidasTraspasoPropio(state).forEach(function(g){ if(!usadoTwin[g.id]&&!recat.some(function(r){ return r.expense===g; })) recat.push({ expense:g, cat:"traspaso" }); });
-  if(!recat.length) return { state:dicho?Object.assign({},state,dicho):state, borrar:[], recat:[] };
+  if(!recat.length&&!Object.keys(calla).length) return { state:dicho?Object.assign({},state,dicho):state, borrar:[], recat:[] };
   const nuevaCat={}, firme={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; if(r.firme) firme[r.expense.id]=1; });
-  const quedan=exps.map(function(e){
+  let quedan=exps.map(function(e){
+    const p=calla[e.id];
+    if(p){ const y=Object.assign({},e,{category:div.elige.get(String(e.id))||p.category}); return JSON.stringify(y)===JSON.stringify(p)?p:y; }
     if(!nuevaCat[e.id]) return e;
     const y=Object.assign({},e,{category:nuevaCat[e.id]});
     if(firme[e.id]){ y.catStale=catStaleAfter(e,y.category); delete y.catAckAt; }   // sin confirmar todavía
     return y;
   });
+  // Sin cambios, la MISMA lista: una nueva repinta y reescribe el histórico en cada vuelta a primer plano.
+  if(antes&&quedan.length===(antes.expenses||[]).length&&quedan.every(function(e,i){ return e===antes.expenses[i]; })) quedan=antes.expenses;
   return { state:Object.assign({},state,dicho,{expenses:quedan}), borrar:[], recat:recat };
 }
 /* reconcileObDupes TAMBIÉN TRAS LEER EL BANCO (#684, 2/12/2026). Solo corría al bajar los gastos de la
@@ -6692,7 +6711,8 @@ function traspasosPropiosDe(s){
 const DIVIDENDO_DESDE=Date.UTC(2026,11,1)/864e5, DIVIDENDO_DUDA_DIAS=3, DIVIDENDO_TOPE=200;
 /* LO DICHO SE GUARDA con su hora en `reciboNo`, que viaja entre móviles, y de cada fila manda lo último (23/12/2026): sin
    esto, de dos móviles sin red ganaba el último en recuperarla. Cada clave es una frase: «si» o «no» sobre las dos filas,
-   «mano» (él le puso Inversión a esa sola) o «fecha» (la misma fila, con su día de antes y el de ahora). Junto al id va
+   «mano» (él le puso Inversión a esa sola), `+ocio` (un «no» en el que a la que sale le puso Ocio; `-` si es la que entra:
+   sin ella, el otro móvil no la distinguía de lo que mueve sola la versión anterior, 24/12/2026) o «fecha» (la misma fila, con su día de antes y el de ahora). Junto al id va
    el apunte con su ordinal: la misma fila puede tener otro id en el otro móvil. Empieza por `traspasoNo|` para que un
    móvil sin actualizar tampoco la olvide. */
 const DIVIDENDO_PAR=TRASPASO_NO+"|dividendo|";
@@ -6712,12 +6732,12 @@ const dividendoRegistros=new WeakMap();
 /* Lo que hay dicho, sobre las filas vivas. Por id de fila → la otra: `par`, apartadas; `medio`, dijo que sí y a la nube le
    falta alguna; `pareja`, de quien se habló la última vez. `espera`: la otra no ha bajado y no consta borrada; con «sí»
    vigente vale true. No se ofrece ni se le quita: el botón guardaría otra pareja (23/12/2026). `no`: dijo que no; `duda`: a la misma hora se dijo lo contrario, y
-   cuentan las dos. `mano`: su categoría la puso él. `vuelven`: filas en Inversión que ya no son de un dividendo.
+   cuentan las dos. `mano`: su categoría la puso él. `elige`: la que eligió al decir que no. `vuelven`: filas en Inversión que ya no son de un dividendo.
    `deRecibo`: el «sí» de una fila que es de un recibo, que no vale. `incierta`: puede ser una de esas filas y no consta. */
 function dividendoRegistro(s){
   const lista=s&&s.expenses||[], del=expenseDeletedSet(s), lee=[s&&s.reciboNo,s&&s.reciboNoAt,del,s&&s.fixed,s&&s.oneoffs,s&&s.reciboBorrado,s&&s.gemelos], c=dividendoRegistros.get(lista);
   if(c&&c.lee.every(function(x,i){ return x===lee[i]; })) return c.r;
-  const r={no:new Set(),duda:new Set(),mano:new Set(),par:new Map(),medio:new Map(),pareja:new Map(),espera:new Map(),vuelven:[],deRecibo:[],dichos:[],incierta:new Set()}, at=s&&s.reciboNoAt||{};
+  const r={no:new Set(),duda:new Set(),mano:new Set(),elige:new Map(),par:new Map(),medio:new Map(),pareja:new Map(),espera:new Map(),vuelven:[],deRecibo:[],dichos:[],incierta:new Set()}, at=s&&s.reciboNoAt||{};
   const porId=new Map(), porApunte=new Map(), ocultas=[], fechas=[], manda=new Map(), de=function(x){ return String(x.id); };
   const apunta=function(k,x){ const l=porApunte.get(k)||[]; if(l.indexOf(x)<0) porApunte.set(k,l.concat(x)); };
   // Por su id; si en este móvil es otro, por la referencia del banco; y si no, por el apunte. Dos que valgan: ninguna.
@@ -6782,6 +6802,7 @@ function dividendoRegistro(s){
       if(!suyo[i]) return;
       const si=d.que==="si"&&!r.duda.has(de(x)), falta=!!d.v[1-i]&&!d.filas[1-i]&&!borrada(d.v[1-i]);
       if(!si) r[d.que==="mano"&&!r.duda.has(de(x))?"mano":"no"].add(de(x));
+      if(d.que[0]===(x.amount<0?"-":"+")) r.elige.set(de(x),d.que.slice(1));
       if(falta&&si&&i===1&&dividendoEsDeRecibo(s,x)) r.deRecibo.push(d);
       else if(falta){ r.espera.set(de(x),si); if(si) return; }   // no se sabe todavía: se queda como está
       if(!r.mano.has(de(x))) vuelve(x);
