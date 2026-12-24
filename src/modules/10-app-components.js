@@ -175,7 +175,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const btn={width:"100%",padding:"12px",borderRadius:"12px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"15px",marginTop:"8px",cursor:"pointer"};
   /* Enlaces en menta y «Cancelar» en gris, como los de la bienvenida que abre esta hoja; el título
      con la serif de la casa (08/12, app vacía: en azul y Manrope parecía una hoja de otra app). 44 px
-     de alto para acertar con el dedo, igual que `.v4-ob-link`. */
+     de alto para acertar con el dedo, igual que el resto de botones de texto. */
   const link={background:"none",border:"none",color:"var(--mint)",cursor:"pointer",fontSize:"14px",fontWeight:700,fontFamily:"inherit",marginTop:"6px",minHeight:44,padding:"10px 4px",width:"100%"};
   const linkSoft=Object.assign({},link,{color:"var(--muted)",fontWeight:600});
   const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
@@ -1513,6 +1513,7 @@ const SET_ICO=(function(){
     widget:[["rect",{x:3.5,y:3.5,width:7,height:7,rx:1.8}],["rect",{x:13.5,y:3.5,width:7,height:7,rx:1.8}],["rect",{x:3.5,y:13.5,width:7,height:7,rx:1.8}],["rect",{x:13.5,y:13.5,width:7,height:7,rx:1.8}]],
     easy:[["path",{d:"M5 19C5 10.5 10.5 5 20 4c-.8 9.5-6.3 15-15 15z"}],["path",{d:"M5 19l7.5-7.5"}]],
     simple:[["rect",{x:2.5,y:7,width:19,height:10,rx:5}],["circle",{cx:7.5,cy:12,r:2.5}]],
+    tutoriales:[["rect",{x:3,y:5,width:18,height:14,rx:3}],["path",{d:"M10 9.2v5.6l4.8-2.8z"}]],
     tour:[["circle",{cx:12,cy:12,r:9}],["path",{d:"M15.5 8.5l-2 5-5 2 2-5z"}]],
     import:[["path",{d:"M12 4v11"}],["path",{d:"M7 10l5 5 5-5"}],["path",{d:"M5 20h14"}]],
     imphoja:[["rect",{x:3.5,y:4,width:17,height:16,rx:2}],["path",{d:"M3.5 9.5h17M3.5 14.5h17M9.5 4v16"}]],
@@ -1549,7 +1550,7 @@ function setIco(k, fallback){
 }
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTutoriales, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -2145,12 +2146,13 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
       ),
       React.createElement("div",{className:"hint",style:{padding:12}},t("st_widget_bank_hint"))
     ),
-    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tour empezar fácil easy start",null,
+    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tutoriales tutorials tour empezar fácil easy start",null,
       row("simple","🍃",t("st_simple_lbl"),null,function(){
         const sim=!simOn;
         setS({simpleMode:sim});
       }, sw(simOn)),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",padding:"0 14px 10px"}}, t("st_mode_hint")),
+      onTutoriales && row("tutoriales","🐿️",t("tt_tit"),null,onTutoriales),
       onTour && row("tour","🎓",t("v4_set_tour"),null,onTour)
     )),
     // (Hogar y gastos compartidos se movió FUERA de Ajustes 2026-07-18: es una funcionalidad de
@@ -2379,28 +2381,12 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
 /* ============================================================
    ONBOARDING — bienvenida para usuarios nuevos (arranque vacío)
    ============================================================ */
-/* Onboarding v4 (SPEC §8): 3 pasos claros — claim, demo gastos, presupuesto con stepper.
-   Saltar marca onboarded con presupuesto por defecto; cuentas/deudas se añaden luego en Cartera/Plan. */
-function Onboarding({set, onCloud, onSignup}){
-  const [step,setStep]=useState(0);
-  const [budget,setBudget]=useState(700);
-  const wrap={position:"fixed",inset:0,zIndex:90,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 20px) 22px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto",position:"relative"};
-  /* Arriba «Saltar», en medio lo que se cuenta y abajo el botón con los puntos (08/12, app vacía): los
-     pasos 2 y 3 dejaban media pantalla vacía debajo del botón y en el iPad todo quedaba pegado arriba.
-     El reparto lo hace shell.html (`.v4-ob-in`); aquí solo se separa el cuerpo del pie. */
-  const paso=function(cuerpo, pie){
-    return React.createElement("div",{style:wrap,className:"v4-ob","data-ob-step":step},
-      React.createElement("div",{style:inner,className:"v4-ob-in"},
-        skipBtn,
-        React.createElement.apply(null,["div",{className:"v4-ob-body"}].concat(cuerpo)),
-        React.createElement.apply(null,["div",{className:"v4-ob-foot"}].concat(pie,[dots]))));
-  };
-  /* «Notificaciones que convierten el pago en un apunte» solo donde hay lector: la app de Android. En
-     iPhone/iPad y en el navegador no existe y la bienvenida prometía algo que no iba a pasar (08/12). */
-  const conLector=!mcIsIOS() && !!natPlugin();
+/* La primera apertura son cinco pantallas con la ardilla (24/12/2026) y viven en `tutoriales.js`, que solo descarga quien la ve.
+   Aquí queda lo que toca el estado: con qué se empieza. Saltar deja el presupuesto que hubiera puesto (700 si ninguno), y si el
+   trozo no llega (primera vez sin red) se entra igual con ese mismo punto de partida: no puede quedarse en blanco. */
+function Onboarding({set, cuenta, showToast}){
   const finish=function(b){
-    const bud=Math.max(100, Math.round(b||budget)||700);
+    const bud=Math.max(100, Math.round(b)||700);
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
@@ -2418,69 +2404,11 @@ function Onboarding({set, onCloud, onSignup}){
       });
     });
   };
-  const skip=function(){ finish(budget); };
-  const dots=React.createElement("div",{className:"v4-ob-dots"},
-    [0,1,2].map(function(i){ return React.createElement("span",{key:i,className:i===step?"on":""}); }));
-  const skipBtn=React.createElement("div",{className:"v4-ob-top"},React.createElement("button",{type:"button",className:"v4-ob-skip",onClick:skip},t("v4_ob_skip")));
-  const cta={width:"100%",padding:"16px",borderRadius:"16px",border:"none",background:"linear-gradient(160deg,var(--mint-hi),var(--mint))",color:"var(--on-mint)",fontWeight:800,fontSize:"15.5px",cursor:"pointer",marginTop:22,boxShadow:"0 14px 28px -10px color-mix(in srgb,var(--mint) 45%,transparent)"};
-
-  if(step===0) return paso([
-    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Fuvy"},
-      React.createElement("div",{className:"v4-ob-lockup-badge"},React.createElement(I.logo,{width:40,height:40})),
-      React.createElement("div",{className:"v4-ob-word"},"Fuvy")
-    ),
-    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title1")),
-    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub1")),
-    /* Las tres tarjetas del brief. Existen para decir QUÉ ES la app antes de pedirle nada, porque
-       el brief es explícito en el posicionamiento: esto no es «una app de control de gastos», es
-       el mapa entero del dinero. Textos literales del brief; en inglés y catalán traducida la VOZ
-       y no las palabras — el brief prohíbe el copy de agencia, y el castellano copiado en en/ca ya
-       es un agujero conocido (OPS-03). */
-    React.createElement("div",{key:"c",className:"v4-ob-cards"},
-      [["c1","🗺"],["c2","⚡"],["c3","🧭"]].map(function(c){
-        return React.createElement("div",{key:c[0],className:"v4-ob-card"},
-          React.createElement("span",{className:"v4-ob-card-ic","aria-hidden":"true"},c[1]),
-          React.createElement("div",{className:"v4-ob-card-tx"},
-            React.createElement("div",{className:"v4-ob-card-t"},t("v4_ob_"+c[0]+"t")),
-            React.createElement("div",{className:"v4-ob-card-s"},t(c[0]==="c2"&&!conLector?"v4_ob_c2s_banco":"v4_ob_"+c[0]+"s"))));
-      }))
-  ],[
-    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(1); }},t("ob2_go")+" →"),
-    // Empezar NO crea cuenta (solo termina la bienvenida en local): por eso «Crear cuenta nueva»
-    // sigue aquí, como enlace, igual que «Ya tengo cuenta».
-    (onCloud||onSignup) && React.createElement("div",{key:"ln",className:"v4-ob-links"},
-      onCloud && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onCloud},t("ob_haveacc")),
-      onSignup && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onSignup},t("ob_signup")))
-  ]);
-
-  if(step===1) return paso([
-    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title2")),
-    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
-    React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
-      React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},t("g_today"))),
-      React.createElement("div",{className:"am num"},eur(42.18))
-    ),
-    React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
-      React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},t("g_yesterday"))),
-      React.createElement("div",{className:"am num"},eur(2.4))
-    )
-  ],[
-    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")
-  ]);
-
-  return paso([
-    React.createElement("h1",{key:"h",className:"serif v4-ob-title",style:{fontSize:28}},t("ob2_budget_t")),
-    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("ob2_budget_d")),
-    React.createElement("div",{key:"st",className:"v4-ob-stepper"},
-      React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setBudget(function(b){ return Math.max(100,b-50); }); }},"−"),
-      React.createElement("div",{className:"serif num"}, eur0(budget)),
-      React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setBudget(function(b){ return b+50; }); }},"+")
-    )
-  ],[
-    React.createElement("button",{key:"go",style:cta,onClick:function(){ finish(budget); }},tf("v4_ob_start",{x:budget}))
-  ]);
+  // El fondo se pinta aquí y no solo en el trozo: es lo que mira la pantalla de carga para saber que ya hay app y retirarse.
+  // `key`: el catalán y el inglés pueden llegar con la bienvenida ya puesta, y lo suyo no se repinta solo.
+  return React.createElement("div",{className:"v4-ob",style:{position:"fixed",inset:0,zIndex:90,background:"var(--bg)"}},
+    React.createElement(PuertaTrozo,{key:CURLANG+t("tt_h0_t"),src:"tutoriales.js",comp:"BienvenidaArdilla",
+      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){ finish(700); }}}));
 }
 
 /* ============================================================

@@ -1,3 +1,12 @@
+## [4.26.354] — 2026-12-24 · Candidata de beta: la ardilla recibe a quien llega y enseña dos cosas paso a paso
+
+- **Por qué**: la bienvenida anterior eran tres pantallas de texto y no enseñaba a hacer nada. Ahora son cinco con la ardilla, una cosa en cada una, y Ajustes → Tutoriales lleva de la mano por la app.
+- **Dónde vive**: `public/tutoriales.js`, un trozo nuevo que solo descarga quien lo ve (`src/lazy/tutoriales*.js`). `Onboarding` deja su fondo en `#root`, porque la pantalla de carga mira que no esté vacío, y si el trozo no llega se entra igual con el presupuesto de siempre.
+- **Nada se guarda**: el banco son pantallas con bancos inventados y «Apunta un gasto» usa la hoja de verdad en modo `ensayo`. `save` sale antes de tocar nada si es un ensayo: un lector de pantalla podía pulsar el botón por debajo de la guía.
+- **Lo que no cambia**: el alta y la entrada usan las mismas llamadas de siempre; dinero, sesión e Inicio no se tocan. «Tutoriales hechos» se apunta solo en ese móvil (`micartera_tut_hechos`).
+- **Pruebas**: `tutoriales` y `alta-perfil`, nuevas; las que daban de alta desde la bienvenida pasan por la nueva y comprueban lo mismo. `revisar-beta` da 10 minutos a «cola publicada», que rozaba los 6 del límite.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.353] — 2026-12-24 · Candidata de beta: textos más claros, y la actualización cortada ya no deja pantallas a medias
 
 - **Por qué los textos**: la misma cosa se llamaba de varias formas (enlazar, vincular y unir; eliminar, quitar y borrar; liquidada y terminada) y muchos avisos eran largos o decían «sin confirmar», que no explica qué hacer. Ahora hay una palabra por cosa y el aviso dice qué ha pasado y qué se puede hacer.

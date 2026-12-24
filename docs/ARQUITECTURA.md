@@ -956,6 +956,24 @@ chat: `App` (11) lo pide solo si hay algo vigilado y, con cuenta, después de le
 día) y `subsAvisado` (la huella de los cargos ya avisados). Van separadas: en la misma fila, quitar la vigilancia en un móvil
 mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
 
+### La primera apertura y los tutoriales: `public/tutoriales.js`, fuera del bundle (24/12/2026)
+
+Cuatro ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mirar; y su CSS), `tutoriales-guia.js` (el velo, la luz, el
+bocadillo y pasar de paso), `tutoriales-bienvenida.js` (las cinco pantallas de quien abre la app por primera vez, con crear cuenta y
+entrar dentro) y `tutoriales.js` (Ajustes → Tutoriales). En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
+
+`Onboarding` pinta un fondo en `#root`, y con él se retira la pantalla de carga; la bienvenida cuelga del `body`. Quien guarda el tope y
+da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:false`; `__mcBootReady` espera entonces a este fichero.
+
+**Un guiado enseña, no hace.** «Conecta tu banco» usa pantallas de prueba con bancos inventados (leer uno de verdad gastaría una de las
+pocas lecturas al día que da PSD2). «Apunta un gasto» monta la hoja real, `ApuntarSheet`, con `ensayo` y un estado inventado, y la guía
+nunca pulsa su botón. Lo que se toca encima de Inicio cae en una capa transparente. Los hechos se guardan en `micartera_tut_hechos`
+(solo en ese móvil); ninguna otra cosa se escribe.
+
+Para añadir uno: su línea en `ttLista` (textos `tt_*` en 01, en los tres idiomas), su dibujo en `TT_DIB`, sus pasos en `JUEGO` y su
+celebración en `fiesta`. Un paso dice dónde ocurre (`pag`, `capa`), qué se ilumina (`foco`, `aro`), qué pasa al tocarlo y su texto. Sin
+pasos en `JUEGO`, la tarjeta abre solo su hoja con la explicación.
+
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
