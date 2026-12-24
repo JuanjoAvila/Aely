@@ -53,6 +53,21 @@ function receiptEveProducer(state,totals,now){
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
 }
+/* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
+   las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
+   pestañas que nadie estaba mirando. La que se ve recibe su contenido en el acto, como siempre; las otras siguen con
+   el que tenían y React las rehace justo después, a trozos y dejando pasar el dedo y los frames. Al entrar en una
+   recibe el suyo de ahora aunque no hubiera terminado; solo la vecina que asoma al arrastrar puede ir un instante por
+   detrás. Mientras espera se queda con lo ÚLTIMO PINTADO y no con el valor diferido de React: saliendo de una pestaña
+   recién cambiada, ese es el de antes del cambio, y el gasto que él acababa de ver desaparecería un momento.
+   `de` es de quién es la cartera: al entrar otra persona no se espera nada, o al arrastrar asomaría el dinero de la
+   anterior. */
+function PaginaAparte({el,viva,de}){
+  const luego=useDeferredValue(el), puesto=useRef({el:el,de:de});
+  const sale=viva||luego===el||puesto.current.de!==de?el:puesto.current.el;
+  useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
+  return sale;
+}
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -412,6 +427,9 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    // Solo la lectura que acaba de llegar recién abierta la app. Después de los gemelos, que pueden rehacer filas.
+    const lee=edited?null:next[cloudMergeKey.current];
+    if(lee&&lee!==prev[cloudMergeKey.current]&&lee.read.conserva) next=goalSyncKeepEqual(prev,next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -514,6 +532,8 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
+  // De cuándo son los cálculos en pantalla: al abrir, o la última lectura que los rehízo (`nubePuedeConservar`).
+  if(!cloudPullRef.calculado) cloudPullRef.calculado=Date.now();
   const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
@@ -536,6 +556,7 @@ function App(){
     }
     stateRef.current=state;
     cloudUpdatedAtRef.current=read.revision;cloudReadRef.current=read;
+    if(read.mezclaAt&&!read.conserva) cloudPullRef.calculado=read.mezclaAt;
     read.ready=true;read.valid=true;read.merging=false;read.commit(true);
   };
   useLayoutEffect(commitCloudRead,[state]);
@@ -746,7 +767,12 @@ function App(){
       return (needsGemelos?cloud.pullState():Promise.resolve(null)).then(function(pack){
       if(ps!==wS.current||sessionRef.current!==readSession) return {total:0,nuevos:0};
       const cloudGemelos=pack&&pack.data&&Array.isArray(pack.data.gemelos)?pack.data.gemelos:[];
+      let preparada=null;
       return cloud.pullExpenses(readProof).then(function(rows){
+        const vigente=function(){ return ps===wS.current&&sessionRef.current===readSession; };
+        if(!vigente()||!lecturaGrande(rows)) return rows;
+        return lecturaARatos(rows,function(){ return stateRef.current; },vigente,readStartedAt).then(function(l){ preparada=l; return rows; });
+      }).then(function(rows){
       // Si otra lectura empezó después, este resultado puede ser una foto anterior aunque
       // haya llegado el último. No mezclarlo con el estado ni reenviarlo al widget (FIN-05).
       if(sessionRef.current!==readSession)return {total:0,nuevos:0};
@@ -816,27 +842,13 @@ function App(){
          Para hacerlo bien hace falta decisión persistida con identidad fiable y un ACK — es el
          bloqueo de identidad de gastos, no un parche de esta ronda. */
       // "nuevo" = no lo teníamos en NINGÚN origen local (así, ya sincronizado → 0 → "Ya estás al día")
-      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);
-      // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
-      // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
-      // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
-      const prevIds=new Map();
-      previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
-      const missing=[];let count=0;
-      incoming.forEach(function(e){
-        const p=e&&prevIds.get(e.id);
-        if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
-          &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
-        missing.push(e);
-      });
-      identityScope.unmatched=missing;
-      if(missing.length){
-        // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
-        // acredita presencia; el resto del histórico no necesita esa clave compuesta.
-        const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
-        previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
-        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
-      }
+      const previousExpenses=stateRef.current.expenses||[];
+      // Lo preparado cuenta si acaba en las mismas filas: una versión retirada arriba lo descarta.
+      const lista=lecturaVale(preparada,stateRef.current)&&preparada.incoming.length===incoming.length
+        &&incoming.every(function(e,i){ return e===preparada.incoming[i]; })?preparada:null;
+      if(lista) incoming=lista.incoming;
+      const identityScope=lista?lista.scope:expenseIdentityScopes(previousExpenses,incoming);
+      const count=lista?lista.nuevos:gastosNuevosDeLectura(previousExpenses,incoming,identityScope);
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
         x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
@@ -854,8 +866,9 @@ function App(){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
         // por página ni cuando las filas recibidas son iguales a las que ya había.
-        const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
-        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
+        const hecha=lista&&lecturaVale(lista,prev)?lista:null;
+        const kept=hecha?hecha.kept:keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
+        const merged=hecha?hecha.merged:mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
         // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
@@ -1039,6 +1052,8 @@ function App(){
         read.baseData=cloudState;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
+        // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
+        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt,stateRef.current);
         // LAST-WRITE-WINS: si lo LOCAL es más reciente (p.ej. cambios hechos sin conexión),
         // NO lo pisamos con la nube vieja; solo unimos los gastos (aditivo). Si la nube es más
         // nueva o igual, adoptamos su estado. Los gastos SIEMPRE se mezclan (nunca se pierden).
@@ -1165,7 +1180,7 @@ function App(){
           const next=liberarReservasHuerfanas(accountKeysUnicas(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())));
           // Una lectura vieja no deshace el backup que este mismo titular ya terminó hoy.
           const backup=prev._historyOwner===u&&prev.lastBackup===new Date().toISOString().slice(0,10)?{lastBackup:prev.lastBackup}:null;
-          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read}});
+          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read,mezcla:true}});
         },false);
         // Evaluar (incluso repetir) el updater no acredita nada: esperamos el commit de React.
         return committed;
@@ -1897,7 +1912,11 @@ function App(){
      tomaba Y como estado nuevo: otro envío 1,2 s después, otro ACK con `_goalSync` nuevo, y las
      cuatro pestañas repintadas — Gastos con todas las filas que hubieras bajado. Un envío a la
      nube y un repintado entero por cada gesto, sin fin. */
+  /* Tras mezclar una lectura SIEMPRE se repasa si hay algo que subir, aunque la mezcla deje lo mismo que había:
+     lo apuntado sin red es justo eso, igual aquí y distinto en la nube (`goalSyncKeepEqual`, 23/12/2026). */
+  const marcaNube=state[cloudMergeKey.current], mezclada=!!(marcaNube&&marcaNube.mezcla&&(cloudEffectState.current||{})[cloudMergeKey.current]!==marcaNube);
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
+  if(mezclada) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
   /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
@@ -2397,7 +2416,8 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano]);
+  // La marca de la lectura: la pasada se repite con cada bajada aunque traiga lo mismo (`goalSyncKeepEqual`).
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano, state[cloudMergeKey.current]]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
@@ -2411,7 +2431,7 @@ function App(){
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
     if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
-  },[state.expenses, state.fixed, state.reciboNo]);
+  },[state.expenses, state.fixed, state.reciboNo,state[cloudMergeKey.current]]);
 
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado
@@ -2431,7 +2451,8 @@ function App(){
     const fin=function(){ recompensasVuelo.current=false; };
     syncFromCloud(sessionRef.current);
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){ fin(); if(ok) aplica(); },fin);
-  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas]);
+  // Sin la marca de la lectura, un aviso que esperaba a la sesión se quedaba sin sumar si la nube traía lo mismo.
+  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas,state[cloudMergeKey.current]]);
 
   const [showAuth,setShowAuth]=useState(false);
   const [recovery,setRecovery]=useState(false);
@@ -3334,6 +3355,9 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
+  // Las cifras de ahora para «Pregúntame» (`helpSnapAhora`). Va detrás de `budgetMonth` porque tres pruebas del dinero recortan y
+  // ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
+  MC_ASIST.tt=totals;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
@@ -3923,6 +3947,20 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
+  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
+     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
+  useEffect(function(){
+    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
+    let vivo=true;
+    const tm=setTimeout(function(){
+      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
+        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
+        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
+        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
+      }).catch(function(){});
+    },3000);
+    return function(){ vivo=false; clearTimeout(tm); };
+  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
     const g=gamifOf(vista, totals, budgetStreak);
@@ -5170,7 +5208,7 @@ function App(){
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
     return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
-      show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
+      show ? React.createElement(PaginaAparte,{el:id==="gastos"?contenidoGastos:contenidos[id],viva:i===tab,de:state._historyOwner}) : null
     );
   });
 
