@@ -5092,8 +5092,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
              y «↻ Sincronizar bancos» escritos, el título se partía en dos líneas en su móvil. Llevan
              su `aria-label`, así que no se pierde el nombre para quien lo necesite. */
           iconos:React.createElement(React.Fragment,null,
-            // Sync a demanda: el auto-sync al abrir la app se retiró (los bancos veían «bot» y
-            // caducaban la conexión cada dos por tres — feedback 2026-07-18).
+            // A mano. Al entrar, la app ya los lee sola con tope: 6 h entre lecturas y 3 al día (`bankAutoToca`);
+            // leerlos en cada apertura hacía que el banco viera un bot y caducara la conexión (18/7).
             state.hasBankLink && onBankSync && React.createElement("button",{type:"button",
               className:"v4-ic-mini"+(bankBusy?" girando":""),disabled:bankBusy,onClick:doBankSync,
               title:bankBusy?t("bp_syncing"):t("v4_sync_banks"),"aria-label":t("v4_sync_banks")},
