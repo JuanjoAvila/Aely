@@ -183,12 +183,17 @@ test("la pasarela sola no dice qué comercio es",()=>{
   const s=Object.assign({},s0,{subsVigila:[c.cbVigilancia(modelo(s0).items[0],s0,AHORA)],subsAvisado:[]});
   assert.deepEqual(Array.from(s.subsVigila[0].tiendas),["juegos club"]);
   assert.deepEqual(avisa(con(s,pp("Zapatos Norte","2026-10-08",49),pp("Juegos Club","2026-10-05",10.49,{id:"suyo"}))),["suyo"]);
-  const n=x=>Array.from(c.cbNombres({merchant:x}));
-  ["PayPal","PAYPAL *1234567","PayPal (Europe) S.à r.l. et Cie, S.C.A.","PAYPAL *AB12CD34","Compra SumUp","iZettle","Klarna","STRIPE","Google Pay","Apple Pay","Pago Bizum"].forEach(x=>assert.deepEqual(n(x),[],x));
-  ["PAYPAL *STEAM","SumUp *Bar Pepe","Google Play","Apple.com/bill","Amazon","O2","1Password","Square Enix"].forEach(x=>assert.equal(n(x).length,1,x));
-  // Si el banco solo dice la pasarela no hay a quién vigilar: la hoja lo dice en vez de prometerlo.
-  const solo=estado(serie("PayPal",5,3,[9.99,9.99,9.99,10.49,10.49,10.49,10.49]));
-  assert.equal(c.cbVigilancia(modelo(solo).items[0],solo,AHORA).tiendas.length,0);
+  // Si el banco no dice ningún nombre no hay a quién vigilar: la hoja lo dice en vez de prometerlo.
+  const l=serie("Movimiento",5,3,Array(7).fill(9.99)), it={key:"k",nombre:"Movimiento",per:"mes",cada:1,mkeys:["movimiento"],filas:l.map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}))};
+  assert.equal(c.cbVigilancia(it,estado(l),AHORA).tiendas.length,0);
+});
+test("meses irregulares y juntos: enero y febrero son dos cobros",()=>{
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:13,freq:"mes",months:[1,2,7,9]},CADA3("Nube Pro",[["2026-01-05",10],["2026-02-05",10],["2026-07-05",13],["2026-09-05",13]]))),[[10,13,433,100,4]]);
+});
+test("dos cargos iguales el mismo día con la misma referencia son dos avisos, uno cada uno",()=>{
+  let s=con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{id:"a",extId:"R"}),fila("Cine en casa","2026-10-05",13.99,{id:"b",extId:"R"})); const l=[];
+  for(let i=0;i<5;i++) c.cbAvisa(s,{toast:f=>l.push(f()),set:f=>{ s=f(s); }});
+  assert.equal(l.length,2); assert.equal(s.subsAvisado.length,2);
 });
 test("dos suscripciones de la misma empresa: la que sigue activa no avisa como si fuera la dada de baja",()=>{
   const APPLE=[...serie("Apple.com/bill",5,1,Array(9).fill(9.99)),...serie("Apple.com/bill",18,1,Array(9).fill(10.99))], s0=estado(APPLE), m=modelo(s0);
@@ -250,15 +255,31 @@ test("sobrevive a sincronizar con otro móvil, a la copia, a la exportación y a
 });
 test("página de baja: solo la oficial de quien se conoce, https y con su fecha",()=>{
   const va=n=>{ const b=c.cbPagina([n]); return b&&new URL(b.url).hostname; };
-  const oficiales={"Netflix.com":"www.netflix.com","SPOTIFY P2A4":"www.spotify.com","Disney Plus":"help.disneyplus.com","DISNEY+":"help.disneyplus.com","Amazon Prime":"www.amazon.es","AMZN Prime ES":"www.amazon.es",
+  const oficiales={"Netflix.com":"www.netflix.com","SPOTIFY P2A4":"www.spotify.com","Disney Plus":"help.disneyplus.com","DISNEY+":"help.disneyplus.com",
     "Google YouTube":"www.youtube.com","GOOGLE *Google One":"support.google.com","Google Play":"play.google.com","APPLE.COM/BILL":"account.apple.com","Apple Music":"account.apple.com","Microsoft 365":"account.microsoft.com",
     "PlayStation Network":"www.playstation.com","OpenAI ChatGPT":"help.openai.com","Claude.ai":"claude.ai","Dropbox":"www.dropbox.com","Deezer":"support.deezer.com","Filmin":"ayuda.filmin.es"};
   Object.keys(oficiales).forEach(n=>assert.equal(va(n),oficiales[n],n));
   // Lo que se parece, o no se pudo comprobar, se queda sin botón.
-  ["Amazon","AMZN Mktp ES","Disneyland Paris","Apple Store Diagonal","Google Cloud","Google","Microsoft Store","Claude Peluqueros","HBO Max","DAZN","Gimnasio Roble",""].forEach(n=>assert.equal(va(n),null,n));
+  ["Amazon","Amazon Prime","AMZN Prime ES","AMZN Mktp ES","Disneyland Paris","Apple Store Diagonal","Google Cloud","Google","Microsoft Store","Claude Peluqueros","HBO Max","DAZN","Gimnasio Roble",""].forEach(n=>assert.equal(va(n),null,n));
   const filas=Array.from(vm.runInNewContext("CB_BAJAS",c));
-  assert.equal(filas.length,15);
-  filas.forEach(b=>{ assert.match(b.url,/^https:\/\//); assert.match(b.f,/^2026-\d\d-\d\d$/); });
+  // La dirección entera: es la que enlaza o nombra la ayuda oficial apuntada a su lado. Cambiarla pide volver a mirarla.
+  assert.deepEqual(filas.map(b=>b.url),[
+    "https://www.netflix.com/cancelplan",
+    "https://www.spotify.com/account/subscription/manage/",
+    "https://help.disneyplus.com/es/article/disneyplus-cancel",
+    "https://www.youtube.com/paid_memberships",
+    "https://support.google.com/googleone/answer/9056360?hl=es",
+    "https://play.google.com/store/account/subscriptions",
+    "https://account.apple.com/account/manage/section/subscriptions",
+    "https://account.microsoft.com/services/microsoft365",
+    "https://www.playstation.com/es-es/support/store/cancel-ps-store-subscription/",
+    "https://help.openai.com/es-es/articles/7232927-canceling-your-chatgpt-subscription",
+    "https://claude.ai/settings/billing",
+    "https://www.dropbox.com/account/billing",
+    "https://support.deezer.com/hc/es/articles/214349245",
+    "https://ayuda.filmin.es/es/support/solutions/articles/47001259971"
+  ]);
+  filas.forEach(b=>assert.match(b.f,/^2026-\d\d-\d\d$/));
 });
 test("el aviso sale una vez por cargo, por la notificación y en pantalla, y queda apuntado",()=>{
   const nat=[], toasts=[]; let s=con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{id:"a1"}),fila("Cine en casa","2026-11-05",13.99,{id:"a2"}));

@@ -137,7 +137,7 @@ test("sin subidas no ofrece nada, y con los importes ocultos no enseña ninguno"
   expect(await page.getByTestId("cb-baja").innerText()).not.toMatch(/\d,\d\d/);
 });
 
-test("lo trimestral y a medias se dice al mes y en su parte; de una pasarela sola no promete avisar", async ({ page }) => {
+test("lo trimestral y a medias se dice al mes y en su parte; lo cobrado solo a nombre de PayPal también se vigila", async ({ page }) => {
   await abre(page, raras);
   await subidas(page);
   expect(plano(await fila(page, "Nube Pro").innerText())).toContain("de 30,00 € a 36,00 € cada tres meses (tu parte), desde junio");
@@ -147,10 +147,9 @@ test("lo trimestral y a medias se dice al mes y en su parte; de una pasarela sol
   await page.getByTestId("cb-quitar").click();
   const b = (n) => page.getByTestId("cb-baja").locator(".cb-b", { hasText: n });
   await expect(b("Nube Pro").getByRole("switch")).toHaveCount(1);
-  await expect(b("PayPal").getByRole("switch")).toHaveCount(0);
-  await expect(b("PayPal")).toContainText("no puedo avisarte si vuelve a cobrar");
+  await expect(b("PayPal").getByRole("switch")).toHaveCount(1);
   await page.getByTestId("cb-listo").click();
-  await expect.poll(async () => (await estado(page, "subsVigila")).map((v) => [v.nombre, v.imp])).toEqual([["Nube Pro", 72]]);
+  await expect.poll(async () => (await estado(page, "subsVigila")).map((v) => [v.nombre, v.imp]).sort()).toEqual([["Nube Pro", 72], ["PayPal", 10.49]]);
 });
 
 for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) test(`Enorme a 360 cabe entero: ${lang}, ${theme}`, async ({ page }) => {
