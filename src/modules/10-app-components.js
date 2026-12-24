@@ -299,7 +299,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
 /* IMPORTAR HISTÓRICO vía Open Banking (~90 días PSD2). Cargos + ingresos; por fila eliges
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
-function SyncReportSheet({items,onClose}){
+function SyncReportSheet({items,onClose,onTr}){
   const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
   return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
@@ -307,10 +307,11 @@ function SyncReportSheet({items,onClose}){
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
-        const warn=/^[⚠✕✗]/.test(msg);
+        const warn=/^[⚠✕✗]/.test(msg), falta=onTr&&trQueFalta(msg);
         return React.createElement("div",{key:i,className:"sync-report-row",style:{display:"flex",gap:10,alignItems:"flex-start",padding:"11px 12px",marginBottom:8,borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--surface)",color:"var(--text)",fontSize:13,lineHeight:1.45}},
           React.createElement("span",{style:{color:warn?"var(--coral)":"var(--mint)",fontWeight:900,flex:"0 0 auto"}},warn?"!":"✓"),
-          React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
+          React.createElement("span",{style:{flex:1,minWidth:0}},msg.replace(/^[⚠✕✗✓]\s*/,"")),
+          falta && React.createElement("button",{type:"button",className:"bk-renew",style:{alignSelf:"center"},onClick:function(){ swipe.close(); onTr(falta); }},t("bs_cta"))
         );
       })),
       React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
@@ -342,7 +343,7 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
    desde Cartera ya no hay Ajustes debajo. `origen` es a dónde vuelve; `accion` llega cuando se
    vuelve de autorizar un banco. Lo que se hizo aquí dentro viaja en `onClose(accion)`, y solo
    entonces la pantalla de origen resalta la fila y avisa: un atrás sin cambios vuelve callado. */
-function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
+function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, focusVez, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
   const [vis,setVis]=useState(false);
@@ -392,7 +393,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const el=focusRef.current; if(!el || !el.scrollIntoView) return;
     const tm=setTimeout(function(){ try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }, 220);
     return function(){ clearTimeout(tm); };
-  },[focusAspsp,links]);
+  },[focusAspsp,focusVez,links]);
   /* Atrás va por pasos: primero baja la hoja del selector y después sale la pantalla. Mientras
      la hoja está arriba, el borde no arrastra la página de debajo (`on` = sin hoja). */
   const pk=useSheetSwipe(picking, function(){ setPicking(false); setOtro(false); setQ(""); });

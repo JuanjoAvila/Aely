@@ -800,7 +800,9 @@ function TRSync({state, set, totals}){
       if(r&&r.authExpired && !r.softFail && !r.wafBlocked){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
-        setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
+        setConnected(false); markTrAuthExpired(); setStep("idle");
+        // Recién aprobado, «tu sesión caducó» no es verdad para quien acaba de entrar: que lo repita.
+        if(opts.recien){ setErr(true); setErrKey("tr_err"); } else setExpired(true);
         trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
@@ -866,7 +868,7 @@ function TRSync({state, set, totals}){
       }
       if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
-      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync();
+      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync({recien:true});
     }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
   };
   wait.verify=doVerify;
