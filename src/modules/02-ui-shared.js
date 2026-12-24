@@ -145,7 +145,7 @@ function iconoDe(nombre, cat){
 function IconoDe({nombre, cat, size}){
   const x=iconoDe(nombre,cat), liso=x.marca||x.ini;
   return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","aria-hidden":true,
-    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.46),
+    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.58),
       background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:liso&&"inset 0 0 0 1px var(--line)"}},
     x.marca?mcMarcaSvg(x.marca,size*0.64):x.ini||x.icon);
 }

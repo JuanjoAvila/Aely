@@ -108,7 +108,7 @@
        (auditoría 15/11). */
     --blue:#3E80C8; --bellota:#A85F16; --tan:#B8890F; --cream:#7A6F5A;
     --text:#141F18; --muted:#53685B; --muted-2:#5F6F66; --coral:#B8432E; --coral-dim:#F1D2CB;
-    --shadow:0 16px 34px -24px rgba(20,40,30,.35);
+    --shadow:0 16px 34px -24px rgba(20,40,30,.35); --sg:rgba(20,40,30,.3);
   }
   /* Azul (modo oscuro fresquito) */
   html[data-theme="blue"]{
@@ -1994,7 +1994,7 @@
   /* Encogida, el fondo llega hasta debajo de la fila de meses (36 px fuera de la caja). Sin fila de
      meses (Mi ciclo, Rango, Todo) se queda 16 px DENTRO: 8 px bajo la línea, que sube 12 al
      encogerse. Sin esto quedaba una franja vacía sobre la lista (rechazo 4.26.164, 24/10). */
-  .gx-head.compact::before{bottom:16px;box-shadow:0 12px 20px -14px rgba(0,0,0,.8);}
+  .gx-head.compact::before{bottom:16px;box-shadow:0 12px 20px -14px var(--sg,rgba(0,0,0,.8));}
   .gx-head.compact.con-meses::before{bottom:-36px;}
   /* En Categorías y con filtro de categoría la fila de meses está SIEMPRE (SPEC §2.1): va dentro de
      la caja, que crece lo que mide, para no tapar la primera fila; encogida ya no sobresale. */
