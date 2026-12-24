@@ -21,7 +21,7 @@
     // Series, cine y vídeo
     ["Netflix", "netflix|netflix com","netflix","series"], ["HBO Max", "hbo max|hbomax|hbo","hbomax","series"], ["HBO Max", "max","hbomax","series","s"],
     ["Prime Video", "prime video|primevideo|amazon prime|amznprime|amzn prime|amazon prime video","primevideo","video","","amazon"], ["Amazon", "amazon|amzn|amazon mktplace|amzn mktp","","","a"],
-    ["Disney+", "disney plus|disneyplus|disney","disneyplus","series"], ["SkyShowtime", "skyshowtime|sky showtime","skyshowtime","series"], ["Filmin", "filmin","filmin","video"],
+    ["Disney+", "disney plus|disneyplus","disneyplus","series"], ["Disney+", "disney","disneyplus","series","a"], ["SkyShowtime", "skyshowtime|sky showtime","skyshowtime","series"], ["Filmin", "filmin","filmin","video"],
     ["Apple TV", "apple tv|appletv|apple tv plus","appletv","series","","apple"], ["Movistar Plus+", "movistar plus|movistarplus","movistar","series","","movistar"],
     ["YouTube", "youtube|youtube premium|youtubepremium|google youtube","youtube","video","","google"], ["YouTube Music", "youtube music|youtubemusic","youtubemusic","musica","","google"],
     ["Twitch", "twitch","twitch","video","","amazon"], ["Crunchyroll", "crunchyroll","crunchyroll","series"], ["Paramount+", "paramount plus|paramountplus","paramountplus","series"],
@@ -66,6 +66,8 @@
     "sa sau sl slu slne ltd limited inc llc gmbh ab bv ag spa sarl plc co international internacional europe europa emea iberica services service servicios digital media online store shop tienda "+
     "premium plus pro basic basico standard estandar individual familiar family familia duo student estudiante anual mensual monthly annual year mes plan cuota ads con sin anuncios "+
     "espana spain espagne esp dublin irl ie luxembourg lux lu amsterdam nl stockholm se london gb uk us usa the de del la el los y").split(" "));
+  // La tienda de un canal vende camisetas y el estadio solo lleva el nombre: «Netflix Store», «Spotify Camp Nou». La PlayStation Store sí es suya.
+  var VETO=/\b(store|shop|tienda|camp nou)\b/, CANAL={series:1,video:1,musica:1,deporte:1};
   // Con una de estas es otro negocio, por muy conocida que sea la otra palabra: «Bar Orange», «Fundas Apple».
   var OTRO=new Set(("bar bares cafe cafeteria restaurante restaurant pizzeria panaderia forn horno bodega taberna hotel hostal pension apartamentos peluqueria barberia estetica academia escuela colegio "+
     "autoescuela taller talleres garaje clinica dental farmacia veterinaria gestoria inmobiliaria estanco kiosco quiosco papeleria libreria ferreteria floristeria joyeria bazar locutorio lavanderia tintoreria "+
@@ -83,7 +85,8 @@
   Object.keys(DICE).forEach(function(k){ DICE[k].split(" ").forEach(function(w){ porDice.set(w,k); }); });
 
   function busca(nombre,cat){
-    var ws=recNorm(nombre).split(" ").filter(Boolean), hay=[], resto=[], i=0, tipo="";
+    // recNorm quita el «+», y «disney» a secas puede ser la tienda.
+    var ws=recNorm(String(nombre||"").replace(/disney\s*\+/ig,"disney plus")).split(" ").filter(Boolean), hay=[], resto=[], i=0, tipo="";
     while(i<ws.length){
       var f=(porPalabra.get(ws[i])||[]).find(function(x){ return x.w.every(function(w,j){ return ws[i+j]===w; }); });
       if(f){ if(hay.indexOf(f.m)<0) hay.push(f.m); i+=f.w.length; } else resto.push(ws[i++]);
@@ -93,7 +96,7 @@
     var solo=resto.every(function(w){ return RUIDO.has(w)||/\d/.test(w); }), otro=resto.some(function(w){ return OTRO.has(w); });
     if(!son.length&&solo) son=hay.length===1?hay:[];
     var m=son.length&&son.every(function(x){ return x.id===son[0].id; })?son[0]:null;
-    if(m&&(otro||(m.como==="a"||m.como==="s")&&(!solo||COMIDA[cat])||m.como==="s"&&cat&&!SUSCR[cat])) m=null;
+    if(m&&(otro||(m.como==="a"||m.como==="s")&&(!solo||COMIDA[cat])||m.como==="s"&&cat&&!SUSCR[cat]||CANAL[m.tipo]&&VETO.test(resto.join(" ")))) m=null;
     if(m) tipo=m.tipo; else if(!otro) resto.forEach(function(w){ tipo=tipo||porDice.get(w)||""; });
     var t=(!cat||VAGAS[cat])&&TIPOS[tipo];
     // `nombre`: cómo se llama la marca, limpio, para Recibos («Octopus Energy»). Solo para enseñar: nada se empareja por él.

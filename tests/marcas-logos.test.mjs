@@ -28,6 +28,20 @@ test("una marca dentro de otra palabra no es esa marca", () => todos([
   ["Uberto", "otros", ""], ["Ikeana", "compras", ""], ["Aldina", "super", ""], ["Oranges", "super", ""], ["Steamer", "hogar", ""],
 ]));
 
+// La tienda, el espectáculo o el estadio llevan el nombre, pero no son la suscripción (verificador, 24/12/2026).
+test("la tienda o el estadio con nombre de suscripción no llevan su logo; el texto del banco no se lo quita a nadie", () => {
+  ["suscripciones", "compras", "ocio", undefined].forEach((cat) => todos([
+    "Disney Store", "DISNEY STORE MADRID", "The Disney Store", "Tienda Disney", "Disney Shop Online", "Disney on Ice", "Viajes Disney", "Mundo Disney", "Disneyland Paris", "Papelería Disney", "Disney Plus Store", "Disney+ Store", "Disney + Store", "Tienda Disney+", "COMPRA INTERNET Disney",
+    "Netflix Store", "Netflix Shop", "Tienda Netflix", "Spotify Camp Nou", "SPOTIFY CAMP NOU STORE", "PayPal *Disney Store", "HBO Max Store", "Tienda DAZN",
+  ].map((n) => [n, cat, ""])));
+  ["suscripciones", "ocio", undefined].forEach((cat) => [
+    ["disneyplus", "Disney", "DISNEY PLUS", "DISNEYPLUS", "DISNEY+", "Disneyplus.com", "DISNEY PLUS, HOOFDDORP, NLD", "COMPRA INTERNET DISNEYPLUS", "Compra Disney 1234", "PAYPAL *DISNEYPLUS", "Disney+ Madrid", "COMPRA INTERNET Disney+", "Recibo Disney+ SEPA", "Disney +, AMSTERDAM, NLD"],
+    ["netflix", "Netflix.com", "NETFLIX.COM, AMSTERDAM, NLD", "COMPRA INTERNET NETFLIX.COM", "NETFLIX.COM LOS GATOS", "Recibo Netflix International B.V.", "Pago con tarjeta en Netflix", "Netflix casa", "PAYPAL *NETFLIX"],
+    ["spotify", "Spotify AB", "SPOTIFY P0 MADRID ES", "Spotify P2F4A1B Stockholm", "Mi parte de Spotify", "PayPal *Spotify"],
+    ["playstation", "PlayStation Store", "PlayStation Network"],
+  ].forEach(([es, ...l]) => todos(l.map((n) => [n, cat, es]))));
+});
+
 test("dos marcas en el mismo nombre: ninguna", () => todos([
   ["Netflix Spotify", "suscripciones", ""], ["Vodafone HBO Max", "telefonia", ""], ["DAZN Movistar", "suscripciones", ""], ["Disney Netflix", "suscripciones", ""],
 ]));
