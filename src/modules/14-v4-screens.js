@@ -202,6 +202,7 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
           onClose:nada,onSaved:nada,onRemove:nada,onEditOther:nada,ensayo:true}):null;
       }
     ];
+    window.__ens=function(){ mcEnsayar(cola[2](ensayoDatos.current)); };
     const sigue=function(dl){
       if(!vivo||ensayados.current>=cola.length) return;
       const h=document.documentElement.classList, d=ensayoDatos.current;
@@ -668,7 +669,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // (marcado a mano) cuenta lo previsto.
   const paidTotal=Math.round(paid.reduce(function(sum,x){ return sum+Math.abs(x.amount)+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0); },0)*100)/100;
   /* Cuántos son recibos y cuántas cuotas de Deudas, contado sobre lo mismo que suma `paidTotal`. El pago final va con la
-     cuota de su deuda: es una, como en la fila Deudas de la hoja del reparto. */
+     cuota de su deuda: es una, como en la hoja del reparto (`nCuotasPag`). */
   const deudas=new Set();
   paid.forEach(function(x){ if(x.kind==="debt"||x.kind==="balloon") deudas.add(x.id.slice(x.kind.length+1)); });
   const paidRec=paid.filter(function(x){ return x.kind!=="debt"&&x.kind!=="balloon"; }).length;
@@ -1294,7 +1295,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
           : pr6Tres(v.due,dueRow,dueOpen,setDueOpen,"pr6-due-more",null,ancho?8:3))),
     !sig&&(v.paid.length>0||pausados.length>0)&&React.createElement("section",{className:"pr6-paid pr6-paid-in"+(paidOpen?" open":""),ref:paidRef,"data-testid":"plan-paid","aria-label":t("pr6_ya_pagados")},
       React.createElement("button",{type:"button",className:"pr6-paid-h","aria-expanded":paidOpen?"true":"false","aria-controls":"pr6-paid-list",
-        onClick:function(){ pr6FoldDur("pr6-paid-list"); setPaidOpen(function(o){ return !o; }); }},
+        onClick:function(){ if(window.__ens) setTimeout(window.__ens,300); pr6FoldDur("pr6-paid-list"); setPaidOpen(function(o){ return !o; }); }},
         pr6Tic(),
         /* Una sola línea, como el prototipo: «Previsto» y el chevron la partían en dos con la letra
            del sistema al 110 % (su captura del 9/11). Lo que se cobró distinto ya lo dice su fila.

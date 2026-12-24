@@ -1,0 +1,6 @@
+{
+ "rojos": [
+  "e2e/recibos-viejo.spec.mjs:113 e2e/recibos-despliegue-personas.spec.mjs:117"
+ ],
+ "verdes": []
+}
