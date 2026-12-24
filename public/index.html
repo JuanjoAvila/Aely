@@ -12400,6 +12400,10 @@ function peekSavedLang(){
 
 
 
+// Chat de la ardilla: «Ver cuáles han subido», la baja y el aviso si vuelven a cobrar (src/lazy/chat-bajas*.js).
+
+
+
 // Gastos v5, tanda 5: hoja de Filtros definitiva (SPEC §7) y adiós a «Actualizar gastos».
 
 
@@ -41097,7 +41101,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="421b542c23022479d4678b7a768c816caf5a1fd1373f2c274f85abe901ccd68b";
+var _rnSha="d49e5f2a9005931c12f140c0fa0b6f328c255231060a08d40858e19f36e3e9fb";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -52809,6 +52813,20 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
+  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
+     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
+  useEffect(function(){
+    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
+    let vivo=true;
+    const tm=setTimeout(function(){
+      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
+        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
+        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
+        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
+      }).catch(function(){});
+    },3000);
+    return function(){ vivo=false; clearTimeout(tm); };
+  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
     const g=gamifOf(vista, totals, budgetStreak);

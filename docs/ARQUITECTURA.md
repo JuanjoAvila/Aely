@@ -944,6 +944,13 @@ espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuest
 de cuenta lo anulan. Las respuestas leen los datos de ahora (`helpSnapAhora`), no los de cuando se abrió la hoja. Ampliar el chat es llamar a `MC_CHAT` desde
 otro fichero, sin tocar estos.
 
+**Las que han subido: `public/chat-bajas.js`** (24/12/2026). `chat-bajas.js` (cuentas, vigilancia, aviso) y `chat-bajas-hoja.js`
+(sus hojas); la puerta, `chat-bajas-puerta.js`, va al final de `chat.js`. Aparte porque el aviso tiene que llegar sin abrir el
+chat: `App` (11) lo pide solo si hay algo vigilado y, con cuenta, después de leer la nube. Los cobros son los de `csModelo`
+(calendario). Guarda dos listas en el estado, unidas por `id` en `fusionarEstado3`: `subsVigila` (qué se vigila y desde qué
+día) y `subsAvisado` (la huella de los cargos ya avisados). Van separadas: en la misma fila, quitar la vigilancia en un móvil
+mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
+
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
