@@ -132,6 +132,33 @@ test("Cada gasto en su sitio: categoría y límite se practican con gastos inven
   await igual();
 });
 
+test("Tu presupuesto y la despensa: el límite y «Usarlos» se practican, y ni el presupuesto ni la despensa cambian", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page), tarjetaMes = page.locator(".tt .tt-mes .desp"), hoja = page.locator('.tt [data-c="presu"]');
+  await tarjeta(page, "despensa").click();
+  await expect(boc(page)).toContainText("pon tu presupuesto");
+  await page.mouse.click(...await aro(page));
+  await expect(boc(page)).toContainText("toca Guardar");
+  await page.waitForTimeout(1200);
+  await hoja.locator('[data-d="50"]').click({ force: true });
+  await expect(hoja.locator(".v4-ob-stepper")).toContainText("950");
+  await hoja.locator(".v4-cta").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("cuánto toca al día");
+  await expect(tarjetaMes).toContainText("950");
+  await igual();
+  await sigue(page);
+  await expect(boc(page)).toContainText("Si llegas al límite");
+  await expect(tarjetaMes.locator(".desp-t")).toContainText("120");
+  await sigue(page);
+  await expect(boc(page)).toContainText("Toca Usarlos");
+  await page.waitForTimeout(1200);
+  await tarjetaMes.locator(".desp-franja .btn").evaluate((b) => b.click());
+  await expect(tarjetaMes.locator(".desp-franja")).toHaveCount(0);
+  await expect(tarjetaMes.locator(".v42-cycle-amount")).toContainText("120");
+  await expect(tarjeta(page, "despensa")).toContainText("Hecho", { timeout: 10_000 });
+  await igual();
+});
+
 test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
   await seccion(page);
   await tarjeta(page, "gasto").click();

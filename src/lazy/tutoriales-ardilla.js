@@ -130,7 +130,13 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;color:var(-
 .tt .tt-si .tt-logo{outline:3px solid var(--mint);outline-offset:2px}
 .tt .tt-hoja{padding:10px 18px calc(22px + var(--safe-bottom))}
 .tt .tt-hoja .sub-push-h h1{flex:1;font-size:20px}
-.tt .tt-hoja .v4-ficha-cat{text-align:center}
+.tt .tt-hoja :is(.v4-ficha-cat,.v4-cta,.v4-ob-stepper button){text-align:center}
+.tt .tt-mes{position:relative;inset:auto;padding-bottom:70vh}
+.tt .desp-franja{padding:14px 16px 16px;border-top:1px solid color-mix(in srgb,var(--bellota) 30%,transparent);background:color-mix(in srgb,var(--bellota) 9%,transparent)}
+.tt .desp-t{font-size:16px;font-weight:700;line-height:1.35}
+.tt .desp-t b{color:var(--bellota);font-weight:800;white-space:nowrap}
+.tt .desp-s{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:3px}
+.tt .desp-franja .btn{width:auto;margin-top:12px;height:44px;padding:0 18px}
 .tt .tt-hoja .v4-ficha-concept{margin-bottom:14px}
 .tt .tt-per{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 0;text-align:center}
 .tt .tt-per h1{font-size:21px}
