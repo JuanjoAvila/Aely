@@ -2353,7 +2353,10 @@ function mcCalentarCapa(el){
    deslizar de Plan a Cartera nada más entrar en Plan, tareas de 60-270 ms a ×6 en mitad del gesto
    (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
    puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
-   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
+   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo).
+   Recién abierta la app pide más calma (24/12/2026): quien entra y se mueve deja huecos de un segundo
+   entre toque y toque, y los ensayos caían todos ahí (150-250 ms seguidos con la CPU a ×4). Tampoco hay
+   ya un tope de esperas: agotado, el ensayo se hacía igual, justo con el dedo puesto. */
 /* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
    gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
 let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
@@ -2369,11 +2372,11 @@ function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()
     window.addEventListener("scroll",function(){ _mcGestoMs=performance.now(); },o);
   }catch(e){}
 })();
-function mcGestoVivo(){ return _mcDedos>0||performance.now()-_mcGestoMs<600; }
+function mcGestoVivo(){ const ya=performance.now(); return _mcDedos>0||ya-_mcGestoMs<(ya-_mcEntradaMs<12000?2500:600); }
 function mcEnsayar(el, aplazado){
   const h=document.documentElement.classList;
-  if((aplazado|0)<20&&(mcGestoVivo()||(aplazado&&(h.contains("sheet-open")||h.contains("bills-open"))))){
-    setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayar(el,(aplazado|0)+1); },1500); },700);
+  if(mcGestoVivo()||(aplazado&&(h.contains("sheet-open")||h.contains("bills-open")))){
+    setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayar(el,1); },1500); },700);
     return;
   }
   let host=null, root=null;
