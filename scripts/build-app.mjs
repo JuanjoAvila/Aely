@@ -140,8 +140,8 @@ const chat = ["chat-cifras.js", "chat-ardilla.js", "chat.js", "chat-preguntas.js
 fs.writeFileSync(path.join(root, "public", "chat.js"), chat);
 console.log(`  · public/chat.js (${(chat.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
-/* «Ver cuáles han subido»: las cuentas, el aviso y sus hojas. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
-const bajas = ["chat-bajas.js", "chat-bajas-hoja.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+/* «Ver cuáles han subido»: las cuentas, el aviso, sus hojas y qué hacer con lo ahorrado. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
+const bajas = ["chat-bajas.js", "chat-bajas-hoja.js", "chat-mover.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
 console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 

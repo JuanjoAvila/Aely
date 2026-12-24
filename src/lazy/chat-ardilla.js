@@ -1,9 +1,9 @@
 /* LA ARDILLA DEL CHAT: las mismas capas que la de Inicio (ArdillaBoton), a otro tamaño. Una sola: la del botón se esconde mientras esta
    vuela a la cabecera, y al cerrar vuelve a su círculo. Tiempos y fórmulas, los de la maqueta aprobada el 23/12/2026: no se tocan a ojo.
-   Solo `transform` y `opacity`. La cabeza que gira y la cola que se eriza son tiras de cuadros (`ardilla-mira`, `-piensa`, `-pelo`) que
+   Solo `transform` y `opacity`. La cabeza que gira y la cola que se eriza son tiras de cuadros (`ardilla-mira`, `-piensa`, `-pelo` y, al guardar bellotas, `-guarda`) que
    llegan después; sin ellas se quedan las capas de siempre y solo ladea la cabeza y la cola. */
 var chatElla=(function(){
-  var LADO=156, TIRA={mira:{n:21,cab:-24},piensa:{n:9,cab:7}}, enCasa=null;
+  var LADO=156, TIRA={mira:{n:21,cab:-24},piensa:{n:9,cab:7},guarda:{n:13,cab:-15}}, enCasa=null;
   var suave=function(u){ return u*u*(3-2*u); }, entre=function(v,a,b){ return Math.max(a,Math.min(b,v)); };
   // Salto de verdad: sube `p` por encima del punto más alto y cae. `u` de 0 a 1.
   function arco(D,p){ var H=Math.max(0,-D)+p, v=2*H+2*Math.sqrt(H*(H+D)), g=D+v; return function(u){ return -v*u+g*u*u; }; }
@@ -163,7 +163,13 @@ var chatElla=(function(){
       var acaba=enCasa=function(){ if(enCasa===acaba) enCasa=null; clearTimeout(tope); fin(); capa.remove(); }, tope=setTimeout(acaba,1400), r=b.getBoundingClientRect(), z=capa.getBoundingClientRect().width/capa.offsetWidth||1;
       ve({e:b,a:r.width/z,x:0,y:0},capa,acaba);
     }
-    return {caja:caja,pon:pon,ve:ve,sale:sale,vuelve:vuelve,mira:mira,suelta:suelta,eriza:eriza,
+    // Se agacha a guardar: `q` de 0 (de pie) a 1. Su tira solo se pide la primera vez; si no llega pronto, se queda de pie.
+    var trata=null;
+    function guarda(q,ms){
+      trata=trata||new Promise(function(ok){ trae("guarda",ok); setTimeout(ok,600); });
+      return trata.then(function(){ return tiras.guarda&&viva?pose("guarda",q,ms):undefined; });
+    }
+    return {caja:caja,pon:pon,ve:ve,sale:sale,vuelve:vuelve,mira:mira,suelta:suelta,eriza:eriza,guarda:guarda,menea:menea,
       // La hoja se ha desmontado: si va de camino a casa, acaba sola.
       fuera:function(){ if(!enCasa||!caja.closest(".ch-fuera")) fin(); },
       gesto:function(cual,x,y){
