@@ -7945,11 +7945,11 @@ function filasConPuenteLeido(rows){
   });
 }
 /* EL BANCO NO DIO EL SALDO DE TR Y EL PUENTE SÍ (24/12/2026): «al día» y, debajo, en rojo, que el saldo era el de antes.
-   Se quita solo si el que se ve se guardó en ESTA pulsación (`trDesde`): se mira el estado pintado, no la respuesta, que
-   puede no llegar a aplicarse. Con dos cuentas de TR no se sabe cuál es, y el aviso se queda. */
+   Se quita solo si el que se ve es el que guardó ESTA pulsación: `trSello` lo deja `applyBrokerPositions` al aplicarlo y
+   tiene que ser el mismo del estado pintado. Otro usuario u otra lectura llevan otro. Con dos cuentas de TR no se sabe cuál es. */
 function filasSinAvisoTr(rows, s){
-  const desde=rows&&rows.trDesde, cs=(s&&s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"; });
-  if(cs.length!==1 || !(s.lastTrCash>=desde) || !(Date.parse(cs[0].saldoLeidoAt)>=desde) || !saldoLoMandaPuenteNativo(s,"trade_republic")) return rows;
+  const sello=rows&&rows.recibo&&rows.recibo.trSello, cs=(s&&s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"; });
+  if(!sello || s.lastTrCash!==sello || cs.length!==1 || !saldoLoMandaPuenteNativo(s,"trade_republic")) return rows;
   const rojo="⚠ "+tf("bank_read_balance",{bank:"Trade Republic"});
   return rows.map(function(m){ return m===rojo ? tf("bank_upd_puente",{bank:"Trade Republic"}) : m; });
 }

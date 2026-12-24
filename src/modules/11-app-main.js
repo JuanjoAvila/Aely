@@ -1583,7 +1583,7 @@ function App(){
   const brokerSyncing=useRef(false);
 
   // Re-ancla contra el bróker las posiciones reconocidas y sella la marca de tiempo.
-  const applyBrokerPositions=function(positions, stampKey, cash){
+  const applyBrokerPositions=function(positions, stampKey, cash, recibo){
     set(function(s){
       const keyOf=function(p){ return p.isin||p.ticker||p.name; };
       const m={};
@@ -1606,7 +1606,10 @@ function App(){
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
+      if(stampKey==="lastTrSync"){
+        const antes=next; next=applyTrCash(antes,cash,totals);
+        if(recibo&&typeof cash==="number"&&next!==antes) recibo.trSello=next.lastTrCash;   // `filasSinAvisoTr`
+      }
       return next;
     });
   };
@@ -1666,12 +1669,12 @@ function App(){
   /* Con `sel` ({soloBanco, ent, aspsp}, la ficha de una cuenta) solo ese banco: «tocar un banco →
      sincronizar» leía todos (fallo 4 de la 277). De los brókers, solo si la cuenta es de uno. */
   const sincronizarAMano=function(sel){
-    const col=[], desde=Date.now(), uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
+    const col=[], uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
     const brk=!uno ? runBrokerSync({manual:true, collect:col})
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(col.trEfectivo) rows.trDesde=desde;
+      const rows=listaAvisosSync(filasConPuenteLeido(col)); rows.recibo=col;
       if(rows.length) setSyncReport(rows);
     });
   };
@@ -1705,8 +1708,7 @@ function App(){
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
           if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
-          applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
-          if(opts.collect&&typeof res.cash==="number"&&isFinite(res.cash)) opts.collect.trEfectivo=true;   // `filasSinAvisoTr`
+          applyBrokerPositions(res.positions, "lastTrSync", res.cash, opts.collect); updatedB.push("Trade Republic");
           // Sin efectivo en la respuesta, el saldo de la cuenta de TR sigue el de antes: «al día» a secas mentía.
           if(res.cash==null && (st.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"; })) sinEfectivo.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
