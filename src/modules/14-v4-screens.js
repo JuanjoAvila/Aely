@@ -72,7 +72,8 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
       // banco que no tienes (o el principal, si el recibo no tiene banco) con un «te quedarías en
       // -50 €» inventado (revisión de dinero 233). Sin saldo, solo lo que se sabe.
       : (coverBank!=null&&balKnown&&cover.min!=null&&isFinite(cover.min)
-        ? tf(coverTone==="ok"?(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"):(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"),{
+        // «Vas justo.» solo si llega justo: con «Este mes se queda corto» encima lo contradecía.
+        ? tf(coverTone==="warn"?(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"):(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"),{
             left:eur0(leftForPhrase), bank:bankLab, day:hasMinDay?String(cover.minDay):"", min:eur0(cover.min)
           })
         // Sin saldo del banco no hay mínimo que contar, pero sí recibos: antes decía «Aún no hay

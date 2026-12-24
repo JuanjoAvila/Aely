@@ -1,3 +1,14 @@
+## [4.26.353] — 2026-12-24 · Candidata de beta: textos más claros, y la actualización cortada ya no deja pantallas a medias
+
+- **Por qué los textos**: la misma cosa se llamaba de varias formas (enlazar, vincular y unir; eliminar, quitar y borrar; liquidada y terminada) y muchos avisos eran largos o decían «sin confirmar», que no explica qué hacer. Ahora hay una palabra por cosa y el aviso dice qué ha pasado y qué se puede hacer.
+- **Qué cambia**: textos de `LANG` en los tres idiomas; se borran seis claves que ya no usaba nadie (`tab_fijos`, `tab_debt`, `tab_metas`, `sub_dismiss`, `sub_dismissed_ok` y `gv5_cats_hint`). Ninguna cifra ni ningún cálculo.
+- **«Vas justo.»** (`14-v4-screens.js`): la frase del Plan sencillo solo lo dice cuando de verdad se llega justo.
+- **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse.
+- **Peso**: la descarga principal queda en 640.860 B con gzip y 2.258.212 B minificada. Los topes no se tocan.
+- **Pruebas**: `traspaso-guardado-transferencia` (Node) y `sw-red-cortada` (navegador, con el worker de la 4.26.330), nuevas; `sw-trozos-sin-red`, ampliada. Las que buscaban una frase cambiada buscan la nueva.
+- **Descriptores de beta**: 26 anclas de textos siguen a la frase nueva (misma clave, mismo tramo); el cierre de lectores no suma nada sobre la 4.26.352 (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.352] — 2026-12-24 · Candidata de beta: la ardilla dice qué suscripciones han subido y ayuda a quitarlas
 
 - **Por qué**: saber en qué se va el dinero no basta si luego no se puede hacer nada. La respuesta a «¿En qué se me va el dinero?» lleva ahora a las suscripciones que han subido, a su página de baja y a vigilar si vuelven a cobrar.

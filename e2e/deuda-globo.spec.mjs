@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {seedLoggedInDashboard,dismissNews,ponCelda,padTeclea} from "./fixtures.mjs";
 /* El coche del 08/12 (entrada 15.000, 48 × 134,97, pago final 23.636): el precio total a plazos se reconoce
-   en el alta y, al editar, el aviso de plazo y cuota propone el pendiente que encaja con botón «Usar». */
+   en el alta y, al editar, el aviso de plazo y cuota propone lo que tendría que deberse con botón «Usar». */
 const now=2026*12+9;
 const suelta={id:'globo',name:'Coche sintético',value:45114.42,original:45114.42,monthly:134.97,balloon:23636,downPayment:15000,apr:10.41,day:25,asOf:now-33};
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('micartera_v3')));
@@ -11,13 +11,13 @@ async function deudas(page,debts){
  await page.goto('/');await page.waitForFunction(()=>!document.getElementById('mc-load'));await dismissNews(page);
  await page.locator('.botnav-tab[data-tour="plan"]').click();await page.getByRole('tab',{name:'Deudas',exact:true}).click();
 }
-test('Editar con pago final: el aviso propone el pendiente que encaja y «Usar» lo guarda',async({page},info)=>{
+test('Editar con pago final: el aviso propone lo que tendría que deberse y «Usar» lo guarda',async({page},info)=>{
  await deudas(page,[suelta]);
  await page.locator('[data-debt-id="globo"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();
  const sheet=page.getByRole('dialog',{name:'Editar deuda',exact:true});
  await ponCelda(sheet,"data-debt-field","balance",'22780');await ponCelda(sheet,"data-debt-field","months",'15');
  await sheet.getByRole('button',{name:'Guardar cambios',exact:true}).click();
- await expect(sheet.getByRole('alert')).toContainText('el pendiente que encaja es 25.660,55 €');
+ await expect(sheet.getByRole('alert')).toContainText('lo que debes tendría que ser 25.660,55 €');
  await page.screenshot({path:info.outputPath('aviso-encaja.png')});
  await sheet.locator('[data-act="debt-usar-fit"]').click();
  await expect(sheet.locator('[data-debt-field="balance"]')).toContainText('25.660,55');await expect(sheet.getByRole('alert')).toHaveCount(0);
