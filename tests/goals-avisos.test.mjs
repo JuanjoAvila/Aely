@@ -32,6 +32,8 @@ const MUT = [
   ["if(prev) goalSyncVueltas(prev,s)", "if(false) goalSyncVueltas(prev,s)"],
   ["&&(a.tipo!==\"71\"||(s.goals||[]).some(g=>g.id===a.goalId))", ""],
   ["cola.find(a=>a.tipo===\"70\"||a.tipo===\"71\")||", ""],
+  // De los choques pasados no se olvida ninguno que siga guardado.
+  ["i>=l.length-60||vivos[k]", "i>=l.length-60"],
   // El aviso se guarda antes de enseñarlo.
   ["guarda(); goalAvisosGuarda(owner,w); return true;", "return true;"],
 ];
@@ -351,4 +353,12 @@ test("70 y 71: van delante de los de cifras, y un choque guardado sin llegar a a
     c.goalAvisosGuarda(DUENO, Object.assign({}, nada, { cola: [{ tipo: "74", goalId: "v", id: "x" }, { tipo, goalId: "v", id: "y" }] })); const a = c.goalAvisosSiguiente(s);
     assert.equal(a.tipo, tipo); assert.equal(c.goalAvisoTexto(a, s), tipo === "70" ? CHOQUE(A) : A.texto("gl_vuelve").replace("{name}", "Meta v"));
   }
+});
+test("copias: la que se quitó no reaparece aunque queden más de 60 choques guardados", async () => {
+  const [A] = await varios(nube(semilla(), GASTOS), [0]), { c } = A, s = A.estado(), g = s.goals.find((x) => x.id === "v");
+  const caso = (n) => Object.assign({}, s, { _goalSync: Object.assign({}, s._goalSync, { conflicts: Array.from({ length: n }, (_, i) => ({ code: "goals_field_conflict", goalId: "v", local: g, copia: { id: "a" + i, total: 200, queda: 150, n: [["a" + i, 5]] } })) }) });
+  const v0 = c.goalAvisosPaso(c.goalAvisosLee("nadie"), null, caso(70)); assert.equal(v0.copias.length, 70);
+  const sin = Object.assign({}, v0, { copias: v0.copias.slice(1) }); assert.equal(c.goalAvisosPaso(sin, null, caso(70)), sin);
+  // Sin choques guardados, de los pasados bastan los últimos.
+  assert.equal(c.goalAvisosPaso(sin, null, caso(0)).hechas.length, 60);
 });

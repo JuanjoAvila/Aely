@@ -7211,11 +7211,12 @@ function goalAvisosPaso(v,prev,s){
   // El del choque no dice de qué meta es: con uno por enseñar basta, y se queda el último para que ver el de antes no lo dé por visto.
   const encola=a=>{ const i=w.cola.findIndex(x=>x.tipo===a.tipo&&(a.tipo==="70"||x.goalId===a.goalId&&x.id===a.id)); if(i<0) w.cola.push(a); else w.cola[i]=a; };
   const guarda=(g,copia,extra)=>w.copias.push(Object.assign({goalId:g.id,name:g.name},copia,extra));
-  const tocadas={};
+  const tocadas={}, vivos={};
   let aMano=false;
   (meta.conflicts||[]).forEach(c=>{
     // El de reservas lleva el estado entero: de él, solo la huella.
     const k=c.goalId?c.code+"|"+c.goalId+"|"+(c.copia&&c.copia.id||JSON.stringify(c.copia||c.local)):c.code+"|"+obConfirmedHash(JSON.stringify(c.local));
+    vivos[k]=true;
     if(w.hechas.indexOf(k)>=0) return;
     w.hechas.push(k);
     if(c.mano){ aMano=true; encola({tipo:"70",goalId:c.goalId||"",id:k}); }
@@ -7280,7 +7281,8 @@ function goalAvisosPaso(v,prev,s){
   w.cola=w.cola.filter(a=>a.tipo==="70"||en(a.goalId)&&(a.tipo!=="71"||(s.goals||[]).some(g=>g.id===a.goalId)));
   // Para consultar bastan las últimas; las que llevan un aporte no se tiran nunca.
   let sobran=w.copias.filter(c=>!c.n).length-10; w.copias=w.copias.filter(c=>c.n||sobran--<=0);
-  w.hechas=w.hechas.slice(-60);
+  // Olvidar un choque que sigue guardado haría volver la copia que ya se quitó.
+  w.hechas=w.hechas.filter((k,i,l)=>i>=l.length-60||vivos[k]);
   return goalSyncEqual(w,v)?v:w;
 }
 // `guarda` lleva antes el estado al disco: con el apunte escrito y el estado no, tras una caída se avisaría de algo que nunca pasó.
