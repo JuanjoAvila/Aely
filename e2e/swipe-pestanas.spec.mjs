@@ -134,6 +134,51 @@ test("la pestaña que entra se pinta de verdad, no llega en blanco", async ({ pa
   await expect(page.locator(".v4-hero")).toBeVisible();
 });
 
+/* RECIÉN ABIERTA, EL DEDO VA PRIMERO (24/12/2026, en vídeo): deslizaba a 0,3 s de irse la carga y justo
+ * entonces llegaba lo de la nube y repintaba la app debajo del dedo. Ahora espera a que pare, y llega
+ * siempre. Sin tiempos de pintado (en CI flaquean): solo el orden entre el dedo y la respuesta. */
+test("lo que contesta la nube al abrir espera a que levante el dedo, y luego llega", async ({ page }) => {
+  await seedLoggedInDashboard(page);
+  await page.goto("/");
+  await page.waitForFunction(() => !!document.querySelector(".botnav") && !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  const cdp = await page.context().newCDPSession(page);
+  const W = page.viewportSize().width;
+  const punto = (x) => [{ x, y: 200 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: punto(W - 40) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: punto(W - 80) });
+  await page.evaluate(() => {
+    window.__llego = 0;
+    const ya = () => { window.__llego++; };
+    cloud.pullState().then(ya, ya);
+    cloud.bankLinks().then(ya, ya);
+  });
+  for (let i = 1; i <= 30; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: punto(W - 80 - i * 8) });
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  expect(await page.evaluate(() => window.__llego), "la respuesta cayó con el dedo puesto").toBe(0);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => window.__llego), { timeout: 15_000 }).toBe(2);
+  await expect.poll(() => pestanaActiva(page), { timeout: 10_000 }).toBe("gastos");
+});
+
+/* Y la pestaña que aún no se había preparado se abre entera si la toca antes que el rato libre. */
+for (const [pestana, marca] of [["gastos", ".v4-gastos-list-body button.v4-mov"], ["plan", ".v4-seg-btn"]]) {
+  test(`tocar ${pestana} nada más irse la carga la abre entera`, async ({ page }) => {
+    await seedLoggedInDashboard(page, {
+      expenses: [{ id: "m1", date: new Date(FIXTURE_NOW).toISOString(), amount: 12.5, merchant: "Mercadona", category: "super", source: "manual" }],
+    });
+    // Se toca en el mismo instante en que se va la carga: desde fuera se llegaría tarde.
+    await page.addInitScript((p) => {
+      addEventListener("mc-splash-gone", () => { window.__tocada = true; document.querySelector(`.botnav-tab[data-tour="${p}"]`).click(); }, { once: true });
+    }, pestana);
+    await page.goto("/");
+    await page.waitForFunction(() => window.__tocada, null, { timeout: 30_000 });
+    await expect.poll(() => pestanaActiva(page), { timeout: 10_000 }).toBe(pestana);
+    await expect(page.locator(marca).first()).toBeVisible({ timeout: 15_000 });
+  });
+}
+
 /* EL DESENFOQUE DE LA BARRA SE APAGA MIENTRAS EL CARRUSEL SE MUEVE (2026-07-27).
  *
  * Su repro fue el que lo destapó: «en Gastos ARRIBA DEL TODO vas a Deudas, te mueves y vuelves:
