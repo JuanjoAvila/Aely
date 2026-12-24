@@ -305,6 +305,9 @@ test("recuperar la contraseña de B con A dentro y la versión cambiando, enlace
 
     await expect(hoja(b).or(roto(b)), "ni la contraseña de B ni un aviso: el enlace se ha perdido callado").toBeVisible({ timeout: 15_000 });
     const pide = await hoja(b).count();
+    // Recargada a media validación, del enlace ya no queda nada: toca decirlo. En los demás casos sigue valiendo.
+    expect(pide).toBe(cuando === "validando" && donde === "la misma ventana" ? 0 : 1);
+    await expect(roto(a), "la otra ventana no lo dice").toHaveCount(0);
     console.log("   acaba en: " + (pide ? "contraseña nueva" : "aviso de pedir otro enlace"));
     if (pide) {
       await expect(hoja(b)).toContainText(B.email);
@@ -317,6 +320,7 @@ test("recuperar la contraseña de B con A dentro y la versión cambiando, enlace
     await b.reload(); await cargada(b); await b.waitForTimeout(3000);
     expect(await apunta(b, "B, al reabrir")).toBe("9.99.999");
     await expect(hoja(b), "no se vuelve a pedir").toHaveCount(0);
+    await expect(roto(b), "se dice una sola vez").toHaveCount(0);
     expect(guardados.length).toBe(pide ? 1 : 0);
     expect(deA(), "la nube de A sigue igual").toBe('[["efectivo:80"]]');
     expect(nube.tablas.app_state.filter((f) => f.user_id === B.id && JSON.stringify(f.data.accounts || []).includes("efectivo")).length, "ni a B le llega lo de A").toBe(0);
