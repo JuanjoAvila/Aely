@@ -2277,6 +2277,7 @@ const cloud = (function(){
     // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
     const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
     if(enlace){
+      window._mcEnlace=true;   // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
       ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
       history.replaceState(history.state,"",u.pathname+u.search);
     }

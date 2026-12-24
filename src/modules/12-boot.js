@@ -661,7 +661,7 @@ function mcVersionEntera(sigue){
   var tope=0, listo=function(){ if(tope){ clearTimeout(tope); tope=0; sigue(); } };
   tope=setTimeout(listo,2000);
   try{
-    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash) return listo();
+    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash||window._mcEnlace) return listo();
     var de=function(r){ return r?r.clone().text().then(function(h){ return (h.match(/APP_VERSION: ?"([^"]+)"/)||[])[1]; }):Promise.resolve(); };
     caches.keys().then(function(ks){
       var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
