@@ -461,7 +461,7 @@ function App(){
   /* Un aviso con cifras puede llegar como función: se vuelve a formatear en cada pintado y el ojo
      esconde también la cifra del que ya está en pantalla (auditoría de la 222, P2-13). */
   const showToast=(m)=>{ setToast(typeof m==="function"?{f:m}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
+    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, typeof m==="string"&&trQueFalta(m) ? 8000 : String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);   // con botón, tiempo para tocarlo
     // Telemetría: TODO error que ve el usuario en pantalla viaja a app_events. Antes solo se
     // subían los crashes/errores no capturados — los fallos "domados" (✕/⚠ en un toast, como el
     // permission denied del ingest) eran invisibles para el admin (bug 2026-07-11).
@@ -1264,9 +1264,11 @@ function App(){
   /* Al sincronizar A MANO se lanzan a la vez bancos y brókers y cada uno tenía su toast: ganaba el
      último en acabar y el otro no se veía nunca («si actualizo… no me dice nada», 12/9). Con
      `opts.collect` cada uno deja su aviso en la lista y `sincronizarAMano` enseña UNO solo. */
-  // El último aviso de fallo de la lectura en curso: al cerrar Conexiones tras renovar, gana a «✓ renovado».
+  /* El último aviso de fallo de la lectura del BANCO: al cerrar Conexiones tras renovarlo, gana a
+     «✓ renovado». Los de los brókers no cuentan (`brk`): quedaba guardado el «sesión caducada» de una
+     sincronización anterior y salía justo después de entrar bien en Trade Republic (24/12/2026). */
   const avisoSync=useRef(null);
-  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠") avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
+  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠"&&!(opts&&opts.brk)) avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
   const runBankSync=function(opts){
     opts=opts||{};
     if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
@@ -1623,6 +1625,8 @@ function App(){
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
     }catch(e){}
+    // TR corta la sesión a menudo: con Fuvy delante ya lo dice la pantalla, con su botón. Otro aviso encima es insistir.
+    if(document.visibilityState==="visible") return;
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
@@ -1671,7 +1675,7 @@ function App(){
     });
   };
   const runBrokerSync=function(opts){
-    opts=opts||{};
+    opts=Object.assign({brk:true},opts);
     if(brokerSyncing.current) return Promise.resolve({b:1,n:0});
     brokerSyncing.current=true;
     const jobs=[];
@@ -1711,7 +1715,9 @@ function App(){
           if(!opts.manual || !hadPhone || !bridge.sync) return;
           return syncTr();
         }
-        signalTrAlive({manual:opts.manual});
+        // `connected` es «se conectó alguna vez»: con la caducidad ya sabida, abrir Fuvy la borraba y TR volvía a
+        // salir «al día» (24/12). Solo la quita una lectura que salga bien.
+        if(!(typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())) signalTrAlive({manual:opts.manual});
         if(!opts.manual || !bridge.sync) return;   // sync TR solo a demanda
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
@@ -1774,7 +1780,7 @@ function App(){
       brokerSyncing.current=false;
       if(opts.manual){
         if(expiredB.length){
-          expiredB.forEach(function(bank){ avisaSync(opts, tf("v4_sync_broker_exp",{b:bank})); });
+          expiredB.forEach(function(bank){ avisaSync(opts, bank==="Trade Republic"?t("v4_tr_inv_exp"):tf("v4_sync_broker_exp",{b:bank})); });
           // TR: deja Cartera delante para que el banner se vea (mismo patrón que OB).
           if(expiredB.indexOf("Trade Republic")>=0){
             const ci=tabOrderOf(stateRef.current).indexOf("cartera");
@@ -2582,7 +2588,7 @@ function App(){
   useEffect(function(){
     const h=function(e){
       const d=(e&&e.detail)||{};
-      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||""}); });
+      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||"",vez:Date.now()}); });
     };
     window.addEventListener("mc-open-banks",h);
     return function(){ window.removeEventListener("mc-open-banks",h); };
@@ -2597,7 +2603,7 @@ function App(){
     /* Si la lectura del banco tras renovar falló, gana su aviso: «✓ renovado» encima lo tapaba y
        quedaba solo el éxito (filtro de diseño R2, 19/11). Y la fila de Ajustes relee el estado,
        que si no seguía diciendo «pide renovar» justo después del aviso. */
-    showToast(avisoSync.current || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
+    showToast((ac.n&&avisoSync.current) || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
     let el=null;
     if(b.origen==="settings") el=drawerRef.current&&drawerRef.current.querySelector("[data-bank-grp] > .set-row");
@@ -2659,7 +2665,7 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    showToast(t("bank_connecting"));
+    showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -2667,6 +2673,13 @@ function App(){
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         falloBanco("⚠ "+t("bank_error"),e);
       });
+  };
+  // El botón del aviso de Trade Republic: directo a la entrada que falta, sin buscarla en Ajustes.
+  const conectaTr=function(cual){
+    setToast(null);
+    if(cual==="inv"){ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); return; }
+    const is=(stateRef.current.bankIssues||[]).find(function(i){ return i&&entFromAspsp(i.aspsp)==="trade_republic"; });
+    reconnectBank(is?is.aspsp:"Trade Republic");
   };
   useEffect(function(){
     // navigator.onLine / el evento offline MIENTEN con VPN (Tailscale) en la WebView de Android:
@@ -5287,11 +5300,12 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
+    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast,
+      !toast.f&&trQueFalta(toast) && React.createElement("button",{type:"button",className:"bk-renew",style:{display:"block",margin:"10px auto 0"},onClick:function(){ conectaTr(trQueFalta(toast)); }}, t("bs_cta"))),
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
-      focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
-    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
+      focusAspsp:banks.focus,focusVez:banks.vez,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
+    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
     React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),

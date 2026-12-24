@@ -109,6 +109,9 @@ function miParseLogin(st, j){
    captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
 const MI_RELOGIN_AT_MS=9*3600e3;
 const MI_RELOGIN_GAP_MS=10*60e3;
+/* Recargar la página no para la llamada nativa de un intento cortado (20 s para conectar y 20 para leer,
+   MiCredsPlugin): el reintento espera a que se haya muerto, que dos entradas a la vez las castiga el banco. */
+const MI_RELOGIN_CUT_MS=45e3;
 /* DE QUIÉN ES CADA SESIÓN DE BRÓKER (13/12/2026). La sesión de TR y DEGIRO, la clave de MyInvestor y sus
    marcas viven en el móvil, no en la cuenta: al salir y entrar con OTRA cuenta, la segunda veía el TR de
    la primera «conectado», con su teléfono, y podía bajarse sus posiciones. No se cierra ni se borra nada:
@@ -196,14 +199,19 @@ function brkPuente(k, real){
 function miCredsBridge(){
   try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?brkPuente("mi",p):null; }catch(e){ return null; }
 }
-// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
+// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry, retry}
 function miReloginPlan(o){
   if(!o||!o.optIn) return "off";
   if(o.block) return "blocked";
   const due=o.status==="expired"||(o.status==="active"&&o.loginAt>0&&o.now-o.loginAt>=MI_RELOGIN_AT_MS);
   if(!due) return "wait";
   if(o.nextAt&&o.now<o.nextAt) return "backoff";
-  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS) return "backoff";
+  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS){
+    /* Un resultado malo deja espera o bloqueo y uno bueno borra las marcas: llegar aquí es un intento SIN
+       resultado, cortado por la recarga de una versión nueva o por el sistema (24/12/2026: 4 de las 11
+       veces acababa entrando a mano). Se repite una vez, y solo si el servidor la da por caducada. */
+    return o.retry&&o.status==="expired"?"retry":"backoff";
+  }
   return "relogin";
 }
 // Resultado del intento → qué hacer. `block` = parar hasta que entre a mano; `retryMs` = esperar.
@@ -221,16 +229,27 @@ function miReloginOutcome(r, fails){
 function miRelState(){
   const g=function(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
   return { loginAt:Number(g("_miLoginAt"))||0, block:g("_miReloginBlock"), nextAt:Number(g("_miReloginNext"))||0,
-    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0 };
+    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0, retry:!g("_miReloginCut") };
 }
 // Login bueno (a mano o solo): empieza el reloj de las 10 h y se olvida cualquier bloqueo.
 function miMarkLogin(){
-  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginCut","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
 }
 function miLogRelogin(message, outcome, extra){
   try{ const p=cloud.logSesion&&cloud.logSesion("mi_relogin",[Object.assign({message:message, outcome:outcome, t:Date.now()},extra||{})]); if(p&&p.catch) p.catch(function(){}); }catch(e){}
 }
 function miDeviceIdSaved(){ try{ return localStorage.getItem("_miDeviceId")||""; }catch(e){ return ""; } }
+/* El reintento de un intento cortado: null = adelante. Se mira otra vez el servidor porque el corte pudo caer
+   con la sesión ya guardada, y se retira si mientras tanto alguien entró a mano. La marca de gastado va ANTES
+   de entrar: si también se corta, no hay un tercero. */
+function miRetryCut(st, de){
+  return new Promise(function(r){ setTimeout(r,Math.max(0,st.lastTry+MI_RELOGIN_CUT_MS-Date.now())); }).then(function(){ return cloud.myinvestorStatus(); }).then(function(r){
+    const x=miRelState();
+    if(!r||r.status!=="expired"||brkCuenta()!==de||x.lastTry!==st.lastTry||!x.retry) return {ok:!!r&&r.status==="active"};
+    localStorage.setItem("_miReloginCut","1");
+    return null;
+  });
+}
 let _miRelogin=null;
 function miSilentRelogin(status){
   if(_miRelogin) return _miRelogin;
@@ -238,14 +257,16 @@ function miSilentRelogin(status){
   if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
   const done=function(x){ _miRelogin=null; return x; };
   const de=brkCuenta();
-  _miRelogin=Promise.resolve(creds.status()).then(function(s){
+  let cut=false;
+  const go=function(s){
     const st=miRelState(), now=Date.now();
-    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
-    if(plan!=="relogin") return {ok:false, plan:plan};
+    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry, retry:st.retry});
+    if(plan==="retry") return miRetryCut(st,de).then(function(x){ cut=true; return x||go(s); });
+    if(plan!=="relogin"&&!(cut&&plan==="backoff")) return {ok:false, plan:plan};
     const dev=miDeviceIdSaved();
     if(!dev) return {ok:false, plan:"off"};
     try{ localStorage.setItem("_miReloginTry",String(now)); }catch(e){}
-    const info={trigger:status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
+    const info={trigger:cut?"cut":status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
     return Promise.resolve(creds.login({deviceId:dev, app:MI_APP_HDR})).then(function(res){
       if(res&&res.error==="no_creds") return {noCreds:true};
       return miParseLogin(res?res.status:0, res?res.data:null);
@@ -273,7 +294,8 @@ function miSilentRelogin(status){
       miLogRelogin("mi_relogin",oc.outcome,info);
       return {ok:false};
     });
-  }).then(done,function(){ return done({ok:false}); });
+  };
+  _miRelogin=Promise.resolve(creds.status()).then(go).then(done,function(){ return done({ok:false}); });
   return _miRelogin;
 }
 /* Vigilante con la app ABIERTA (al volver al frente y cada 10 min): sube el registro de TR y, si
@@ -287,7 +309,7 @@ function brokerSesionWatch(){
     trKeepaliveDrain(); dgKeepaliveDrain();
     if(!miCredsBridge()||!cloud.enabled()) return;
     const st=miRelState();
-    if(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry})!=="relogin") return;
+    if(!/^re/.test(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry, retry:st.retry}))) return;
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){
       if(r&&(r.status==="active"||r.status==="expired")) return miSilentRelogin(r.status);
     }).catch(function(){});
@@ -385,11 +407,13 @@ function MyInvestorSync({state, set, onConn, showToast}){
         if(r&&r.status==="expired"){
           // Con la clave guardada (opt-in) se vuelve a entrar solo antes de enseñar «caducada».
           miSilentRelogin("expired").then(function(x){
-            if(x&&x.ok){ setStep("connected"); return; }
+            // El reintento puede tardar: si ya entró a mano y está repasando lo leído, no se le quita de delante.
+            const dentro=function(p){ return p==="preview"?p:"connected"; };
+            if(x&&x.ok){ setStep(dentro); return; }
             setRelBlock(miRelState().block);
             setExpired(true);
             cloud.myinvestorSync(false).then(function(res){
-              if(res&&res.ok){ setExpired(false); setStep("connected"); }
+              if(res&&res.ok){ setExpired(false); setStep(dentro); }
             }).catch(function(){});
           });
           return;
@@ -440,6 +464,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
   };
   const doConnect=function(){
     if(!cid.trim()||!pass) return; setBusy(true); setErr("");
+    try{ localStorage.setItem("_miReloginCut","1"); }catch(e){}   // ya entra a mano: el reintento se retira
     const http=miNativeHttp();
     if(http){
       // Reintenta el login del móvil; si sale captcha y hay site key, lo resuelve en la WebView y
@@ -533,7 +558,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginCut","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
@@ -748,10 +773,11 @@ function trLogStartupStatus(r){
    atiende Play Store abriendo la app instalada. Solo con el puente de la APK: en web no hay TR. */
 const TR_LAUNCH_URL="market://launch?id=de.traderepublic.app";
 function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic); }catch(e){ return false; } }
-// Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
-function trNotifyApproved(){
+// Con Fuvy detrás nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque. Los dos comparten
+// etiqueta, así que «conectado» sustituye a «cuando apruebes».
+function trNotifyApproved(k){
   const nat=natPlugin();
-  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t(k), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();
@@ -776,10 +802,16 @@ function TRSync({state, set, totals}){
   // Espera del aviso de TR: un objeto que dura lo que la tarjeta (useState sin setter, detrás del
   // resto para no mover su orden). Lo leen los oyentes de primer plano y la cadena de verify, que
   // viven más que un render. `deadline` = cuenta atrás que da TR al login (120 s).
-  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, live:true, verify:null})[0];
+  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, avisado:false, live:true, verify:null})[0];
   useEffect(function(){
     if(!bridge||!bridge.status) return;
-    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r); if(r&&r.connected) setConnected(true); }).catch(function(){});
+    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r);
+      // `connected` del puente es «se conectó alguna vez» y solo lo borra Desconectar: con la sesión caducada, el formulario.
+      if(r&&r.connected&&!trAuthExpiredSaved()) setConnected(true); }).catch(function(){});
+    // Y si caduca con la ficha ya abierta (volver de conectar el banco lee TR detrás), también el formulario.
+    const h=function(e){ if(e&&e.detail&&e.detail.connected===false&&trAuthExpiredSaved()) setConnected(false); };
+    window.addEventListener("mc-tr-status",h);
+    return function(){ window.removeEventListener("mc-tr-status",h); };
   },[]);
   // La tarjeta pinta una línea traducida; soporte recibe la operación y enums cerrados del `diag`.
   const fail=function(e,origin,code){ setBusy(false); setErr(true); setErrKey(trErrKey(e));
@@ -800,7 +832,9 @@ function TRSync({state, set, totals}){
       if(r&&r.authExpired && !r.softFail && !r.wafBlocked){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
-        setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
+        setConnected(false); markTrAuthExpired(); setStep("idle");
+        // Recién aprobado, «tu sesión caducó» no es verdad para quien acaba de entrar: que lo repita.
+        if(opts.recien){ setErr(true); setErrKey("tr_err"); } else setExpired(true);
         trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
@@ -819,10 +853,20 @@ function TRSync({state, set, totals}){
       setMap(m); setPositions(r.positions); setCash(r.cash!=null?r.cash:null); setStep("preview");
     },function(e){ fail(e,"tr_card_sync","sync_rejected"); }).catch(function(e){ fail(e,"tr_card_sync","client_error"); });
   };
+  /* Volver a Fuvy (24/12): el aviso de «conectado» sale cuando la espera ve la aprobación, y Android puede
+     congelar esa espera en cuanto Fuvy queda detrás, así que a veces no salía nunca. Por eso el camino de
+     vuelta se deja puesto al irse, mientras aún se puede. Uno por intento. */
+  const dejaVuelta=function(){ if(wait.hidden&&wait.pr&&!wait.avisado){ wait.avisado=true; trNotifyApproved("tr_notif_va"); } };
+  /* De qué intento es cada respuesta (24/12). Cerrar la ficha no cancela: si se aprueba, se está conectado y se
+     dice. Empezar otro o desconectar sí: lo que conteste el de antes ya no toca nada. Va en la función y no en
+     `wait` porque al cerrar y volver a abrir la ficha es otra tarjeta. */
+  const nuevoIntento=function(){ wait.pr=null; return TRSync.intento=(TRSync.intento||0)+1; };
   const doLogin=function(){
     if(!phone.trim()||!pin.trim()) return;
-    setBusy(true); setErr(false); setErrKey("");
+    const n=nuevoIntento();
+    setBusy(true); setErr(false); setErrKey(""); wait.avisado=false;
     Promise.resolve().then(function(){ return bridge.login(Object.assign({phone:normPhone(phone),pin:pin.trim()},TR_V2_CLIENT)); }).then(function(r){
+      if(n!==TRSync.intento) return;
       setBusy(false);
       if(!r||!r.ok){ fail(r,"tr_card_login","login_failed"); return; }
       try{ localStorage.setItem("mc_tr_phone", normPhone(phone)); }catch(e){}
@@ -834,7 +878,7 @@ function TRSync({state, set, totals}){
         wait.deadline=Date.now()+cd*1000;
         doVerify({processId:r.processId||null,flow:f,api:a});
       }
-    }).catch(function(e){ fail(e,"tr_card_login","login_failed"); });
+    }).catch(function(e){ if(n===TRSync.intento) fail(e,"tr_card_login","login_failed"); });
   };
   // `now` llega solo desde doLogin: el estado de React aún no tiene el processId recién creado.
   const doVerify=function(now){
@@ -842,11 +886,13 @@ function TRSync({state, set, totals}){
     const push=pr.flow==="push", w=wait;
     if(!push&&code.trim().length<4) return;
     // Una sola espera a la vez: si vuelve a primer plano con una en vuelo, se repite al acabar.
-    if(push){ w.pr=pr; if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
+    if(push){ w.pr=pr; dejaVuelta(); if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
     setBusy(true); setErr(false); setErrKey("");
-    const t0=Date.now();
+    const t0=Date.now(), n=TRSync.intento;
+    // Respuesta de un intento ya sustituido: solo deja paso a la espera del nuevo.
+    const viejo=function(){ if(push) w.busy=false; if(n===TRSync.intento) return false; if(w.pr&&w.live&&!w.busy) wait.verify(w.pr); return true; };
     Promise.resolve().then(function(){ return bridge.verify(Object.assign({processId:pr.processId,code:push?"":code.trim(),flow:pr.flow,api:pr.api},TR_V2_CLIENT)); }).then(function(r){
-      if(push) w.busy=false;
+      if(viejo()) return;
       // El sondeo nativo corta a los 75 s y TR da 120: se encadena hasta su cuenta atrás. El
       // «timeout» de seguridad del puente cuenta igual, porque salta si Android congeló Aely
       // mientras se aprobaba en TR, no porque TR haya dicho que no. Entre vueltas, al menos 2 s:
@@ -864,10 +910,12 @@ function TRSync({state, set, totals}){
         if(push&&Date.now()>=w.deadline){ setBusy(false); setErr(true); setErrKey("tr_push_expired"); setStep("idle"); trLogFailure("tr_card_verify","verify_failed",r&&r.diag); return; }
         fail(r,"tr_card_verify","verify_failed"); return;
       }
-      if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
+      if(push){ w.pr=null; if(w.hidden) trNotifyApproved("tr_notif_ok"); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
-      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync();
-    }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
+      markTrConnected({ack:true});
+      if(!w.live) return;   // ficha cerrada: no hay dónde enseñar la lectura; la trae el siguiente «Actualizar»
+      setConnected(true); setExpired(false); setCode(""); doSync({recien:true});
+    }).catch(function(e){ if(viejo()) return; if(push) w.pr=null; fail(e,"tr_card_verify","verify_failed"); });
   };
   wait.verify=doVerify;
   // Volver de TR con el gesto atrás tiene que bastar: al recuperar el primer plano se comprueba
@@ -876,6 +924,7 @@ function TRSync({state, set, totals}){
     const w=wait; w.live=true;
     const onState=function(vis){
       w.hidden=!vis;
+      if(!vis) dejaVuelta();
       if(!vis||!w.pr) return;
       if(w.busy){ w.again=true; return; }
       wait.verify(w.pr);
@@ -924,7 +973,7 @@ function TRSync({state, set, totals}){
   const disconnect=function(){
     if(bridge&&bridge.logout){ Promise.resolve(bridge.logout()).catch(function(){}); }
     try{ localStorage.removeItem("mc_tr_phone"); localStorage.removeItem("_trAuthExpired"); }catch(e){}
-    wait.pr=null;
+    nuevoIntento();
     setConnected(false); trSignalStatus(false); setStep("idle"); setPositions(null); setPhone(""); setPin("");
   };
   const inpStyle={marginTop:8};
@@ -938,7 +987,9 @@ function TRSync({state, set, totals}){
         !connected && step!=="code" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0,marginBottom:10}},t("tr_expired_re")),
           React.createElement("input",{className:"af-in",style:inpStyle,type:"tel",inputMode:"tel",placeholder:t("tr_phone_ph"),value:phone,onChange:function(e){ setPhone(e.target.value); }}),
-          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); }}),
+          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter"&&!busy) doLogin(); }}),
+          // Antes de conectar: el aviso de TR llega en cuanto se manda, y quien no lo espera se pierde (24/12).
+          React.createElement("div",{className:"hint tr-va",style:{marginTop:10}},t("tr_va")),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!phone.trim()||!pin.trim(),onClick:doLogin}, busy?t("tr_connecting"):t("tr_connect"))
         ),
         step==="code" && flow==="push" && React.createElement(React.Fragment,null,
