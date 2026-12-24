@@ -1,3 +1,12 @@
+## [4.26.355] — 2026-12-25 · Candidata de beta: entrar en Trade Republic y MyInvestor sin avisos falsos
+
+- **Trade Republic, el aviso falso**: tras entrar bien salía «sesión caducada». Eran tres causas: al cerrar Mis bancos se repetía el último aviso guardado, aunque fuera de un bróker (`avisoSync` ya solo guarda los del banco); el aviso no decía si faltaba la cuenta o las inversiones; y `connected` del puente significa «se conectó alguna vez», así que abrir la app borraba la marca de caducada. Ahora solo la quita una lectura que salga bien, y el resumen no dice «al día» con la sesión caducada.
+- **Trade Republic, cada respuesta con su intento**: cerrar la ficha no cancela, porque quien aprueba queda conectado de verdad; empezar otro intento o desconectar sí, y entonces lo que conteste el de antes no avisa, no conecta y no toca el nuevo.
+- **Trade Republic, la entrada**: el formulario, la ficha del banco y el aviso al salir dicen antes de conectar que llega una notificación de su app. El aviso para volver se deja puesto al irse a aprobar: dependía de una espera que Android puede congelar.
+- **MyInvestor y las actualizaciones**: aplicar una actualización recarga la página y, si la entrada silenciosa iba a medias, su resultado se perdía y pedía entrar a mano. La recarga espera (tope 20 s) y, si aun así se corta, hay un único reintento a los 45 s. Respeta el freno y el bloqueo de siempre.
+- **Pruebas**: `relogin-cortado` y `tr-entrada-avisos`, nuevas; ampliadas `tr-aprobar-vuelve`, `tr-login-v2` y `sync-manual-un-aviso`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.354] — 2026-12-24 · Candidata de beta: la ardilla recibe a quien llega y enseña dos cosas paso a paso
 
 - **Por qué**: la bienvenida anterior eran tres pantallas de texto y no enseñaba a hacer nada. Ahora son cinco con la ardilla, una cosa en cada una, y Ajustes → Tutoriales lleva de la mano por la app.
