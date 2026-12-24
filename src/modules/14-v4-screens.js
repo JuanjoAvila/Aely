@@ -72,8 +72,7 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
       // banco que no tienes (o el principal, si el recibo no tiene banco) con un «te quedarías en
       // -50 €» inventado (revisión de dinero 233). Sin saldo, solo lo que se sabe.
       : (coverBank!=null&&balKnown&&cover.min!=null&&isFinite(cover.min)
-        // «Vas justo.» solo si llega justo: con «Este mes se queda corto» encima lo contradecía.
-        ? tf(coverTone==="warn"?(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"):(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"),{
+        ? tf(coverTone==="ok"?(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"):(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"),{
             left:eur0(leftForPhrase), bank:bankLab, day:hasMinDay?String(cover.minDay):"", min:eur0(cover.min)
           })
         // Sin saldo del banco no hay mínimo que contar, pero sí recibos: antes decía «Aún no hay
@@ -669,7 +668,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // (marcado a mano) cuenta lo previsto.
   const paidTotal=Math.round(paid.reduce(function(sum,x){ return sum+Math.abs(x.amount)+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0); },0)*100)/100;
   /* Cuántos son recibos y cuántas cuotas de Deudas, contado sobre lo mismo que suma `paidTotal`. El pago final va con la
-     cuota de su deuda: es una, como en la fila Deudas de la hoja del reparto. */
+     cuota de su deuda: es una, como en la hoja del reparto (`nCuotasPag`). */
   const deudas=new Set();
   paid.forEach(function(x){ if(x.kind==="debt"||x.kind==="balloon") deudas.add(x.id.slice(x.kind.length+1)); });
   const paidRec=paid.filter(function(x){ return x.kind!=="debt"&&x.kind!=="balloon"; }).length;
