@@ -1,0 +1,23 @@
+{
+  "que": "Hoja del presupuesto sin textos, «Preguntar» entero con el teclado, título de Cartera bajo la hora y Recibos vacío con la cifra del mes",
+  "e2e": [
+    "hojas-con-teclado",
+    "help-preguntar-borde",
+    "help-assistant",
+    "dialogo-teclado",
+    "presupuesto-sin-ahorro",
+    "presupuesto-fluido",
+    "barra-estado-pestanas",
+    "plan-ahorro-sin-recibos",
+    "pantallas-vacias",
+    "plan-cascada",
+    "persistencia",
+    "otra-cuenta"
+  ],
+  "node": [
+    "i18n-keys",
+    "i18n-bundle",
+    "security",
+    "despensa"
+  ]
+}

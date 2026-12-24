@@ -1,0 +1,20 @@
+{
+  "que": "La hoja del presupuesto propone un límite: sueldos menos recibos y deudas, y con duda no propone nada",
+  "e2e": [
+    "presupuesto-fluido",
+    "presupuesto-sin-ahorro",
+    "plan-reparto",
+    "ciclo-varios-sueldos"
+  ],
+  "node": [
+    "limite-sugerido",
+    "plan-reparto",
+    "plan-reparto-ahorromes",
+    "plan-traspaso-tabla",
+    "recibo-apuntado-a-mano",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "i18n-keys",
+    "docs-frescura"
+  ]
+}
