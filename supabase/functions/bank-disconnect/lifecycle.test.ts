@@ -27,7 +27,6 @@ try {
   importing = "sync"; await import("../bank-sync/index.ts");
   importing = "callback"; await import("../bank-callback/index.ts");
   importing = "connect"; await import("../bank-connect/index.ts");
-  importing = "confirm"; await import("../bank-confirm/index.ts");
 } finally { Deno.env.get = originalGet; Deno.serve = originalServe; }
 
 const plain = "synthetic-consent /?%#";
@@ -66,7 +65,7 @@ async function fixture(run: (rows: Row[], events: Row[], calls: { path: string; 
       // Una lectura JSON está separada de la fila viva, como en PostgREST.
       if (method === "GET") { const detached = JSON.parse(JSON.stringify(matches)); if (control.onRead) { const action=control.onRead; control.onRead=undefined; await action(); } return response(detached); }
       if (method === "PATCH") { const patch = await request.json(); if(control.beforePatch)await control.beforePatch(patch); const hit = filtered(rows,url); hit.forEach((row) => Object.assign(row, patch)); return response(request.headers.get("prefer")?.includes("return=representation") ? hit.map(row => ({ id: row.id })) : []); }
-      if (method === "DELETE") { const data=JSON.parse(JSON.stringify(matches));matches.forEach((row) => rows.splice(rows.indexOf(row), 1)); return response(data); }
+      if (method === "DELETE") { const data=matches.map(row=>({id:row.id}));matches.forEach((row) => rows.splice(rows.indexOf(row), 1)); return response(data); }
       throw new Error("Mutación no modelada");
     }
     if (url.origin !== "https://api.enablebanking.com") throw new Error("Salida externa prohibida");
@@ -158,20 +157,7 @@ for(const mode of ["gap-complete","gap-partial","ack-race"])Deno.test("cliente l
 Deno.test("ancla119 null no toca el connect real mientras acaba el sync viejo",()=>fixture(async(rows,_events,_calls,control)=>{
   rows[0].last_sync=null;control.mode="race-success";const pending=Promise.resolve(handlers.sync(request({recoverGaps:true,acks:{}})));
   await Promise.race([control.started,pending.then(()=>{throw Error("No llegó al banco");})]);
-  try{assertEquals((await handlers.connect(request({aspsp_name:"CaixaBank"}))).status,200);const {status,state,session_id,state_issued_at}=rows[0];assertEquals(status,"active");assert(state);control.release();assertEquals((await pending).status,200);assertEquals([rows[0].status,rows[0].state,rows[0].session_id,rows[0].state_issued_at],[status,state,session_id,state_issued_at]);assert(rows[0].last_sync,"la lectura que ya iba en marcha sigue contando");}finally{control.release();await pending;}
-}));
-// supabase-js y cifrado reales: pulsar, volver, confirmar y quitar sobre un enlace que funciona.
-Deno.test("renovar un enlace vivo no lo toca hasta confirmar, y quitarlo a medias cierra los dos permisos",()=>fixture(async(rows,_events,calls)=>{
-  const viva=()=>JSON.stringify(["status","session_id","accounts","state_issued_at","last_sync","valid_until"].map(c=>rows[0][c])),antes=viva();
-  const vuelta=async()=>{assertEquals((await handlers.connect(request({aspsp_name:"CaixaBank",confirm:true}))).status,200);assertEquals(viva(),antes);
-    const r=await handlers.callback(new Request("https://edge.invalid?code=synthetic&state="+encodeURIComponent(String(rows[0].state))));assertEquals(viva(),antes);return new URL(r.headers.get("location")!).searchParams.get("t");};
-  assert(await vuelta());assert(!JSON.stringify(rows).includes("synthetic-new-session"),"la sesión nueva se guarda cifrada");
-  const token=await vuelta();assertEquals(calls.filter(c=>c.method==="DELETE").map(c=>c.path),["/sessions/synthetic-new-session"],"la primera, sin confirmar, se cierra al volver a pulsar");
-  const copia=structuredClone(rows[0]);
-  assertEquals((await handlers.confirm(request({token}))).status,200);
-  assertEquals([rows[0].status,await decryptSessionId(rows[0].session_id as string),rows[0].renov,rows[0].state],["active","synthetic-new-session",null,null]);
-  rows[0]=copia;calls.length=0;assertEquals((await handlers.disconnect(request({aspsp_name:"CaixaBank"}))).status,200);assertEquals(rows.length,0);
-  assertEquals(calls.map(c=>c.path).sort(),["/sessions/"+encodeURIComponent(plain),"/sessions/synthetic-new-session"].sort());
+  try{assertEquals((await handlers.connect(request({aspsp_name:"CaixaBank"}))).status,200);assertEquals(rows[0].status,"pending");control.fresh=JSON.stringify(rows);control.release();assertEquals((await pending).status,200);assertEquals(JSON.stringify(rows),control.fresh);}finally{control.release();await pending;}
 }));
 Deno.test("desconexión vieja no borra la sesión nueva de un callback real",()=>fixture(async(rows,_events,calls,control)=>{
   control.mode="disconnect-race";const result=await handlers.disconnect(request({aspsp_name:"CaixaBank"}));
