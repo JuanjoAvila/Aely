@@ -13709,11 +13709,14 @@ function detectSubscriptions(expenses){
       else grupos.push({base:x.amount, rows:[x]});
     });
     const hallados=[];
-    grupos.forEach(function(gr){
-      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
+    const mide=function(rows){
       // Dos cobros el mismo día no son dos periodos: cuenta uno.
       const ms=[]; rows.forEach(function(x){ if(!ms.length || x.ms-ms[ms.length-1]>864e5/2) ms.push(x.ms); });
-      const r=periodo(ms); if(!r) return;
+      const r=periodo(ms);
+      return r ? {rows:rows, ms:ms, r:r} : null;
+    };
+    const anota=function(m){
+      const rows=m.rows, ms=m.ms, r=m.r;
       // Los tres cobros más recientes, para su ficha (Gastos v5): fechas, día y banco salen de
       // cargos reales. Se guarda la referencia, sin copiar el histórico.
       const ult=rows.slice(-3).reverse(), p=r.p;
@@ -13725,6 +13728,33 @@ function detectSubscriptions(expenses){
         yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs,
         // Para el calendario (src/lazy): todos sus cobros, por referencia, y 2 si cobra un periodo sí y otro no.
         todos:rows, cada:r.cada });
+    };
+    grupos.forEach(function(gr){
+      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
+      // Una compra suelta del mismo comercio con otro importe (dentro del 10 %) no debe romper
+      // ni contaminar una serie de importe repetido: primero probamos sin los importes únicos;
+      // si el grupo entero tampoco cuadra (p. ej. dos compras sueltas iguales o dos suscripciones
+      // cercanas en precio), probamos cada importe exacto por separado (24/12/2026).
+      const porCent=new Map();
+      rows.forEach(function(x){
+        const c=Math.round(x.amount*100), l=porCent.get(c);
+        if(l) l.push(x); else porCent.set(c,[x]);
+      });
+      if(porCent.size>1){
+        const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
+        if(rep.length && rep.length<rows.length){
+          const mr=mide(rep);
+          if(mr){ anota(mr); return; }
+        }
+      }
+      const m=mide(rows);
+      if(m){ anota(m); return; }
+      if(porCent.size>1){
+        porCent.forEach(function(sub){
+          const ms=mide(sub);
+          if(ms) anota(ms);
+        });
+      }
     });
     // La clave de siempre (`catKey`, la que guardan «descartar» y «dada de baja») para la más cara;
     // si el mismo comercio cobra otra, la suya lleva el importe para no pisarse.
@@ -41101,7 +41131,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="d49e5f2a9005931c12f140c0fa0b6f328c255231060a08d40858e19f36e3e9fb";
+var _rnSha="86e7f030b2e4dcbbb066538f417a197fd6aacb68aac1ccd0e32ffffb9812fa1f";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
