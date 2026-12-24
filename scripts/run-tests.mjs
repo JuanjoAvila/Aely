@@ -297,6 +297,7 @@ const steps = [
   ["metas-pull-transport", ["node", "tests/metas-pull-transport.test.mjs"]],
   ["goals-three-way", ["node", "--test", "tests/goals-three-way.test.mjs"]],
   ["goals-aporte-concurrente", ["node", "--test", "tests/goals-aporte-concurrente.test.mjs"]],
+  ["goals-aporte-combinaciones", ["node", "--test", "tests/goals-aporte-combinaciones.test.mjs"]],
   ["goals-review-remates", ["node", "--test", "tests/goals-review-remates.test.mjs"]],
   ["nube-igual-conserva", ["node", "--test", "tests/nube-igual-conserva.test.mjs"]],
   ["goals-review2-remates", ["node", "--test", "tests/goals-review2-remates.test.mjs"]],
