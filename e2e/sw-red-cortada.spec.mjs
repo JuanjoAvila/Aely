@@ -13,7 +13,11 @@ const NUEVA = "9.99.999-red-cortada", TROZO = "/conversor-nuevo.js";
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json",
   ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
 
-async function servidor() {
+// El worker que tienen los aparatos con la 4.26.330: guarda la portada nueva nada más bajar, sin mirar sus trozos.
+const SW330 = fs.readFileSync(path.resolve("tests/fixtures/sw-4.26.330.txt"), "utf8");
+
+/** Con `de330`, la versión anterior lleva ese worker, y cada una su número en la portada y en la caché, como publicadas. */
+async function servidor(de330 = false) {
   const raiz = path.resolve("public"), s = { nueva: false, corta: () => false, dadas: [], cortadas: [] };
   const sellada = !comprobarCsp(fs.readFileSync(path.join(raiz, "index.html"), "utf8")).length;
   const srv = http.createServer((req, res) => {
@@ -25,9 +29,14 @@ async function servidor() {
     let cuerpo = fs.readFileSync(f);
     if (s.nueva && (ruta === "/sw.js" || ruta === "/index.html")) cuerpo = cuerpo.toString("utf8")
       .replace(/const VERSION = "[^"]+";/, `const VERSION = "${NUEVA}";`).replace(/(["'](?:\.\/)?)conversor\.js(["'])/g, "$1conversor-nuevo.js$2");
+    if (de330 && (ruta === "/sw.js" || ruta === "/index.html")) {
+      const v = s.nueva ? "9.99.999" : "1.0.1";
+      cuerpo = (ruta === "/sw.js" && !s.nueva ? SW330 : cuerpo.toString("utf8"))
+        .replace(/const VERSION = "[^"]+";/, `const VERSION = "${v}-2026-12-24-abc123def";`).replace(/APP_VERSION: ?"[^"]*"/, `APP_VERSION: "${v}"`);
+    }
     // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
     // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
-    if (s.nueva && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
+    if ((s.nueva || de330) && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
     s.dadas.push(ruta);
     res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
     res.end(cuerpo);
@@ -88,6 +97,33 @@ test("la red cae tras bajar la portada nueva: sin red abre la versión anterior,
     const otra = await cierraYabre(page, context, s.url);
     await conversorAbre(otra);
     expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+// Se entra por «./» desde el navegador y por «./index.html» desde la app instalada (`start_url`): cada una pisa una copia.
+for (const entrada of ["", "index.html"]) test("con el worker de la 4.26.330, la red cae tras bajar la portada nueva: sigue la anterior, y con red entra la nueva (./" + entrada + ")", async ({ context }) => {
+  test.setTimeout(120_000);
+  const s = await servidor(true), url = s.url + entrada;
+  try {
+    const page = await primeraVez(context, url);
+    s.nueva = true; s.dadas = [];
+    s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    await page.reload();
+    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+    await page.waitForTimeout(2000);
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, url);
+    expect(await abierta(otra)).toBe("anterior");
+    await conversorAbre(otra);
+    // Con red otra vez: primero la anterior mientras la nueva se instala entera, y a la siguiente la nueva, también sin red.
+    s.corta = () => false;
+    const conRed = await cierraYabre(otra, context, url);
+    expect(await abierta(conRed)).toBe("anterior");
+    await expect.poll(() => estadoSw(conRed), { timeout: 20_000 }).toBe("installed,activated");
+    s.corta = () => true;
+    const fin = await cierraYabre(conRed, context, url);
+    expect(await abierta(fin)).toBe("nueva");
+    await conversorAbre(fin);
   } finally { await context.close(); await s.cierra(); }
 });
 
