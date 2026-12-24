@@ -17,7 +17,20 @@
     "ardilla-novedades",
     "ardilla-temporada",
     "splash",
-    "modo-pruebas"
+    "modo-pruebas",
+    "apuntar-banco-reserva",
+    "apuntar-concepto-teclado",
+    "apuntar-doble-toque",
+    "apuntar-ficha-apertura-ligera",
+    "apuntar-rediseno",
+    "apuntar-sheet",
+    "apuntar-sugerencia",
+    "apuntar-teclado-real",
+    "apuntar-teclado-visible",
+    "divisas-sin-cambio",
+    "efectivo-apuntar",
+    "pulido-apuntar",
+    "pulido-numpad"
   ],
   "node": [
     "sin-cuenta-textos",
