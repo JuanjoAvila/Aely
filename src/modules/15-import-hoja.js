@@ -4,125 +4,34 @@
    o ninguna. El service worker lo precachea y el paquete de la app lo lleva dentro: abre sin red.
    La carga y la puerta son comunes a todo lo que va en src/lazy con pantalla propia (también
    «Compartir cartera» y el conversor de monedas, i307): un solo sitio con las trampas de abajo resueltas. */
-var _trozos={};   // fichero → { camino: sus etiquetas sin contestar, la primera delante; esperan: quién lo espera; n: pedidas; medias: llegó la de otra versión }
+var _trozos={};
 function trozoCarga(src, nombre){
-  const T=_trozos[src]||(_trozos[src]={camino:[],esperan:[],n:0});
-  const esta=function(){ return typeof window[nombre]==="function"; };
-  if(esta()) return Promise.resolve();
-  /* Quitar la etiqueta de este documento no basta: al llegar se ejecutaría y cambiaría por otra la pantalla ya abierta.
-     Pasada a otro documento, no se ejecuta. */
-  const fuera=function(s){ s.onload=s.onerror=null; document.implementation.createHTMLDocument("").adoptNode(s); };
-  const pide=function(otra){
-    const s=document.createElement("script");
-    const llega=function(bien){ return function(){
-      T.camino=T.camino.filter(function(x){ return x!==s; });
-      if(s.medias) T.medias=true;
-      // Manda la primera que trae la pantalla. La que no la trae no deja su etiqueta: al reintentar quedaban dos.
-      if(bien&&esta()) T.camino.splice(0).forEach(fuera); else s.remove();
-      T.esperan.slice().forEach(function(f){ f(bien); });
-    }; };
-    s.onload=llega(true); s.onerror=llega(false);
-    // Como mucho dos en camino: la primera, que con una red lenta es la que va más adelantada, y la última.
-    if(T.camino.length>1) fuera(T.camino.splice(1,1)[0]);
-    // Otra dirección: a la misma, el navegador la pone a esperar detrás de la que no contesta.
-    s.src=otra||T.camino.length?src+"?v="+Date.now():src;
-    T.camino.push(s); T.n++;
-    mcPon(s);
-  };
-  /* EL PLAZO ES DE QUIEN ESPERA, no de la petición (Chatin, 23/12/2026). Una red colgada no contesta nunca, así que hace falta
-     un límite; pero contado desde la precarga en reposo, tocar a los 7,9 s avisaba y cerraba a la décima. Cada uno tiene
-     sus 8 s, y vencerlos no tira lo que está en camino: si llega tarde, se aprovecha. Quien se suma a una petición de
-     otro puede pedir UNA más: a los 4 s sin respuesta, o si aquella falla. */
-  return new Promise(function(ok,mal){
-    let quedan=3, otra=T.esperan.length>0&&T.camino.length>0, pausa=0;
-    const n=T.n, suma=otra;
-    const fin=function(){
-      clearTimeout(tope); clearTimeout(medio); clearTimeout(pausa);
-      T.esperan=T.esperan.filter(function(f){ return f!==mira; });
-      if(esta()) return ok();
-      const e=new Error(src); e.medias=!!(T.medias||window.mcMedias); mal(e);
-    };
-    /* Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload salta igual; y un
-       fichero con varias pantallas puede venir de la caché de antes de que naciera la que se pide (CopiasVisor con el
-       copias.js viejo, 23/12/2026). Pintar el componente entonces tiraba la app entera a la pantalla de error. Con red se
-       vuelve a pedir: el service worker da la copia que tiene y baja la nueva por detrás, así que tras un respiro ya es la
-       buena. No se borra nada: si la red falla, la copia vieja sigue abriendo las demás pantallas. */
-    const mira=function(bien){
-      if(esta()) return fin();
-      if(T.camino.length||pausa) return;
-      if(navigator.onLine===false||!(bien?quedan:otra)) return fin();
-      if(!bien){ otra=false; return pide(true); }
-      quedan--;
-      pausa=setTimeout(function(){ pausa=0; if(!T.camino.length) pide(true); },700);
-    };
-    const tope=setTimeout(fin,8000);
-    const medio=suma?setTimeout(function(){ if(otra&&T.camino.length&&T.n===n){ otra=false; pide(true); } },4000):0;
-    T.esperan.push(mira);
-    if(!suma) pide(false);
+  if(!_trozos[src]) _trozos[src]=new Promise(function(ok,mal){
+    var s=document.createElement("script");
+    // Sin soltar la promesa, un corte de red dejaría la pantalla rota hasta reabrir la app.
+    const falla=function(){ delete _trozos[src]; s.remove(); mal(new Error(src.replace(/\.js$/,""))); };
+    s.onerror=falla;
+    // Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload
+    // salta igual. Pintar el componente entonces tiraba la app entera a la pantalla de error.
+    s.onload=function(){ if(typeof window[nombre]==="function") ok(); else falla(); };
+    s.src=src;
+    document.head.appendChild(s);
   });
-}
-// Deja leídos de antemano, en reposo, los trozos que se abren de verdad: al tocar la fila ya están.
-function trozosCalienta(lista){
-  mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
+  return _trozos[src];
 }
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
-/* ACTUALIZACIÓN INCOMPLETA (24/12/2026): la portada es de una versión y sus piezas no han llegado, o son de otra. La pantalla
-   que falta lo dice, en vez de salir vacía como si se hubieran borrado los datos, y no escribe nada. Los textos van aquí y no en
-   public/i18n: en ese estado los textos también pueden ser los de la otra versión. */
-const MEDIAS_TXT={
-  es:["Actualización incompleta","Vuelve a conectar para terminarla. Tus datos siguen guardados.","Reintentar","Cerrar","Sin conexión","Esta pantalla no se ha podido cargar. Tus datos siguen guardados."],
-  en:["Update incomplete","Reconnect to finish it. Your data is still saved.","Retry","Close","No connection","This screen couldn’t be loaded. Your data is still saved."],
-  ca:["Actualització incompleta","Torna a connectar per acabar-la. Les teves dades continuen desades.","Reintentar","Tancar","Sense connexió","Aquesta pantalla no s’ha pogut carregar. Les teves dades continuen desades."]};
-function mediasTxt(i){ return (MEDIAS_TXT[CURLANG]||MEDIAS_TXT.es)[i]; }
-// Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al volver a la app y cada minuto a la vista. → cómo parar.
-function trozoInsiste(f){
-  const ve=function(){ if(!document.hidden) f(); }, sw=navigator.serviceWorker, cada=setInterval(ve,60000);
-  window.addEventListener("online",ve); document.addEventListener("visibilitychange",ve);
-  if(sw) sw.addEventListener("controllerchange",ve);
-  return function(){
-    clearInterval(cada); window.removeEventListener("online",ve); document.removeEventListener("visibilitychange",ve);
-    if(sw) sw.removeEventListener("controllerchange",ve);
-  };
-}
-/* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión) o "" si aún no se sabe.
-   Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó. */
-function useTrozo(src, comp, pide, vez, falla){
-  const [e,setE]=useState(typeof window[comp]==="function"?"ok":""), [va,setVa]=useState(false), otra=useRef(null);
-  useEffect(function(){
-    if(!pide||e==="ok") return undefined;
-    let vivo=true, yendo=false, medias=e==="medias", para=null;
-    const fin=function(){ vivo=false; if(para) para(); };
-    const intenta=otra.current=function(){
-      if(!vivo||yendo) return;
-      yendo=true;
-      trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(function(x){
-        yendo=false;
-        if(!vivo) return;
-        if(x==="ok"||(x==="falta"&&falla)) fin(); else if(!para) para=trozoInsiste(intenta);
-        if(x==="falta"&&falla) return falla();
-        setVa(false); setE(x);
-      });
-    };
-    intenta();
-    return fin;
-  },[pide,vez]);
-  // Con otra versión ya bajada y esperando, sus piezas no son las de esta página: lo que la completa es entrar en ella.
-  return [e, va, function(){ if(e==="medias"&&typeof _mcWaiting!=="undefined"&&_mcWaiting) return window.__mcApplyUpdate(); setVa(true); otra.current(); }];
-}
-function MediasHoja({va, otra, onClose}){
-  useBackClose(true,onClose);
-  return ReactDOM.createPortal(React.createElement("div",{className:"askback",onClick:onClose},
-    React.createElement("div",{className:"tabsheet",role:"dialog","aria-modal":"true","aria-label":mediasTxt(0),"data-testid":"trozo-medias",onClick:function(ev){ ev.stopPropagation(); }},
-      React.createElement("div",{className:"ts-title"},mediasTxt(0)),
-      React.createElement("div",{className:"ts-hint"},mediasTxt(1)),
-      React.createElement("div",{className:"ask-btns"},
-        React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:onClose},mediasTxt(3)),
-        React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2))))),document.body);
-}
-// Pinta `comp` cuando su trozo está. Sin red avisa y cierra; con la actualización a medias lo dice y se queda hasta completarse.
+// Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
 function PuertaTrozo({src, comp, p}){
-  const [e,va,otra]=useTrozo(src,comp,true,0,function(){ if(p.showToast) p.showToast(t("err_offline")); p.onClose(); });
-  if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
-  return e==="ok"?React.createElement(window[comp],p):null;
+  const [lista,setLista]=useState(typeof window[comp]==="function");
+  useEffect(function(){
+    if(lista) return undefined;
+    let vivo=true;
+    const falla=function(){ if(!vivo) return; vivo=false; if(p.showToast) p.showToast(t("err_offline")); p.onClose(); };
+    // Una red colgada no avisa nunca: sin tope, tocar la fila no haría nada y no diría por qué.
+    const tope=setTimeout(falla,8000);
+    trozoCarga(src,comp).then(function(){ if(vivo) setLista(true); },falla).then(function(){ clearTimeout(tope); });
+    return function(){ vivo=false; clearTimeout(tope); };
+  },[]);
+  return lista?React.createElement(window[comp],p):null;
 }
 function SheetImport(props){ return React.createElement(PuertaTrozo,{src:"import-hoja.js",comp:"HojaImport",p:props}); }

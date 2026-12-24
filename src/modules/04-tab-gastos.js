@@ -57,14 +57,11 @@ function esNominaDelCiclo(e, cycle){
 // el límite solo se reinicia con un ingreso identificado por nombre o flujo periódico.
 function budgetPaydayOf(state, nowMs, expenses){
   const flows=nominaFlowsOf(state);
-  return lastPaydayOf(expenses||state.expenses, nowMs, expenseDeletedSet(state), function(e){ return esNomina(e,flows)&&!nominaEsta(flows.fuera,e); }, true);
+  return lastPaydayOf(expenses||state.expenses, nowMs, expenseDeletedSet(state), function(e){ return esNomina(e,flows); }, true);
 }
 // Los ingresos periódicos de Plan que pueden ser una nómina. Se calculan una vez por recorrido.
-// Van con lo que él contestó a «¿Es la misma nómina?»: `suyas` lo son aunque su nombre no lo diga; `fuera` no abren el ciclo.
 function nominaFlowsOf(state){
-  const flows=(state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&Number(f.amount)>=200; }), dicho=nominaRegistro(state);
-  flows.suyas=dicho.suyas; flows.fuera=dicho.fuera;
-  return flows;
+  return (state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&Number(f.amount)>=200; });
 }
 /* ¿Este ingreso es la nómina? La MISMA identificación que abre Mi ciclo (`budgetPaydayOf`), sin
    su ventana de 45 días: el mes natural la usa para dejar la nómina fuera de lo que devuelve
@@ -73,7 +70,6 @@ function nominaFlowsOf(state){
    posible duplicado los pone quien llama, como `lastPaydayOf`. */
 function esNomina(e, flows){
   if(CAT_NEUTRAS[e.category] || e.category==="bizum") return false;
-  if(flows.suyas&&nominaEsta(flows.suyas,e)) return true;
   // Algunos bancos ponen la empresa como comercio y «NÓMINA» solo en el concepto.
   const name=recNorm([e.merchant,e.note,e.concept].join(" "));
   if(/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(name)) return true;
@@ -245,6 +241,117 @@ function gastosMesVentana(ym){
   return {startMs:ini, todayEndMs:inicioDeMesMs(ini+35*864e5), cycle:null};
 }
 
+/* SUSCRIPCIONES COMO BANDEJA (Gastos v5, SPEC §6): cada detectada es una tarjeta y al tocarla sale
+   su ficha con los últimos cobros y las tres decisiones. Las cifras son las de la detección de
+   siempre (`detectSubscriptions`: lo de cada cobro y su periodo, semana, mes o año); fechas, día y
+   banco salen de los cargos reales que guarda (`ult`). «Seguidos» solo si no falta ningún mes entre
+   el primero y el último: un cobro cada dos meses no puede salir como «cada mes». */
+function gxSubFrec(sp){
+  if(sp.per==="semana") return tf("gv5_sub_sem_seguidas",{n:sp.months});
+  if(sp.per==="anio") return tf("gv5_sub_anios_seguidos",{n:sp.months});
+  return sp.span===sp.months?tf("gv5_sub_seguidos",{n:sp.months}):tf("gv5_sub_de",{n:sp.months,m:sp.span});
+}
+function gxSubBanco(sp){ const bk=sp.ult&&sp.ult[0]?expenseBankOf(sp.ult[0].e):null; return bk?(entOf(bk).label||entOf(bk).mono):null; }
+const GxSubTarjeta=React.memo(function GxSubTarjeta({sp, vuelve, onOpen}){
+  const c=catOf(sp.cat), bk=gxSubBanco(sp);
+  /* Solo el periodo: «6 meses seguidos · CaixaBank» no cabía a 360 y se comía el banco (237,
+     P1-6). La cuenta exacta sigue en la ficha; un mes saltado sí se dice aquí. */
+  const cada=sp.per==="semana"?t("gv5_sub_cadasem"):sp.per==="anio"?t("gv5_sub_cadaanio")
+    :sp.span===sp.months?t("gv5_sub_cadames"):tf("gv5_sub_de",{n:sp.months,m:sp.span});
+  return React.createElement("button",{type:"button",className:"gx-sub","data-sub":sp.key,onClick:function(){ onOpen(sp.key); }},
+    React.createElement("span",{className:"gx-sub-ic","aria-hidden":true,style:{background:c.color+"22",color:c.color}},c.icon),
+    React.createElement("span",{className:"gx-sub-txt"},
+      React.createElement("span",{className:"gx-sub-nm"},sp.name),
+      React.createElement("span",{className:"gx-sub-meta"},cada+(bk?" · "+bk:"")),
+      vuelve&&React.createElement("span",{className:"gx-sub-vuelve"},t("gv5_sub_vuelve"))),
+    // Sin «al mes» en cada fila: ya lo dice la cabecera y el periodo va a la izquierda (P1-6). La
+    // semanal y la anual sí dicen lo que pesan al mes: es lo que suma la cifra de arriba, y sin eso
+    // las filas no cuadraban con ella (crítica de diseño 237).
+    React.createElement("span",{className:"gx-sub-am"},
+      React.createElement("span",{className:"num serif"},eur(sp.amount)),
+      sp.per&&sp.per!=="mes"&&React.createElement("span",{className:"gx-sub-eq num"},tf("gv5_sub_eqmes",{x:eur(sp.mensual)}))));
+});
+/* Ficha de una suscripción (SPEC §6.4). `f` = {sp, vuelve}, una FOTO de la tarjeta tocada: la
+   acción la quita de la bandeja y la hoja tiene que poder cerrarse con su animación enseñando
+   todavía lo que se decidió. El importe se puede corregir antes de pasarla a Recibos (petición
+   2026-08-03: luz y gas varían y no hay que arreglarlo a mano el mes siguiente). Las dos que no
+   tienen vuelta atrás en la app (baja y «no es») preguntan antes; si se cancela, la ficha sigue. */
+function GxSubFicha({f, onClose, onRecibos, onBaja, onNo}){
+  const open=!!f, sp=f&&f.sp;
+  const swipe=useSheetSwipe(open, onClose);
+  useBackClose(open, swipe.close);
+  const titleRef=useRef(null), titleId=React.useId();
+  const [amt,setAmt]=useState({k:null, v:""});
+  if(sp && amt.k!==sp.key) setAmt({k:sp.key, v:String(sp.amount).replace(".",numDecSep())});
+  useEffect(function(){ if(open&&titleRef.current) titleRef.current.focus({preventScroll:true}); },[open]);
+  if(!open) return null;
+  const c=catOf(sp.cat), bk=gxSubBanco(sp), u0=sp.ult[0], f0=parseDate(u0.e.date);
+  const porPer=t(sp.per==="semana"?"gv5_sub_alasem":sp.per==="anio"?"gv5_sub_alanio":"gv5_sub_almes");
+  // Cuándo se cobra, según el periodo: el día del mes, el día de la semana o la fecha del año.
+  const cuando=sp.per==="semana"?tf("gv5_sub_dia_sem",{d:f0.toLocaleDateString(loc(),{weekday:"long"})})
+    :sp.per==="anio"?tf("gv5_sub_dia_anio",{d:f0.toLocaleDateString(loc(),{day:"numeric",month:"long"})})
+    :tf("gv5_sub_dia",{d:f0.getDate()});
+  const tras=function(p){ Promise.resolve(p).then(function(ok){ if(ok!==false) swipe.close(); }); };
+  return ReactDOM.createPortal(
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
+      React.createElement("div",Object.assign({className:"v4-sheet gx-subf","data-sheet":"sub-ficha",role:"dialog","aria-modal":"true","aria-labelledby":titleId,ref:swipe.sheetRef,
+          style:{maxHeight:"calc(90dvh / var(--zoom,1))"},onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
+        React.createElement("div",{className:"v4-sheet-handle"}),
+        React.createElement("div",{className:"gx-subf-cab"},
+          React.createElement("span",{className:"gx-sub-ic gx-subf-ic","aria-hidden":true,style:{background:c.color+"22",color:c.color}},c.icon),
+          React.createElement("div",{className:"gx-sub-txt"},
+            React.createElement("h1",{id:titleId,ref:titleRef,tabIndex:-1,className:"gx-subf-nm"},sp.name),
+            // El cuándo solo en la primera línea y el banco con la racha en la segunda: juntos, a 360 el banco se cortaba.
+            React.createElement("span",{className:"gx-sub-meta"},cuando),
+            React.createElement("span",{className:"gx-sub-meta"},(bk||t("gv5_sub_sinbanco"))+" · "+gxSubFrec(sp))),
+          React.createElement("span",{className:"gx-sub-am"},
+            React.createElement("span",{className:"num serif gx-subf-amt"},eur(sp.amount)),
+            React.createElement("span",{className:"gx-sub-mes"},porPer))),
+        f.vuelve&&React.createElement("div",{className:"gx-sub-vuelve gx-subf-vuelve"},t("gv5_sub_vuelve")),
+        React.createElement("div",{className:"gx-subf-et"},t("gv5_sub_ultimos")),
+        React.createElement("div",{className:"gx-subf-hist"},
+          sp.ult.map(function(x,i){
+            return React.createElement("div",{key:i,className:"gx-subf-fila"},
+              React.createElement("span",{className:"num"},new Date(x.ms).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})),
+              React.createElement("span",{className:"num gx-subf-fila-am"},eur(x.amount)));
+          })),
+        React.createElement("p",{className:"gx-subf-anio"},
+          tf(sp.per!=="mes"||sp.span===sp.months?"gv5_sub_anio":"gv5_sub_anio_si",{y:eur0(sp.yearly)})),
+        React.createElement("label",{className:"gx-subf-imp"},
+          React.createElement("span",null,t("gv5_sub_importe")),
+          React.createElement("span",{className:"num"},
+            React.createElement("input",{type:"text",inputMode:"decimal",value:amt.v,"data-testid":"sub-importe",
+              onChange:function(e){ setAmt({k:sp.key, v:e.target.value}); }}),
+            " € "+porPer)),
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-sub-accion":"recibos",
+          onClick:function(){ onRecibos(sp, amt.v); swipe.close(); }}, t("gv5_sub_recibos")),
+        React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-sub-accion":"baja",
+          onClick:function(){ tras(onBaja(sp)); }}, t("gv5_sub_baja")),
+        React.createElement("button",{type:"button",className:"gx-subf-no","data-sub-accion":"no",
+          onClick:function(){ tras(onNo(sp)); }}, t("sub_dismiss"))
+      )), document.body);
+}
+// La «i» de Suscripciones (SPEC §6.3): el texto que antes iba encima de la lista, en su hoja.
+function GxSubInfo({open, onClose}){
+  const swipe=useSheetSwipe(!!open, onClose);
+  useBackClose(!!open, swipe.close);
+  const titleRef=useRef(null), titleId=React.useId();
+  useEffect(function(){ if(open&&titleRef.current) titleRef.current.focus({preventScroll:true}); },[open]);
+  if(!open) return null;
+  return ReactDOM.createPortal(
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
+      React.createElement("div",Object.assign({className:"v4-sheet gx-subf","data-sheet":"sub-info",role:"dialog","aria-modal":"true","aria-labelledby":titleId,ref:swipe.sheetRef,
+          onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
+        React.createElement("div",{className:"v4-sheet-handle"}),
+        React.createElement("h1",{id:titleId,ref:titleRef,tabIndex:-1,className:"gx-subf-nm serif"},t("gv5_sub_info")),
+        [[t("gv5_sub_i_que_t"),t("gv5_sub_i_que")],[t("gv5_sub_i_como_t"),t("gv5_sub_i_como")],[t("gv5_sub_i_hacer_t"),t("gv5_sub_i_hacer")]].map(function(x,i){
+          return React.createElement("div",{key:i,className:"gx-subi"},
+            React.createElement("div",{className:"gx-subi-t"},x[0]),
+            React.createElement("div",{className:"gx-subi-d"},x[1]));
+        }),
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block",onClick:swipe.close},t("gv5_sub_i_ok"))
+      )), document.body);
+}
 /* El buscador solo se queda el dedo MIENTRAS SE ESCRIBE (R-12, 18/11/2026). Con `stopSwipe` fijo,
    deslizar para cambiar de pestaña no hacía nada si el dedo caía en él, y con «Mi ciclo» el
    buscador queda justo a media altura, donde se desliza (y=200 en un Pixel 5: 2 de 2 pasadas sin
@@ -723,8 +830,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // futuros y arregla otros gastos del mismo comercio que estuvieran en "Otros".
   // Subcategoría (#817): solo `state.subcats`; la fila del gasto y la nube no cambian.
   const setSub=function(ex,sub){ set(function(s){ return Object.assign({},s,{subcats:subPon(s.subcats,ex,sub)}); }); };
-  // `sub`: la de dentro elegida a la vez, desde el buscador.
-  const setCat=function(ex,newCat,sub){
+  const setCat=function(ex,newCat){
     if(withdrawalPending.current[ex.id]||sourceActionBusy(ex.id)) return;
     if(newCat==="traspaso" && canRecognizeWithdrawal(ex)){ recognizeWithdrawal(ex); return; }
     const mkey=catKey(ex.merchant);
@@ -809,14 +915,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const fuera={expenses:exps,catOverrides:ov,catRules:rules};
       // Cambiar de principal limpia la sub (#817): una sub solo vale bajo la suya.
       if(newCat!==ex.category && subOf(ex,s)) fuera.subcats=subPon(s.subcats,ex,null);
-      /* Las dos o ninguna: puesta aparte, con una operación en curso la principal se negaba y la de dentro borraba la
-         que había (23/12/2026). Va en la fila ya cambiada, no en la que se pintó. */
-      const cambiada=sub&&exps.find(function(e){ return e.id===ex.id; });
-      if(cambiada) fuera.subcats=subPon(fuera.subcats||s.subcats,cambiada,sub);
       /* Sacar él de traspaso una salida del banco es «esto no es un traspaso mío»: sin comercio
          («Movimiento») no se aprende regla ni override y la sincronización la volvía a pasar a traspaso
          (`salidasTraspasoPropio`, re-revisión 230, P2-2). Va en `reciboNo`, que viaja entre móviles. */
-      if((ex.category==="traspaso"||traspasoPropioDerivado(ex,s))&&newCat!=="traspaso"&&(esFilaDeBanco(ex)||nominaDicha(s,ex))) Object.assign(fuera,traspasoNoEsMio(s,ex,Date.now()));
+      if((ex.category==="traspaso"||traspasoPropioDerivado(ex,s))&&newCat!=="traspaso"&&esFilaDeBanco(ex)) Object.assign(fuera,traspasoPropioNoPon(s,ex,Date.now()));
       // «Esto no es la cuota»: lápida para que `marcarCuotasDeDeuda` no la vuelva a meter (4.21.0).
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
@@ -834,26 +936,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   useEffect(function(){ MC_ASIST.setCat=setCat; MC_ASIST.traspaso=recognizeOwnTransfer; return function(){ MC_ASIST.setCat=null; }; });
   // La pareja reconocida al leer no toca ninguna fila: decir que no es solo apuntar el veto, que viaja entre móviles.
   const noEsTraspaso=function(ex){
-    set(function(s){ return Object.assign({},s,traspasoNoEsMio(s,ex,Date.now())); });
+    set(function(s){ return Object.assign({},s,traspasoPropioNoPon(s,ex,Date.now())); });
     if(showToast) showToast(tf("v4_moved_cat",{cat:catName(ex.category)}));
-  };
-  /* «¿Es la misma nómina?»: guarda la respuesta y deja deshacerla. Se mira otra vez dentro del updater: si mientras tanto llegó
-     la del otro móvil, la pregunta ya no es la que tenía delante y se vuelve a enseñar en vez de contestarla por él. */
-  const [undoNomina,setUndoNomina]=useState(null);
-  useEffect(function(){
-    if(!undoNomina) return undefined;
-    const id=setTimeout(function(){ setUndoNomina(null); },6000);
-    return function(){ clearTimeout(id); };
-  },[undoNomina]);
-  const diceNomina=function(q,v,msg){
-    const k=nominaPreguntaClave(q), sigue=function(s){ return nominaPreguntas(s,Date.now()).some(function(o){ return nominaPreguntaClave(o)===k; }); };
-    if(!sigue(state)) return;
-    set(function(s){ return sigue(s)?Object.assign({},s,nominaDice(s,q.e,v,Date.now())):s; });
-    setUndoNomina({e:q.e,msg:msg});
-  };
-  const deshaceNomina=function(e){
-    set(function(s){ const r=nominaDeshace(s,e,Date.now()); return r?Object.assign({},s,r):s; });
-    setUndoNomina(null);
   };
   /* «Es la cuota de…» desde la ficha (4.22.2, su rechazo: «no la puedo cambiar manualmente?»).
      La fila va a «Deudas» con esa deuda y el comercio se aprende para el mes que viene. */
@@ -936,7 +1020,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
         return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id).state;
       };
-      if(intended&&intended.e)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
+      if(intended)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
       const marcada=fixedId!=null&&marcarCargosEnlazados(linkFixedPayment(withdrawalState.current,ex.id,fixedId,y,m,today,expected),y,m,today,ex.id).subir[0];
       set(apply);
       // El enlace es local, como siempre (sin red también vale); la marca viaja aparte, como desde Plan.
@@ -960,11 +1044,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        de verdad (`admiteMarcaDe`): con el recibo movido a otro banco no vuelve. */
     const repone=!!de&&reciboNoDe(state,fixedId,reciboNoIdentidad(ex),ex.id).length>0&&admiteMarcaDe(ex,de);
     if(!f&&!repone) return;
-    const warnings=f?fixedPaymentManualLinkWarnings(state,ex,f,y,m,today):[], soloVeto=!!f&&!!sinVetoAMano(state,ex,f);
-    const sub=repone||soloVeto?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))});
-    askConfirm({title:soloVeto?de.name:tf("f_receipt_confirm",{name:de.name}),
+    const warnings=f?fixedPaymentManualLinkWarnings(state,ex,f,y,m,today):[];
+    const sub=repone?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))});
+    askConfirm({title:tf("f_receipt_confirm",{name:de.name}),
       sub:warnings.length?React.createElement("span",null,sub,React.createElement("span",{style:{display:"block"},"data-testid":"receipt-manual-link-warning"},warnings.map(function(w){ return tf("f_receipt_possible_same",{name:w.name,date:fmtIsoCorto(w.date)}); }).join(" · "))):sub,
-      ok:t(warnings.length?"f_receipt_other_payment":soloVeto?"f_recibo_si":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
+      ok:t(warnings.length?"f_receipt_other_payment":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
   };
   /* El cargo lo dio por pagado el extracto SIN marca ni enlace a mano: la ficha no lo enseñaba y
      solo ofrecía cuotas, así que con dos recibos del mismo nombre no había forma de pasarlo al
@@ -1240,9 +1324,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const cat = ed.income ? (orig.amount<0 ? orig.category : "ingreso") : (orig.category==="ingreso" ? autoCategory(merch) : orig.category);
     const splitByEdit=(signed!==orig.amount||newDay!==origDay)&&!!gemeloAutomaticoDe(state,orig);
     if(splitByEdit) separarGemelo(orig);
-    let upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
+    const upd=Object.assign({},orig,{merchant:merch, amount:signed, category:cat});
     if(newDay!==origDay) upd.date=newDay;
-    if(signed!==orig.amount||newDay!==origDay) upd=ranuraLibre(state.expenses,orig,upd);
     /* Al renombrar un movimiento del banco, guardar CÓMO LO LLAMABA ÉL (2026-08-17). El dedup de
        Open Banking casa por día|importe|comercio, así que sin esto el siguiente sync no reconoce
        la fila renombrada y vuelve a meter el gasto — el caso de «Movimiento» de Trade Republic,
@@ -1276,10 +1359,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     }
     set(function(s){ return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
       expenses:s.expenses.map(function(x){ return x.id===orig.id?upd:x; })
-    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
-    nominaEdita(s,orig,upd)),orig,upd),orig,upd); });
+    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd))),orig,upd),orig,upd); });
     // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
-    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner}); subeEdicionesDeGasto(editCola.current); }
+    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd}); subeEdicionesDeGasto(editCola.current); }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
   };
 
@@ -1559,18 +1641,72 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       });
   },[set, state.categoryBudgets]);
   const subs=useMemo(function(){ return heavyOk?detectSubscriptions(expensesDef):[]; },[heavyOk,expensesDef]);
-  // Con el estado de ahora y no con el diferido: contestada, la pregunta se va en el acto. La respuesta va en caché dentro.
-  const nomPreg=heavyOk?nominaPreguntas(state,Date.now()):[];
-  /* EL CALENDARIO DE SUSCRIPCIONES (`src/lazy/calendario-*.js`, 23/12/2026) llega aparte y en reposo, para no pesar en el
-     arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada.
-     Si no llega, se dice en su sitio y en la cabecera: vacío y con una raya parecía que se habían borrado (24/12/2026). */
-  const enSubs=secc==="subs";
-  const [calEst,calVa,calOtra]=useTrozo("calendario-subs.js","CalendarioSubs",heavyOk,enSubs);
-  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:4):null;
-  const calModelo=useMemo(function(){ return heavyOk&&calOk?window.calSubsModelo(stateDef,subs):null; },
-    [heavyOk,calOk,subs,lapidasDef,state.fixed,state.oneoffs,state.bankTx,state.reciboNo,state.reciboBorrado,state.accounts,state.debts,state.subsDismissed,state.subsBaja,state.subsDentro,madridDay]);
-  // El calendario pone la cifra y el mes en la cabecera sin repintar Gastos entero, y la «i» abre su leyenda.
-  const subsLinea=useRef(null), subsInfo=useRef(null);
+  // Las que aún piden una decisión: activas, sin pasar a Recibos y sin descartar a mano. Las
+  // cuenta el globito del icono y las enseña su sección (antes se filtraban al pintar).
+  // «Ya la he dado de baja» (SPEC §6.4) guarda la fecha de su último cobro: se esconde mientras no
+  // llegue uno posterior, y si llega vuelve con aviso (darla de baja no es descartarla para siempre).
+  /* Lo que ya es un recibo no se propone (`subsDeRecibos`/`subEsRecibo`, 08): antes solo se
+     comparaba el nombre del recibo con el del comercio, y el agua de Recibos salía «por revisar»
+     con su cargo ya enlazado (11/11/2026). El motor va en su propio memo, con las porciones que
+     lee (`state` cambia en cada `set()`), y solo si hay alguna candidata: descartar o dar de baja
+     una no lo vuelve a pasar. */
+  const subsRecibos=useMemo(function(){
+    return (subs||[]).some(function(sp){ return sp.active; })?subsDeRecibos(state):null;
+  },[subs,state.fixed,state.oneoffs,state.expenses,state.bankTx,state.reciboNo,state.reciboBorrado,state.accounts,state.debts,state.deleted,madridDay]);
+  const novelSubs=useMemo(function(){
+    const dismissed=state.subsDismissed||[], baja=state.subsBaja||{};
+    return (subs||[]).filter(function(sp){
+      if(!sp.active) return false;
+      if(dismissed.indexOf(sp.key)!==-1) return false;
+      if(baja[sp.key]!=null && !(sp.lastMs>baja[sp.key])) return false;
+      return !subEsRecibo(state,sp,subsRecibos);
+    });
+  },[subs,state.subsDismissed,state.subsBaja,state.fixed,subsRecibos]);
+  const [subFicha,setSubFicha]=useState(null);
+  const [subInfo,setSubInfo]=useState(false);
+  // Cambiar de sección cierra las fichas (SPEC §2.2): salir de Gastos también vuelve a Movimientos.
+  useEffect(function(){ if(secc!=="subs"){ setSubFicha(null); setSubInfo(false); } },[secc]);
+  const subsBaja=state.subsBaja;
+  const abreSub=useCallback(function(key){
+    const sp=novelSubs.find(function(x){ return x.key===key; });
+    if(sp) setSubFicha({sp:sp, vuelve:!!subsBaja&&subsBaja[key]!=null});
+  },[novelSubs,subsBaja]);
+  const cierraSub=useCallback(function(){ setSubFicha(null); },[]);
+  const abreSubInfo=useCallback(function(){ setSubInfo(true); },[]);
+  const cierraSubInfo=useCallback(function(){ setSubInfo(false); },[]);
+  /* Las tres decisiones. «Pasar a Recibos» es lo de siempre (crea el recibo mensual en la cuenta
+     de Recibos, o la de «todo», con el día del último cobro) y se deshace borrándolo en Plan; las
+     otras dos no tienen vuelta atrás en la app, así que preguntan (resuelven a false si cancela). */
+  const subARecibos=function(sp, amtTxt){
+    const useAmt=parseFloat(String(amtTxt).replace(",","."))||sp.amount;
+    const acc=(state.accounts||[]).find(function(a){ return accRole(a)==="fijos"; })||(state.accounts||[]).find(function(a){ return accRole(a)==="ambos"; });
+    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.
+    const ent=(acc&&acc.ent)||((state.accounts||[]).length?"sabadell":"sin_banco");
+    // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.
+    // Con su periodo: un anual apuntado «al mes» contaría doce veces lo que se paga (237).
+    const f0=parseDate(sp.ult[0].e.date), freq=sp.per==="semana"?"semana":sp.per==="anio"?"anual":"mes";
+    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:ent });
+    if(freq==="anual") it.months=[f0.getMonth()+1];
+    const dd=f0.getDate(); if(freq!=="semana"&&dd>=1&&dd<=31) it.day=dd;
+    set(function(s){ return Object.assign({},s,{fixed:(s.fixed||[]).concat([it])}); });
+    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf(ent).label}));
+  };
+  const subBaja=function(sp){
+    return askConfirm({title:tf("gv5_sub_baja_q",{n:sp.name}), sub:t("gv5_sub_baja_sub"), ok:t("gv5_sub_baja_si")}).then(function(ok){
+      if(!ok) return false;
+      set(function(s){ const b=Object.assign({},s.subsBaja); b[sp.key]=sp.lastMs; return Object.assign({},s,{subsBaja:b}); });
+      showToast(tf("gv5_sub_baja_ok",{n:sp.name}));
+      return true;
+    });
+  };
+  const subNo=function(sp){
+    return askConfirm({title:tf("gv5_sub_no_q",{n:sp.name}), sub:t("gv5_sub_no_sub"), ok:t("sub_dismiss"), danger:true}).then(function(ok){
+      if(!ok) return false;
+      set(function(s){ return Object.assign({},s,{subsDismissed:(s.subsDismissed||[]).concat([sp.key])}); });
+      showToast(t("sub_dismissed_ok"));
+      return true;
+    });
+  };
   useEffect(()=>{ setVisible(CONFIG.PAGE_SIZE); },[preset,range,sel,bankSel,bucketSel,q,catFil]);
   /* LA PAGINACIÓN DE LA LISTA — sus fallos, y el de 2026-07-27.
      1. «Cuando bajas hacia abajo RAPIDÍSIMO deslizando se para cada cierto tiempo.» El centinela
@@ -1861,8 +1997,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return {top:top, line:line, meses:meses, fijos:false, mesesPres:mesesPres, ciclos:ciclosFila, etiquetaMes:etiquetaMes};
   },[monthSummary,cifra,cifraCat,cifraFil,catFil,mesesLista,preset,ciclos,cicloPas,cicloRango,madridDay,l10nKey]);
   /* La cabecera de las otras secciones (SPEC §3): Categorías enseña el gasto del periodo y su
-     margen (el mismo que arriba en Movimientos); la de Suscripciones la pone su calendario, que
-     cambia con el mes que enseña. No dependen del día visible: su `line` es siempre la misma. */
+     margen (el mismo que arriba en Movimientos); Suscripciones, lo que suman al mes las que
+     esperan decisión. No dependen del día visible: su `line` es siempre la misma. */
+  // Lo que pesa al mes cada una (`mensual`): un anual suma su doceava parte, no el cobro entero.
+  const subsMes=novelSubs.reduce(function(a,sp){ return a+(Number(sp.mensual)||0); },0);
   const cabSecc=useMemo(function(){
     let top;
     if(seccVista==="cats" && !catsActual){
@@ -1877,11 +2015,14 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const pres=cab.pres||cab.top;
       top={n:pres.n, favor:pres.favor, sub:pres.sub, ym:cab.ciclos?cab.top.ym:catsYm, pre:tf("gv5_cats_pre",{period:per}),
         tail:r==null?null:tf(r<0?"gv5_over":"gv5_under",{x:x}), tone:r==null?null:r<0?"coral":"mint"};
-    } else top={n:null, ym:null, pre:""};
+    } else {
+      const n=novelSubs.length;
+      top={n:heavyOk?subsMes:null, ym:null, pre:!heavyOk?"":n?tf("gv5_subs_n",{n:n}):t("gv5_subs_none")};
+    }
     // En Mi ciclo, Categorías lleva la misma fila de ciclos: enseña el desglose del ciclo elegido.
     const meses=seccVista==="cats"?(cab.ciclos||cab.mesesPres):null;
     return {top:top, line:function(){ return top; }, meses:meses, fijos:!!meses, ciclos:seccVista==="cats"?cab.ciclos:null};
-  },[seccVista,cab,cifra,catsActual,catsYm,preset,cicloPas,monthSummary,madridDay,l10nKey]);
+  },[seccVista,cab,cifra,catsActual,catsYm,preset,cicloPas,monthSummary,novelSubs,subsMes,heavyOk,madridDay,l10nKey]);
   /* Tocar un mes salta a su primer día. Si aún no está pintado (la lista va por tandas), se
      amplía la tanda y el salto se hace al montarse el día. El mes en curso es volver arriba. */
   const diasRef=useRef(null);
@@ -1993,9 +2134,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     setSecc(id); setCatFil(null);
   },[]);
   useTironSeccion(rootRef,{activo:!ancho, seg:secc, orden:GX_SECC,
-    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`). El calendario, solo de lado:
-    // ocupa media pantalla y tirar desde él no hacía nada (23/12/2026).
-    ignora:"[data-noswipe]:not([data-cal])",
+    // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`).
+    ignora:"[data-noswipe]",
     capa:function(id){ return seccElRef.current[id]; },
     alPasar:function(id){ setSecc(id); setCatFil(null); }});
   /* CATEGORÍAS → FILTRO (SPEC §5): tocar una categoría lleva a Movimientos con esa categoría y el
@@ -2207,8 +2347,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     React.createElement("div",{className:"gx-izq"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,
       onMes:cabVista.ciclos?eligeCiclo:cabVista.fijos?eligeMes:irAMes, mesesAria:cabVista.ciclos?"gv5_ciclos":"gv5_meses", stopSwipe:stopSwipe, diasRef:diasRef, saltoForzadoRef:saltoForzadoRef,
-      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:calModelo?calModelo.ojos:0, vacia:vacia, subsLinea:subsLinea, subsFalta:calFalta==null?null:mediasTxt(calFalta),
-      onInfo:enSubs&&calModelo&&calModelo.items.length?function(){ subsInfo.current(); }:null}),
+      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:novelSubs.length, vacia:vacia,
+      onInfo:secc==="subs"&&heavyOk?abreSubInfo:null}),
     /* CATEGORÍAS (SPEC §5): el desglose que antes iba encima de la lista. Sin barra del presupuesto
        arriba (el dueño, 26/10/2026: «quítala, no me gusta»): la cifra y la línea de estado de la
        cabecera ya dicen cuánto queda o cuánto te has pasado.
@@ -2251,14 +2391,19 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // #860: el catálogo entero, también las que no tienen gasto en el periodo.
       React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
         onClick:function(){ setCatalogo(true); }},t("f_cat_all_title")+" ›"))),
-    /* SUSCRIPCIONES: el calendario de sus cobros, con la lista del mes debajo. Mientras la detección no ha corrido (`heavyOk`)
-       o el trozo no ha llegado no se afirma nada; si no va a llegar, se dice por qué. */
+    /* SUSCRIPCIONES (SPEC §6): bandeja de las que piden decisión (activas, sin pasar a Recibos, sin
+       descartar ni dar de baja), una tarjeta por cada una y su ficha al tocarla. Vacía, lo dice en
+       vez de dejar la sección en blanco. Mientras la detección no ha corrido (`heavyOk`, se
+       difiere a propósito) no se afirma nada. */
     capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
-      calFalta!=null && React.createElement("div",{className:"empty",role:"status","data-testid":"gastos-subs-falta"},
-        React.createElement("div",{className:"ttl"},mediasTxt(calFalta)),
-        React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
-        React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
-      calModelo && React.createElement(window.CalendarioSubs,{m:calModelo, state:state, set:set, activa:enSubs, lineaRef:subsLinea, infoRef:subsInfo, showToast:showToast, l10n:l10nKey})))),
+      !heavyOk ? null
+      : novelSubs.length
+        ? React.createElement("div",{className:"gx-subs-lista"},
+            novelSubs.map(function(sp){ return React.createElement(GxSubTarjeta,{key:sp.key,sp:sp,vuelve:!!subsBaja&&subsBaja[sp.key]!=null,onOpen:abreSub,l10n:l10nKey}); }))
+        : React.createElement("div",{className:"gx-vacio"},
+            React.createElement("div",{className:"gx-vacio-ic","aria-hidden":true},"✓"),
+            React.createElement("div",{className:"gx-vacio-t serif"},t("gv5_subs_ok_t")),
+            React.createElement("div",{className:"gx-vacio-d"},t("gv5_subs_ok_d")))))),
     capa("movs", React.createElement(React.Fragment,null,
       !vacia && React.createElement("div",{className:"filters"},
         // Filtros vive PEGADO al buscador (2026-08-05): los dos acotan la misma lista de abajo,
@@ -2300,7 +2445,6 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Encima de la lista porque es justo lo que falta en ella: gastos de TR que no entraron
       // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
       React.createElement(AvisoTrSordo,{expenses:state.expenses}),
-      nomPreg.length>0&&React.createElement(NominaPregunta,{key:nominaPreguntaClave(nomPreg[0]),q:nomPreg[0],state:state,onDice:diceNomina}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
         q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
         openDetail:openDetail, reordenRefCb:reordenRefCb,
@@ -2309,6 +2453,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        debajo para llegar a la cabecera (lo resuelve la raya de `GastosCabecera` al final de la
        lista). Ese hueco, con el borde de la última tarjeta asomando bajo la cabecera, era el
        «sigue habiendo esto al final» (25/10/2026). */
+    React.createElement(GxSubFicha,{f:subFicha, onClose:cierraSub, onRecibos:subARecibos, onBaja:subBaja, onNo:subNo}),
+    React.createElement(GxSubInfo,{open:subInfo, onClose:cierraSubInfo}),
     React.createElement(GxCatalogo,{open:catalogo, onClose:function(){ setCatalogo(false); }, onFiltra:filtraCat}),
     React.createElement(GastosFilterSheet,{
       open:filterOpen, onClose:function(){ setFilterOpen(false); },
@@ -2341,68 +2487,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           const next=Object.assign({},current);delete next[key];return next;
         });});
       },
-      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, deshaceNomina:deshaceNomina, setApp:set
+      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, setApp:set
     }),
-    undoNomina && !undoDelete && ReactDOM.createPortal(
-      React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"nomina-undo"},
-        React.createElement("span",null,undoNomina.msg),
-        React.createElement("button",{type:"button",onClick:function(){ deshaceNomina(undoNomina.e); }},t("f_undo"))),document.body),
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
         React.createElement("span",null,t(undoDelete.paired?"g_auto_deleted":"f_undo_deleted")),
         React.createElement("button",{type:"button",onClick:undoLastDelete},t("f_undo"))),document.body)
   );
-}
-
-// Qué se le está preguntando y qué respuestas había: si algo de esto cambia, es otra pregunta.
-function nominaPreguntaClave(q){
-  const ids=function(l){ return l.map(function(x){ return x.id; }).join(","); };
-  return [q.tipo,q.e.id,ids(q.ns),ids(q.ss),q.g?q.g.cab.map(function(d){ return d.h; }).sort().join(","):""].join("|");
-}
-/* «POR REVISAR»: ¿ES LA MISMA NÓMINA? (23/12/2026). Encima de la lista, de una en una, con todos los apuntes de los que se habla
-   a la vista. Si hay varias nóminas o varias salidas no se marca ninguna: elegir por él sería contestar por él. */
-function NominaPregunta({q,state,onDice}){
-  const tarde=q.tipo==="salida";
-  const [n,setN]=useState(q.ns.length===1?q.ns[0]:null), [sal,setSal]=useState(q.ss.length===1?q.ss[0]:null);
-  const fila=function(x,elegida,elige){
-    const ent=expenseBankOf(x), cta=ownTransferAccount(state,x), entra=x.amount<0;
-    const nombre=cta&&String(cta.name||"").trim(), banco=entOf(ent).label||"";
-    const dentro=[React.createElement(Mono,{key:"m",ent:ent,size:28}),
-      React.createElement("span",{key:"t",className:"nq-t"},
-        React.createElement("b",null,comercioVisto(x,state.merchantAlias)||"—"),
-        React.createElement("small",null,[gxFecha(parseDate(x.date),"dia").replace(/,/g,""),banco,nombre!==banco?nombre:""].filter(Boolean).join(" · "))),
-      React.createElement("span",{key:"i",className:"nq-i num"+(entra?" pos":"")},(entra?"+":"−")+eur(Math.abs(x.amount)))];
-    return elige?React.createElement("button",{key:x.id,type:"button",role:"radio","aria-checked":elegida,"data-nq":x.id,className:"nq-f nq-elige"+(elegida?" on":""),onClick:function(){ elige(x); }},dentro)
-      :React.createElement("div",{key:x.id,"data-nq":x.id,className:"nq-f"},dentro);
-  };
-  const grupo=function(rotulo,filas,elegida,elige){
-    const varias=filas.length>1;
-    return filas.length>0&&React.createElement("div",varias?{role:"radiogroup","aria-label":t(rotulo)}:null,
-      React.createElement("div",{className:"nq-h"},t(rotulo)),
-      filas.map(function(x){ return fila(x,elegida===x,varias?elige:null); }),
-      varias&&elige===setSal&&!tarde&&React.createElement("button",{type:"button",role:"radio","aria-checked":elegida==="ninguna","data-testid":"nomina-ninguna",
-        className:"nq-f nq-elige"+(elegida==="ninguna"?" on":""),onClick:function(){ setSal("ninguna"); }},t("nq_ninguna")));
-  };
-  const lista=!!n&&(!q.ss.length||!!sal);
-  const si=function(){
-    if(tarde) return onDice(q,{r:"si",n:n,s:sal,x:q.g.x},t("nq_ok_sal"));
-    const no=sal==="ninguna";
-    onDice(q,{r:"si",n:n,s:no?null:sal,x:no?q.ss:[]},t("nq_ok_si"));
-  };
-  const no=function(){
-    if(tarde) return onDice(q,{r:"si",n:n,s:null,x:q.g.x.concat(q.ss)},t("nq_ok_sal_no"));
-    onDice(q,{r:"no"},t("nq_ok_no"));
-  };
-  return React.createElement("section",{className:"v4-card nq","data-testid":"nomina-pregunta","data-tipo":q.conflicto?"conflicto":q.tipo,"aria-label":t("nq_t")},
-    React.createElement("div",{className:"nq-k"},t("nq_t")),
-    React.createElement("h3",null,t(tarde?"nq_q_sal":"nq_q")),
-    q.conflicto&&React.createElement("p",{"data-testid":"nomina-conflicto"},t("nq_conf")),
-    grupo("nq_h_e",[q.e]),
-    grupo("nq_h_n",q.ns,n,setN),
-    grupo("nq_h_s",q.ss,sal,setSal),
-    React.createElement("div",{className:"nq-b"},
-      React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"nomina-si",disabled:!lista,onClick:si},t(tarde?"nq_si_sal":"nq_si")),
-      React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"nomina-no",onClick:no},t(tarde?"nq_no_sal":"nq_no"))));
 }
 
 /* Secciones de Gastos v5 en el orden del tirón (fijo: ver `useTironSeccion`) y su nombre. */
@@ -2629,23 +2720,21 @@ function GxCatSubs({id, color, subs, abierta, onFiltra}){
    con subs la despliega como el desglose; una sub o «Ver todos» filtra Movimientos; sin subs,
    filtra directa. Solo lectura: no gestiona categorías. */
 function GxCatalogo({open, onClose, onFiltra}){
-  const swipe=useSheetSwipe(!!open,onClose), sobreTeclado=useHojaSobreTeclado(!!open);
+  const swipe=useSheetSwipe(!!open,onClose);
   useBackClose(!!open,swipe.close);
-  const [ab,setAb]=useState(null), [q,setQ]=useState("");
-  useEffect(function(){ if(open) setQ(""); },[open]);
+  const [ab,setAb]=useState(null);
   const lista=useMemo(function(){ return catalogoCategorias(); },[]);
   if(!open) return null;
   const va=function(id,sub){ swipe.close(); onFiltra(id,sub); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo"+(q.trim()?" buscando":""),style:sobreTeclado,"data-testid":"gastos-catalogo",ref:swipe.sheetRef,
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo","data-testid":"gastos-catalogo",ref:swipe.sheetRef,
         onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-section-h"},
           React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
           React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
-        React.createElement(CatBuscador,{q:q,onQ:setQ}),
-        q.trim()?React.createElement(CatResultados,{q:q,ids:lista.map(function(c){ return c.id; }),onPick:va}):React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
+        React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
           const cat=catOf(c.id), hay=c.subs.length>0, abierta=ab===c.id, ti=abierta?undefined:-1;
           return React.createElement(React.Fragment,{key:c.id},
             React.createElement("button",{type:"button",className:"v4-gastos-cat gx-cat","data-cat":c.id,"aria-expanded":hay?abierta:undefined,
@@ -2723,9 +2812,8 @@ function gxRayaExtra(compact, conMeses, fijos){ return !compact||fijos?0:conMese
    `opacity` sobre una caja de alto fijo: bajar no recoloca nada de la lista. El scroll se lee en
    un `requestAnimationFrame` y el día se busca por bisección entre los encabezados ya pintados,
    así cada frame cuesta unas pocas lecturas aunque haya meses enteros cargados. */
-function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia, subsLinea, subsFalta}){
+function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia}){
   const [vista,setVista]=useState({k:null, ym:null, compact:false});
-  const [subsLin,setSubsLin]=useState(null); subsLinea.current=setSubsLin;
   const headRef=useRef(null), mesesRef=useRef(null), calcRef=useRef(null);
   // El cálculo vive en un efecto montado una vez: lee si hay meses por ref, no por cierre viejo.
   const conMesesRef=useRef(!!meses); conMesesRef.current=!!meses;
@@ -2781,8 +2869,7 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
   },[]);
   // Datos nuevos (un filtro, un gasto que entra): el día de debajo puede ser otro.
   useEffect(function(){ if(calcRef.current) calcRef.current(); },[cab,ancho]);
-  const falta=secc==="subs"&&subsFalta;
-  const line=falta?{n:null,pre:falta}:secc==="subs"&&subsLin?subsLin:vista.k==null?cab.top:cab.line(vista.k, vista.ym);
+  const line=vista.k==null?cab.top:cab.line(vista.k, vista.ym);
   const ymSel=line.ym||(cab.top&&cab.top.ym);
   /* La pastilla del mes activo se DESLIZA (referencia del dueño, 20/10): una sola capa que se
      mueve con `transform` hasta el mes nuevo; su ancho se fija sin animar. Y la fila se desplaza
@@ -2824,7 +2911,7 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       !vacia && React.createElement(GxSecciones,{ancho:ancho, secc:secc, onSecc:onSecc, nSubs:nSubs})),
     /* Sin un solo gasto, solo el título: «0,00 €» en grande y «700 € por debajo» celebraban no
        haber empezado, y los iconos de sección llevaban a pantallas vacías (app vacía, 08/12/2026). */
-    !vacia && !falta && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
+    !vacia && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
     !vacia && React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
       line.hasta ? React.createElement(React.Fragment,null,React.createElement("span",{className:"gx-hasta"},line.hasta)," · ") : null,
       React.createElement("span",null,line.pre),
@@ -3330,10 +3417,8 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
      vez (aunque ya no esté activa), para poder seguir filtrando las aportaciones que quedaron. */
   const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT],conHogar?[APORTE_HOGAR_CAT]:[]);
   const needle=qCat.trim().toLowerCase();
-  // Aquí se marcan principales: «medicinas» enseña Salud, que es donde están.
-  const casan=needle?new Set(buscaCategorias(qCat,allCats.map(function(c){ return c.id; })).map(function(r){ return r.cat; })):null;
   const cats=needle
-    ? allCats.filter(function(c){ return casan.has(c.id) || c.id.indexOf(needle)!==-1; })
+    ? allCats.filter(function(c){ return catName(c.id).toLowerCase().indexOf(needle)!==-1 || c.id.indexOf(needle)!==-1; })
     : allCats;
   const toggle=function(setter,id){
     setter(function(prev){
@@ -3477,7 +3562,7 @@ function reciboConImporte(state,f,x){
   const a=f.freq?occAmountIn(f,Number(ds.slice(5,7)),Number(ds.slice(0,4))):Number(f.amount);
   return a>0?f.name+" · "+eur(a):f.name;
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, deshaceNomina, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -3565,8 +3650,6 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const [calOpen,setCalOpen]=useState(false);
   const [bankOpen,setBankOpen]=useState(false);
   const [allCatsOpen,setAllCatsOpen]=useState(false);
-  const [avisoOpen,setAvisoOpen]=useState(false);
-  useEffect(function(){ if(!abierto) setAvisoOpen(false); },[abierto]);
   const [adjustOpen,setAdjustOpen]=useState(null);
   // El teclado del importe, plegado hasta que se toca el importe (16/11).
   const [editaImporte,setEditaImporte]=useState(false);
@@ -3678,13 +3761,9 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     React.createElement("div",{className:"v4-chips wrap"},reciboSi,
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-recibo-no",onClick:function(){ quitarRecibo(exp); }},t("f_recibo_no"))));
   const parDerivado=!CAT_NEUTRAS[exp.category]&&traspasoPropioDerivado(exp,state);
-  // Lo que contestó de esta nómina, con su vuelta atrás. En la salida se queda «No es un traspaso»: la nómina puede ser la misma y la salida, otra.
-  const nomDicha=nominaDicha(state,exp), nomEs=nomDicha&&(nomDicha.r==="no"?"nq_f_no":String(nomDicha.e.id)===String(exp.id)?"nq_f_e":"nq_f_s");
   const afterMeta=React.createElement(React.Fragment,null,
-    nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-nomina"},tf(nomEs,{d:nomDicha.n?gxFecha(parseDate(nomDicha.n.date),"dia").replace(/,/g,""):""})),
-    nomDicha&&deshaceNomina&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-nomina-deshacer",style:{marginBottom:16},onClick:function(){ deshaceNomina(nomDicha.e); }},t("f_undo")),
-    parDerivado&&!nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t("f_traspaso_derivado")),
-    parDerivado&&noEsTraspaso&&nomEs!=="nq_f_e"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",style:{marginBottom:16},onClick:function(){ noEsTraspaso(exp); }},t("f_traspaso_no")),
+    parDerivado&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t("f_traspaso_derivado")),
+    parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",onClick:function(){ noEsTraspaso(exp); }},t("f_traspaso_no")),
     calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
     duplicate,paired,reciboAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
@@ -3731,7 +3810,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
      veto de uno de ellos no tenía vuelta atrás desde la ficha. */
   const receiptOptions=(state.fixed||[]).filter(function(f){
     // Bloquea solo una prueba real: un `paidYm` sin cargo detrás no puede esconder el cargo que lo paga (INC-1810-04).
-    return vetadoAqui(f)||sinVetoAMano(state,exp,f)||fixedExpenseEligible(state,exp,f,receiptYear,receiptMonth,receiptToday)&&
+    return vetadoAqui(f)||fixedExpenseEligible(state,exp,f,receiptYear,receiptMonth,receiptToday)&&
       (!fixedPaymentEvidence(fixedPaymentState(state,f,receiptYear,receiptMonth,receiptToday))||(receiptLinked&&receiptLinked.id===f.id));
   });
   // Los puntuales no se vinculan a mano; solo se ofrece el que se vetó para ESTE cargo (cuarta revisión).
@@ -3835,8 +3914,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     panelVisto && React.createElement("div",{className:"v4-ficha-fold"+(despliegue.dentro&&adjustOpen?" open":"")},
       React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},adjustOpen?null:{"aria-hidden":"true",inert:""}),panelVisto)),
     exp.notePending&&React.createElement("div",{className:"hint",role:"status","data-testid":"expense-note-pending"},
-      t("g_note_unconfirmed")," ",React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){saveNote(exp,exp.note);}},t("g_note_retry"))),
-    mcAvisosDe()&&React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-testid":"exp-aviso",style:{marginTop:12},onClick:function(){ setAvisoOpen(true); }},t("av_title"))
+      t("g_note_unconfirmed")," ",React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){saveNote(exp,exp.note);}},t("g_note_retry")))
   );
   const amountChange=auto?function(){ lockedToast(); }:function(updater){
     setEditExp(function(p){ const v=typeof updater==="function"?updater(p.amount):updater; return Object.assign({},p,{amount:v}); });
@@ -3883,67 +3961,42 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
       )
     ),document.body);
   return React.createElement(React.Fragment,null,main,
-    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){ setCat(exp,id,sub); }}),
-    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
+    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}));
 }
 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
    («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
-   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie.
-   Sin notas de lo apartado ni de la despensa: las quitó el dueño el 23/12/2026 («cuanto menos texto, mejor»). La cuenta
-   del límite está en Plan, en el detalle de Gastos. */
-function BudgetSheet({open, budget, state, onClose, onSave}){
-  /* Lo que propone el Plan (`limiteSugerido`). Solo con la hoja abierta: cerrada sigue montada en Inicio y recorrería el
-     histórico con cada gasto. El día va en las dependencias: con la hoja abierta a medianoche seguía la cuenta del mes anterior.
-     Sin presupuesto guardado se parte de esa cifra; los 700 € quedan para cuando no hay propuesta. */
-  const hoy=open?madridYmdParts(Date.now()):null;
-  const propuesta=useMemo(function(){ return open&&state?limiteSugerido(state,Date.now()):null; },[hoy&&hoy.ym+"-"+hoy.d].concat(RPT_DEPS_REPARTO(state||{})));
-  // Recién actualizada puede tener aún los idiomas de antes, sin estos textos: hasta que lleguen no se propone, que saldrían las claves.
-  const sug=t("v4_budget_usar")==="v4_budget_usar"?null:propuesta;
-  const partida=Math.max(100, Math.round(budget||(sug?sug.c/100:700)));
-  /* `mano` es lo elegido en esta apertura (− + o «Usar»). Sin elegir se ve `partida`, que sigue a los datos: con la hoja abierta antes de que
-     llegaran se quedaba en los 700 € de relleno y «Guardar» los guardaba (repaso del 23/12/2026). */
-  const [mano,setMano]=useState(null), b=mano==null?partida:mano;
-  const suma=function(n){ setMano(function(x){ return Math.max(100,(x==null?partida:x)+n); }); };
+   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
+function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
+  const [b,setB]=useState(budget||700);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open) setMano(null);
+    if(open) setB(Math.max(100, Math.round(budget||700)));
   }
-  useEffect(function(){ if(open) setMano(null); },[open,budget]);
+  useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
-  /* De dónde sale la propuesta, en una línea: sin céntimos y con el símbolo solo al final. Lo que ya apartan las metas no va aquí, porque
-     Inicio lo quita después. La palabra del ahorro es la del Plan: con los idiomas de antes en la caché, una clave nueva saldría cruda. */
-  const L=sug&&limiteCuenta(sug,DISP.k), trozos=[];
-  if(L){
-    const num=function(n){ return eur0(n/DISP.k).slice(0,-1-DISP.sym.length); };
-    [["s",L.s],["r",L.r],["d",L.d]].forEach(function(x){ if(x[1]>0) trozos.push(tf("v4_budget_sug_"+x[0],{x:num(x[1])})); });
-    if(L.a>0) trozos.push(t("rpt_aho").toLowerCase()+" "+num(L.a));
-  }
-  const cuenta=L?trozos.join(" − ")+(L.a<=0&&L.q!==Math.round(sug.c/100*DISP.k)?" = "+eur0(L.q/DISP.k):" "+DISP.sym):"";
+  const nota=function(id,txt){ return React.createElement("p",{className:"hint","data-testid":"budget-sheet-"+id,style:{margin:"14px 0 0",textAlign:"center"}},txt); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
-        React.createElement("div",{className:"v4-sheet-body"},
-          React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
-          React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
-          React.createElement("div",{className:"v4-ob-stepper"},
-            React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ suma(-50); }},"−"),
-            React.createElement("div",{className:"serif num"}, eur0(b)),
-            React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ suma(50); }},"+")
-          ),
-          /* La propuesta y de dónde sale. Pone la cifra en el contador y nada más: se guarda con «Guardar» (21/12/2026). */
-          sug&&React.createElement("div",{style:{marginTop:14,textAlign:"center",containerType:"inline-size"}},
-            React.createElement("button",{type:"button",className:"chip"+(b===sug.c/100?" active":""),"aria-pressed":b===sug.c/100,"data-testid":"budget-sheet-sugerido",
-              onClick:function(){ setMano(sug.c/100); }}, tf("v4_budget_usar",{x:eur0(sug.c/100)})),
-            // Una sola línea siempre: si no cabe (letra Enorme, cifras largas), encoge la letra según lo que mida el texto.
-            React.createElement("p",{className:"hint","data-testid":"budget-sheet-sugerido-cuenta",style:{margin:"8px 0 0",whiteSpace:"nowrap",fontSize:"min(12px,"+Math.floor(2050/cuenta.length)/10+"cqi)"}}, cuenta))),
+        React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
+        React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
+        React.createElement("div",{className:"v4-ob-stepper"},
+          React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
+          React.createElement("div",{className:"serif num"}, eur0(b)),
+          React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
+        ),
+        /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
+           1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
+        apartado>0&&nota("reserved",tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&nota("despensa",tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

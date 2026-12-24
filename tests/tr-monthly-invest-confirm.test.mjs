@@ -159,7 +159,7 @@ function timeoutHarness(){
   }};
   const cloud=vm.runInContext("cloud",cc);
   cloud.confirmTrMonthlyInvestment=(e,read)=>method(cc.Date,sdk,cc.isExpenseUuid,cc.trMonthlyProposal,cc.trMonthlyRowMatches,cc.obConfirmedCanUpload,cc.mcDataUid,e,read).then(ack=>{api.acceptedAcks++;return ack;});
-  const addBody=core.match(/async addExpense\(e, owner\)\{([\s\S]*?)\n    \},/)[1],add=new AsyncFunction("sb","obConfirmedCanUpload","expenseSourceForCloud","isExpenseUuid","withNotaFallback","mcDataUid","e","owner",addBody);
+  const addBody=core.match(/async addExpense\(e\)\{([\s\S]*?)\n    \},/)[1],add=new AsyncFunction("sb","obConfirmedCanUpload","expenseSourceForCloud","isExpenseUuid","withNotaFallback","mcDataUid","e",addBody);
   cloud.enabled=()=>true;cloud.addExpense=e=>add(sdk,cc.obConfirmedCanUpload,cc.expenseSourceForCloud,cc.isExpenseUuid,cc.withNotaFallback,cc.mcDataUid,e);cloud.logEvent=()=>Promise.resolve();
   cloud.pullExpenses=async proof=>{api.reads++;const rows=api.server.user_id===api.sessionRef.current?.user?.id?[plain(api.server)]:[];if(api.readGate)await api.readGate.promise;if(api.failRead)throw Error("synthetic offline");proof.valid=true;proof.userId=api.sessionRef.current.user.id;return rows;};
   cloud.pullState=async()=>null;
