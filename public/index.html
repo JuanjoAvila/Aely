@@ -111,7 +111,7 @@
        (auditoría 15/11). */
     --blue:#3E80C8; --bellota:#A85F16; --tan:#B8890F; --cream:#7A6F5A;
     --text:#141F18; --muted:#53685B; --muted-2:#5F6F66; --coral:#B8432E; --coral-dim:#F1D2CB;
-    --shadow:0 16px 34px -24px rgba(20,40,30,.35);
+    --shadow:0 16px 34px -24px rgba(20,40,30,.35); --sg:rgba(20,40,30,.3);
   }
   /* Azul (modo oscuro fresquito) */
   html[data-theme="blue"]{
@@ -1999,7 +1999,7 @@
   /* Encogida, el fondo llega hasta debajo de la fila de meses (36 px fuera de la caja). Sin fila de
      meses (Mi ciclo, Rango, Todo) se queda 16 px DENTRO: 8 px bajo la línea, que sube 12 al
      encogerse. Sin esto quedaba una franja vacía sobre la lista (rechazo 4.26.164, 24/10). */
-  .gx-head.compact::before{bottom:16px;box-shadow:0 12px 20px -14px rgba(0,0,0,.8);}
+  .gx-head.compact::before{bottom:16px;box-shadow:0 12px 20px -14px var(--sg,rgba(0,0,0,.8));}
   .gx-head.compact.con-meses::before{bottom:-36px;}
   /* En Categorías y con filtro de categoría la fila de meses está SIEMPRE (SPEC §2.1): va dentro de
      la caja, que crece lo que mide, para no tapar la primera fila; encogida ya no sobresale. */
@@ -14309,6 +14309,14 @@ function entTint(c, pct){
   return /^(var|color-mix)\(/.test(String(c))?"color-mix(in srgb, "+c+" "+pct+"%, transparent)":c+(pct<20?"22":"44");
 }
 
+/* Una sola palabra = un ticker («TSM», «MU»): se enseña ENTERO, que es como lo llama el bróker.
+   Con la primera letra de cada palabra salían «T» y «M», que no dicen nada. */
+function inicialesDe(nombre, max){
+  const trozos=String(nombre||"").replace(/[^\p{L}\p{N} ]+/gu," ").trim().split(/\s+/).filter(Boolean);
+  return (trozos.length===1
+    ? trozos[0].slice(0,max)
+    : trozos.slice(0,2).map(function(w){ return w[0]; }).join("")).toUpperCase() || "··";
+}
 /* LOGO DE UNA INVERSIÓN — la EMPRESA, no el banco que la custodia (2026-09-11).
    Pidió ver NVIDIA, Alphabet, Broadcom, Meta… con su logo, como los ve en Revolut y en Trade
    Republic. Eligió la opción C: los que se puedan, guardados en la app; el resto con su
@@ -14333,17 +14341,34 @@ function LogoInv({nombre, ent, size, kind}){
      TSM, MU, el oro y los dos fondos salían TODOS como «Rv», «TR» o «MI» — cinco filas distintas
      con la misma marca del custodio, que es justo lo que él llamó cutre (11/9). La fila es un
      activo: enseña lo que ES, no dónde está guardado. */
-  const trozos=String(nombre||"").replace(/[^\p{L}\p{N} ]+/gu," ").trim().split(/\s+/).filter(Boolean);
-  /* Una sola palabra = un ticker («TSM», «MU»): se enseña ENTERO, que es como lo llama el bróker.
-     Con la primera letra de cada palabra salían «T» y «M», que no dicen nada. */
-  const ini=(trozos.length===1
-    ? trozos[0].slice(0,4)
-    : trozos.slice(0,2).map(function(w){ return w[0]; }).join("")).toUpperCase() || "··";
+  const ini=inicialesDe(nombre,4);
   return React.createElement("div",{className:"mono",title:nombre||"","aria-label":nombre||"",
     style:{width:size,height:size,borderRadius:Math.round(size*0.275),flex:"0 0 auto",
       display:"grid",placeItems:"center",background:"var(--sur2)",color:"var(--muted)",
       border:"1px solid var(--line-soft)",fontWeight:800,
       fontSize:Math.max(10,Math.round(size*0.32)),letterSpacing:"-0.02em"}}, ini);
+}
+/* EL ICONO DE UN COBRO POR SU NOMBRE (orden 173, 24/12/2026): el logo si la marca es segura; si no, el icono de lo que es; y en
+   «Otros», sus iniciales. La tabla y los trazos van aparte (src/lazy/marcas.js), en reposo: hasta que llegan, y sin ellos, el
+   icono de la categoría. Suscripciones, y luego Gastos y Recibos, llaman a esto y a nada más. */
+let _marcas=null;
+function marcasCarga(){ return _marcas=_marcas||trozoCarga("marcas.js","mcMarcaDe").catch(function(){ _marcas=null; }); }
+// Quien pinta iconos la llama una vez: pide la tabla y repinta cuando llega.
+function useMarcas(){
+  const [hay,setHay]=useState(!!window.mcMarcaDe);
+  useEffect(function(){ marcasCarga().then(function(){ setHay(!!window.mcMarcaDe); }); },[]);
+  return hay;
+}
+function iconoDe(nombre, cat){
+  const m=window.mcMarcaDe?mcMarcaDe(nombre,cat):{}, c=catOf(cat);
+  return {marca:m.marca,icon:m.icon||c.icon,color:m.color||c.color,ini:!m.marca&&!m.icon&&c.id==="otros"?inicialesDe(nombre,2):""};
+}
+function IconoDe({nombre, cat, size}){
+  const x=iconoDe(nombre,cat), liso=x.marca||x.ini;
+  return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","aria-hidden":true,
+    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.58),
+      background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:liso&&"inset 0 0 0 1px var(--line)"}},
+    x.marca?mcMarcaSvg(x.marca,size*0.64):x.ini||x.icon);
 }
 /* Ayuda contextual: un «?» discreto que explica la tarjeta en cristiano (para no-técnicos). */
 function HelpTip({text}){
@@ -20279,7 +20304,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const enSubs=secc==="subs";
   useEffect(function(){
     if(!heavyOk||calOk) return undefined;
-    let vivo=true;
+    let vivo=true; marcasCarga();
     trozoCarga("calendario-subs.js","CalendarioSubs").then(function(){ if(vivo) setCalOk(true); },function(){ if(vivo&&enSubs) showToast(t("err_offline")); });
     return function(){ vivo=false; };
   },[heavyOk,calOk,enSubs]);
@@ -40836,7 +40861,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="2ffd3e31be5ba6aa2298d70fd70ef00f051e13962984f8aa2c9aced4b2e05e15";
+var _rnSha="7c4fae3e2863b6259df6e3b49a2ff651287215c2fdfe4c8b6a9420bb03928e7d";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
