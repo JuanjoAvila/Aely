@@ -209,6 +209,50 @@ try {
     promote(repo); code(repo); git(repo, "checkout", "-qb", "beta"); verdict(repo, 0, /⊘ rama beta:/, { GITHUB_REF_NAME: "main" });
   });
   test("real-main-not-env-beta", repo => { promote(repo); code(repo); verdict(repo, 1, fail, { GITHUB_REF_NAME: "beta" }); });
+  // Rama que sale de beta: lo que beta ya publicó sin número no es suyo; lo que añade ella, sí (24/12/2026).
+  const heredado = /⊘ lo que ya está en beta no se cuenta/;
+  const publicada = (repo, rama) => git(repo, "update-ref", `refs/remotes/origin/${rama}`, "HEAD");
+  const desdeBeta = (repo, { enProduccion = false } = {}) => {
+    publicada(repo, "main"); git(repo, "checkout", "-qb", "ronda"); align(repo, "1.1.0"); commit(repo, "número de la ronda");
+    if (enProduccion) publicada(repo, "main");
+    code(repo, "src/modules/de-beta.js"); publicada(repo, "beta"); git(repo, "checkout", "-qb", "trabajo");
+  };
+  const avanzaBeta = repo => {
+    git(repo, "checkout", "-q", "ronda"); code(repo, "src/modules/beta-nueva.js"); publicada(repo, "beta"); git(repo, "checkout", "-q", "trabajo");
+  };
+  test("beta-inherited-code-is-not-own", repo => {
+    desdeBeta(repo); docs(repo);
+    for (const extra of [{}, { GITHUB_REF_NAME: "12/merge" }]) {
+      assert.match(verdict(repo, 0, pass, extra).output, heredado); git(repo, "checkout", "-q", "--detach");
+    }
+  });
+  test("own-code-over-beta-still-needs-bump", repo => {
+    desdeBeta(repo); code(repo, "src/modules/propio.js");
+    assert.match(verdict(repo, 1, fail).output, /1 fichero\(s\) .*: src\/modules\/propio\.js\n/);
+  });
+  test("beta-code-in-main-still-needs-bump", repo => {
+    desdeBeta(repo); git(repo, "checkout", "-q", "main"); git(repo, "merge", "-q", "--ff-only", "trabajo");
+    assert.doesNotMatch(verdict(repo, 1, fail).output, heredado);
+  });
+  test("beta-with-production-number-still-needs-bump", repo => {
+    desdeBeta(repo, { enProduccion: true }); docs(repo); assert.doesNotMatch(verdict(repo, 1, fail).output, heredado);
+  });
+  test("without-origin-beta-nothing-is-inherited", repo => {
+    desdeBeta(repo); git(repo, "update-ref", "-d", "refs/remotes/origin/beta"); docs(repo);
+    assert.doesNotMatch(verdict(repo, 1, fail).output, heredado);
+  });
+  test("newer-beta-merged-into-branch", repo => {
+    desdeBeta(repo); docs(repo); avanzaBeta(repo); git(repo, "merge", "--no-ff", "-qm", "trae beta", "ronda"); verdict(repo, 0, pass);
+  });
+  test("newer-beta-merged-over-versioned-code", repo => {
+    desdeBeta(repo); code(repo, "src/modules/propio.js"); align(repo, "1.1.1"); commit(repo, "número propio");
+    avanzaBeta(repo); git(repo, "merge", "--no-ff", "-qm", "trae beta", "ronda"); verdict(repo, 0, pass);
+  });
+  test("newer-beta-merged-with-own-resolution", repo => {
+    desdeBeta(repo); docs(repo); avanzaBeta(repo); git(repo, "merge", "--no-ff", "--no-commit", "ronda");
+    write(repo, "src/modules/beta-nueva.js", "// resolución propia\n"); commit(repo, "trae beta con código en la resolución");
+    assert.match(verdict(repo, 1, fail).output, /1 fichero\(s\) .*: src\/modules\/beta-nueva\.js\n/);
+  });
   test("missing-git-history-is-explicit", repo => {
     fs.rmSync(path.join(repo, ".git"), { recursive: true });
     const result = verdict(repo, 0, limited); assert.doesNotMatch(result.output, pass);

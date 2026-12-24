@@ -176,6 +176,14 @@ ok(`VERSION = ${VERSION}`);
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
     return false;
   };
+  // Una rama que sale de beta hereda código que allí se publicó como VERSION.RUN_NUMBER, sin subir el
+  // número: no es suyo y la dejaba en rojo recién creada (24/12/2026). En ella se cuenta solo lo que añade.
+  // Sigue contando todo en main, si no hay `origin/beta` o si el número es el que ya está en producción:
+  // con el mismo, el móvil no se entera.
+  const BETA = "refs/remotes/origin/beta";
+  const hereda = rama !== "main" && git(["rev-parse", "--verify", "-q", BETA]) !== null
+    && greater(VERSION, git(["show", "refs/remotes/origin/main:VERSION"]));
+  const sinBeta = hereda ? ["^" + BETA] : [];
   const limitation = (detail) => console.log(`  ⊘ historia de git ${detail}: no se comprueba el bump`);
   // En historia completa, un dato antiguo ilegible o una auditoría fallida no acredita
   // frescura. Se bloquea sin inventar si hay código sin versionar (revisión 5/10/2026).
@@ -232,7 +240,7 @@ ok(`VERSION = ${VERSION}`);
         if (!ficheroSoloShas(blob(desde, fichero), blob(hasta, fichero))) return true;
         excusados.add(fichero); return false;
       }).join("\n");
-      const simplesRefs = git(["log", "--full-history", "--no-merges", "--format=%H", rango, "--"].concat(zonas));
+      const simplesRefs = git(["log", "--full-history", "--no-merges", "--format=%H", rango].concat(sinBeta, "--", zonas));
       let simples = simplesRefs === null ? null : "";
       for (const ref of (simplesRefs || "").split("\n").filter(Boolean)) {
         // Una raíz suelta no tiene padre con el que comparar: todo lo suyo cuenta.
@@ -243,7 +251,7 @@ ok(`VERSION = ${VERSION}`);
         if (propios === null) { simples = null; break; }
         if (propios) simples += "\n" + propios;
       }
-      const fusiones = git(["log", "--full-history", "--min-parents=2", "--format=%H %P", rango]);
+      const fusiones = git(["log", "--full-history", "--min-parents=2", "--format=%H %P", rango].concat(sinBeta));
       const posteriores = git(["rev-list", "--ancestry-path", rango]);
       let sueltos = simples;
       if (fusiones === null || posteriores === null) sueltos = null;
@@ -255,11 +263,16 @@ ok(`VERSION = ${VERSION}`);
             sueltos = null; break;
           }
           const padre = padres.find(valor => descendientes.has(valor)) || padres[0];
-          const cambios = publicables(padre, ref, git(["diff-tree", "--no-commit-id", "--name-only", "-r", padre, ref, "--"].concat(zonas)));
+          // Si la fusión trae beta, suyo es solo lo que no está igual en ningún padre (-c): lo demás o viene
+          // de beta o ya se ha mirado commit a commit.
+          const traeBeta = hereda && padres.some(valor => git(["merge-base", "--is-ancestor", valor, BETA]) !== null);
+          const cambios = publicables(padre, ref, git(["diff-tree", "--no-commit-id", "--name-only", "-r"]
+            .concat(traeBeta ? ["-c", ref] : [padre, ref], "--", zonas)));
           if (cambios === null) { sueltos = null; break; }
           if (cambios) sueltos += "\n" + cambios;
         }
       }
+      if (hereda) console.log("  ⊘ lo que ya está en beta no se cuenta: allí cada push publica VERSION.RUN_NUMBER");
       if (sueltos === null) {
         indeterminate("no se pudieron auditar los commits posteriores al ancla");
       } else if (sueltos || greater(anchorVersion, VERSION)) {
