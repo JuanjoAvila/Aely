@@ -94,6 +94,7 @@ const LANG = {
     help_try_again:"Probar otra vez",
     help_unavailable:"OpenAI no ha podido responder ahora. La ayuda local sigue disponible.",
     help_unknown:"No lo tengo claro. Elige un tema o explica qué querías hacer.",
+    tq_abriendo:"Abriendo…", rp_otra:"Ha cambiado la cartera. Crea la imagen otra vez.",
     help_wait:"Buscando una guía…",
     ch_calc:"Calculado en tu móvil con tus movimientos", ch_mirando:"Mirando tus movimientos…", ch_falla:"No he podido calcularlo. Prueba otra vez.", ch_miro:"Miro tus movimientos",
     ch_que:"¿Qué quieres saber?", ch_escribe:"Escribe o dicta", ch_mas:"Más ayuda", ch_hoy:"hoy",
@@ -452,6 +453,7 @@ const LANG = {
     help_try_again:"Try again",
     help_unavailable:"OpenAI could not answer right now. Local help is still available.",
     help_unknown:"I am not sure. Choose a topic or say what you wanted to do.",
+    tq_abriendo:"Opening…", rp_otra:"The portfolio has changed. Create the image again.",
     help_wait:"Finding a guide…",
     ch_calc:"Worked out on your phone from your transactions", ch_mirando:"Looking at your transactions…", ch_falla:"I could not work it out. Try again.", ch_miro:"I look at your transactions",
     ch_que:"What do you want to know?", ch_escribe:"Type or dictate", ch_mas:"More help", ch_hoy:"today",
@@ -796,6 +798,7 @@ const LANG = {
     help_try_again:"Tornar-ho a provar",
     help_unavailable:"OpenAI no ha pogut respondre ara. L’ajuda local continua disponible.",
     help_unknown:"No ho tinc clar. Tria un tema o explica què volies fer.",
+    tq_abriendo:"Obrint…", rp_otra:"Ha canviat la cartera. Torna a crear la imatge.",
     help_wait:"Cercant una guia…",
     ch_calc:"Calculat al teu mòbil amb els teus moviments", ch_mirando:"Mirant els teus moviments…", ch_falla:"No ho he pogut calcular. Torna-ho a provar.", ch_miro:"Miro els teus moviments",
     ch_que:"Què vols saber?", ch_escribe:"Escriu o dicta", ch_mas:"Més ajuda", ch_hoy:"avui",
@@ -1062,7 +1065,7 @@ const LANG_SIMPLE = {
 };
 const t = (k)=>{
   if(SIMPLEMODE){ const v=(LANG_SIMPLE[CURLANG]&&LANG_SIMPLE[CURLANG][k])!=null?LANG_SIMPLE[CURLANG][k]:LANG_SIMPLE.es[k]; if(v!=null) return v; }
-  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || k;
+  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || (_mcMedias?"":k);
 };
 // textos con variables: tf("key",{name:"x"}) reemplaza {name} en la traducción
 function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"}").join(vals[v]); return s; }
@@ -1074,6 +1077,9 @@ function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"
    falla, se devuelve null y se monta igual: mejor claves crudas que la pantalla en blanco, y al
    volver la red App reintenta (11-app-main). Idempotente. */
 var LANG_ES_PARCIAL=false;
+/* La página es de una versión y lo guardado de otra (`mcAMedias`, 12-boot). Los textos viejos valen, que no se
+   ejecutan; el que no tengan sale en blanco y no con su clave, y el aviso cuenta por qué. */
+var _mcMedias=null;
 var _langPackLoads={};
 function langPackUrl(lang){
   try{
@@ -1097,10 +1103,12 @@ function loadLangPack(lang){
       if(!dict || typeof dict!=="object") throw new Error("i18n vacío");
       LANG[lang]=Object.assign(LANG[lang]||{}, dict);
       if(lang==="es") LANG_ES_PARCIAL=false;
+      if(window.mcSello){ if(dict._v!=="mc:"+mcSello) mcAMedias(); else if(_mcMedias) mcEntera(); }
       return lang;
     })
     .catch(function(e){
       _langPackLoads[lang]=null;
+      if(window.mcSello) mcAMedias();
       try{ console.warn("i18n", lang, mcLogCode(e)); }catch(err){}
       return null;
     });
