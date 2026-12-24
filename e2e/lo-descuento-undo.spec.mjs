@@ -105,7 +105,7 @@ for(const queued of [false,true])test('R168 ficha: cierre explícito cancela '+(
 });
 test('R168 ficha: cambio previo al commit rechaza y salida de segmento invalida Deshacer',async({page})=>{
   await open(page,{},false,true);await expect(ask(page).locator('.ask-in')).toBeVisible();await changeDebt(page);
-  await ask(page).getByRole('button',{name:'Ajustar la deuda'}).click();await expect(page.getByTestId('bills-saved')).toHaveText('No se ha podido quitar el recibo. Revisa los cambios e inténtalo de nuevo.');
+  await ask(page).getByRole('button',{name:'Ajustar la deuda'}).click();await expect(page.getByTestId('bills-saved')).toHaveText('No se ha borrado el recibo. Vuelve a intentarlo.');
   await page.clock.runFor(500);expect((await saved(page)).fixed).toEqual([bill]);await expect(undo(page)).toHaveCount(0);
   await page.locator('[data-seg="recibos"] [data-recibo="fixed_undo-bill"]').first().click();
   const remove=page.locator('[data-sheet="recibo"] [data-act="quitar"]');await remove.click();await remove.click();
@@ -190,7 +190,7 @@ test('R167 Quitar rechaza respuestas obsoletas con aviso propio',async({page})=>
   });
   await ask(page).getByRole('button',{name:'Ajustar la deuda'}).click();await page.clock.runFor(500);
   expect(await saved(page)).toEqual({fixed:[bill],debts:[{...debt,note:'Llegó otro cambio'}]});await expect(undo(page)).toHaveCount(0);
-  await expect(page.getByTestId('bills-saved')).toHaveText('No se ha podido quitar el recibo. Revisa los cambios e inténtalo de nuevo.');
+  await expect(page.getByTestId('bills-saved')).toHaveText('No se ha borrado el recibo. Vuelve a intentarlo.');
   await expect(page.getByTestId('bills-saved')).toHaveCount(1);
 });
 
