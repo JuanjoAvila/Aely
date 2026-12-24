@@ -627,7 +627,11 @@ function App(){
   const notifyGoalConflicts=function(){
     // Los conflictos llevan el dueño de los datos: con la identidad la invitada no se enteraba nunca.
     const meta=state._goalSync,du=uid&&cloud.datosUid?cloud.datosUid(session):uid;
-    if(meta && meta.owner===du) goalSyncNotify(mcStateKey(),meta,function(){cloud.logEvent("error","GOALS_SYNC_CONFLICT");});
+    if(meta && meta.owner===du) {
+      let mano=false;
+      goalSyncNotify(mcStateKey(),meta,function(r){ if(r.mano) mano=true; cloud.logEvent("error","GOALS_SYNC_CONFLICT"); });
+      if(mano) showToast(t("gl_choque"));
+    }
   };
   useEffect(function(){
     notifyGoalConflicts();
@@ -888,7 +892,7 @@ function App(){
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         // Aquí y no al bajar el estado: hasta leer la tabla no se sabe si el otro móvil aportó a una meta ya quitada.
-        rec.state=goalSyncRescata(reconcileGemelosAutomaticos(rec.state,prev));
+        rec.state=goalSyncDevuelve(reconcileGemelosAutomaticos(rec.state,prev));
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -1095,6 +1099,8 @@ function App(){
           if(!planState)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,planInvalid:true}});
           if(goalState._goalSync.cloudOnly) baseObj=Object.assign({},prev,cloudState,{expenses:merged.list,bankTx:prev.bankTx});
           Object.assign(baseObj,goalState,planState);
+          // Las apartadas van con las metas: las que no trae quien gana, y las de otro titular, no se heredan de lo que había aquí.
+          if(!goalState.metasQuitadas) delete baseObj.metasQuitadas;
           /* La marca de la migración de la 238 (`_netoUnaCuenta`) va con las CUENTAS, no con quien gane
              el resto. Si las cuentas vienen de la nube sin marca (las subió esta versión antes de migrar,
              o un móvil viejo), la local no puede quedarse: `seedFlows` no las migraría y el arranque
