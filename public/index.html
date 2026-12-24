@@ -6870,8 +6870,17 @@ const cloud = (function(){
     const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
     // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
     const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
+    // Si la ventana se recarga antes de que la nube conteste, del enlace ya no queda nada y se seguía dentro sin decirlo
+    // (24/12/2026). Queda esta marca, sin datos y solo en esta pestaña, para avisar una vez de que hay que pedir otro.
+    const marca=function(op){ try{ return sessionStorage[op]("mc_enlace_medias","1"); }catch(e){} }, quita=function(){ marca("removeItem"); };
+    let medias=!enlace&&!!marca("getItem");
+    // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+    if(enlace||medias) window._mcEnlace=true;
     if(enlace){
-      window._mcEnlace=true;   // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+      marca("setItem");
+      // Al recargar, el navegador corta la petición y eso también llega aquí como respuesta: en el turno siguiente,
+      // que una página que se va ya no ejecuta, la marca solo se quita si la nube ha contestado.
+      const luego=function(){ setTimeout(quita,0); }; auth.initialize().then(luego,luego);
       ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
       history.replaceState(history.state,"",u.pathname+u.search);
     }
@@ -6880,8 +6889,10 @@ const cloud = (function(){
       else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
     });
     return function(s,cb){
+      const avisa=medias; if(avisa){ medias=false; quita(); }
       if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
       else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
+      else if(avisa) cb(s,"ENLACE_ROTO");
     };
   }
   try {
@@ -40462,7 +40473,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="b2710940544956bc0ca5d3fa924ee4dbca72d7ab31abcad2a42ce9ab7b2ebb37";
+var _rnSha="c4c460b8d15356b2efb8623204682bc1bf3b4999c43e8646075d25dcfc5676ea";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
