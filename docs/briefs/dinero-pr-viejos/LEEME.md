@@ -4,7 +4,7 @@ Siete PR viejos (254, 217, 43, 218, 337, 212 y 225) señalan cinco fallos que si
 
 | Fallo | PR | Qué pasa | Gravedad | Dónde se arregla |
 |---|---|---|---|---|
-| 1 | 254 | Un gasto desaparece al guardar en la nube | Alta: falta dinero gastado y no avisa | Aquí: la prueba; la migración se añade a continuación, sin aplicar |
+| 1 | 254 | Un gasto desaparece al guardar en la nube | Alta: falta dinero gastado y no avisa | Aquí: la prueba y la migración escrita, sin aplicar |
 | 2 | 217 | El cajero resta doble, y otros tres casos | Alta: el saldo sale mal | En su propio PR |
 | 3 | 43 y 218 | Un móvil borra lo que se decidió en el otro | Media: se pierde una decisión sin avisar | Aquí: solo la prueba |
 | 4 | 337 | Una cuota sin día se da por pagada | Media: solo deudas antiguas sin día puesto | En su propio PR |
@@ -20,7 +20,26 @@ Las pruebas de esta carpeta **fallan a propósito**. Están fuera de `tests/` y 
 
 **También pasa.** Al importar el histórico se pierde uno en el propio móvil. Con enlaces de banco antiguos, que no guardan la cuenta, se pierde al mezclar.
 
-Prueba: `pruebas/dinero-254.test.mjs`. 6 fallan y 3 controles pasan.
+Prueba: `pruebas/dinero-254.test.mjs`. 6 fallan y 3 controles pasan. Con la migración puesta, 5 de las 6 pasan.
+
+### La migración, escrita y sin aplicar
+
+- `migracion/254-bancos-distintos.sql`
+- `migracion/254-bancos-distintos.marcha-atras.sql`
+
+**Qué hace.** Cuando llega un gasto y su hueco lo ocupa otro igual de otro banco, la base de datos lo guarda un segundo después, el mismo día. La app ya hace algo parecido con dos gastos iguales del mismo banco. Si no se sabe de qué banco es, todo queda como hoy.
+
+**Por qué no es el diseño del PR 254.** Aquel añade columnas y obliga a cambiar la app y a retirar después el índice de siempre. Este conserva el índice, así que los móviles sin actualizar siguen funcionando y no hace falta publicar una versión nueva.
+
+**La marcha atrás.** Quita lo añadido y no borra ni mueve ningún gasto. Los que ya se hayan guardado un segundo después se quedan. Desde ese momento, el fallo vuelve para los gastos nuevos.
+
+**Lo que no arregla.** No recupera los gastos ya perdidos: la app cree que están subidos, y eso pide un cambio aparte en la app. Tampoco arregla la mezcla dentro del móvil con enlaces antiguos sin cuenta, que es la prueba que sigue fallando.
+
+**No se puede lanzar sola.** Subir una rama o mezclarla no aplica migraciones. Solo lo hace `supabase.yml`, a mano y con `migraciones=si`, y entonces aplica **todas** las pendientes de `supabase/migrations`. Por eso esta vive fuera de esa carpeta. Para usarla hay que moverla allí con el número que toque. Esto lo dice el repositorio; los ajustes de la propia Supabase no los he podido mirar.
+
+**Probado** en un PostgreSQL 16 desechable, con las migraciones de la tabla de gastos (`pruebas/dinero-254-migracion.test.mjs`, 10 pasan): repetir no duplica, tres móviles a la vez, dos personas distintas, aplicarla dos veces, la marcha atrás y la app de hoy dando varias vueltas con dos móviles. Guardar 2.000 gastos que chocan, con 50.000 ya guardados, tarda menos de un segundo.
+
+**Sin probar.** La base real, que no se ha tocado ni consultado, y móviles de verdad. Antes de aplicarla hay que comprobar que la tabla y el índice reales son los del repositorio.
 
 ## Fallo 2 (PR 217). El cajero y otros tres casos
 
@@ -70,5 +89,8 @@ Desde la raíz del repositorio, con `npm ci` hecho:
     TZ=Europe/Madrid node --test docs/briefs/dinero-pr-viejos/pruebas/dinero-43-218.test.mjs
     npx playwright test --config docs/briefs/dinero-pr-viejos/pruebas/playwright.config.mjs
     DINERO_PG=/carpeta/del/socket node --test docs/briefs/dinero-pr-viejos/pruebas/dinero-254.test.mjs
+    DINERO_PG=/carpeta/del/socket node --test docs/briefs/dinero-pr-viejos/pruebas/dinero-254-migracion.test.mjs
 
-La del 254 necesita un PostgreSQL 16 vacío y desechable: **borra y crea** en él una base llamada `dinero`. `DINERO_PG` es la carpeta de su socket. Nunca la apuntes a la base real.
+Con `DINERO_MIGRACION=1`, `dinero-254.test.mjs` se lanza con la migración puesta. Las dos del 254 se lanzan de una en una.
+
+Las del 254 necesitan un PostgreSQL 16 vacío y desechable: **borran y crean** en él una base llamada `dinero`. `DINERO_PG` es la carpeta de su socket. Nunca la apuntes a la base real.

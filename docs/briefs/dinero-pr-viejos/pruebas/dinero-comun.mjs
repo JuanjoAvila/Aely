@@ -29,7 +29,7 @@ export function metodo(c, name, sb) {
 }
 
 /* PostgreSQL de verdad, vacío y de usar y tirar, con las migraciones del repo para `expenses`.
-   DINERO_PG = carpeta del socket. */
+   DINERO_PG = carpeta del socket. DINERO_MIGRACION=1 le añade la propuesta del 254. */
 export const pgListo = !!process.env.DINERO_PG;
 export function sql(q) {
   return execFileSync("psql", ["-h", process.env.DINERO_PG, "-U", "postgres", "-d", "dinero", "-v", "ON_ERROR_STOP=1", "-qAt"], { input: q, encoding: "utf8" }).trim();
@@ -46,7 +46,10 @@ export function tablaNueva() {
     const f = fs.readdirSync(path.join(root, "supabase/migrations")).find(x => x.startsWith(n + "_"));
     pg("dinero", fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8"));
   }
+  if (process.env.DINERO_MIGRACION) propuesta();
 }
+/** Aplica la propuesta del 254 ("") o su marcha atrás (".marcha-atras"). */
+export const propuesta = (cual = "") => sql(fs.readFileSync(path.join(root, "docs/briefs/dinero-pr-viejos/migracion/254-bancos-distintos" + cual + ".sql"), "utf8"));
 const lit = s => "$j$" + JSON.stringify(s) + "$j$";
 /** Lo que hace PostgREST con el upsert de la app: INSERT … ON CONFLICT (…) DO NOTHING RETURNING, con RLS. */
 export function nubePg() {
