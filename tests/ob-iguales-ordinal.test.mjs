@@ -405,7 +405,7 @@ t("el servidor del widget separa las k filas iguales igual que la app (misma cla
 });
 
 /* ── 11. Rendimiento: no se recorre el histórico por cada apunte ───────────────────────── */
-t("importObExpenses con 20.000 gastos guardados: el coste no se dispara frente a la versión anterior", () => {
+t("importObExpenses con 20.000 gastos guardados: el coste no crece con cada apunte", () => {
   const monta = (cc) => {
     const s = estado(cc);
     for (let i = 0; i < 20000; i++) {
@@ -416,25 +416,22 @@ t("importObExpenses con 20.000 gastos guardados: el coste no se dispara frente a
     }
     return s;
   };
-  // Apuntes DISTINTOS entre sí: los dos motores importan las mismas filas y el tiempo es comparable.
-  // (Con k iguales por día el nuevo importa k veces más filas —es la función— y cuesta lo que esas filas.)
+  // Apuntes DISTINTOS entre sí: los dos motores importan las mismas filas.
   const txs = []; for (let i = 0; i < 150; i++) txs.push(ob(-(i % 5), c2(1 + i * 0.01)));
-  const mide = (cc) => { const s = monta(cc); const t0 = process.hrtime.bigint(); let n = 0; for (let k = 0; k < 5; k++) n += (cc.importObExpenses(s, flat(txs, cc), LINKS) || []).length; return { ms: Number(process.hrtime.bigint() - t0) / 5e6, n: n / 5 }; };
-  mide(viejo); mide(ctx);   // calentar
-  // El MÍNIMO de 7 muestras intercaladas (cada una, 5 importaciones como antes). Con UNA sola, el mismo código daba en CI de
-  // 1,26× a 1,58× (4.26.190 vs 191, idénticos en local); con la mediana de 5 seguía en rojo 2 de 5 en CI (1,52× y 1,59×, en
-  // local 1,2-1,35×). El ruido del runner solo SUMA tiempo, así que la muestra más rápida de cada motor es la que menos lleva
-  // de él; un recorrido del histórico por apunte, en cambio, está en TODAS las muestras y el mínimo no lo esconde. El umbral
-  // no cambia. Con menos importaciones por muestra pesa más la primera, en frío, y ya no se mide lo mismo.
-  const vs = [], ns = [];
-  for (let k = 0; k < 7; k++) { vs.push(mide(viejo)); ns.push(mide(ctx)); }
-  const minimo = (a) => a.reduce((x, y) => (y.ms < x.ms ? y : x));
-  const tv = minimo(vs), tn = minimo(ns);
-  assert.equal(tn.n, tv.n, "mismas filas importadas");
-  console.log(`    importObExpenses con 20.000 gastos y 150 apuntes (${tn.n} entran): antes ${tv.ms.toFixed(1)} ms · ahora ${tn.ms.toFixed(1)} ms`);
-  // Umbral 2×: con el mínimo de 7 el runner de CI seguía dando 1,57-1,61× (4.26.228, dos pasadas) con el MISMO código que en
-  // local da 1,2×; la proporción depende de la CPU. El mutante que recorre el histórico por apunte da ~4×: 2× lo sigue cazando.
-  assert.ok(tn.ms < Math.max(tv.ms * 2, tv.ms + 15), "se dispara: algo recorre el histórico por apunte");
+  const entran = (cc) => (cc.importObExpenses(monta(cc), flat(txs, cc), LINKS) || []).length;
+  assert.equal(entran(ctx), entran(viejo), "mismas filas importadas");
+  // Se CUENTA y no se cronometra (24/12/2026): el umbral era 2× la versión anterior y esa proporción la pone la CPU. Con el
+  // MISMO código daba 1,2× en local, 1,6× en Actions y 1,8-2,3× en la nube, roja 4 de cada 10. Se espían dos filas del
+  // histórico, la de un aviso y la del banco: con 135 apuntes más no se las puede mirar 135 veces más.
+  const miradas = (n) => {
+    const s = monta(ctx); let v = 0;
+    for (const i of [3, 7]) s.expenses[i] = new Proxy(s.expenses[i], { get(e, k) { v++; return e[k]; } });
+    ctx.importObExpenses(s, flat(txs.slice(0, n)), LINKS);
+    return v;
+  };
+  const con15 = miradas(15), con150 = miradas(150);
+  console.log(`    dos filas de 20.000 se miran ${con15} veces con 15 apuntes y ${con150} con 150`);
+  assert.ok(con15 > 0 && con150 - con15 < 135, "se dispara: algo recorre el histórico por apunte");
 });
 
 /* ── 12. «Importar histórico» tras tres meses de uso (revisión de la entrega 1, punto 1) ──────
