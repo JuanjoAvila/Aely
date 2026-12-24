@@ -1,0 +1,55 @@
+# TEMPORAL: solo beta-sources, en trozos, para un commit que aún no se ha publicado. Solo en ramas claude/nube-bs-*; no llega a beta ni a main.
+# Lo sube nube-bs.py, que rellena los trozos y el árbol. Es el trabajo «beta-sources» de beta.yml: si cambia allí, cambia aquí.
+name: nube-bs
+on:
+  push:
+    branches: ['claude/nube-bs-*']
+permissions:
+  contents: read
+concurrency:
+  group: nube-bs-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  beta-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        trozo: ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8"]
+    name: beta-sources (${{ matrix.trozo }})
+    env:
+      TROZO: ${{ matrix.trozo }}
+      ARBOL: "800c96b0107a51432a82f7a56c7400cf8b5e228b"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # la prueba lee commits viejos, y algunos solo cuelgan de otras ramas
+      # El último commit solo añade este fichero: se prueba el anterior, que lleva el árbol tal cual.
+      - name: árbol exacto
+        run: |
+          git checkout -q --detach HEAD^1
+          test "$(git rev-parse 'HEAD^{tree}')" = "$ARBOL"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: npm ci
+        run: npm ci
+      - name: prueba
+        run: |
+          set +e
+          f="$RUNNER_TEMP/bs-${TROZO%/*}.txt"
+          GITHUB_SHA=$(git rev-parse HEAD) node scripts/run-tests.mjs --part beta-sources --shard "$TROZO" 2>&1 | tee "$f"; e=${PIPESTATUS[0]}
+          # Sin la línea final del trozo, o con cero pruebas, no hay verde que valga.
+          if [ $e -eq 0 ] && ! grep -Eq "^  trozo $TROZO: [1-9][0-9]* de " "$f"; then echo "SIN PRUEBAS: el trozo $TROZO no dice cuántas ha corrido" | tee -a "$f"; e=9; fi
+          echo "EXIT $e" | tee -a "$f"
+          exit $e
+      - if: ${{ !success() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bs-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/bs-*.txt
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 3
