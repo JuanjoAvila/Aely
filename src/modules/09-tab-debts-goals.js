@@ -583,6 +583,18 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
   if(una&&una.value!==v) return editReservaRule(s,una,{name:una.name||"",kind:"fixed",value:v,goalId:goalId});
   return s;
 }
+/* Una meta nueva y cómo entra en el estado. La usan «Nueva meta» y el chat de la ardilla: las dos tienen que dar la misma. PURAS.
+   Con el mismo `g` dos veces entra una (doble toque), y con `ruleId` su reserva nace en la MISMA escritura: necesita que la meta exista
+   y no esté cumplida. */
+function metaNueva(f){
+  const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
+  return {id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+}
+function metaCrear(s,g,ruleId){
+  if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;
+  const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])});
+  return ruleId&&g.monthly>0&&!g.done?metaReservaSync(n,g.id,true,g.monthly,ruleId):n;
+}
 function metaTieneRegla(state,goalId){ return ((state.settings&&state.settings.reservaRules)||[]).some(function(r){ return r&&r.goalId===goalId; }); }
 function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
   const [form,setForm]=useState(function(){ return Object.assign(goalEditDraft(goal),{restarPres:metaTieneRegla(state,goal.id)&&reservaMetaActiva(state,goal.id)}); });
@@ -1154,11 +1166,8 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     sentRef.current=true;
     const sv=parseFloat(String(form.saved).replace(',','.'))||0;
     const mo=parseFloat(String(form.monthly).replace(',','.'))||0;
-    const done=sv>=tg;
-    const rid=uid();
-    const g={id:uid(),name:form.name||t("gl_newdefault"),emoji:form.emoji||"🎯",target:tg,saved:sv,deadline:form.deadline||null,monthly:mo>0?mo:null,color:"#5FD08A",createdAt:new Date().toISOString(),done:done,doneAt:done?new Date().toISOString():null};
-    // Con el interruptor puesto, la regla nace en la MISMA escritura que la meta (necesita que exista y no esté cumplida).
-    set(function(s){ const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])}); return form.restarPres===true&&mo>0&&!done?metaReservaSync(n,g.id,true,mo,rid):n; });
+    const g=metaNueva({name:form.name,emoji:form.emoji,target:tg,saved:sv,deadline:form.deadline,monthly:mo}), rid=form.restarPres===true?uid():null;
+    set(function(s){ return metaCrear(s,g,rid); });
     closeAdd();
   };
   // Aportar a una meta: hoja propia con teclado numérico in-app (como el + de gastos) y elección
