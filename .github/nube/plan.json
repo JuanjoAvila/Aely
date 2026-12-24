@@ -1,0 +1,20 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/beta-tirones.spec.mjs e2e/gesto-ligero.spec.mjs e2e/compartir-perezoso.spec.mjs e2e/revisar-beta.spec.mjs e2e/beta-panel-reopen.spec.mjs e2e/ajustes-versiones.spec.mjs",
+  "e2e/ajustes-entrar.spec.mjs e2e/ajustes-puertas.spec.mjs e2e/ajustes-sin-tiron.spec.mjs e2e/ajustes-importaciones.spec.mjs e2e/ajustes-letra.spec.mjs e2e/perfil-simetria.spec.mjs e2e/profile-anim.spec.mjs e2e/apariencia-temas.spec.mjs e2e/ux18-orden-idioma-al-momento.spec.mjs",
+  "e2e/widget-banco.spec.mjs e2e/swipe-pestanas.spec.mjs e2e/commit-sin-leer-scroll.spec.mjs e2e/barra-estado-pestanas.spec.mjs e2e/botnav-esconder.spec.mjs e2e/ola-root.spec.mjs e2e/plan-ola-web.spec.mjs e2e/inicio-offline.spec.mjs e2e/recibos-apertura-ligera.spec.mjs e2e/apuntar-ficha-apertura-ligera.spec.mjs",
+  "e2e/rendimiento-tabs.spec.mjs"
+ ],
+ "maquinas": [
+  "vacia solounit trozo=1/4",
+  "vacia solounit trozo=2/4",
+  "vacia solounit trozo=3/4",
+  "vacia solounit trozo=4/4",
+  "grande b=e6f13f64232a6802ba113c8e622edc18fc25c019 x1 n16 m16 saltos canal",
+  "grande b=e6f13f64232a6802ba113c8e622edc18fc25c019 x1 n16 m16 saltos canal",
+  "grande b=e6f13f64232a6802ba113c8e622edc18fc25c019 x2 n14 m16 saltos canal",
+  "grande b=e6f13f64232a6802ba113c8e622edc18fc25c019 x2 n14 m16 saltos canal",
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d x4 n9 m15 igual"
+ ]
+}
