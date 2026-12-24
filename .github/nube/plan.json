@@ -1,0 +1,7 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/dashboard-memo-profile.spec.mjs e2e/inicio-grafica-reservas.spec.mjs e2e/inicio-v42.spec.mjs e2e/recibos-despliegue-personas.spec.mjs e2e/recibos-ver-menos-sube.spec.mjs e2e/rendimiento-tabs.spec.mjs e2e/tr-emparejado-rendimiento.spec.mjs",
+  "e2e/fixtures-news.spec.mjs e2e/inicio-v42-rendimiento.spec.mjs e2e/plan-velo-fundido.spec.mjs e2e/recibos-suave.spec.mjs e2e/rendimiento-sostenido.spec.mjs e2e/rendimiento.spec.mjs"
+ ]
+}
