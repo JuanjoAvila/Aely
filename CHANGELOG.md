@@ -11,6 +11,7 @@
 - **Peso**: la descarga principal queda en 630.796 B con gzip y 2.226.578 B minificada; no se toca ningún tope. `calendario-subs.js`, que baja aparte, suma 4.378 B con gzip.
 - **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+- **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse. Pruebas: `sw-red-cortada` con el worker de la 4.26.330 y `sw-trozos-sin-red`.
 
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
 
