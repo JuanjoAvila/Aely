@@ -1,5 +1,0 @@
-{
-  "que": "Los traspasos entre cuentas propias no suman en Plan y Gastos e Inicio siguen igual; «Revisar esta beta», viaje y Compartido abren igual desde su fichero aparte, con y sin red",
-  "e2e": ["plan-reparto", "ciclo-varios-sueldos", "gastos-traspaso-propio", "inicio-traspasos", "compartir-perezoso", "sw-red-cortada", "viaje", "hogar-endurecido", "beta-panel-reopen", "ajustes-versiones"],
-  "node": ["plan-traspaso-tabla", "plan-reparto", "plan-reparto-ahorromes", "fin19-r8-ficha-income", "auth-disposal-fit", "saldos-sin-leer", "sw-trozos-sin-red", "relevant-tests", "i18n-keys"]
-}

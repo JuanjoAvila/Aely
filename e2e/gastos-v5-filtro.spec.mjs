@@ -167,9 +167,6 @@ test("el límite: pulsación larga en Categorías y chip del filtro abren la mis
   await expect(gastosEstado(page)).toHaveText("septiembre por categoría · 900 € por debajo");
 
   // Puerta 2: el chip junto a la píldora dice lo que queda (200 − 55) y abre la misma hoja.
-  // Tras una pulsación larga la fila no hace caso a los toques durante 700 ms (el click que llega al soltar). Nadie pone
-  // un límite y vuelve a tocar en menos, pero la prueba sí en una máquina rápida: se espera a que pasen.
-  await page.waitForTimeout(700);
   await fila(page, "super").click();
   await expect(chipLimite(page)).toHaveText("Límite 200 € · quedan 145 €");
   await chipLimite(page).click();
