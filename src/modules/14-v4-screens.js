@@ -668,7 +668,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // (marcado a mano) cuenta lo previsto.
   const paidTotal=Math.round(paid.reduce(function(sum,x){ return sum+Math.abs(x.amount)+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0); },0)*100)/100;
   /* Cuántos son recibos y cuántas cuotas de Deudas, contado sobre lo mismo que suma `paidTotal`. El pago final va con la
-     cuota de su deuda: es una, como en la fila Deudas de la hoja del reparto. */
+     cuota de su deuda: es una, como en la hoja del reparto (`nCuotasPag`). */
   const deudas=new Set();
   paid.forEach(function(x){ if(x.kind==="debt"||x.kind==="balloon") deudas.add(x.id.slice(x.kind.length+1)); });
   const paidRec=paid.filter(function(x){ return x.kind!=="debt"&&x.kind!=="balloon"; }).length;
@@ -1294,7 +1294,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
           : pr6Tres(v.due,dueRow,dueOpen,setDueOpen,"pr6-due-more",null,ancho?8:3))),
     !sig&&(v.paid.length>0||pausados.length>0)&&React.createElement("section",{className:"pr6-paid pr6-paid-in"+(paidOpen?" open":""),ref:paidRef,"data-testid":"plan-paid","aria-label":t("pr6_ya_pagados")},
       React.createElement("button",{type:"button",className:"pr6-paid-h","aria-expanded":paidOpen?"true":"false","aria-controls":"pr6-paid-list",
-        onClick:function(){ pr6FoldDur("pr6-paid-list"); setPaidOpen(function(o){ return !o; }); }},
+        onClick:function(e){ const pg=e.currentTarget.closest(".page"); if(pg) pg.scrollTop=pg.scrollTop+1; pr6FoldDur("pr6-paid-list"); setPaidOpen(function(o){ return !o; }); }},
         pr6Tic(),
         /* Una sola línea, como el prototipo: «Previsto» y el chevron la partían en dos con la letra
            del sistema al 110 % (su captura del 9/11). Lo que se cobró distinto ya lo dice su fila.
@@ -1584,7 +1584,6 @@ function pr6VerMenosSube(id,d){
   if(!head||!sc||sc===document.body||!d||mcReduced()) return;
   // Solo si el título está fuera (aunque sea un poco): asomando, ya se ve dónde se está. Si sube, a 12 px.
   const hTop=head.getBoundingClientRect().top-(sc.getBoundingClientRect().top+sc.clientTop);
-  if(hTop>=0||f.firstChild.scrollHeight<sc.clientHeight*.5) return;
   const falta=hTop-12;
   /* Hasta donde dejará llegar la página ya plegada: si el destino pidiera más, el navegador recortaría
      el scroll fotograma a fotograma al ritmo del pliegue y no del nuestro (y acabaría donde quisiera). */

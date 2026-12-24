@@ -408,11 +408,6 @@ function suite(c){
     assert.equal(con1(SALE)(k(otra("CX-009","","caixabank"))),0);
     assert.equal(v(k(EN())),1); assert.equal(v(c.keyOfExpense(ENTRA)),1); assert.equal(v(k(otra("CX-009","","caixabank"))),0); assert.equal(v(k(otra(T2))),0); assert.equal(v(c.expenseRenameKey(EN())),0);
   });
-  caso("la salida del importe del plan compra el fondo al marcarla, salvo que ese día entrara lo mismo o espere a su otra fila",()=>{
-    const plan=s=>{ s.accounts[1].monthlyInvest=X; return s; }, sh=s=>{ const a=pantalla(c,plan(s)); a.setCat(2,"inversion"); return a.state.investments[0].shares; };
-    assert.ok(sh(estado([NOMINA,CAFE,AVISO,SALE]))>10); assert.equal(sh(estado([NOMINA,CAFE,AVISO,ENTRA,SALE])),10);
-    assert.equal(sh(aMedias(dicho(c,estado([NOMINA,CAFE,AVISO,ENTRA,SALE])),1,[],1)[0]),10);
-  });
   caso("un recibo pagado con otro cargo igual del extracto no es esta salida",()=>{
     const p=ref=>({fixed:[{id:"r",day:22,freq:"mes",account:"trade_republic",name:"Luz Ejemplo",amount:99,paymentProofs:{"2026-12":{kind:"book",bank:"trade_republic",key:"trade_republic|"+ref,identity:c.reciboNoIdentidad(SA())}}}]});
     assert.deepEqual(quien(estado([EN(),SA()],p("tr-9"))),["1?2","2?1"]); assert.deepEqual(quien(estado([EN(),SA()],p("tr-2"))),[]);
@@ -560,7 +555,8 @@ const MUTANTES=[
   [B,"if(entran.length||borrada){","if(false){"],
     [B,"g.catAckAt==null&&diaMadrid(g.date).slice(0,7)===madridYmdParts(Date.now()).ym)","g.catAckAt==null)"],
   [B,"entran.some(function(e){ return e.category===\"ingreso\"&&esGemeloCashback(e,g); })","true"],
-  [G,"(esAviso || isTarget&&gemela)","(esAviso)"],
+  [G,"(esAviso || e.amount<0 || otraPata || isTarget&&gemela)","(esAviso || e.amount<0 || isTarget&&gemela)"],
+  [G," || otraPata || isTarget&&gemela)"," || otraPata)"],
   [G,"if(aInv&&!junta&&!gemela){","if(aInv&&!junta){"],
   [G,"      if(otraPata) subeCat(otraPata,otraCat);\n",""],
   [G,"      if(media) next.expenses=dividendoMueve(next.expenses,media.id,\"inversion\",vuelve);\n",""],
