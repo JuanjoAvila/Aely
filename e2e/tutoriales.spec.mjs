@@ -74,6 +74,7 @@ test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve 
   await page.goBack();
   await expect(page.locator(".v4-exp-sheet")).toHaveCount(0);
   await expect(tarjeta(page, "gasto").locator(".hec")).toBeHidden();
+  await expect(page.locator(".tt .fic")).toBeVisible();
   await page.waitForTimeout(600);
   await page.goBack(); // la hoja con los pasos, que queda abierta al dejarlo
   await expect(page.locator(".tt .fic")).toBeHidden();
