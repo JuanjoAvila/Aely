@@ -2546,6 +2546,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -5077,6 +5085,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -7438,6 +7454,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -8686,6 +8710,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ownTransferRecent"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -10808,6 +10844,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -13169,6 +13213,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -16134,6 +16186,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -16198,6 +16258,25 @@
         "file": "src/modules/16-help-assistant.js",
         "from": "        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",
         "to": "function HelpHost(){"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "enabled"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CONFIG"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "store"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mem"
       }
     ]
   },
@@ -20446,6 +20525,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "posicionLeidaMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -22665,6 +22752,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -25011,6 +25110,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -26026,6 +26133,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ]
   },
@@ -28476,6 +28591,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -29925,6 +30052,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -31342,6 +31481,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -32732,6 +32879,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -35594,6 +35753,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -38865,6 +39036,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -41532,6 +41715,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -42694,6 +42889,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ]
   },
@@ -44209,6 +44416,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -45978,6 +46197,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -48983,6 +49214,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -51344,6 +51587,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -53693,6 +53944,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -56039,6 +56298,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -58375,6 +58642,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -60717,6 +60992,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -63839,6 +64122,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -65886,6 +66177,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -69666,6 +69969,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -71938,6 +72249,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -74108,6 +74431,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -77547,6 +77878,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -79336,6 +79675,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ownTransferRecent"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -83439,6 +83790,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -85867,6 +86226,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -88596,6 +88967,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -89385,6 +89768,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -90946,6 +91341,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -92520,6 +92927,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -94082,6 +94501,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -95765,6 +96196,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -97589,6 +98032,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -98927,6 +99382,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -100639,6 +101106,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -102953,6 +103432,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -105816,6 +106303,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -107334,6 +107833,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -109156,6 +109667,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -111397,6 +111920,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -113169,6 +113700,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -115306,6 +115849,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -118276,6 +118827,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -120443,6 +121002,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -122219,6 +122786,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -124320,6 +124899,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -125325,6 +125912,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -127162,6 +127757,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -130941,6 +131548,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -134923,6 +135538,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -137553,6 +138176,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -139337,6 +139972,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -141180,6 +141827,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -143241,6 +143900,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -144975,6 +145646,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -147818,6 +148501,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -149395,6 +150090,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -151045,6 +151752,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -152787,6 +153506,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -155521,6 +156252,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -158580,6 +159323,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -161251,6 +162002,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -163903,6 +164666,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -166581,6 +167356,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -168778,6 +169565,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -171433,6 +172228,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -174027,6 +174834,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -176712,6 +177527,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -179485,6 +180312,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -180104,6 +180943,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -181329,6 +182180,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -184387,6 +185246,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -187421,6 +188288,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -189927,6 +190802,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -192112,6 +192995,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -194551,6 +195442,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -196607,6 +197506,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "edge": [
@@ -199314,6 +200225,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -201322,6 +202241,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -202885,6 +203816,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -204054,6 +204997,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -206326,6 +207277,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -207879,6 +208838,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -208804,6 +209775,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -211196,6 +212179,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -213818,6 +214809,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -216210,6 +217209,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -217083,6 +218090,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "native": [
@@ -219290,6 +220305,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -220699,6 +221722,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ownTransferRecent"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -223216,6 +224251,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -225745,6 +226788,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -227627,6 +228682,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -230169,6 +231236,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -231667,6 +232742,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -233654,6 +234741,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -236118,6 +237217,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -238723,6 +239834,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -241121,6 +242240,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -243531,6 +244658,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -246928,6 +248063,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -250349,6 +251492,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -253829,6 +254980,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -257011,6 +258170,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -260498,6 +261665,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -263017,6 +264192,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -266246,6 +267433,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -268251,6 +269446,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -270502,6 +271709,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -272198,6 +273413,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -274332,6 +275559,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -276014,6 +277253,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -278374,6 +279625,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -280471,6 +281730,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -282240,6 +283511,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -285786,6 +287069,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -288258,6 +289549,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -290916,6 +292215,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -293271,6 +294578,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -295611,6 +296930,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -298074,6 +299401,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -300357,6 +301692,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -303019,6 +304362,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -304578,6 +305929,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_AVISO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaMadrid"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
