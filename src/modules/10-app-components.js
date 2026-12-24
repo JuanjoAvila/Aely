@@ -2487,26 +2487,6 @@ function Onboarding({set, onCloud, onSignup}){
    TAB: COMPARTIDO — gastos compartidos por grupos/eventos (crucero con la pareja).
    Quién paga, cómo se reparte, y quién debe a quién. Sirve de "sobre" del evento.
    ============================================================ */
-// Balances de un grupo: neto por persona (+ le deben / − debe) y liquidación mínima (quién paga a quién).
-function sharedBalances(g){
-  const people=(g&&g.people)||[];
-  const bal={}; people.forEach(function(p){ bal[p]=0; });
-  ((g&&g.expenses)||[]).forEach(function(e){
-    const amt=e.amount||0; if(!amt) return;
-    const parts=(e.parts&&e.parts.length)?e.parts:people; if(!parts.length) return;
-    const share=amt/parts.length;
-    bal[e.payer]=(bal[e.payer]||0)+amt;
-    parts.forEach(function(p){ bal[p]=(bal[p]||0)-share; });
-  });
-  Object.keys(bal).forEach(function(k){ bal[k]=+bal[k].toFixed(2); });
-  const cred=[], deb=[];
-  Object.keys(bal).forEach(function(k){ if(bal[k]>0.005)cred.push({name:k,amt:bal[k]}); else if(bal[k]<-0.005)deb.push({name:k,amt:-bal[k]}); });
-  cred.sort(function(a,b){return b.amt-a.amt;}); deb.sort(function(a,b){return b.amt-a.amt;});
-  const settle=[]; let i=0,j=0;
-  while(i<deb.length&&j<cred.length){ const pay=Math.min(deb[i].amt,cred[j].amt); settle.push({from:deb[i].name,to:cred[j].name,amount:+pay.toFixed(2)}); deb[i].amt-=pay; cred[j].amt-=pay; if(deb[i].amt<0.005)i++; if(cred[j].amt<0.005)j++; }
-  return {bal:bal, settle:settle, total:+(((g&&g.expenses)||[]).reduce(function(a,e){return a+(e.amount||0);},0)).toFixed(2)};
-}
-
 // uid:userId — renombrado al destructurar (2026-07-18): el prop (id del USUARIO) sombreaba al
 // generador global uid() y crear un grupo/gasto compartido reventaba con «uid is not a function».
 /* «HOGAR ESTE MES» + la aportación fija (convivencia, 01/12/2026). Arriba en Compartido. Sin

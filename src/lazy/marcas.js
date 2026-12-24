@@ -109,6 +109,15 @@
     if(!x){ if(vistas.size>3000) vistas.clear(); vistas.set(k,x=busca(nombre,cat)); }
     return x;
   };
+  /* El nombre de un recibo para leerlo: limpio si la marca es segura y el texto es el del banco, letra por letra. Lo que no se
+     pueda demostrar que escribió el banco lo puso él, y se queda. `obName`: cómo lo llamaba el banco antes de renombrarlo él. */
+  var delBanco=new WeakMap();
+  window.mcMarcaRecibo=function(nombre,cat,gastos){
+    var limpio=mcMarcaDe(nombre,cat).nombre, s;
+    if(!limpio||!gastos) return nombre;
+    if(!(s=delBanco.get(gastos))) delBanco.set(gastos,s=new Set(gastos.map(function(e){ return e&&esFilaDeBanco(e)?String(e.obName||e.merchant||"").trim():""; })));
+    return s.has(nombre)?limpio:nombre;
+  };
   /* Las de cuadro entero (T[0]===0): el fondo es un trazo más, que rebasa la caja de 24 hasta el borde del cuadro. Es lo que mide la
      casilla del calendario (el logo ocupa el 71 % de su lado) y con su misma esquina, el 27,5 %: por eso el lienzo no sabe nada de esto. */
   var CUADRO="M4.39-4.9H19.61A9.3 9.3 0 0 1 28.9 4.4V19.6A9.3 9.3 0 0 1 19.61 28.9H4.39A9.3 9.3 0 0 1-4.9 19.6V4.4A9.3 9.3 0 0 1 4.39-4.9Z";
