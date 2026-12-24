@@ -6528,9 +6528,8 @@ function goalSyncEqual(a,b){
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
-   Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
-   aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se
-   acepta: gana el mayor. Lo que de verdad sobra se mira al pintar (`despensaAlDia`).
+   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
+   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
    `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
 function esDespensa(x){ return !!x&&Number.isFinite(x.despensa); }
 // Los que son un toque; los que llevan `de` los escribe `despensaCon`.
@@ -6552,23 +6551,24 @@ function despensaPar(a, b){
   return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
 }
 function despensaUne(g, x){
-  const vg=g.v||1, vx=x.v||1, extra={};
+  const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
   // En orden: los dos móviles tienen que escribir lo mismo.
   const vio=Array.from(new Set((g.vio||[]).concat(x.vio||[]))).sort();
   if(vio.length) extra.vio=vio;
-  // Vuelta a usar tras deshacerla, manda la última.
-  if(vg!==vx) return Object.assign({},vx>vg?x:g,extra);
+  /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
+     ese móvil pudo contar con el resto para otra vez. */
+  if(vg!==vx){
+    const baja=queda===g?x:g;
+    return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
+  }
   const f=despensaMs, mg=despensaMes(f(g)), mx=despensaMes(f(x));
-  // En el mes del primero. Dentro de él, la que sigue sin cerrar: si toca cerrarla, se ve al pintar.
-  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!g.cerrada, q={};
-  if(x.deshecha||g.deshecha){ extra.amount=0; extra.deshecha=true; }else extra.amount=Math.min(g.amount,x.amount);
+  // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
+  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
+  extra.amount=Math.max(g.amount,x.amount);
   if(suya) extra.date=x.date;
-  const out=Object.assign({},g,extra);
-  if(!x.cerrada) delete out.cerrada;
-  delete out.q;
-  Object.keys(g.q||{}).forEach(function(k){ if(x.q&&x.q[k]>0) q[k]=Math.min(g.q[k],x.q[k]); });
-  if(Object.keys(q).length) out.q=q;
-  return out;
+  if(x.cerrada||g.cerrada) extra.cerrada=true;
+  if(x.q||g.q){ const q=extra.q=Object.assign({},g.q); Object.keys(x.q||{}).forEach(function(k){ q[k]=Math.max(q[k]||0,x.q[k]); }); }
+  return Object.assign({},g,extra);
 }
 /* El registro con lo que se ha quitado a un toque de un mes que ya pasó (`q`, en céntimos por mes): ese mes no se toca, y la baja
    va en un asiento positivo en el mes en que se quitó. Se rehace desde el toque, así que no puede quedar suelto. */

@@ -1,65 +1,34 @@
 [
  {
-  "v": "4.26.344",
-  "d": "2026-12-24",
-  "t": {
-   "es": "La despensa se queda como la dejas",
-   "en": "The pantry stays as you left it",
-   "ca": "El rebost es queda com el deixes"
-  },
-  "items": {
-   "es": [
-    "Lo que se añade al presupuesto desde la despensa ya no desaparece al abrir la app en otro aparato. Solo se quita al deshacerlo.",
-    "Una cuota enlazada a mano con su deuda se ve ahora también en los demás aparatos. Las enlazadas antes hay que volver a tocarlas una vez."
-   ],
-   "en": [
-    "What you add to the budget from the pantry no longer disappears when you open the app on another device. It only goes if you undo it.",
-    "An instalment linked by hand to its debt now shows on your other devices too. Ones linked earlier need to be tapped again once."
-   ],
-   "ca": [
-    "El que s'afegeix al pressupost des del rebost ja no desapareix en obrir l'app en un altre aparell. Només es treu en desfer-ho.",
-    "Una quota enllaçada a mà amb el seu deute ara també es veu als altres aparells. Les enllaçades abans s'han de tornar a tocar una vegada."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Con el presupuesto agotado, toca la tarjeta de la despensa en Inicio. Abre la app en otro aparato con esta misma versión, espera a que cargue y vuelve al primero. BIEN: sigue lo añadido y la tarjeta no vuelve a salir. MAL: ha bajado o vuelve a ofrecerse.",
-    "Toca «Deshacer» en el aviso y abre el otro aparato. BIEN: se ha quitado en los dos. MAL: vuelve solo.",
-    "En Gastos, enlaza un cargo con su deuda y abre el otro aparato. BIEN: sale enlazado también allí. MAL: allí sigue suelto."
-   ],
-   "en": [
-    "With the budget used up, tap the pantry card on Home. Open the app on another device with this same version, wait for it to load and go back to the first one. RIGHT: what you added is still there and the card doesn't come back. WRONG: it has dropped or is offered again.",
-    "Tap “Undo” in the notice and open the other device. RIGHT: it's gone on both. WRONG: it comes back by itself.",
-    "In Expenses, link a charge to its debt and open the other device. RIGHT: it's linked there too. WRONG: it's still loose there."
-   ],
-   "ca": [
-    "Amb el pressupost esgotat, toca la targeta del rebost a Inici. Obre l'app en un altre aparell amb aquesta mateixa versió, espera que carregui i torna al primer. BÉ: continua el que s'ha afegit i la targeta no torna a sortir. MALAMENT: ha baixat o es torna a oferir.",
-    "Toca «Desfer» a l'avís i obre l'altre aparell. BÉ: s'ha tret als dos. MALAMENT: torna sol.",
-    "A Despeses, enllaça un càrrec amb el seu deute i obre l'altre aparell. BÉ: també hi surt enllaçat. MALAMENT: allà continua solt."
-   ]
-  }
- },
- {
   "v": "4.26.343",
   "d": "2026-12-23",
+  "resume": "4.26.330",
   "t": {
-   "es": "Las suscripciones que vienen en un recibo",
-   "en": "Subscriptions that come with a bill",
-   "ca": "Les subscripcions que vénen en un rebut"
+   "es": "Suscripciones en un calendario y cuentas más exactas",
+   "en": "Subscriptions on a calendar and more accurate figures",
+   "ca": "Subscripcions en un calendari i comptes més exactes"
   },
   "items": {
    "es": [
-    "Si un recibo de móvil, internet o tele trae suscripciones incluidas, Gastos → Suscripciones lo pregunta y se pueden marcar varias a la vez. Salen el día de ese recibo y no suman nada.",
-    "También se puede apuntar una que va dentro de otra suscripción, y cambiarle el nombre a cualquiera de las incluidas."
+    "En Gastos, las suscripciones salen en un calendario: qué día se cobra cada una, cuánto falta por pagar este mes y cuáles vienen dentro de un recibo.",
+    "Al poner el presupuesto, la app propone un límite con los sueldos, los recibos y las deudas, y deja sitio para ahorrar. Se puede cambiar antes de guardar.",
+    "Al elegir la categoría de un gasto se puede escribir: con «medicinas» sale Farmacia.",
+    "Lo que se corrige en un gasto llega a los demás móviles. Y si una nómina o un recibo salen dos veces, cuentan una sola; cuando no está claro, la app lo pregunta.",
+    "El enlace para cambiar la contraseña pide directamente la nueva. Y si renovar un banco no llega al final, se dice hasta qué día sigue funcionando."
    ],
    "en": [
-    "If a mobile, internet or TV bill includes subscriptions, Spending → Subscriptions now asks, and you can pick several at once. They show on that bill's day and add nothing to the total.",
-    "You can also add one that comes inside another subscription, and rename any of the included ones."
+    "In Spending, subscriptions now sit on a calendar: which day each one is charged, how much is left to pay this month and which ones come with a bill.",
+    "When setting a budget, the app suggests a limit based on salaries, bills and debts, and leaves room for saving. It can be changed before saving.",
+    "Categories can now be found by typing: “medicines” brings up Pharmacy.",
+    "A correction made to an expense reaches the other phones. And if a salary or a bill shows up twice, it counts once; when it isn't clear, the app asks.",
+    "The link to change the password goes straight to choosing a new one. And if renewing a bank doesn't finish, the app says until which day it keeps working."
    ],
    "ca": [
-    "Si un rebut de mòbil, internet o tele porta subscripcions incloses, Despeses → Subscripcions ho pregunta i se'n poden marcar unes quantes alhora. Surten el dia d'aquell rebut i no sumen res.",
-    "També se'n pot apuntar una que va dins d'una altra subscripció, i canviar el nom de qualsevol de les incloses."
+    "A Despeses, les subscripcions surten en un calendari: quin dia es cobra cadascuna, quant falta per pagar aquest mes i quines vénen dins d'un rebut.",
+    "En posar el pressupost, l'app proposa un límit amb els sous, els rebuts i els deutes, i deixa lloc per estalviar. Es pot canviar abans de desar.",
+    "En triar la categoria d'una despesa es pot escriure: amb «medicines» surt Farmàcia.",
+    "El que es corregeix en una despesa arriba als altres mòbils. I si una nòmina o un rebut surten dues vegades, compten una de sola; quan no és clar, l'app ho pregunta.",
+    "L'enllaç per canviar la contrasenya demana directament la nova. I si renovar un banc no arriba al final, es diu fins a quin dia continua funcionant."
    ]
   },
   "tandas": [],
