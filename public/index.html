@@ -37422,9 +37422,26 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
+  const [pagoAviso,setPagoAviso]=useState(null);
+  const pagoAvisoT=useRef(null);
+  const avisarPago=function(u){
+    clearTimeout(pagoAvisoT.current);
+    setPagoAviso({u:u,msg:t("vj_pago_done")});
+    pagoAvisoT.current=setTimeout(function(){ setPagoAviso(null); },6000);
+  };
+  const deshacerPago=function(){
+    const a=pagoAviso; clearTimeout(pagoAvisoT.current); setPagoAviso(null);
+    if(a&&a.u) set(function(s){ return deudaDeshacerPago(s,a.u); });
+  };
   const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
     editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); },
-    confirmarPago:function(e,debtId){ set(function(s){ return deudaAplicarPropuesta(s,e,debtId); }); },
+    confirmarPago:function(e,debtId){
+      // Deshacer: se guarda dentro del `set` cómo estaba la deuda antes y cómo queda (PR #375).
+      let antes=null, despues=null;
+      set(function(s){ antes=s; despues=deudaAplicarPropuesta(s,e,debtId); return despues; });
+      const u=antes&&despues!==antes?deudaPagoDeshacerDe(antes,despues,debtId,e&&e.id):null;
+      if(u) avisarPago(u);
+    },
     descartarPago:function(bankId){ set(function(s){ return deudaDescartarPropuesta(s,bankId); }); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
@@ -37435,6 +37452,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-act":"plan-orphan-discard",onClick:function(){
         askConfirm({title:t("plan_discard_draft_q"),sub:t("plan_discard_draft_sub"),ok:t("plan_conflict_discard"),danger:true}).then(function(yes){if(yes)set(function(s){return planSyncDiscard(s,record);});});
       }},t("plan_conflict_discard")));}),
+    React.createElement(PagoDeshacerAviso,{aviso:pagoAviso,onDeshacer:deshacerPago}),
     React.createElement(RptDeudasVista,{state:state,r:rep,visibles:visibleDebts,archivadas:archivedDebts,h:hFicha,total:total,showArchive:showArchive,setShowArchive:setShowArchive,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setForm(Object.assign({},DEBT_BLANK,{account:cuentaHabitual()})); setAdding(true); }}),
     // Asesor y archivadas en UNA tarjeta con dos filas plegables (antes: caja de borde amarillo, botón ghost suelto y
     // otro ghost para añadir; dueño 23/11/2026). `.v4-tip` se queda como nombre: los e2e lo usan de ancla.
@@ -39897,9 +39915,64 @@ function pagoYaContado(state, bankId){
     const v=g&&g.viaje; return !!v&&(v.pagos||[]).some(function(p){ return !!p&&p.bankId===bankId; });
   });
 }
+/* ARREGLO 3 DEL PR #375 (revisión de Chatin): la tarjeta abierta puede llevar una foto vieja. En UN móvil, con la
+   tarjeta en pantalla, el movimiento se borra, una lectura nueva le cambia el importe, se enlaza a un recibo, la
+   deuda se archiva, se usa como gasto del viaje o se dice «No»; al tocar «Sí» después se aplicaba lo que decía la
+   tarjeta. Por eso, al confirmar y DENTRO del `set`, se vuelve a calcular la propuesta con el estado de ahora:
+   la misma fila por id, el mismo importe, el destino entre los que ofrece la propuesta viva, sin «No», sin recibo,
+   deuda ni viaje enlazados. Si ya no es la misma, no se toca nada; si solo cambió el importe, tampoco (la tarjeta
+   se repinta sola con el nuevo). Una sola decisión para Deudas (`deudaAplicarPropuesta`) y Viaje (`viajeAplicarPago`).
+   → la fila de AHORA si se puede aplicar; null si no. */
+/* Sin propuesta viva para esa fila (p. ej. un cargo genérico que no coincide al céntimo con la deuda, que la
+   pantalla no enseña pero que otras llamadas aplicaban), solo se mira que el movimiento y el destino sigan
+   valiendo: la fila sigue siendo un cargo libre, sin usar, sin «No», y la deuda sigue viva y empezada antes. */
+function deudaPagoAunVale(state, e, debtId){
+  const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
+  if(!d||d.settledAt||d.archivedAt||!(vjCents(debtBalance(d))>0)) return false;
+  if(deudaIdsUsados(state)[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return false;
+  if(CAT_NEUTRAS[e.category]||!((Number(e.amount)||0)>0)) return false;
+  if(traspasoPropioDerivado(e,state)) return false;
+  const dia=vjFechaDia(e.date);
+  return isFinite(dia)&&dia>=deudaDesdeDia(d);
+}
+function viajePagoAunVale(state, g, e){
+  if(viajeIdsUsados(state)[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return false;
+  if(CAT_NEUTRAS[e.category]||!((Number(e.amount)||0)>0)) return false;
+  if(traspasoPropioDerivado(e,state)) return false;
+  const ok=DEUDA_PAGO_OK+"|"+e.id;
+  if((state.reciboNo||[]).some(function(k){ return String(k)===ok; })) return false;
+  const v=g.viaje, d0=vjIsoDia(v.desde), d1=vjIsoDia(v.hasta), dia=vjFechaDia(e.date);
+  return isFinite(d0)&&isFinite(d1)&&isFinite(dia)&&dia>=d0&&dia<=d1+VJ_COBRO_DIAS;
+}
+function pagoPropuestaViva(state, tipo, gid, e, destino){
+  if(!state||!e||!e.id||!destino) return null;
+  const ahora=(state.expenses||[]).find(function(x){ return x&&x.id===e.id; });
+  if(!ahora) return null;
+  let pr=null;
+  if(tipo==="deuda"){
+    pr=deudaPropuestas(state).find(function(p){ return p.e.id===e.id; })||null;
+    if(pr){
+      if(!(pr.opciones||[]).some(function(o){ return o&&o.id===destino; })) return null;
+    }else if(!deudaPagoAunVale(state,ahora,destino)) return null;
+  }else{
+    const g=(state.shared||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
+    if(!g||g.viaje.cerrado) return null;
+    const yo=g.viaje.yo||g.people[0];
+    if(destino===yo||(g.people||[]).indexOf(destino)<0) return null;
+    pr=viajePropuestas(state,g).pagos.find(function(p){ return p.e.id===e.id; })||null;
+    if(pr){
+      if((pr.opciones||[]).indexOf(destino)<0) return null;
+    }else if(!viajePagoAunVale(state,g,ahora)) return null;
+  }
+  if(vjCents(ahora.amount)!==vjCents(e.amount)) return null;
+  return ahora;
+}
 function deudaAplicarPropuesta(state, e, debtId){
   if(!state||!e||!e.id||!debtId) return state;
   if(pagoYaContado(state,e.id)) return state;
+  const viva=pagoPropuestaViva(state,"deuda",null,e,debtId);
+  if(!viva) return state;
+  e=viva;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
   if(!d) return state;
   const bal=debtBalance(d), amt=Math.min(+(vjCents(e.amount)/100).toFixed(2), bal);
@@ -39912,6 +39985,62 @@ function deudaAplicarPropuesta(state, e, debtId){
 function deudaDescartarPropuesta(state, bankId){
   if(!state||!bankId) return state;
   return Object.assign({},state,reciboNoPon(state,[DEUDA_PAGO_NO+"|"+bankId],true));
+}
+
+/* DESHACER UN PAGO CONFIRMADO (PR #375, añadido de Claude). Al confirmar, la pantalla guarda lo que había antes
+   en esa deuda (`antes`) y cómo quedó (`despues`), o el id del pago apuntado en el viaje. Deshacer quita SOLO lo
+   de ese cargo: si la deuda sigue como la dejó la confirmación, vuelve exactamente a como estaba; si después hubo
+   otras amortizaciones o cambios, se devuelve solo el importe de ese cargo y se conservan los demás. Se levanta
+   `deudaPagoOk|` (o se quita el pago del viaje), así que el cargo se puede volver a aceptar. Si ya no consta como
+   confirmado (deshecho antes, o desde otro sitio), no toca nada. */
+function pagoCopia(x){ return JSON.parse(JSON.stringify(x)); }
+function deudaPagoDeshacerDe(antes, despues, debtId, bankId){
+  if(!antes||!despues||antes===despues||!debtId||!bankId) return null;
+  const a=(antes.debts||[]).find(function(x){ return x&&x.id===debtId; });
+  const b=(despues.debts||[]).find(function(x){ return x&&x.id===debtId; });
+  if(!a||!b||a===b) return null;
+  return {debtId:debtId, bankId:bankId, antes:pagoCopia(a), despues:pagoCopia(b)};
+}
+function deudaDeshacerPago(state, u){
+  if(!state||!u||!u.debtId||!u.bankId||!u.antes||!u.despues) return state;
+  const ok=DEUDA_PAGO_OK+"|"+u.bankId;
+  if(!(state.reciboNo||[]).some(function(k){ return String(k)===ok; })) return state;
+  const d=(state.debts||[]).find(function(x){ return x&&x.id===u.debtId; });
+  let debts=state.debts;
+  if(d){
+    let nd;
+    if(JSON.stringify(d)===JSON.stringify(u.despues)) nd=pagoCopia(u.antes);
+    else{
+      const devuelto=+(Number(u.antes.value)-Number(u.despues.value)).toFixed(2);
+      nd=Object.assign({},d,{value:+((Number(d.value)||0)+(devuelto>0?devuelto:0)).toFixed(2)});
+      if(nd.settledAt&&nd.settledAt===u.despues.settledAt&&!u.antes.settledAt) delete nd.settledAt;
+      if(u.antes.months!=null&&nd.months===u.despues.months) nd.months=u.antes.months;
+      if("balloon" in u.antes&&!("balloon" in nd)&&!("balloon" in u.despues)) nd.balloon=u.antes.balloon;
+      if("restoDe" in u.antes&&!("restoDe" in nd)&&!("restoDe" in u.despues)) nd.restoDe=u.antes.restoDe;
+    }
+    debts=state.debts.map(function(x){ return x===d?nd:x; });
+  }
+  return Object.assign({},state,{debts:debts},reciboNoPon(state,[ok],false));
+}
+function viajePagoDeshacerDe(despues, gid, bankId){
+  const g=((despues&&despues.shared)||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
+  const p=g&&(g.viaje.pagos||[]).find(function(x){ return x&&x.bankId===bankId; });
+  return p?{gid:gid, bankId:bankId, pagoId:p.id}:null;
+}
+function viajeDeshacerPago(state, u){
+  if(!state||!u||!u.gid||!u.pagoId) return state;
+  const g=(state.shared||[]).find(function(x){ return x&&x.id===u.gid&&x.viaje; });
+  if(!g||!(g.viaje.pagos||[]).some(function(p){ return p&&p.id===u.pagoId; })) return state;
+  return Object.assign({},state,{shared:state.shared.map(function(x){
+    return x!==g?x:Object.assign({},x,{viaje:Object.assign({},x.viaje,{pagos:x.viaje.pagos.filter(function(p){ return !(p&&p.id===u.pagoId); })})});
+  })});
+}
+/* El aviso de abajo con «Deshacer», el mismo en Deudas y en Viaje. */
+function PagoDeshacerAviso({aviso, onDeshacer}){
+  if(!aviso) return null;
+  return React.createElement("div",{className:"toast",role:"status","data-testid":"pago-deshacer-aviso",style:{display:"flex",alignItems:"center",gap:12}},
+    React.createElement("span",null,aviso.msg),
+    React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"pago-deshacer",onClick:onDeshacer,style:{fontWeight:800}},t("f_undo")));
 }
 
 // El gasto del viaje que nace de un movimiento del banco: lo pagaste tú, entre todos, con el importe en euros que cobró el banco.
@@ -39938,6 +40067,9 @@ function ViajeCrear(props){ return React.createElement(PuertaTrozo,{src:"viaje.j
 function viajeAplicarPago(state, gid, e, aQuien){
   if(!state||!gid||!e||!e.id||!aQuien) return state;
   if(pagoYaContado(state,e.id)) return state;
+  const viva=pagoPropuestaViva(state,"viaje",gid,e,aQuien);
+  if(!viva) return state;
+  e=viva;
   const g=(state.shared||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
   if(!g) return state;
   const pago={id:uid(), de:g.viaje.yo||g.people[0], a:aQuien, amount:+(vjCents(e.amount)/100).toFixed(2), bankId:e.id, date:e.date};
@@ -41280,7 +41412,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="23857ee496ab6078e0a664673d3f80a1703a8e16c4a8dca55583b049a9505348";
+var _rnSha="8155b6a9b881cd71ff596fe86b3b3e861e6b2ea422083ecc025c9028e539ea84";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

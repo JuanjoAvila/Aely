@@ -5858,7 +5858,7 @@ Object.assign(LANG.es,{
   vj_closed:"Cerrado", vj_reopen:"Reabrir viaje", vj_dates_bad:"La fecha de vuelta va antes que la de ida.",
   vj_paid_to:"Le has pagado a {who}", vj_gen_q_bank:"Han salido {x} de {bank}. ¿Es lo que le debías a {who}?", vj_gen_q:"Han salido {x}. ¿Es lo que le debías a {who}?",
   vj_gen_multi_bank:"Han salido {x} de {bank}. ¿A quién le has pagado?", vj_gen_multi:"Han salido {x}. ¿A quién le has pagado?",
-  vj_yes_paid:"Sí, es eso", vj_no_paid:"No"
+  vj_yes_paid:"Sí, es eso", vj_no_paid:"No", vj_pago_done:"Pago apuntado"
 });
 Object.assign(LANG.en,{
   vj_create:"Create trip", vj_badge:"Trip", vj_name_ph:"Trip name (e.g. London)", vj_from:"From", vj_to:"To",
@@ -5880,7 +5880,7 @@ Object.assign(LANG.en,{
   vj_closed:"Closed", vj_reopen:"Reopen trip", vj_dates_bad:"The return date is before the departure date.",
   vj_paid_to:"You paid {who}", vj_gen_q_bank:"{x} left {bank}. Is that what you owed {who}?", vj_gen_q:"{x} went out. Is that what you owed {who}?",
   vj_gen_multi_bank:"{x} left {bank}. Who did you pay?", vj_gen_multi:"{x} went out. Who did you pay?",
-  vj_yes_paid:"Yes, that's it", vj_no_paid:"No"
+  vj_yes_paid:"Yes, that's it", vj_no_paid:"No", vj_pago_done:"Payment recorded"
 });
 Object.assign(LANG.ca,{
   vj_create:"Crea un viatge", vj_badge:"Viatge", vj_name_ph:"Nom del viatge (p. ex. Londres)", vj_from:"Des de", vj_to:"Fins a",
@@ -5902,7 +5902,7 @@ Object.assign(LANG.ca,{
   vj_closed:"Tancat", vj_reopen:"Torna a obrir el viatge", vj_dates_bad:"La data de tornada és abans que la d'anada.",
   vj_paid_to:"Has pagat a {who}", vj_gen_q_bank:"Han sortit {x} de {bank}. És el que devies a {who}?", vj_gen_q:"Han sortit {x}. És el que devies a {who}?",
   vj_gen_multi_bank:"Han sortit {x} de {bank}. A qui has pagat?", vj_gen_multi:"Han sortit {x}. A qui has pagat?",
-  vj_yes_paid:"Sí, és això", vj_no_paid:"No"
+  vj_yes_paid:"Sí, és això", vj_no_paid:"No", vj_pago_done:"Pagament apuntat"
 });
 // Compartir cartera con otro correo (19-compartir-datos.js, P4 de docs/ios/CARTERA-COMPARTIDA.md, 05/12/2026).
 Object.assign(LANG.es,{

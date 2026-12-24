@@ -53,8 +53,20 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
     if(si) updV(function(w){ return Object.assign(w,{pagos:(w.pagos||[]).concat([{id:uid(), de:pr.de, a:yo, amount:+(vjCents(-pr.e.amount)/100).toFixed(2), bankId:pr.e.id, date:pr.e.date}])}); });
     else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
   };
+  const [pagoAviso,setPagoAviso]=useState(null);
+  const pagoAvisoT=useRef(null);
+  const deshacerPago=function(){
+    const a=pagoAviso; clearTimeout(pagoAvisoT.current); setPagoAviso(null);
+    if(a&&a.u) set(function(s){ return viajeDeshacerPago(s,a.u); });
+  };
   const pago=function(pr,aQuien){
-    if(aQuien) set(function(s){ return viajeAplicarPago(s,g.id,pr.e,aQuien); });
+    if(aQuien){
+      // Deshacer: se apunta el id del pago que deja esta confirmación (PR #375).
+      let antes=null, despues=null;
+      set(function(s){ antes=s; despues=viajeAplicarPago(s,g.id,pr.e,aQuien); return despues; });
+      const u=antes&&despues!==antes?viajePagoDeshacerDe(despues,g.id,pr.e.id):null;
+      if(u){ clearTimeout(pagoAvisoT.current); setPagoAviso({u:u,msg:t("vj_pago_done")}); pagoAvisoT.current=setTimeout(function(){ setPagoAviso(null); },6000); }
+    }
     else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
   };
   const marcarPagado=function(st){
@@ -207,7 +219,8 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
     React.createElement("div",{className:"v4-seg v4-plan-tabs",role:"tablist"},
       ["gastos","saldos","cierre"].map(function(k){ return React.createElement("button",{key:k,type:"button",role:"tab","aria-selected":tab===k,className:"v4-seg-btn"+(tab===k?" on":""),"data-tab":"viaje-"+k,onClick:function(){ setTab(k); }}, t("vj_tab_"+k)); })),
     body,
-    React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:18,color:"var(--coral)"},onClick:onDelete}, t("sh_delgroup"))
+    React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:18,color:"var(--coral)"},onClick:onDelete}, t("sh_delgroup")),
+    React.createElement(PagoDeshacerAviso,{aviso:pagoAviso,onDeshacer:deshacerPago})
   );
 }
 // Alta del viaje (en la lista de Compartido). Tú vas siempre el primero; el resto, separados por comas.

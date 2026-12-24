@@ -151,3 +151,63 @@ test("Deudas › propuesta de pago genérico sin nombre deja la deuda en 0", asy
   await expect(page.getByTestId("deuda-pago")).toHaveCount(0);
   await expect(page.getByTestId("debts-debes")).toContainText("0");
 });
+
+// PR #375, arreglo 3: «Deshacer» en el aviso de abajo quita solo lo de ese cargo y deja volver a aceptarlo.
+const guardado = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")));
+
+test("Deudas › confirmar un pago enseña «Deshacer», que devuelve la deuda y deja aceptar otra vez", async ({ page }) => {
+  const ym = new Date().getFullYear() * 12 + new Date().getMonth();
+  const debts = [{ id: "d_ana", ent: "familia", name: "Ana", value: 100, original: 100, monthly: 100, asOf: ym, startDay: "2026-11-01", account: "banco_a", day: 25 }];
+  const ex = [{ id: "du1", date: "2026-11-20T12:00:00+01:00", amount: 30, merchant: "Bizum a Ana", category: "otros", source: "manual", ent: "Banco Demo" }];
+  await seedLoggedInDashboard(page, { debts, expenses: ex });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn').filter({ hasText: /Deudas|Debts|Deutes/i }).click();
+  const card = page.getByTestId("deuda-pago");
+  await expect(card).toHaveCount(1);
+  await card.locator('[data-act="deuda-pago-si"]').click();
+  await expect(card).toHaveCount(0);
+  await expect.poll(async () => (await guardado(page)).debts[0].value).toBe(70);
+  const aviso = page.getByTestId("pago-deshacer-aviso");
+  await expect(aviso).toBeVisible();
+  await expect(aviso.locator('[data-act="pago-deshacer"]')).toHaveText("Deshacer");
+  await aviso.locator('[data-act="pago-deshacer"]').click();
+  await expect(aviso).toHaveCount(0);
+  await expect.poll(async () => (await guardado(page)).debts[0].value).toBe(100);
+  await expect(card).toHaveCount(1);
+  await card.locator('[data-act="deuda-pago-si"]').click();
+  await expect.poll(async () => (await guardado(page)).debts[0].value).toBe(70);
+});
+
+test("Viaje › confirmar un pago enseña «Deshacer», que quita solo ese pago y deja aceptar otra vez", async ({ page }) => {
+  const v3 = {
+    id: "vj3", name: "Oporto", emoji: "✈️", people: ["Yo", "Ana", "Marta"],
+    expenses: [{ id: "x1", desc: "Cena", amount: 60, payer: "Ana", parts: ["Yo", "Ana"], date: "2026-11-15T20:00:00" }],
+    viaje: { desde: "2026-11-14", hasta: "2026-11-17", yo: "Yo", pagos: [], descartados: [], cerrado: null },
+  };
+  const ex3 = [{ id: "vu1", date: "2026-11-20T10:00:00+01:00", amount: 30, merchant: "Bizum a Ana", category: "otros", source: "manual", ent: "Banco Demo" }];
+  await seedLoggedInDashboard(page, { shared: [v3], expenses: ex3 });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await page.locator(".sh-card").filter({ hasText: "Oporto" }).click();
+  await expect(page.getByTestId("viaje")).toBeVisible();
+  await page.locator('[data-tab="viaje-cierre"]').click();
+  const pagos = page.getByTestId("viaje-pago");
+  await expect(pagos).toHaveCount(1);
+  await pagos.first().locator('[data-act="viaje-pago-si"]').click();
+  await expect(pagos).toHaveCount(0);
+  const nPagos = async () => ((await guardado(page)).shared.find((g) => g.id === "vj3").viaje.pagos || []).length;
+  await expect.poll(nPagos).toBe(1);
+  const aviso = page.getByTestId("pago-deshacer-aviso");
+  await expect(aviso).toBeVisible();
+  await aviso.locator('[data-act="pago-deshacer"]').click();
+  await expect(aviso).toHaveCount(0);
+  await expect.poll(nPagos).toBe(0);
+  await expect(pagos).toHaveCount(1);
+  await pagos.first().locator('[data-act="viaje-pago-si"]').click();
+  await expect.poll(nPagos).toBe(1);
+});

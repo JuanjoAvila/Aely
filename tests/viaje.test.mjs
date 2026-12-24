@@ -406,5 +406,141 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
   ]);
 });
 
+/* ARREGLO 3 DEL PR #375 (Chatin): la tarjeta abierta se aplicaba con su foto vieja aunque el movimiento o la deuda
+   hubieran cambiado debajo, en un solo móvil. Al confirmar se recalcula con el estado de ahora. */
+{
+  const dSt=()=>({accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[],reciboNo:[],expenses:[mov("bz","2026-11-12T10:00:00+01:00",30,"Bizum a Ana")]});
+  const copia=x=>JSON.parse(JSON.stringify(x));
+  const saldo=(st,id)=>c.debtBalance(st.debts.find(d=>d.id===id));
+  const viajeCon=(s)=>{ const g=viaje([]); g.expenses.push({id:"gx",bankId:"bz",desc:"x",amount:30,payer:"Yo",parts:P.slice(),date:"2026-11-16"}); return Object.assign({},s,{shared:[g]}); };
+  const dCasos=[
+    ["1 se borra el movimiento",s=>Object.assign({},s,{expenses:[]})],
+    ["2 una lectura nueva lo cambia de 30 a 20",s=>Object.assign({},s,{expenses:[Object.assign({},s.expenses[0],{amount:20})]})],
+    ["3 el movimiento se enlaza a otro recibo",s=>Object.assign({},s,{expenses:[Object.assign({},s.expenses[0],{reciboId:"r1"})]})],
+    ["4 la deuda se archiva",s=>Object.assign({},s,{debts:[Object.assign({},s.debts[0],{archivedAt:"2026-11-13T00:00:00Z"})]})],
+    ["5 el movimiento ya se usó como GASTO del viaje",viajeCon],
+    ["6 se dijo «No» y llega un «Sí» tardío",s=>c.deudaDescartarPropuesta(s,"bz")],
+  ];
+  for(const [n,f] of dCasos){
+    test("foto vieja en Deudas, caso "+n+": no se toca nada y la deuda sigue en 100",()=>{
+      const s=dSt(), pr=c.deudaPropuestas(s)[0];
+      assert.equal(pr.debtId,"d_ana");
+      const ahora=f(copia(s)), tras=c.deudaAplicarPropuesta(ahora,pr.e,pr.debtId);
+      assert.equal(saldo(tras,"d_ana"),100);
+      assert.equal(tras,ahora);
+    });
+  }
+  test("foto vieja en Deudas, caso 2: con el importe nuevo (20) delante, la tarjeta sigue ahí y un toque nuevo descuenta 20",()=>{
+    const s=dSt(), ahora=Object.assign({},s,{expenses:[Object.assign({},s.expenses[0],{amount:20})]});
+    const viva=c.deudaPropuestas(ahora);
+    assert.equal(viva.length,1); assert.equal(viva[0].e.amount,20);
+    assert.equal(saldo(c.deudaAplicarPropuesta(ahora,viva[0].e,viva[0].debtId),"d_ana"),80);
+  });
+  test("foto vieja en Deudas, caso 7: se propone Ana y la función no admite otra deuda (Marta)",()=>{
+    const s=dSt(); s.debts.push(deuda("d_marta","Marta",100));
+    const pr=c.deudaPropuestas(s)[0]; assert.equal(pr.debtId,"d_ana");
+    const tras=c.deudaAplicarPropuesta(s,pr.e,"d_marta");
+    assert.equal(saldo(tras,"d_marta"),100); assert.equal(saldo(tras,"d_ana"),100); assert.equal(tras,s);
+    // Con varias opciones, solo valen las que ofrece la propuesta viva.
+    const gen={accounts:s.accounts,debts:[deuda("g_ana","Ana",30),deuda("g_marta","Marta",30),deuda("g_leo","Leo",80)],shared:[],reciboNo:[],
+      expenses:[mov("gm","2026-11-13T10:00:00+01:00",30,"Movimiento")]};
+    const pg=c.deudaPropuestas(gen)[0]; same(pg.opciones.map(o=>o.id).sort(),["g_ana","g_marta"]);
+    assert.equal(c.deudaAplicarPropuesta(gen,pg.e,"g_leo"),gen);
+    assert.equal(saldo(c.deudaAplicarPropuesta(gen,pg.e,"g_marta"),"g_marta"),0);
+  });
+  test("foto vieja en Deudas: sin cambios, confirmar sigue dejando la deuda de 100 en 70",()=>{
+    const s=dSt(), pr=c.deudaPropuestas(s)[0];
+    assert.equal(saldo(c.deudaAplicarPropuesta(s,pr.e,pr.debtId),"d_ana"),70);
+  });
+
+  const vSt=()=>{ const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); return {shared:[g],reciboNo:[],expenses:[mov("bz","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")]}; };
+  const pagos=st=>(st.shared[0].viaje.pagos||[]);
+  const vCasos=[
+    ["1 se borra el movimiento",s=>Object.assign({},s,{expenses:[]})],
+    ["2 una lectura nueva lo cambia de 30 a 20",s=>Object.assign({},s,{expenses:[Object.assign({},s.expenses[0],{amount:20})]})],
+    ["3 el movimiento se enlaza a otro recibo",s=>Object.assign({},s,{expenses:[Object.assign({},s.expenses[0],{reciboId:"r1"})]})],
+    ["5 el movimiento ya se usó como GASTO del viaje",s=>{ const t=copia(s); t.shared[0].expenses.push({id:"gx",bankId:"bz",desc:"x",amount:30,payer:"Yo",parts:P.slice(),date:"2026-11-16"}); return t; }],
+    ["6 se dijo «No» y llega un «Sí» tardío",s=>{ const t=copia(s); t.shared[0].viaje.descartados.push("bz"); return t; }],
+    ["8 el viaje se cerró",s=>{ const t=copia(s); t.shared[0].viaje.cerrado="2026-11-25T00:00:00Z"; return t; }],
+    ["8 la persona ya no está en el viaje",s=>{ const t=copia(s); t.shared[0].people=t.shared[0].people.filter(p=>p!=="Ana"); return t; }],
+  ];
+  for(const [n,f] of vCasos){
+    test("foto vieja en Viaje, caso "+n+": no se apunta ningún pago",()=>{
+      const s=vSt(), pr=c.viajePropuestas(s,s.shared[0]).pagos[0];
+      assert.equal(pr.e.id,"bz");
+      const ahora=f(copia(s)), tras=c.viajeAplicarPago(ahora,"g",pr.e,"Ana");
+      assert.equal(pagos(tras).length,0);
+      assert.equal(tras,ahora);
+    });
+  }
+  test("foto vieja en Viaje, caso 7: se propone Ana y la función no admite a otra persona (Marta)",()=>{
+    const s=vSt(), pr=c.viajePropuestas(s,s.shared[0]).pagos[0]; assert.equal(pr.a,"Ana");
+    assert.equal(c.viajeAplicarPago(s,"g",pr.e,"Marta"),s);
+    assert.equal(c.viajeAplicarPago(s,"g",pr.e,"Yo"),s);
+  });
+  test("foto vieja en Viaje: sin cambios, confirmar sigue apuntando el pago de 30",()=>{
+    const s=vSt(), pr=c.viajePropuestas(s,s.shared[0]).pagos[0];
+    const uno=c.viajeAplicarPago(s,"g",pr.e,"Ana");
+    assert.equal(pagos(uno).length,1); assert.equal(pagos(uno)[0].amount,30);
+  });
+  test("una sola decisión para los dos sitios: deudaAplicarPropuesta y viajeAplicarPago usan pagoPropuestaViva",()=>{
+    const src=read("src/modules/19-viaje.js");
+    const cuerpo=n=>{ const i=src.indexOf("function "+n+"("); return src.slice(i,src.indexOf("\n}\n",i)); };
+    assert.ok(cuerpo("deudaAplicarPropuesta").includes("pagoPropuestaViva(state,\"deuda\""));
+    assert.ok(cuerpo("viajeAplicarPago").includes("pagoPropuestaViva(state,\"viaje\""));
+  });
+
+  /* 9) Deshacer: quita solo lo de ese cargo y deja volver a aceptarlo. */
+  test("Deshacer en Deudas: vuelve a 100 y el cargo se puede aceptar otra vez",()=>{
+    const s=dSt(), uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana");
+    assert.equal(saldo(uno,"d_ana"),70);
+    const u=c.deudaPagoDeshacerDe(s,uno,"d_ana","bz"); assert.ok(u);
+    const des=c.deudaDeshacerPago(uno,u);
+    same(des.debts[0],s.debts[0]);
+    assert.ok(!(des.reciboNo||[]).includes("deudaPagoOk|bz"));
+    assert.equal(c.deudaPropuestas(des).length,1);
+    const otra=c.deudaAplicarPropuesta(des,des.expenses[0],"d_ana");
+    assert.equal(saldo(otra,"d_ana"),70);
+    // Deshacer dos veces no devuelve el importe dos veces.
+    assert.equal(c.deudaDeshacerPago(des,u),des);
+  });
+  test("Deshacer en Deudas: con otra amortización posterior, solo devuelve lo de ese cargo",()=>{
+    const s=dSt(); s.debts=[Object.assign(deuda("d_ana","Ana",1000),{monthly:100,months:12,asOf:YM-2,startDay:"2026-01-10"})];
+    const b0=saldo(s,"d_ana");
+    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana");
+    const u=c.deudaPagoDeshacerDe(s,uno,"d_ana","bz");
+    assert.equal(saldo(uno,"d_ana"),b0-30);
+    const luego=Object.assign({},uno,{debts:[c.deudaAmortizada(uno.debts[0],saldo(uno,"d_ana"),50)]});
+    assert.equal(saldo(luego,"d_ana"),b0-80);
+    const des=c.deudaDeshacerPago(luego,u);
+    assert.equal(saldo(des,"d_ana"),b0-50);
+    assert.equal(c.deudaPropuestas(des).length,1);
+  });
+  test("Deshacer en Deudas: si el cargo liquidó la deuda y no cambió nada después, vuelve tal cual",()=>{
+    const s=dSt(); s.debts=[deuda("d_ana","Ana",30)];
+    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana");
+    assert.ok(uno.debts[0].settledAt);
+    const des=c.deudaDeshacerPago(uno,c.deudaPagoDeshacerDe(s,uno,"d_ana","bz"));
+    same(des.debts[0],s.debts[0]);
+  });
+  test("Deshacer en Viaje: quita solo ese pago y el cargo se puede aceptar otra vez",()=>{
+    const s=vSt(); s.expenses.push(mov("bz2","2026-11-21T10:00:00+01:00",10,"Bizum a Ana"));
+    const uno=c.viajeAplicarPago(s,"g",s.expenses[0],"Ana");
+    const dos=c.viajeAplicarPago(uno,"g",uno.expenses[1],"Ana");
+    assert.equal(pagos(dos).length,2);
+    const u=c.viajePagoDeshacerDe(uno,"g","bz"); assert.ok(u);
+    const des=c.viajeDeshacerPago(dos,u);
+    same(pagos(des).map(p=>p.bankId),["bz2"]);
+    assert.ok(c.viajePropuestas(des,des.shared[0]).pagos.some(p=>p.e.id==="bz"));
+    assert.equal(pagos(c.viajeAplicarPago(des,"g",des.expenses[0],"Ana")).length,2);
+    assert.equal(c.viajeDeshacerPago(des,u),des);
+  });
+  test("Deshacer: el aviso con «Deshacer» está en Deudas y en Viaje, y el texto existe en es, en y ca",()=>{
+    assert.ok(read("src/modules/09-tab-debts-goals.js").includes("PagoDeshacerAviso"));
+    assert.ok(read("src/lazy/viaje.js").includes("PagoDeshacerAviso"));
+    assert.equal((read("src/modules/01-i18n.js").match(/vj_pago_done:/g)||[]).length,3);
+  });
+}
+
 console.log(`\n${total} ok, ${fallos} fallos`);
 if(fallos) process.exit(1);
