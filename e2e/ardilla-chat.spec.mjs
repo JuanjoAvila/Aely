@@ -258,7 +258,7 @@ test.describe("sin chat.js", () => {
       } });
     }));
     await ardilla(page).tap();
-    await page.evaluate(() => window.__authCb("SIGNED_IN", { user: { id: "00000000-0000-4000-8000-0000000000aa", email: "otra@test.local" } }));
+    await page.evaluate(() => window.__authCb("SIGNED_IN", { user: { id: "00000000-0000-4000-8000-0000000000aa", email: "otra@example.invalid" } }));
     await nadaSeAbre(page);
   });
 });
