@@ -44,6 +44,9 @@ test("Conecta tu banco: se hace tocando lo que señala y no conecta ni cambia na
   await expect(tarjeta(page, "banco")).toContainText("Hecho", { timeout: 10_000 });
   expect(await datos(page)).toBe(antes);
   expect(llamadas, "un tutorial no lee el banco").toEqual([]);
+  // Con las pantallas de prueba ya usadas se puede empezar el otro: «Tus gastos» se quedaba invisible encima y se comía el toque.
+  await tarjeta(page, "gasto").click();
+  await expect(boc(page)).toContainText("Toca el +");
 });
 
 test("Apunta un gasto: rellena la hoja de verdad delante de ti y no lo guarda, tampoco si tocas Apuntar", async ({ page }) => {

@@ -123,7 +123,7 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;color:var(-
 .tt .pag.on{visibility:visible;opacity:1;transition:opacity .22s var(--ease)}
 .tt .pag[data-p="Tut"]{padding:var(--safe-top) max(18px,50% - 262px) calc(26px + var(--safe-bottom))}
 .tt .pag[data-p="Tut"].on{animation:tt-entra .3s var(--ease)}
-.tt .tt-app{position:absolute;inset:0;transform:none;visibility:visible;overflow:visible}
+.tt .tt-app{position:absolute;inset:0;transform:none;visibility:inherit;overflow:visible}
 .tt .bk-upd{margin:-12px -8px 8px;padding:6px 10px}
 .tt .tt-gastos{padding:calc(var(--safe-top) + 16px) 18px 0;max-width:560px;margin:0 auto}
 .tt-logo{display:grid;place-items:center;border-radius:28%;background:var(--k);color:#fff;font-weight:800;line-height:1}
