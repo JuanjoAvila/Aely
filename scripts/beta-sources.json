@@ -37396,6 +37396,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
       }
     ],
     "unidades": true
@@ -203489,6 +203513,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       }
     ],
     "unidades": true
@@ -207140,6 +207168,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "native": [
@@ -285930,6 +285978,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -293809,6 +293865,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -310401,6 +310465,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true
