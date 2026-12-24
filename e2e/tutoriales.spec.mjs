@@ -159,6 +159,41 @@ test("Tu presupuesto y la despensa: el límite y «Usarlos» se practican, y ni 
   await igual();
 });
 
+test("Tus suscripciones: se marca la que va con el móvil en el calendario de prueba, y ningún recibo cambia", async ({ page }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), prueba = page.locator(".tt .tt-subs"), hoja = page.locator('.tt [data-c="incluye"]');
+  await tarjeta(page, "subs").click();
+  await expect(boc(page)).toContainText("Aquí están todas", { timeout: 10_000 });
+  const cifra = await prueba.locator(".gx-status").textContent();
+  expect(cifra).toContain("por pagar en");
+  await sigue(page);
+  await expect(boc(page)).toContainText("Esto pagas al mes");
+  await sigue(page);
+  await expect(boc(page)).toContainText("te incluye alguna");
+  await expect(prueba.locator(".cs-va")).toHaveCount(0);
+  await page.mouse.click(...await aro(page));
+  await expect(boc(page)).toContainText("Marca Prime Video");
+  await page.waitForTimeout(1200);
+  await hoja.locator(".cs-btn.p").evaluate((b) => b.click()); // sin marcar ninguna, no sigue
+  await expect(boc(page)).toContainText("Marca Prime Video");
+  await hoja.getByRole("button", { name: "Prime Video" }).click({ force: true });
+  await expect(hoja.getByRole("button", { name: "Prime Video" })).toHaveAttribute("aria-pressed", "true");
+  await hoja.locator(".cs-btn.p").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("no se cuenta dos veces");
+  await expect(prueba.locator(".cs-fila").filter({ hasText: "Prime Video" })).toContainText("va con Móvil e internet");
+  await expect(prueba.getByTestId("sub-pregunta")).toHaveCount(0);
+  await igual();
+  // Con la guía puesta, tampoco se abre la ficha de verdad de una suscripción pulsándola por debajo.
+  await page.waitForTimeout(1200);
+  await prueba.locator(".cs-fila").nth(1).evaluate((b) => b.click());
+  await expect(tarjeta(page, "subs")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(page.locator('[data-sheet="sub-ficha"]')).toHaveCount(0);
+  await igual();
+  expect(errores).toEqual([]);
+});
+
 test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
   await seccion(page);
   await tarjeta(page, "gasto").click();

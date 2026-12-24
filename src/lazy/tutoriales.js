@@ -7,14 +7,16 @@ const TT_DIB={
 banco:'<path class="a" d="M20 42L49 22l29 20v5H20z"/><rect class="b" x="26" y="51" width="8" height="22" rx="2"/><rect class="b" x="45" y="51" width="8" height="22" rx="2"/><rect class="b" x="64" y="51" width="8" height="22" rx="2"/><rect class="a" x="19" y="77" width="60" height="7" rx="3"/><path class="l pu" d="M84 60h22"/><rect class="c" x="110" y="18" width="36" height="66" rx="9"/><rect class="a" x="117" y="28" width="22" height="8" rx="4"/><rect class="b" x="117" y="41" width="22" height="8" rx="4"/><rect class="b" x="117" y="54" width="22" height="8" rx="4"/>',
 gasto:'<path class="s" d="M62 34q-6-6 0-12t0-12M78 34q-6-6 0-12t0-12"/><path class="l" d="M94 50h7a9.500 9.500 0 0 1 0 19h-9" style="stroke-width:5"/><path class="a" d="M45 42h50v23a18 18 0 0 1-18 18H63a18 18 0 0 1-18-18z"/><path class="s" d="M38 90h64"/><circle class="c" cx="118" cy="33" r="15"/><path class="l" d="M118 26v14M111 33h14"/>',
 sitio:'<rect class="b" x="16" y="52" width="128" height="36" rx="11"/><circle class="w" cx="42" cy="70" r="11"/><rect class="w" x="69" y="59" width="22" height="22" rx="5"/><path class="w" d="M118 58l13 22h-26z" style="stroke-width:3;stroke:var(--bg-2)"/><circle class="a" cx="42" cy="70" r="7.500"/><rect class="a" x="71" y="10" width="18" height="18" rx="4.500" transform="rotate(9 80 19)"/><path class="l pu" d="M80 35v14"/><path class="a" d="M124 14l10 17h-20z" transform="rotate(-12 124 24)"/>',
-despensa:'<rect class="a" x="55" y="10" width="50" height="12" rx="5"/><rect class="c" x="50" y="25" width="60" height="64" rx="15"/><g><path class="b" d="M60 66q0 15 8.500 17Q77 81 77 66z"/><path class="a" d="M58 66q0-8 10.500-8T79 66q0 2-2 2H60q-2 0-2-2zM67 54h3v5h-3z"/></g><path class="b" d="M82 66q0 15 8.500 17Q99 81 99 66z"/><path class="a" d="M80 66q0-8 10.500-8t10.500 8q0 2-2 2H82q-2 0-2-2zM89 54h3v5h-3z"/><path class="b" d="M71 45q0 11 8.500 12Q88 56 88 45z"/><path class="a" d="M69 45q0-8 10.500-8T90 45q0 2-2 2H71q-2 0-2-2zM78 33h3v5h-3z"/><path class="l pu" d="M22 80a22 22 0 0 1 20-33M138 80a22 22 0 0 0-20-33"/>'};
+despensa:'<rect class="a" x="55" y="10" width="50" height="12" rx="5"/><rect class="c" x="50" y="25" width="60" height="64" rx="15"/><g><path class="b" d="M60 66q0 15 8.500 17Q77 81 77 66z"/><path class="a" d="M58 66q0-8 10.500-8T79 66q0 2-2 2H60q-2 0-2-2zM67 54h3v5h-3z"/></g><path class="b" d="M82 66q0 15 8.500 17Q99 81 99 66z"/><path class="a" d="M80 66q0-8 10.500-8t10.500 8q0 2-2 2H82q-2 0-2-2zM89 54h3v5h-3z"/><path class="b" d="M71 45q0 11 8.500 12Q88 56 88 45z"/><path class="a" d="M69 45q0-8 10.500-8T90 45q0 2-2 2H71q-2 0-2-2zM78 33h3v5h-3z"/><path class="l pu" d="M22 80a22 22 0 0 1 20-33M138 80a22 22 0 0 0-20-33"/>',
+subs:'<rect class="c" x="40" y="17" width="80" height="72" rx="13"/><path class="b" d="M53 18.300h54a11.700 11.700 0 0 1 11.700 11.700v5H41.300v-5A11.700 11.700 0 0 1 53 18.300z"/><path class="l" d="M58 10v13M102 10v13" style="stroke-width:4.500"/><circle class="b" cx="56" cy="49" r="6"/><circle class="b" cx="104" cy="49" r="6"/><circle class="b" cx="56" cy="70" r="6"/><circle class="a" cx="80" cy="49" r="8"/><circle class="a" cx="104" cy="71" r="8"/><circle cx="80" cy="71" r="8" style="stroke-width:2.400;stroke-dasharray:4 3.500;stroke:var(--k)"/>'};
 /* `s` son los pasos de su hoja y, los que se tocan, también lo que dice ella. `min` va en la tarjeta. */
 function ttLista(){
   return [
     {id:"banco",g:t("tt_g_empezar"),n:t("tt_banco_n"),k:"blue",q:t("tt_banco_q"),s:[t("tt_banco_1"),tf("tt_banco_2",{a:t("bp_title"),b:t("mb_connect")}),t("tt_banco_3"),t("tt_banco_4"),t("tt_banco_5")]},
     {id:"gasto",g:t("tt_g_dia"),n:t("tt_gasto_n"),k:"tan",q:t("tt_gasto_q"),s:[t("tt_gasto_1"),t("tt_gasto_2"),t("tt_gasto_3"),tf("tt_gasto_4",{x:tf("f_cta_add",{x:""}).trim()})]},
     {id:"sitio",g:t("tt_g_dia"),n:t("tt_sitio_n"),k:"blue",q:t("tt_sitio_q"),s:[t("tt_sitio_1"),tf("tt_sitio_2",{x:t("done").replace(" ✓","")}),t("tt_sitio_3"),t("tt_sitio_4")]},
-    {id:"despensa",g:t("tt_g_dia"),n:t("tt_desp_n"),k:"bellota",q:t("tt_desp_q"),s:[t("tt_desp_1"),t("tt_desp_2"),t("tt_desp_3"),tf("tt_desp_4",{x:t("desp_usar")})]}];
+    {id:"despensa",g:t("tt_g_dia"),n:t("tt_desp_n"),k:"bellota",q:t("tt_desp_q"),s:[t("tt_desp_1"),t("tt_desp_2"),t("tt_desp_3"),tf("tt_desp_4",{x:t("desp_usar")})]},
+    {id:"subs",g:t("tt_g_dia"),n:t("tt_subs_n"),k:"mint",q:t("tt_subs_q"),s:[t("tt_subs_1"),t("tt_subs_2"),t("tt_subs_3"),tf("tt_subs_4",{x:t("save")}),t("tt_subs_5")]}];
 }
 /* Bancos inventados: un tutorial no enseña marcas ajenas ni parece que ya tengas una cuenta allí. */
 const TT_BANCOS=[["Banco Faro","#3E7FC4"],["Banco Lago","#1F9E8A"],["Caja Olmo","#4E9B4A"],["Banco Brisa","#7A68D8"],["Banco Cometa","#D9783C"]];
@@ -121,11 +123,35 @@ function TtPresupuesto({x}){
     e("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}},t("v4_budget_sheet")),e("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}},t("v4_budget_sheet_h")),
     e("div",{className:"v4-ob-stepper"},b(-50,"−"),e("div",{className:"serif num"},eur0(x)),b(50,"+"))),e("button",{type:"button",className:"v4-cta",style:{marginTop:18}},t("save")));
 }
+/* Suscripciones: el calendario de la app con recibos inventados y sin forma de guardar (`set` no hace nada). `va` es la que ya va con el
+   móvil. El «hoy» no pasa del día 12: a final de mes estaría todo pagado y no quedaría nada que enseñar. */
+const TT_INCLUIDAS=["Prime Video","Netflix","HBO Max","Disney+"];
+function ttSubs(va){
+  const q=new Date(), hoy=new Date(q.getFullYear(),q.getMonth(),Math.min(12,q.getDate()),12), f=function(id,name,amount,day,category){ return {id:id,name:name,amount:amount,day:day,freq:"mes",account:"faro",category:category}; };
+  const state={accounts:[{id:"tt1",ent:"faro",name:"Banco Faro",value:1820.6,role:"ambos"}],expenses:[],settings:{},
+    fixed:[f("ttm",t("tt_movil"),42.9,14,"telefonia"),f("tts","Spotify",11.99,19,"suscripciones"),f("tti","iCloud",2.99,24,"suscripciones"),f("tty","YouTube Premium",13.99,28,"suscripciones")],
+    subsDentro:va?[{id:"ttv",nombre:va,category:"suscripciones",recibo:"ttm",desde:hoy.getFullYear()*12+hoy.getMonth(),en:1},{id:"ttq",preg:"ttm",en:1}]:[]};
+  return {state:state,m:window.calSubsModelo(state,[],hoy.getTime())};
+}
+function TtSubs({state,m}){
+  const e=React.createElement, nada=function(){}, lin=useRef(null), info=useRef(null);
+  return e("div",{className:"tt-app tt-gastos tt-subs"},
+    e("div",{className:"gx-head"},e("div",{className:"gx-titulo"},e("h1",{className:"v4-title serif"},t("v4_gastos_title")),e(GxSecciones,{secc:"subs",onSecc:nada,nSubs:0})),
+      e(GxCifra,{n:m.mes(m.hoy.ym).total}),e("div",{className:"gx-status"},tf("cs_porpagar",{m:monthLong(m.hoy.m-1)}))),
+    // El calendario busca su página por la clase, en móvil una y en tableta la otra.
+    e("div",{className:"page gx-secc"},e(window.CalendarioSubs,{m:m,state:state,set:nada,activa:true,lineaRef:lin,infoRef:info,showToast:nada,l10n:CURLANG})));
+}
+function TtIncluye({si}){
+  const e=React.createElement;
+  return e(React.Fragment,null,e("div",{className:"v4-sheet-handle"}),e("div",{className:"cs-ficha"},e("h1",null,tf("cs_inc_q",{x:t("tt_movil")})),
+    e("div",{className:"cs-pills"},TT_INCLUIDAS.map(function(n){ return e("button",{key:n,type:"button",className:"cs-pill"+(si===n?" si":""),"aria-pressed":si===n},e(IconoDe,{nombre:n,cat:"suscripciones",size:26}),n); })),
+    e("button",{type:"button",className:"cs-btn p"},t("save")),e("button",{type:"button",className:"cs-btn"},t("cs_ninguna"))));
+}
 function ttPaginaHtml(){
   return '<section class="pag" data-p="Tut"><div class="barra-t"><button type="button" class="v" aria-label="'+t("v4_back")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 tabindex="-1">'+t("tt_tit")+'</h1></div>'
     +'<div class="portada"><p>'+t("tt_portada")+'</p><div class="ap"></div></div><div class="avan"><span></span><div><i></i></div></div><div class="grupos"></div></section>'
     +'<section class="pag" data-p="Bancos" aria-hidden="true"></section><section class="pag" data-p="Gastos" aria-hidden="true"><div class="tt-mov"></div></section><section class="pag" data-p="Mes" aria-hidden="true"><div class="tt-mes0"></div></section>'
-    +["elige","permiso","cat","limite","presu"].map(function(c){ return '<div class="capa" data-c="'+c+'"><div class="velo"></div><div class="sube panel tt-hoja"></div></div>'; }).join("")
+    +["elige","permiso","cat","limite","presu","incluye"].map(function(c){ return '<div class="capa" data-c="'+c+'"><div class="velo"></div><div class="sube panel tt-hoja"></div></div>'; }).join("")
     +'<div class="capa" data-c="ficha"><div class="velo"></div><div class="sube panel fic" role="dialog" aria-modal="true"></div></div>'+ttCapas();
 }
 /* `d()` son las props al día; `avisa("guia"|"ficha"|"")` dice a React qué cierra Atrás. */
@@ -140,7 +166,7 @@ function ttTutoriales(S,d,avisa){
   const E=React.createElement, app=s=>document.querySelector(s);
   const bancos=(f,ya)=>pinta($('[data-p="Bancos"]'),E(TtBancos,{f,ya,banco}));
   const ir=p=>{ pag=p;$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
-    if(p==="Gastos"){ pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
+    if(p==="Gastos"){ $('[data-p="Gastos"]').scrollTop=0;pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
   const circulo=()=>[...document.querySelectorAll(".v4-avatar")].find(e=>{ const x=e.getBoundingClientRect();return x.width>0&&x.left>=0&&x.right<=innerWidth+1; });
   /* «Gastos» con lo que va cambiando: la categoría del súper y su límite */
   let supCat="otros", limite=0;
@@ -155,6 +181,11 @@ function ttTutoriales(S,d,avisa){
   const usa=async()=>{ if(!g.ocupa())return;const id=g.id(),vale=()=>id===g.id()&&S.viva(),f=$(".tt-mes .desp-franja");ella.toque();
     if(!quieto){ f.animate([{opacity:1},{opacity:0}],{duration:240,easing:"ease",fill:"forwards"});await espera(240);if(!vale())return; }
     mes(2);g.marca($(".tt-mes .desp"),6,26);await espera(quieto?1600:2100);if(vale())g.avanza(); };
+  /* Suscripciones: `inc`, la que has marcado. `ve()` y `k`: lo que se enseña y a qué altura de la pantalla acaba como mucho. */
+  let inc="";
+  const subs=(ve,k)=>{ const p=$('[data-p="Gastos"]');pinta($(".tt-mov"),E(TtSubs,ttSubs(inc)));p.scrollTop=0;if(ve){ const e=ve();p.scrollTop=Math.max(0,donde(e)[1]+e.offsetHeight-k()); } };
+  const ponInc=n=>{ inc=n;pinta($('[data-c="incluye"] .sube'),E(TtIncluye,{si:n})); };
+  const calen=()=>$(".tt-subs .cs-cal"), pregunta=()=>$('.tt-subs [data-testid="sub-pregunta"]'), incluida=()=>$(".tt-subs .cs-lista .cs-va").closest(".cs-fila"), media=()=>alto()*.52;
   /* la barra de abajo, copiada tal cual y con la pestaña que toca encendida */
   const barraDe=(pagina,tour)=>{ const p=$('[data-p="'+pagina+'"]'),v=p.querySelector(".botnav"),n=app(".botnav:not(.tt .botnav)");if(v)v.remove();if(!n)return;const c=n.cloneNode(true),tabs=[...n.querySelectorAll(".botnav-tab")],i=tabs.findIndex(e=>e.dataset.tour===tour),de=tabs.findIndex(e=>e.classList.contains("active"));
     c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));c.classList.remove("botnav-hidden");c.querySelectorAll(".botnav-tab").forEach((e,k)=>{ e.classList.toggle("active",k===i);e.removeAttribute("aria-current"); });
@@ -167,7 +198,7 @@ function ttTutoriales(S,d,avisa){
     ReactDOM.flushSync(()=>r.render(E(ApuntarSheet,{open:true,ensayo:{banco:"Banco Faro"},state:estado,set:nada,onClose:nada,showToast:nada}))); };
   const abre=c=>{ if(c===capa)return;const a=capa;capa=c;if(a==="apuntar")abreApuntar(false);$$(".capa").forEach(e=>e.classList.toggle("on",e.dataset.c===c));
     if(c==="apuntar")abreApuntar(true);else if(c==="elige")pinta($('[data-c="elige"] .sube'),E(TtElige,{}));else if(c==="permiso")pinta($('[data-c="permiso"] .sube'),E(TtPermiso,{banco}));
-    else if(c==="cat")ponCat("otros");else if(c==="limite")ponLim(0);else if(c==="presu")ponPresu(presu); };
+    else if(c==="cat")ponCat("otros");else if(c==="limite")ponLim(0);else if(c==="presu")ponPresu(presu);else if(c==="incluye")ponInc(""); };
   /* lo que se rellena delante de ti: teclas y concepto de la hoja de verdad */
   const hs=s=>app(".v4-exp-sheet "+s), ejemplo=()=>[t("tt_cafe"),numPadDecSep()==="."?"1.5":"1,5"];
   const tecla=c=>{ const b=[...document.querySelectorAll(".v4-exp-sheet .v4-keys button")].find(e=>e.textContent.trim()===c);if(b)b.click(); };
@@ -213,7 +244,14 @@ function ttTutoriales(S,d,avisa){
     toca:e=>{ const b=e.closest("[data-d]");if(b){ ponPresu(presu+ +b.dataset.d);return ella.toque(); }e.closest(".v4-cta")?g.avanza():g.late(); },va:()=>g.avanza()},
    {n:1,pag:"Mes",antes:()=>mes(0),foco:()=>$(".tt-mes .v4-budget-txt"),m:9,r:18,t:dice("despensa",1)},
    {n:2,pag:"Mes",antes:()=>mes(1),foco:()=>$(".tt-mes .desp"),m:6,r:26,t:dice("despensa",2)},
-   {n:3,pag:"Mes",antes:()=>mes(1),foco:()=>$(".tt-mes .desp"),aro:()=>$(".tt-mes .desp-franja .btn"),m:6,r:26,am:4,ar:22,t:dice("despensa",3),toca:e=>e.closest(".desp-franja .btn")?usa():g.late(),va:usa}]}};
+   {n:3,pag:"Mes",antes:()=>mes(1),foco:()=>$(".tt-mes .desp"),aro:()=>$(".tt-mes .desp-franja .btn"),m:6,r:26,am:4,ar:22,t:dice("despensa",3),toca:e=>e.closest(".desp-franja .btn")?usa():g.late(),va:usa}]},
+  subs:{puntos:5,trae:()=>trozoCarga("calendario-subs.js","CalendarioSubs"),pasos:[
+   {n:0,pag:"Gastos",antes:()=>{ inc="";subs(calen,()=>alto()-190); },foco:calen,m:5,r:24,t:di("tt_subs_aqui")},
+   {n:1,pag:"Gastos",antes:()=>{ inc="";subs(); },foco:()=>[$(".tt-subs .gx-cifra"),$(".tt-subs .gx-status")],m:6,r:22,t:di("tt_subs_paga")},
+   {n:2,pag:"Gastos",antes:()=>{ inc="";subs(pregunta,media); },tocalo:1,foco:pregunta,m:5,r:24,t:dice("subs",2)},
+   {n:3,pag:"Gastos",capa:"incluye",antes:()=>{ if(!pregunta())subs(pregunta,media); },foco:()=>$('[data-c="incluye"] .sube'),aro:()=>$('[data-c="incluye"] .cs-pill'),ar:25,como:"sobre",solo:true,t:()=>tf("tt_subs_marca",{y:TT_INCLUIDAS[0],x:t("save")}),
+    toca:e=>{ const b=e.closest(".cs-pill");if(b){ ponInc(b.textContent);return g.marca($('[data-c="incluye"] .cs-btn.p'),4,20); }e.closest(".cs-btn.p")&&inc?g.avanza():g.late(); },va:()=>g.avanza()},
+   {n:4,pag:"Gastos",antes:()=>{ inc=inc||TT_INCLUIDAS[0];subs(incluida,media); },foco:incluida,m:5,r:24,t:di("tt_subs_ya")}]}};
   const dib=x=>`<span class="dib"><svg viewBox="0 0 160 98" aria-hidden="true">${TT_DIB[x.id]}</svg></span>`;
   $(".grupos").innerHTML=[...new Set(TUTS.map(x=>x.g))].map(q=>{ const l=TUTS.filter(x=>x.g===q);return`<h2 class="grupo">${q}</h2><div class="rej">${l.map((x,i)=>`<button type="button" class="tu${l.length%2&&i===l.length-1?" ancha":""}" data-tu="${x.id}" style="--k:var(--${x.k})">${dib(x)}<b>${x.n}</b><em>${tf("tt_pasos",{n:JUEGO[x.id]?JUEGO[x.id].puntos:x.s.length})}</em><span class="pil"></span><span class="hec">✓ ${t("tt_hecho")}</span></button>`).join("")}</div>`; }).join("");
   const refresca=()=>{ $$(".tu").forEach(e=>{ const v=hechos.has(e.dataset.tu);e.classList.toggle("hecho",v);e.querySelector(".pil").textContent=t(v?"tt_repetir":"tt_empezar");e.querySelector(".hec").toggleAttribute("hidden",!v); });const n=hechos.size;$(".avan span").textContent=tf("tt_avance",{n,m:TUTS.length});$(".avan i").style.transform=`scaleX(${n/TUTS.length})`; };
@@ -223,13 +261,16 @@ function ttTutoriales(S,d,avisa){
   /* a su sitio; si ha quedado fuera de la vista, ya está allí sentada: nunca cruza la pantalla corriendo */
   const aCasa=async o=>{ ella.baja(120);const y=donde(CASA.e)[1];if(y<0){ ella.pon(CASA);return true; }return ella.ve(CASA,o); };
   /* celebrar al volver: corto, y distinto en cada uno */
-  const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); }};
+  const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); }};
   const premia=async(id,entra)=>{ const nuevo=!hechos.has(id),e=tarjeta(id),k=++gx;refresca();aLaVista(id);const llega=await aCasa({alto:entra?44:30});if(!S.viva())return;apunta(id);if(k!==gx||g.activo())return;refresca();if(!llega||pag!=="Tut")return;
     if(!quieto)e.animate([{transform:"none"},{transform:"scale(1.045)",offset:.4},{transform:"none"}],{duration:480,easing:"ease-in-out"});if(entra&&fiesta[id])fiesta[id]();else ella.colazo();if(nuevo&&hechos.size===TUTS.length)confeti();
     if(entra&&id==="gasto")d().showToast(t("tt_gasto_fin")); };
   /* una capa puesta: lo de debajo no se lee ni se tabula */
   const modo=m=>{ avisa(m);document.documentElement.classList.toggle("tt-guia",m==="guia");pTut.inert=!!m; };
-  const empieza=(id,q)=>{ gx++;modo("guia");abre(undefined);ella.para();g.empieza(id,JUEGO[id],q); };
+  const empieza=async(id,q)=>{ const k=++gx,j=JUEGO[id];
+    // Lo que va aparte se pide antes de salir de aquí: si no llega, se dice y sigues donde estabas.
+    if(j.trae){ try{ await j.trae(); }catch(e){ if(S.viva()&&k===gx)d().showToast(t("err_offline"));return; }if(!S.viva()||k!==gx)return; }
+    modo("guia");abre(undefined);ella.para();g.empieza(id,j,q); };
   const termina=(id,r)=>{ modo("");ir("Tut");if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
   const doble=()=>performance.now()-tHoja<350;
