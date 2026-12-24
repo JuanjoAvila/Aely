@@ -29,7 +29,7 @@ async function abrirAportaciones(page, extra = {}) {
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
   await dismissNews(page);
-  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Ajustos/i})});
+  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Configuració/i})});
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
   return abreInversiones(page);
 }
@@ -73,7 +73,7 @@ test("★ Inversiones enseña la aportación mensual y se edita, guarda y persis
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
   await dismissNews(page);
-  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Ajustos/i})});
+  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Configuració/i})});
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
   const tras = await abreInversiones(page);
   await expect(tras.locator("[data-savings-total]")).toContainText(/325,50\s*€\/mes/);

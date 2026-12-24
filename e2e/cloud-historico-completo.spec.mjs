@@ -84,7 +84,7 @@ test("FIN07: fallo de página mantiene histórico local; reintento recupera todo
   expect(new Set((await expenses(page)).map(r=>r.id)).size).toBe(2502);
   expect(await page.evaluate(()=>window.__fin07.writes)).toEqual([1,2502]);
 });
-for(const [lang,message] of [["es","No se pudo completar la descarga"],["en","The download could not be completed"],["ca","No s'ha pogut completar la descàrrega"]]){
+for(const [lang,message] of [["es","No se ha podido completar la descarga"],["en","The download couldn't be completed"],["ca","No s'ha pogut completar la descàrrega"]]){
   test(`FIN07 ${lang}: respuesta inválida avisa sin mezclar ni perder lo guardado`,async({page})=>{
     await setup(page,{invalid:true,lang});
     await expect(page.locator(".toast")).toContainText(message);

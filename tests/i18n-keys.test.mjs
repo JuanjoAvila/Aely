@@ -174,7 +174,9 @@ if (phMismatch.length) {
     if (o.file === "src/modules/01-i18n.js") for (const s of [o.from, o.to]) for (const m of String(s || "").matchAll(/([A-Za-z0-9_]+):/g)) anclas.add(m[1]);
     for (const k in o) walk(o[k]);
   })(JSON.parse(fs.readFileSync(path.join(root, "scripts", "beta-sources.json"), "utf8")));
-  const orphans = Object.keys(LANG.es).filter((k) => !lits.has(k) && !anclas.has(k) && !prefixes.some((p) => k.startsWith(p)));
+  // `k_one` la elige tf() sola cuando n es 1 (24/12/2026): está en uso si `k` existe.
+  const singular = (k) => k.endsWith("_one") && LANG.es[k.slice(0, -4)] !== undefined;
+  const orphans = Object.keys(LANG.es).filter((k) => !lits.has(k) && !singular(k) && !anclas.has(k) && !prefixes.some((p) => k.startsWith(p)));
   if (orphans.length) {
     failed++;
     console.log(`  ✗ ${orphans.length} clave(s) definidas que no usa nadie (bórralas en los tres idiomas):`);

@@ -8,7 +8,7 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
  */
 const ERR = (status) => ({ data: null, error: { name: "FunctionsHttpError", message: "Edge Function returned a non-2xx status code", context: { status } } });
 const ESPERA = {
-  es: "Demasiados intentos. Espera unos minutos y prueba otra vez.",
+  es: "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
   en: "Too many attempts. Wait a few minutes and try again.",
   ca: "Massa intents. Espera uns minuts i torna-ho a provar.",
 };
@@ -51,7 +51,7 @@ for (const lang of ["es", "en", "ca"]) {
     await entra(page, { lang, fns: { "myinvestor-sync": ERR(429) } });
     const f = await ficha(page);
     const antes = await llamadas(page, "myinvestor-sync");
-    const boton = f.getByRole("button", { name: /Sincronizar posiciones|Sync positions|Sincronitza posicions/ });
+    const boton = f.getByRole("button", { name: /Actualizar posiciones|Update positions|Actualitza les posicions/ });
     await boton.click();
     const aviso = f.locator(".alarmbox");
     await expect(aviso).toContainText(ESPERA[lang]);
@@ -83,8 +83,8 @@ for (const lang of ["es", "en", "ca"]) {
 test("MyInvestor, otro fallo del servidor: frase de la app, nunca la de la librería ni «revisa la contraseña»", async ({ page }) => {
   await entra(page, { fns: { "myinvestor-sync": ERR(500) } });
   const f = await ficha(page);
-  await f.getByRole("button", { name: "Sincronizar posiciones" }).click();
-  await expect(f.locator(".alarmbox")).toContainText("No ha salido bien. Prueba otra vez.");
+  await f.getByRole("button", { name: "Actualizar posiciones" }).click();
+  await expect(f.locator(".alarmbox")).toContainText("No ha salido bien. Vuelve a intentarlo.");
   await nadaCambia(page);
 });
 
@@ -92,7 +92,7 @@ test("MyInvestor, lo que el servidor explica con un 200 se sigue leyendo entero"
   const texto = "MyInvestor no responde bien ahora. Prueba más tarde — tu sesión sigue guardada.";
   await entra(page, { fns: { "myinvestor-sync": { data: { ok: false, softFail: true, error: texto }, error: null } } });
   const f = await ficha(page);
-  await f.getByRole("button", { name: "Sincronizar posiciones" }).click();
+  await f.getByRole("button", { name: "Actualizar posiciones" }).click();
   await expect(f.locator(".alarmbox")).toHaveText(texto);
 });
 
@@ -104,7 +104,7 @@ for (const status of ["active", "expired"]) {
     await page.getByRole("button", { name: /Ver todas tus inversiones/ }).click();
     await page.locator('[data-act="inv-refresh"]').click();
     const toast = page.locator(".toast");
-    await expect(toast).toContainText(/MyInvestor.*no respondió/);
+    await expect(toast).toContainText(/MyInvestor.*no ha respondido/);
     await expect(toast).not.toContainText(/caducada|desconectad/i);
     await expect(page.locator("[data-inv-hero]")).toContainText("250");
     // Con `expired` la píldora ya la pone Cartera por lo que dice la BD; el 429 no añade ninguna.
@@ -125,7 +125,7 @@ test("Kraken: un 429 al conectar dice que esperes", async ({ page }) => {
   await sheet.locator('[data-bx="a"]').fill("SINTETICAPUBLICKEY000000");
   await sheet.locator('[data-bx="b"]').fill("c2ludGV0aWNhLXNlY3JldGE=");
   await sheet.locator('[data-act="bx-connect"]').click();
-  await expect(sheet.locator(".alarmbox")).toHaveText("Demasiados intentos: espera unos minutos.");
+  await expect(sheet.locator(".alarmbox")).toHaveText("Demasiados intentos. Espera unos minutos y vuelve a intentarlo.");
 });
 
 test("Kraken conectado: actualizar con 429 dice que esperes", async ({ page }) => {
@@ -136,5 +136,5 @@ test("Kraken conectado: actualizar con 429 dice que esperes", async ({ page }) =
   const card = page.locator('[data-broker-api="kraken"]');
   await card.locator(".bx-card-h").click();
   await card.locator('[data-act="bx-sync"]').click();
-  await expect(card.locator(".alarmbox")).toHaveText("Demasiados intentos: espera unos minutos.");
+  await expect(card.locator(".alarmbox")).toHaveText("Demasiados intentos. Espera unos minutos y vuelve a intentarlo.");
 });

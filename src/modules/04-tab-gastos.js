@@ -275,10 +275,6 @@ const GX_BUSCA_DEDO={
   onTouchStart:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); },
   onTouchMove:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); }
 };
-/* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
-   sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
-   `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
-function gastosVeMovs(){ try{ window.dispatchEvent(new CustomEvent("mc-gastos-movs")); }catch(e){} }
 function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, forceAllTs, onGoPlan, onGoInversiones, onRefreshExpenses}){
   /* «Ver todo» desde una ficha puede llegar antes de que Gastos termine de montar. Conservamos
      ese destino solo durante la navegación: el estado inicial lo consume y el evento cubre el
@@ -297,9 +293,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     cycleEnabledPrev.current=cycleEnabled;
     setPreset(cycleEnabled?"cycle":"months");
   },[cycleEnabled]);
-  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: abrir la app es venir a
-     ver movimientos. El ref es para quien vive fuera del render (el observador de la paginación,
-     el tirón). */
+  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: entrar en Gastos es
+     siempre venir a ver movimientos. El ref es para quien vive fuera del render (el observador
+     de la paginación, el tirón). */
   const [secc,setSecc]=useState("movs");
   const seccRef=useRef(secc); seccRef.current=secc;
   /* EN TABLETA (`mc-ancho`) Movimientos está siempre a la derecha y la columna de la izquierda enseña
@@ -323,27 +319,24 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const cicloSelRef=useRef(cicloSel); cicloSelRef.current=cicloSel;
   const catFilRef=useRef(catFil); catFilRef.current=catFil;
   const mesSelRef=useRef(mesSel); mesSelRef.current=mesSel;
-  /* Al salir de Gastos se sueltan el filtro de categoría y el mes elegido, pero la SECCIÓN se queda:
-     ir un momento a Plan desde el calendario y volver lo perdía (dueño, 23/12/2026). A Movimientos
-     lleva la puerta que viene a verlos (`gastosVeMovs`). Se hace en un hueco libre y solo si sigue
-     fuera: no puede costar un render en mitad del gesto de cambiar de pestaña. */
+  /* Al salir de Gastos vuelve a Movimientos, sin filtro de categoría y en el mes en curso: todas
+     las puertas de entrada (Inicio «Ver gastos», «Ver todo» de una cuenta, la notificación,
+     importar) vienen a ver movimientos, y quedarse en Categorías o filtrado haría que aterrizaran
+     en otra cosa. Se hace en un hueco libre y solo si sigue fuera: no puede costar un render en
+     mitad del gesto de cambiar de pestaña. */
   useEffect(function(){
     let fuera=false;
     return mcOnGastosActive(function(active){
       fuera=!active;
-      if(active || !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
+      if(active || seccRef.current==="movs" && !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
       mcScheduleIdle(function(){
         if(!fuera) return;
+        if(seccRef.current!=="movs") setSecc("movs");
         if(catFilRef.current) setCatFil(null);
         if(mesSelRef.current) setMesSel(null);
         if(cicloSelRef.current!=null) setCicloSel(null);
       }, 1500);
     });
-  },[]);
-  useEffect(function(){
-    const h=function(){ setSecc("movs"); setCatFil(null); setMesSel(null); setCicloSel(null); };
-    window.addEventListener("mc-gastos-movs",h);
-    return function(){ window.removeEventListener("mc-gastos-movs",h); };
   },[]);
   // Tras importar una hoja: salta a "Todo" — lo importado suele traer fechas fuera del mes en
   // curso, y "Este mes" las tapaba en silencio (feedback 2026-08-01).
@@ -795,9 +788,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         twinId=tw?tw.id:null;
       }
       const otraCat=aInv?newCat:otraPata&&otraPata.amount<0?"ingreso":"otros";
-      // Marcar a mano el aporte del plan como "Inversión" (o deshacerlo) compra/vende de verdad
-      // participaciones en el fondo enlazado de esa cuenta. Lo demás solo cambia de categoría: ver
-      // `esAporteDelPlan`/`quitaCompra` en 08-motor-bank.js.
+      // Marcar a mano un round-up/cashback como "Inversión" (o deshacerlo) compra/vende de verdad
+      // participaciones en el fondo enlazado de esa cuenta — mismo importe real del banco, ver
+      // `applyInvestBuy`/`reverseInvestBuy` en 08-motor-bank.js (2026-08-03).
       let invState=s;
       const exps=s.expenses.map(function(e){
         const isTarget=e.id===ex.id;
@@ -823,17 +816,15 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
-        } else if(!wasInv && willBeInv && (esAviso || isTarget&&gemela)){
-          // nada: no es una compra de esta ficha
+        } else if(!wasInv && willBeInv && (esAviso || e.amount<0 || otraPata || isTarget&&gemela)){
+          // nada: no es una compra de esta ficha, y el dinero que ENTRA no compra participaciones
+          // (lo que compró el dividendo reinvertido ya viene en la cartera)
         } else if(!wasInv && willBeInv){
-          // Solo compra el aporte del plan: de cualquier otro cargo no se sabe qué valor es (23/12/2026). Lo que ENTRA
-          // tampoco compra, ni el dividendo reinvertido: lo que compró ya viene en la cartera.
-          const ib=esAporteDelPlan(invState,e)?applyInvestBuy(invState, e.ent, e.amount):null;
-          if(fondoDelPlan(invState,e)) upd.investLibro=1;
-          if(ib){ invState=apuntaCompra(ib.state,e,ib); upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
-        } else if(wasInv && !willBeInv){
-          invState=quitaCompra(invState,e);
-          delete upd.investInvId; delete upd.investShares; delete upd.investCInv; delete upd.investAmountEur; delete upd.investLibro;
+          const ib=applyInvestBuy(invState, e.ent, Math.abs(e.amount));
+          if(ib){ invState=ib.state; upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
+        } else if(wasInv && !willBeInv && e.investInvId){
+          invState=reverseInvestBuy(invState, e.investInvId, e.investShares, e.investCInv, e.investAmountEur);
+          delete upd.investInvId; delete upd.investShares; delete upd.investCInv; delete upd.investAmountEur;
         }
         return upd;
       });
@@ -860,7 +851,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(dice) Object.assign(fuera,dividendoDice(Object.assign({},s,fuera,{expenses:s.expenses}),junta?[fila,junta]:dice==="no"&&conQuien&&!div.mano.has(String(conQuien.id))?[fila,conQuien]:[fila],dice));
       // «Esto no es la cuota»: lápida para que `marcarCuotasDeDeuda` no la vuelva a meter (4.21.0).
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
-        Object.assign(fuera,cuotaFuera(s,ex));
+        const k=keyOfExpense(ex), prevNo=s.cuotaNo||[];
+        if(prevNo.indexOf(k)<0) fuera.cuotaNo=prevNo.concat([k]).slice(-200);
         // Y olvida el comercio que se aprendió al marcarla a mano, o el siguiente cargo volvería (4.22.2).
         const ak=cuotaAliasKey(ex);
         if(ak && s.cuotaAlias && s.cuotaAlias[ak]){ fuera.cuotaAlias=Object.assign({},s.cuotaAlias); delete fuera.cuotaAlias[ak]; }

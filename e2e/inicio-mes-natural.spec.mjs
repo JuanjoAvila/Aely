@@ -63,7 +63,7 @@ for(const caso of idiomas) for(const limite of [
   const dash=page.locator(".v4-budget");
   if(limite.budget===0){
     await expect(dash).toHaveCount(0);
-    await expect(page.locator(".v4-empty").filter({hasText:/Ponle un presupuesto|Set a monthly budget|Posa-li un pressupost/})).toBeVisible();
+    await expect(page.locator(".v4-empty").filter({hasText:/Pon un presupuesto al mes|Set a monthly budget|Posa un pressupost al mes/})).toBeVisible();
   }else{
     await expect(dash.locator(".v4-ring .num")).toHaveText(limite.pct);
     // Pasado del límite se enseña el exceso en positivo y el anillo cuenta lo usado (26/10/2026).

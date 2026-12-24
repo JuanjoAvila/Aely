@@ -27,7 +27,7 @@ async function boot(page,channel){
 
 async function openSettings(page){
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('mc-open-settings')));
-  await expect(page.getByRole('heading',{name:/Ajustes|Settings|Ajustos/i})).toBeVisible({timeout:8_000});
+  await expect(page.getByRole('heading',{name:/Ajustes|Settings|Configuració/i})).toBeVisible({timeout:8_000});
 }
 
 for(const channel of ['beta','stable']){

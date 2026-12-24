@@ -763,7 +763,7 @@ function BankHistoryImport({state, set, showToast, onClose, linkEnts, bankLinks,
         flat.stats.skippedExt===flat.stats.bankReported&&!flat.stats.skippedAllow&&!flat.stats.skippedBad&&!flat.stats.skippedUniq){
         const ent=allowList[0], links=(res.links||[]).filter(function(l){ return entFromAspsp(l&&l.aspsp)===ent; });
         const accountN=Math.max(1,links.reduce(function(n,l){ return n+((l&&l.accounts)||[]).length; },0));
-        info={bank:entOf(ent).label,accounts:accountN,n:flat.stats.bankReported,ent:ent};
+        info={bank:entOf(ent).label,accounts:tf("bp_naccts",{n:accountN}),n:flat.stats.bankReported,ent:ent};
       }
       setEmptyInfo(info);
       // Truncado del servidor o del banco: avisamos en preview (agujero F).
@@ -1003,7 +1003,7 @@ function BankHistoryImport({state, set, showToast, onClose, linkEnts, bankLinks,
       askConfirm({
         title:tf("bp_hist_confirm_fijos",{n:nRecibo}),
         sub:t("bp_hist_confirm_fijos_sub"),
-        ok:t("bp_hist_confirm_fijos_ok"),
+        ok:tf("bp_hist_confirm_fijos_ok",{n:nRecibo}),
         danger:true
       }).then(function(yes){ if(yes) runImport(); });
       return;

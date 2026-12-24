@@ -134,7 +134,7 @@ for (const [n, ruta] of [["caducado o ya usado", "/#" + MAL], ["caducado, con el
   test("enlace " + n + ": lo dice y deja pedir otro", async ({ page, context }) => {
     const x = await monta(context); await page.goto(ruta); await lista(page);
     await expect(roto(page)).toBeVisible(); await expect(nueva(page)).toHaveCount(0); await sinToken(page);
-    await page.locator('input[type="email"]').fill(DOS); await page.getByRole("button", { name: "Enviar email de recuperación" }).click();
+    await page.locator('input[type="email"]').fill(DOS); await page.getByRole("button", { name: "Enviar correo de recuperación" }).click();
     await expect.poll(() => x.pedidos).toEqual([DOS]);
   });
 

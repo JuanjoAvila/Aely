@@ -593,7 +593,7 @@ for(const platform of ["ios","android","web"]){
       const history=text.join("\n");
       const label=note.v+" "+lang;
       assert.doesNotMatch(history,/\b(Android|APKs?|OTA|widgets?)\b|Google (Play|Pay|Wallet)|permitir instalar|acceso a notificaciones|notification access|accés a notificacions/i,label);
-      assert.doesNotMatch(history,/carpeta Descargas|se descarga igualmente|canal de pruebas|avisos? de update|toca para actualizar|Buscar actualización|app se actualiza sola/i,label);
+      assert.doesNotMatch(history,/carpeta Descargas|se descarga igualmente|canal de pruebas|avisos? de update|toca para actualizar|Buscar actualizaciones|app se actualiza sola/i,label);
       assert.doesNotMatch(history,/notificación de Trade Republic|Apuntar aquí mis gastos de TR|conectar Trade Republic|activar el apunte de Trade Republic/i,label);
       if(text.includes("v"+note.v))assert.ok(bullets.length,"tarjeta vacía "+label);
     }
@@ -737,7 +737,6 @@ for(const platform of ["ios","android","web"]){
   Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,useRef:()=>({current:null}),alertCalendar:{ios:platform==="ios"},
     localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},eur0:String,tf:k=>k,
     dashboardBudgetStats:()=>({budget:100,against:80}),showToast(){},stateDeps:(s,keys)=>keys.map(k=>s[k]),RECIBO_STATE:["fixed","bankTx"]});
-  ctx.vista=ctx.state;
   vm.runInContext("{"+owner+src+"}",ctx);
   assert.equal(flags.size===0,platform==="ios");
   ctx.uid="test";

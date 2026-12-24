@@ -545,8 +545,6 @@ export const E2E_MAP = [
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/cifra-sin-cero.spec.mjs", "e2e/recibos-cifra-estable.spec.mjs"] },
   // `useTironSeccion`: el tirón de sección que comparten Plan y Gastos.
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-swipe-segmento.spec.mjs", "e2e/gastos-v5-secciones.spec.mjs", "e2e/gastos-v5-ciclos.spec.mjs"] },
-  // Gastos se queda en la sección que se dejó, y cada puerta que viene a ver movimientos acaba en ellos: las puertas viven en todos estos.
-  ...["src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/04-tab-gastos.js", "src/modules/07-tab-patri-fijos.js", "src/modules/10-app-components.js", "src/modules/11-app-main.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/lazy/calendario-subs.js", "src/lazy/import-hoja.js", "src/lazy/import-banco.js", "src/lazy/tour.js"].map((file) => ({ file, specs: ["e2e/gastos-seccion-queda.spec.mjs"] })),
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cifra-sin-cero.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-cifra-estable.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/recibos-cifra-estable.spec.mjs"] },
@@ -740,7 +738,7 @@ export const E2E_MAP = [
   // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
-  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/11-app-main.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
+  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
   // El calendario de suscripciones: aparte; se monta en Gastos, lo apuntado en Recibos sale de Plan y la detección, de 01.
   ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
@@ -784,8 +782,6 @@ export const E2E_MAP = [
   // «Abrir en Cartera ›» de la fila gris de Inversiones: el destino (`goInversiones`) y su marca en Cartera.
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
-  // Marcar a mano una compra como Inversión: la regla está en 08, la ficha en 04 y la cifra se lee en Cartera.
-  ...["04-tab-gastos", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/inversion-a-mano.spec.mjs"] })),
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
   // Fecha de Apuntar y de las copias con una sola mayúscula, y «Pregúntame» con la cifra de Inicio: se mira lo pintado.
   ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/10-app-components.js", "src/modules/14-v4-screens.js",

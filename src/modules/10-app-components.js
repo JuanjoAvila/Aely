@@ -93,7 +93,7 @@ function useUpdates(){
     if(!apkUpd){
       // Sin candidata: no es un fallo, es que el chequeo no encontró nada — y el porqué lo
       // dejó escrito quien lo miró.
-      if(showToast) showToast(window._mcApkWhy||t("st_up_ok"));
+      if(showToast) showToast((window._mcApkDice&&window._mcApkDice())||t("st_up_ok"));
       return;
     }
     if(showToast) showToast(t("apk_downloading"));
@@ -1549,7 +1549,7 @@ function setIco(k, fallback){
 }
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -1615,8 +1615,10 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
       .then(function(apkDone){
         if(apkDone) return;
         const cierre=function(){
-          var por=window._mcApkWhy?" · "+window._mcApkWhy:"";
-          showToast(t("st_up_ok")+" · web v"+CONFIG.APP_VERSION+por);
+          // Ese resumen es para quien prueba; a los demás, una frase llana (decisión 8 del 24/12/2026).
+          var por=window._mcApkDice?window._mcApkDice():"";
+          if(mcChannel()!=="beta"){ showToast(por||t("st_up_ok")); return; }
+          showToast(t("st_up_ok")+" · web v"+CONFIG.APP_VERSION+(por?" · "+por:""));
         };
         if(window._mcCheckOtaUpdates){
           return window._mcCheckOtaUpdates({manual:true, showToast:showToast}).then(function(otaDone){
@@ -2186,7 +2188,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
-      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(vista, totals, showToast); }),
+      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
     grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
@@ -2371,7 +2373,13 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
     React.createElement("div",{style:{textAlign:"center",color:"var(--muted-2)",fontSize:"12px",marginTop:"22px"}},
       "Fuvy · "+(apkVer
         ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer})
-        : ("v"+CONFIG.APP_VERSION))+((!ios&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
+        : ("v"+CONFIG.APP_VERSION))+((!ios&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":"")),
+    // El logo de Filmin es CC BY-SA: su licencia pide citar al autor, el original y que está cambiado,
+    // donde se use y no solo en unas novedades que se dejan de ver (24/12/2026).
+    React.createElement("div",{"data-testid":"credito-filmin",style:{textAlign:"center",color:"var(--muted-2)",fontSize:"11px",lineHeight:1.45,marginTop:"6px"}},
+      t("st_filmin_logo")+": Comunidad Filmin S.L., ",
+      React.createElement("a",{href:"https://commons.wikimedia.org/wiki/File:Logotipo_Filmin_2023.png",target:"_blank",rel:"noopener noreferrer",style:{color:"inherit"}},"Wikimedia Commons"),", ",
+      React.createElement("a",{href:"https://creativecommons.org/licenses/by-sa/4.0/",target:"_blank",rel:"noopener noreferrer",style:{color:"inherit"}},"CC BY-SA 4.0"),", "+t("st_filmin_adapt"))
   );
 
 }

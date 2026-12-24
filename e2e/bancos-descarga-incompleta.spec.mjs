@@ -4,9 +4,9 @@ import { seedLoggedInDashboard, dismissNews, installFixtureClock, FIXTURE_NOW } 
 
 const old={ent:"caixabank",id:"old",date:"2026-09-24",amount:7,merchant:"Anterior",status:"BOOK"};
 const phrases={
-  es:{cut:"el banco o la conexión",limit:"Usa Importar histórico",timeout:"el banco ha tardado demasiado",pending:"quedan movimientos antiguos"},
-  en:{cut:"the bank or connection",limit:"Use Import history",timeout:"the bank took too long",pending:"older transactions still need"},
-  ca:{cut:"el banc o la connexió",limit:"Fes servir Importar històric",timeout:"el banc ha trigat massa",pending:"queden moviments antics"},
+  es:{cut:"la lectura se ha cortado",limit:"Búscalos con Importar histórico",timeout:"el banco ha tardado demasiado",pending:"quedan movimientos antiguos"},
+  en:{cut:"the read was cut off",limit:"Find them with Import history",timeout:"the bank took too long",pending:"older transactions are left"},
+  ca:{cut:"la lectura s'ha tallat",limit:"Busca'ls amb Importa l'històric",timeout:"el banc ha trigat massa",pending:"queden moviments antics"},
 };
 for(const lang of ["es","en","ca"])for(const [reason,type]of [["provider_error","cut"],["repeated_cursor","cut"],["page_limit","limit"],["row_limit","limit"],["time_limit","timeout"],["sealed_prefix","cut"],["pending","pending"],["complete100",null]]){
   test(lang+": aviso real de "+reason+" y extracto anterior",async({page})=>{

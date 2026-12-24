@@ -96,7 +96,7 @@ test("la cabecera piensa primero en el nombre y permite renombrar al vuelo", asy
   await expect(ficha(page).locator(".v4-account-title")).toHaveText("Del día a día");
   await expect(ficha(page).locator(".v4-account-sub")).toContainText(/Revolut/);
 
-  await ficha(page).getByRole("button", { name: /Renombrar|Rename|Reanomenar/i }).click();
+  await ficha(page).getByRole("button", { name: /Cambiar nombre|Rename|Canvia el nom/i }).click();
   await ficha(page).locator(".v4-account-name").fill("Compras y ocio");
   await expect(ficha(page).locator(".v4-account-title")).toHaveText("Compras y ocio");
   await expect.poll(() => page.evaluate(() => {
@@ -174,7 +174,7 @@ test("con cierres diarios reales pinta 14 días y solo los tres últimos movimie
   await expect(ficha(page).locator(".v4-account-latest")).toContainText("Nómina extra");
   await expect(ficha(page).locator(".v4-account-latest")).not.toContainText("Gasolina");
 
-  await ficha(page).getByRole("button", { name: /Ver todo|See all|Veure-ho tot/i }).click();
+  await ficha(page).getByRole("button", { name: /Ver todo|See all|Mostra-ho tot/i }).click();
   await expect(page.locator('.botnav-tab.active[data-tour="gastos"]')).toBeVisible();
   await expect(page.locator('[data-expense-id="r4"]')).toBeVisible();
   await expect(page.locator('[data-expense-id="s1"]')).toHaveCount(0);
@@ -194,7 +194,7 @@ test("una cuenta CONECTADA enseña el saldo del banco, y no deja escribirlo", as
   await expect(ficha(page).locator("input.num"), "el saldo de una cuenta del banco no se teclea").toHaveCount(0);
   await expect(ficha(page), "y se dice de quién es el número").toContainText(/Saldo del banco|Bank balance|Saldo del banc/i);
   await expect(ficha(page), "sin candado visible (feedback 18/9)").not.toContainText("🔒");
-  await expect(ficha(page).getByRole("button", { name: /Sincronizar ahora|Sync now|Sincronitzar ara/i })).toBeVisible();
+  await expect(ficha(page).getByRole("button", { name: /Actualizar ahora|Update now|Actualitza ara/i })).toBeVisible();
 });
 
 test("una CaixaBank recién conectada abre la misma ficha, se renombra y solo toma rol al elegirlo", async ({ page }) => {
@@ -209,7 +209,7 @@ test("una CaixaBank recién conectada abre la misma ficha, se renombra y solo to
   // Antes se escondía («se desconecta desde Bancos»); desde el 30/11/2026 toda cuenta se puede quitar.
   await expect(ficha(page).locator(".v4-ficha-quitar"), "toda cuenta conectada se puede quitar").toBeVisible();
 
-  await ficha(page).getByRole("button", { name: /Renombrar|Rename|Reanomenar/i }).click();
+  await ficha(page).getByRole("button", { name: /Cambiar nombre|Rename|Canvia el nom/i }).click();
   const nombre = ficha(page).locator("input.v4-account-name");
   await nombre.fill("Cuenta Caixa");
   await expect.poll(() => page.evaluate(() => {
@@ -262,7 +262,7 @@ test("el saldo negativo del Efectivo se guarda al cerrar la ficha desde NumPad",
   const borrar=ficha(page).locator('.v4-keys button[aria-label="Borrar"]');
   await borrar.dispatchEvent("pointerdown", { button: 0 }); await borrar.dispatchEvent("pointerup");
   await borrar.dispatchEvent("pointerdown", { button: 0 }); await borrar.dispatchEvent("pointerup");
-  await ficha(page).getByRole("button", { name: /Cambiar signo|Change sign|Canviar el signe/i }).click();
+  await ficha(page).getByRole("button", { name: /Cambiar signo|Change sign|Canvia el signe/i }).click();
   await ficha(page).locator('.v4-keys button').filter({ hasText: /^8$/ }).click();
   await ficha(page).locator('.v4-keys button').filter({ hasText: /^8$/ }).click();
   await page.locator(".v4-sheet-back").click({ position: { x: 10, y: 10 } });

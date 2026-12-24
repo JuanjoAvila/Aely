@@ -18,7 +18,7 @@ for(const reconnect of [false,true])test('round2 '+(reconnect?'UID reconnect':'n
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('micartera_v3')));
  expect(saved.accounts[0].bankUid).toBe('new');expect(Object.hasOwn(saved.accounts[0],'balanceAt')).toBe(false);expect(Object.hasOwn(saved.accounts[0],'balanceStale')).toBe(false);expect(saved.obAccounts).toHaveLength(0);
 });
-for(const [lang,warning,stale] of [['es','no se ha podido actualizar algún saldo','sin actualizar'],['en','some balances could not be updated','not updated'],['ca','no s’ha pogut actualitzar algun saldo','sense actualitzar']]){
+for(const [lang,warning,stale] of [['es','algún saldo no se ha podido actualizar','sin actualizar'],['en','a balance couldn\'t be updated','not updated'],['ca','algun saldo no s\'ha pogut actualitzar','sense actualitzar']]){
  test(lang+' H2 retains failed-account amount and shows partial balance warning',async({page})=>{
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   await installFixtureClock(page);

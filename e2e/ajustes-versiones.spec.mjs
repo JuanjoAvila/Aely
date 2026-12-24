@@ -47,3 +47,23 @@ test("en el navegador (sin puente) Ajustes enseña solo la versión web", async 
   // Sin puente nativo no se inventa una APK: solo el número web.
   await expect(pie).not.toContainText(/web v.*· app /i);
 });
+
+// La licencia del logo de Filmin (CC BY-SA) pide autor, original, licencia y «adaptado» en un sitio fijo.
+for (const [lang, texto] of [["es", /^Logo de Filmin: .*, adaptado$/], ["en", /^Filmin logo: .*, adapted$/], ["ca", /^Logotip de Filmin: .*, adaptat$/]]) {
+  test("el crédito del logo de Filmin está al pie de Ajustes, a 360 px: " + lang, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await seedLoggedInDashboard(page, { settings: { lang } });
+    await page.goto("/");
+    await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+    await dismissNews(page);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
+    const credito = page.locator(".settings-push.open").getByTestId("credito-filmin");
+    await credito.scrollIntoViewIfNeeded();
+    await expect(credito).toBeInViewport();
+    await expect(credito).toHaveText(texto);
+    await expect(credito).toContainText("Comunidad Filmin S.L., Wikimedia Commons, CC BY-SA 4.0");
+    await expect(credito.getByRole("link", { name: "Wikimedia Commons" })).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Logotipo_Filmin_2023.png");
+    await expect(credito.getByRole("link", { name: "CC BY-SA 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(await credito.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  });
+}

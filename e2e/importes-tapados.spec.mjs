@@ -107,7 +107,7 @@ for (const [caso, estado] of [["con cifra", CUENTA], ["con «—»", DESCONOCIDO
   })).toEqual([true, true, true, true]);
 });
 
-for (const [lang, aviso, ver, ocultar] of [["en", "Tap to show", "Show amounts", /\. Hide amounts$/], ["ca", "Toca per veure’ls", "Mostrar imports", /\. Amagar imports$/]])
+for (const [lang, aviso, ver, ocultar] of [["en", "Tap to show", "Show amounts", /\. Hide amounts$/], ["ca", "Toca per veure’ls", "Mostra els imports", /\. Amagar imports$/]])
   test(`el aviso y los nombres del total · ${lang}`, async ({ page }) => {
     await abre(page, CUENTA, { lang });
     await expect(total(page)).toHaveAttribute("aria-label", ocultar);

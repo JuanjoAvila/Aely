@@ -72,7 +72,7 @@ async function setup(page,platform,options={},state={}){
 
 test("iOS · cancelar mantiene la cartera cerrada y el permiso espera",async({page})=>{
   const errors=await setup(page,"ios",{lock:true});
-  await expect(page.getByText("No se pudo verificar. Inténtalo de nuevo.",{exact:true})).toBeVisible({timeout:30000});
+  await expect(page.getByText("No se ha podido comprobar. Vuelve a intentarlo.",{exact:true})).toBeVisible({timeout:30000});
   await expect(page.locator(".botnav")).toHaveCount(0);
   await expect(page.getByText("No puedo desbloquear",{exact:true})).toHaveCount(0);
   const calls=await page.evaluate(()=>window.nativeCalls);
@@ -126,7 +126,7 @@ for(const platform of ["ios","android"]) test("Ajustes nativos · "+platform,asy
     await expect(row(/Atajo de iPhone/i)).toBeVisible();
     await row(/Atajo de iPhone/i).first().click();
     await expect(page.locator('[data-ios="url"]')).toBeVisible();
-    await expect(page.getByText(/Pégala en el Atajo de iPhone/)).toBeVisible();
+    await expect(page.getByText(/Pégalo en el Atajo de iPhone/)).toBeVisible();
     await expect(page.getByText(/canal beta|🚧 beta|permitir instalar|acceso a notificaciones/i)).toHaveCount(0);
     await row(/^.*Tu cuenta/i).first().click();
     await expect(row(/Face ID/)).toBeVisible();

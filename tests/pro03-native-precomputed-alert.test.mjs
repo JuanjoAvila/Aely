@@ -187,7 +187,7 @@ public class ReceiptNativeFixture {
  private static void eq(Object expected,Object actual,String field){if(!Objects.equals(expected,actual))throw new AssertionError(currentCase+" "+field+" expected=["+expected+"] actual=["+actual+"]");}
  private static void scenario(String name,Scenario action){if(!filter.equals("all")&&!filter.equals(name))return;currentCase=name;standard();action.run();cases++;System.out.println("PASS|"+name);}
  private static JSONObject eve(String title,String body,String coverage){return new JSONObject().put("v",1).put("title",title).put("body",body).put("coverage",coverage).put("calculatedOn","2026-10-12").put("dueOn","2026-10-13");}
- private static JSONObject normal(){return eve("Mañana toca recibo","Recibo: mañana se cobran 12,34 €. El saldo previsto llega.","enough");}
+ private static JSONObject normal(){return eve("Mañana se paga un recibo","Recibo: mañana se cobran 12,34 €. El saldo previsto llega.","enough");}
  private static JSONObject row(String id,Object optional){return new JSONObject().put("id",id).put("name","Recibo").put("amount",12.34).put("day",13).put("eve",optional);}
  private static Context context(String ym,JSONArray rows){Notif.reset();JSONObject.current=new JSONObject().put("ym",ym).put("charges",rows);Context ctx=new Context();ctx.prefs.values.put("cal","fixture-calendar");return ctx;}
  private static String legacy(){return "Recibo: mañana se cobran 12,34 €. Si algo no cuadra, aún estás a tiempo.";}
@@ -199,7 +199,7 @@ public class ReceiptNativeFixture {
  }
  private static void suite(){
   String[] langs={"es","en","ca"},coverages={"enough","short","unknown"};
-  String[] titles={"Mañana toca recibo","Bill due tomorrow","Demà toca rebut"};
+  String[] titles={"Mañana se paga un recibo","Bill due tomorrow","Demà es paga un rebut"};
   String[][] bodies={
    {"Recibo: mañana se cobran 12,34 €. El saldo previsto llega.","Recibo: mañana se cobran 12,34 €. El saldo previsto no llega.","Recibo: mañana se cobran 12,34 €. Si algo no cuadra, aún estás a tiempo."},
    {"Bill: 12,34 € will be charged tomorrow. Projected balance covers it.","Bill: 12,34 € will be charged tomorrow. Projected balance does not cover it.","Bill: 12,34 € will be charged tomorrow. There is still time to check it."},
@@ -207,8 +207,8 @@ public class ReceiptNativeFixture {
   };
   for(int l=0;l<3;l++)for(int k=0;k<3;k++){final int language=l,coverage=k;scenario("S-"+langs[l]+"-"+coverages[k],()->one(eve(titles[language],bodies[language][coverage],coverages[coverage]),titles[language],bodies[language][coverage]));}
   scenario("S-literal",()->{String title="  Demà: Àé 🙂  ",body="  Previsió literal: 12,34 €; 中文 🙂  ";one(eve(title,body,"short"),title,body);});
-  scenario("V-number-long",()->one(normal().put("v",1L),"Mañana toca recibo","Recibo: mañana se cobran 12,34 €. El saldo previsto llega."));
-  scenario("V-number-decimal",()->one(normal().put("v",new BigDecimal("1.000")),"Mañana toca recibo","Recibo: mañana se cobran 12,34 €. El saldo previsto llega."));
+  scenario("V-number-long",()->one(normal().put("v",1L),"Mañana se paga un recibo","Recibo: mañana se cobran 12,34 €. El saldo previsto llega."));
+  scenario("V-number-decimal",()->one(normal().put("v",new BigDecimal("1.000")),"Mañana se paga un recibo","Recibo: mañana se cobran 12,34 €. El saldo previsto llega."));
   Object[] badVersions={null,JSONObject.NULL,"1",true,0,2,1.1,Double.NaN,Double.POSITIVE_INFINITY,new BigDecimal("1.0000000000000000001")};
   for(int i=0;i<badVersions.length;i++)invalid("V-invalid-"+i,"v",badVersions[i]);
   Object[] badOptional={null,JSONObject.NULL,12,true,"eve",new JSONArray(),new JSONObject()};

@@ -35,7 +35,7 @@ const sano={granted:true,health:true,connected:false,lastTrNotifAt:FIXTURE_NOW-1
 test("Gastos avisa si el lector de TR no oye, «Revisar» abre el acceso y cerrar aguanta la recarga",async({page})=>{
   await abrir(page,sano);
   await expect(card(page)).toBeVisible();
-  await expect(card(page)).toContainText("No estoy recibiendo tus notificaciones de Trade Republic");
+  await expect(card(page)).toContainText("No llegan tus avisos de Trade Republic");
   await card(page).locator(".v4-bank-issue-info").click();
   await expect(card(page)).toContainText("2 compras de Trade Republic han llegado por el banco");
   await card(page).getByRole("button",{name:"Revisar"}).click();

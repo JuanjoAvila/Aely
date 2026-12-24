@@ -159,7 +159,7 @@ test("CaixaBank fallido se explica y permite importar lo recibido de Sabadell", 
   const overlay=await abrirHistorico(page,{custom:true,
     bankLinks:[{aspsp_name:"CaixaBank",status:"active"},bankLinks[1]],
     links:[{aspsp:"CaixaBank",accounts:[{ok:false,error:"privado",transactions:[]}]},histLinks[1]]});
-  await expect(overlay.locator(".bank-read-warning")).toContainText("CaixaBank: el banco o la conexión no han dejado terminar la lectura");
+  await expect(overlay.locator(".bank-read-warning")).toContainText("CaixaBank: el banco o la conexión la lectura se ha cortado");
   await expect(overlay.getByText("Super Sabadell")).toBeVisible();
   await expect(overlay.getByRole("button",{name:/Importar 1/})).toBeVisible();
   await expect(overlay).not.toContainText("privado");
@@ -223,9 +223,9 @@ test("CaixaBank explica cuántas cuentas compartió cuando todo ya estaba apunta
       {date:"2026-09-02",amount:37.42,merchant:"Compra uno",card:true,ext_id:"cx-hist-1"},
       {date:"2026-09-03",amount:18.75,merchant:"Compra dos",card:true,ext_id:"cx-hist-2"},
     ]}]}]});
-  await expect(overlay).toContainText("Cuentas compartidas por CaixaBank: 1");
-  await expect(overlay).toContainText("Movimientos entregados: 2, todos ya apuntados");
-  await expect(overlay).toContainText("si aun así no aparece");
+  await expect(overlay).toContainText("CaixaBank comparte 1 cuenta.");
+  await expect(overlay).toContainText("Sus 2 movimientos ya están apuntados");
+  await expect(overlay).toContainText("Si falta una cuenta, reconecta el banco");
 });
 
 test("CaixaBank ya apuntado abre Gastos completo y filtrado, también si era de agosto", async ({page}) => {
@@ -264,6 +264,6 @@ test("histórico parcial conserva filas y mantiene el aviso aunque no haya candi
 test("fallo de la consulta no afirma que no existen movimientos", async ({page}) => {
   const overlay=await abrirHistorico(page,{custom:true,error:{message:"sin red"}});
   await expect(overlay.locator(".bank-read-warning")).toHaveCount(2);
-  await expect(overlay.locator(".bank-read-warning").first()).toContainText("no han dejado terminar la lectura");
+  await expect(overlay.locator(".bank-read-warning").first()).toContainText("la lectura se ha cortado");
   await expect(overlay).not.toContainText("No hay movimientos nuevos");
 });
