@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
 /* Plan › Recibos v6, tanda 2 (docs/design/plan-recibos/SPEC.md §2.3, §2.6 y §14): los avisos
-   nuevos de «Por revisar» y su orden, los casos especiales de la ficha con su pareja de botones,
+   nuevos de «Para revisar» y su orden, los casos especiales de la ficha con su pareja de botones,
    posponer con deshacer y Pausar. Todo sale del estado sembrado: se mira el DOM, no el código. */
 const YM = 2026 * 12 + 10;
 const settings = { autoPrices: false, theme: "green", lang: "es", simpleMode: false, expenseBanks: ["sabadell"] };
