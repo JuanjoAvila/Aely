@@ -2393,11 +2393,12 @@ function Onboarding({set, cuenta, showToast}){
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
-    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); localStorage.removeItem(BIENV_PEND); }catch(e){}
+    let otraVez=false;
+    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); otraVez=!!localStorage.getItem(BIENV_PEND); localStorage.removeItem(BIENV_PEND); }catch(e){}
     set(function(s){
       return Object.assign({},s,{
         budget:bud, monthStartNet:0, history:[0],
-        onboarded:true, setupHint:true, tourSeen:!!s.tourSeen,   // con la bienvenida a la segunda, el tour ya visto no se repite
+        onboarded:true, setupHint:true, tourSeen:otraVez&&!!s.tourSeen,   // el tour ya visto solo se respeta con la bienvenida a la segunda
         /* LETRA DE SALIDA «NORMAL» (valor `small`), Y SOLO EN INSTALACIONES NUEVAS (11/9, suyo: «pon la
            letra en pequeño para comenzar»; el 26/10 esa letra pasó a llamarse «Normal»). Se pone AQUÍ y
            no como defecto global: `textSizeOf` sigue cayendo en `normal` para que su padre y su pareja,
