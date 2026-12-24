@@ -22,6 +22,12 @@ const MUT=[
   ["(hoy.m>2?hoy.m:6)","hoy.m"],
   ["if(x>0&&(!sube||x>sube.x))","if(!sube||x>sube.x)"],
   ['hay&&f.cue!=="help_cue_end_ok"',"false"],
+  ["limite:state.budget>0?lim:null","limite:lim>0?lim:null"],
+  ["d.limite===0?","false?"],
+  ["if(!top&&ult)","if(false)"],
+  ["d.yms[i]===d.hoy.ym","i===n"],
+  ["ym<=hoy.ym&&",""],
+  ["new Date(d.y,d.m-1,d.desde+i,12).toLocaleDateString(loc(),{weekday:largo})","new Date(Date.UTC(madridYmdParts(Date.now()).y,madridYmdParts(Date.now()).m-1,madridYmdParts(Date.now()).d+i,12)).toLocaleDateString(loc(),{weekday:largo,timeZone:\"UTC\"})"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 let cifrasJs=lee("chat-cifras.js"), pregJs=lee("chat-preguntas.js");
@@ -68,6 +74,19 @@ caso("Pasado, justo en el límite, sin límite y sin nada",()=>{
   assert.equal(comoInicio(base({expenses:[g("a",11,5,900,"super")]})).dia,null);
   const sin=di("llego",base({budget:0,expenses:[]})); assert.equal(sin.tarjeta.cifra,null,"sin límite no hay cifra"); assert.deepEqual(euros(sin.frase),[]);
   assert.equal(di("llego",{}).tarjeta.cifra,null);
+});
+caso("Con el límite puesto y todo apartado no se dice que no haya límite: lo mismo que la tarjeta de Inicio",()=>{
+  const todo=[{id:"r1",goalId:"g1",amount:900,date:dia(4)}], goals=[{id:"g1",name:"Viaje",target:3000,saved:900}];
+  const pasado=base({expenses:[g("a",11,5,50,"super")],reservaLog:todo,goals}), q=comoInicio(pasado), r=di("llego",pasado);
+  assert.deepEqual([q.limite,ct(q.pasado)],[0,5000]); assert.deepEqual(euros(r.frase),[5000]); assert.equal(ct(r.tarjeta.cifra),5000); assert.deepEqual(euros(r.tarjeta.nota),[0]);
+  // Sin gasto, Inicio pinta «0 € libres de 0 €» y nada al día.
+  const quieto=base({expenses:[],reservaLog:todo,goals}), z=di("llego",quieto);
+  assert.equal(comoInicio(quieto).dia,null); assert.equal(z.tarjeta.cifra,0); assert.deepEqual(euros(z.tarjeta.nota),[0]);
+  assert.match(frase(z.frase),/apartado/); assert.doesNotMatch(frase(z.frase),/no tienes puesto|Has gastado/);
+  assert.match(frase(di("llego",base({budget:0,expenses:[],reservaLog:todo,goals})).frase),/no tienes puesto un límite/,"sin límite, sin límite");
+  // Escrita a mano contesta la ayuda, con la misma regla.
+  const ayuda=s=>{ c.MC_ASIST.st={current:s}; c.MC_ASIST.tt={}; const x=c.helpAnswerFromSnap("budget_left",c.helpSnapAhora({})); c.MC_ASIST.st=null; return [x.cue,x.vars&&x.vars.x]; };
+  assert.deepEqual([ayuda(pasado),ayuda(quieto),ayuda(base({budget:0}))],[["help_cue_budget_over",50],["help_cue_budget_left",0],["help_cue_budget_none",null]]);
 });
 caso("Las barras de «¿Llego?» salen de lo que queda y de lo que da al día, y nunca bajan de cero",()=>{
   const r=di("llego",base({expenses:[g("a",11,5,180.53,"super")]})), b=r.tarjeta.barras;
@@ -117,6 +136,14 @@ caso("A final de mes la semana cruza al siguiente, también en diciembre",()=>{
   assert.equal(ct(DIC.planChargesMonth(base({expenses:[],fixed:f}),1,2027,0).pendingBills.find(x=>x.id==="fixed_r2").amount),2025);
 });
 
+caso("Los días de «esta semana» son los del aparato, como en Recibos, aunque en Madrid ya sea otro día",()=>{
+  const antes=process.env.TZ; process.env.TZ="America/New_York";
+  try{ // Sábado 21 a las 20:00 allí; en Madrid, domingo 22.
+    const NY=motor(Date.parse("2026-11-22T01:00:00Z")), r=di("semana",base({fixed:[recibo("r1",10,21),recibo("r2",20,23)]}),NY);
+    assert.deepEqual(copia(r.tarjeta.lista.map(x=>[x.dia,x.mes,x.sub])),[[21,"sáb","hoy"],[23,"lun","el lunes"]]); assert.equal(r.estado,"Dos cargos hasta el viernes");
+  }finally{ if(antes==null) delete process.env.TZ; else process.env.TZ=antes; }
+});
+
 /* ¿EN QUÉ SE ME VA?: Categorías de Gastos */
 const anyo=[g("a1",9,2,100,"super"),g("a2",9,9,29.96,"suscripciones"),g("b1",10,4,110,"super"),g("b2",10,9,44.95,"suscripciones"),g("c1",11,4,500,"super")];
 const enGastos=(s,ym,id,m)=>ct(((m||c).categorySpentByMonth(s,null,null,(m||c).gastosMesVentana(ym)).find(r=>(m||c).catOf(r.id).id===id)||{spent:0}).spent);
@@ -140,6 +167,18 @@ caso("Un solo mes, nada subido y cartera vacía: se dice tal cual",()=>{
   const nada=di("dinero",base({expenses:[g("a",9,2,50,"super"),g("b",10,2,50,"super"),g("c",11,2,90,"super")]}));
   assert.equal(nada.datos.sube,null); assert.equal(nada.datos.comparados,true); assert.match(frase(nada.frase),/^Nada ha subido/); assert.deepEqual(euros(nada.frase),[5000]);
   const cero=di("dinero",base({expenses:[]})); assert.equal(cero.tarjeta.cifra,null); assert.deepEqual(euros(cero.frase),[]);
+});
+caso("Con el mes en curso vacío se mira el último mes con gastos, y se dice cuál es",()=>{
+  const D1=motor(Date.parse("2026-12-01T11:00:00Z")), s=base({expenses:[g("a",11,10,30.25,"super"),g("b",11,20,12.5,"ocio")]}), r=di("dinero",s,D1), b=r.tarjeta.barras;
+  assert.deepEqual(euros(r.frase),[3025]); assert.match(frase(r.frase),/noviembre/); assert.equal(ct(r.datos.vals[r.datos.en]),enGastos(s,"2026-11","super",D1));
+  assert.deepEqual(copia([b.al(b.sel).lado,ct(b.al(b.sel).cifra),b.al(b.sel).sub]),["noviembre",3025,"Tu último mes con gastos"]); assert.equal(b.al(b.vals.length-1).sub,"Este mes, hasta el día 1");
+  // Fuera de los meses que se pintan: uno solo, con su año y sin llamarlo «este mes».
+  const v=base({expenses:[g("v",3,8,77.7,"super",{date:dia(8,3,2025)}),g("f",12,24,5,"ocio")]}), w=di("dinero",v);
+  assert.deepEqual(euros(w.frase),[7770]); assert.match(frase(w.frase),/marzo 2025/); assert.equal(w.tarjeta.barras,undefined);
+  assert.deepEqual([w.tarjeta.lado,ct(w.tarjeta.cifra),w.tarjeta.sub],["marzo 2025",7770,"Tu último mes con gastos"]); assert.equal(ct(w.tarjeta.cifra),enGastos(v,"2025-03","super"));
+  // Con meses cerrados y el último en blanco, el mismo camino: hay gastos y no se niegan.
+  const h=di("dinero",base({expenses:[g("a",8,2,40,"super"),g("b",9,2,15,"super")]})); assert.deepEqual(euros(h.frase),[1500]); assert.match(frase(h.frase),/septiembre/);
+  assert.equal(di("dinero",base({expenses:[g("x",11,4,-20,"ingreso")]})).tarjeta.cifra,null,"solo ingresos: no hay gastos");
 });
 caso("En enero se miran los seis últimos meses, no solo los del año",()=>{
   const s=base({expenses:anyo.concat([g("d1",12,4,120,"super"),mov("e1",5,30,{date:dia(5,1,2027),category:"super"})])}), q=ENE.chatCifras.gasto(s);

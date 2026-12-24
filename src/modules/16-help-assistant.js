@@ -176,6 +176,12 @@ function helpSnap(state, totals){
     sinLeer:totals.sinLeer
   };
 }
+// Lo de AHORA, no lo del momento en que se abrió la hoja: con ella abierta puede entrar una lectura del banco y daba la cifra vieja.
+// `conLimite`: hay un límite puesto, aunque esté todo apartado y el que queda sea 0.
+function helpSnapAhora(snap){
+  const s=MC_ASIST.st&&MC_ASIST.st.current;
+  return s&&MC_ASIST.tt?Object.assign(helpSnap(s,MC_ASIST.tt),{conLimite:s.budget>0}):snap;
+}
 function helpOpenDetail(state, totals, onConsent){
   state=state||{};
   return {
@@ -207,7 +213,7 @@ function helpAnswerFromSnap(intent, snap, bank){
   if(intent==="budget_left"){
     var bud=snap.budget==null?0:Number(snap.budget);
     var rem=snap.remaining!=null?Number(snap.remaining):(bud-(snap.spent==null?0:Number(snap.spent)));
-    if(bud<=0) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    if(bud<=0&&!snap.conLimite) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
     // Decía «Te quedan NaN €» (auditoría, 13/12/2026).
     if(!isFinite(bud)||!isFinite(rem)) return {cue:"help_cue_budget_unknown",action:"expenses",vars:{x:"—"}};
     if(rem< -0.005) return {cue:"help_cue_budget_over",action:"expenses",vars:{x:Math.abs(rem),money:true}};
@@ -362,7 +368,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     }
     var intent=helpLocalIntent(text);
     if(intent){
-      var built=helpAnswerFromSnap(intent, snap, helpLocalBank(text));
+      var built=helpAnswerFromSnap(intent, helpSnapAhora(snap), helpLocalBank(text));
       if(built){
         setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:false,intent:intent});
         return;
@@ -415,7 +421,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
       var intent=(result&&HELP_INTENTS.indexOf(result.intent)>=0)?result.intent:null;
       var bank=(result&&HELP_BANKS.indexOf(result.bank)>=0)?result.bank:helpLocalBank(asked);
       if(intent){
-        var built=helpAnswerFromSnap(intent, snap, bank);
+        var built=helpAnswerFromSnap(intent, helpSnapAhora(snap), bank);
         if(built){ setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:result.confidence==="low",intent:intent}); return; }
       }
       if(selected.length){
@@ -539,11 +545,13 @@ function HelpHost(){
   const [open,setOpen]=React.useState(false);
   const [ctx,setCtx]=React.useState({simple:false,hiddenTabs:[],hasCash:true,snap:{},helpAiOk:false,helpAiAsked:false,onConsent:null});
   const [online,setOnline]=React.useState(true);
-  const triggerRef=React.useRef(null), toqueRef=React.useRef(0);
+  const triggerRef=React.useRef(null), toqueRef=React.useRef(0), esperaRef=React.useRef(null);
   React.useEffect(function(){
     const onOpen=function(e){
       const d=(e&&e.detail)||{};
       const sale=document.activeElement, toque=++toqueRef.current;
+      if(esperaRef.current) _mcBackDrop(esperaRef.current);
+      esperaRef.current=null;
       const abre=function(){ triggerRef.current=sale; setOpen(true); };
       const chat=function(){ return typeof window.ChatArdilla==="function"; };
       const listo=function(){ setCtx(function(c){ return Object.assign({},c,{chat:chat()}); }); abre(); };
@@ -561,9 +569,13 @@ function HelpHost(){
       /* El chat viene en su fichero. Si no ha llegado se le espera poco, y si no llega se abre la hoja de siempre: nunca un toque
          muerto. Solo abre si en ese rato no ha cambiado de pestaña, de pantalla ni de cartera (mismas condiciones que `trozoToque`). */
       const aqui=function(){ const b=document.querySelector(".botnav-tab.active"); return [b&&b.getAttribute("data-tour"),mcStateKey(),_mcBackStack[_mcBackStack.length-1]].concat(uid?mcDataUidDe(mcMiUid)||"":[]); };
+      // «Atrás» mientras se espera es arrepentirse: gasta esta entrada y no abre. Sin ella salía de la app y la hoja se abría detrás.
+      const espera=esperaRef.current=_mcBackAdd(function(){ toqueRef.current++; });
       const uid=mcDataUidDe(mcMiUid), antes=aqui();
       Promise.race([trozoCarga("chat.js","ChatArdilla"),new Promise(function(ok){ setTimeout(ok,900); })]).catch(function(){}).then(function(){
-        if(toque===toqueRef.current&&aqui().every(function(x,i){ return x===antes[i]; })) listo();
+        const sigue=toque===toqueRef.current&&aqui().every(function(x,i){ return x===antes[i]; });
+        _mcBackDrop(espera);
+        if(sigue) listo();
       });
     };
     const onNet=function(){ if(navigator.onLine!==false) setOnline(true); else redViva().then(function(ok){ setOnline(!!ok); }); };

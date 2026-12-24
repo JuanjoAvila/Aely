@@ -229,7 +229,7 @@
       el.sale(Object.assign(sitio(),{hoja:hoja}),capa.current);
       var ojo=new MutationObserver(function(){ if(atras.current&&atras.current.classList.contains("v4-sheet-out")) el.vuelve(); });
       ojo.observe(atras.current,{attributes:true,attributeFilter:["class"]});
-      var esta=vista={repinta:function(){ rp[1](function(n){ return n+1; }); },di:di,fin:function(){ var s=pp.current.snap; return Object.assign({apartado:s.apartado?s.pendingTotal:null},helpAnswerFromSnap("end_of_month",s)); },gesto:function(a,x,y){ el.gesto(a,x,y); },
+      var esta=vista={repinta:function(){ rp[1](function(n){ return n+1; }); },di:di,fin:function(){ var s=helpSnapAhora(pp.current.snap); return Object.assign({apartado:s.apartado?s.pendingTotal:null},helpAnswerFromSnap("end_of_month",s)); },gesto:function(a,x,y){ el.gesto(a,x,y); },
         hoja:function(que,alto){ var o={que:que,alto:alto,id:++nid.current}; en[1](o); return {cierra:function(){ if(o.cierra) o.cierra(); }}; }};
       return function(){ if(vista===esta) vista=null; turno.current++; ojo.disconnect(); el.fuera(); ella.current=null; };
     },[]);

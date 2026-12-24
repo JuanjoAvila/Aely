@@ -2131,7 +2131,8 @@ Y las tres a la vez, `e2e/ardilla-juntas.spec.mjs`: la primera apertura tras act
 El chat de la ardilla: `tests/chat-ardilla.test.mjs` compara al céntimo las cuentas de `chat-cifras.js` y lo que dicen las
 frases con las funciones de Inicio, Gastos y Plan (mes natural y ciclo por nómina, compartidos, vacía, un solo mes, final de año);
 con `--mutante=<n>` cambia una cifra y tiene que ponerse roja. `e2e/ardilla-chat.spec.mjs` lee lo pintado en el chat y en cada
-pantalla y los compara, también sin red; y mira que sin `chat.js` se abra la hoja de siempre, que el dedo por las barras no cambie
+pantalla y los compara, también sin red; y mira que sin `chat.js` se abra la hoja de siempre, que mientras se le espera dos toques
+abran una sola y «atrás», cambiar de pestaña o de cuenta no abran ninguna, que lo que entra con ella abierta cuente, que el dedo por las barras no cambie
 de pestaña, que los importes ocultos lo estén, que atrás la cierre y que quepa con la letra «Enorme» a 360 px en es/en/ca.
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador

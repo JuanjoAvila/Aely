@@ -21,10 +21,11 @@ const cartera = (mas = {}) => ({
     recibo("f3", "Alquiler", 310.25, 26, { bankAmount: 620.5, reparto: [{ id: "p1", n: "Ana", amt: 310.25 }] }), recibo("f4", "Seguro", 18.4, 30)],
   ...mas,
 });
-async function abre(page, st = cartera(), settings = {}, hora = "2026-12-23T12:00:00+01:00") {
+async function abre(page, st = cartera(), settings = {}, hora = "2026-12-23T12:00:00+01:00", antes) {
   await installFixtureClock(page, Date.parse(hora));
   await seedLoggedInDashboard(page, { ...st, settings: { autoPrices: false, theme: "green", lang: "es", globito: true, ...settings },
     __cloudRows: { expenses: st.expenses.map((e) => ({ id: e.id, user_id: "e2e-user", fecha: e.date, comercio: e.merchant, importe: e.amount, cat: e.category, source: "manual", _e2ePullVisible: true })) } });
+  if (antes) await antes(page);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
@@ -182,6 +183,114 @@ test.describe("sin chat.js", () => {
     await expect(h.locator(".aely-help-topic").first()).toBeVisible();
     await expect(hoja(page)).toHaveCount(0);
   });
+  /* MIENTRAS SE ESPERA A chat.js (24/12/2026): tarda `ms` en llegar. La hoja solo se abre si quien tocó sigue donde estaba. */
+  const ayuda = (page) => page.locator('[data-sheet="help"]');
+  async function lento(page, ms, antes) {
+    await page.route(/\/chat\.js/, async (r) => { await new Promise((ok) => setTimeout(ok, ms)); await r.continue().catch(() => {}); });
+    await abre(page, undefined, undefined, undefined, antes);
+  }
+  const llego = (page) => page.waitForFunction(() => typeof window.ChatArdilla === "function");
+  async function nadaSeAbre(page) {
+    await llego(page);
+    await page.waitForTimeout(1200); // lo que se le espera (900 ms) y un poco más
+    await expect(ayuda(page)).toHaveCount(0);
+    await expect(hoja(page)).toHaveCount(0);
+  }
+  test("si tarda poco, se abre el chat; atrás lo cierra y sigue en Inicio", async ({ page }) => {
+    await lento(page, 400);
+    await ardilla(page).tap();
+    await expect(hoja(page)).toHaveCount(1);
+    await page.waitForTimeout(400);
+    await page.evaluate(() => history.back());
+    await expect(hoja(page)).toHaveCount(0);
+    await expect(ardilla(page)).toBeVisible();
+    expect(await page.evaluate(() => _mcBackStack.length)).toBe(0);
+  });
+  test("si tarda mucho, la hoja de siempre, y no se abre otra cuando llega", async ({ page }) => {
+    await lento(page, 2500);
+    await ardilla(page).tap();
+    await expect(ayuda(page).locator(".aely-help-topic").first()).toBeVisible();
+    expect(await page.evaluate(() => typeof window.ChatArdilla)).toBe("undefined");
+    await llego(page);
+    await page.waitForTimeout(500);
+    await expect(ayuda(page)).toHaveCount(1);
+    await expect(hoja(page)).toHaveCount(0);
+  });
+  test("dos toques seguidos abren una sola hoja y basta un atrás", async ({ page }) => {
+    await lento(page, 500);
+    await ardilla(page).tap(); await ardilla(page).tap();
+    await expect(hoja(page)).toHaveCount(1);
+    await page.waitForTimeout(1200);
+    await expect(hoja(page)).toHaveCount(1);
+    await page.evaluate(() => history.back());
+    await expect(hoja(page)).toHaveCount(0);
+    await page.waitForTimeout(1000);
+    await expect(hoja(page)).toHaveCount(0);
+    await expect(ardilla(page)).toBeVisible();
+  });
+  test("atrás mientras se espera: no se abre nada ni se sale de la app, y otro toque sí la abre", async ({ page }) => {
+    await lento(page, 500);
+    // El atrás de Android pregunta primero si hay algo que cerrar; el del navegador recorre el historial.
+    for (const atras of [() => _mcBackCloseNative(), () => { history.back(); return true; }]) {
+      await page.evaluate(() => { delete window.ChatArdilla; });
+      await ardilla(page).tap();
+      await page.waitForTimeout(100);
+      expect(await page.evaluate(atras), "atrás tiene algo que cerrar").toBe(true);
+      await nadaSeAbre(page);
+      await expect(ardilla(page)).toBeVisible();
+    }
+    await ardilla(page).tap();
+    await expect(hoja(page)).toHaveCount(1);
+  });
+  test("cambiar de pestaña mientras se espera: la hoja no sale encima de la otra", async ({ page }) => {
+    await lento(page, 600);
+    await ardilla(page).tap();
+    await pestana(page, "gastos");
+    await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "gastos");
+    await nadaSeAbre(page);
+  });
+  test("cambiar de cuenta mientras se espera: no se abre la hoja de la anterior", async ({ page }) => {
+    await lento(page, 600, () => page.addInitScript(() => {
+      const d = Object.getOwnPropertyDescriptor(window, "supabase");
+      Object.defineProperty(window, "supabase", { configurable: true, enumerable: true, set: d.set, get() {
+        const lib = d.get();
+        return lib && { ...lib, createClient: (...a) => { const c = lib.createClient(...a), o = c.auth.onAuthStateChange; c.auth.onAuthStateChange = (cb) => { window.__authCb = cb; return o(cb); }; return c; } };
+      } });
+    }));
+    await ardilla(page).tap();
+    await page.evaluate(() => window.__authCb("SIGNED_IN", { user: { id: "00000000-0000-4000-8000-0000000000aa", email: "otra@test.local" } }));
+    await nadaSeAbre(page);
+  });
+});
+test("con la hoja abierta entra un gasto y un saldo: la siguiente pregunta usa los de ahora", async ({ page }) => {
+  await abre(page);
+  const antes = await pregunta(page, "llego"), queda = await lee(antes.locator(".ch-cifra")), fin = ct(await antes.locator(".ch-dice").last().innerText());
+  await page.evaluate((e) => MC_ASIST.set((s) => ({ ...s, expenses: s.expenses.concat(e), accounts: s.accounts.map((a) => ({ ...a, value: a.value + 1000 })) })), g("2026-12-22", 50, "ocio"));
+  // El botón de lo ya preguntado no vuelve a salir: se pregunta escribiendo.
+  await hoja(page).locator(".aely-help-q").fill("¿Llego a fin de mes?");
+  await hoja(page).locator(".aely-help-send").tap();
+  await expect(hoja(page).locator(".ch-resp")).toHaveCount(2);
+  const r = ultima(page);
+  expect(await lee(r.locator(".ch-cifra"))).toBe(queda - 5000);
+  const luego = ct(await r.locator(".ch-dice").last().innerText());
+  await cierra(page);
+  const nueva = ct(await (await pregunta(page, "llego")).locator(".ch-dice").last().innerText());
+  expect(luego, "cómo acaba la cuenta, igual que abriéndola de nuevo").toBe(nueva);
+  expect(luego).not.toBe(fin);
+});
+test("el límite entero apartado: el chat dice lo de Inicio, no que falte el límite", async ({ page }) => {
+  await abre(page, cartera({ goals: [{ id: "g1", name: "Viaje", target: 3000, saved: 900 }], reservaLog: [{ id: "r1", goalId: "g1", amount: 900, date: "2026-12-04T10:00:00.000Z" }] }));
+  const inicio = Math.abs(await lee(page.locator(".page-live .v42-cycle-amount .num").first()));
+  const r = await pregunta(page, "llego");
+  expect(inicio).toBe(4495 + 31227);
+  expect(await lee(r.locator(".ch-cifra"))).toBe(inicio);
+  expect(await lee(negrita(r))).toBe(inicio);
+});
+test("el día 1, sin gastos este mes, habla del último mes con gastos y lo nombra", async ({ page }) => {
+  await abre(page, cartera({ expenses: [g("2026-11-10", 30.25, "super"), g("2026-11-20", 12.5, "ocio")] }), {}, "2026-12-01T12:00:00+01:00");
+  const r = await pregunta(page, "dinero");
+  await expect(r).toContainText("Tu último mes con gastos es noviembre");
+  expect(await lee(r.locator(".ch-cifra"))).toBe(3025);
 });
 test("los importes ocultos lo están también aquí", async ({ page }) => {
   await abre(page, cartera(), { ocultarImportes: true });

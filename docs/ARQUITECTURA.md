@@ -935,11 +935,13 @@ La hoja que abre la ardilla de Inicio. Cuatro ficheros de `src/lazy/`: `chat-cif
 cabecera) y `chat-preguntas.js` (las tres preguntas). **Ninguna cifra se calcula en el chat:** salen de `dashboardBudgetStats`,
 `cycleTiming` y `cyclePaceState` (Inicio), `planChargesMonth` (Recibos) y `categorySpentByMonth` (Categorías de Gastos); si una
 pantalla cambia su cuenta, el chat cambia con ella. «¿En qué se me va?» compara meses naturales cerrados: el mes en curso y un
-primer mes a medias no sirven para decir que algo ha subido. Lo que no se sabe sale «—» con el porqué.
+primer mes a medias no sirven para decir que algo ha subido. Sin ningún mes cerrado ni gastos en este, enseña el último mes con
+gastos y lo nombra. Lo que no se sabe sale «—» con el porqué.
 
 `HelpAssistant` (16) sigue llevando lo de siempre (órdenes, temas, permiso de la IA) y le pasa al chat su respuesta ya pintada;
 lo que se pregunta con los botones no sale del móvil. `chat.js` se pide al posar el dedo, no al arrancar; si no llega, se
-espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Ampliar el chat es llamar a `MC_CHAT` desde
+espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Mientras espera, «atrás», cambiar de pestaña o
+de cuenta lo anulan. Las respuestas leen los datos de ahora (`helpSnapAhora`), no los de cuando se abrió la hoja. Ampliar el chat es llamar a `MC_CHAT` desde
 otro fichero, sin tocar estos.
 
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
