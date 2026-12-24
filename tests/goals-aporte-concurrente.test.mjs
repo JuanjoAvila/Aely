@@ -9,13 +9,21 @@ import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/
 
 const MUT = [
   ["rec.state=goalSyncRescata(reconcileGemelosAutomaticos(rec.state,prev));", "rec.state=reconcileGemelosAutomaticos(rec.state,prev);"],
-  ["return q.r===(kept.revision||null)&&goalSyncEqual(q.g,g);", "return false;"],
-  ["return q.r===(kept.revision||null)&&goalSyncEqual(q.g,g);", "return goalSyncEqual(q.g,g);"],
-  ["return !!uso[g.id]||reservada.has(g.id);", "return !!uso[g.id];"],
-  ["return !!uso[g.id]||reservada.has(g.id);", "return true;"],
-  ["const vuelven=q.filter(function(x){ return metaTieneAportes(s,x.g.id)&&", "const vuelven=q.filter(function(x){ return "],
+  ["q.r===(kept.revision||null)&&goalSyncEqual(q.g,g)", "false"],
+  ["q.r===(kept.revision||null)&&goalSyncEqual(q.g,g)", "goalSyncEqual(q.g,g)"],
+  ["!!uso[g.id]||reservada.has(g.id)", "!!uso[g.id]"],
+  ["!!uso[g.id]||reservada.has(g.id)", "true"],
+  [".filter(q=>metaTieneAportes(s,q.g.id)&&", ".filter(q=>"],
   [",quitadas:meta&&meta.quitadas}", "}"],
-  ["x.r!==undefined&&!esta(prev,x.g.id)", "!esta(prev,x.g.id)"],
+  ["q.r!==undefined&&!goalSyncHay(prev", "!goalSyncHay(prev"],
+  ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", ""],
+  ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", "&&!esta(local,r)"],
+  ["({g:copia(g)})", "({g:copia(g),r:null})"],
+  ["copia=g=>goalSyncCopy(sana(g))", "copia=goalSyncCopy"],
+  ["{g:sana(q.g)}", "{g:q.g}"],
+  ["(n&&n.cloudOnly&&n.revision!==m.revision)", "false"],
+  ["(typeof x.aportado===\"number\"?x.aportado:x.amount)", "x.amount"],
+  ["done=!!g.done&&saved>=g.target;", "done=!!g.done;"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -25,7 +33,7 @@ const NUEVA = leeFuentes(process.env.AELY_FUENTES || undefined, (f, s) => {
 });
 assert.ok(mutado, "el mutante no encuentra su línea");
 // Un móvil sin actualizar: ni apunta lo que quita ni lo devuelve.
-const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){", "return {goals:goals,mas:[]};"]];
+const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,sana){", "return {goals:goals,mas:[]};"]];
 const VIEJA = process.env.AELY_VIEJO ? leeFuentes(process.env.AELY_VIEJO) : leeFuentes(undefined, (f, s) => {
   if (f === "modules/00-core.js") for (const [a, b] of SIN) { assert.ok(s.includes(a)); s = s.replace(a, () => a + b); }
   return s;
@@ -206,6 +214,74 @@ test("abrir y volver sin novedades: ni otra lista de gastos, ni otro estado, ni 
   }
 });
 
+// Reserva mensual de 50 como la pone la hoja de la meta: la regla, su asiento y los 50 sumados a lo guardado.
+const reserva = (m, meta, regla) => m.set((s) => m.c.applyReservaMensual(m.c.metaReservaSync(s, meta, true, 50, regla), Date.parse("2026-11-02T13:00:00Z"), regla));
+const guardado = (m, id) => { const g = m.estado().goals.find((x) => x.id === id); return g && g.saved; };
+const vueltas = (...l) => l.flatMap((m) => m.avisos.filter((x) => /^vuelve/.test(x)));
+test("un solo móvil: reserva puesta y meta borrada sin red; sigue borrada y nadie dice que se usó en otro", async () => {
+  let { sv, m: [a] } = await banco(1);
+  a.red.corta = true; reserva(a, META.id, "r-1"); await a.sube(); a.borraEnPlan(META.id); await a.sube();
+  a = await a.reinicia(); await asienta(sv, [a]);
+  cuadra(sv, [a], [OTRA.id]); assert.deepEqual(vueltas(a), []);
+});
+test("creada con su reserva, subida sin respuesta y borrada: sigue borrada", async () => {
+  const { sv, m: [a, b] } = await banco(), G = Object.assign({}, META, { id: "g-nueva", name: "Recién creada" });
+  a.set((s) => a.c.applyReservaMensual(a.c.metaCrear(s, copia(G), "r-2"), Date.parse("2026-11-02T13:00:00Z"), "r-2"));
+  assert.equal(guardado(a, G.id), 50); a.red.pierde = true; await a.sube(); a.borraEnPlan(G.id);
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]); assert.deepEqual(vueltas(a, b), []);
+});
+test("A le pone una reserva y la borra en la misma subida: B no la devuelve", async () => {
+  const { sv, m: [a, b] } = await banco();
+  reserva(a, META.id, "r-1"); a.borraEnPlan(META.id); await a.sube();
+  await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [OTRA.id]); assert.deepEqual(vueltas(a, b), []);
+});
+for (const subida of [false, true]) test("reservas en conflicto y aporte " + (subida ? "ya subido" : "por subir") + ": la meta vuelve sin los 50 de la reserva descartada", async () => {
+  const { sv, m: [a, b] } = await banco();
+  b.aporta(uuid(1), META.id); if (subida) await b.subeMarcas(); reserva(b, META.id, "r-b");
+  a.borraEnPlan(META.id); reserva(a, OTRA.id, "r-a"); await a.sube();
+  await b.lee(); await b.subeMarcas(); await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  for (const m of [a, b]) assert.deepEqual([guardado(m, META.id), conAporte(m), guardado(m, OTRA.id)], [0, 40, 170]);
+});
+test("quien la borró tenía en ella una reserva que el conflicto descarta: si vuelve por un aporte, vuelve sin ella", async () => {
+  const { sv, m: [a, b, c] } = await banco(3);
+  a.red.corta = true; reserva(a, META.id, "r-a"); a.borraEnPlan(META.id); await a.sube();
+  c.borraEnPlan(META.id); reserva(c, OTRA.id, "r-c"); await c.sube();
+  a.red.corta = false; await a.lee(); await a.sube();
+  b.aporta(uuid(1), META.id); await b.subeMarcas(); await a.gastos(); await a.sube();
+  assert.equal(guardado(a, META.id), 0, "A la devuelve, y sin los 50");
+  await asienta(sv, [a, c, b]);
+  cuadra(sv, [a, b, c], [META.id, OTRA.id]);
+  for (const m of [a, b, c]) assert.deepEqual([guardado(m, META.id), conAporte(m), guardado(m, OTRA.id)], [0, 40, 170]);
+});
+test("meta creada sin red, con reserva y aporte, y las reservas chocan: se queda con el aporte y sin la reserva descartada", async () => {
+  const { sv, m: [a, b] } = await banco(), G = Object.assign({}, META, { id: "g-nueva", name: "Recién creada", saved: 10 });
+  b.set((s) => b.c.applyReservaMensual(b.c.metaCrear(s, copia(G), "r-b"), Date.parse("2026-11-02T13:00:00Z"), "r-b")); b.aporta(uuid(1), G.id);
+  assert.equal(guardado(b, G.id), 60);
+  reserva(a, OTRA.id, "r-a"); await a.sube(); await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [META.id, OTRA.id, G.id]);
+  for (const m of [a, b]) assert.deepEqual([guardado(m, G.id), guardado(m, OTRA.id)], [10, 170]);
+});
+
+test("lo que se resta es lo que el asiento sumó, y una meta que solo él dejaba cumplida deja de estarlo", async () => {
+  const { sv, m: [a, b] } = await banco();
+  edita(b, { target: 40 }); b.aporta(uuid(1), META.id);
+  b.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [copia(REGLA)] }), reservaLog: [{ id: "mensual|r-viaje|2026-11", ruleId: REGLA.id, goalId: META.id, amount: 50, aportado: 45, mensual: "2026-11", date: "2026-11-02T13:00:00.000Z" }],
+    goals: s.goals.map((g) => g.id === META.id ? Object.assign({}, g, { saved: 47, done: true, doneAt: "2026-11-02T13:00:00.000Z" }) : g) }));
+  a.borraEnPlan(META.id); reserva(a, OTRA.id, "r-a"); await a.sube();
+  await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  for (const m of [a, b]) { const g = m.estado().goals.find((x) => x.id === META.id); assert.deepEqual([g.saved, g.done, g.doneAt], [2, false, null]); }
+});
+test("la meta vuelve solo porque chocan las reservas: no se dice que se ha usado", async () => {
+  const { sv, m: [a, b] } = await banco();
+  a.red.corta = true; reserva(a, META.id, "r-a"); a.borraEnPlan(META.id); await a.sube();
+  reserva(b, OTRA.id, "r-b"); await b.sube(); a.red.corta = false;
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]); assert.deepEqual([guardado(a, META.id), vueltas(a, b)], [0, []]);
+});
 test("control: aportar sin que nadie quite la meta llega a los dos móviles, y quitarla sin aportes la quita en los dos", async () => {
   const { sv, m: [a, b] } = await banco();
   b.aporta(uuid(1), META.id); await b.subeMarcas(); await b.sube();
