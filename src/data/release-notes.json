@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.359",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Al abrir, la app responde desde el primer gesto",
+   "en": "The app responds from your very first swipe",
+   "ca": "En obrir, l'app respon des del primer gest"
+  },
+  "items": {
+   "es": [
+    "Deslizar nada más abrir la app ya no la deja parada un momento.",
+    "Corregir un gasto en dos móviles a la vez ya no puede hacer que desaparezca."
+   ],
+   "en": [
+    "Swiping right after opening the app no longer makes it freeze for a moment.",
+    "Correcting an expense on two phones at once can no longer make it disappear."
+   ],
+   "ca": [
+    "Lliscar just després d'obrir l'app ja no la deixa aturada un moment.",
+    "Corregir una despesa en dos mòbils alhora ja no pot fer que desaparegui."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo, ábrela y desliza en cuanto se vaya la ardilla; repítelo 3 veces. BIEN: la pantalla sigue al dedo desde el primer gesto. MAL: se queda parada o da un salto."
+   ],
+   "en": [
+    "Close the app completely, open it and swipe as soon as the squirrel is gone; do it 3 times. RIGHT: the screen follows your finger from the first swipe. WRONG: it freezes or jumps."
+   ],
+   "ca": [
+    "Tanca l'app del tot, obre-la i llisca tan bon punt marxi l'esquirol; repeteix-ho 3 vegades. BÉ: la pantalla segueix el dit des del primer gest. MALAMENT: es queda aturada o fa un salt."
+   ]
+  }
+ },
+ {
   "v": "4.26.358",
   "d": "2026-12-25",
   "t": {
