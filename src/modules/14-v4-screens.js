@@ -72,7 +72,8 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
       // banco que no tienes (o el principal, si el recibo no tiene banco) con un «te quedarías en
       // -50 €» inventado (revisión de dinero 233). Sin saldo, solo lo que se sabe.
       : (coverBank!=null&&balKnown&&cover.min!=null&&isFinite(cover.min)
-        ? tf(coverTone==="ok"?(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"):(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"),{
+        // «Vas justo.» solo si llega justo: con «Este mes se queda corto» encima lo contradecía.
+        ? tf(coverTone==="warn"?(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"):(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"),{
             left:eur0(leftForPhrase), bank:bankLab, day:hasMinDay?String(cover.minDay):"", min:eur0(cover.min)
           })
         // Sin saldo del banco no hay mínimo que contar, pero sí recibos: antes decía «Aún no hay
@@ -5232,7 +5233,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const [curOpen,setCurOpen]=useState(false);
   // Banco del apunte (petición 2026-07-18: «poder elegir el banco si apuntas un gasto manual»).
   // Opciones = los bancos de tus cuentas; por defecto la de gasto diario (lo que ya hacía Gastos).
-  const [bank,setBank]=useState(null);
+  const [bank,setBank]=useState(ensayo&&ensayo.banco||null);
   const [bankOpen,setBankOpen]=useState(false);
   const [date,setDate]=useState(function(){ return isoLocal(); });
   const [calOpen,setCalOpen]=useState(false);
@@ -5461,6 +5462,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     });
   };
   const save=function(){
+    // En un ensayo (el tutorial la enseña con un gasto inventado) no se guarda ni se sube NADA, llame quien
+    // llame al botón: un lector de pantalla puede pulsarlo por debajo de la guía (24/12/2026).
+    if(ensayo) return;
     // El toque en «Listo» quita el foco y el botón vuelve a ser «Apuntar» bajo el mismo dedo: ese
     // mismo toque no puede acabar guardando.
     if(Date.now()-listoAt.current<500||guardadoRef.current) return;

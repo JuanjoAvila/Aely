@@ -386,6 +386,7 @@ function App(){
   const [gastosForceAll,setGastosForceAll]=useState(0);    // al importar una hoja, aterrizar en Gastos con el filtro en "Todo" (si no, "Este mes" tapa lo importado)
   const [planGoto,setPlanGoto]=useState(null);             // segmento de Plan a forzar desde «Ver plan» ({id,ts})
   const [tourOpen,setTourOpen]=useState(false);            // tour guiado (coach-marks)
+  const [tutOpen,setTutOpen]=useState(false);              // Ajustes → Tutoriales
   const [tourCorto,setTourCorto]=useState(false);          // sin datos: solo + · Plan · Cartera · perfil
   const [toast,setToast]=useState(null);
   const [syncReport,setSyncReport]=useState(null);
@@ -2524,7 +2525,11 @@ function App(){
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.
-  useEffect(function(){ if(locked || state.onboarded===false) mcBootReady(); },[locked, state.onboarded]);
+  // La bienvenida va en su propio fichero: la pantalla de carga espera a tenerlo, para no enseñar un hueco entre las dos.
+  useEffect(function(){
+    if(locked) mcBootReady();
+    else if(state.onboarded===false) trozoCarga("tutoriales.js","BienvenidaArdilla").then(mcBootReady,mcBootReady);
+  },[locked, state.onboarded]);
   // Premonta Settings/Perfil en idle: la 1ª vez que arrastras salía el panel negro vacío
   // (contenido solo al soltar — feedback 2026-07-18). El shell cerrado no se ve.
   useEffect(function(){
@@ -3616,18 +3621,19 @@ function App(){
   useEffect(function(){
     // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos
     // "tutorial + iniciar sesión a la vez" del primer arranque.
-    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
+    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !tutOpen && !showAuth && !drawerOpen){
       // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
       // tour, los pasos no pueden cambiar debajo del dedo (08/12).
       const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
-  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
+  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen,tutOpen]);
   const endTour=function(){
     setTourOpen(false);
     if(stateRef.current.tourSeen===false) set(function(s){ return Object.assign({},s,{tourSeen:true}); });
   };
   const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourCorto(false); setTourOpen(true); };
+  const abreTutoriales=function(){ setDrawerOpen(false); setProfileOpen(false); setTutOpen(true); };
   // ✨ Novedades: al estrenar una versión nueva, popup UNA vez (petición 2026-07-12: la pareja
   // no se entera de qué trae cada update). No en el primer arranque de un usuario nuevo (sella
   // silencioso tras el onboarding), ni encima del login/candado/tour.
@@ -3642,7 +3648,7 @@ function App(){
     ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
   // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
-  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen);
+  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen||tutOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
@@ -3675,7 +3681,7 @@ function App(){
         setWhatsNew(true);
       });
     }); },420);
-  },[state.onboarded,locked,showAuth,tourOpen]);
+  },[state.onboarded,locked,showAuth,tourOpen,tutOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
   const alertOwner=useRef(null);
@@ -3947,6 +3953,20 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
+  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
+     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
+  useEffect(function(){
+    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
+    let vivo=true;
+    const tm=setTimeout(function(){
+      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
+        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
+        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
+        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
+      }).catch(function(){});
+    },3000);
+    return function(){ vivo=false; clearTimeout(tm); };
+  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
     const g=gamifOf(vista, totals, budgetStreak);
@@ -5207,7 +5227,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
+    React.createElement(Onboarding,{set:set, cuenta:cloud.enabled()&&!session, showToast:showToast}),
     authHoja,
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
@@ -5257,6 +5277,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:goGastosMovs}),
+    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },showToast:showToast,goTab:goTab}}),
     tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
       goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
@@ -5296,7 +5317,7 @@ function App(){
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+      drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",

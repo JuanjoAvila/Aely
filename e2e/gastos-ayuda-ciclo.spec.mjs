@@ -19,9 +19,9 @@ async function abrirGastos(page){
 }
 
 for(const caso of [
-  {lang:"es",period:"Mi ciclo",from:"Del 26/9",hint:"Los ingresos posteriores",show:"Ayuda",hide:"Ocultar"},
-  {lang:"en",period:"My cycle",from:"From 26/09",hint:"Later income",show:"Help",hide:"Hide"},
-  {lang:"ca",period:"El meu cicle",from:"Del 26/09",hint:"Els ingressos posteriors",show:"Ajuda",hide:"Amaga"},
+  {lang:"es",period:"Mi ciclo",from:"Del 26/9",hint:"Lo que entre después",show:"Ayuda",hide:"Ocultar"},
+  {lang:"en",period:"My cycle",from:"From 26/09",hint:"Money in after that",show:"Help",hide:"Hide"},
+  {lang:"ca",period:"El meu cicle",from:"Del 26/09",hint:"El que entri després",show:"Ajuda",hide:"Amaga"},
 ]) test(`Mi ciclo pliega, recupera y conserva la ayuda (${caso.lang})`,async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
   await seedLoggedInDashboard(page,{
@@ -63,16 +63,16 @@ for(const caso of [
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")||"{}").settings?.gastosCycleHelpOff)).toBeUndefined();
 });
 
-test("sin nómina, plegar la ayuda conserva visible que el presupuesto usa el mes natural",async({page})=>{
+test("sin nómina, plegar la ayuda conserva visible que el presupuesto va del 1 a fin de mes",async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
   await seedLoggedInDashboard(page,{budget:1000,settings:{autoPrices:false,theme:"green",lang:"es",budgetCycle:true},expenses:[GASTO_VIEJO]});
   await abrirGastos(page);
   await gastosAbreFiltros(page);
   const card=page.getByTestId("gastos-cycle-help");
-  await expect(card).toContainText("Sin nómina detectada");
-  await expect(card.locator(".v4-cycle-explanation")).toContainText("Apunta la nómina");
+  await expect(card).toContainText("No encuentro tu nómina");
+  await expect(card.locator(".v4-cycle-explanation")).toContainText("Apunta tu nómina");
   await card.getByRole("button",{name:"Ocultar"}).click();
-  await expect(card).toContainText("El presupuesto usa el mes natural");
+  await expect(card).toContainText("El presupuesto va del día 1 a fin de mes");
   await expect(card.locator(".v4-cycle-explanation")).toHaveCount(0);
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
 });
@@ -88,5 +88,5 @@ test("el filtro Mi ciclo sin presupuesto conserva una ayuda útil",async({page})
   await gastosAbreFiltros(page);
   const card=page.getByTestId("gastos-cycle-help");
   await expect(card).toContainText("Del 26/9");
-  await expect(card.locator(".v4-cycle-explanation")).toContainText("no cambia el presupuesto mensual");
+  await expect(card.locator(".v4-cycle-explanation")).toContainText("No cambia el presupuesto");
 });

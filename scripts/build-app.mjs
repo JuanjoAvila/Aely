@@ -136,9 +136,19 @@ fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
 console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 /* El chat de la ardilla: sus cifras, ella, la hoja y las preguntas. Se pide al tocarla (HelpHost, 16-help-assistant). */
-const chat = ["chat-cifras.js", "chat-ardilla.js", "chat.js", "chat-preguntas.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+const chat = ["chat-cifras.js", "chat-ardilla.js", "chat.js", "chat-preguntas.js", "chat-bajas-puerta.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "chat.js"), chat);
 console.log(`  · public/chat.js (${(chat.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* La primera apertura y Ajustes → Tutoriales: el escenario con la ardilla, la guía sobre la app, la bienvenida y la lista. */
+const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-bienvenida.js", "tutoriales.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
+console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* «Ver cuáles han subido»: las cuentas, el aviso y sus hojas. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
+const bajas = ["chat-bajas.js", "chat-bajas-hoja.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
+console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 /* El calendario de suscripciones: las cuentas, la hoja que se pasa y la pantalla. Se pide en reposo (Expenses, 04-tab-gastos). */
 const calendario = ["calendario-logica.js", "calendario-hoja.js", "calendario-subs.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");

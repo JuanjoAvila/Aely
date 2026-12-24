@@ -10,7 +10,7 @@ if(mutant){
  assert.ok(edits[mutant]);const [a,b]=edits[mutant];assert.equal(source.split(a).length,2);source=source.replace(a,b);
 }
 class Clock extends Date{constructor(...args){super(...(args.length?args:["2026-10-18T12:00:00Z"]));}static now(){return Date.parse("2026-10-18T12:00:00Z");}}
-const phrases={es:["Plazo total: 2 → 1 mes. Cuotas pendientes: 2 → 1.","Plazo total: 1 → 2 meses. Cuotas pendientes: 1 → 2."],en:["Total term: 2 → 1 month. Remaining payments: 2 → 1.","Total term: 1 → 2 months. Remaining payments: 1 → 2."],ca:["Termini total: 2 → 1 mes. Quotes pendents: 2 → 1.","Termini total: 1 → 2 mesos. Quotes pendents: 1 → 2."]};
+const phrases={es:["Plazo total: 2 → 1 mes. Cuotas por pagar: 2 → 1.","Plazo total: 1 → 2 meses. Cuotas por pagar: 1 → 2."],en:["Total term: 2 → 1 month. Instalments left: 2 → 1.","Total term: 1 → 2 months. Instalments left: 1 → 2."],ca:["Termini total: 2 → 1 mes. Quotes per pagar: 2 → 1.","Termini total: 1 → 2 mesos. Quotes per pagar: 1 → 2."]};
 function render(lang,months,balance){
  const calls=[],dialogs=[],c=createLogicSandbox({Date:Clock});
  c.React={...c.React,createElement:(type,props,...children)=>({type,props:props||{},children}),useLayoutEffect:fn=>fn(),useState:init=>{const value=typeof init==="function"?init():init;return [value&&typeof value==="object"&&"balance" in value?{...value,balance:String(balance)}:value,()=>{}];}};

@@ -1,3 +1,38 @@
+## [4.26.354] — 2026-12-24 · Candidata de beta: la ardilla recibe a quien llega y enseña dos cosas paso a paso
+
+- **Por qué**: la bienvenida anterior eran tres pantallas de texto y no enseñaba a hacer nada. Ahora son cinco con la ardilla, una cosa en cada una, y Ajustes → Tutoriales lleva de la mano por la app.
+- **Dónde vive**: `public/tutoriales.js`, un trozo nuevo que solo descarga quien lo ve (`src/lazy/tutoriales*.js`). `Onboarding` deja su fondo en `#root`, porque la pantalla de carga mira que no esté vacío, y si el trozo no llega se entra igual con el presupuesto de siempre.
+- **Nada se guarda**: el banco son pantallas con bancos inventados y «Apunta un gasto» usa la hoja de verdad en modo `ensayo`. `save` sale antes de tocar nada si es un ensayo: un lector de pantalla podía pulsar el botón por debajo de la guía.
+- **Lo que no cambia**: el alta y la entrada usan las mismas llamadas de siempre; dinero, sesión e Inicio no se tocan. «Tutoriales hechos» se apunta solo en ese móvil (`micartera_tut_hechos`).
+- **Pruebas**: `tutoriales` y `alta-perfil`, nuevas; las que daban de alta desde la bienvenida pasan por la nueva y comprueban lo mismo. `revisar-beta` da 10 minutos a «cola publicada», que rozaba los 6 del límite.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.353] — 2026-12-24 · Candidata de beta: textos más claros, y la actualización cortada ya no deja pantallas a medias
+
+- **Por qué los textos**: la misma cosa se llamaba de varias formas (enlazar, vincular y unir; eliminar, quitar y borrar; liquidada y terminada) y muchos avisos eran largos o decían «sin confirmar», que no explica qué hacer. Ahora hay una palabra por cosa y el aviso dice qué ha pasado y qué se puede hacer.
+- **Qué cambia**: textos de `LANG` en los tres idiomas; se borran seis claves que ya no usaba nadie (`tab_fijos`, `tab_debt`, `tab_metas`, `sub_dismiss`, `sub_dismissed_ok` y `gv5_cats_hint`). Ninguna cifra ni ningún cálculo.
+- **«Vas justo.»** (`14-v4-screens.js`): la frase del Plan sencillo solo lo dice cuando de verdad se llega justo.
+- **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse.
+- **El enlace del correo no se pierde**: la nube quita la sesión de la dirección nada más leerla (`mcVueltaCorreo`), así que esa mirada ya no veía el enlace, recargaba y «Nueva contraseña» no salía, con el enlace gastado. Ahora quien lo lee lo deja apuntado y, con enlace, no se recarga nunca.
+- **Peso**: la descarga principal queda en 640.884 B con gzip y 2.258.250 B minificada. Los topes no se tocan.
+- **Pruebas**: `traspaso-guardado-transferencia` (Node) y `sw-red-cortada` (navegador, con el worker de la 4.26.330), nuevas; `sw-trozos-sin-red`, ampliada. `sw-red-cortada` abre además los enlaces de recuperar contraseña y de iniciar sesión con la versión anterior abierta y la nueva ya bajada: rojas sin el arreglo. Las que buscaban una frase cambiada buscan la nueva.
+- **Descriptores de beta**: 26 anclas de textos siguen a la frase nueva (misma clave, mismo tramo); el cierre de lectores no suma nada sobre la 4.26.352 (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.352] — 2026-12-24 · Candidata de beta: la ardilla dice qué suscripciones han subido y ayuda a quitarlas
+
+- **Por qué**: saber en qué se va el dinero no basta si luego no se puede hacer nada. La respuesta a «¿En qué se me va el dinero?» lleva ahora a las suscripciones que han subido, a su página de baja y a vigilar si vuelven a cobrar.
+- **Qué es una subida** (`src/lazy/chat-bajas.js`): dos precios fijos, al céntimo, cada uno en dos periodos distintos (en una anual, uno y un año entre los dos). Una prorrata, un cobro doble, una devolución o un cambio de moneda no lo son. Los cobros son los del calendario de suscripciones; de un recibo compartido cuenta su parte.
+- **Páginas de baja**: catorce servicios, con la página de ayuda oficial de cada uno apuntada al lado. Del resto se dice que se da de baja en su web, sin enlace.
+- **El aviso** solo afirma que han vuelto a cobrar si cuadran nombre e importe; si no, dice «mira este cobro». Un cobro de madrugada es del día que era en España (`diaMadrid`).
+- **Datos nuevos en el estado**: `subsVigila` (qué se vigila y desde cuándo) y `subsAvisado` (los cargos ya avisados), dos listas con `id` que `fusionarEstado3` une fila a fila, también en un móvil con la 4.26.351. No se cuentan en ninguna cifra. Sin migración ni cambio en el servidor.
+- **Límites conocidos**: dos móviles sin red pueden avisar una vez cada uno, y restaurar una copia de antes del aviso lo repite.
+- **Hoja aparte**: `public/chat-bajas.js` se pide al hacer la pregunta o, con algo vigilado, tres segundos después de abrir. Si no llega, la respuesta sale como antes. Entra en la lista de `public/sw.js`.
+- **Peso**: la descarga principal queda en 640.478 B con gzip y 2.257.032 B minificada. El tope del minificado sube de 2204 a 2208 KiB, casi todo por los textos en tres idiomas; el de gzip no se toca. Vuelve a 2188 con la rama de peso, y hasta entonces nada con este tope va a producción.
+- **Pruebas**: `chat-bajas` (Node y navegador), nuevas.
+- **Descriptores de beta**: el cierre de lectores no suma nada sobre la 4.26.351: los lectores de lo nuevo ya venían con la pieza (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.351] — 2026-12-24 · Candidata de beta: «Pregúntame» es una conversación con la ardilla
 
 - **Por qué**: «Pregúntame» era una lista de temas de ayuda, y lo que se quiere saber es de dinero propio. Al tocar la ardilla se abre una conversación con tres preguntas; los temas siguen en «Más ayuda».
