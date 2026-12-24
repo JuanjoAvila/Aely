@@ -113,9 +113,16 @@ function calHoja(o){
   const caja=function(g,x,y,w,h,r){ g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r); else { g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); } };
   const agujeros=function(){ const n=Math.round((W-48)/27), l=[]; for(let i=0;i<=n;i++) l.push(24+i*(W-48)/n); return l; };
   const agujerea=function(g){ agujeros().forEach(function(x){ g.beginPath(); g.arc(x,11,3.6,0,7); g.fillStyle=css.bg; g.fill(); }); };
-  const firma=function(k){ return JSON.stringify(o.cobros(k).map(function(q){ return [q.dia,q.nombre,q.cat,q.pag,q.dentro,ojoDe(q)]; })); };
+  const firma=function(k){ return JSON.stringify(o.cobros(k).map(function(q){ return [q.dia,q.nombre,q.cat,q.pag,q.dentro,ojoDe(q),o.pinta(q).marca]; })); };
   // Las que piden respuesta llevan un punto. Las de dentro no preguntan nada en su casilla.
   const ojoDe=function(q){ return !q.dentro&&!!(q.ojo||q.duda||q.dos||q.item.vuelve); };
+  // Los logos, en vector: nítidos a cualquier tamaño y sin esperar a que cargue ninguna imagen.
+  const trazos=new Map();
+  const trazo=function(id){
+    let x=trazos.get(id); if(x) return x;
+    const T=window.mcMarcaTrazo(id); x={w:T[0],h:T[1],p:[]}; for(let i=2;i<T.length;i+=2) x.p.push(["#"+T[i],new Path2D(T[i+1])]);
+    trazos.set(id,x); return x;
+  };
   function hoja(k){
     let c=hojas.get(k); if(c) return c;
     c=document.createElement("canvas"); c.width=Math.round(W*DPR); c.height=Math.round(H*DPR);
@@ -148,18 +155,26 @@ function calHoja(o){
       }
       // Pagado si lo están todos los de ese día; delante, los que faltan.
       qs.sort(function(x,y){ return (x.pag-y.pag)||(x.dentro-y.dentro); });
-      const pag=qs.every(function(q){ return q.pag; }), rev=qs.some(ojoDe), n=Math.min(qs.length,2), cy=p.y-(justa?6.5:1), sep=justa?4:5, halo=justa?1.5:2;
-      const r=!justa?(n>1?14:17):n>1?Math.min(11,medio-sep-halo):Math.min(12,medio-2.5);
+      const pag=qs.every(function(q){ return q.pag; }), rev=qs.some(ojoDe), n=Math.min(qs.length,2), cy=p.y-(justa?6.5:1), halo=justa?1.5:2;
+      // Dos el mismo día: en diagonal, para que del de detrás se vea lo bastante como para saber qué logo es.
+      const r=!justa?(n>1?11.5:17):n>1?Math.min(9,medio*.6):Math.min(12,medio-2.5), dx=n<2?0:justa?medio-r-halo:8, dy=n<2?0:justa?2:2.5;
       for(let j=n-1;j>=0;j--){
-        const cx=p.x+(n>1?(j?sep:-sep):0), q=qs[j], s=o.pinta(q);
-        g.beginPath(); g.arc(cx,cy,r+(n>1&&!j?halo:0),0,7); g.fillStyle=css.surface; g.fill();
-        g.globalAlpha=q.pag?.62:1;
-        g.beginPath(); g.arc(cx,cy,q.dentro?r-.8:r,0,7);
-        if(q.dentro){ g.strokeStyle=s.color; g.lineWidth=1.5; g.lineCap="butt"; g.setLineDash([3.4,3]); g.stroke(); g.setLineDash([]); g.lineCap="round"; }
-        else { g.fillStyle=s.color+(q.pag?"22":"38"); g.fill(); }
-        g.font=r+"px 'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji',sans-serif"; g.fillStyle="#fff"; g.fillText(s.icon,cx,cy+1.5); g.globalAlpha=1;
+        const cx=p.x+(j?dx:-dx), y=cy+(j?-dy:dy), q=qs[j], s=o.pinta(q);
+        const cuadro=function(m){ caja(g,cx-m,y-m,2*m,2*m,m*.55); }, m=q.dentro?r-3:r;
+        cuadro(r+(n>1&&!j?halo:0)); g.fillStyle=css.surface; g.fill();
+        g.globalAlpha=q.pag?.7:1;
+        if(q.dentro){ cuadro(r-.8); g.strokeStyle=css.muted; g.lineWidth=1.5; g.lineCap="butt"; g.setLineDash([3.4,3]); g.stroke(); g.setLineDash([]); g.lineCap="round"; }
+        const T=s.marca&&trazo(s.marca); cuadro(m);
+        if(T){
+          const e=m*1.42/Math.max(T.w,T.h);
+          g.fillStyle="#fff"; g.fill(); g.strokeStyle="rgba(20,40,30,.14)"; g.lineWidth=.6; g.stroke();
+          g.save(); g.translate(cx-T.w*e/2,y-T.h*e/2); g.scale(e,e); T.p.forEach(function(x){ g.fillStyle=x[0]; g.fill(x[1]); }); g.restore();
+        }
+        else if(s.ini){ g.fillStyle=css["surface-2"]; g.fill(); g.strokeStyle=css.line; g.lineWidth=1; g.stroke(); g.font="800 "+m*.78+"px"+L; g.fillStyle=css.muted; g.fillText(s.ini,cx,y+.5); }
+        else { g.fillStyle=s.color+(q.pag?"22":"38"); g.fill(); g.font=m+"px 'Segoe UI Emoji','Noto Color Emoji','Apple Color Emoji',sans-serif"; g.fillStyle="#fff"; g.fillText(s.icon,cx,y+1.5); }
+        g.globalAlpha=1;
       }
-      if(hoy){ g.beginPath(); g.arc(p.x,cy,justa?Math.min(r+3,medio-1):r+3,0,7); g.strokeStyle=css.mint; g.lineWidth=2; g.stroke(); }
+      if(hoy){ const m=Math.min(r+dx+3,medio-(justa?1:0)), v=r+dy+3; caja(g,p.x-m,cy-v,2*m,2*v,v*.55); g.strokeStyle=css.mint; g.lineWidth=2; g.stroke(); }
       if(rev){ const ox=p.x-(justa?8:12), oy=cy-(justa?8:11); g.beginPath(); g.arc(ox,oy,justa?5.5:6.5,0,7); g.fillStyle=css.surface; g.fill(); g.beginPath(); g.arc(ox,oy,justa?4:4.5,0,7); g.fillStyle=css.tan; g.fill(); }
       // El número baja a la esquina (o debajo, si la casilla es justa); pagado, con su visto en menta.
       g.font="700 "+(justa?11.5:10.5)+"px"+L; const tw=g.measureText(d).width, cw=tw+(pag?17:8), qx=justa?p.x:Math.min(p.x+19-cw/2+3,W-3-cw/2), qy=justa?p.y+13.5:cy+12.5;

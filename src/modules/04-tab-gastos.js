@@ -788,9 +788,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         twinId=tw?tw.id:null;
       }
       const otraCat=aInv?newCat:otraPata&&otraPata.amount<0?"ingreso":"otros";
-      // Marcar a mano un round-up/cashback como "Inversión" (o deshacerlo) compra/vende de verdad
-      // participaciones en el fondo enlazado de esa cuenta — mismo importe real del banco, ver
-      // `applyInvestBuy`/`reverseInvestBuy` en 08-motor-bank.js (2026-08-03).
+      // Marcar a mano el aporte del plan como "Inversión" (o deshacerlo) compra/vende de verdad
+      // participaciones en el fondo enlazado de esa cuenta. Lo demás solo cambia de categoría: ver
+      // `esAporteDelPlan`/`quitaCompra` en 08-motor-bank.js.
       let invState=s;
       const exps=s.expenses.map(function(e){
         const isTarget=e.id===ex.id;
@@ -816,15 +816,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
-        } else if(!wasInv && willBeInv && (esAviso || e.amount<0 || otraPata || isTarget&&gemela)){
-          // nada: no es una compra de esta ficha, y el dinero que ENTRA no compra participaciones
-          // (lo que compró el dividendo reinvertido ya viene en la cartera)
+        } else if(!wasInv && willBeInv && (esAviso || isTarget&&gemela)){
+          // nada: no es una compra de esta ficha
         } else if(!wasInv && willBeInv){
-          const ib=applyInvestBuy(invState, e.ent, Math.abs(e.amount));
-          if(ib){ invState=ib.state; upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
-        } else if(wasInv && !willBeInv && e.investInvId){
-          invState=reverseInvestBuy(invState, e.investInvId, e.investShares, e.investCInv, e.investAmountEur);
-          delete upd.investInvId; delete upd.investShares; delete upd.investCInv; delete upd.investAmountEur;
+          // Solo compra el aporte del plan: de cualquier otro cargo no se sabe qué valor es (23/12/2026). Lo que ENTRA
+          // tampoco compra, ni el dividendo reinvertido: lo que compró ya viene en la cartera.
+          const ib=esAporteDelPlan(invState,e)?applyInvestBuy(invState, e.ent, e.amount):null;
+          if(fondoDelPlan(invState,e)) upd.investLibro=1;
+          if(ib){ invState=apuntaCompra(ib.state,e,ib); upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
+        } else if(wasInv && !willBeInv){
+          invState=quitaCompra(invState,e);
+          delete upd.investInvId; delete upd.investShares; delete upd.investCInv; delete upd.investAmountEur; delete upd.investLibro;
         }
         return upd;
       });
@@ -1605,7 +1607,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const enSubs=secc==="subs";
   useEffect(function(){
     if(!heavyOk||calOk) return undefined;
-    let vivo=true;
+    let vivo=true; marcasCarga();
     trozoCarga("calendario-subs.js","CalendarioSubs").then(function(){ if(vivo) setCalOk(true); },function(){ if(vivo&&enSubs) showToast(t("err_offline")); });
     return function(){ vivo=false; };
   },[heavyOk,calOk,enSubs]);
