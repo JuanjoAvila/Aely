@@ -6407,14 +6407,15 @@ function reconcileObDupes(state, antes){
   /* Cashback: solo recat de la salida si hay rewardInv. setExpenseCat aún
      empareja por atributos — migrar a ID de fila antes de tocar el índice. */
   const recat=[];
-  const usadoTwin={}, div=dividendoRegistro(state), contar=function(e){ return div.elige.get(String(e.id))||(e.amount<0?"ingreso":"otros"); };
+  const usadoTwin={}, div=dividendoRegistro(state), neutra=function(e){ return e.amount<0?"ingreso":"otros"; }, contar=function(e){ return div.elige.get(String(e.id))||neutra(e); };
   /* De lo que él dijo de un dividendo no opina ninguna otra regla, y las dos categorías acaban como lo último dicho aunque
      la nube traiga una vieja: firmes (`catStale`) hasta que las tenga. */
   [div.par,div.medio].forEach(function(m){ m.forEach(function(o){ usadoTwin[o.id]=1; if(o.category!=="inversion") recat.push({ expense:o, cat:"inversion", firme:true }); }); });
   div.espera.forEach(function(si,id){ if(si) usadoTwin[id]=1; });
   /* LO QUE OTRA VERSIÓN DEVUELVE NO SE PELEA (24/12/2026). La publicada pasa sola la salida a Inversión en cada bajada y la beta
      la ponía otra vez a contar: con un móvil de cada, las dos escribían en la nube sin fin. Se corrige una vez;
-     si aquí (`antes`) ya contaba y la nube la trae como la deja esa versión, sigue como estaba y no se escribe nada. */
+     si aquí (`antes`) ya contaba y la nube la trae como la deja esa versión, sigue como estaba y no se escribe nada.
+     Igual con lo elegido a mano que otra beta deja en «Otros»: si aquí ya estaba, callado; si no, se escribe una vez. */
   const calla={}, alFondo=function(g){
     const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
     return !!acc&&!(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01);   // el aporte fijo va aparte
@@ -6427,7 +6428,7 @@ function reconcileObDupes(state, antes){
   }); };
   const seQueda=function(e){
     const p=antes&&laMueve(e)&&(antes.expenses||[]).find(function(x){ return x&&x.id===e.id; });
-    return !!p&&p.category!=="inversion"&&!!(calla[e.id]=p);
+    return !!p&&(e.category==="inversion"?p.category!=="inversion":e.category===neutra(e)&&p.category===contar(e))&&!!(calla[e.id]=p);
   };
   div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; if(!seQueda(e)) recat.push({ expense:e, cat:contar(e), firme:true }); });
   // La fila que es de un recibo no es un dividendo. Se apunta, o soltarla del recibo devolvería el «sí» viejo.
@@ -6776,7 +6777,12 @@ function dividendoRegistro(s){
   };
   const pon=function(m,a,b){ m.set(de(a),b); m.set(de(b),a); };
   const suya=function(x){ return x.category==="inversion"||x.category===(x.amount<0?"ingreso":"otros"); };
-  const vuelve=function(x){ if(x.category==="inversion"&&!x.investInvId) r.vuelven.push(x); };
+  /* También vuelve la que tiene elegida otra categoría y llega como la deja la 4.26.353 («Otros») o con una que se eligió ANTES:
+     toda elección deja su marca, así que un «Otros» suyo y posterior ya sería lo elegido. Cualquier otra se respeta (24/12/2026). */
+  const vuelve=function(x){
+    const k=r.elige.get(de(x)), signo=x.amount<0?"-":"+";
+    if(!x.investInvId&&(x.category==="inversion"||k&&k!==x.category&&(suya(x)||r.dichos.some(function(d){ return d.que===signo+x.category&&d.filas.indexOf(x)>=0; })))) r.vuelven.push(x);
+  };
   r.dichos.forEach(function(d){ d.filas=d.v.map(busca); });
   // La que podría ser la que falta, y no consta, ni pasa por ella ni se ofrece con otra.
   r.dichos.forEach(function(d){ d.v.forEach(function(q,i){

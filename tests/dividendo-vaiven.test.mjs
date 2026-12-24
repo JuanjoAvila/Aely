@@ -47,6 +47,8 @@ function mundo(c,filas){
   w.vieja=()=>{ const [a,b]=[1,2].map(n=>w.nube.find(e=>e.id===uuid(n))), sb=w.nube.some(e=>e.obName==="Saveback");
     if(sb&&a.category!=="inversion") pon(a.id,"inversion");
     if((sb||a&&a.category!=="inversion")&&b.category!=="inversion") pon(b.id,"inversion"); };
+  // Lo que hace la 4.26.353: lo devuelve a contar, a «Otros», aunque él hubiera elegido otra cosa que no sea Inversión.
+  w.beta=()=>[[1,"ingreso"],[2,"otros"]].forEach(([n,k])=>{ const e=w.nube.find(x=>x.id===uuid(n)); if(e&&e.category==="inversion"&&!c.dividendoRegistro(estado(w.nube,w.marcas)).mano.has(e.id)) pon(e.id,k); });
   w.movil=state=>{ const m={state,cambios:0}; m.baja=()=>{
     c.__ahora+=60000;
     const suya=w.nube.map(e=>c.expenseFromRow({id:e.id,fecha:e.date,comercio:e.merchant,importe:e.amount,cat:e.category,source:c.expenseSourceForCloud(e),ob_name:e.obName,nota:e.note}));
@@ -64,8 +66,8 @@ function mundo(c,filas){
   return w;
 }
 
-function suite(c){
-  const fallos=[], caso=(nombre,fn)=>{ c.__ahora=AHORA; try{ fn(); }catch(e){ fallos.push(nombre+": "+e.message); } };
+function suite(c,corta){   // a un mutante le basta con un fallo
+  const fallos=[], caso=(nombre,fn)=>{ if(corta&&fallos.length) return; c.__ahora=AHORA; try{ fn(); }catch(e){ fallos.push(nombre+": "+e.message); } };
   const mes=s=>{ const b=c.monthBudgetStats(s,AHORA,null,"split"); return [Math.round(b.spent*100),Math.round(b.income*100)]; };
   const par=(x,mas)=>[fila(1,HOY,-x,"ingreso"),fila(2,HOY,x,"otros",mas)];
   const callada=r=>assert.deepEqual(r.slice(2),r.slice(2).map(()=>[0,0]),"desde la tercera ronda ni se escribe ni se repinta: "+JSON.stringify(r));
@@ -150,6 +152,56 @@ function suite(c){
       const con=lee(true); assert.deepEqual(con,lee(false),k); if(k!=="date") assert.deepEqual(con,[v,v],k+": llega a los dos");
     }
   });
+  /* LO ELEGIDO GANA TAMBIÉN AL ECO DE «OTROS» (24/12/2026): A en la 4.26.353 lo deja en «Otros»; al retirar el viejo y actualizar A
+     ya no volvía a pasar por Inversión, y se quedaba así en los dos y en uno nuevo, con lo elegido guardado en la marca. */
+  const vieja353=(w,filas)=>({state:estado(filas),sinc(){ w.beta(); this.state=estado(w.nube); }}), sinc=ms=>ms.forEach(m=>m.sinc());
+  const callan=(w,ms,dice)=>{ sinc(ms); const n=w.escrituras, l=ms.map(m=>m.state.expenses); sinc(ms); sinc(ms); assert.equal(w.escrituras,n,dice+"ni una escritura más"); ms.forEach((m,i)=>assert.equal(m.state.expenses,l[i],dice+"ni un repintado")); };
+  const ORDEN=["PAB","PBA","APB","ABP","BPA","BAP"];
+  caso("al retirar el viejo y actualizar el otro, lo elegido vuelve en los dos y en uno nuevo",()=>{
+    for(const k of ["ocio","hogar","inversion"]) for(const o of ORDEN) for(const retira of [["U","B"],["B","U"],["P","U","B"],["B","U","P"]]) for(const cerrado of k==="ocio"&&o==="PAB"?[false,true]:[false]){
+      c.__ahora=cerrado?Date.parse("2027-01-05T18:00:00Z"):AHORA;
+      const f=par(25), w=mundo(c,f), B=w.movil(estado(f)), A=vieja353(w,f), P={sinc:w.vieja}, dice=[k,o,retira.join(""),cerrado].join(" ")+": ";
+      B.sinc(); B.elige(2,k)(); B.marca();
+      for(let i=0;i<3;i++) sinc([...o].map(x=>({A,B,P})[x]));
+      assert.equal(cat(B.state.expenses,2),k,dice+"B no pierde lo suyo ni con los viejos vivos");
+      const U=w.movil(estado(A.state.expenses)); for(let i=0;i<3;i++) sinc(retira.map(x=>({U,B,P})[x]));
+      assert.deepEqual([cat(U.state.expenses,2),cat(B.state.expenses,2)],[k,k],dice+"A y B"); assert.notEqual(cat(w.nube,2),"otros",dice+"la nube no se queda en el eco");
+      const C=w.movil(estado([])); sinc([C,U,B,C]); assert.deepEqual([C,U,B].map(m=>cat(m.state.expenses,2)).concat(cat(w.nube,2)),[k,k,k,k],dice+"C y la nube");
+      callan(w,[C,U,B],dice); assert.equal(cat(C.state.expenses,1),"ingreso"); assert.deepEqual(mes(C.state),mes(B.state));
+    }
+  });
+  caso("con los dos viejos vivos no se añade ninguna escritura a las suyas",()=>{
+    for(const o of ORDEN){ const f=par(25), w=mundo(c,f), B=w.movil(estado(f)), A=vieja353(w,f), P={sinc:w.vieja}; B.sinc(); B.elige(2,"ocio")(); B.marca();
+      const r=[]; for(let i=0;i<6;i++){ w.escrituras=0; sinc([...o].map(x=>({A,B,P})[x])); r.push(w.escrituras); } assert.deepEqual(r.slice(2),[2,2,2,2],o); }
+  });
+  caso("lo que él corrige después en cualquiera gana a la marca vieja, «Otros» incluido",()=>{
+    for(const de of ["ocio","hogar"]) for(const a of ["otros","super","inversion"]) for(const eco of [()=>{},w=>w.vieja(),w=>w.beta(),w=>{ w.vieja(); w.beta(); }]){
+      const [w,A,B]=dos(par(25)); B.elige(2,de)(); B.marca(); sinc([A,B]);
+      const sube=A.elige(2,a); sube(); A.marca(); eco(w); sinc([B,A,B,A]); const C=w.movil(estado([])); sinc([C,A,B]);
+      assert.deepEqual([A,B,C].map(m=>cat(m.state.expenses,2)),[a,a,a],de+">"+a); callan(w,[A,B,C],de+">"+a+": ");
+    }
+    // El «no» a secas es de la 4.26.353: lo dijo después, y ahí «Otros» es lo suyo.
+    const [w,A,B]=dos(par(25)); B.elige(2,"ocio")(); sinc([B,A]); c.__ahora+=60000;
+    A.state=Object.assign({},A.state,c.dividendoDice(A.state,[A.state.expenses.find(e=>e.id===uuid(2))],"no")); w.nube.find(e=>e.id===uuid(2)).category="otros"; sinc([A,B,A,B]);
+    assert.deepEqual([A,B].map(m=>cat(m.state.expenses,2)),["otros","otros"]);
+  });
+  caso("dos móviles nuevos sin red: queda lo último elegido, suba quien suba antes",()=>{
+    for(const primero of ["A","B"]) for(const [a,b] of [["ocio","hogar"],["ocio","otros"],["otros","ocio"]]){
+      const [w,A,B]=dos(par(25)), subeB=B.elige(2,b), subeA=A.elige(2,a);
+      if(primero==="A"){ subeA(); A.marca(); subeB(); B.marca(); } else { subeB(); B.marca(); subeA(); A.marca(); }
+      sinc([A,A]); assert.equal(cat(w.nube,2),a,"la nube, sin esperar a otro"); sinc([B,A,B]); const C=w.movil(estado([])); sinc([C,A,B]);
+      assert.deepEqual([A,B,C].map(m=>cat(m.state.expenses,2)).concat(cat(w.nube,2)),[a,a,a,a],primero+" "+a+"/"+b); callan(w,[A,B,C],primero+" "+a+"/"+b+": ");
+    }
+  });
+  caso("una marca ya guardada por la versión de antes vale igual, y solo para su fila y su signo",()=>{
+    const f=[fila(1,HOY,-25,"ingreso",{extId:"e1"}),fila(2,HOY,25,"otros",{extId:"s1"}),fila(5,HOY,25,"otros",{extId:"s2",obOrdinal:2})];
+    const w=mundo(c,f), k=c.dividendoClave([f[1]],"+ocio"); w.marcas={reciboNo:[k],reciboNoAt:{[k]:AHORA-36e5}};
+    const A=w.movil(estado(f)); sinc([A,A]); assert.deepEqual([1,2,5].map(n=>cat(A.state.expenses,n)),["ingreso","ocio","otros"]); assert.equal(w.escrituras,1); callan(w,[A],"");
+  });
+  caso("otra categoría que nadie dijo en una marca se respeta",()=>{
+    const [w,A,B]=dos(par(25)); B.elige(2,"ocio")(); sinc([B,A]); w.nube.find(e=>e.id===uuid(2)).category="super"; sinc([A,B,A,B]);
+    assert.deepEqual([A,B].map(m=>cat(m.state.expenses,2)).concat(cat(w.nube,2)),["super","super","super"]);
+  });
   return fallos;
 }
 
@@ -164,13 +216,19 @@ const MUTANTES=[
   [B,"JSON.stringify(y)===JSON.stringify(p)?p:y","y"],
   [B,"quedan=antes.expenses;","quedan=quedan;"],
   [B,"if(recompensaDe(x)===\"saveback\") return Math.abs","if(false) return Math.abs"],
-  [B,"!!p&&p.category!==\"inversion\"&&!!(calla","!!p&&!!(calla"],
+  [B,"?p.category!==\"inversion\":","?true:"],
   [B,"category:div.elige.get(String(e.id))||p.category","category:p.category"],
-  [B,"return div.elige.get(String(e.id))||(e.amount<0?\"ingreso\":\"otros\");","return e.amount<0?\"ingreso\":\"otros\";"],
+  [B,"return div.elige.get(String(e.id))||neutra(e);","return neutra(e);"],
   [B,"if(d.que[0]===(x.amount<0?\"-\":\"+\")) r.elige","if(/^[-+]/.test(d.que)) r.elige"],
+  [B,"k&&k!==x.category&&(suya(x)||","k&&k!==x.category&&(false||"],
+  [B,"k&&k!==x.category&&(suya(x)||","k&&k!==x.category&&(true||"],
+  [B,"d.que===signo+x.category&&d.filas.indexOf(x)>=0","false"],
+  [B,"e.category===neutra(e)&&p.category===contar(e))","false)"],
+  [B,"e.category===neutra(e)&&p.category===contar(e))","e.category===neutra(e))"],
+  [B,"e.category===neutra(e)&&p.category===contar(e))","p.category===contar(e))"],
   [G,"nombrada||conQuien||iguales?","nombrada||conQuien?"],
   [G,"(fila.amount<0?\"-\":\"+\")+newCat:null","\"no\":null"],
   [G,"&&!div.elige.has(String(conQuien.id))",""],
 ];
-assert.deepEqual(MUTANTES.filter(m=>!suite(cargar(m)).length).map(m=>m[1]),[],"mutantes vivos");
+assert.deepEqual(MUTANTES.filter(m=>!suite(cargar(m),true).length).map(m=>m[1]),[],"mutantes vivos");
 console.log("dividendo-vaiven OK ("+MUTANTES.length+" mutantes cazados)");
