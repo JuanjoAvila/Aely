@@ -779,7 +779,13 @@ function TRSync({state, set, totals}){
   const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, live:true, verify:null})[0];
   useEffect(function(){
     if(!bridge||!bridge.status) return;
-    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r); if(r&&r.connected) setConnected(true); }).catch(function(){});
+    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r);
+      // `connected` del puente es «se conectó alguna vez» y solo lo borra Desconectar: con la sesión caducada, el formulario.
+      if(r&&r.connected&&!trAuthExpiredSaved()) setConnected(true); }).catch(function(){});
+    // Y si caduca con la ficha ya abierta (volver de conectar el banco lee TR detrás), también el formulario.
+    const h=function(e){ if(e&&e.detail&&e.detail.connected===false&&trAuthExpiredSaved()) setConnected(false); };
+    window.addEventListener("mc-tr-status",h);
+    return function(){ window.removeEventListener("mc-tr-status",h); };
   },[]);
   // La tarjeta pinta una línea traducida; soporte recibe la operación y enums cerrados del `diag`.
   const fail=function(e,origin,code){ setBusy(false); setErr(true); setErrKey(trErrKey(e));
@@ -800,7 +806,9 @@ function TRSync({state, set, totals}){
       if(r&&r.authExpired && !r.softFail && !r.wafBlocked){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
-        setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
+        setConnected(false); markTrAuthExpired(); setStep("idle");
+        // Recién aprobado, «tu sesión caducó» no es verdad para quien acaba de entrar: que lo repita.
+        if(opts.recien){ setErr(true); setErrKey("tr_err"); } else setExpired(true);
         trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
@@ -866,7 +874,7 @@ function TRSync({state, set, totals}){
       }
       if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
-      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync();
+      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync({recien:true});
     }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
   };
   wait.verify=doVerify;
