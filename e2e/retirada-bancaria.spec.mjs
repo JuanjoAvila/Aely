@@ -113,7 +113,7 @@ test("banco y tipo explican sus campos; Efectivo explica no operación y Traspas
   await expect(sheet).not.toContainText("La categoría se puede corregir sin cambiar el importe ni la cuenta del banco.");
   await expect(sheet.getByTestId("exp-withdrawal")).toHaveAttribute("aria-label","Es una retirada de efectivo");
   await expect(sheet.getByTestId("exp-withdrawal")).toHaveText("🏧Retirada");
-  await expect(sheet).not.toContainText("no suma en tu efectivo");
+  await expect(sheet).not.toContainText("no suma dinero a Efectivo");
   await sheet.locator('.v4-ficha-cat-title .v4-ficha-todas').click();
   await page.getByTestId("expense-all-cat-traspaso").click();
   await page.locator('.askback .btn-primary').click();
@@ -127,9 +127,9 @@ test("una retirada importada tiene una corrección neutra explícita",async({pag
 });
 
 const texts={
-  es:{action:"Es una retirada de efectivo",neutral:"Traspaso: no cuenta como gasto.",pending:"Guardando la retirada…",limit:"no suma en tu efectivo"},
-  en:{action:"This is a cash withdrawal",neutral:"Transfer: does not count as spending.",pending:"Saving the withdrawal…",limit:"doesn't add to your cash"},
-  ca:{action:"És una retirada d'efectiu",neutral:"Traspàs: no compta com a despesa.",pending:"Desant la retirada…",limit:"no suma al teu efectiu"}
+  es:{action:"Es una retirada de efectivo",neutral:"Traspaso: no cuenta como gasto.",pending:"Confirmando la retirada…",limit:"no suma dinero a Efectivo"},
+  en:{action:"This is a cash withdrawal",neutral:"Transfer: does not count as spending.",pending:"Confirming the withdrawal…",limit:"does not add money to Cash"},
+  ca:{action:"És una retirada d'efectiu",neutral:"Traspàs: no compta com a despesa.",pending:"Confirmant la retirada…",limit:"no suma diners a Efectiu"}
 };
 const stored=page=>page.evaluate(()=>({expenses:JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]"),state:JSON.parse(localStorage.getItem("micartera_v3")||"{}"),writes:window.__withdrawalFixture.writes}));
 // En inglés las cifras van en formato inglés («1,000.50 €»): la misma cifra, con los separadores cambiados.
@@ -173,7 +173,7 @@ for(const mode of ["zero","noSession","wrongUuid","error","timeout"])test(`sin c
   await page.clock.install({time:new Date(FIXTURE_NOW)});
   await sheet.getByTestId("exp-withdrawal").click();await page.locator('.askback .btn-primary').click();
   if(mode==="timeout")await page.clock.fastForward(11000);
-  await expect(sheet.getByTestId("exp-withdrawal-info")).toContainText("Puede que no se haya guardado");
+  await expect(sheet.getByTestId("exp-withdrawal-info")).toContainText("No se ha confirmado el cambio");
   await expect(sheet.getByTestId("exp-cat-otros")).toHaveAttribute("aria-pressed","true");
   await expect(sheet.getByTestId("exp-withdrawal-neutral")).toHaveCount(0);
   await expect.poll(async()=>((await stored(page)).expenses[0]||{}).category).toBe("otros");
@@ -261,7 +261,7 @@ test("vínculo tardío con UPDATE denegado conserva prueba A/B y categoría orig
      Igual que el test de arriba: primero el vínculo en A, luego el ACK. */
   await expect.poll(async()=>!!((await stored(page)).state.fixed[0].paymentProofs||{})[FIXTURE_YM]).toBe(true);
   await page.evaluate(()=>{window.__withdrawalFixture.releaseAck=true;});
-  await expect(sheet.getByTestId("exp-withdrawal-info")).toContainText("Puede que no se haya guardado");
+  await expect(sheet.getByTestId("exp-withdrawal-info")).toContainText("No se ha confirmado el cambio");
   await expect(sheet.getByTestId("exp-cat-otros")).toHaveAttribute("aria-pressed","true");
   await expect(sheet.getByTestId("exp-withdrawal-neutral")).toHaveCount(0);
   await receiptOnB(browser,"es",await page.evaluate(()=>slimForCloud(mcLoadRaw(mcStateKey()))),true,bill);

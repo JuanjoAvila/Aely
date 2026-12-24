@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { crea, espera, hola, titulo } from "./helpers/bienvenida.mjs";
 
 // #826 fila 14 (10/12/2026): con «Confirmar correo» encendido, el alta vuelve SIN sesión. La hoja
 // tiene que quedarse diciendo «revisa tu correo» (antes: «✓ Cuenta creada» y fuera, sin poder
@@ -16,16 +15,20 @@ test("alta sin sesión: la hoja pide revisar el correo y no manda captcha", asyn
   const turnstile = [];
   page.on("request", (r) => { if (/challenges\.cloudflare\.com/.test(r.url())) turnstile.push(r.url()); });
   await page.goto("/");
-  await espera(page);
-  await crea(page, "alta@example.invalid", "una-clave-de-prueba-larga");
-  const hoja = hola(page);
-  await expect(titulo(page)).toHaveText(/Revisa tu correo|Check your email|Revisa el teu correu/, { timeout: 10_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.getByRole("button", { name: /Crear cuenta nueva|Create a new account|Crea un compte nou/ }).click();
+  await page.locator('input[type="email"]').fill("alta@example.invalid");
+  await page.locator('input[type="password"]').fill("una-clave-de-prueba-larga");
+  await page.getByTestId("auth-accept").locator('input[type="checkbox"]').check(); // obligatoria desde 12/12
+  await page.getByRole("button", { name: /^(Crear cuenta|Create account|Crea un compte)$/ }).click();
+  const hoja = page.getByTestId("auth-mail");
+  await expect(hoja).toBeVisible({ timeout: 10_000 });
   await expect(hoja).toContainText("alta@example.invalid");
   expect(cuerpo && cuerpo.email).toBe("alta@example.invalid");
   expect(cuerpo.gotrue_meta_security && cuerpo.gotrue_meta_security.captcha_token).toBeFalsy();
   expect(turnstile).toEqual([]);
   // «Usar otro correo» vuelve al formulario de alta sin perder el correo escrito.
   await hoja.getByRole("button", { name: /Usar otro correo|Use another email|Fes servir un altre correu/ }).click();
-  await expect(page.locator(".tt-hola .h-ok")).toBeVisible();
+  await expect(page.getByTestId("auth-title")).toHaveText(/Crear cuenta|Create account|Crea un compte/);
   await expect(page.locator('input[type="email"]')).toHaveValue("alta@example.invalid");
 });
