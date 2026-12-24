@@ -206,7 +206,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
     }
     pointAt(x,g.rect);
   };
-  const release=function(e){e.stopPropagation();clearTimeout(holdRef.current);gestureRef.current=null;cancelAnimationFrame(frameRef.current);frameRef.current=0;setTouch(null);};
+  const release=function(e){e.stopPropagation();clearTimeout(holdRef.current);gestureRef.current=null;cancelAnimationFrame(frameRef.current);frameRef.current=0;};
   const id=React.useId();
   // En tableta la gráfica se estira tanto que un círculo sale ovalado: allí el punto es la punta
   // redonda de un trazo mínimo, que no se estira. En el móvil no existe: manda el círculo de siempre.
@@ -301,6 +301,7 @@ function DespensaPuerta(p){
   return esta?React.createElement(Despensa,p):null;
 }
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
+  state=Object.assign({},state,{expenses:(state.expenses||[]).slice()});
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
   const [budgetOpen,setBudgetOpen]=useState(false);
@@ -526,12 +527,12 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           ajusta({helpAiOk:!!ok,helpAiAsked:true});
         })})); }catch(e){}
       }}),
-      globito && React.createElement(GlobitoArdilla,{dueno:state._historyOwner,onClick:function(){ ajusta({globito:true}); }}),
+      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
       React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
         onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),
     // Un banco caído deja el patrimonio de aquí desfasado: se dice aquí también (DIS-23).
-    React.createElement(AvisoBancoFranja,{issues:state.bankIssues,dueno:state._historyOwner}),
+    React.createElement(AvisoBancoFranja,{issues:state.bankIssues}),
 
     /* B4 — entre splash fuera y nube lista: siluetas, no ceros. Si se pintan detrás del splash
        nadie las ve (misma trampa que el count-up). prefers-reduced-motion: sin brillo (CSS). */

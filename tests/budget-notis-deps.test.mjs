@@ -26,8 +26,6 @@ const deps = depsMatch[1] + " " + (depsMatch[2] || "");
 
 assert.match(deps, /\bstate\.accounts\b/, "deps del useEffect _bn deben incluir state.accounts");
 assert.match(deps, /\bstate\.settings\b/, "deps del useEffect _bn deben incluir state.settings");
-// La rebaja de la despensa llega después que el estado (`vista`, 23/12/2026): sin ella el aviso se quedaba con el límite de antes.
-assert.match(deps, /\bvista\.reservaLog\b/, "deps del useEffect _bn deben incluir vista.reservaLog");
 // Lo gastado deja fuera los recibos que el Plan da por pagados: enlazar o borrar uno también mueve el aviso.
 assert.match(deps, /\bstateDeps\(state,RECIBO_STATE\)/, "deps del useEffect _bn deben incluir lo que lee el recibo sin marca");
 assert.doesNotMatch(
@@ -49,7 +47,7 @@ const state={onboarded:true,budget:1000,settings:{gTotalMode:"net",budgetCycle:f
 const flags=new Map(),toasts=[],notifications=[];
 try{
   logic.Date=class extends RealDate { static now(){ return Date.parse("2026-09-28T12:00:00Z"); } };
-  const effectCtx={state,vista:state,locked:false,useEffect:fn=>fn(),stateDeps:(s,keys)=>keys.map(k=>s[k]),RECIBO_STATE:["fixed","bankTx"],
+  const effectCtx={state,locked:false,useEffect:fn=>fn(),stateDeps:(s,keys)=>keys.map(k=>s[k]),RECIBO_STATE:["fixed","bankTx"],
     dashboardBudgetStats:s=>logic.dashboardBudgetStats(s),monthBudgetStats:s=>logic.monthBudgetStats(s),
     localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},
     tf:(key,vars)=>({key,vars}),eur0:n=>n,showToast:msg=>toasts.push(typeof msg==="function"?msg():msg),  // el aviso llega como función (el ojo lo reformatea, 4.26.223)

@@ -30,7 +30,6 @@ async function abre(ruta, { red = 0, escucha = 60, disco = new Map() } = {}) {
     document: { visibilityState: "hidden", baseURI: WEB, addEventListener() {} },
     history: { state: null, replaceState(s, t, u) { puestas.push(u); loc.href = new URL(u, loc.href).href; } },
     CONFIG: { SUPABASE_URL: "https://nube.supabase.co", SUPABASE_ANON_KEY: "publica" },
-    mcSesionMarca() {}, bankRenuevaCierra() {},
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
     // Cerrar sesión cierra también la renovación del banco, que vive en 08 y aquí no se carga.
     bankRenuevaCierra() {},

@@ -1,0 +1,6 @@
+{
+ "rojos": [
+  "e2e/dashboard-memo-profile.spec.mjs e2e/tr-emparejado-rendimiento.spec.mjs e2e/inicio-grafica-reservas.spec.mjs:72 e2e/inicio-v42.spec.mjs:164 e2e/presupuesto-fluido.spec.mjs:577 e2e/categorias-buscar.spec.mjs:182"
+ ],
+ "verdes": []
+}
