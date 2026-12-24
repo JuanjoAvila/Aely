@@ -29,12 +29,13 @@ const histLinks = [
   ] }] },
 ];
 
-async function abrirHistorico(page) {
+async function abrirHistorico(page, extra) {
   await seedLoggedInDashboard(page, {
     hasBankLink: true,
     settings:{autoPrices:false,theme:"green",expenseBanks:["sabadell"]},
     __cloudRows: { bank_links: bankLinks },
     __cloudFns: { "bank-sync": { data: { ok: true, links: histLinks }, error: null } },
+    ...extra,
   });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
@@ -84,4 +85,27 @@ test("★ marcar los tres meses como «Recibo» crea UN recibo fijo, no tres", a
     const raw = JSON.parse(localStorage.getItem(mcStateKey()) || "{}");
     return (raw.fixed || []).filter((f) => /iberdrola/i.test(f.name)).map((f) => f.name + "|" + f.amount + "|" + f.account);
   }), { timeout: 15_000 }).toEqual(["Iberdrola|12|sabadell"]);
+});
+
+/* Una importación que solo crea recibos no ofrecía «Deshacer la última importación» (24/12/2026). */
+test("★ importar solo recibos se puede deshacer: se va el creado y queda el que ya estaba", async ({ page }) => {
+  const fijos = () => page.evaluate(() => (JSON.parse(localStorage.getItem(mcStateKey()) || "{}").fixed || []).map((f) => f.name));
+  const overlay = await abrirHistorico(page, { fixed: [{ id: "previo", name: "Previo", amount: 9, account: "sabadell", freq: "mes" }] });
+  await expect(overlay.getByRole("button", { name: /Deshacer la última/i })).toHaveCount(0);
+  for (const id of ["ib3", "ib2", "ib1", "nf1"]) await overlay.locator('[data-cand="' + id + '"][data-dest="recibo"]').click();
+  await overlay.getByRole("button", { name: /Importar \d/ }).click();
+  await page.getByRole("button", { name: /Crear recibos fijos/i }).click();
+  await expect(page.locator(".hist-import")).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(async () => (await fijos()).sort(), { timeout: 15_000 }).toEqual(["Iberdrola", "Netflix", "Previo"]);
+
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
+  const fila = page.locator("button.set-row").filter({ hasText: /Importar histórico/i });
+  await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
+  if (!(await page.locator(".set-card .collapsible.open").filter({ has: fila }).count())) await page.getByRole("button", { name: /Importaciones/i }).click();
+  await fila.click();
+  const deshacer = page.locator(".hist-import").getByRole("button", { name: /Deshacer la última/i });
+  await deshacer.click();
+  await page.locator(".askback").getByRole("button", { name: /^Deshacer$/ }).click();
+  await expect.poll(fijos, { timeout: 15_000 }).toEqual(["Previo"]);
+  await expect(deshacer).toHaveCount(0);
 });

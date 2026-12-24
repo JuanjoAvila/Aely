@@ -300,4 +300,50 @@ t("con un solo sobre, o dos sin id, el gasto también resta una vez", () => {
   assert.equal(s.accounts.reduce((n, a) => n + ctx.saldoCuentaMostrada(a, i), 0), 43);
 });
 
+/* EL CAJERO RESTA UNA VEZ (24/12/2026). En la cuenta de gasto diario el apunte del saque ya resta en su saldo; al bajar
+   además el `value`, sacar 50 quitaba 100. Tabla cerrada: lo que se ve antes y después de sacar 50 con 100 en el sobre. */
+const banco = (id, ent, value, role, x) => Object.assign({ id: id, ent: ent, name: id, value: value, role: role, spendFrom: role === "diario" || role === "ambos", inject: 0 }, x);
+for (const [caso, cuentas, desde, despues] of [
+  ["gasto diario sin IBAN", [banco("tr", "trade_republic", 1000, "diario")], "trade_republic", ["tr:950"]],
+  ["gasto diario con IBAN", [banco("tr", "trade_republic", 1000, "diario", { bankIban: "IBAN-FICTICIO" })], "trade_republic", ["tr:950"]],
+  ["una cuenta para todo, sin IBAN", [banco("sb", "sabadell", 1000, "ambos")], "sabadell", ["sb:950"]],
+  ["cuenta de recibos sin IBAN", [banco("tr", "trade_republic", 1000, "diario"), banco("sb", "sabadell", 500, "fijos")], "sabadell", ["sb:450", "tr:1000"]],
+  ["cuenta de recibos con IBAN: el −50 lo trae el banco", [banco("sb", "sabadell", 500, "fijos", { bankIban: "IBAN-FICTICIO" })], "sabadell", ["sb:500"]],
+  ["dos cuentas de recibos del mismo banco", [banco("s1", "sabadell", 500, "fijos"), banco("s2", "sabadell", 300, "fijos")], "sabadell", ["s1:450", "s2:300"]],
+  ["la diaria y otra del mismo banco", [banco("s1", "sabadell", 500, "fijos"), banco("s2", "sabadell", 300, "ambos")], "sabadell", ["s1:500", "s2:250"]],
+]) t("cajero, " + caso + ": sacar 50 mueve 50 y una sola vez", () => {
+  const s = Object.assign(conCuentas(cuentas.concat([sobre("zz", "Efectivo", 100)])), { settings: { expenseBanks: [] }, _netoUnaCuenta: true });
+  assert.deepEqual(pintados(ctx.applySaqueCajero(s, desde, 50)), despues.concat(["zz:150"]));
+});
+
+t("cajero: el cierre del mes deja lo que se pintaba (950 y 150)", () => {
+  const p = haceMeses(1), s = ctx.applySaqueCajero(Object.assign(conCuentas([banco("tr", "trade_republic", 1000, "diario"), sobre("zz", "Efectivo", 100)]), { _netoUnaCuenta: true }), "trade_republic", 50);
+  s.expenses[0].date = p.toISOString();
+  s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  assert.deepEqual(pintados(ctx.reconcileTR(limpio(s))), ["tr:950", "zz:150"]);
+});
+
+t("cajero: con el mes ya cerrado por otro móvil el apunte no resta, y baja la cuenta", () => {
+  const sig = haceMeses(-1), s = Object.assign(conCuentas([banco("tr", "trade_republic", 1000, "diario"), sobre("zz", "Efectivo", 100)]), { _netoUnaCuenta: true, trAnchor: sig.getFullYear() + "-" + String(sig.getMonth() + 1).padStart(2, "0") });
+  assert.deepEqual(pintados(ctx.applySaqueCajero(s, "trade_republic", 50)), ["tr:950", "zz:150"]);
+});
+
+/* EL SOBRE NACE CON LO CONTADO (24/12/2026). Lo pagado en metálico antes de crearlo ya no estaba en la cartera. */
+for (const [caso, gastado, contado, sale] of [["sin gastos antes", 0, 100, 100], ["con 20 gastados antes", 20, 100, 100], ["sin contar nada", 20, 0, 0]])
+  t("crear Efectivo " + caso + ": enseña lo contado, y lo de después resta", () => {
+    const id = (s) => pintados(s).map((x) => x.split(":")[1]);
+    let s = conCuentas([]);
+    if (gastado) s = gasta(s, gastado);
+    s = ctx.ensureEfectivoAccount(s, contado);
+    assert.deepEqual(id(s), [String(sale)]);
+    assert.deepEqual(id(gasta(s, 7)), [String(sale - 7)]);
+  });
+
+t("crear Efectivo con 20 gastados antes: al cerrar el mes sigue en 100", () => {
+  const s = ctx.ensureEfectivoAccount(gasta(conCuentas([banco("tr", "trade_republic", 1000, "diario")]), 20), 100), p = haceMeses(1);
+  s.expenses[0].date = p.toISOString();
+  s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  assert.equal(pintados(ctx.reconcileTR(limpio(s))).filter((x) => x.endsWith(":100")).length, 1);
+});
+
 console.log("efectivo: OK");

@@ -1159,6 +1159,10 @@ es lo que pinta «Saldo actualizado»: `last_sync` puede ir por detrás). En `im
 anterior al margen se apunta con su fecha real pero no compra participaciones, y casa contra todo
 lo modelado, toque o no este mes.
 
+**Cerrar el mes sin cuenta de gasto diario** (24/12/2026). `reconcileTR` cierra las demás cuentas aunque no haya ninguna diaria.
+`cierreSinDiaria` guarda hasta qué mes cerró esta regla y solo vale si coincide con `trAnchor`: si no, no se cierra lo de antes y
+se cuenta desde el mes en curso, porque las versiones anteriores dejaban el ancla parada y los saldos se corregían a mano.
+
 **El cargo de un recibo entra en Gastos, sin contar (12/10/2026).** El cargo del banco que
 casa con un recibo o un puntual del Plan ya no se descarta: entra con `reciboId`, en el sync
 diario (`importObExpenses`) y en «Importar histórico». **Invariante:** lleva la marca exactamente

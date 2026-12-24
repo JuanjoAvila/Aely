@@ -5013,13 +5013,16 @@ function saldoCuentaMostrada(a, o){
   if(isEfectivoEnt(a)) v-=gastoDeCuenta(a,spentMap);
   return v;
 }
-/* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí). */
+/* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí).
+   El valor es lo que hay HOY en la cartera: lo pagado en metálico este mes antes de crearlo ya no está ahí.
+   Sin sumárselo a la base, contar 100 después de gastar 20 enseñaba 80 (24/12/2026). */
 function ensureEfectivoAccount(state, initialValue){
   if(!state) return state;
   const accounts=(state.accounts||[]).slice();
   if(accounts.some(isEfectivoEnt)) return state;
   const v=(initialValue!=null && isFinite(Number(initialValue))) ? +Number(initialValue).toFixed(2) : 0;
-  accounts.push({ id:(typeof uid==="function"?uid():("ef-"+Date.now())), ent:"efectivo", name:"Efectivo", value:v, role:"fijos" });
+  const sobre={ id:(typeof uid==="function"?uid():("ef-"+Date.now())), ent:"efectivo", name:"Efectivo", value:v, role:"fijos" };
+  accounts.push(sobre);
   const settings=Object.assign({}, state.settings||{});
   const eb=(settings.expenseBanks||[]).slice();
   if(eb.indexOf("efectivo")<0) eb.push("efectivo");
@@ -5031,7 +5034,9 @@ function ensureEfectivoAccount(state, initialValue){
   const d0=(settings.dailyOnlyBanks||[]).slice();
   if(d0.indexOf("efectivo")<0) d0.push("efectivo");
   settings.dailyOnlyBanks=d0;
-  return Object.assign({}, state, { accounts:accounts, settings:settings });
+  const next=Object.assign({}, state, { accounts:accounts, settings:settings });
+  sobre.value=+(2*v-saldoCuentaMostrada(sobre, insumosSaldoGasto(next))).toFixed(2);
+  return next;
 }
 /* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks.
    Si queda otro y hereda el gasto del mes, conserva el saldo que enseñaba (`conservaNetoDeBanco`). */
@@ -5048,17 +5053,14 @@ function removeEfectivoAccount(state, id){
   return conservaNetoDeBanco(state, Object.assign({}, state, { accounts:accounts, settings:settings }));
 }
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
-   Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
+   El saque resta UNA vez. En la cuenta de gasto diario ya lo hace el propio apunte, que cuenta en su saldo como
+   cualquier cargo: bajar además su value quitaba 100 al sacar 50 (24/12/2026). En las demás el apunte no resta,
+   así que baja el value de una cuenta del banco, salvo con IBAN: ahí el −€ lo trae la siguiente lectura. */
 function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
   const st=applyEntradaEfectivo(state, amt, id);
-  const accounts=st.accounts.map(function(a){
-    // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
-    if(a.ent===fromEnt && !isEfectivoEnt(a) && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
-    return a;
-  });
   const e={
     id:(typeof mcExpenseId==="function"?mcExpenseId():(typeof uid==="function"?uid():("cajero-"+Date.now()))),
     date:new Date().toISOString(),
@@ -5069,7 +5071,16 @@ function applySaqueCajero(state, fromEnt, amount, id){
     ent:fromEnt,
     noCard:true
   };
-  return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
+  const con=Object.assign({}, st, { expenses:[e].concat(st.expenses||[]) });
+  const suyas=st.accounts.filter(function(a){ return a.ent===fromEnt && !isEfectivoEnt(a); }), diaria=suyas.find(accDaily);
+  // Se mira lo pintado y no solo el rol: con el mes ya cerrado por otro móvil (`ahoraDelSaldo`) el apunte no resta.
+  if(diaria && saldoCuentaMostrada(diaria, insumosSaldoGasto(st))-saldoCuentaMostrada(diaria, insumosSaldoGasto(con))>0.005) return con;
+  // Con dos cuentas a mano del mismo banco bajaban las dos: baja la que lleva los recibos, o la primera.
+  const sinIban=suyas.filter(function(a){ return !a.bankIban; });
+  const paga=sinIban.find(accDaily)||sinIban.find(function(a){ return llevaNetoDeBanco(st.accounts, a); })||sinIban[0];
+  if(!paga) return con;
+  // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
+  return Object.assign(con, { accounts:st.accounts.map(function(a){ return a===paga ? conValor(a, +((a.value||0)-amt).toFixed(2)) : a; }) });
 }
 /* Entró efectivo (propina, te devuelven…): solo sube UN sobre, el de la ficha abierta o, si no se dice (o se
    borró mientras), el que lleva el gasto (`sobreDelGasto`). Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
