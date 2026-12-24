@@ -263,8 +263,9 @@ for (const [id, nombre] of Object.entries(TRAZO_ICONIFY)) {
 for (const [id, partes] of Object.entries(CUADRO_ENTERO)) trazos[id] = [0].concat(partes);
 const ficheroTrazos = path.join(root, "src/lazy/marcas-trazos.js");
 const textoTrazos = "/* Trazos oficiales de simple-icons y SVG Logos (CC0). GENERADO por scripts/logos-inversiones.mjs: no se toca a mano.\n"
-  + "   Prime Video, Disney+, SkyShowtime y HBO Max: Wikimedia Commons, dominio público. Filmin: Wikimedia Commons, CC BY-SA 4.0, modificado\n"
-  + "   (pasado a trazo y cambiado de color). Origen y licencias en scripts/marcas-cuadro.mjs. */\n"
+  + "   Prime Video, Disney+, SkyShowtime y HBO Max: Wikimedia Commons, dominio público.\n"
+  + "   Filmin: autor «Comunidad Filmin S.L.», subido por Vilapol a commons.wikimedia.org/wiki/File:Logotipo_Filmin_2023.png,\n"
+  + "   CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), modificado: pasado a trazo y cambiado de color. Origen y licencias en scripts/marcas-cuadro.mjs. */\n"
   + "var MARCAS_TRAZOS={\n" + Object.keys(trazos).sort().map((id) => JSON.stringify(id) + ":" + JSON.stringify(trazos[id])).join(",\n") + "\n};\n";
 if (!soloComprobar) fs.writeFileSync(ficheroTrazos, textoTrazos, "utf8");
 else if (!fs.existsSync(ficheroTrazos) || sinRetornos(fs.readFileSync(ficheroTrazos, "utf8")) !== textoTrazos) {

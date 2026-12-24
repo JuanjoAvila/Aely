@@ -1,6 +1,7 @@
 /* Trazos oficiales de simple-icons y SVG Logos (CC0). GENERADO por scripts/logos-inversiones.mjs: no se toca a mano.
-   Prime Video, Disney+, SkyShowtime y HBO Max: Wikimedia Commons, dominio público. Filmin: Wikimedia Commons, CC BY-SA 4.0, modificado
-   (pasado a trazo y cambiado de color). Origen y licencias en scripts/marcas-cuadro.mjs. */
+   Prime Video, Disney+, SkyShowtime y HBO Max: Wikimedia Commons, dominio público.
+   Filmin: autor «Comunidad Filmin S.L.», subido por Vilapol a commons.wikimedia.org/wiki/File:Logotipo_Filmin_2023.png,
+   CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), modificado: pasado a trazo y cambiado de color. Origen y licencias en scripts/marcas-cuadro.mjs. */
 var MARCAS_TRAZOS={
 "1password":[24,24,"145FE4","M12 0c6.627 0 12 5.373 12 12 0 6.628-5.373 12-12 12S0 18.628 0 12C0 5.373 5.373 0 12 0m-.893 4.86c-.485 0-.727.001-.913.095a.87.87 0 0 0-.378.379c-.094.185-.095.428-.095.912v2.747c0 .12 0 .182.016.238q.02.075.065.138a1 1 0 0 0 .175.162l.695.564c.113.092.17.139.19.194a.22.22 0 0 1 0 .15c-.02.056-.077.102-.19.194l-.695.564a1 1 0 0 0-.175.162.4.4 0 0 0-.065.138 1 1 0 0 0-.016.238v6.019c0 .485 0 .728.095.913a.87.87 0 0 0 .378.378c.186.094.428.094.913.094h1.786c.485 0 .727 0 .913-.094a.87.87 0 0 0 .378-.378c.095-.185.095-.428.095-.913v-2.747c0-.12 0-.182-.016-.238a.4.4 0 0 0-.065-.138 1 1 0 0 0-.175-.162l-.695-.564c-.113-.092-.17-.138-.191-.193a.22.22 0 0 1 0-.152c.02-.055.078-.1.19-.193l.696-.564a1 1 0 0 0 .175-.162.4.4 0 0 0 .065-.138 1 1 0 0 0 .016-.238V6.246c0-.484 0-.727-.095-.912a.87.87 0 0 0-.378-.379c-.186-.094-.428-.094-.913-.094Z"],
 "adobe":[256,227,"FA0F00","m128.024 83.527l60.288 143.042h-39.513l-18.038-45.554H86.642zM256 0v226.54L161.353 0zM94.684 0L0 226.54V0z"],
