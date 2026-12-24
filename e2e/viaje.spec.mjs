@@ -117,6 +117,10 @@ test("Viaje › Bizum de salida con nombre y genérico sin nombre desde el banco
   const pagos = page.getByTestId("viaje-pago");
   await expect(pagos).toHaveCount(2);
   await expect(pagos.nth(0)).toContainText(/Le has pagado a Ana/i);
+  // El título dice «Le has pagado a Ana»: los botones preguntan por ese pago, no «¿es del viaje?».
+  await expect(pagos.nth(0).locator('[data-act="viaje-pago-si"]')).toHaveText("Sí, es eso");
+  await expect(pagos.nth(0).locator('[data-act="viaje-pago-no"]')).toHaveText("No");
+  await expect(pagos.nth(0)).not.toContainText(/del viaje/i);
   await expect(pagos.nth(1)).toContainText(/Han salido.*30.*Banco Demo.*Ana/i);
   // Confirmar el genérico de 30 € deja 0 € y quita esa propuesta.
   await pagos.nth(1).locator('[data-act="viaje-pago-si"]').click();

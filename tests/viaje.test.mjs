@@ -247,5 +247,39 @@ test("Deudas: propuesta de pago con nombre y genérico sin nombre, desde que exi
   assert.equal(c.deudaPropuestas(stDesc).length,0);
 });
 
+test("un movimiento confirmado como pago en Plan → Deudas ya no se propone como pago en el viaje (y al revés)",()=>{
+  const ym=new Date().getFullYear()*12+new Date().getMonth();
+  const dAna={id:"d_ana",name:"Ana",value:60,original:60,monthly:60,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
+  const E=(id,date,amount,merchant)=>({id,date,amount,merchant,category:"otros",ent:"Banco Demo"});
+  const nuevo=()=>{ const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); return {g, st:{accounts:[{id:"a1",ent:"banco_a"}],debts:[dAna],shared:[g],reciboNo:[],expenses:[
+    E("conf","2026-11-20T10:00:00+01:00",30,"Bizum a Ana"),
+    E("otro","2026-11-21T10:00:00+01:00",15,"Bizum a Ana"),
+    E("gasto","2026-11-16T13:00:00+01:00",12,"Libreria Centro"),
+    E("cobro","2026-11-19T10:00:00+01:00",-20,"Bizum de Marta"),
+  ]}}; };
+  // Antes de confirmar, el viaje propone los dos pagos a Ana.
+  let {g,st}=nuevo();
+  same(c.viajePropuestas(st,g).pagos.map(x=>x.e.id),["conf","otro"]);
+  same(c.deudaPropuestas(st).map(x=>x.e.id),["conf","otro"]);
+  // Confirmas «conf» en Deudas: el viaje deja de proponerlo como pago; el otro sigue.
+  const conf=c.deudaAplicarPropuesta(st,st.expenses[0],"d_ana");
+  assert.ok((conf.reciboNo||[]).includes("deudaPagoOk|conf"));
+  const pc=c.viajePropuestas(conf,g);
+  same(pc.pagos.map(x=>x.e.id),["otro"]);
+  // Gastos y cobros del viaje no cambian por esto.
+  same(pc.gastos.map(e=>e.id),["gasto"]);
+  same(pc.cobros.map(x=>x.e.id),["cobro"]);
+  same(c.viajePropuestas(st,g).gastos.map(e=>e.id),["gasto"]);
+  // Descartar en Deudas solo dice que no era el pago de ESA deuda: el viaje lo sigue proponiendo.
+  const desc=c.deudaDescartarPropuesta(st,"conf");
+  assert.ok((desc.reciboNo||[]).includes("deudaPagoNo|conf"));
+  same(c.viajePropuestas(desc,g).pagos.map(x=>x.e.id),["conf","otro"]);
+  // Al revés: si el pago se registra en el viaje, Deudas ya no lo propone.
+  ({g,st}=nuevo());
+  g.viaje.pagos.push({id:"p1",de:"Yo",a:"Ana",amount:30,bankId:"conf",date:"2026-11-20T10:00:00+01:00"});
+  same(c.deudaPropuestas(st).map(x=>x.e.id),["otro"]);
+  same(c.viajePropuestas(st,g).pagos.map(x=>x.e.id),["otro"]);
+});
+
 console.log(`\n${total} ok, ${fallos} fallos`);
 if(fallos) process.exit(1);

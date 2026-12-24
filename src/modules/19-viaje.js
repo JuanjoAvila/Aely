@@ -122,6 +122,13 @@ function viajePropuestas(state, g){
   const v=g&&g.viaje; if(!v) return {gastos:[], cobros:[], pagos:[]};
   const d0=vjIsoDia(v.desde), d1=vjIsoDia(v.hasta); if(!isFinite(d0)||!isFinite(d1)) return {gastos:[], cobros:[], pagos:[]};
   const finCobro=d1+VJ_COBRO_DIAS, usados=viajeIdsUsados(state), yo=v.yo||g.people[0];
+  /* Confirmado como pago de una deuda en Plan → Deudas (deudaPagoOk|): ese movimiento ya está
+     registrado allí, así que no se vuelve a proponer como PAGO del viaje (revisión del PR #375: si no,
+     se registraba otra vez sobre el mismo bankId). Solo afecta a pagos: gastos y cobros siguen igual.
+     deudaPagoNo| no se mira: descartarlo en Deudas solo dice que no era el pago de ESA deuda, y puede
+     seguir siendo un pago del viaje. */
+  const pagosDeuda={}, preOk=DEUDA_PAGO_OK+"|";
+  (state.reciboNo||[]).forEach(function(k){ const s=String(k||""); if(s.indexOf(preOk)===0) pagosDeuda[s.slice(preOk.length)]=1; });
   const debo=viajeSaldos(g).settle.filter(function(s){ return s.from===yo&&s.c>0; });
   const gastos=[], cobros=[], pagos=[];
   (state.expenses||[]).forEach(function(e){
@@ -132,11 +139,11 @@ function viajePropuestas(state, g){
     const amt=Number(e.amount)||0; if(!amt) return;
     if(amt>0){
       const quien=viajePersonaDe(e,g.people||[],yo);
-      if(quien){ if(dia<=finCobro) pagos.push({e:e, a:quien, opciones:[quien], generico:false}); return; }
+      if(quien){ if(dia<=finCobro&&!pagosDeuda[e.id]) pagos.push({e:e, a:quien, opciones:[quien], generico:false}); return; }
       if(viajeTextoGenerico(e)){
         const amtC=vjCents(amt);
         const ops=debo.filter(function(s){ return s.c===amtC; }).map(function(s){ return s.to; });
-        if(ops.length){ if(dia<=finCobro) pagos.push({e:e, a:ops.length===1?ops[0]:null, opciones:ops, generico:true}); return; }
+        if(ops.length){ if(dia<=finCobro&&!pagosDeuda[e.id]) pagos.push({e:e, a:ops.length===1?ops[0]:null, opciones:ops, generico:true}); return; }
       }
       if(dia<=d1) gastos.push(e);
       return;

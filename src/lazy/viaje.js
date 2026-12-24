@@ -152,7 +152,7 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
           ?(multi?(bank?tf("vj_gen_multi_bank",{x:amtStr,bank:bank}):tf("vj_gen_multi",{x:amtStr}))
             :(bank?tf("vj_gen_q_bank",{x:amtStr,bank:bank,who:pr.a}):tf("vj_gen_q",{x:amtStr,who:pr.a})))
           :tf("vj_paid_to",{who:pr.a});
-        const meta=pr.generico?vjFecha(pr.e.date):[pr.e.merchant,vjFecha(pr.e.date),t("vj_is_trip_q")].filter(Boolean).join(" · ");
+        const meta=pr.generico?vjFecha(pr.e.date):[pr.e.merchant,vjFecha(pr.e.date)].filter(Boolean).join(" · ");
         const card=React.createElement("div",{className:"v4-card vj-card vj-cobro","data-testid":"viaje-pago"},
           React.createElement("div",{className:"vj-cobro-t"}, titulo),
           React.createElement("div",{className:"meta"}, meta),
@@ -163,12 +163,12 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
                   return React.createElement("button",{key:who,type:"button",className:"btn btn-ghost","data-act":"viaje-pago-si","data-who":who,onClick:function(){ pago(pr,who); }}, who);
                 }).concat([React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-pago-no",onClick:function(){ pago(pr,null); }}, t("vj_no_paid"))])
               : [
-                  React.createElement("button",{key:"si",type:"button",className:"btn btn-ghost","data-act":"viaje-pago-si",onClick:function(){ pago(pr,pr.a); }}, t(pr.generico?"vj_yes_paid":"vj_is_trip")),
-                  React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-pago-no",onClick:function(){ pago(pr,null); }}, t(pr.generico?"vj_no_paid":"vj_not_trip"))
+                  React.createElement("button",{key:"si",type:"button",className:"btn btn-ghost","data-act":"viaje-pago-si",onClick:function(){ pago(pr,pr.a); }}, t("vj_yes_paid")),
+                  React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-pago-no",onClick:function(){ pago(pr,null); }}, t("vj_no_paid"))
                 ]));
         return multi
           ? React.createElement(React.Fragment,{key:pr.e.id},card)
-          : React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t(pr.generico?"vj_yes_paid":"vj_is_trip"),run:function(){ pago(pr,pr.a); }},izq:{label:t(pr.generico?"vj_no_paid":"vj_not_trip"),tono:"gris",run:function(){ pago(pr,null); }}}, card);
+          : React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t("vj_yes_paid"),run:function(){ pago(pr,pr.a); }},izq:{label:t("vj_no_paid"),tono:"gris",run:function(){ pago(pr,null); }}}, card);
       }),
       prop.cobros.map(function(pr){
         // #754: a la derecha «es del viaje», a la izquierda «no»; los dos botones siguen debajo.
