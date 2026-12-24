@@ -1,0 +1,12 @@
+{
+ "rojos": [],
+ "verdes": [],
+ "maquinas": [
+  "grande b=751716638 primero x4 n30 m15 r900 t200 nuevo beta",
+  "grande b=751716638 primero x6 n30 m15 r900 t200 nuevo beta",
+  "grande b=751716638 primero x6 n30 m15 r900",
+  "grande b=751716638 primero x4 n30 m15 r900",
+  "grande b=751716638 primero x6 n2 m15 r900 traza",
+  "grande b=751716638 primero x6 n2 m15 r900 t200 traza nuevo beta"
+ ]
+}

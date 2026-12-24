@@ -70,6 +70,8 @@ function referenciasApp() {
     // (Array.from, sin receptor, da un Array). Fuera las que se cambian en marcha: almacén, DOM, eventos, fecha y azar.
     "Number.isSafeInteger": "_nz", "Number.isInteger": "_ni", "Array.from": "_af", "Object.create": "_oc", "Object.defineProperty": "_od",
     "React.Fragment": "_F",   // constante de React: 97 usos, −1,1 KB (22/12)
+    // Los hooks tampoco cambian en marcha (24/12/2026, para el aviso de Trade Republic sin subir el tope).
+    "React.useState": "_uS", "React.useRef": "_uR", "React.useEffect": "_uE", "React.useMemo": "_uM", "React.useCallback": "_uC",
   };
   for (const [metodo, nombre] of Object.entries(nativas)) {
     if (!libre(nombre)) continue;
