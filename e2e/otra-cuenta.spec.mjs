@@ -348,7 +348,7 @@ async function conBrokers(page, context, conectado) {
     const pide = (k, r) => async (a) => { const l = JSON.parse(localStorage.getItem("_e2e_puente") || "[]"); l.push(k); localStorage.setItem("_e2e_puente", JSON.stringify(l)); return typeof r === "function" ? r(a) : r; };
     window.Capacitor = { isNativePlatform: () => false, Plugins: {
       TradeRepublic: { status: async () => ({ connected: conectado }), login: pide("tr.login", { ok: true, api: "v1", flow: "code", processId: "p" }), verify: pide("tr.verify", { ok: true }),
-        sync: pide("tr.sync", { ok: true, cash: 777, positions: [{ isin: "IE00SECRETO", name: "Fondo de la uno", shares: 3, value: 345, cost: 300 }] }), logout: pide("tr.logout", { ok: true }) },
+        sync: pide("tr.sync", { ok: true, cash: 777.13, positions: [{ isin: "IE00SECRETO", name: "Fondo de la uno", shares: 3, value: 345, cost: 300 }] }), logout: pide("tr.logout", { ok: true }) },
       MyInvestorCreds: { status: async () => ({ saved: true }), save: pide("mi.save", { ok: true }), clear: pide("mi.clear", { ok: true }),
         login: pide("mi.login", { status: 200, data: { payload: { data: { accessToken: "token-de-la-uno", refreshToken: "r" } } } }) } } };
   }, conectado);
@@ -400,7 +400,8 @@ test("con la 2 dentro, nada del bróker de la 1 llega a su pantalla ni a su nube
   await expect(page.locator("body")).not.toContainText("Fondo de la uno");
   expect((await puente(page)).slice(antes), "no se usa ninguna sesión guardada").toEqual([]);
   const suyo = JSON.stringify([nube.edge, Object.values(nube.tablas).flat().filter((f) => f.user_id === ID2)]);
-  for (const x of [TEL1.slice(3), DISP1, "token-de-la-uno", "SECRETO", "777"]) expect(suyo, x).not.toContain(x);
+  // El efectivo de la 1 lleva céntimos: «777» a secas eran los milisegundos de una hora, «19:00:17.777Z» (Actions, 23/12/2026).
+  for (const x of [TEL1.slice(3), DISP1, "token-de-la-uno", "SECRETO", "777.13", "777,13"]) expect(suyo, x).not.toContain(x);
   // Si la 2 conecta su propio Trade Republic, la sesión del móvil pasa a ser suya y la 1 no la usa al volver.
   await tr.locator('input[type="tel"]').fill("600000001"); await tr.locator('input[type="password"]').fill("1234");
   await tr.getByRole("button", { name: "Conectar", exact: true }).click();
