@@ -1,0 +1,9 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/compartir-perezoso.spec.mjs"
+ ],
+ "maquinas": [
+  "vacia solounit trozo=2/4"
+ ]
+}
