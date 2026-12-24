@@ -595,7 +595,29 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // botón "Actualizar": SOLO al pulsarlo activamos el SW nuevo y recargamos (control del
   // usuario, sin sorpresas). Si no pulsa, la versión nueva entra sola al siguiente arranque.
   var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false, _mcReg=null, _mcMirado=0, _mcHabiaControl=false;
-  function _mcSignalUpdate(w){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
+  function _mcSignalUpdate(w){
+    var avisa=function(){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} };
+    if(!window.mcMedias) return avisa();
+    _mcMedias().then(function(mia){ if(mia) w.postMessage('skipWaiting'); else avisa(); });
+  }
+  /* LA PÁGINA ES DE UNA VERSIÓN Y EL WORKER QUE MANDA, DE OTRA (24/12/2026): la actualización se cortó y no quedaba portada
+     anterior que reponer (`mcVersionEntera`, más abajo). Se sigue con lo que hay y, en cuanto vuelve la red, se baja lo que
+     falta: si el paquete que llega es el de esta misma página entra callado, porque no cambia lo que se ve ni hay que recargar.
+     Si ya es de otra versión, el botón de siempre. Con la versión entera no se escucha nada. */
+  var _mcPara=null;
+  function _mcMedias(){
+    return caches.keys().then(function(ks){
+      var vs=ks.filter(function(k){ return k.indexOf("micartera-")===0; }).map(function(k){ return k.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,""); });
+      window.mcMedias=!!vs.length&&vs[0]!==CONFIG.APP_VERSION;
+      if(window.mcMedias&&!_mcPara) _mcPara=trozoInsiste(function(){
+        if(!_mcReg) return;
+        if(_mcReg.waiting&&!_mcWaiting) _mcSignalUpdate(_mcReg.waiting); else _mcReg.update().catch(function(){});
+      });
+      if(!window.mcMedias&&_mcPara){ _mcPara(); _mcPara=null; }
+      return window.mcMedias&&vs[vs.length-1]===CONFIG.APP_VERSION;
+    }).catch(function(){ return false; });
+  }
+  if(window.mcSello&&window.caches) _mcMedias();
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
     _mcUserInitiated=true;
@@ -609,6 +631,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // la PRIMERA instalación del SW (clients.claim) dispara controllerchange y recargaría sola
   // — el viejo bug "se abre y se recarga" (v3.20) que no queremos de vuelta.
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    /* Se avisa al EMPEZAR a activarse, con lo de la versión vieja aún guardado: se mira otra vez cuando acaba de borrarlo, o la
+       página se quedaba creyéndose a medias con todo ya en su sitio (medido en Chromium, 24/12/2026). */
+    var w=navigator.serviceWorker.controller, mira=function(){ if(_mcPara) _mcMedias(); };
+    mira(); if(w&&_mcPara) w.addEventListener('statechange', mira);
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
   /* La ventana del PC se queda abierta semanas y el navegador solo mira si hay versión nueva al

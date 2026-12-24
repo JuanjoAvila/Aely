@@ -1335,6 +1335,11 @@ Antes de bajar nada copia la portada anterior a `mc-antes`, porque el worker de 
 propia caché. Una versión entra entera con el botón «Nueva versión» o al cerrar y abrir, no al recargar; si la descarga se corta, sigue
 la anterior entera y se reintenta al abrir (`tests/sw-trozos-sin-red`). Los dos botones «Recargar» de emergencia
 también dejan pasar a la que espera.
+Queda un caso sin anterior que reponer: el worker viejo pisa sus dos portadas («./» y «./index.html») y el nuevo no llega
+a bajar. Se ve la portada nueva con sus datos y se puede apuntar; `mcPon` (`shell.html`) lee el sello de cada trozo antes de
+ejecutarlo y el de otra versión cuenta como que falta. La pantalla que falta dice «Actualización incompleta», con
+«Reintentar» (`useTrozo`, `15-import-hoja.js`), y no guarda nada. Al volver la red se completa sola, sin recargar
+(`_mcMedias`, `12-boot.js`). Con la versión entera y sin red, el aviso sigue siendo «Sin conexión».
 
 **Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
 abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al

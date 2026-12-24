@@ -279,10 +279,10 @@ var MC_ASIST={};
 function asistPide(text, ui){
   if(!MC_ASIST.carga) MC_ASIST.carga=new Promise(function(ok){
     var s=document.createElement("script");
-    s.onload=ok;
-    s.onerror=function(){ MC_ASIST.carga=null; s.remove(); ok(); };
+    // El de otra versión no se ejecuta (`mcPon`): llega sin `api`, contesta la ayuda y a la siguiente pregunta se vuelve a pedir.
+    s.onload=s.onerror=function(){ if(!MC_ASIST.api){ MC_ASIST.carga=null; s.remove(); } ok(); };
     s.src="asistente.js";
-    document.head.appendChild(s);
+    mcPon(s);
   });
   return Promise.race([MC_ASIST.carga,new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
     return !!(MC_ASIST.api&&ui.vivo()&&MC_ASIST.api.responde(text,ui));
