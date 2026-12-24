@@ -6397,7 +6397,7 @@ function esTraspasoPropio(s, tx){
    `borrar:[]`. Puede RECATEGORIZAR la salida de un cashback/round-up a
    «Inversión» (neutra) sin borrar la entrada. Contrato de identidad y
    recovery van en tickets siguientes. Ver syncCloudExpenses (solo recat). */
-function reconcileObDupes(state){
+function reconcileObDupes(state, antes){
   const exps=(state&&state.expenses)||[];
   if(!exps.length) return { state:state, borrar:[], recat:[] };
   // Solo sync diario (`ob`). El histórico (`ob-hist`) ya pasó por preview + dedup 1:1;
@@ -6412,7 +6412,24 @@ function reconcileObDupes(state){
      la nube traiga una vieja: firmes (`catStale`) hasta que las tenga. */
   [div.par,div.medio].forEach(function(m){ m.forEach(function(o){ usadoTwin[o.id]=1; if(o.category!=="inversion") recat.push({ expense:o, cat:"inversion", firme:true }); }); });
   div.espera.forEach(function(si,id){ if(si) usadoTwin[id]=1; });
-  div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; recat.push({ expense:e, cat:contar(e), firme:true }); });
+  /* LO QUE OTRA VERSIÓN DEVUELVE NO SE PELEA (24/12/2026). La publicada pasa sola la salida a Inversión en cada bajada y la beta
+     la ponía otra vez a contar: con un móvil de cada, las dos escribían en la nube sin fin. Se corrige una vez;
+     si aquí (`antes`) ya contaba y la nube la trae como la deja esa versión, sigue como estaba y no se escribe nada. */
+  const calla={}, alFondo=function(g){
+    const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
+    return !!acc&&!(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01);   // el aporte fijo va aparte
+  };
+  // Como lo mira ella: sin fijarse en la cuenta, y con un aviso de Saveback mueve también la entrada.
+  const laMueve=function(e){ return exps.some(function(x){
+    if(!x||Math.abs(ownTransferCents(x))!==Math.abs(ownTransferCents(e))) return false;
+    if(recompensaDe(x)==="saveback") return Math.abs(dateMs(x.date)-dateMs(e.date))<=10*864e5;
+    return e.amount>0&&x.amount<0&&x.category!=="inversion"&&alFondo(e)&&esGemeloCashback(Object.assign({},x,{obAcc:null}),e);
+  }); };
+  const seQueda=function(e){
+    const p=antes&&laMueve(e)&&(antes.expenses||[]).find(function(x){ return x&&x.id===e.id; });
+    return !!p&&p.category!=="inversion"&&!!(calla[e.id]=p);
+  };
+  div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; if(!seQueda(e)) recat.push({ expense:e, cat:contar(e), firme:true }); });
   // La fila que es de un recibo no es un dividendo. Se apunta, o soltarla del recibo devolvería el «sí» viejo.
   let dicho=null;
   div.deRecibo.forEach(function(d){ dicho=reciboNoPon(Object.assign({},state,dicho),[dividendoClave(d.filas.filter(Boolean),"no")],true,d.at+1); });
@@ -6455,15 +6472,13 @@ function reconcileObDupes(state){
     const borrada=!entran.length&&borradas.some(function(f){ return dividendoCasan(f,g); });
     if(entran.length||borrada){
       /* Un móvil sin actualizar pasa solo la salida a Inversión: vuelve a contar. Con otra entrada igual ya en
-         Inversión lo decidió alguien; y un mes cerrado se queda como está. */
+         Inversión lo decidió alguien; y un mes cerrado se queda como estaba en cada móvil. */
       if(g.category==="inversion"&&!g.catStale&&!g.investInvId&&!g.reciboId&&(borrada||entran.some(function(e){ return e.category==="ingreso"&&esGemeloCashback(e,g); }))&&
-        !entran.some(function(e){ return e.category==="inversion"; })&&
+        !entran.some(function(e){ return e.category==="inversion"; })&&!seQueda(g)&&
         g.catAckAt==null&&diaMadrid(g.date).slice(0,7)===madridYmdParts(Date.now()).ym) recat.push({ expense:g, cat:"otros" });
       return;
     }
-    const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
-    if(!acc) return;
-    if(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01) return;   // el aporte fijo va aparte
+    if(!alFondo(g)) return;
     const i=findCashbackTwin(exps, g);
     if(i<0 || usadoTwin[exps[i].id]) return;
     usadoTwin[exps[i].id]=1;
@@ -6472,14 +6487,18 @@ function reconcileObDupes(state){
     if(g.category==="otros" && !g.catStale && !vetada) recat.push({ expense:g, cat:"inversion" });
   });
   salidasTraspasoPropio(state).forEach(function(g){ if(!usadoTwin[g.id]&&!recat.some(function(r){ return r.expense===g; })) recat.push({ expense:g, cat:"traspaso" }); });
-  if(!recat.length) return { state:dicho?Object.assign({},state,dicho):state, borrar:[], recat:[] };
+  if(!recat.length&&!Object.keys(calla).length) return { state:dicho?Object.assign({},state,dicho):state, borrar:[], recat:[] };
   const nuevaCat={}, firme={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; if(r.firme) firme[r.expense.id]=1; });
-  const quedan=exps.map(function(e){
+  let quedan=exps.map(function(e){
+    const p=calla[e.id];
+    if(p){ const y=Object.assign({},e,{category:p.category}); return JSON.stringify(y)===JSON.stringify(p)?p:y; }
     if(!nuevaCat[e.id]) return e;
     const y=Object.assign({},e,{category:nuevaCat[e.id]});
     if(firme[e.id]){ y.catStale=catStaleAfter(e,y.category); delete y.catAckAt; }   // sin confirmar todavía
     return y;
   });
+  // Sin cambios, la MISMA lista: una nueva repinta y reescribe el histórico en cada vuelta a primer plano.
+  if(antes&&quedan.length===(antes.expenses||[]).length&&quedan.every(function(e,i){ return e===antes.expenses[i]; })) quedan=antes.expenses;
   return { state:Object.assign({},state,dicho,{expenses:quedan}), borrar:[], recat:recat };
 }
 /* reconcileObDupes TAMBIÉN TRAS LEER EL BANCO (#684, 2/12/2026). Solo corría al bajar los gastos de la
