@@ -147,6 +147,26 @@ function suite(c){
         assert.deepEqual([paga(e,2026,9),paga(e,2026,10,2)],[null,"c2026-10"],alcance+" "+JSON.stringify(p));
       }
     });
+    // El dinero, y no solo la marca: ni cuenta como gasto del mes ni sigue «por pagar» en el Plan.
+    caso("a mano: ni gastado ni por pagar, y el día 5 igual",()=>{
+      const mira=(xs,p)=>{ const s=enlazados(xs,p,{budget:500}), ahora=Date.parse("2026-10-03T10:00:00Z"), m=c.marcarCargosEnlazados(s,2026,10,3).state||s; reloj.ms=ahora;
+        try{ const b=c.monthBudgetStats(m,ahora), l=c.planReparto(m,{nowMs:ahora}); return [b.spent,l.quedaPagar,l.recPagado]; } finally { reloj.ms=Date.parse("2027-03-15T10:00:00Z"); } };
+      assert.deepEqual(mira([deNoche(2026,9),deNoche(2026,10)]),[0,0,70000]);
+      assert.deepEqual(mira([deNoche(2026,9,{date:"2026-09-04T22:15:00.000Z"}),deNoche(2026,10,{date:"2026-10-04T22:15:00.000Z"})].slice(0,1),{day:5}),[0,70000,0],"octubre sin cargo: pendiente");
+    });
+    caso("a mano: mover el recibo de día o de meses, ningún cargo paga dos veces",()=>{
+      for(const p of [{day:5},{day:28},{day:30},{freq:"bimestral",months:[2,4,6,8,10,12]},{freq:"bimestral",months:[1,3,5,7,9,11]},{freq:"año",months:[9]},{freq:"año",months:[10]}])
+        for(const alcance of ["desde","mes"]){
+          const s=enlazados([deNoche(2026,9),deNoche(2026,10)]), r=c.fixedEditarRecibo(s,"alq",p,alcance,2026,10,2), e=r.state||r;
+          const q=[8,9,10,11].map(m=>paga(e,2026,m)).filter(Boolean), que=alcance+" "+JSON.stringify(p);
+          assert.equal(new Set(q).size,q.length,que); assert.ok(q.includes("c2026-10"),"octubre se pierde: "+que);
+        }
+    });
+    caso("metas: un cobro de esa madrugada ya repartido no se vuelve a ofrecer",()=>{
+      const x=deNoche(2026,10,{amount:-2000,category:"ingreso",merchant:"EMPRESA SL"}), s=estado({expenses:[x],goals:[{id:"g",name:"Viaje",target:3000,saved:100}],
+        settings:{reservaRules:[{id:"r",kind:"fixed",value:100,goalId:"g"}]},reservaLog:[{id:"l",ruleId:"r",goalId:"g",amount:100,incomeKey:"2026-09-30|-2000|EMPRESA SL"}]});
+      assert.equal(c.reservaEstadoDe(s,{inc:s.expenses[0]}).estado,"repartido");
+    });
     caso("una nómina de esa madrugada enlazada a mano al mes que acaba sigue en él",()=>{
       const x=deNoche(2026,10,{amount:-2000,category:"ingreso",merchant:"EMPRESA SL"}), f={id:"nom",kind:"income",name:"Nómina",amount:2000,to:"revolut",day:30,
         llegadas:{[2026*12+9]:{expenseId:x.id,identity:c.fixedPaymentIdentity("revolut",x),date:"2026-09-30",bank:"revolut",amount:2000}}};
