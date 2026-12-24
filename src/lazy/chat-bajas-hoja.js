@@ -56,7 +56,7 @@
     return filas.map(function(v){
       var f=parseDate(v.desde);
       return h("div",{className:"cb-b",key:v.id},h("div",{className:"cb-bh"},icono(v),h("span",{className:"cb-n"},v.nombre,h("span",null,tf("cb_vdesde",{d:f.getDate()+" "+monthShort(f.getMonth())})))),
-        inter(!fuera[v.id],function(){ cambia(v); },t(v.varias?"cb_aviso_v":"cb_aviso"),"cb-sigue"));
+        inter(!fuera[v.id],function(){ cambia(v); },t("cb_aviso"),"cb-sigue"));
     });
   }
   function HojaVigila(){ return h("div",{className:"cb","data-testid":"cb-vigila"},cabeza(t("cb_vt"),t("cb_vsub")),h(Vigiladas)); }
@@ -91,7 +91,7 @@
         return h("div",{className:"cb-b",key:x.key},h("div",{className:"cb-bh"},icono(x),h("span",{className:"cb-n"},x.nombre,h("span",{className:"num"},tf("cb_mes",{x:eur(x.mes/100)})))),
           webs[i]?h("a",{className:"btn cb-web",href:webs[i].url,target:"_blank",rel:"noopener noreferrer"},t("cb_abre"),h("svg",{viewBox:"0 0 24 24","aria-hidden":true},h("path",{d:"M9 5h10v10M19 5L6 18"})))
             :h("p",{className:"cb-sinweb"},t("cb_web")),
-          x.vg.tiendas.length?inter(sin.indexOf(x.key)<0,function(){ ponSin(alterna(sin,x.key)); },t(x.vg.varias?"cb_aviso_v":"cb_aviso"),"cb-vigila-una")
+          x.vg.tiendas.length?inter(sin.indexOf(x.key)<0,function(){ ponSin(alterna(sin,x.key)); },t("cb_aviso"),"cb-vigila-una")
             :h("p",{className:"cb-sinweb"},t("cb_sinaviso")));
       }),
       h("button",{type:"button",className:"btn btn-primary","data-testid":"cb-listo",onClick:function(){ p.listo(marcadas,vig); }},

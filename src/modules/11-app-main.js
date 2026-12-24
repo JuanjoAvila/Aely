@@ -3947,7 +3947,7 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
-  /* «Te aviso si te vuelven a cobrar» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
+  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
      vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
   useEffect(function(){
     if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;

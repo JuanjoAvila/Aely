@@ -74,31 +74,41 @@ function cbDia(e){ return typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}/.test(e.
    (PayPal, Google…) y ahí coinciden compras que no tienen nada que ver. No hay lista de cobradores que valga, así que la regla es
    una para todos (repasos del 24/12): el nombre no basta, tiene que cuadrar el importe.
    · se llama igual: el mismo importe avisa; uno parecido (de la mitad al doble) avisa sin afirmar que es ella; otro, no;
-   · solo coincide lo del banco: con el importe exacto, y sin afirmarlo.
-   `comercioBase` quita el código de detrás («SPOTIFY P2A4B1»), y `comercioParecido`, la sucursal. */
+   · el cargo alarga el nombre: puede ser la sucursal, o una compra cualquiera de quien cobra («Amazon Marketplace»). Solo avisa el importe exacto;
+   · el cargo dice menos («Amazon», vigilada «Amazon Prime»), o solo coincide lo del banco: con el importe exacto, y sin afirmarlo.
+   `comercioBase` quita el código de detrás («SPOTIFY P2A4B1»). */
 function cbNombre(x){ return sinComercioReal(x)?"":comercioBase(x)||catKey(x); }
 function cbNombres(e){ return [cbNombre(e.merchant),cbNombre(e.obName)].filter(function(k,i,l){ return k&&l.indexOf(k)===i; }); }
-function cbCasa(l,k){ return !!k&&(l||[]).some(function(x){ return x===k||comercioParecido(x,k); }); }
-function cbSuyo(v,e){
-  const n=cbNombres(e), c=csCent(e.amount), mio=csCent(v.imp);
-  if(cbCasa(v.tiendas,n[0])) return c===mio?"si":c>=mio*0.5&&c<=mio*2?"duda":null;
-  return c===mio&&n.some(function(k){ return cbCasa(v.tiendas,k)||cbCasa(v.banco,k); })?"duda":null;
+/* Cómo se llama el cargo `k` respecto a los nombres `l`: 3 igual, 2 lo alarga, 1 dice menos, 0 es otro. `comercioParecido` no dice cuál de los
+   dos es el corto; con una palabra de más detrás de uno, solo sigue casando si el otro no lo alarga. */
+function cbCasa(l,k){
+  return !k?0:(l||[]).reduce(function(a,x){
+    return Math.max(a,x===k?3:!comercioParecido(x,k)?0:!comercioParecido(x+" zz",k)?2:comercioParecido(x,k+" zz")?3:1);
+  },0);
 }
+function cbSuyo(v,e){
+  const n=cbNombres(e), c=csCent(e.amount), mio=csCent(v.imp), como=cbCasa(v.tiendas,n[0]);
+  if(c===mio) return como>1?"si":n.some(function(k){ return cbCasa(v.tiendas,k)||cbCasa(v.banco,k); })?"duda":null;
+  return como===3&&c>=mio*0.5&&c<=mio*2?"duda":null;
+}
+// Los cargos de ese comercio, cuesten lo que cuesten, y los que cuadran con ella: entre estos se buscan las otras que cobra.
+function cbDeAlli(v,e){ return cbCasa(v.tiendas,cbNombres(e)[0])>1||!!cbSuyo(v,e); }
 // Un cobro de verdad: ni ingreso, ni traspaso, ni el posible repetido, que es el mismo cargo leído dos veces.
 function cbCargo(e){ return !!e&&e.amount>0&&!e.possibleDup&&!e.autoGemelo&&!CAT_NEUTRAS[e.category]&&e.category!=="ingreso"; }
 function cbVigilada(it,vigila){
-  return (vigila||[]).find(function(v){ return v&&v.per===it.per&&it.filas.some(function(r){ return csCent(r.amount)===csCent(v.imp)&&cbCasa(v.tiendas,cbNombres(r.e)[0]); }); })||null;
+  return (vigila||[]).find(function(v){ return v&&v.per===it.per&&it.filas.some(function(r){ return csCent(r.amount)===csCent(v.imp)&&cbCasa(v.tiendas,cbNombres(r.e)[0])>1; }); })||null;
 }
 /* Lo que se guarda al marcarla. Sin ningún nombre (`tiendas` vacía) no hay a quién vigilar, y la hoja lo dice.
-   `varias`: ese comercio cobra más cosas (una tienda de aplicaciones, dos suscripciones). `otras`: las que se repiten, con su
+   `otras`: lo demás que cobra ese comercio y se repite (dos suscripciones), con su
    importe, su último cobro y cada cuántos días: con eso se sabe qué cargos son de la que sigue activa. `vistos`: los
-   retenidos y los del día, que ya estaban; al confirmarse entran con fecha de después y no son un cobro nuevo. */
+   retenidos y los del día, que ya estaban; al confirmarse entran con fecha de después y no son un cobro nuevo. Aquí vale también el
+   nombre más corto: el mismo cargo puede confirmarse con otro. */
 function cbVigilancia(it, state, ahora){
   const filas=it.filas, u=filas[filas.length-1], nombres=filas.slice(-3).map(function(r){ return cbNombres(r.e); });
   const tiendas=Array.from(new Set(it.mkeys.map(cbNombre).concat(nombres.map(function(n){ return n[0]; })).filter(Boolean))), banco=Array.from(new Set(nombres.map(function(n){ return n[1]; }).filter(Boolean)));
   const suyas=new Set(filas.map(function(r){ return r.e; })), hoy=cbHoy(ahora), imp=u.amount, d=365.25/cbCadencia(it).n, por=new Map();
-  const del=(state.expenses||[]).filter(function(e){ return cbCargo(e)&&(cbCasa(tiendas,cbNombres(e)[0])||cbSuyo({tiendas:tiendas,banco:banco,imp:imp},e)); });
-  const mas=del.filter(function(e){ return !suyas.has(e)&&csFirme(e)&&ahora-dateMs(e.date)<400*CB_DIA; });
+  const v={tiendas:tiendas,banco:banco,imp:imp}, del=(state.expenses||[]).filter(function(e){ return cbCargo(e)&&(cbCasa(tiendas,cbNombres(e)[0])||cbSuyo(v,e)); });
+  const mas=del.filter(function(e){ return cbDeAlli(v,e)&&!suyas.has(e)&&csFirme(e)&&ahora-dateMs(e.date)<400*CB_DIA; });
   mas.forEach(function(e){ csPone(por,csCent(e.amount),dateMs(e.date)); });
   const otras=[]; por.forEach(function(l,c){
     l.sort(function(a,b){ return a-b; }); const g=l.slice(1).map(function(x,i){ return (x-l[i])/CB_DIA; }).sort(function(a,b){ return a-b; });
@@ -107,7 +117,7 @@ function cbVigilancia(it, state, ahora){
   // Dos iguales al mismo precio llegan juntas del calendario: cobra dos veces por periodo.
   const igual=filas.filter(function(r){ return csCent(r.amount)===csCent(imp); });
   if(igual.filter(function(r,i){ return i&&r.ms-igual[i-1].ms<d*CB_DIA*0.8; }).length>1) otras.push({c:csCent(imp),u:u.ms,g:Math.round(d)});
-  return {id:"vg-"+uid(),nombre:it.nombre,cat:it.cat,per:it.per,tiendas:tiendas,banco:banco,imp:imp,desde:hoy,en:ahora,varias:mas.length>0||otras.length>0,otras:otras,
+  return {id:"vg-"+uid(),nombre:it.nombre,cat:it.cat,per:it.per,tiendas:tiendas,banco:banco,imp:imp,desde:hoy,en:ahora,otras:otras,
     vistos:del.filter(function(e){ return !csFirme(e)||cbDia(e)>=hoy; }).map(cbHuella)};
 }
 function cbHuella(e){ return {e:String(e.id||""),x:e.extId||null,f:cbDia(e),c:Math.round(e.amount*100)}; }
@@ -125,9 +135,9 @@ function cbEs(h,e,hay,dias){
 function cbClases(v,suyos){
   const ult=(v.otras||[]).map(function(o){ return {c:o.c,u:o.u,g:o.g*0.8*CB_DIA}; });
   return suyos.map(function(e){
-    const c=Math.round(e.amount*100), o=ult.find(function(o){ return o.c===c; });
-    if(o){ const ms=dateMs(e.date); if(ms-o.u>=o.g){ o.u=ms; return null; } return {e:e,como:"duda"}; }
-    const como=cbSuyo(v,e); return como&&{e:e,como:como==="si"&&cbDia(e)===v.desde?"hoy":como};
+    const c=Math.round(e.amount*100), como=cbSuyo(v,e), o=cbDeAlli(v,e)&&ult.find(function(o){ return o.c===c; });
+    if(o){ const ms=dateMs(e.date); if(ms-o.u>=o.g){ o.u=ms; return null; } return como&&{e:e,como:"duda"}; }
+    return como&&{e:e,como:como==="si"&&cbDia(e)===v.desde?"hoy":como};
   }).filter(Boolean);
 }
 /* Los cargos por los que hay que avisar AHORA, cada uno una vez. Solo los firmes y desde el día de la marca. Una huella tapa un solo

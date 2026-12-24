@@ -159,7 +159,7 @@ test("ni una devolución, ni un traspaso, ni el posible repetido, ni otra tienda
 });
 test("si el comercio cobra más cosas, solo avisa el cargo de su importe",()=>{
   const s=vigilada(serie("Cine en casa",20,6,[2.99,2.99,2.99,2.99]));
-  assert.equal(s.subsVigila[0].varias,true);
+  assert.equal(s.subsVigila[0].otras.length,1);
   assert.deepEqual(avisa(con(s,fila("Cine en casa","2026-10-20",2.99,{id:"otra"}),fila("Cine en casa","2026-10-05",13.99,{id:"suya"}))),["suya"]);
 });
 const clase=s=>JSON.parse(JSON.stringify(c.cbNuevos(s).map(x=>[x.e.id,x.como])));
@@ -192,14 +192,22 @@ test("la pasarela sola no dice qué comercio es",()=>{
    y no hay lista que los tenga a todos. "si" = vuelve a cobrar; "duda" = mira este cobro; "" = callar. Todo contra 9,99. */
 test("tabla: nombre vigilado, nombre del cargo e importe",()=>{
   const X=[9.99,11.49,49,2.99], N=(merchant,obName)=>({merchant,obName});
-  const SI=["si","duda","",""], IGUAL=["duda","","",""], NO=["","","",""], filas=[];
+  const SI=["si","duda","",""], IGUAL=["duda","","",""], LARGO=["si","","",""], NO=["","","",""], filas=[];
   // El mismo nombre, sea tienda o quien cobra por otros.
   ["Cine en casa","Google","Apple.com/bill","PayPal","GoCardless","Braintree","Square","Amazon","O2"].forEach(n=>filas.push([N(n),N(n),SI]));
   // Coincide solo quien cobra: con otro importe se calla y con el mismo no se afirma.
   ["PayPal","Google","Apple","Google Payment Ireland Limited","GoCardless","Amazon Payments Europe","Square","Braintree","Un cobrador nuevo"].forEach(p=>
     filas.push([N("Juegos Club",p),N("Tienda de zapatos",p),IGUAL],[N("Juegos Club",p),N("Juegos Club",p),SI],[N("Juegos Club",p),N("Juegos Club"),SI]));
   // El código, la sucursal o la forma jurídica de detrás no hacen otro comercio.
-  [["SPOTIFY P2A4B1","SPOTIFY P9Z7C3"],["SPOTIFY P2A4B1","Spotify"],["Spotify","SPOTIFY P9Z7C3"],["SPOTIFY*P2A4B1","Spotify AB Stockholm"],["Cine en casa 4521","Cine en casa 9932"],["Cine en casa","Cine en casa, S.L."]].forEach(([a,b])=>filas.push([N(a),N(b),SI]));
+  [["SPOTIFY P2A4B1","SPOTIFY P9Z7C3"],["SPOTIFY P2A4B1","Spotify"],["Spotify","SPOTIFY P9Z7C3"],["Cine en casa 4521","Cine en casa 9932"],["Cine en casa","Cine en casa, S.L."]].forEach(([a,b])=>filas.push([N(a),N(b),SI]));
+  // El cargo alarga el nombre: puede ser la sucursal o una compra cualquiera de quien cobra por otros. Solo con el importe exacto.
+  [["SPOTIFY*P2A4B1","Spotify AB Stockholm"],["Gimnasio Roble","Gimnasio Roble Sants"],["Amazon","Amazon Marketplace"],["Amazon","AMAZON Prime ES"],["PayPal","PayPal *Zara"],["PayPal","PAYPAL *1234567"],["Google","Google Play"],["Google Play","GOOGLE Play Juegos"],["Apple","Apple Store Diagonal"]].forEach(([a,b])=>filas.push([N(a),N(b),LARGO]));
+  // El cargo dice menos que lo vigilado: «Amazon» no es «Amazon Prime». Ni con el importe exacto se afirma.
+  [["Amazon Prime","Amazon"],["PayPal *Spotify","PayPal"],["Google One","Google"],["GOOGLE *YouTube","Google"],["Apple Music","APPLE"],["Gimnasio Roble Sants","Gimnasio Roble"],["Spotify AB Stockholm","SPOTIFY P9Z7C3"]].forEach(([a,b])=>filas.push([N(a),N(b),IGUAL]));
+  // Lo mismo en el nombre del banco, en los dos sentidos.
+  [["PayPal *Juegos","PayPal"],["PayPal","PayPal *Zara"],["Google Play","Google"]].forEach(([a,b])=>filas.push([N("Juegos Club",a),N("Tienda de zapatos",b),IGUAL]));
+  // La forma jurídica no alarga ni acorta.
+  filas.push([N("Amazon S.A."),N("Amazon"),SI],[N("Amazon"),N("Amazon, S.L."),SI]);
   // Otro comercio que se parece, y nombres que no dicen nada.
   [["Cine en casa","Cine del barrio"],["Google One","Google Play"],["Farmacia 0453","Farmacia 0999"],["O2","1Password"],["Bar Paco","Bar Pepe"]].forEach(([a,b])=>filas.push([N(a),N(b),NO]));
   // Renombrado a mano: lo que manda el banco es lo único que coincide.
@@ -214,6 +222,40 @@ test("tabla: nombre vigilado, nombre del cargo e importe",()=>{
   });
   assert.deepEqual(mal,[]);
 });
+const marca=(nombre,imp,extra=[])=>{ const l=serie(nombre,5,3,Array(7).fill(imp)), it=modelo(estado(l)).items[0], s=estado(l.concat(extra)); return Object.assign({},s,{subsVigila:[c.cbVigilancia(it,s,AHORA)],subsAvisado:[]}); };
+test("las compras sueltas de quien cobra también la suscripción no avisan una a una",()=>{
+  const compras=n=>[["02",6.45],["09",8.9],["12",3.2],["20",5.1]].map(([d,x])=>fila(n,"2026-10-"+d,x,{category:"compras"}));
+  [["Amazon Prime","Amazon"],["Google One","Google"],["Amazon","Amazon Marketplace"],["PayPal","PayPal *Zara"]].forEach(([v,g])=>
+    assert.deepEqual(clase(con(marca(v,4.99),...compras(g),fila(v,"2026-10-05",4.99,{id:"suya"}))),[["suya","si"]],v+" <- "+g));
+});
+test("una compra con el nombre a medias no gasta el cargo de la otra que sigue activa, ni pasa por ella",()=>{
+  const s=marca("Google One",1.99,serie("Google One",20,3,Array(7).fill(2.99)));
+  assert.equal(s.subsVigila[0].otras.length,1);
+  assert.deepEqual(clase(con(s,fila("Google","2026-10-18",2.99,{id:"compra"}),fila("Google One","2026-10-20",2.99,{id:"otra"}),fila("Google","2026-10-22",2.99,{id:"compra2"}))),[]);
+  const a=marca("Amazon",4.99,serie("Amazon",20,3,Array(7).fill(5.99)));
+  assert.deepEqual(clase(con(a,fila("Amazon","2026-10-20",5.99,{id:"otra"}),fila("Amazon Marketplace","2026-10-22",5.99,{id:"compra"}))),[]);
+  // Y lo que «Google» cobra cada mes no explica una subida de «Google One» a ese precio.
+  const g=marca("Google One",1.99,serie("Google",20,3,Array(7).fill(2.99)));
+  assert.deepEqual(clase(con(g,fila("Google One","2026-10-20",2.99,{id:"sube"}))),[["sube","duda"]]);
+});
+test("el mismo cargo que cambia de nombre, más corto o más largo, no avisa dos veces",()=>{
+  [["Amazon","Amazon Prime"],["Amazon Prime","Amazon"],["Amazon Prime","Amazon Prime Madrid"]].forEach(([antes,luego])=>{
+    const v=marca("Amazon Prime",4.99), uno=dicho(con(v,fila(antes,"2026-10-05",4.99,{id:"movil"})));
+    assert.equal(uno.subsAvisado.length,1);
+    assert.deepEqual(avisa(con(Object.assign({},uno,{expenses:v.expenses}),fila(luego,"2026-10-06",4.99,{id:"banco"}))),[],antes+" -> "+luego);
+    // El retenido del día en que la marcó, que se confirma con el otro nombre.
+    const ret=fila(antes,"2026-09-25",4.99,{id:"ret",obPending:true}), w=marca("Amazon Prime",4.99,[ret]);
+    assert.deepEqual(avisa(con(Object.assign({},w,{expenses:w.expenses.filter(e=>e!==ret)}),fila(luego,"2026-09-28",4.99,{id:"firme"}))),[],"retenido "+antes);
+    // Y cuyo importe se ajustó al confirmarse.
+    const r2=Object.assign({},ret,{amount:4.8}), z=marca("Amazon Prime",4.99,[r2]);
+    assert.deepEqual(avisa(con(Object.assign({},z,{expenses:z.expenses.filter(e=>e!==r2)}),fila(luego,"2026-09-28",4.99,{id:"firme"}))),[],"ajustado "+antes);
+  });
+});
+test("vigilar «Amazon Prime» no esconde otra que se llama solo «Amazon» y cuesta lo mismo",()=>{
+  const v=marca("Amazon Prime",4.99).subsVigila, it=n=>modelo(estado(serie(n,5,3,Array(7).fill(4.99)))).items[0];
+  assert.equal(!!c.cbVigilada(it("Amazon Prime"),v),true);
+  assert.equal(!!c.cbVigilada(it("Amazon"),v),false);
+});
 test("meses irregulares y juntos: enero y febrero son dos cobros",()=>{
   assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:13,freq:"mes",months:[1,2,7,9]},CADA3("Nube Pro",[["2026-01-05",10],["2026-02-05",10],["2026-07-05",13],["2026-09-05",13]]))),[[10,13,433,100,4]]);
 });
@@ -227,7 +269,7 @@ test("dos suscripciones de la misma empresa: la que sigue activa no avisa como s
   const pon=x=>{ const it=m.items.find(i=>i.filas.at(-1).amount===x); return Object.assign({},s0,{subsVigila:[c.cbVigilancia(it,s0,AHORA)],subsAvisado:[]}); };
   const f=(d,x,id)=>fila("Apple.com/bill",d,x,{id});
   [[9.99,"05",10.99,"18"],[10.99,"18",9.99,"05"]].forEach(([suya,ds,otra,dd])=>{
-    const s=pon(suya); assert.equal(s.subsVigila[0].varias,true);
+    const s=pon(suya); assert.equal(s.subsVigila[0].otras.length,1);
     assert.deepEqual(clase(con(s,f("2026-10-"+dd,otra,"o1"),f("2026-11-"+dd,otra,"o2"))),[],"la otra "+otra);
     assert.deepEqual(clase(con(s,f("2026-10-"+dd,otra,"o1"),f("2026-10-"+ds,suya,"mia"))),[["mia","si"]]);
     // Un importe parecido que no es de ninguna, o la otra dos veces el mismo mes: se avisa sin afirmar que es ella.

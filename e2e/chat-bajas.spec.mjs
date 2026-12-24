@@ -76,7 +76,7 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   const dicho = chat(page).locator(".ch-tarj").last();
   await expect(dicho).toContainText("1 en vigilancia");
   await expect(dicho, "se ve sin tener que bajar").toBeInViewport({ ratio: 0.95 });
-  await expect(dicho).toContainText("Netflix. Si te la vuelven a cobrar, te aviso.");
+  await expect(dicho).toContainText("Netflix. Te aviso si veo un cobro parecido.");
   await expect(chat(page).locator(".ch-estado")).toHaveText("Yo vigilo");
   expect((await estado(page, "subsVigila")).map((v) => v.nombre)).toEqual(["Netflix"]);
 
