@@ -46,6 +46,15 @@ async function subidas(page, nombre = "Ver cuáles han subido") {
 /** Los meses con punto, por su letra y su sitio. */
 const puntos = (page) => chat(page).locator(".ch-tarj").last().locator(".ch-bc").evaluateAll((l) => l.map((e, i) => e.querySelector("u") && e.querySelector("b").textContent + (i + 1)).filter(Boolean));
 const fila = (page, name) => page.getByTestId("cb-sube").getByRole("checkbox", { name: new RegExp(name) });
+/** La última tarjeta: sus iconos en fila, montados uno sobre otro, el título más grande que su nota y nada fuera de la tarjeta. */
+const vigilancia = (page) => chat(page).locator(".ch-tarj").last().evaluate((e) => {
+  const c = e.getBoundingClientRect(), r = (x) => x.getBoundingClientRect(), ic = [...e.querySelectorAll(".ico-de, .cb-mas")], b = e.querySelector("b"), nota = e.querySelector(".ch-nota"), mal = [];
+  [...ic, b, nota].forEach((x) => { if (r(x).left < c.left || r(x).right > c.right || r(x).bottom > c.bottom || x.scrollWidth > x.clientWidth + 1) mal.push(x.className + ":" + x.textContent); });
+  ic.slice(1).forEach((x, i) => { const y = r(ic[i]); if (!(r(x).left < y.right && r(x).left > y.left + y.width / 2) || Math.abs(r(x).top - y.top) > 1) mal.push("icono " + (i + 1)); });
+  if (r(ic[ic.length - 1]).right > r(b).left && r(ic[0]).bottom > r(b).top) mal.push("el título, sobre los iconos");
+  if (parseFloat(getComputedStyle(b).fontSize) < 1.4 * parseFloat(getComputedStyle(nota).fontSize)) mal.push("título pequeño");
+  return { iconos: ic.length, mas: ic[ic.length - 1].textContent.startsWith("+") ? ic[ic.length - 1].textContent : "", mal };
+});
 test.use({ viewport: { width: 412, height: 755 }, deviceScaleFactor: 2 });
 
 test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuando la vuelven a cobrar", async ({ page }) => {
@@ -80,6 +89,7 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   await expect(baja).toHaveCount(0);
   const dicho = chat(page).locator(".ch-tarj").last();
   await expect(dicho).toContainText("1 en vigilancia");
+  expect(await vigilancia(page)).toEqual({ iconos: 1, mas: "", mal: [] });
   await expect(dicho, "se ve sin tener que bajar").toBeInViewport({ ratio: 0.95 });
   await expect(dicho).toContainText("Netflix. Te aviso si veo un cobro parecido.");
   await expect(chat(page).locator(".ch-estado")).toHaveText("Yo vigilo");
@@ -216,6 +226,20 @@ test("lo que más sube es el súper: sin puntos por Netflix; con dos categorías
   await expect(fila(page, "Spotify")).toContainText("desde junio");
   await expect(fila(page, "Netflix")).toContainText("desde julio");
 });
+test("la tarjeta de lo que vigila: un icono por cada una, juntos, con el título grande", async ({ page }) => {
+  await abre(page, raras);
+  for (const [nombres, n] of [[["Netflix", "Gimnasio"], 2], [["Spotify", "Nube", "PayPal"], 3]]) {
+    await subidas(page);
+    for (const x of nombres) await fila(page, x).click();
+    await page.getByTestId("cb-quitar").click(); await page.getByTestId("cb-listo").click();
+    await expect(chat(page).locator(".ch-tarj").last()).toContainText(`${n} en vigilancia`);
+    await expect(page.getByTestId("cb-baja")).toHaveCount(0); await page.waitForTimeout(600);
+    expect(await vigilancia(page)).toEqual({ iconos: n, mas: "", mal: [] });
+    if (process.env.CB_FOTO) await page.screenshot({ path: `${process.env.CB_FOTO}/vigila-${n}.png` });
+    await page.goBack(); await expect(chat(page)).toHaveCount(0);
+  }
+});
+
 for (const [lang, theme] of [["es", "light"], ["en", "green"], ["ca", "light"]]) test(`Enorme a 360: el botón que nombra las suscripciones cabe, ${lang}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await abre(page, { settings: { theme, lang, textSize: "huge" }, expenses: [...serie("Netflix", "05", 13.99, 14.99), ...super1] });
@@ -264,4 +288,8 @@ for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) t
   // El segundo paso se ve desde su título.
   expect(await page.getByTestId("cb-baja").evaluate((e) => e.getBoundingClientRect().top >= document.querySelector(".ch-panel").getBoundingClientRect().top)).toBe(true);
   if (process.env.CB_FOTO) await page.screenshot({ path: `${process.env.CB_FOTO}/xl-${lang}-${theme}-2.png` });
+  // Con cinco vigiladas: dos iconos y «+3», y nada se sale de la tarjeta.
+  await page.getByTestId("cb-listo").click(); await expect(page.getByTestId("cb-baja")).toHaveCount(0); await page.waitForTimeout(600);
+  expect(await vigilancia(page)).toEqual({ iconos: 3, mas: "+3", mal: [] });
+  if (process.env.CB_FOTO) await page.screenshot({ path: `${process.env.CB_FOTO}/xl-${lang}-${theme}-3.png` });
 });
