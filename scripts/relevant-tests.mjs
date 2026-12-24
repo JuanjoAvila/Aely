@@ -82,6 +82,8 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Las pestañas que no se ven se ponen al día aparte y a trozos (`PaginaAparte`, 23/12/2026).
+  { file: "src/modules/11-app-main.js", specs: ["e2e/pestanas-aparte.spec.mjs"] },
   // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
   // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
   // La cuota y la meta, una sola vez por toque: las puertas de la ficha, en 04.
@@ -745,6 +747,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
   // Los logos: la tabla y sus trazos van aparte; el componente, en 02.
   ...["src/lazy/marcas.js", "src/lazy/marcas-trazos.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-logos.spec.mjs", "e2e/gastos-calendario-subs.spec.mjs"] })),
+  // El cobro de la noche del día 1: baja de la nube con la fecha del mes anterior y tiene que caer en el suyo (`diaMadrid`, en 08).
+  ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
   ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
@@ -1118,6 +1122,7 @@ export const CROSSCUTTING = [
   /* 25/10: el ACK de la nube + cualquier re-render de App = envío y repintado de las cuatro
      pestañas en cada desliz. Lo provoca el sync de estado, no una pantalla. */
   "e2e/rendimiento-ack-nube.spec.mjs",
+  "e2e/volver-cifras-de-ahora.spec.mjs",
   /* Va aquí y no colgando de `04-tab-gastos.js` a propósito: lo que vigila es una regla de CSS
      global (`button{user-select:none}`), y quien la puede romper sin querer es cualquiera que
      toque `src/shell.html` o meta una pantalla nueva, no solo quien toque Gastos. */

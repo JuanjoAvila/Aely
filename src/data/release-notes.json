@@ -1,5 +1,93 @@
 [
  {
+  "v": "4.26.350",
+  "d": "2026-12-24",
+  "t": {
+   "es": "La app se abre sin quedarse parada",
+   "en": "The app opens without freezing",
+   "ca": "L'app s'obre sense quedar-se aturada"
+  },
+  "items": {
+   "es": [
+    "Al abrir la app, o al volver a ella, ya no se queda parada mientras se pone al día."
+   ],
+   "en": [
+    "Opening the app, or coming back to it, no longer freezes while it catches up."
+   ],
+   "ca": [
+    "En obrir l'app, o en tornar-hi, ja no es queda aturada mentre es posa al dia."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo, ábrela y, en cuanto se vea Inicio, baja y sube con el dedo. BIEN: la pantalla sigue al dedo. MAL: se queda clavada un momento.",
+    "Deja la app en segundo plano unos minutos, vuelve y cambia de pestaña enseguida. BIEN: cambia al momento. MAL: tarda en responder.",
+    "Nada más abrir, pasa por Gastos, Plan y Cartera. BIEN: las cifras son las de siempre. MAL: alguna sale distinta o cambia sola al rato.",
+    "Apunta un gasto nada más abrir la app. BIEN: sale una sola vez y sigue ahí al volver a abrir. MAL: sale dos veces o desaparece.",
+    "Con la app recién abierta, pásala a segundo plano enseguida y vuelve. BIEN: los movimientos nuevos están y no se repiten. MAL: falta alguno o sale repetido."
+   ],
+   "en": [
+    "Close the app completely, open it and, as soon as you see Home, scroll down and up with your finger. RIGHT: the screen follows your finger. WRONG: it gets stuck for a moment.",
+    "Leave the app in the background for a few minutes, come back and switch tabs straight away. RIGHT: it switches at once. WRONG: it takes a while to respond.",
+    "Right after opening, go through Spending, Plan and Portfolio. RIGHT: the figures are the usual ones. WRONG: one is different or changes by itself after a while.",
+    "Add an expense right after opening the app. RIGHT: it appears only once and is still there when you open the app again. WRONG: it appears twice or disappears.",
+    "With the app just opened, send it to the background straight away and come back. RIGHT: the new transactions are there and none is repeated. WRONG: one is missing or appears twice."
+   ],
+   "ca": [
+    "Tanca l'app del tot, obre-la i, així que es vegi Inici, baixa i puja amb el dit. BÉ: la pantalla segueix el dit. MALAMENT: es queda clavada un moment.",
+    "Deixa l'app en segon pla uns minuts, torna-hi i canvia de pestanya de seguida. BÉ: canvia a l'instant. MALAMENT: triga a respondre.",
+    "Només obrir, passa per Despeses, Pla i Cartera. BÉ: les xifres són les de sempre. MALAMENT: alguna surt diferent o canvia sola al cap d'una estona.",
+    "Apunta una despesa només obrir l'app. BÉ: surt una sola vegada i hi segueix quan tornes a obrir. MALAMENT: surt dues vegades o desapareix.",
+    "Amb l'app acabada d'obrir, passa-la a segon pla de seguida i torna-hi. BÉ: els moviments nous hi són i no es repeteixen. MALAMENT: en falta algun o surt repetit."
+   ]
+  }
+ },
+ {
+  "v": "4.26.349",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Los cobros del día 1, en su mes",
+   "en": "Charges on the 1st, in the right month",
+   "ca": "Els cobraments del dia 1, al seu mes"
+  },
+  "items": {
+   "es": [
+    "Un cobro hecho de madrugada el día 1 ya cuenta en ese mes en Suscripciones, en Recibos y en el Plan. Antes podía salir en el mes anterior.",
+    "El mes anterior deja de enseñar ese cobro dos veces y el nuevo ya no lo pide otra vez."
+   ],
+   "en": [
+    "A charge made in the small hours of the 1st now counts in that month in Subscriptions, in Bills and in the Plan. It could show up in the previous month before.",
+    "The previous month no longer shows that charge twice, and the new one no longer asks for it again."
+   ],
+   "ca": [
+    "Un cobrament fet de matinada el dia 1 ja compta en aquell mes a Subscripcions, a Rebuts i al Pla. Abans podia sortir al mes anterior.",
+    "El mes anterior deixa d'ensenyar aquest cobrament dues vegades i el nou ja no el torna a demanar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, busca una que se cobre el día 1 y pasa por los últimos meses. BIEN: un cobro en cada mes, el día 1. MAL: un mes con dos y el siguiente sin ninguno.",
+    "En Plan → Recibos, mira un recibo del día 1 que el banco ya cobró este mes. BIEN: está en «Ya pagados». MAL: sigue pendiente.",
+    "Compara el total de Recibos y el de Suscripciones del mes con lo que cobró el banco. BIEN: cuadran. MAL: falta o sobra un cobro.",
+    "Un cargo enlazado a mano sigue enlazado: abre un recibo del día 1 que enlazaste tú. BIEN: sigue pagado con el mismo cargo. MAL: se ha soltado, sale pendiente o pide confirmarlo otra vez."
+   ],
+   "en": [
+    "In Spending → Subscriptions, find one charged on the 1st and go through the last few months. RIGHT: one charge in each month, on the 1st. WRONG: one month has two and the next has none.",
+    "In Plan → Bills, look at a bill due on the 1st that the bank has already charged this month. RIGHT: it is under “Already paid”. WRONG: it is still pending.",
+    "Compare the month's total in Bills and in Subscriptions with what the bank charged. RIGHT: they match. WRONG: a charge is missing or extra.",
+    "A charge you linked yourself stays linked: open a bill due on the 1st that you linked. RIGHT: it is still paid with the same charge. WRONG: it has come loose, shows as pending or asks you to confirm it again."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, busca'n una que es cobri el dia 1 i passa pels últims mesos. BÉ: un cobrament a cada mes, el dia 1. MALAMENT: un mes amb dos i el següent sense cap.",
+    "A Pla → Rebuts, mira un rebut del dia 1 que el banc ja ha cobrat aquest mes. BÉ: és a «Ja pagats». MALAMENT: continua pendent.",
+    "Compara el total de Rebuts i el de Subscripcions del mes amb el que ha cobrat el banc. BÉ: quadren. MALAMENT: hi falta o hi sobra un cobrament.",
+    "Un càrrec enllaçat a mà continua enllaçat: obre un rebut del dia 1 que vas enllaçar tu. BÉ: continua pagat amb el mateix càrrec. MALAMENT: s'ha deixat anar, surt pendent o demana confirmar-lo una altra vegada."
+   ]
+  }
+ },
+ {
   "v": "4.26.348",
   "d": "2026-12-24",
   "t": {
