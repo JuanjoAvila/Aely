@@ -23,14 +23,14 @@ test("ver/cerrar no cambia mitades, decisiones, lápidas ni cloud; B conserva su
   await viewCopy(page);
   const preview=page.locator(".bk-preview");
   await expect(preview).toContainText("Solo lectura");
-  await expect(preview.locator(".chip.active")).toContainText("Campos distintos");
+  await expect(preview.locator(".chip.active")).toContainText("Con cambios");
   await expect(preview.getByRole("button",{name:/Campos distintos · 1/})).toBeVisible();
   await expect(preview.getByRole("button",{name:/Solo en la copia · 1/})).toBeVisible();
   await expect(preview.getByRole("button",{name:/Solo en la cartera · 1/})).toBeVisible();
   await preview.locator(".bk-expense button").click();
   await expect(preview.locator(".bk-expense-fields")).toContainText("nota de copia");
   await expect(preview.locator(".bk-expense-fields")).toContainText("Posible repetido");
-  await expect(preview.locator(".bk-state-field").filter({hasText:"Borrados recordados"})).toHaveCount(1);
+  await expect(preview.locator(".bk-state-field").filter({hasText:"Borrados"})).toHaveCount(1);
   await preview.locator(".bk-close").click();
   await page.waitForTimeout(1600);
   expect(await halves(page)).toEqual(before);
@@ -53,7 +53,7 @@ test("igual suma no oculta UUID diferentes; legado no se empareja por parecido",
   await preview.getByRole("button",{name:/Solo en la copia/}).click();
   await expect(preview.locator(".chip.active")).toContainText("Solo en la copia");
   await expect(preview.locator(".bk-expense")).toContainText(ids[1]);
-  await preview.getByRole("button",{name:/Sin correspondencia segura/}).click();
+  await preview.getByRole("button",{name:/Sin pareja segura/}).click();
   await expect(preview.locator(".bk-expense")).toContainText("legado");
 });
 
@@ -65,7 +65,7 @@ test("metadatos antiguos y ausencia de ID se inspeccionan crudos sin inventar id
   await viewCopy(page);const preview=page.locator(".bk-preview");
   await expect(preview.locator(".bk-counts")).toContainText("0,3 en la copia");
   await expect(preview.locator(".bk-counts")).not.toContainText("000000000");
-  await preview.getByRole("button",{name:/Sin correspondencia segura/}).click();
+  await preview.getByRole("button",{name:/Sin pareja segura/}).click();
   await expect(preview.locator(".bk-expense")).toHaveCount(2);
   await preview.getByRole("button",{name:/Sin nombre guardado/}).click();
   await expect(preview.locator(".bk-expense-fields")).toContainText('"false"');
@@ -93,9 +93,9 @@ test("pull con visor abierto actualiza solo cartera; copia estable, sin backfill
 });
 
 for(const [name,damage,reason] of [
-  ["expenses corruptos",s=>({...s,expenses:"corrupta"}),"listas de datos"],
-  ["UUID repetidos",s=>({...s,expenses:[expense(0),expense(0)]}),"identificadores repetidos"],
-  ["importe inválido",s=>({...s,expenses:[expense(0,{amount:"10"})]}),"importes inválidos"],
+  ["expenses corruptos",s=>({...s,expenses:"corrupta"}),"faltan datos"],
+  ["UUID repetidos",s=>({...s,expenses:[expense(0),expense(0)]}),"hay datos repetidos"],
+  ["importe inválido",s=>({...s,expenses:[expense(0,{amount:"10"})]}),"hay importes dañados"],
 ])test("rechaza "+name+" antes de escribir",async({page})=>{
   const server=backupCloud();await withCopy(page,server,damage);
   const before=await halves(page),writes=financialWrites(server).length;

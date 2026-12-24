@@ -153,7 +153,7 @@ async function abreTusRecibos(page) {
   if (simple) {
     // §5bis.2: sin link en Plan — puerta Ajustes › Dinero → Plan + BillsManage vivo
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
-    const billsBtn = page.getByRole("button", { name: /Cambiar mis recibos|Change my bills|Canviar els meus rebuts/i });
+    const billsBtn = page.getByRole("button", { name: /Cambiar mis recibos|Change my bills|Canvia els meus rebuts/i });
     await expect(billsBtn).toBeVisible({ timeout: 15_000 });
     await billsBtn.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await billsBtn.evaluate((el) => el.click());
@@ -228,9 +228,9 @@ test("secciones con su cuenta, y la de una sola vez no dice «al mes» ni suma a
 test("cada recibo lleva su día, no el logo del banco", async ({ page }) => {
   await appLista(page);
   await abreTusRecibos(page);
-  await expect(fila(page, "Luz").locator(".dt")).toHaveText("5DÍA");
+  await expect(fila(page, "Luz").locator(".dt")).toHaveText("5día");
   // IBI va en dos pagos: la casilla dice el mes del próximo.
-  await expect(fila(page, "IBI").locator(".dt .m")).not.toHaveText("DÍA");
+  await expect(fila(page, "IBI").locator(".dt .m")).not.toHaveText("día");
   await expect(hub(page).locator(".v4-bills-row .mono-logo img")).toHaveCount(0);
 });
 

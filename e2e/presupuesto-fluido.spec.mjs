@@ -283,7 +283,7 @@ async function abrir(page, reduced){
   await expect(page.locator(".botnav")).toBeVisible({timeout:30_000});
   await page.waitForFunction(() => !document.getElementById("mc-load"),null,{timeout:30_000});
   await dismissNews(page);
-  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Ajustos/i})});
+  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Configuració/i})});
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
   await page.locator(".v4-budget").click();
   const sheet=page.locator(".v4-budget-sheet");
@@ -325,7 +325,7 @@ test("las demás hojas liberan el fondo al empezar a cerrarse",async({page})=>{
   await expect(page.locator(".botnav")).toBeVisible({timeout:30_000});
   await page.waitForFunction(() => !document.getElementById("mc-load"),null,{timeout:30_000});
   await dismissNews(page);
-  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Ajustos/i})});
+  const ajustes=page.locator(".settings-push.open").filter({has:page.getByRole("heading",{name:/Ajustes|Settings|Configuració/i})});
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
 
   await page.locator(".botnav-fab").click();
@@ -379,7 +379,7 @@ const presupuestoGuardado=(page)=>page.evaluate(function(){
 
 test("sin presupuesto, la hoja abre en el límite sugerido y Guardar lo pone en Inicio",async({page})=>{
   await entrar(page);
-  await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
+  await page.getByRole("button",{name:"Poner presupuesto"}).click();
   const sheet=page.locator(".v4-budget-sheet"), cifraHoja=sheet.locator(".v4-ob-stepper .serif"), chip=sheet.getByTestId("budget-sheet-sugerido");
   await expect(cifraHoja).toHaveText("740 €");
   await expect(chip).toHaveText("Usar 740 €");
@@ -459,7 +459,7 @@ for(const [caso,antes,ve,guarda] of [
 ]) test(`la propuesta cambia con la hoja abierta: ${caso}`,async({page})=>{
   await entrar(page,{budget:0,fixed:[{id:"r1",name:"Alquiler sintético",amount:640,day:10,freq:"mes",account:"sabadell"},{id:"r2",name:"Seguro sintético",amount:100,day:20,freq:"anual",months:[11],account:"sabadell"}]},false,"2026-10-31T22:30:00Z");
   const sheet=page.locator(".v4-budget-sheet"), chip=sheet.getByTestId("budget-sheet-sugerido"), cifraHoja=sheet.locator(".v4-ob-stepper .serif");
-  await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
+  await page.getByRole("button",{name:"Poner presupuesto"}).click();
   await expect(cifraHoja).toHaveText("740 €");
   if(antes==="+") await sheet.getByRole("button",{name:"+",exact:true}).click();
   if(antes==="usar") await chip.click();
@@ -493,7 +493,7 @@ test("con presupuesto guardado manda el guardado, y sin recibos ni deudas no se 
   await page.reload();
   await page.waitForFunction(()=>!document.getElementById("mc-load"));
   await dismissNews(page);
-  await page.getByRole("button",{name:"Ponle un presupuesto"}).click();
+  await page.getByRole("button",{name:"Poner presupuesto"}).click();
   await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("700 €");
   await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
 });

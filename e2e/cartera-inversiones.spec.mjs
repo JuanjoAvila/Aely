@@ -20,7 +20,7 @@ async function openInvestments(page) {
   // desplaza la página y la barra se esconde. Volver arriba la recupera antes de tocarla.
   await page.locator(".page").evaluateAll((pages) => pages.forEach((el) => { el.scrollTop = 0; }));
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  const door = page.getByRole("button", { name: /Ver todas tus inversiones|See all your investments|Veure totes les inversions/i });
+  const door = page.getByRole("button", { name: /Ver todas tus inversiones|See all your investments|Mostra totes les inversions/i });
   await door.click();
   await expect(page.locator("[data-inv-screen]")).toBeVisible();
   return door;
@@ -209,7 +209,7 @@ test("Inversiones v4: un coste parcial nunca se convierte en ganancia inventada"
 
   const hero=page.locator("[data-inv-hero]");
   await expect(hero).toContainText(/Ganancia —|Gain —|Guany —/);
-  await expect(hero).toContainText(/Falta lo que pusiste|one or more positions is missing|Falta el que vas posar/i);
+  await expect(hero).toContainText(/Falta lo que pusiste|what you put into every position|Falta el que vas posar/i);
   await expect(hero).toContainText(/Actualizado \d{2}:\d{2}|Updated \d{2}:\d{2}|Actualitzat \d{2}:\d{2}/i);
   await expect(hero).not.toContainText(/Han ganado 520|They gained 520|Han guanyat 520/i);
   await expect(hero).not.toContainText(/520\.00%/);
@@ -354,7 +354,7 @@ test("Inversiones v4: actualizar inversiones resincroniza el bróker aunque no h
   await openInvestments(page);
 
   const refresh=page.locator('[data-act="inv-refresh"]');
-  await expect(refresh).toContainText(/Actualizar inversiones|Update investments|Actualitzar inversions/i);
+  await expect(refresh).toContainText(/Actualizar inversiones|Update investments|Actualitza les inversions/i);
   await expect(refresh).toBeEnabled();
   await refresh.click();
   await expect(page.locator("[data-inv-hero]")).toContainText("250");
@@ -423,7 +423,7 @@ test("Inversiones v4: un bróker sin respuesta tampoco queda tapado por el éxit
   await page.locator('[data-act="inv-refresh"]').click();
   const toast=page.locator(".toast");
   await expect(toast).toContainText("MyInvestor");
-  await expect(toast).toContainText(/no respondió|didn't answer|no ha respost/i);
+  await expect(toast).toContainText(/no ha respondido|didn't answer|no ha respost/i);
   await expect(toast).toContainText(/Precios actualizados|Prices updated|Preus actualitzats/i);
   await expect(page.locator("[data-inv-hero]")).toContainText("320");
 });
@@ -459,7 +459,7 @@ test("Inversiones v4: datos viejos siguen visibles y un fallo conserva los datos
   await page.locator('[data-act="inv-refresh"]').click();
   const alert = page.locator('[data-inv-screen] [role="alert"]');
   await expect(alert).toBeVisible();
-  await expect(alert).toContainText(/Conservamos|still here|Conservem/i);
+  await expect(alert).toContainText(/Se quedan los últimos datos|still here|Es queden les últimes dades/i);
   await expect(alert.getByRole("button", { name: /Reintentar|Try again|Torna-ho a provar/i })).toBeVisible();
   await expect(page.locator("[data-inv-hero]")).toContainText("500");
 });
@@ -569,7 +569,7 @@ test("Inversiones v4: apertura medida con CPU x6", async ({ page, browserName })
     for (let i = 0; i < 5; i += 1) {
       samples.push(await page.evaluate(() => new Promise((resolve, reject) => {
         const start = performance.now();
-        const door = [...document.querySelectorAll("button")].find((b) => /Ver todas tus inversiones|See all your investments|Veure totes les inversions/i.test(b.getAttribute("aria-label") || b.textContent || ""));
+        const door = [...document.querySelectorAll("button")].find((b) => /Ver todas tus inversiones|See all your investments|Mostra totes les inversions/i.test(b.getAttribute("aria-label") || b.textContent || ""));
         if (!door) return reject(new Error("puerta de inversiones no encontrada"));
         door.click();
         let frames = 0;
@@ -609,7 +609,7 @@ test("Inversiones v4: la pantalla entra como página y el gesto desde cualquier 
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
 
   const entered = await page.evaluate(() => new Promise((resolve, reject) => {
-    const door = [...document.querySelectorAll("button")].find((b) => /Ver todas tus inversiones|See all your investments|Veure totes les inversions/i.test(b.getAttribute("aria-label") || b.textContent || ""));
+    const door = [...document.querySelectorAll("button")].find((b) => /Ver todas tus inversiones|See all your investments|Mostra totes les inversions/i.test(b.getAttribute("aria-label") || b.textContent || ""));
     if (!door) return reject(new Error("puerta de inversiones no encontrada"));
     let bornWithoutOpen = false;
     let timeout;
@@ -692,7 +692,7 @@ test("Inversiones v4: la pantalla entra como página y el gesto desde cualquier 
   expect(closing).toBeGreaterThan(180);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(screen).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Ver todas tus inversiones|See all your investments|Veure totes les inversions/i })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Ver todas tus inversiones|See all your investments|Mostra totes les inversions/i })).toBeFocused();
 });
 
 /* PÉRDIDAS EN VERDE EN TEMA CLARO (filtro de diseño 18/11). La regla de los textos menta del tema

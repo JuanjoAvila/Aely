@@ -72,8 +72,8 @@ test("★ marcar los tres meses como «Recibo» crea UN recibo fijo, no tres", a
 
   // El diálogo tiene que anunciar UNO, no tres: es lo que se va a crear de verdad.
   await overlay.getByRole("button", { name: /Importar \d/ }).click();
-  await expect(page.getByText(/¿Crear 1 recibo\(s\) fijo\(s\)\?/)).toBeVisible({ timeout: 10_000 });
-  await page.getByRole("button", { name: /Crear recibos fijos/i }).click();
+  await expect(page.getByText(/¿Crear 1 recibo\?/)).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: /Crear recibos/i }).click();
 
   // Y donde de verdad se ve: en Plan solo puede haber UN recibo de Iberdrola, no tres.
   // (El aviso final no sirve de prueba: en pruebas la nube no confirma el lote y el toast pasa a

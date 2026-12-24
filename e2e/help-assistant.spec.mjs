@@ -136,7 +136,7 @@ test("404, 429, 503, timeout y flag OFF avisan sin borrar la ayuda local",async(
     // Cada pregunta nueva empieza limpia; «otra vez» solo aparece tras fallar SU intento.
     await dialog.getByRole("button",{name:"Probar con más ayuda",exact:true}).click();
     await expect(dialog.getByRole("alert")).toContainText(kind==="429"?/límite temporal/i:/ayuda local sigue disponible/i);
-    await expect(dialog.getByRole("button",{name:"Probar otra vez",exact:true})).toBeVisible();
+    await expect(dialog.getByRole("button",{name:"Volver a intentarlo",exact:true})).toBeVisible();
     await expect(dialog.getByRole("button",{name:"Gastar en efectivo",exact:true})).toBeVisible();
   }
 });

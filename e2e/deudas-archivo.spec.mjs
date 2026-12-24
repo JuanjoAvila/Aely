@@ -24,14 +24,14 @@ test("saldo proyectado cero pide confirmación; archivar conserva la cuota y per
   await openDebts(page);
   const cards=page.locator("[data-debt-id]");
   await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toContainText("Saldo estimado: 0 €");
+  await expect(cards.first()).toContainText("Según tus cuotas ya no debes nada");
   await abreCierre(cards.first());
-  await expect(page.getByRole("dialog")).toContainText("no crea pagos");
+  await expect(page.getByRole("dialog")).toContainText("Tus movimientos no cambian");
   await page.getByRole("dialog").getByRole("button",{name:"Cancelar"}).click();
-  await expect(cards.first()).toContainText("Saldo estimado: 0 €");
+  await expect(cards.first()).toContainText("Según tus cuotas ya no debes nada");
   await abreCierre(cards.first());
-  await page.getByRole("dialog").getByRole("button",{name:"Marcar liquidada"}).click();
-  await expect(cards.first()).toContainText("Liquidada");
+  await page.getByRole("dialog").getByRole("button",{name:"Sí, terminada"}).click();
+  await expect(cards.first()).toContainText("Terminada");
   await abreCierre(cards.first());
   await expect(cards).toHaveCount(0);
   await expect(page.getByRole("button",{name:/Deudas archivadas \(1\)/})).toBeVisible();
@@ -51,7 +51,7 @@ test("saldo proyectado cero pide confirmación; archivar conserva la cuota y per
   await page.getByRole("button",{name:/Deudas archivadas \(1\)/}).click();
   await page.locator('[data-archived-debt="d-archivada"]').getByRole("button",{name:"Volver a mostrar"}).click();
   await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toContainText("Liquidada");
+  await expect(cards.first()).toContainText("Terminada");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")).debts[0].archivedAt)).toBeFalsy();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")));
   expect(saved.debts).toHaveLength(1);
@@ -70,7 +70,7 @@ test("la amortización total marca la deuda una vez y no crea un movimiento",asy
   await ask.locator(".ask-in").fill("80");
   await ask.getByRole("button",{name:/Amortizar/}).click();
   await expect(page.getByRole("dialog",{name:"Editar deuda",exact:true})).toHaveCount(0);
-  await expect(page.locator("[data-debt-id]")).toContainText("Liquidada");
+  await expect(page.locator("[data-debt-id]")).toContainText("Terminada");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")).debts[0].settledAt)).toBeTruthy();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")));
   expect(saved.debts).toHaveLength(1);
@@ -84,7 +84,7 @@ test("una deuda con cuotas vinculadas no se puede borrar y conserva su nombre",a
   await openDebts(page);
   await page.locator("[data-debt-id]").click();
   await page.locator('[data-act="ficha-editar"]').click();
-  await page.getByRole("dialog",{name:"Editar deuda",exact:true}).getByRole("button",{name:"Eliminar esta deuda"}).click();
+  await page.getByRole("dialog",{name:"Editar deuda",exact:true}).getByRole("button",{name:"Borrar esta deuda"}).click();
   await expect(page.locator("[data-debt-id]")).toHaveCount(1);
   await expect(page.locator("[data-debt-id]")).toContainText("Préstamo ejemplo");
 });
@@ -98,8 +98,8 @@ test("un saldo positivo corregido en otro dispositivo no queda oculto por el arc
 });
 
 for(const lang of [
-  {id:"en",estimated:"Estimated balance",confirm:"Mark as settled",archive:"Archive debt"},
-  {id:"ca",estimated:"Saldo estimat",confirm:"Marca'l com a liquidat",archive:"Arxiva el deute"},
+  {id:"en",estimated:"By your instalments you owe nothing",confirm:"Yes, paid off",archive:"Archive debt"},
+  {id:"ca",estimated:"Segons les teves quotes ja no deus res",confirm:"Sí, acabat",archive:"Arxiva el deute"},
 ]) test(`liquidación y archivo están traducidos (${lang.id})`,async({page})=>{
   await seedLoggedInDashboard(page,{debts:[debt],settings:{autoPrices:false,theme:"green",lang:lang.id}});
   await openDebts(page);

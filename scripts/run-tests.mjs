@@ -154,6 +154,7 @@ const steps = [
   ["pure-logic-notes", ["node", "tests/pure-logic-notes.test.mjs"]],
   ["beta-source-parse", ["node", "tests/beta-source-parse.test.mjs"]],
   ["i18n-keys", ["node", "tests/i18n-keys.test.mjs"]],
+  ["textos-singular-y-aparato", ["node", "tests/textos-singular-y-aparato.test.mjs"]],
   ["sin-cuenta-textos", ["node", "tests/sin-cuenta-textos.test.mjs"]],
   ["i18n-categorias", ["node", "tests/i18n-categorias.test.mjs"]],
   ["i18n-bundle", ["node", "tests/i18n-bundle.test.mjs"]],
@@ -239,11 +240,7 @@ const steps = [
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
   ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
-  // Marcar a mano una compra como Inversión no la suma al fondo del plan, y quitarla no resta dos veces (23/12).
-  ["inversion-a-mano", ["node", "tests/inversion-a-mano.test.mjs"]],
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
-  // El banco corrige la cuenta de un movimiento: sigue siendo uno, no se cuenta dos veces (23/12).
-  ["cuenta-corregida", ["node", "tests/cuenta-corregida.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
@@ -433,6 +430,7 @@ const steps = [
   ["ingresos-como-recibos", ["node", "tests/ingresos-como-recibos.test.mjs"]],
   ["traspasos-tedeben-230", ["node", "tests/traspasos-tedeben-230.test.mjs"]],
   ["traspaso-nombre-234", ["node", "tests/traspaso-nombre-234.test.mjs"]],
+  ["traspaso-guardado-transferencia", ["node", "--test", "tests/traspaso-guardado-transferencia.test.mjs"]],
   ["enlace-otro-banco-231", ["node", "tests/enlace-otro-banco-231.test.mjs"]],
   ["cifras-por-idioma", ["node", "tests/cifras-por-idioma.test.mjs"]],
   ["rol-cuenta-sin-salto", ["node", "tests/rol-cuenta-sin-salto.test.mjs"]],

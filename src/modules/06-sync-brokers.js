@@ -535,6 +535,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
   };
   const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
+  const rcCampo=rcAdmin&&(err===t("mi_recaptcha")||err===t("mi_rc_fail_gen")||err===t("mi_rc_rejected"));
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
     ? React.createElement(React.Fragment,null,
@@ -549,9 +550,10 @@ function MyInvestorSync({state, set, onConn, showToast}){
             React.createElement("input",{type:"checkbox",checked:remember,onChange:function(e){ setRemember(e.target.checked); },style:{marginTop:2}}),
             React.createElement("span",null,t("mi_remember"))),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!cid.trim()||!pass,onClick:doConnect}, busy?t("mi_connecting"):t("mi_connect")),
-          // Campo avanzado del site key de reCAPTCHA: aparece al saltar el captcha (o si ya hay uno
-          // guardado). Con él la app intenta resolver el captcha sola en la WebView (2026-07-20).
-          rcAdmin && (err===t("mi_recaptcha") || err===t("mi_rc_fail_gen") || err===t("mi_rc_rejected") || rcKey) && React.createElement("div",{style:{marginTop:12,paddingTop:10,borderTop:"1px solid var(--line-soft)"}},
+          // Campo avanzado del site key de reCAPTCHA: solo sale cuando el camino normal ha fallado por el
+          // captcha, aunque ya haya uno guardado (decisión 8 del 24/12/2026). Con él la app intenta
+          // resolver el captcha sola en la WebView (2026-07-20).
+          rcCampo && React.createElement("div",{style:{marginTop:12,paddingTop:10,borderTop:"1px solid var(--line-soft)"}},
             React.createElement("div",{style:{fontSize:12,color:"var(--muted)",lineHeight:1.5,marginBottom:6}}, t("mi_rc_key_hint")),
             React.createElement("input",{className:"af-in",style:Object.assign({},inpStyle,{fontFamily:"monospace",fontSize:13}),placeholder:"6L…",autoComplete:"off",value:rcKey,onChange:function(e){ const v=e.target.value.trim(); setRcKey(v); try{ if(v) localStorage.setItem("_miRcKey",v); else localStorage.removeItem("_miRcKey"); }catch(_){} }}),
             rcKey && React.createElement("div",{style:{fontSize:11.5,color:"var(--mint)",marginTop:6}}, t("mi_rc_key_saved")),
@@ -559,7 +561,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
             // toda la app, no solo aquí — feedback 2026-07-21) y sus términos piden citarlo en el flujo.
             rcKey && React.createElement("div",{style:{fontSize:10.5,color:"var(--muted-2)",marginTop:4}}, t("mi_rc_badge_note"))),
           // Con un site key guardado de antes la app lo sigue usando: la cita a Google se queda.
-          !rcAdmin && rcKey && React.createElement("div",{style:{fontSize:10.5,color:"var(--muted-2)",marginTop:8}}, t("mi_rc_badge_note"))
+          !rcCampo && rcKey && React.createElement("div",{style:{fontSize:10.5,color:"var(--muted-2)",marginTop:8}}, t("mi_rc_badge_note"))
         ),
         step==="otp" && React.createElement(React.Fragment,null,
           React.createElement("div",{className:"hint",style:{marginTop:0}},t("mi_otp_intro")),

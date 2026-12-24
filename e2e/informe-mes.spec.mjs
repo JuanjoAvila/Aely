@@ -95,7 +95,7 @@ async function shareFromPreview(page){
   await expect.poll(()=>page.evaluate(()=>window.__reportShares.length)).toBe(1);
 }
 async function share(page,card,filename){
-  await card.getByRole("button",{name:/Crear imagen del informe/i}).click();
+  await card.getByRole("button",{name:/Crear imagen del mes/i}).click();
   // Primero la vista previa (19/11/2026); compartir es una acción de ella, no un salto directo.
   await shareFromPreview(page);
   const data=await page.evaluate(()=>({text:window.__reportTexts.join(" ").replace(/\s/g," "),files:window.__reportShares[0]}));
@@ -113,10 +113,10 @@ test("histórico: DOM y canvas usan 480,23 y75% aunque hoy tenga900",async({page
 });
 
 for(const [kind,snapshot,reason] of [
-  ["ausente",undefined,"Límite de este mes no guardado"],
-  ["cero",0,"Este mes no tenía límite configurado"],
-  ["inválido","0x10","Límite de este mes no disponible"],
-  ["null",null,"Límite de este mes no guardado"]]){
+  ["ausente",undefined,"Presupuesto de este mes no guardado"],
+  ["cero",0,"Este mes no tenía presupuesto"],
+  ["inválido","0x10","Presupuesto de este mes no disponible"],
+  ["null",null,"Presupuesto de este mes no guardado"]]){
   test("histórico "+kind+": motivo propio igual en DOM e imagen, sin porcentaje",async({page})=>{
     const s=fixture(snapshot);if(kind==="ausente")delete s.budgetByMonth;
     const card=await open(page,s);await expect(card).toContainText(reason);await expect(card).not.toContainText(/\d+%/);

@@ -74,7 +74,7 @@ test("★ «Renovar» que falla antes de salir de la app: el banco no se da por 
 test("★ la fila se cortó al intentarlo: nunca «sigue funcionando», y Mis bancos deja reconectar", async ({ page }) => {
   await abre(page, { fila: { status: "pending", valid_until: en(90) }, marca: salio(VU), url: "/?bank=error&msg=error",
     issues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "pending", corto: true }] });
-  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await expect.poll(() => avisos(page)).toContain("No se ha podido conectar el banco. Vuelve a intentarlo.");
   await cartera(page);
   const caja = page.locator(".v4-bank-issues");
   await expect(caja).toHaveCount(1);
@@ -97,7 +97,7 @@ test("★ la fila se cortó al intentarlo: nunca «sigue funcionando», y Mis ba
 test("el que nunca llegó a conectarse sigue siendo «a medio conectar»", async ({ page }) => {
   await abre(page, { fila: { status: "pending", last_sync: null }, url: "/?bank=error&msg=error",
     issues: [{ aspsp: "CaixaBank", ent: "caixabank", kind: "pending" }] });
-  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await expect.poll(() => avisos(page)).toContain("No se ha podido conectar el banco. Vuelve a intentarlo.");
   await cartera(page);
   await expect(page.locator(".v4-bank-issues")).toContainText("CaixaBank se quedó a medio conectar");
 });
@@ -150,7 +150,7 @@ const marcaDe = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem("
 
 test("★ el error de un banco llega con otro en marcha: aviso de siempre y no se acusa a ninguno", async ({ page }) => {
   await abre(page, { dos: true, marca: marcaDos(), url: "/?bank=error&msg=error" });
-  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await expect.poll(() => avisos(page)).toContain("No se ha podido conectar el banco. Vuelve a intentarlo.");
   await cartera(page);
   await page.waitForTimeout(1200);
   expect(await avisos(page)).not.toMatch(/Revolut|CaixaBank|Sigue funcionando/);
@@ -172,7 +172,7 @@ test("el éxito del banco en marcha cierra su intento", async ({ page }) => {
 
 test("★ el intento se hizo en la cartera propia y la que se ve es la compartida: aviso de siempre", async ({ page }) => {
   await abre(page, { dueno: OTRA, marca: salio(VU), url: "/?bank=error&msg=error" });
-  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await expect.poll(() => avisos(page)).toContain("No se ha podido conectar el banco. Vuelve a intentarlo.");
   await cartera(page);
   await page.waitForTimeout(1200);
   expect(await avisos(page)).not.toMatch(/CaixaBank|Sigue funcionando/);
@@ -181,7 +181,7 @@ test("★ el intento se hizo en la cartera propia y la que se ve es la compartid
 
 test("★ una salida apuntada por la versión de antes, sin cartera: aviso de siempre", async ({ page }) => {
   await abre(page, { marca: Object.assign(salio(VU), { o: undefined }), url: "/?bank=error&msg=error" });
-  await expect.poll(() => avisos(page)).toContain("No se pudo conectar el banco");
+  await expect.poll(() => avisos(page)).toContain("No se ha podido conectar el banco. Vuelve a intentarlo.");
   expect(await avisos(page)).not.toContain("Sigue funcionando");
 });
 
@@ -308,7 +308,7 @@ for (const ok of [true, false]) test("★ entra otra persona con el permiso en e
   // Aún no se sabe de quién es su cartera, y el banco de la persona de antes ya no se ve.
   await expect(caduca(page)).toHaveCount(0);
   await suelta(page, "fn:bank-connect");
-  await expect.poll(() => avisos(page)).toContain(ok ? "La cartera ha cambiado" : "No se pudo conectar el banco");
+  await expect.poll(() => avisos(page)).toContain(ok ? "La cartera ha cambiado" : "No se ha podido conectar el banco. Vuelve a intentarlo.");
   expect(await avisos(page)).not.toMatch(/CaixaBank|Sigue funcionando/);
   expect(await marcas(page)).toEqual([null, 1]);
   expect(page.url()).not.toContain("bank.invalid");

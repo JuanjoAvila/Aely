@@ -155,7 +155,7 @@ test.describe("bienvenida a 360 px", () => {
   test("en la app de Android, con lector, la tarjeta 2 sí habla del aviso", async ({ page }) => {
     await bienvenida(page, () => { window.Capacitor = { isNativePlatform: () => false, Plugins: { MiCartera: new Proxy({ addListener: async () => ({ remove() {} }) },
       { get: (t, k) => t[k] || (() => Promise.resolve({})) }) } }; });
-    await expect(page.locator(".v4-ob-card-s").nth(1)).toHaveText("Pagas y el aviso se apunta solo.");
+    await expect(page.locator(".v4-ob-card-s").nth(1)).toHaveText("Pagas y el gasto se apunta solo.");
   });
 });
 

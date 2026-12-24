@@ -64,7 +64,7 @@ test("quien no es dueño no ve regenerar ni quitar", async ({ page }) => {
 test("unirse sin la 0028 cae a la RPC de antes", async ({ page }) => {
   await abrirHogar(page, { __cloudRows: { household_members: [], households: [], household_snapshots: [] },
     __cloudRpc: { join_household_by_code: { data: HID, error: null } } });
-  await page.getByRole("button", { name: "Unirme con código" }).click();
+  await page.getByRole("button", { name: "Unirme con un código" }).click();
   await page.getByPlaceholder("Código de invitación").fill("abcdefghjk");
   await page.getByRole("button", { name: "Unirme", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window.__e2eRpcCalls || []).map((c) => c.name).filter((n) => n !== "datos_mi_dueno"))).toEqual(["join_household", "join_household_by_code"]);

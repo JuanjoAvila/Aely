@@ -36,7 +36,7 @@ async function abre(page, enlace, estado) {
 // Pulsa «Sincronizar bancos» en Cartera y devuelve las filas del resultado; la Liquidez, la que se ve detrás.
 async function sincroniza(page, liquidez) {
   await pestana(page, "cartera").click();
-  await page.getByRole("button", { name: "Sincronizar bancos", exact: true }).click();
+  await page.getByRole("button", { name: "Actualizar bancos", exact: true }).click();
   const hoja = page.locator(".sync-report");
   await expect(hoja).toBeVisible();
   const filas = (await hoja.locator(".sync-report-row").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim());

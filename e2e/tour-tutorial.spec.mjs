@@ -152,7 +152,7 @@ test("Ajustes → Ver el tutorial reabre el mismo tour, ya con los pasos de gest
   await page.locator(".settings-push.open input").first().fill("tutorial");
   await page
     .locator(".settings-push.open")
-    .getByText(/Ver el tutorial|See the tour|Veure el tutorial/i)
+    .getByText(/Ver el tutorial|See the tour|Mostra el tutorial/i)
     .first()
     .click();
 

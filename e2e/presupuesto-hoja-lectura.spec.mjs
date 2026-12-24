@@ -124,7 +124,7 @@ const euros = (s) => Number(String(s).replace(/\D/g, ""));
 const contador = async (page) => euros(await hoja(page).locator(".v4-ob-stepper .serif").textContent());
 const abreHoja = async (page) => {
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  await page.getByRole("button", { name: "Ponle un presupuesto" }).or(page.locator(".v4-budget")).first().click();
+  await page.getByRole("button", { name: "Poner presupuesto" }).or(page.locator(".v4-budget")).first().click();
   await expect(hoja(page)).toBeVisible();
 };
 const presupuesto = (page) => page.evaluate(() => loadState().budget);

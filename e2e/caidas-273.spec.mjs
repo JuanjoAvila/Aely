@@ -22,7 +22,7 @@ function apuntarConDosFilas() {
 }
 
 const sinCaida = async (page, errores) => {
-  await expect(page.getByText(/Algo se ha torcido/)).toHaveCount(0);
+  await expect(page.getByText(/Algo ha fallado/)).toHaveCount(0);
   expect(errores.filter((e) => /#185|Maximum update depth|Invalid time value/.test(e))).toEqual([]);
 };
 const escucha = (page) => {

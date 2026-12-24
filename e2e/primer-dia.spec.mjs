@@ -145,7 +145,7 @@ test("Tus inversiones vacía no dice que valen 0,00 €", async ({ page, context
   await raiz(page).getByTestId("cartera-mas").click();
   await raiz(page).getByRole("button", { name: "Ver todas tus inversiones" }).click();
   await expect(page.getByText("Aún no hay inversiones")).toBeVisible();
-  await expect(page.locator(".v4-investments-full")).not.toContainText("VALEN AHORA");
+  await expect(page.locator(".v4-investments-full")).not.toContainText("Valen ahora");
   await expect(page.locator(".v4-investments-full")).not.toContainText("0,00 €");
 });
 
@@ -222,7 +222,7 @@ test("en inglés y catalán, la cuenta «Familia» de la deuda sale traducida", 
 
 // Un mismo recorrido en los tres idiomas. Salvo al probar la detección, fijamos la
 // preferencia antes del alta para poder distinguir fallos de idioma y de pantalla.
-const bienvenidas = { es: "Bienvenido/a", en: "Welcome", ca: "Benvingut/da" };
+const bienvenidas = { es: "Te damos la bienvenida", en: "Welcome", ca: "Et donem la benvinguda" };
 function enMovil(caso, prueba) {
   for (const [lg, locale] of Object.entries({ es: "es-ES", en: "en-GB", ca: "ca-ES" })) {
     test.describe(caso + " · " + lg, () => {
@@ -338,7 +338,7 @@ enMovil("PD2 · primera cuenta sin conexión bancaria", async (page, lg) => {
   await pestana(page, "cartera");
   await expect(raiz(page).getByTestId("hero-first-acc")).toBeVisible();
   await captura(page, "02-cartera", lg);
-  await expect(abrirManual(page)).toHaveText({ es: "Añadir cuenta manual", en: "Add manual account", ca: "Afegir compte manual" }[lg]);
+  await expect(abrirManual(page)).toHaveText({ es: "Añadir cuenta a mano", en: "Add account by hand", ca: "Afegeix un compte a mà" }[lg]);
   const hoja = await cuentaManual(page, "ing", "500,25");
   await captura(page, "02-saldo", lg);
   await dobleToque(hoja.locator('[data-act="manual-save"]'));
@@ -600,7 +600,7 @@ enMovil("PD4 · cuota de este mes antes de guardar", async (page, lg) => {
   await hoja.locator('[data-act="hoja-guardar"]').scrollIntoViewIfNeeded();
   await captura(page, "04-deuda", lg);
   await expect.soft(hoja.getByTestId("debt-this-month")).toContainText({
-    es: "la cuota de este mes", en: "this month’s payment", ca: "la quota d’aquest mes"
+    es: "la cuota de este mes", en: "this month's instalment", ca: "la quota d’aquest mes"
   }[lg]);
   await hoja.locator('[data-act="hoja-guardar"]').click();
   // La fila da la cuota. La cabecera indica el saldo pendiente.
@@ -745,7 +745,7 @@ enMovil("PD7 · terminología de inversiones en la lista y la ficha", async (pag
   await primerDia(page, lg);
   await pestana(page, "cartera");
   await raiz(page).getByTestId("cartera-mas").click();
-  await raiz(page).getByRole("button", { name: { es: "Ver todas tus inversiones", en: "See all your investments", ca: "Veure totes les inversions" }[lg] }).click();
+  await raiz(page).getByRole("button", { name: { es: "Ver todas tus inversiones", en: "See all your investments", ca: "Mostra totes les inversions" }[lg] }).click();
   const pantalla = page.locator(".v4-investments-full");
   const vacio = pantalla.locator("[data-inv-empty]");
   await expect(vacio).toBeVisible();

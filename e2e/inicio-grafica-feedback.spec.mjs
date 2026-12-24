@@ -83,9 +83,9 @@ for (const lang of ["es", "en", "ca"]) test("histórico desde junio: 1M y 3M, si
   await expect(sheet).toBeVisible();
   expect(await page.evaluate(() => [document.documentElement.scrollHeight, document.querySelector(".v42-cycle-section").getBoundingClientRect().top])).toEqual(antes);
   expect(await filas(page)).toEqual({
-    es: [["Cuentas", "movimientos reales desde " + fechaCorta("2026-06-15", "es")], ["Inversiones, bienes y cuentas manuales", "valor conocido mantenido"], ["Deudas", "según sus cuotas; las cuotas sin tipo de interés se cuentan enteras como capital"], ["Comparación", "frente al mismo día del mes pasado"]],
-    en: [["Accounts", "real transactions from " + fechaCorta("2026-06-15", "en")], ["Investments, property and manual accounts", "known value kept"], ["Debts", "by their payment schedule; payments with no interest rate count in full as capital"], ["Comparison", "against the same day last month"]],
-    ca: [["Comptes", "moviments reals des de " + fechaCorta("2026-06-15", "ca")], ["Inversions, béns i comptes manuals", "valor conegut mantingut"], ["Deutes", "segons les seves quotes; les quotes sense tipus d\'interès es compten senceres com a capital"], ["Comparació", "davant del mateix dia del mes passat"]] }[lang]);
+    es: [["Cuentas", "movimientos reales desde " + fechaCorta("2026-06-15", "es")], ["Inversiones, bienes y cuentas manuales", "se mantiene el valor conocido"], ["Deudas", "según sus cuotas; las cuotas sin tipo de interés se cuentan enteras como capital"], ["Comparación", "frente al mismo día del mes pasado"]],
+    en: [["Accounts", "real transactions from " + fechaCorta("2026-06-15", "en")], ["Investments, property and manual accounts", "the known value is kept"], ["Debts", "by their payment schedule; payments with no interest rate count in full as capital"], ["Comparison", "against the same day last month"]],
+    ca: [["Comptes", "moviments reals des de " + fechaCorta("2026-06-15", "ca")], ["Inversions, béns i comptes manuals", "es manté el valor conegut"], ["Deutes", "segons les seves quotes; les quotes sense tipus d\'interès es compten senceres com a capital"], ["Comparació", "davant del mateix dia del mes passat"]] }[lang]);
   expect(await page.evaluate(() => document.activeElement && document.activeElement.closest('[data-sheet="net-info"]') != null)).toBe(true);
   // Ninguna fila se sale de la hoja ni se corta.
   expect(await sheet.evaluate((el) => [...el.querySelectorAll(".row")].every((r) => r.scrollWidth <= r.clientWidth + 1 && r.getBoundingClientRect().right <= el.getBoundingClientRect().right))).toBe(true);
@@ -140,6 +140,6 @@ test("sin bancos: una hucha con cierres y un piso tienen gráfica, sin veredicto
   await hero.locator(".v42-net-info").click();
   // La hucha arranca la gráfica con su primer cierre: no hay «antes» que declarar; los bienes sí.
   // Entre su cierre del 20/9 y hoy no hay otro: la línea va recta y se dice (gráfica 1M, 30/11/2026).
-  expect(await filas(page)).toEqual([["Cuentas", "movimientos reales desde " + fechaCorta("2026-09-20", "es")], ["Bienes", "valor conocido mantenido"],
+  expect(await filas(page)).toEqual([["Cuentas", "movimientos reales desde " + fechaCorta("2026-09-20", "es")], ["Bienes", "se mantiene el valor conocido"],
     ["Desde el " + fechaCorta("2026-09-20", "es"), "Cuentas manuales: sin datos hasta hoy, la línea va recta"]]);
 });

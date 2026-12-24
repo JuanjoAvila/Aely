@@ -344,7 +344,7 @@ test('FIN17 H2 conserva640 incierto con aviso/código cerrado; no rebaja el RED 
  assert.equal(a.state.obAbsorbedIssue,undefined);assert.equal(a.c.obAbsorbedTakeNotice(''),true);assert.ok(db.events.some(e=>e.row.message==='ob_absorbed'&&e.row.detail==='{"code":"owner"}'));
  assert.equal(a.c.mcLogEvent('error','ob_absorbed','{"code":"owner","amount":999,"owner":"private"}').detail,'{"code":"owner"}');
  assert.equal(a.c.mcLogEvent('error','ob_absorbed','{"code":"private"}'),null);
- assert.equal(vm.runInContext('LANG.es.ob_absorbed_review',a.c),'Hay movimientos pendientes de revisar');
+ assert.equal(vm.runInContext('LANG.es.ob_absorbed_review',a.c),'Hay movimientos por revisar');
  assert.ok(vm.runInContext('LANG.en.ob_absorbed_review&&LANG.ca.ob_absorbed_review',a.c));
 });
 

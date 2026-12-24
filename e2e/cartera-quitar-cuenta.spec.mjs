@@ -41,7 +41,7 @@ test("una Revolut conjunta caducada, sin rol, se puede quitar y sus movimientos 
 
   const quitar = ficha.locator(".v4-ficha-quitar");
   await expect(quitar).toBeVisible();
-  await expect(quitar).toContainText(/Quitar esta cuenta|Remove this account|Treure aquest compte/i);
+  await expect(quitar).toContainText(/Quitar esta cuenta|Remove this account|Treu aquest compte/i);
   await quitar.click();
   await ficha.locator(".v4-ficha-quitar").filter({ hasText: /Sí, quitar|Yes, remove|Sí, treu/i }).click();
 

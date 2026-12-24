@@ -17,10 +17,10 @@ test("Ajustes: borrar cuenta pide confirmación", async ({ page }) => {
 
   await page.getByRole("button", { name: /Tu cuenta|Your account|El teu compte/i }).click();
 
-  const del = page.getByText(/Borrar mi cuenta|Delete my account|Esborrar el meu compte/i);
+  const del = page.getByText(/Borrar mi cuenta|Delete my account|Esborra el meu compte/i);
   await del.scrollIntoViewIfNeeded();
   await del.click();
 
-  const confirm = page.getByText(/Sí, borrar todo|Yes, delete everything|Sí, esborrar tot/i);
+  const confirm = page.getByText(/Sí, borrar todo|Yes, delete everything|Sí, esborra-ho tot/i);
   await expect(confirm).toBeVisible({ timeout: 5_000 });
 });

@@ -103,7 +103,7 @@ test("Sync manual con sesión ya viva también avisa una vez", async ({ page }) 
 
   await page.locator('.v4-banks-push .bk-row[data-broker="trade_republic"]').click();
   const tr = page.locator('.bk-ficha [data-broker-flow="trade_republic"]');
-  await tr.getByRole("button", { name: "Sincronizar ahora", exact: true }).click();
+  await tr.getByRole("button", { name: "Actualizar ahora", exact: true }).click();
   await expect(page.locator(".toast").filter({ hasText: toastOk })).toBeVisible({ timeout: 10_000 });
 });
 
@@ -122,7 +122,7 @@ test("un login rechazado pinta una sola línea, sin el diagnóstico del puente",
   await tr.locator('input[type="password"]').fill("1234");
   await tr.getByRole("button", { name: "Conectar", exact: true }).click();
   const box = tr.locator(".alarmbox");
-  await expect(box).toHaveText("Trade Republic ha cambiado su inicio de sesión. Actualiza la app para volver a conectar.");
+  await expect(box).toHaveText("Trade Republic ha cambiado su inicio de sesión. Actualiza la app para reconectar.");
   await expect(tr).not.toContainText(/jar\[|snap\[|edad=|restore=|HTTP/);
 });
 

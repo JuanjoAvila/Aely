@@ -516,13 +516,17 @@ window._mcSignalApkUpdate=function(info, silent){
    y 34 no es mayor que 34—, así que la app se quedaba tan tranquila y él sin saber por qué.
    `_mcApkWhy` guarda SIEMPRE en una línea qué se ha mirado y qué ha salido (qué canal, qué número
    ofrece y cuál llevas puesto), y Ajustes lo pega al «estás a la última». Un motivo escrito vale
-   más que otra ronda de suposiciones. */
+   más que otra ronda de suposiciones.
+   `_mcApkLlano` es lo que oye quien no prueba (decisión 8 del 24/12/2026): canales y números solo en
+   el canal beta. Si no se ha podido mirar, se dice; nunca «estás a la última» sin saberlo. */
 window._mcApkWhy=null;
+window._mcApkLlano="";
+window._mcApkDice=function(){ return (mcChannel()==="beta"?window._mcApkWhy:window._mcApkLlano)||""; };
 window._mcCheckApkUpdate=function(opts){
   var manual=opts&&opts.manual;
   var toast=opts&&opts.showToast;
   var autoInstall=opts&&opts.autoInstall!==false;   // al detectar APK nueva, abre el instalador sola
-  var porque=function(m){ window._mcApkWhy=m; return false; };
+  var porque=function(m,llano){ window._mcApkWhy=m; window._mcApkLlano=llano||m; return false; };
   var mc=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MiCartera;
   if(!mc||!mc.appInfo) return Promise.resolve(porque(t("apk_why_noapp")));
   if(!mc.installApk) return Promise.resolve(porque(t("apk_why_oldapk")));
@@ -537,11 +541,12 @@ window._mcCheckApkUpdate=function(opts){
     .then(function(r){ var from=r.from; return Promise.resolve(r.json()).then(function(a){ return {a:a, from:from}; }); })
     .then(function(m){
       var a=m.a, canal=t(m.from==="beta"?"apk_ch_beta":"apk_ch_stable");
-      if(!a||!a.versionCode||!a.url) return porque(tf("apk_why_manifest",{ch:canal}));
+      if(!a||!a.versionCode||!a.url) return porque(tf("apk_why_manifest",{ch:canal}),t("lk_failed"));
       return mc.appInfo().then(function(info){
         var mia=info&&info.versionCode!=null?Number(info.versionCode):null;
-        if(mia==null) return porque(t("apk_why_noinfo"));
+        if(mia==null) return porque(t("apk_why_noinfo"),t("lk_failed"));
         window._mcApkWhy=tf("apk_why_state",{ch:canal, want:String(a.versionCode), have:String(mia)});
+        window._mcApkLlano="";
         if(Number(a.versionCode)<=mia) return false;
         var payload={url:a.url, versionName:a.versionName||("v"+a.versionCode), sha256:a.sha256};
         window._mcSignalApkUpdate(payload, !!manual);
@@ -567,7 +572,8 @@ window._mcCheckApkUpdate=function(opts){
     }).catch(function(e){
       var m=(e&&e.message)||String(e);
       window._mcApkWhy="⚠ "+m;
-      if(toast&&manual) toast("⚠ "+m);
+      window._mcApkLlano=t("lk_failed");
+      if(toast&&manual) toast(window._mcApkDice());
       try{ cloud.logEvent('error','APK '+mcChannel()+': '+m.slice(0,200)); }catch(_){}
       return false;
     });

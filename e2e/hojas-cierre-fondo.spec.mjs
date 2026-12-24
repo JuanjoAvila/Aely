@@ -57,7 +57,7 @@ const HOJAS = {
           accounts: [{ uid: "cx", ok: false, error: "eb_429", transactions: [] }] }] }, error: null } } });
       await page.locator('.botnav-tab[data-tour="cartera"]').click();
     },
-    abre: (page) => page.getByRole("button", { name: /Sincronizar bancos/i }).click(),
+    abre: (page) => page.getByRole("button", { name: /Actualizar bancos/i }).click(),
   },
   broker: {
     hoja: '[data-broker-api-sheet="kraken"]', boton: ".bx-x",

@@ -35,7 +35,7 @@ async function irACartera(page) {
 test("Hogar ya no cuelga del final de Cartera", async ({ page }) => {
   await abrirApp(page);
   await irACartera(page);
-  await expect(page.locator(".v4-screen").getByText(/Hogar y gastos compartidos/i)).toHaveCount(0);
+  await expect(page.locator(".v4-screen").getByText(/Hogar y gastos a medias/i)).toHaveCount(0);
 });
 
 test("se llega a Hogar desde el perfil, y se abre de verdad", async ({ page }) => {

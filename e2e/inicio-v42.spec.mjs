@@ -286,9 +286,9 @@ for(const lang of ["es","en","ca"])test("RONDA3 bien legado conserva gráfica y 
   await expect(hero.getByTestId("inicio-net-coverage")).toHaveCount(0);
   await hero.locator(".v42-net-info").click();
   expect(await filas(page)).toEqual({
-    es:[["Cuentas","movimientos reales desde "+fecha("2026-08-01","es")],["Bienes","valor conocido mantenido"]],
-    en:[["Accounts","real transactions from "+fecha("2026-08-01","en")],["Property","known value kept"]],
-    ca:[["Comptes","moviments reals des de "+fecha("2026-08-01","ca")],["Béns","valor conegut mantingut"]]}[lang]);
+    es:[["Cuentas","movimientos reales desde "+fecha("2026-08-01","es")],["Bienes","se mantiene el valor conocido"]],
+    en:[["Accounts","real transactions from "+fecha("2026-08-01","en")],["Property","the known value is kept"]],
+    ca:[["Comptes","moviments reals des de "+fecha("2026-08-01","ca")],["Béns","es manté el valor conegut"]]}[lang]);
   const stored=await ownGoodsState(page);expect(stored.history?.["legacy-home"]).toBeUndefined();
 });
 test("RONDA3 piso que llega de la nube no nace al montar el móvil",async({page})=>{
@@ -342,7 +342,7 @@ test("revalorar un bien heredado conserva la gráfica y su valor anterior",async
   await expect(hero.getByTestId("inicio-net-delta")).toHaveText("Aún sin datos para comparar");
   await expect(hero.getByTestId("inicio-net-coverage")).toHaveCount(0);
   await hero.locator(".v42-net-info").click();
-  expect(await filas(page)).toEqual([["Cuentas","movimientos reales desde 1 ago"],["Bienes","valor conocido mantenido"]]);
+  expect(await filas(page)).toEqual([["Cuentas","movimientos reales desde 1 ago"],["Bienes","se mantiene el valor conocido"]]);
 });
 test("RONDA3 banco a hucha con escalones mantiene el patrimonio plano",async({page})=>{
   await openGoodsHistory(page,{accounts:[{...goodsBank,value:300},{id:"manual-hucha",ent:"revolut",value:600,role:"fijos"}],
@@ -389,8 +389,8 @@ for(const lang of ["es","en","ca"])test("cartera heredada ve la gráfica el prim
   await hero.locator(".v42-net-info").click();
   // Tres filas y ya, por tipo, sin nombrar cuenta a cuenta (13/10: «el textaco… enorme»).
   expect(await filas(page)).toEqual({
-    es:[["Cuentas","movimientos reales desde "+fecha("2026-06-15","es")],["Inversiones, bienes y cuentas manuales","valor conocido mantenido"],["Deudas","según sus cuotas; las cuotas sin tipo de interés se cuentan enteras como capital"],["Comparación","desde el principio"]],
-    en:[["Accounts","real transactions from "+fecha("2026-06-15","en")],["Investments, property and manual accounts","known value kept"],["Debts","by their payment schedule; payments with no interest rate count in full as capital"],["Comparison","since the start"]],
-    ca:[["Comptes","moviments reals des de "+fecha("2026-06-15","ca")],["Inversions, béns i comptes manuals","valor conegut mantingut"],["Deutes","segons les seves quotes; les quotes sense tipus d\'interès es compten senceres com a capital"],["Comparació","des del principi"]]}[lang]);
+    es:[["Cuentas","movimientos reales desde "+fecha("2026-06-15","es")],["Inversiones, bienes y cuentas manuales","se mantiene el valor conocido"],["Deudas","según sus cuotas; las cuotas sin tipo de interés se cuentan enteras como capital"],["Comparación","desde el principio"]],
+    en:[["Accounts","real transactions from "+fecha("2026-06-15","en")],["Investments, property and manual accounts","the known value is kept"],["Debts","by their payment schedule; payments with no interest rate count in full as capital"],["Comparison","since the start"]],
+    ca:[["Comptes","moviments reals des de "+fecha("2026-06-15","ca")],["Inversions, béns i comptes manuals","es manté el valor conegut"],["Deutes","segons les seves quotes; les quotes sense tipus d\'interès es compten senceres com a capital"],["Comparació","des del principi"]]}[lang]);
   await page.mouse.click(10,60);await expect(page.locator('[data-sheet="net-info"]')).toHaveCount(0);
 });

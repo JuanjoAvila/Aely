@@ -105,13 +105,13 @@ test("«Añadir» conecta cuentas, el icono de sincronizar tiene 44 px de dedo y
   await expect(anadir).toHaveText("Añadir");
   await expect(anadir).toHaveAttribute("aria-label", "Conectar cuentas");
   await expect(page.locator('.page .v4-ic-mini[aria-label="Conectar cuentas"]')).toHaveCount(0);
-  const icono = page.locator('.page .v4-ic-mini[aria-label="Sincronizar bancos"]');
+  const icono = page.locator('.page .v4-ic-mini[aria-label="Actualizar bancos"]');
   expect((await icono.boundingBox()).width).toBeLessThan(40);   // el dibujo no cambia
   // Medido dentro de la página y repetido hasta que el carrusel de pestañas se asienta: un
   // rectángulo tomado a media transición ya no está donde cae el punto.
   const toques = () => page.evaluate(() => {
     const dentro = (el, px, py) => { const hit = document.elementFromPoint(px, py); return !!hit && (hit === el || el.contains(hit)); };
-    const syn = document.querySelector('.page .v4-ic-mini[aria-label="Sincronizar bancos"]');
+    const syn = document.querySelector('.page .v4-ic-mini[aria-label="Actualizar bancos"]');
     const r = syn.getBoundingClientRect();
     return [dentro(syn, r.left - 6, r.top + r.height / 2), dentro(syn, r.right + 5, r.top + r.height / 2),
       dentro(syn, r.left + r.width / 2, r.top - 6), dentro(syn, r.left + r.width / 2, r.bottom + 6), true];
