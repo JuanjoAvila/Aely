@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
 
 /* MI CICLO CON DOS NÓMINAS (petición del dueño, 21/12/2026). Nóminas el 28/11 y el 2/12, hoy 10/12:
-   el ciclo empieza el 28/11 (la más antigua, no la última) y «A dónde va tu sueldo» enseña lo que
+   el ciclo empieza el 28/11 (la más antigua, no la última) y «A dónde va tu nómina» enseña lo que
    entra entre las dos. Antes Gastos decía «Del 02/12» y el reparto se quedaba con 900 €. Cifras
    inventadas. La lógica la cubre tests/ciclo-varios-sueldos; aquí, que se PINTA. */
 test.use({ viewport:{width:375,height:812}, hasTouch:true, timezoneId:"Europe/Madrid" });

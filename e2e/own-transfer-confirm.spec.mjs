@@ -123,7 +123,7 @@ for(const direction of ['outgoing','incoming'])test(`PR352 memo real: ${directio
   await expect(action).toHaveCount(0);
   const after=await saved(page);expect(after.writes).toEqual([]);expect(after.remote).toEqual(before.remote);expect(after.expenses).toEqual(before.expenses);
 });
-const incomeText={es:['Es un traspaso entre mis cuentas','Contar como ingreso','Entrada guardada; salida sin confirmar'],en:['This is a transfer between my accounts','Count as income','Incoming saved; outgoing unconfirmed'],ca:['És un traspàs entre els meus comptes','Comptar com a ingrés','Entrada desada; sortida sense confirmar']};
+const incomeText={es:['Es un traspaso entre mis cuentas','Contar como ingreso','Entrada guardada. Puede que la salida no. Vuelve a intentarlo.'],en:['This is a transfer between my accounts','Count as income','Money in saved; money out may not be. Try again.'],ca:['És un traspàs entre els meus comptes','Compta com a ingrés','Entrada desada. Potser la sortida no. Torna-ho a provar.']};
 const incomeRow={...incoming,category:'ingreso'};
 for(const lang of ['es','en','ca'])test(`ingreso propio manual: sin pareja (${lang})`,async({page})=>{
   const sheet=await open(page,{lang,expenses:[incomeRow]}),before=await saved(page),action=sheet.getByTestId('exp-income-own');
@@ -162,11 +162,11 @@ for(const lang of ['es','en','ca'])test(`ingreso propio manual: resultado parcia
   await expect.poll(async()=>(await saved(page)).expenses.map(e=>e.category)).toEqual(['traspaso','otros']);
   const after=await saved(page);expect(after.remote.map(r=>r.cat)).toEqual(['traspaso','otros']);expect(after.expenses.map(e=>e.category)).toEqual(['traspaso','otros']);
   expect(after.writes).toHaveLength(2);expect(after.state.accounts).toEqual(before.state.accounts);await expect(sheet.getByTestId('exp-income-own-refresh')).toBeVisible();
-  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText({es:'Cambio sin confirmar',en:'Change unconfirmed',ca:'Canvi sense confirmar'}[lang]);
+  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText({es:'Puede que no se haya guardado',en:'May not be saved',ca:'Potser no s\'ha desat'}[lang]);
 });
 for(const mode of ['zero','error','lostAck'])test(`ingreso propio manual: primer ACK incompleto no envía salida (${mode})`,async({page})=>{
   const sheet=await open(page,{expenses:[incomeRow,out],mode});await sheet.getByTestId('exp-income-own-peer').check();await sheet.getByTestId('exp-income-own').click();
-  await expect(sheet.getByTestId('exp-income-own-status')).toContainText('Sin confirmar');const after=await saved(page);
+  await expect(sheet.getByTestId('exp-income-own-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');const after=await saved(page);
   expect(after.writes).toHaveLength(1);expect(after.expenses.find(e=>e.id===out.id).category).toBe('otros');expect(after.remote.find(e=>e.id===out.id).cat).toBe('otros');
 });
 for(const patch of [{merchant:'Nómina sintética'},{note:'Bizum recibido'},{obName:'PAYROLL'},{category:'bizum'}])test(`ingreso propio manual: excluido ${JSON.stringify(patch)}`,async({page})=>{
@@ -174,7 +174,7 @@ for(const patch of [{merchant:'Nómina sintética'},{note:'Bizum recibido'},{obN
 });
 test('ingreso propio manual: timeout de primera fila impide segunda incluso con ACK tardío',async({page})=>{
   const sheet=await open(page,{expenses:[incomeRow,out],mode:'holdAck'});await sheet.getByTestId('exp-income-own-peer').check();await sheet.getByTestId('exp-income-own').click();
-  await expect(sheet.getByTestId('exp-income-own-status')).toContainText('Sin confirmar',{timeout:15000});
+  await expect(sheet.getByTestId('exp-income-own-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.',{timeout:15000});
   await page.evaluate(()=>{window.__own.mode='ok';window.__own.release();});
   await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,100)));
   const after=await saved(page);expect(after.writes).toHaveLength(1);expect(after.remote.find(e=>e.id===out.id).cat).toBe('otros');
@@ -240,12 +240,12 @@ test('no explícito persiste en fila, recarga y dispositivo que recibe nube',asy
 for(const mode of ['zero','error'])test(`respuesta sin confirmación no se aplica localmente (${mode})`,async({page})=>{
   const sheet=await open(page,{mode});await sheet.getByTestId('exp-own-transfer').click();
   await page.locator('.askback').getByRole('button',{name:translations.es[1],exact:true}).click();
-  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Sin confirmar');
-  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText('Cambio sin confirmar');
+  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');
+  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText('Puede que no se haya guardado');
   const result=await saved(page);expect(result.expenses.find(e=>e.id===out.id).category).toBe('otros');
   expect(result.remote[0].cat).toBe('otros');
 });
-const unconfirmedText={es:'Sin confirmar',en:'Unconfirmed',ca:'Sense confirmar'};
+const unconfirmedText={es:'Puede que no se haya guardado. Vuelve a intentarlo.',en:'It may not have been saved. Try again.',ca:'Potser no s\'ha desat. Torna-ho a provar.'};
 async function expectSingleLineFailure(page,status,lang){
   for(const text of [status.locator(':scope > div'),page.locator('.toast')]){
     await expect(text).toHaveText(unconfirmedText[lang]);
@@ -314,7 +314,7 @@ async function changeLiveState(page,kind){
 for(const mode of ['casZero2','casSemantic','rereadError','empty'])test(`banco sin acuse conserva estado y recupera desde Actualizar (${mode})`,async({page})=>{
   const sheet=await open(page,{mode,expenses:[manualA]});
   await startSourceCaller(page,'setBank',manualA.id,'revolut');await waitSourceCaller(page,manualA.id);
-  await expect(sheet.getByTestId('exp-source-save-status')).toContainText('Sin confirmar');
+  await expect(sheet.getByTestId('exp-source-save-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');
   const failed=await saved(page);expect(failed.expenses.find(e=>e.id===manualA.id).ent).toBe('caixabank');
   expect(failed.expenses.find(e=>e.id===manualA.id).category).toBe('otros');
   const readsBeforeRefresh=await page.evaluate(()=>{window.__own.mode='ok';return window.__own.reads.length;});
@@ -354,7 +354,7 @@ for(const kind of ['category','debt','owner'])test(`acuse tardío de banco no ap
   await changeLiveState(page,kind);
   await expect.poll(async()=>{const result=await saved(page);return kind==='debt'?result.state.debts.length:kind==='owner'?result.state._historyOwner:result.expenses.find(e=>e.id===manualA.id).category;}).toBe(kind==='debt'?0:kind==='owner'?'different-fixture-owner':'salud');
   await page.evaluate(()=>{window.__own.mode='ok';window.__own.release();});await waitSourceCaller(page,manualA.id);
-  if(kind!=='owner')await expect(sheet.getByTestId('exp-source-save-status')).toContainText('Sin confirmar');
+  if(kind!=='owner')await expect(sheet.getByTestId('exp-source-save-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');
   else await expect.poll(async()=>(await saved(page)).state._historyOwner).toBe('different-fixture-owner');
   const result=await saved(page);expect(result.expenses.find(e=>e.id===manualA.id)?.ent).toBe('caixabank');
   if(kind==='category')expect(result.expenses.find(e=>e.id===manualA.id).category).toBe('salud');
@@ -436,7 +436,7 @@ for(const order of ['Aok-Bpending','Berror-Aok'])test(`R4 estados por fila: ${or
     await expect(sheet.getByTestId('exp-source-refresh')).toBeVisible();
   }
   await page.evaluate(id=>window.__own.gates[id].release('ok'),manualA.id);await waitSourceCaller(page,manualA.id);
-  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText(order==='Aok-Bpending'?'Guardando cambio…':'Cambio sin confirmar');
+  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText(order==='Aok-Bpending'?'Guardando cambio…':'Puede que no se haya guardado');
   if(order==='Berror-Aok')await expect(sheet.getByTestId('exp-source-refresh')).toBeVisible();
 });
 test('error manual A no avisa en cuota automática B no tocada',async({page})=>{
@@ -453,7 +453,7 @@ test('error manual A no avisa en cuota automática B no tocada',async({page})=>{
 for(const decision of ['yes','no'])test(`R4 traspaso ${decision} ACK perdido recupera con pull y reapertura`,async({page})=>{
   const sheet=await open(page,{mode:'lostAck'});await sheet.getByTestId('exp-own-transfer').click();
   await page.locator('.askback').getByRole('button',{name:translations.es[decision==='yes'?1:2],exact:true}).click();
-  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Sin confirmar');
+  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');
   const before=await saved(page);expect(decision==='yes'?before.remote[0].cat:before.remote[0].source.includes('#ownno')).toBe(decision==='yes'?'traspaso':true);
   await page.evaluate(()=>{window.__own.mode='ok';});
   await sheet.getByTestId('exp-own-transfer-refresh').click();
@@ -473,17 +473,17 @@ for(const decision of ['yes','no'])test(`R4 traspaso ${decision} pull antes del 
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await expect(sheet.getByTestId('exp-own-transfer-status')).toHaveCount(0);
   await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText('Guardado ✓');
-  await expect(page.getByText('Sin confirmar',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('Puede que no se haya guardado. Vuelve a intentarlo.',{exact:true})).toHaveCount(0);
 });
 test('R4 traspaso no limpia un conflicto semántico al actualizar',async({page})=>{
   const sheet=await open(page,{mode:'lostAck'});await sheet.getByTestId('exp-own-transfer').click();
   await page.locator('.askback').getByRole('button',{name:translations.es[1],exact:true}).click();
-  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Sin confirmar');
+  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');
   await page.evaluate(()=>{window.__own.mode='ok';window.__own.rows[0].cat='salud';});
   await sheet.getByTestId('exp-own-transfer-refresh').click();
   await expect.poll(async()=>(await saved(page)).expenses.find(e=>e.id===out.id).category).toBe('salud');
-  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Sin confirmar');
-  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText('Cambio sin confirmar');
+  await expect(sheet.getByTestId('exp-own-transfer-status')).toContainText('Puede que no se haya guardado. Vuelve a intentarlo.');
+  await expect(page.locator('.v4-exp-sheet .v4-ficha-saved')).toHaveText('Puede que no se haya guardado');
 });
 
 for(const leg of [0,1])test(`UUID preflight: no ofrece decisión con identidad remota divergente (${leg})`,async({page})=>{

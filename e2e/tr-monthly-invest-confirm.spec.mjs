@@ -36,7 +36,7 @@ test("genérico: cancelar no cambia y confirmar solo esa fila, durable al recarg
 test("ACK cero no activa categoría ni regla",async({page})=>{
   await open(page,"Plan de inversión Vanguard FTSE All-World");await page.evaluate(()=>window.__monthlyReject=true);
   await page.getByTestId("tr-monthly-confirm").click();await page.getByRole("button",{name:"Confirmar inversión",exact:true}).click();
-  await expect(page.locator(".toast")).toContainText("No se ha podido confirmar");expect((await saved(page))[0].category).toBe("otros");
+  await expect(page.locator(".toast")).toContainText("Puede que no se haya guardado");expect((await saved(page))[0].category).toBe("otros");
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")).settings.trMonthlyInvestRecognition)).toBeUndefined();
 });
 test("semántico: consentimientoNov4 durable y syncDec3 clasifica sin comprar dos veces",async({page})=>{
@@ -64,7 +64,7 @@ test("timeout tras UPDATE enviado: siguiente lectura converge73,27 sin segundo U
   await page.getByTestId("tr-monthly-confirm").click();await page.getByRole("button",{name:"Confirmar inversión",exact:true}).click();
   await page.waitForFunction(()=>typeof window.__monthlyCompleteUpdate==="function");
   expect(await page.evaluate(()=>window.__monthlyUpdates.length)).toBe(1);
-  await page.clock.fastForward(10001);await expect(page.locator(".toast")).toContainText("No se ha podido confirmar");
+  await page.clock.fastForward(10001);await expect(page.locator(".toast")).toContainText("Puede que no se haya guardado");
   expect((await saved(page))[0].category).toBe("otros");
   await page.evaluate(()=>window.__monthlyCompleteUpdate());
   expect(await page.evaluate(()=>window.__e2eCloudRows.expenses[0].cat)).toBe("inversion");

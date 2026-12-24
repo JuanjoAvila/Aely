@@ -36,9 +36,9 @@ for(const kind of ['debt','receipt'])for(const missing of [false,true])test('R1 
   await unchangedRound2(page);
 });
 const round2Text={
-  es:{due:'Por pagar',outside:'No cuenta en lo pendiente.',pending:'Por confirmar · 1',one:'Todo pagado, salvo 1 cargo por confirmar.',many:'Todo pagado, salvo 2 cargos por confirmar.'},
-  en:{due:'To pay',outside:'Not counted as pending.',pending:'To confirm · 1',one:'Everything paid, except 1 charge awaiting confirmation.',many:'Everything paid, except 2 charges awaiting confirmation.'},
-  ca:{due:'Per pagar',outside:'No compta en el pendent.',pending:'Per confirmar · 1',one:'Tot pagat, excepte 1 càrrec per confirmar.',many:'Tot pagat, excepte 2 càrrecs per confirmar.'}
+  es:{due:'Por pagar',outside:'No suma en lo que queda por pagar.',pending:'Por confirmar · 1',one:'Todo pagado, salvo 1 cargo por confirmar.',many:'Todo pagado, salvo 2 cargos por confirmar.'},
+  en:{due:'To pay',outside:'Doesn\'t count in what\'s left to pay.',pending:'To confirm · 1',one:'Everything paid, except 1 charge awaiting confirmation.',many:'Everything paid, except 2 charges awaiting confirmation.'},
+  ca:{due:'Per pagar',outside:'No suma en el que queda per pagar.',pending:'Per confirmar · 1',one:'Tot pagat, excepte 1 càrrec per confirmar.',many:'Tot pagat, excepte 2 càrrecs per confirmar.'}
 };
 for(const lang of ['es','en','ca']){
   test('A3 simple title and grouped transfers '+lang,async({page})=>{
@@ -127,7 +127,7 @@ for(const kind of ['debt','receipt','linked-debt'])test(kind+' payment evidence 
   else if(kind==='linked-debt')await expect.soft(sheet.getByTestId('exp-debt-value')).toHaveText(name);
   // Sin cuota el chip no lleva valor (antes decía «No»): solo su nombre.
   else {await expect.soft(sheet.getByTestId('exp-debt-value')).toHaveCount(0);await expect.soft(sheet.getByTestId('exp-debt')).toContainText('Deuda');}
-  await expect.soft(sheet).not.toContainText('Esta retirada no suma dinero');
+  await expect.soft(sheet).not.toContainText('Esto no suma en tu efectivo');
   if(kind==='receipt'){await page.getByTestId('exp-receipt').click();await expect(page.getByTestId('exp-receipt-value')).toHaveText(name);}
   await page.screenshot({path:info.outputPath('detail.png')});
   expect(await page.evaluate(()=>JSON.stringify(mcLoadRaw(mcStateKey())))).toBe(before);
@@ -142,7 +142,7 @@ test('confirmed withdrawal retains cash warning',async({page})=>{
   await page.goto('/');await expect(page.locator('.botnav')).toBeVisible();await page.waitForFunction(()=>!document.getElementById('mc-load'));await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await gastosAbreGasto(page,state.expenses[0].merchant);
-  await expect(page.locator('.v4-exp-sheet')).toContainText('Esta retirada no suma dinero');
+  await expect(page.locator('.v4-exp-sheet')).toContainText('Esto no suma en tu efectivo');
 });
 
 for(const lang of ['es','en','ca'])test('simple Plan calendar label '+lang,async({page},info)=>{
@@ -209,7 +209,7 @@ for(const channel of ['beta','stable'])test('receipt diagnostics only on beta ·
   await expect(page.getByTestId('exp-receipt-options')).toBeVisible();
   const btn=page.getByTestId('exp-receipt-diag');
   if(channel!=='beta'){await expect(btn).toHaveCount(0);await unchangedRound2(page);return;}
-  await expect(btn).toHaveText('Copiar diagnóstico');
+  await expect(btn).toHaveText('Copiar datos para pedir ayuda');
   await btn.click();
   await expect.poll(()=>page.evaluate(()=>window.__copied.length)).toBe(1);
   const text=await page.evaluate(()=>window.__copied[0]);
