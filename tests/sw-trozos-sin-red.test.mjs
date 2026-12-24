@@ -112,15 +112,15 @@ test("lo que no es imprescindible, un 404 o la primera instalación no frenan", 
 const BOOT = lee("src/modules/12-boot.js").replace(/\r\n/g, "\n");
 const ENTERA = BOOT.slice(BOOT.indexOf("function mcVersionEntera("), BOOT.indexOf("\n}\n", BOOT.indexOf("function mcVersionEntera(")) + 3);
 const DE = "micartera-4.26.330-2026-12-24-ffed72100", pagina = (v) => `<script>CONFIG={APP_VERSION:"${v}"}</script>`;
-async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false, antes = "" } = {}) {
+async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false, medias = false, antes = "" } = {}) {
   const b = banco(() => { throw new TypeError("sin red"); });
   for (const [u, v] of Object.entries(guardado)) await b.caja(nombre).put(u, new Response(pagina(v)));
-  const r = { veces: 0, recargas: 0 }, plazos = [], href = O + "/" + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : []);
+  const r = { veces: 0, recargas: 0 }, plazos = [], href = O + "/" + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : medias ? [["mc_enlace_medias", "1"]] : []);
   const caches = { keys: async () => (cuelga ? new Promise(() => {}) : [...b.cajas.keys()]),
     open: async (n) => ({ put: b.caja(n).put, match: async (k) => { const v = b.cajas.get(n).get(abs(k)); return v && new Response(v.texto); } }),
     match: async (k) => { for (const m of b.cajas.values()) for (const [q, v] of m) if (q.split("?")[0] === abs(k).split("?")[0]) return new Response(v.texto); } };
   const c = vm.createContext({ _mcNative: nativa, CONFIG: { APP_VERSION: mi }, caches, navigator: { serviceWorker: { controller: manda ? {} : null } },
-    location: { href, search: u.search, hash: u.hash, reload: () => { r.recargas++; } }, sessionStorage: { getItem: (k) => ss.get(k) ?? null, setItem: (k, v) => ss.set(k, v) },
+    location: { href, search: u.search, hash: u.hash, reload: () => { r.recargas++; } }, sessionStorage: { getItem: (k) => ss.get(k) ?? null, setItem: (k, v) => ss.set(k, v), removeItem: (k) => ss.delete(k) },
     setTimeout: (f) => plazos.push(f), clearTimeout: (i) => { plazos[i - 1] = null; }, sigue: () => { r.veces++; } });
   c.window = c; c.URL = URL; c.URLSearchParams = URLSearchParams;
   c.history = { state: null, replaceState: (_e, _t, a) => { const n = new URL(a, c.location.href); Object.assign(c.location, { href: n.href, search: n.search, hash: n.hash }); } };
@@ -155,9 +155,15 @@ for (const [caso, x] of Object.entries({
    de arriba suelta, «enlace de la nube» salía verde y el enlace se perdía (24/12/2026). */
 const NUBE = lee("src/modules/00-core.js").replace(/\r\n/g, "\n"), i0 = NUBE.indexOf("  function mcVueltaCorreo(auth){");
 const VUELTA = NUBE.slice(i0, NUBE.indexOf("\n  }\n", i0) + 5);
+const CREA = "mcVueltaCorreo({onAuthStateChange:function(){},initialize:function(){return new Promise(function(){});}});";
 for (const [ruta, veces] of [["#access_token=x&type=recovery", 1], ["#access_token=x&type=magiclink", 1], ["#error=access_denied&error_code=otp_expired", 1], ["", 0]])
   test("tras leer la nube la dirección, " + (ruta || "sin enlace") + (veces ? ": arranca sin recargar" : ": repone la anterior"), async () => {
-    const r = await arranca({ ruta, antes: VUELTA + "mcVueltaCorreo({onAuthStateChange:function(){}});" });
+    const r = await arranca({ ruta, antes: VUELTA + CREA });
     assert.deepEqual([r.veces, r.recargas], [veces, 1 - veces]);
     assert.equal(r.hash, "");
   });
+// Reponer aquí la anterior callaría el aviso: ella no sabe darlo.
+test("recargada con un enlace a medias: arranca sin reponer la anterior", async () => {
+  const r = await arranca({ medias: true, antes: VUELTA + CREA });
+  assert.deepEqual([r.veces, r.recargas], [1, 0]);
+});
