@@ -46,7 +46,7 @@ async function aporta(page, n) {
   await ficha(page).locator('[data-act="ficha-aportar"]').click();
   const hoja = page.locator(".v4-sheet").filter({ has: page.locator(".v4-apuntar-amt") });
   await padTeclea(hoja, n);
-  await hoja.locator(".btn-primary").click();
+  await hoja.locator(".v4-cta").click();
 }
 // Los dos suman 50 a la vez: queda lo del otro y lo de aquí espera en la ficha.
 async function pierdeUnAporte(page) {

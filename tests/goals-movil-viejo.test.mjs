@@ -12,8 +12,8 @@ const MUT = [
   // El mismo total con asientos distintos no se vuelve a sumar: filas 26 a 29.
   ["sl!==sr && goalSyncNum(left.g.saved)===goalSyncNum(right.g.saved) && !goalSyncVale(w,rw?ar:al)", "false"],
   // Vuelve de apartada con la cifra del viejo: filas 5 y 10 a 12.
-  ["if(old.q && !right.q && rw && !goalSyncVale(right.g,ar)) choca=", "if(false) choca="],
-  // Una pérdida, una copia: fila 5.
+  ["if(right&&!right.q&&doble&&", "if(false&&"],
+  // Una pérdida, una copia: la respuesta perdida.
   ["&&!conflicts.some(k=>k.goalId===id&&k.copia&&k.copia.total===goalSyncNum(doble.saved))", ""],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
@@ -94,6 +94,14 @@ for (const [fila, [a, b, ideal, sale]] of Object.entries(FILAS)) for (const v of
       assert.equal(avisos(r.ms[0]) + avisos(r.ms[1]), 0, "no se repite, " + quien); assert.ok(r.sv.subidas - antes <= 4, "ni se quedan subiendo");
     }
   }
+});
+// El nuevo puso 10 y la quitó, llegó y se perdió la respuesta; el viejo la devuelve con 80. La cifra perdida está en su marca y en la lista
+// de apartadas de la nube: se avisa y se guarda una vez.
+for (const v of [330, 352]) test("quitada con otra cifra y la respuesta perdida, y la " + v + " la devuelve: un aviso y una copia", async () => {
+  const sv = nube(semilla(), GASTOS), A = await movil(sv, NUEVO), B = await movil(sv, VIEJOS[v]);
+  haz(A, "p10 quita"); haz(B, "p80"); A.red.pierde = true; await A.sube(); A.red.pierde = false;
+  await asienta(sv, [B], 8); await asienta(sv, [A, B], 8);
+  assert.equal(cifra(sv), 80); assert.equal(dice(A), "1 10>80"); todosIgual(sv, [A, B]);
 });
 // Con un segundo móvil viejo, de la otra versión, que solo abre: en todos los órdenes y actualizándose luego los dos, de uno en uno.
 for (const fila of ["2", "5", "12", "16", "20", "26", "29b"]) test("fila " + fila + " con dos móviles viejos y uno nuevo: no peor que con tres viejos", async () => {
