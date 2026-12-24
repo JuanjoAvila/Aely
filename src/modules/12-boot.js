@@ -401,10 +401,10 @@ window._mcSignalOtaPending=function(version){
 };
 
 /* La recarga cortaba la vuelta a entrar en MyInvestor a medio camino y tocaba hacerla a mano (24/12/2026).
-   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta. */
+   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta o que falla. */
 function mcTrasRelogin(){
   var p=typeof _miRelogin!=="undefined"&&_miRelogin;
-  return p?Promise.race([p,new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
+  return p?Promise.race([p.catch(function(){}),new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
 }
 
 window._mcSignalOtaReady=function(id, version, opts){

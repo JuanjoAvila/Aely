@@ -880,7 +880,7 @@ function App(){
         // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
         // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
         const promo=quitaPublicidadNoti(base);
-        const rec=reconcileObDupes(fixMovInvasion(promo.state));
+        const rec=reconcileObDupes(fixMovInvasion(promo.state),prev);
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         rec.state=reconcileGemelosAutomaticos(rec.state,prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
