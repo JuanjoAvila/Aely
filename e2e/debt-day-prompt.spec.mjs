@@ -4,9 +4,9 @@ import {seedLoggedInDashboard,dismissNews,esperaNubeQuieta,ponCelda} from "./fix
 
 const YM=2026*12+9;
 const copy={
-  es:{tab:"Deudas",edit:"Editar deuda",cancel:"Cancelar",save:"Guardar cambios",prompt:"Sin día de cobro · ponle día"},
-  en:{tab:"Debts",edit:"Edit debt",cancel:"Cancel",save:"Save changes",prompt:"No payment day · set a day"},
-  ca:{tab:"Deutes",edit:"Edita el deute",cancel:"Cancel·la",save:"Desa els canvis",prompt:"Sense dia de cobrament · posa-hi dia"}
+  es:{tab:"Deudas",edit:"Editar deuda",cancel:"Cancelar",save:"Guardar cambios",prompt:"Sin día de cargo · Poner día"},
+  en:{tab:"Debts",edit:"Edit debt",cancel:"Cancel",save:"Save changes",prompt:"No payment day · Set day"},
+  ca:{tab:"Deutes",edit:"Edita el deute",cancel:"Cancel·la",save:"Desa els canvis",prompt:"Sense dia de càrrec · Posa dia"}
 };
 const debt=(id,extra={})=>({id,name:"Deuda sintética "+id,value:1234.56,original:2345.67,monthly:100.01,amort:80.03,asOf:YM,account:"sabadell",unknown:{keep:7},...extra});
 const rows=()=>[debt("missing"),debt("null",{day:null}),debt("zero",{day:0}),debt("dated",{day:28}),
@@ -36,7 +36,7 @@ async function open(page,lang="es",entry="plan",overrides={}){
   if(entry==="debts")await page.getByRole("tab",{name:copy[lang].tab,exact:true}).click();
 }
 /* Plan A: el aviso «Falta el día» está en la fila y el campo se pone desde la ficha (Poner día). */
-const FALTA=/Falta el d[ií]a|Day missing/;
+const FALTA=/Sin día de cargo|No payment day|Sense dia de càrrec/;
 let modo="plan";
 const active=page=>modo==="debts"?page.locator('[data-debt-id]:visible').filter({hasText:FALTA}):page.locator('.v4-screen:visible [data-debt-day-id]:visible');
 const prompt=(page,id)=>modo==="debts"?page.locator('[data-debt-id="'+id+'"]:visible').filter({hasText:FALTA}):page.locator('[data-debt-day-id="'+id+'"]:visible');
@@ -111,7 +111,7 @@ for(const concurrent of [false,true])test(`día1 tras confirmar plazo revalida a
     await expect.poll(async()=>(await saved(page))[0].value).toBe(2050);
   }
   await page.locator(".askback").getByRole("button",{name:copy.es.save,exact:true}).click();
-  if(concurrent){await expect(dialog.getByRole("alert")).toContainText("cambió o se borró");expect((await saved(page))[0]).toEqual({...d,value:2050});}
+  if(concurrent){await expect(dialog.getByRole("alert")).toContainText("ha cambiado o se ha borrado");expect((await saved(page))[0]).toEqual({...d,value:2050});}
   else{await expect(dialog).toHaveCount(0);expect((await saved(page))[0]).toEqual({...expected.item,day:1});}
 });
 

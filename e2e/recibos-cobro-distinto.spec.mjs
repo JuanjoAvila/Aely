@@ -22,7 +22,7 @@ async function abreRecibos(page) {
   return page.locator('.page-live .v4-screen > [data-seg="recibos"]');
 }
 
-test("cobró distinto: se pregunta en «Para revisar» y «Sí, es este» lo pasa a Ya pagados (con Deshacer)", async ({page}) => {
+test("cobró distinto: se pregunta en «Por revisar» y «Sí, es este» lo pasa a Ya pagados (con Deshacer)", async ({page}) => {
   const recibos=await abreRecibos(page);
   const fila=recibos.getByTestId("plan-review").locator('[data-recibo="fixed_luz"]');
   await expect(fila).toHaveAttribute("data-review","cand");
