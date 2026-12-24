@@ -236,8 +236,6 @@ const steps = [
   ["categoria-manual-persistente", ["node", "tests/categoria-manual-persistente.test.mjs"]],
   // La ficha de un ingreso del banco también deja cambiar la categoría, sin aprender ni comprar fondo (22/12).
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
-  // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
-  ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
