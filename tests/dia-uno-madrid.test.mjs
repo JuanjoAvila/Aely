@@ -90,6 +90,71 @@ function suite(c){
       assert.equal(c.fixedPaymentProof(s,s.fixed[0],2026,9,30),null);
       assert.equal(c.fixedEstadoMes(s,s.fixed[0],2026,10,2).paid,true);
     });
+    /* ENLAZADO A MANO ANTES DEL ARREGLO (24/12/2026): el comercio no casa con el nombre del recibo, así que solo lo sostiene
+       la prueba, guardada en septiembre con el día UTC. Cada cargo paga su mes de Madrid, y uno solo. */
+    reloj.ms=Date.parse("2027-03-15T10:00:00Z");
+    const deNoche=(y,m,p)=>{ const h=new Date(Date.UTC(y,m-1,0,m>4&&m<11?22:23,15)).toISOString(); return fila("c"+y+"-"+m,h,700,Object.assign({merchant:"J GARCIA LOPEZ",category:"vivienda"},p)); };
+    const casa=p=>Object.assign({id:"alq",name:"Alquiler",amount:700,bankAmount:700,day:1,account:"revolut",active:true,freq:"mensual"},p);
+    const guardada=(f,x)=>{ const [Y,M]=x.date.slice(0,7).split("-").map(Number); return [Y*12+M,c.fixedPaymentBind({kind:"expense",key:c.fixedExpenseKey(x),identity:c.fixedPaymentIdentity("revolut",x),expenseId:x.id,
+      expenseKey:c.keyOfExpense(x),date:x.date.slice(0,10),bank:"revolut",amount:x.amount,model:c.fixedPaymentModel(f,M)},f,M)]; };
+    const enlazados=(xs,p,mas)=>{ const f=casa(p); f.paymentProofs=Object.fromEntries(xs.map(x=>guardada(f,x))); return estado(Object.assign({fixed:[f],expenses:xs},mas)); };
+    const paga=(s,y,m,t)=>{ const r=c.fixedEstadoMes(s,s.fixed[0],y,m,t||new Date(Date.UTC(y,m,0)).getUTCDate()); return r.paid?(r.expense||{}).id||(r.proof||{}).expenseId||"sin cargo":null; };
+    const pr=(s,y,m)=>{ const q=c.fixedPaymentProof(s,s.fixed[0],y,m,31); return q&&q.expenseId; };
+    caso("a mano: un mes",()=>{
+      const s=enlazados([deNoche(2026,10)]), antes=JSON.stringify(s.fixed);
+      assert.deepEqual([paga(s,2026,8),paga(s,2026,9),paga(s,2026,10,2),paga(s,2026,11)],[null,null,"c2026-10",null]);
+      assert.equal(c.fixedEstadoMes(s,s.fixed[0],2026,10,2).day,1);
+      assert.equal(JSON.stringify(c.reconcileFixedPaymentProofs(s,2026,10,2).fixed),antes,"se lee, no se reescribe");
+    });
+    caso("a mano: varios meses seguidos, con el cambio de año",()=>{
+      const ms=[[2026,10],[2026,11],[2026,12],[2027,1],[2027,2]], s=enlazados(ms.map(([y,m])=>deNoche(y,m)));
+      for(const [y,m] of ms){ assert.equal(paga(s,y,m),"c"+y+"-"+m); assert.equal(pr(s,y,m),"c"+y+"-"+m); }
+      assert.equal(paga(s,2026,9),null); assert.equal(paga(s,2027,3),null);
+    });
+    caso("a mano: solo si el día guardado es el de ESA fila",()=>{
+      const x=deNoche(2026,10), s=enlazados([x]);
+      s.expenses[0].date="2026-10-01T10:00:00.000Z"; assert.equal(pr(s,2026,10),null,"otra hora: el día guardado ya no es el suyo"); assert.equal(c.fixedPaymentCorrida(s,s.fixed[0],2026*12+9),null);
+      const t=enlazados([deNoche(2026,10,{date:"2026-09-30T10:00:00.000Z"})]);
+      assert.deepEqual([paga(t,2026,9),paga(t,2026,10,2)],["c2026-10",null],"del 30 de verdad");
+      const u=enlazados([x]); u.expenses[0].id="nuevo-id"; assert.deepEqual([paga(u,2026,9),paga(u,2026,10,2)],[null,"c2026-10"],"el id cambió al sincronizar");
+      const v=enlazados([x]); v.expenses=[]; assert.equal(pr(v,2026,9),"c2026-10","sin su fila en este móvil, como estaba"); assert.equal(pr(v,2026,10),null);
+    });
+    caso("a mano: el recibo no se cobra el mes siguiente, o ya tiene otro pago",()=>{
+      const s=enlazados([deNoche(2026,10)],{freq:"año",months:[9]}); assert.equal(paga(s,2026,9),"c2026-10");
+      const otro=fila("otro","2026-10-20T10:00:00.000Z",700,{merchant:"J GARCIA LOPEZ",category:"vivienda"}), t=enlazados([deNoche(2026,10),otro]);
+      assert.deepEqual([paga(t,2026,9),paga(t,2026,10)],["c2026-10","otro"],"los dos meses, cada uno con el suyo");
+      // La cadena se para en el mes que tiene pago propio: noviembre lee el suyo y no se queda con el de octubre.
+      const u=enlazados([deNoche(2026,10),otro,deNoche(2026,12)]); assert.deepEqual([9,10,11,12].map(m=>paga(u,2026,m)),["c2026-10","otro",null,"c2026-12"]);
+    });
+    for(const [n,quita] of [["en la ficha del gasto",(s,x)=>c.linkFixedPayment(s,x.id,null,2026,10,2)],["«No es este recibo»",(s,x)=>c.quitarCargoDeRecibo(s,x.id,1).state],
+      ["Deshacer",(s,x)=>c.desenlazarCargoAMano(s,x.id,2026,10,2).state]]) caso("a mano: quitar el enlace "+n,()=>{
+      const x=deNoche(2026,10,{reciboId:"alq"}), s=enlazados([x],{paidYm:2026*12+9,paidDay:30});
+      assert.deepEqual([paga(s,2026,9),paga(s,2026,10,2)],[null,"c2026-10"],"la marca de pagado de septiembre no paga dos veces");
+      const q=quita(s,x), r=q.state||q;
+      assert.equal(Object.keys(r.fixed[0].paymentProofs).length,0); assert.equal(r.fixed[0].paidYm,undefined);
+      assert.equal(paga(r,2026,9),null);
+    });
+    caso("a mano: enlazar otro cargo donde estaba guardado",()=>{
+      const sep=fila("sep","2026-09-05T10:00:00.000Z",700,{merchant:"J GARCIA LOPEZ",category:"vivienda"});
+      const s=enlazados([deNoche(2026,10),deNoche(2026,11)]); s.expenses.push(sep);
+      const r=c.linkFixedPayment(s,"sep","alq",2026,9,30); assert.notEqual(r,s);
+      assert.deepEqual([9,10,11].map(m=>paga(r,2026,m)),["sep","c2026-10","c2026-11"]);
+    });
+    caso("a mano: editar el recibo no pierde el pago",()=>{
+      const s=enlazados([deNoche(2026,10)]);
+      for(const alcance of ["desde","mes"]) for(const p of [{name:"Piso"},{amount:720,bankAmount:720}]){
+        const r=c.fixedEditarRecibo(s,"alq",p,alcance,2026,10,2), e=(r.state||r); if(!e.fixed) continue;
+        assert.deepEqual([paga(e,2026,9),paga(e,2026,10,2)],[null,"c2026-10"],alcance+" "+JSON.stringify(p));
+      }
+    });
+    caso("una nómina de esa madrugada enlazada a mano al mes que acaba sigue en él",()=>{
+      const x=deNoche(2026,10,{amount:-2000,category:"ingreso",merchant:"EMPRESA SL"}), f={id:"nom",kind:"income",name:"Nómina",amount:2000,to:"revolut",day:30,
+        llegadas:{[2026*12+9]:{expenseId:x.id,identity:c.fixedPaymentIdentity("revolut",x),date:"2026-09-30",bank:"revolut",amount:2000}}};
+      const s=estado({flows:[f],expenses:[x]}), e=c.flowEstadoMes(s,s.flows[0],2026,9,30), o=c.flowEstadoMes(s,s.flows[0],2026,10,31);
+      assert.equal(e.expense&&e.expense.id,x.id); assert.equal(e.day,1); assert.equal(e.mes,10); assert.ok(!o.expense,"no cuenta también en octubre");
+      s.flows[0].llegadas[2026*12+9].date="2026-09-29"; assert.ok(!c.flowEstadoMes(s,s.flows[0],2026,9,30).expense);
+    });
+    reloj.ms=Date.parse("2026-10-02T10:00:00Z");
     caso("las claves guardadas no cambian: lo enlazado y lo borrado sigue igual",()=>{
       assert.equal(c.fixedPaymentIdentity("revolut",noche()),'["revolut","2026-09-30",10,"NETFLIX.COM"]');
       assert.match(c.keyOfExpense(noche()),/2026-09-30/);
@@ -117,7 +182,15 @@ const MUTANTES={
   "el día del recibo corta el texto":{[M8]:[["var ds=diaMadrid(date),d=recDay(ds)",'var ds=String(date||"").slice(0,10),d=recDay(ds)']]},
   "el índice de cargos por mes corta el texto":{[M8]:[["add(c.filas,diaMadrid(x.date).slice(0,7),x)","add(c.filas,String(x.date).slice(0,7),x)"]]},
   "las entradas por mes cortan el texto":{[M8]:[["const k=diaMadrid(x.date).slice(0,7), l=idx.get(k)",'const k=String(x.date||"").slice(0,7), l=idx.get(k)']]},
-  "la prueba vieja no mira el mes siguiente":{[M8]:[["if(!rows.length&&recDay(p.date)>=28)","if(false)"]]},
+  "la prueba vieja no se lee en el mes siguiente":{[M8]:[["  if(!p) p=fixedPaymentCorrida(s,e,y*12+m-1);","  if(0) p=0;"]]},
+  "la prueba vieja paga también su mes":{[M8]:[['if(p&&p.kind==="expense"&&fixedPaymentCorrida(s,e,y*12+m)) p=null;',"if(0) p=null;"]]},
+  "vale cualquier prueba de fin de mes":{[M8]:[["if(!x||String(x.date).slice(0,10)!==p.date||","if(!x||"]]},
+  "le quita el pago al mes que ya tiene otro":{[M8]:[["||e.paymentProofs[ym+1]&&!fixedPaymentCorrida(s,e,ym+1)) return null;",") return null;"]]},
+  "se mueve aunque el recibo no se cobre ese mes":{[M8]:[["||!occursIn(e,M,Y)) return null;\n  var index",") return null;\n  var index"]]},
+  "la marca de pagado vieja paga septiembre":{[M8]:[["  if(posted&&persisted&&posted.kind===\"expense\"&&paidDay===recDay(posted.date)&&fixedPaymentCorrida(s,e,y*12+m)) persisted=false;","  "]]},
+  "al quitar el enlace solo mira su mes":{[M8]:[["(noche?[ym,ym-1]:[ym])","[ym]"]]},
+  "enlazar otro pisa el que se lee en el mes siguiente":{[M8]:[["proofs=fixedPaymentHueco(s,e,ym+1);proofs[ym+1]=leida;",""]]},
+  "la nómina enlazada de madrugada se pierde":{[M8]:[["return u===l.date&&u.slice(0,7)===ym;","return false;"]]},
   "la identidad guardada cambia de día":{[M8]:[["JSON.stringify([bank,String(x.date).slice(0,10)","JSON.stringify([bank,diaMadrid(x.date)"]]},
   "el mes del calendario corta el texto":{[CAL]:[["function csYmDe(ds){ ds=diaMadrid(ds);","function csYmDe(ds){"]]},
   "el chat corta el texto":{[ASI]:[["return diaMadrid(x.date); }","return String(x.date).slice(0,10); }"]]}

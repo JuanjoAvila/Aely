@@ -2454,7 +2454,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     const rv=repartoVigente(f), rr=rv?repartoResolver(rv,aviso.cobrado):null;
     const parche=rr&&rr.ok?{bankAmount:aviso.cobrado,amount:rr.mia,reparto:rr.partes}:f.bankAmount>0?{bankAmount:aviso.cobrado}:{amount:aviso.cobrado};
     const cambio=reciboPrecioCambio(f.id,parche);
-    const previa=f.paymentProofs&&f.paymentProofs[cur];
+    const clave=fixedPaymentClave(state,f,cur), previa=clave!=null&&f.paymentProofs[clave];
     /* Una parte «Lo descuento» a partes iguales cambia con el precio: si su deuda no cuadra, se
        pregunta como al editar o quitar el recibo (DIN-10; antes se guardaba callando y la tarjeta
        sumaba de más). Mientras pregunta, otro toque no guarda dos veces. */
@@ -2471,7 +2471,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         if(e&&!fixedPaymentState(n,e,y,m,today).paid){
           if(previa){
             const r=Object.assign({},n,{fixed:n.fixed.map(function(o){
-              return o.id===e.id?Object.assign({},o,{paymentProofs:Object.assign({},o.paymentProofs,{[cur]:fixedPaymentBind(previa,o,m)})}):o;
+              return o.id===e.id?Object.assign({},o,{paymentProofs:Object.assign({},o.paymentProofs,{[clave]:fixedPaymentBind(previa,o,(clave-1)%12+1)})}):o;
             })});
             if(fixedPaymentState(r,r.fixed.find(function(o){ return o.id===e.id; }),y,m,today).paid) n=r;
           }

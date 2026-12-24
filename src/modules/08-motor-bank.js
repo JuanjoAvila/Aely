@@ -309,12 +309,14 @@ function flowFilaAuto(s,f,y,m,today){
 }
 /* El movimiento que él enlazó, si aún vale: si se borró, cambió de banco o es de otro mes, el enlace
    ya no acredita nada (y el ancla que salió de él tampoco, ver `reconcileEarlyIncomeAnchors`). El
-   adelanto del mes anterior vale (ver `flowFilasElegibles`). */
+   adelanto del mes anterior vale (ver `flowFilasElegibles`), y el de la madrugada del día 1 siguiente que
+   se enlazó antes del 24/12/2026, cuando se leía como el último día de este mes: guarda ese día UTC. */
 function flowFilaEnlazada(s,f,y,m,today){
   const l=flowLlegadaFila(f,y,m), ym=flowYm(y,m), antes=flowMesAntes(y,m), ya=flowYm(antes[0],antes[1]);
   if(!l) return null;
-  const x=(fixedPaymentExpenses(s,ym).id.get(l.expenseId)||[]).filter(function(r){ const k=diaMadrid(r.date).slice(0,7); return k===ym||k===ya; });
-  return x.length===1&&(diaMadrid(x[0].date).slice(0,7)===ya||recDay(x[0].date)<=today)&&flowFilaLibre(x[0],expenseDeletedSet(s))&&flowFilaEncajaO(f,x[0])?x[0]:null;
+  const noche=function(r){ const u=String(r.date).slice(0,10); return u===l.date&&u.slice(0,7)===ym; };
+  const x=(fixedPaymentExpenses(s,ym).id.get(l.expenseId)||[]).filter(function(r){ const k=diaMadrid(r.date).slice(0,7); return k===ym||k===ya||noche(r); });
+  return x.length===1&&(diaMadrid(x[0].date).slice(0,7)===ya||noche(x[0])||recDay(x[0].date)<=today)&&flowFilaLibre(x[0],expenseDeletedSet(s))&&flowFilaEncajaO(f,x[0])?x[0]:null;
 }
 /* ¿Ha llegado este mes, y con qué? Lo leen Plan (secciones y ficha) e Inicio. Nunca escribe.
    LA VISTA SIGUE AL DINERO (revisión del 12/11/2026): si el saldo ya la cuenta por calendario
@@ -893,10 +895,8 @@ function fixedPaymentProof(s,e,y,m,today){
     // Sin fila local la prueba viaja entre móviles; si sí está, una edición o nueva
     // atribución de deuda no debe conservar la confirmación del cargo anterior.
     var index=fixedPaymentExpenses(s,diaMadrid(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
-    // Una prueba guardada antes del 24/12/2026 lleva el día UTC: su cargo de la noche del día 1 está ya en el mes siguiente.
-    if(!rows.length&&recDay(p.date)>=28) rows=(fixedPaymentExpenses(s,flowYm(m===12?y+1:y,m%12+1)).identity.get(p.identity)||[]).slice();
     rows=fixedPaymentSinCopias(rows,rows.find(function(x){ return x.id===p.expenseId; }));
-    if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
+    if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today,p.date)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
     var target=fixedBancoIn(e,m,y);
     // La atribución queda ligada al id. Para comprobar ambigüedad conservamos el nombre
@@ -940,11 +940,12 @@ function reciboDichoAMano(x,e,ym){
   return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
     recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
 }
-function fixedExpenseEligible(s,x,e,y,m,today){
+// `diaPrueba`: el día con que se guardó la prueba de este cargo, si se está releyendo (`fixedPaymentCorrida`).
+function fixedExpenseEligible(s,x,e,y,m,today,diaPrueba){
   var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
-    fixedPaymentDate(x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
+    fixedPaymentDate(diaPrueba&&String(x.date).slice(0,10)===diaPrueba?diaPrueba:x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
     fixedPaymentSinCopias(fixedPaymentExpenses(s,diaMadrid(x.date).slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[],x).length===1&&
     !fixedPaymentChargeOwner(s,x,e,y,m,today);
 }
@@ -1006,8 +1007,46 @@ function fixedPaymentBookDate(s,p){
   }
   return diaMadrid(p.date);
 }
+/* EL CARGO DEL DÍA 1 DE MADRUGADA ENLAZADO A MANO ANTES DEL 24/12/2026: su prueba guarda el día UTC (30/9) y está en septiembre,
+   pero el cargo es del 1 de octubre. Se LEE en el mes de Madrid de la fila y no se reescribe: el otro móvil, si aún no se ha
+   actualizado, sigue viendo su dato. Solo si el día guardado es el día UTC de ESA fila (por su id o, si le cambió al
+   sincronizar, por su identidad, que ya lleva el día); una prueba del 30 de verdad no se mueve. Si el recibo no se cobra en el
+   mes siguiente, o ese mes ya tiene su propio pago, se queda en el que él eligió. → la prueba tal como se lee en ym+1, o null. */
+function fixedPaymentCorrida(s,e,ym){
+  var p=e.paymentProofs&&e.paymentProofs[ym];
+  if(!p||p.kind!=="expense"||e.paymentProofs[ym+1]&&!fixedPaymentCorrida(s,e,ym+1)) return null;
+  var y=Math.floor((ym-1)/12),m=ym-y*12,Y=Math.floor(ym/12),M=ym+1-Y*12;
+  if(p.date!==flowYm(y,m)+"-"+new Date(y,m,0).getDate()||!occursIn(e,M,Y)) return null;
+  var index=fixedPaymentExpenses(s,flowYm(Y,M)),rows=p.expenseId&&index.id.get(p.expenseId)||index.identity.get(p.identity)||[],x=rows.length===1?rows[0]:null;
+  if(!x||String(x.date).slice(0,10)!==p.date||diaMadrid(x.date)===p.date) return null;
+  var leida=Object.assign({},p,{date:diaMadrid(x.date)});
+  // Se comprueba con el recibo del mes en que se enlazó; el importe del mes siguiente puede ser otro.
+  return fixedPaymentModelMatches(p,e,m)?fixedPaymentBind(leida,e,M):leida;
+}
+// En qué mes está GUARDADA la prueba que se lee en `ym`, o null.
+function fixedPaymentClave(s,e,ym){
+  return e.paymentProofs&&e.paymentProofs[ym]&&!fixedPaymentCorrida(s,e,ym)?ym:fixedPaymentCorrida(s,e,ym-1)?ym-1:null;
+}
+// Dónde está guardada la prueba de ESTE cargo: en su mes o, si es de esa madrugada, quizá en el anterior.
+function fixedPaymentClaveDe(e,ym,x){
+  var ds=diaMadrid(x.date),noche=ds!==String(x.date).slice(0,10)&&Number(ds.slice(0,4))*12+Number(ds.slice(5,7))===ym;
+  var k=(noche?[ym,ym-1]:[ym]).find(function(k){
+    var p=e&&e.paymentProofs&&e.paymentProofs[k];
+    return p&&p.kind==="expense"&&(p.key===fixedExpenseKey(x)||p.expenseId&&p.expenseId===x.id||p.identity===fixedPaymentIdentity(expenseBankOf(x),x));
+  });
+  return k==null?null:k;
+}
+// Las pruebas del recibo con el sitio de `ym` libre: la que se lee en el mes siguiente se guarda ya en él, para no pisarla.
+function fixedPaymentHueco(s,e,ym){
+  var leida=fixedPaymentCorrida(s,e,ym),proofs=Object.assign({},e.paymentProofs);
+  if(!leida) return proofs;
+  proofs=fixedPaymentHueco(s,e,ym+1);proofs[ym+1]=leida;
+  delete proofs[ym];return proofs;
+}
 function fixedPaymentStoredProof(s,e,y,m){
   var proofs=e.paymentProofs||{},p=proofs[y*12+m],ym=y+"-"+String(m).padStart(2,"0");
+  if(p&&p.kind==="expense"&&fixedPaymentCorrida(s,e,y*12+m)) p=null;
+  if(!p) p=fixedPaymentCorrida(s,e,y*12+m-1);
   if(!p){ var next=proofs[y*12+m+1];if(next&&next.kind==="book") p=next; }
   return p&&p.kind==="book"&&fixedPaymentBookDate(s,p).slice(0,7)!==ym?null:p;
 }
@@ -1129,14 +1168,14 @@ function linkFixedPayment(s,expenseId,fixedId,y,m,today,expected){
   var key=fixedExpenseKey(x),ym=y*12+m;
   if(fixedId==null){
     var changed=false,unlinked=(s.fixed||[]).map(function(e){
-      var p=e.paymentProofs&&e.paymentProofs[ym];
-      if(!p||p.kind!=="expense"||p.key!==key&&(!p.expenseId||p.expenseId!==x.id)&&p.identity!==fixedPaymentIdentity(expenseBankOf(x),x)) return e;
+      var clave=fixedPaymentClaveDe(e,ym,x);
+      if(clave==null) return e;
       changed=true;
-      var proofs=Object.assign({},e.paymentProofs); delete proofs[ym];
+      var p=e.paymentProofs[clave],proofs=Object.assign({},e.paymentProofs); delete proofs[clave];
       var un=Object.assign({},e,{paymentProofs:proofs});
       // Tras un pull, planSyncDerived escribe paidYm/paidDay a partir de ESTA prueba; al deshacerla la marca se va con ella,
       // o el recibo seguiría «pagado» sin cargo detrás (retirada con vínculo tardío, 25/10/2026). Una marca de otro día o manual se respeta.
-      if(e.paidYm===ym&&e.paidDay===recDay(p.date)){ delete un.paidYm; delete un.paidDay; }
+      if(e.paidYm===clave&&e.paidDay===recDay(p.date)||e.paidYm===ym&&e.paidDay===recDay(x.date)){ delete un.paidYm; delete un.paidDay; }
       return un;
     });
     return changed?Object.assign({},s,{fixed:unlinked}):s;
@@ -1156,7 +1195,7 @@ function linkFixedPayment(s,expenseId,fixedId,y,m,today,expected){
   var p={kind:"expense",key:key,identity:fixedPaymentIdentity(expenseBankOf(x),x),expenseId:x.id,expenseKey:keyOfExpense(x),expenseLegacyKey:keyOfExpenseLegacy(x),date:diaMadrid(x.date),bank:expenseBankOf(x),amount:Number(x.amount),model:fixedPaymentModel(e,m)};
   p=fixedPaymentBind(p,e,m);
   return Object.assign({},s,{fixed:(s.fixed||[]).map(function(f){
-    return f.id===fixedId?Object.assign({},f,{paymentProofs:Object.assign({},f.paymentProofs,{[ym]:p})}):f;
+    return f.id===fixedId?Object.assign({},f,{paymentProofs:Object.assign(fixedPaymentHueco(s,f,ym),{[ym]:p})}):f;
   })});
 }
 function reconcileFixedPaymentProofs(s,y,m,today){
@@ -1210,9 +1249,9 @@ function rekeyFixedPaymentExpense(s,old,next){
     Object.keys(proofs||{}).forEach(function(ym){
       var p=proofs[ym];
       if(!p||p.kind!=="expense"||p.identity!==fixedPaymentIdentity(expenseBankOf(old),old)) return;
-      var y=Math.floor((Number(ym)-1)/12),m=Number(ym)-y*12,now=new Date();
-      var today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
-      if(!fixedPaymentModelMatches(p,f,m)||!fixedExpenseEligible(s,next,f,y,m,today)||(s.fixed||[]).some(function(other){
+      var y=Math.floor((Number(ym)-1)/12),m=Number(ym)-y*12,now=new Date(),leido=Number(ym)+(fixedPaymentCorrida(s,f,Number(ym))?1:0),Y=Math.floor((leido-1)/12),M=leido-Y*12;
+      var today=Y===now.getFullYear()&&M===now.getMonth()+1?now.getDate():new Date(Y,M,0).getDate();
+      if(!fixedPaymentModelMatches(p,f,m)||!fixedExpenseEligible(s,next,f,Y,M,today,p.date)||(s.fixed||[]).some(function(other){
         var q=other.paymentProofs&&other.paymentProofs[ym]; return other.id!==f.id&&q&&q.identity===p.identity;
       })) return;
       if(!copy) copy=Object.assign({},proofs);
@@ -1232,6 +1271,8 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
   var persisted=paidDay>=1&&paidDay<=today&&paidDay<=new Date(y,m,0).getDate();
   var posted=e.paymentProofs&&e.paymentProofs[y*12+m];
   if(posted&&posted.kind==="book"&&paidDay===recDay(posted.date)&&fixedPaymentBookDate(s,posted).slice(0,7)!==ym) persisted=false;
+  // La marca que dejó en septiembre el cargo que ahora se lee en octubre no paga los dos meses.
+  if(posted&&persisted&&posted.kind==="expense"&&paidDay===recDay(posted.date)&&fixedPaymentCorrida(s,e,y*12+m)) persisted=false;
   return persisted?paidDay:null;
 }
 // `aMano`: la misma búsqueda por nombre, admitiendo lo apuntado a mano (`reciboApuntadoAMano`). Nunca da el recibo por pagado.
@@ -4821,10 +4862,14 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
   const e=Object.assign({}, orig); delete e.reciboId;
   const ds=diaMadrid(orig.date), ym=Number(ds.slice(0,4))*12+Number(ds.slice(5,7));
   const fixed=(s.fixed||[]).map(function(f){
-    const p=f && f.id===id && f.paymentProofs && f.paymentProofs[ym];
+    if(!f || f.id!==id) return f;
+    const clave=fixedPaymentClaveDe(f, ym, orig), k=clave==null ? ym : clave, p=f.paymentProofs && f.paymentProofs[k];
     if(!p || p.identity!==identity) return f;
-    const proofs=Object.assign({}, f.paymentProofs); delete proofs[ym];
-    return Object.assign({}, f, { paymentProofs:proofs });
+    const proofs=Object.assign({}, f.paymentProofs); delete proofs[k];
+    const n=Object.assign({}, f, { paymentProofs:proofs });
+    // Guardada en el mes anterior: con ella se va la marca de pagado que dejó allí, o ese mes saldría pagado sin cargo.
+    if(k!==ym && f.paidYm===k && f.paidDay===recDay(p.date)){ delete n.paidYm; delete n.paidDay; }
+    return n;
   });
   const sin=Object.assign({}, s, { expenses:s.expenses.map(function(x){ return x===orig ? e : x; }), fixed:fixed },
     reciboNoPon(s, reciboNoClaves(id, reciboNoIdentidad(orig), orig.id), true, ahora||Date.now()));
@@ -4916,9 +4961,9 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
    desenlaza («No es este recibo») y vuelve a ser un gasto. `soloId`: solo esa fila (el enlace a mano).
    → {state, subir} (las filas a subir con su marca). */
 function marcarCargosEnlazados(s, y, m, today, soloId){
-  const subir=[], ym=y*12+m, porId={};
+  const subir=[], porId={};
   (s.fixed||[]).forEach(function(f){
-    const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+    const p=f&&f.paymentProofs&&fixedPaymentStoredProof(s, f, y, m);
     if(!p||p.kind!=="expense"||!p.expenseId) return;
     const x=(s.expenses||[]).find(function(r){ return r && r.id===p.expenseId; });
     if(!x||soloId!=null&&x.id!==soloId||x.reciboId||porId[x.id]||!admiteMarcaDe(x, f)) return;
@@ -5022,8 +5067,8 @@ function desmarcarCargoEnlazado(s, expenseId, fixedId){
 function desenlazarCargoAMano(s, expenseId, y, m, today){
   const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; }), ym=y*12+m;
   const f=x&&x.reciboId&&(s.fixed||[]).find(function(r){ return r && r.id===x.reciboId; });
-  const p=f&&f.paymentProofs&&f.paymentProofs[ym];
-  if(!p||p.kind!=="expense"||p.expenseId!==x.id) return null;
+  const k=f?fixedPaymentClaveDe(f, ym, x):null, p=k!=null&&f.paymentProofs[k];
+  if(!p||p.expenseId!==x.id) return null;
   const l=linkFixedPayment(s, x.id, null, y, m, today);
   return l===s ? null : desmarcarCargoEnlazado(l, x.id, f.id);
 }
@@ -8484,7 +8529,7 @@ function planSyncDerived(s,prev){
     if(prior.get(e.id)===e)return e;
     // Sin extracto no sabemos que haya dejado de pagarse: conservar la marca offline.
     // Una prueba ligada a otro importe/cuenta sí invalida su fecha derivada.
-    if(!e.paymentProofs||!e.paymentProofs[ym]||fixedPaymentProof(s,e,y,m,today))return e;
+    if(!e.paymentProofs||!e.paymentProofs[ym]&&!fixedPaymentCorrida(s,e,ym-1)||fixedPaymentProof(s,e,y,m,today))return e;
     const n=Object.assign({},e);delete n.paidYm;delete n.paidDay;return n;
   });
   const state=Object.assign({},s,{fixed:clean}),rec=reconcileBank(state,y,m,today);
@@ -8524,10 +8569,10 @@ function patchFixedById(set, id, p){
       if(p.name!==e.name&&("name" in p)&&n.id===e.id&&fixedPaymentUnique(s,e)){
         var proofs=null,now=new Date();
         Object.keys(e.paymentProofs||{}).forEach(function(ym){
-          var y=Math.floor((Number(ym)-1)/12),m=Number(ym)-y*12;
-          var today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
+          var m=(Number(ym)-1)%12+1,leido=Number(ym)+(fixedPaymentCorrida(s,e,Number(ym))?1:0),Y=Math.floor((leido-1)/12),M=leido-Y*12;
+          var today=Y===now.getFullYear()&&M===now.getMonth()+1?now.getDate():new Date(Y,M,0).getDate();
           var q=e.paymentProofs[ym];
-          if(!q||q.modelVersion!=null||!occursIn(n,m)||fixedPaymentContract(e,m)!==fixedPaymentContract(n,m)||!fixedPaymentProof(s,e,y,m,today)) return;
+          if(!q||q.modelVersion!=null||!occursIn(n,m)||fixedPaymentContract(e,m)!==fixedPaymentContract(n,m)||!fixedPaymentProof(s,e,Y,M,today)) return;
           if(!proofs) proofs=Object.assign({},e.paymentProofs);
           proofs[ym]=fixedPaymentBind(q,e,m);
         });
@@ -8640,11 +8685,13 @@ function fixedEditarRecibo(s, id, patch, scope, y, m, today){
   const proofs=old.paymentProofs||{}, nuevas={};
   let atadas=false;
   Object.keys(proofs).forEach(function(k){
-    const K=Number(k), q=proofs[k];
-    [K,K-1].some(function(ym){
+    const K=Number(k), q=proofs[k], corrida=fixedPaymentCorrida(s,old,K);
+    (corrida?[K+1]:[K,K-1]).some(function(ym){
       if(!(ym<=cur)) return false;
-      const f=fin(ym);
-      if(fixedPaymentProof(s,old,f.Y,f.M,f.T)!==q) return false;
+      const l=fin(ym), leida=fixedPaymentProof(s,old,l.Y,l.M,l.T);
+      if(corrida?!leida||fixedPaymentClave(s,old,ym)!==K:leida!==q) return false;
+      // La que se lee en el mes siguiente firma el recibo del mes en que está guardada.
+      const f=corrida?fin(K):l;
       // Una prueba antigua (sin versión) firma también el nombre: renombrar la rompía.
       if(fixedPaymentContract(old,f.M)!==fixedPaymentContract(n,f.M)||q.modelVersion!==2&&fixedPaymentModel(old,f.M)!==fixedPaymentModel(n,f.M)){
         // La v2 ya guarda el nombre con que se enlazó; la antigua lo toma de ahora, como al renombrar.
@@ -8663,7 +8710,7 @@ function fixedEditarRecibo(s, id, patch, scope, y, m, today){
   // Una prueba que no aguanta el cambio se queda como estaba: atarla no la hace valer más.
   if(atadas) Object.keys(nuevas).forEach(function(k){
     const K=Number(k);
-    const vale=[K,K-1].some(function(ym){ if(!(ym<=cur)) return false; const f=fin(ym); return fixedPaymentProof(out,n,f.Y,f.M,f.T)===nuevas[k]; });
+    const vale=[K,K-1,K+1].some(function(ym){ if(!(ym<=cur)) return false; const f=fin(ym), p=fixedPaymentProof(out,n,f.Y,f.M,f.T); return ym>K?!!p&&fixedPaymentClave(out,n,ym)===K:p===nuevas[k]; });
     if(!vale) n.paymentProofs[k]=proofs[k];
   });
   // Solo un guardado equivalente evita recalcular: el mes congelado puede ocultar un cambio
