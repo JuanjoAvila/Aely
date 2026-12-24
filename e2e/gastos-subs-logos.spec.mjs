@@ -55,16 +55,15 @@ test("cada cobro lleva el logo de su marca, el icono de lo que es o sus iniciale
   await expect(ico(fila(page, /zorba/i))).toHaveText("ZL");
   // Lo que va dentro de un recibo conserva su aro, y a la derecha se ve de quién es.
   const dentro = fila(page, "HBO Max");
-  await expect(ico(dentro)).toHaveAttribute("data-va", "1");
+  await expect(dentro.locator(".cs-va > .ico-de")).toHaveAttribute("data-marca", "hbomax");
   await expect(dentro.locator(".cs-am .ico-de")).toHaveAttribute("data-marca", "movistar");
-  await expect(ico(fila(page, /youtube/i))).not.toHaveAttribute("data-va", "1");
+  await expect(fila(page, /youtube/i).locator(".cs-va")).toHaveCount(0);
   // El calendario los pinta también.
   await expect.poll(() => page.evaluate(() => window.__trazos)).toBeGreaterThan(3);
 
   await dentro.click();
-  const cab = page.locator('[data-sheet="sub-ficha"] .cs-cab .ico-de').first();
+  const cab = page.locator('[data-sheet="sub-ficha"] .cs-cab .cs-va > .ico-de');
   await expect(cab).toHaveAttribute("data-marca", "hbomax");
-  await expect(cab).toHaveAttribute("data-va", "1");
   await page.goBack();
   await expect(page.locator('[data-sheet="sub-ficha"]')).toHaveCount(0);
 
@@ -84,7 +83,7 @@ test.describe("cuando la tabla no está", () => {
     const { errores } = await abre(page);
     await expect(ico(fila(page, /youtube/i))).toHaveAttribute("data-ico", "cat");
     await expect(ico(fila(page, /zorba/i))).toHaveText("ZL");
-    await expect(ico(fila(page, "HBO Max"))).toHaveAttribute("data-va", "1");
+    await expect(fila(page, "HBO Max").locator(".cs-va > .ico-de")).toHaveAttribute("data-ico", "cat");
     expect(await page.evaluate(() => window.__trazos)).toBe(0);
     expect(errores).toEqual([]);
   });

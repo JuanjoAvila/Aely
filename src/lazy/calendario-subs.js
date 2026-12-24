@@ -40,10 +40,10 @@
     '.cs-rev{color:var(--tan);font-weight:700;}'+
     '.cs-am{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;}'+
     ".cs-am b{font:600 19px/1.35 'Fraunces',Georgia,serif;white-space:nowrap;}"+
-    '.cs-pag>.ico-de{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
+    '.cs-va{display:grid;place-items:center;flex:none;border:1.5px dashed var(--muted);}.cs-pag>.ico-de,.cs-pag>.cs-va{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
     /* Con letra Enorme en un móvil de 360 el importe dejaba al nombre 74 px (23/12/2026). Como en Recibos: el nombre ocupa todo el
        ancho y el importe baja. */
-    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila>.ico-de{grid-row:1/3;}'+
+    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila>.ico-de,.cs-estrecho .cs-fila>.cs-va{grid-row:1/3;}'+
     '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;}.cs-estrecho .cs-fila .cs-am>*{white-space:nowrap;}'+
     '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:14px;}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
     '.cs-ok{color:var(--mint-hi);font-weight:700;}'+
@@ -103,6 +103,11 @@
   }
   function alta(x){ return x.charAt(0).toUpperCase()+x.slice(1); }
   function mesNom(ym){ return monthLong(csAM(ym).m-1); }
+  // Lo que ya viene dentro de otro recibo va con su aro a rayas y el cuadro más pequeño dentro.
+  function icono(nombre,cat,z,va){
+    var i=h(IconoDe,{nombre:nombre,cat:cat,size:va?z-9:z});
+    return va?h("span",{className:"cs-va",style:{width:z,height:z,borderRadius:z*0.275}},i):i;
+  }
   function euros(n){ return n==null?"—":eur(n); }
   function cuando(q,ym,hoy){
     if(q.pag||!q.dia) return ""; var a=csAM(ym), n=Math.round((Date.UTC(a.y,a.m-1,q.dia)-Date.UTC(hoy.y,hoy.m-1,hoy.d))/DIA);
@@ -163,7 +168,7 @@
   function Fila(p){
     var q=p.q, rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—";
     return h("button",{type:"button",className:"cs-fila"+(q.pag?" cs-pag":""),"data-key":q.key,"data-testid":"sub-fila",onClick:function(){ p.abre(q.item); }},
-      h(IconoDe,{nombre:q.nombre,cat:q.cat,size:p.estrecho?36:44,va:q.dentro}),
+      icono(q.nombre,q.cat,p.estrecho?36:44,q.dentro),
       h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},q.nombre),
         h("span",{className:"cs-me"},q.sinRecibo?h("span",{className:"cs-rev"},t("cs_sinrecibo")):q.dentro?tf("cs_vacon",{x:q.con})
           :!rev?f:q.dos?h("span",{className:"cs-rev"},t("cs_dos")):h(React.Fragment,null,h("span",{className:"cs-rev"},t("cs_revisar"))," · "+f))),
@@ -222,7 +227,7 @@
       var otra=it.duda&&(it.duda.recibo||it.duda.item), otraNom=otra&&(otra.name||otra.nombre);
       var boton=function(k,txt,fn,cls){ return h("button",{key:k,type:"button",className:"cs-btn"+(cls||""),"data-sub-accion":k,onClick:hace(fn)},txt); };
       cuerpo=[
-        h("div",{key:"c",className:"cs-cab"},h(IconoDe,{nombre:it.nombre,cat:it.cat,size:52,va:dentro}),
+        h("div",{key:"c",className:"cs-cab"},icono(it.nombre,it.cat,52,dentro),
           h("div",{className:"cs-tx"},cab(it.nombre),h("span",{className:"cs-me"},meta)),
           !dentro&&h("span",{className:"cs-am"},h("b",null,euros(f.imp)))),
         it.vuelve&&h("div",{key:"v",className:"cs-dos"},h("span",{className:"cs-rev"},t("gv5_sub_vuelve"))),

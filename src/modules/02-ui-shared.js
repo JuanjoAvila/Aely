@@ -135,23 +135,19 @@ function marcasCarga(){ return _marcas=_marcas||trozoCarga("marcas.js","mcMarcaD
 // Quien pinta iconos la llama una vez: pide la tabla y repinta cuando llega.
 function useMarcas(){
   const [hay,setHay]=useState(!!window.mcMarcaDe);
-  useEffect(function(){
-    let vivo=!hay; if(vivo) marcasCarga().then(function(){ if(vivo) setHay(!!window.mcMarcaDe); });
-    return function(){ vivo=false; };
-  },[]);
+  useEffect(function(){ marcasCarga().then(function(){ setHay(!!window.mcMarcaDe); }); },[]);
   return hay;
 }
 function iconoDe(nombre, cat){
   const m=window.mcMarcaDe?mcMarcaDe(nombre,cat):{}, c=catOf(cat);
   return {marca:m.marca,icon:m.icon||c.icon,color:m.color||c.color,ini:!m.marca&&!m.icon&&c.id==="otros"?inicialesDe(nombre,2):""};
 }
-/* `va`: lo que ya viene dentro de otro recibo, con su aro a rayas y el cuadro más pequeño dentro. */
-function IconoDe({nombre, cat, size, va}){
-  const x=iconoDe(nombre,cat), z=va?size-9:size, gris=x.ini&&"var(--muted)";
-  const caja=function(n,mas){ return Object.assign({width:n,height:n,boxSizing:"border-box",borderRadius:Math.round(n*0.275),display:"grid",placeItems:"center",flex:"none",lineHeight:1},mas); };
-  return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","data-va":va?1:undefined,"aria-hidden":true,style:caja(size,va&&{border:"1.5px dashed var(--muted)"})},
-    React.createElement("span",{style:caja(z,{background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:x.marca||x.ini?"inset 0 0 0 1px var(--line)":"",color:gris,fontSize:Math.round(z*(x.ini?0.36:0.46)),fontWeight:800})},
-      x.marca?mcMarcaSvg(x.marca,Math.round(z*0.64)):x.ini||x.icon));
+function IconoDe({nombre, cat, size}){
+  const x=iconoDe(nombre,cat), liso=x.marca||x.ini;
+  return React.createElement("span",{className:"ico-de","data-marca":x.marca||undefined,"data-ico":x.marca?"logo":x.ini?"ini":"cat","aria-hidden":true,
+    style:{width:size,height:size,borderRadius:size*0.275,display:"grid",placeItems:"center",flex:"none",lineHeight:1,color:liso&&"var(--muted)",fontWeight:800,fontSize:size*(x.ini?0.36:0.46),
+      background:x.marca?"#fff":x.ini?"var(--surface-2)":x.color+"22",boxShadow:liso&&"inset 0 0 0 1px var(--line)"}},
+    x.marca?mcMarcaSvg(x.marca,size*0.64):x.ini||x.icon);
 }
 /* Ayuda contextual: un «?» discreto que explica la tarjeta en cristiano (para no-técnicos). */
 function HelpTip({text}){
