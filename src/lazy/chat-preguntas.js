@@ -21,7 +21,7 @@
     return {datos:d,gesto:"",
       estado:d.sube!=null?tf("ch_d_est_sube",{c:nombre}):d.ultimo?"":d.comparados?t("ch_d_est_nada"):t("ch_d_est_pronto"),
       frase:d.sube!=null?trozos("ch_d_sube",{c:nombre,de:mes(d.de),en:mes(d.en)},eur(d.sube)):trozos(d.ultimo?"ch_d_ultimo":d.comparados?"ch_d_nada":"ch_d_pronto",{c:nombre,de:d.de==null?"":mes(d.de),en:mes(d.en)},eur(d.vals[d.en])),
-      tarjeta:Object.assign({titulo:nombre},hay>1?{barras:{vals:d.vals,letras:d.yms.map(function(ym){ return monthLong(+ym.slice(5,7)-1).charAt(0).toUpperCase(); }),sel:d.en,al:al}}:{lado:uno.lado,cifra:uno.cifra,sub:uno.sub})};
+      tarjeta:Object.assign({titulo:nombre},hay>1?{barras:{vals:d.vals,letras:d.yms.map(function(ym){ return monthLong(+ym.slice(5,7)-1).charAt(0).toUpperCase(); }),sel:d.en,curso:d.yms.indexOf(d.hoy.ym),al:al}}:{lado:uno.lado,cifra:uno.cifra,sub:uno.sub})};
   });
 
   /* El límite no lo dice todo: con él de sobra, la cuenta de los recibos puede acabar en rojo. Lo que la ayuda ya contestaba a esta

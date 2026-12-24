@@ -5,7 +5,7 @@
    · di(respuesta): contesta en el hilo; con el chat cerrado no hace nada y devuelve false. respuesta = {estado, frase, sigue, tarjeta, botones, gesto}.
      estado: la línea bajo «Pregúntame». frase: texto, o trozos con lo que va en negrita: ["Gastas ", {b:"26 €"}]. sigue: otra frase, en su bocadillo.
    · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, pie, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
-     barras = {vals, letras, sel, marcas, al(i)}; `al(i)` devuelve {lado, cifra, sub, bien, voz} del mes que toca el dedo.
+     barras = {vals, letras, sel, marcas, curso, al(i)}; con `curso` (el mes sin acabar, o -1) la cola se eriza con lo gastado; `al(i)` devuelve {lado, cifra, sub, bien, voz} del mes que toca el dedo.
      lista = [{dia, mes, nombre, sub, importe, aprox}], importes en euros (`aprox` pone «≈»; `mes` es la línea bajo el día). El que oculta los importes es el chat: no los formatees antes.
      nota: la letra pequeña del final. pie = {texto, ojo}: otra frase tras ella; con `ojo`, en su línea y resaltada.
    · botones = [{texto, fn, principal}]: al tocar, `fn()` puede devolver otra respuesta. Los de la tarjeta van dentro; los otros, debajo.
@@ -106,7 +106,7 @@
     var parte=function(i){ return DISP.oculto?.5:Math.max(0,b.vals[i]||0)/tope; };
     var va=function(e){
       var r=ref.current.getBoundingClientRect(), i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));
-      if(p.ella){ p.ella.mira(e.clientX,e.clientY); if(!DISP.oculto) p.ella.eriza(chatCifras.cola(b.vals,i)); }
+      if(p.ella){ p.ella.mira(e.clientX,e.clientY); if(!DISP.oculto&&b.curso!=null) p.ella.eriza(chatCifras.cola(b.vals,i,b.curso)); }
       if(i!==p.sel) p.pon(i);
     };
     var fin=function(){ if(!dedo.current) return; dedo.current=false; if(p.ella) p.ella.suelta(); };

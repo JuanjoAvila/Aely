@@ -8,6 +8,8 @@ import {cargarMotor,base,mov,dia,NOV,AHORA} from "./helpers/plan-reparto-fixture
 const lee=f=>fs.readFileSync(new URL("../src/lazy/"+f,import.meta.url),"utf8");
 // `--mutante=<n>`: cambia una cifra a propósito; la prueba tiene que ponerse roja (npm no lo usa).
 const MUT=[
+  ["&&n!==curso",""],
+  ["curso:d.yms.indexOf(d.hoy.ym)","curso:-1"],
   ["queda=bud.remaining!=null?bud.remaining:lim-gastado","queda=(bud.remaining!=null?bud.remaining:lim-gastado)+0.01"],
   ["pasado:ritmo.excess","pasado:ritmo.excess+0.01"],
   ["Math.floor(queda*DISP.k/tm.left)","Math.ceil(queda*DISP.k/tm.left)"],
@@ -129,6 +131,8 @@ caso("La cola: nada en el mes más barato, del todo en el más caro, y los meses
   const v=[null,29.96,31.1,null,44.95], cola=(x,i)=>c.chatCifras.cola(x,i);
   assert.deepEqual([cola(v,1),cola(v,4),cola(v,0)],[0,1,0]); assert.ok(Math.abs(cola(v,2)-1.14/14.99)<1e-9);
   assert.deepEqual([cola([12,12,null],0),cola([12,12,null],2),cola([null],0),cola([0,0],1),cola([0,40,80],1)],[0,0,0,0,.5]);
+  // A primeros de mes: el mes en curso, casi a cero, no hace caro al más barato.
+  const m=[30,60,2], en=i=>c.chatCifras.cola(m,i,2); assert.deepEqual([en(0),en(1),en(2),c.chatCifras.cola([5],0,0)],[0,1,0,0]);
 });
 
 /* ¿QUÉ ME COBRAN?: lo pendiente de Recibos */
@@ -175,7 +179,8 @@ caso("«¿En qué se me va?» compara los meses cerrados con las cifras de Categ
   assert.equal(q.id,"suscripciones"); assert.equal(ct(q.sube),1499);
   assert.deepEqual([q.yms[q.de],q.yms[q.en]],["2026-09","2026-10"],"noviembre va por la mitad: no se compara aunque sea lo que más sube");
   q.yms.forEach((ym,i)=>{ if(q.vals[i]!=null) assert.equal(ct(q.vals[i]),enGastos(s,ym,q.id),ym); });
-  assert.deepEqual(euros(di("dinero",s).frase),[1499]); assert.equal(frase(di("dinero",s).frase),"Lo que más te ha subido: Suscripciones. En octubre, 14,99 € más que en septiembre.");
+  assert.deepEqual(euros(di("dinero",s).frase),[1499]);
+  const br=di("dinero",s).tarjeta.barras; assert.equal(q.yms[br.curso],"2026-11","la cola no cuenta el mes en curso"); assert.equal(frase(di("dinero",s).frase),"Lo que más te ha subido: Suscripciones. En octubre, 14,99 € más que en septiembre.");
   const al=x=>{ const r=di("dinero",x); return r.tarjeta.barras.al(r.datos.de).sub; };
   assert.equal(al(s),"Desde aquí comparo");
   assert.equal(al(base({expenses:[g("e0",1,2,20,"super"),g("e1",10,5,30,"super")]})),"Así empezó el año");

@@ -71,9 +71,10 @@ var chatCifras={
       vals:id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; })};
   },
   /* Cuánto se eriza la cola con la barra `i`: 0 en la más baja y 1 en la más alta, como en la maqueta. Con valor/máximo el mes más barato
-     salía ya a dos tercios. Los meses vacíos (null) no cuentan. */
-  cola:function(vals,i){
-    var hay=vals.filter(function(v){ return v!=null; }), min=Math.min.apply(null,hay), max=Math.max.apply(null,hay);
-    return vals[i]==null||max===min?0:(vals[i]-min)/(max-min);
+     salía ya a dos tercios. Los meses vacíos (null) no cuentan, ni `curso`, el mes sin acabar: el
+     día 2 casi no lleva gasto, sería el mínimo y erizaría al más barato de verdad. */
+  cola:function(vals,i,curso){
+    var hay=vals.filter(function(v,n){ return v!=null&&n!==curso; }), min=Math.min.apply(null,hay), max=Math.max.apply(null,hay);
+    return vals[i]==null||!hay.length||max===min?0:Math.max(0,Math.min(1,(vals[i]-min)/(max-min)));
   }
 };

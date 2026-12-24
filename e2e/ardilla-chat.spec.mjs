@@ -220,7 +220,9 @@ test.describe("sin chat.js", () => {
   });
   test("dos toques seguidos abren una sola hoja y basta un atrás", async ({ page }) => {
     await lento(page, 500);
-    await ardilla(page).tap(); await ardilla(page).tap();
+    // Dos toques en el mismo sitio, como un dedo: `tap()` espera a que la ardilla se vea y, si la hoja ya ha llegado, no la encuentra.
+    const b = await ardilla(page).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y);
     await expect(hoja(page)).toHaveCount(1);
     await page.waitForTimeout(1200);
     await expect(hoja(page)).toHaveCount(1);
