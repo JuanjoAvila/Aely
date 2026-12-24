@@ -118,8 +118,8 @@ test("Mi ciclo tiene su fila de ciclos, marcada; cambiar de ciclo cambia lista, 
   // 30 × 10 − 25 de la devolución; la nómina que abre el ciclo no suma. Sin límite: es pasado.
   await expect(gastosCifra(page)).toHaveText("275,00 €");
   await expect(gastosEstado(page)).toHaveText("24 ago – 23 sep");
-  // Lo devuelto resta de lo que sale; no es un ingreso (21/12/2026; antes «entran otros 25 − salen 300»).
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("entran otros 0,00 € − salen 275,00 €");
+  // Lo devuelto resta de lo que sale; no es un ingreso (21/12/2026; antes «entran otros 25 − sale 300»).
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("entran otros 0,00 € − sale 275,00 €");
   await alFinal(page);
   expect(await sumaDias(page), "los días suman la cifra de arriba").toBe(275);
   // Abajo del todo, lo sumado va del inicio del ciclo al último día de la lista.
@@ -167,7 +167,7 @@ async function tiron(page, { y0, dy = 160, pasos = 10 }) {
 test("el tirón de sección vale desde la mitad baja de una sección vacía", async ({ page }) => {
   await abre(page);
   await gastosSeccion(page, "subs");
-  await expect(gastosRoot(page).locator('[data-gx-secc="subs"] .cs-vacio')).toContainText("Sin suscripciones");
+  await expect(gastosRoot(page).locator('[data-gx-secc="subs"] .gx-vacio-t')).toHaveText("Todo en orden");
   // El carrusel tiene que estar quieto: un dedo de verdad no arrastra a mitad de la transición.
   await page.waitForTimeout(400);
   // El dedo empieza por DEBAJO de todo lo que pinta la sección (y por encima de la barra de abajo).

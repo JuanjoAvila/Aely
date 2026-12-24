@@ -19,16 +19,12 @@ export const PESOS_E2E = {
   "e2e/revisar-beta.spec.mjs": 1241,
   "e2e/otra-cuenta.spec.mjs": 944,
   "e2e/fin04-plan-three-way.spec.mjs": 832,
-  "e2e/sin-sesion.spec.mjs": 815,
-  "e2e/subida-limite.spec.mjs": 564,
   "e2e/deudas-metas-edicion-v4.spec.mjs": 501,
   "e2e/fin04-rename-note-ack.spec.mjs": 376,
-  "e2e/sesion-cerrada.spec.mjs": 150,
   "e2e/own-transfer-confirm.spec.mjs": 365,
   "e2e/inicio-cargos.spec.mjs": 331,
   "e2e/primer-dia.spec.mjs": 264,
   "e2e/metas-mensual.spec.mjs": 243,
-  "e2e/presupuesto-hoja-lectura.spec.mjs": 200,
   "e2e/debt-day-prompt.spec.mjs": 185,
   "e2e/fin36-debt-madrid-month.spec.mjs": 171,
   "e2e/plan-gestionar.spec.mjs": 165,
@@ -47,12 +43,10 @@ export const PESOS_E2E = {
   "e2e/botnav-indicador.spec.mjs": 121,
   "e2e/banco-logos-ficha.spec.mjs": 117,
   "e2e/ardilla-novedades.spec.mjs": 115,
-  "e2e/ardilla-chat.spec.mjs": 186,
   "e2e/fin31-cartera-moneda.spec.mjs": 112,
   "e2e/dos-moviles-convergen.spec.mjs": 109,
   "e2e/invitada-local-apartado.spec.mjs": 106,
   "e2e/asistente-ordenes.spec.mjs": 105,
-  "e2e/chat-bajas.spec.mjs": 101,
   "e2e/cartera-inversiones.spec.mjs": 102,
   "e2e/gasolina-taxi.spec.mjs": 96,
   "e2e/bancos-descarga-incompleta.spec.mjs": 91,
@@ -124,7 +118,6 @@ export const PESOS_E2E = {
   "e2e/deudas-mes-madrid.spec.mjs": 35,
   "e2e/gastos-ayuda-ciclo.spec.mjs": 34,
   "e2e/gastos-v5-secciones.spec.mjs": 34,
-  "e2e/gastos-seccion-queda.spec.mjs": 150,
   "e2e/metas-basico.spec.mjs": 34,
   "e2e/plan-altas-hoja.spec.mjs": 33,
   "e2e/h2-account-phases.spec.mjs": 32,
@@ -172,8 +165,6 @@ export const PESOS_E2E = {
   "e2e/inicio-grafica-feedback.spec.mjs": 22,
   "e2e/ajustes-letra.spec.mjs": 22,
   "e2e/gastos-suscripciones-movil.spec.mjs": 22,
-  "e2e/gastos-subs-hueco.spec.mjs": 60,
-  "e2e/gastos-subs-tiron.spec.mjs": 60,
   "e2e/gastos-suscripciones-deteccion.spec.mjs": 22,
   "e2e/botnav-esconder.spec.mjs": 26,
   "e2e/recompensas-tr.spec.mjs": 22,
@@ -218,10 +209,6 @@ export const E2E_PARALELOS = [
   // 14/12/2026: pesaba 400 en la tabla, justo en MAX_SERIE_E2E, y en serie hizo 501 s y, con 12 tests
   // más, 914 (runs 49199511568 y 49287226285): el trozo 4/6 acabó 10 min después que el resto.
   "e2e/otra-cuenta.spec.mjs",
-  // 23/12/2026: 815 s de worker con sus 12 tests (run 51281330017).
-  "e2e/sin-sesion.spec.mjs",
-  // 23/12/2026: 564 s de worker con sus 21 tests (run 51282201316).
-  "e2e/subida-limite.spec.mjs",
 ];
 export const MAX_SERIE_E2E = 400;
 
