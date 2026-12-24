@@ -5,7 +5,7 @@
     var trae=Promise.all([trozoCarga("calendario-subs.js","CalendarioSubs"),trozoCarga("chat-bajas.js","cbBotones")]).then(function(){ return window.cbBotones(); }).catch(function(){ return []; });
     return Promise.all([antes?antes():null,trae]).then(function(x){
       var r=x[0], b=x[1];
-      if(r&&b.length){ if(r.tarjeta) r.tarjeta.botones=(r.tarjeta.botones||[]).concat(b); else r.botones=(r.botones||[]).concat(b); }
+      if(r&&b.length){ if(b[0].puntos) b[0].puntos(r); if(r.tarjeta) r.tarjeta.botones=(r.tarjeta.botones||[]).concat(b); else r.botones=(r.botones||[]).concat(b); }
       return r;
     });
   });

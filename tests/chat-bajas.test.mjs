@@ -27,6 +27,23 @@ test("ha subido: precio de antes, de ahora y desde qué mes, también si la subi
   assert.deepEqual(suben(estado(CINE())),[["Cine en casa",9.99,13.99,3,400]]);
   assert.deepEqual(suben(estado(serie("Musica Alfa",9,2,[10.99,10.99,10.99,10.99,11.99,11.99,11.99,11.99]))),[["Musica Alfa",10.99,11.99,6,100]]);
 });
+test("puntos de las barras: los meses de la lista que se ven, ni uno más ni uno menos, y el dedo dice cuál",()=>{
+  const s=estado([...CINE(),...serie("Musica Alfa",9,2,[10.99,10.99,10.99,10.99,11.99,11.99,11.99,11.99]),...serie("Nube Alfa",12,2,[1.99,1.99,1.99,1.99,2.99,2.99,2.99,2.99]),
+    ...serie("Diario Alfa",3,-2,[5,5,5,6,6,6,6,6,6,6,6,6])]);
+  const l=c.cbSubidas(modelo(s),[]), yms=Array.from({length:9},(_,i)=>`2026-0${i+1}`), ym=x=>`${Math.floor(x.desde/12)}-${String(x.desde%12+1).padStart(2,"0")}`;
+  assert.deepEqual(Array.from(l,ym).sort(),["2026-01","2026-03","2026-06","2026-06"]);
+  const pon=(p,lista)=>{ const b={vals:yms.map(()=>30),al:()=>({sub:"antes",bien:true,cifra:30})}; c.cbPuntos({barras:b},{id:"suscripciones",yms,vals:b.vals,de:0,en:7,hoy:{ym:"2026-09"},medias:null,ultimo:false,...p},lista||l); return b; };
+  const b=pon({}), puntos=x=>Array.from(x.marcas,i=>x===b?yms[i]:i);
+  assert.deepEqual(puntos(b),[...new Set(Array.from(l,ym).filter(x=>yms.includes(x)))].sort());
+  // El de partida conserva lo que decía; el mes sin punto, igual que estaba.
+  assert.match(b.al(0).sub,/^antes\. .*Diario Alfa/); assert.match(b.al(2).sub,/^\S+ Cine en casa$/); assert.equal(b.al(2).bien,false); assert.match(b.al(5).sub,/Alfa.* y .*Alfa/); assert.deepEqual(b.al(3),{sub:"antes",bien:true,cifra:30});
+  // Un mes que avisa de algo, o una tarjeta de otra categoría, no pierde su línea.
+  for(const p of [{medias:"2026-03"},{hoy:{ym:"2026-03"}},{id:"super"},{ultimo:true,en:2}]) assert.match(pon(p).al(2).sub,/^antes\. .*Cine en casa$/);
+  // Fuera de los meses que se ven, y vigilada, no hay punto; sin barras no se rompe.
+  assert.deepEqual(puntos(pon({yms:["2026-07","2026-08"]})),[]);
+  assert.deepEqual(puntos(pon({},c.cbSubidas(modelo(s),[vigilada().subsVigila[0]]))),[0,5]);
+  c.cbPuntos({titulo:"x"},{yms},l); c.cbPuntos(undefined,undefined,l);
+});
 test("un cobro doble, una prorrata, un cambio de divisa, una devolución o una bajada no son una subida",()=>{
   const sube=l=>suben(estado(l));
   const plana=()=>serie("Cine en casa",5,1,Array(9).fill(9.99));
@@ -464,9 +481,11 @@ test("el aviso sale una vez por cargo, por la notificación y en pantalla, y que
 test("la puerta suma su botón a la respuesta de siempre y, si algo no carga, la deja como estaba",async()=>{
   const prueba=async(carga,botones)=>{
     let fn=()=>({tarjeta:{titulo:"x",botones:[{texto:"suyo"}]}});
+    if(botones[0]) botones[0].puntos=r=>{ r.tarjeta.titulo="con puntos"; };
     const g={t:k=>k,Promise,window:{cbBotones:()=>botones},trozoCarga:carga,MC_CHAT:{pregunta:(id,x,f)=>{ assert.equal(id,"dinero"); const a=fn; fn=f; return a; }}};
     vm.runInNewContext(read("src/lazy/chat-bajas-puerta.js"),g);
-    return Array.from((await fn()).tarjeta.botones,b=>b.texto);
+    const r=(await fn()).tarjeta, l=Array.from(r.botones,b=>b.texto);
+    assert.equal(r.titulo,l.includes("ver")?"con puntos":"x","los puntos van con el botón, y solo con él"); return l;
   };
   assert.deepEqual(await prueba(()=>Promise.resolve(),[{texto:"ver"}]),["suyo","ver"]);
   assert.deepEqual(await prueba(()=>Promise.resolve(),[]),["suyo"]);

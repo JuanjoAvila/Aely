@@ -43,6 +43,8 @@ async function subidas(page, nombre = "Ver cuáles han subido") {
   await pregunta(page); await boton(page, nombre).last().click();
   await expect(page.getByTestId("cb-sube")).toBeVisible();
 }
+/** Los meses con punto, por su letra y su sitio. */
+const puntos = (page) => chat(page).locator(".ch-tarj").last().locator(".ch-bc").evaluateAll((l) => l.map((e, i) => e.querySelector("u") && e.querySelector("b").textContent + (i + 1)).filter(Boolean));
 const fila = (page, name) => page.getByTestId("cb-sube").getByRole("checkbox", { name: new RegExp(name) });
 test.use({ viewport: { width: 412, height: 755 }, deviceScaleFactor: 2 });
 
@@ -97,6 +99,26 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   expect((await estado(page, "subsAvisado")).length).toBe(1);
 });
 
+test("un punto en cada mes en que subió una de la lista, y al llegar a él dice cuál", async ({ page }) => {
+  // Spotify sube un mes antes que las otras dos.
+  await abre(page, { expenses: [...serie("Netflix", "05", 13.99, 14.99), ...serie("Gimnasio Roble", "02", 29.9, 32.5), ...[10.99, 10.99, 11.99, 11.99, 11.99, 11.99].map((x, i) => cobro("Spotify", "09", i, x))] });
+  await pregunta(page);
+  expect(await puntos(page)).toEqual(["J6", "J7"]);
+  const barras = chat(page).locator(".ch-barras").last(), sub = chat(page).locator(".ch-sub").last();
+  await barras.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(barras).toHaveAttribute("aria-valuetext", /^julio.*, Suben (Netflix y Gimnasio Roble|Gimnasio Roble y Netflix)$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(sub).toHaveText("Sube Spotify");
+  await expect(barras).toHaveAttribute("aria-valuetext", /^junio.*, Sube Spotify$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(sub).not.toContainText("Sube");
+  // Los mismos meses que dice la lista del botón.
+  await boton(page, "Ver cuáles han subido").click();
+  const desde = (await page.getByTestId("cb-sube").getByRole("checkbox").allInnerTexts()).map((x) => x.match(/desde (\S+)/)[1]);
+  expect([...new Set(desde)].sort()).toEqual(["julio", "junio"]);
+});
+
 test("lo vigilado se quita desde la hoja, y entonces ya no avisa", async ({ page }) => {
   await abre(page);
   await subidas(page);
@@ -126,6 +148,7 @@ test("sin subidas no ofrece nada, y con los importes ocultos no enseña ninguno"
   await abre(page, { expenses: serie("Netflix", "05", 14.99, 14.99) });
   await pregunta(page);
   await expect(boton(page, "Ver cuáles han subido")).toHaveCount(0);
+  expect(await puntos(page)).toEqual([]);
   await page.goBack();
   await expect(chat(page)).toHaveCount(0);
   await page.evaluate((l) => MC_ASIST.set((s) => Object.assign({}, s, { expenses: l, settings: Object.assign({}, s.settings, { ocultarImportes: true }) })), base.expenses);
@@ -158,7 +181,7 @@ test("en «tu último mes con gastos» el botón sigue llevando a lo que ha subi
   await abre(page, { fixed: [{ ...raras.fixed[0], months: [1, 4, 7, 10] }], expenses: [...nube, { ...cobro("Mercado Roble", "10", 3, 31.2), category: "super" }] });
   await pregunta(page);
   await expect(chat(page).locator(".ch-resp").last()).toContainText("Tu último mes con gastos es julio");
-  await expect(chat(page).locator(".ch-bc > u")).toHaveCount(0);
+  expect(await puntos(page)).toEqual(["A4"]);
   await boton(page, "Ver cuáles han subido").click();
   expect(plano(await fila(page, "Nube Pro").innerText())).toContain("de 30,00 € a 36,00 € cada tres meses (tu parte), desde abril");
 });
@@ -167,6 +190,19 @@ for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) t
   await page.setViewportSize({ width: 360, height: 740 });
   await abre(page, { settings: { theme, lang, textSize: "huge" }, ...raras });
   await pregunta(page);
+  // El punto y su frase, con la letra más grande: dentro de la tarjeta, sin tapar la línea de encima y distinguible del fondo.
+  const barras = chat(page).locator(".ch-barras").last();
+  await barras.focus(); await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(500);
+  const p = await chat(page).locator(".ch-tarj").last().evaluate((e) => {
+    const c = e.getBoundingClientRect(), k = e.querySelector(".ch-calc").getBoundingClientRect(), s = e.querySelector(".ch-sub");
+    const lum = (x) => { const m = x.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; };
+    const u = [...e.querySelectorAll(".ch-bc > u")].map((x) => ({ r: x.getBoundingClientRect(), l: lum(getComputedStyle(x).backgroundColor) })), f = lum(getComputedStyle(document.documentElement).getPropertyValue("--surface").trim().replace(/^#(..)(..)(..)$/, (_, a, b, c) => [a, b, c].map((h) => parseInt(h, 16)).join(",")));
+    return { n: u.length, fuera: u.filter((x) => x.r.top < k.bottom || x.r.left < c.left || x.r.right > c.right || x.r.width < 5).length, contraste: Math.min(...u.map((x) => (Math.max(x.l, f) + .05) / (Math.min(x.l, f) + .05))), ancho: s.scrollWidth <= s.clientWidth + 1, sub: s.textContent };
+  });
+  expect(p, JSON.stringify(p)).toMatchObject({ n: 2, fuera: 0, ancho: true });
+  expect(p.contraste).toBeGreaterThan(3);
+  expect(p.sub).not.toMatch(/cb_|\{/);
+  if (process.env.CB_FOTO) await page.screenshot({ path: `${process.env.CB_FOTO}/xl-${lang}-${theme}-0.png` });
   await chat(page).getByRole("button", { name: await page.evaluate(() => t("cb_ver")) }).click();
   await expect(page.getByTestId("cb-sube")).toBeVisible();
   await page.waitForTimeout(700);

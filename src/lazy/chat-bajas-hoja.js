@@ -125,6 +125,7 @@
   // Los botones que tocan ahora: el de las que han subido o, si no hay ninguna, el de lo que se vigila.
   window.cbBotones=function(){
     var s=MC_CHAT.estado(); if(!s) return [];
-    return cbSubidas(modelo(s),s.subsVigila).length?[{texto:t("cb_ver"),fn:abre,principal:true}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
+    var l=cbSubidas(modelo(s),s.subsVigila);
+    return l.length?[{texto:t("cb_ver"),fn:abre,principal:true,puntos:function(r){ cbPuntos(r.tarjeta,r.datos,l); }}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
   };
 })();
