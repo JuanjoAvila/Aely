@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
 /* Tus recibos (Gestionar) según la SPEC §3 del rediseño de Recibos y el prototipo que aprobó el
-   dueño (docs/design/plan-recibos/): tarjeta «SE TE VAN CADA MES» que alterna con el año, buscador,
+   dueño (docs/design/plan-recibos/): tarjeta «Se te van cada mes» que alterna con el año, buscador,
    chips de banco y secciones planas (Recibos, Cuotas de deuda, De una sola vez, avisos de solapes y
    Personas). Se mira lo que se pinta y que la cifra de arriba sea la suma de las secciones. */
 const YM = 2026 * 12 + 10;
@@ -71,13 +71,13 @@ test("cabecera, tarjeta con desglose y secciones con sus cifras: la de arriba es
   const motor = await page.evaluate(() => { const s = mcLoadRaw(mcStateKey()); return billsHeroTotal(s, null); });
   expect(cent(motor)).toBe(cent(total));
 
-  // Recibos: tres a la vista por día (el dueño, 11/11/2026; la SPEC decía cuatro), casilla «N DÍA», «categoría · banco», y «Ver los 10».
+  // Recibos: tres a la vista por día (el dueño, 11/11/2026; la SPEC decía cuatro), casilla «N día», «categoría · banco», y «Ver los 10».
   const serv = sec(hub, "serv");
   await expect(serv.locator(".pr6-sec-h")).toContainText("Recibos");
   await expect(serv.locator('[data-act="bill-add"]')).toHaveText("Añadir");
   await expect(serv.locator(":scope > .pr6-row")).toHaveCount(3);
   await expect(serv.locator(":scope > .pr6-row").first()).toHaveAttribute("data-bill-id", "alq");
-  await expect(fila(hub, "alq").locator(".dt")).toHaveText("1DÍA");
+  await expect(fila(hub, "alq").locator(".dt")).toHaveText("1día");
   await expect(fila(hub, "alq").locator(".sub")).toHaveText("Hogar · Sabadell");
   await expect(fila(hub, "alq").locator(".am")).toHaveText("850,00 €");
   await expect(fila(hub, "agua").locator(".sub")).toHaveText("Sabadell · cada tres meses");
@@ -114,7 +114,7 @@ test("cabecera, tarjeta con desglose y secciones con sus cifras: la de arriba es
 
   // Al año: tocar la tarjeta lo multiplica todo por doce, también secciones y filas.
   await hub.locator("[data-bills-hero]").click();
-  await expect(hub.locator("[data-bills-hero] .v4-micro")).toHaveText("SE TE VAN AL AÑO");
+  await expect(hub.locator("[data-bills-hero] .v4-micro")).toHaveText("Se te van al año");
   await expect(hub.locator("[data-bills-total]")).toHaveText("23.062,80 €");
   await expect(sec(hub, "serv").locator('[data-mg-sum="serv"]')).toHaveText("12.132,60 €/año");
   await expect(fila(hub, "agua").locator(".am")).toHaveText("120,00 €");
@@ -333,7 +333,7 @@ test("sin flujos, «Lo que entra» sigue ahí con su hueco para añadir la nómi
   await expect(ent).toHaveCount(1);
   await expect(ent.locator('.pr6-sec-h [data-act="bill-add-flow"]')).toHaveCount(1);
   const hueco = ent.locator('[data-mg-hueco="in"]');
-  await expect(hueco).toHaveText("Añade tu nómina para que el Plan sepa lo que entra");
+  await expect(hueco).toHaveText("Añade tu nómina para saber lo que entra");
   await expect(hueco).toHaveAttribute("data-act", "bill-add-flow");
   await hueco.click();
   await expect(page.locator('.v4-sheet[data-sheet="recibo-pasos"]')).toBeVisible();
@@ -344,7 +344,7 @@ test("la nómina del último laborable enseña su día; sin día ni cobro, «sin
     { id: "nom", name: "Nómina", kind: "income", amount: 1800, day: null, when: "last", to: "sabadell" },
     { id: "ext", name: "Extra", kind: "income", amount: 200, day: null, to: "sabadell" }] });
   // Octubre de 2026: el 31 es sábado, el último laborable es el viernes 30.
-  await expect(fila(hub, "nom").locator(".dt")).toHaveText("30DÍA");
+  await expect(fila(hub, "nom").locator(".dt")).toHaveText("30día");
   await expect(fila(hub, "ext").locator(".dt")).toHaveText("—");
   await expect(fila(hub, "ext").locator(".sub")).toHaveText("sin día fijo · ingreso · Sabadell");
 });
