@@ -54,7 +54,7 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
     else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
   };
   const pago=function(pr,aQuien){
-    if(aQuien) updV(function(w){ return Object.assign(w,{pagos:(w.pagos||[]).concat([{id:uid(), de:yo, a:aQuien, amount:+(vjCents(pr.e.amount)/100).toFixed(2), bankId:pr.e.id, date:pr.e.date}])}); });
+    if(aQuien) set(function(s){ return viajeAplicarPago(s,g.id,pr.e,aQuien); });
     else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
   };
   const marcarPagado=function(st){
