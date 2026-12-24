@@ -106,3 +106,46 @@ test("lo que no es imprescindible, un 404 o la primera instalación no frenan", 
   const primera = banco((r) => { if (r === "/tour.js") throw new TypeError("sin red"); return sirve(r); });
   await primera.instala();
 });
+
+/* Al salir de la 4.26.330 manda SU worker, que no mira los trozos: lo mira la página, antes de montar nada
+   (24/12/2026). Aquí, cada caso en que NO debe tocar nada: quedarse sin abrir sería peor que el fallo. */
+const BOOT = lee("src/modules/12-boot.js").replace(/\r\n/g, "\n");
+const ENTERA = BOOT.slice(BOOT.indexOf("function mcVersionEntera("), BOOT.indexOf("\n}\n", BOOT.indexOf("function mcVersionEntera(")) + 3);
+const DE = "micartera-4.26.330-2026-12-24-ffed72100", pagina = (v) => `<script>CONFIG={APP_VERSION:"${v}"}</script>`;
+async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false } = {}) {
+  const b = banco(() => { throw new TypeError("sin red"); });
+  for (const [u, v] of Object.entries(guardado)) await b.caja(nombre).put(u, new Response(pagina(v)));
+  const r = { veces: 0, recargas: 0 }, plazos = [], href = O + "/" + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : []);
+  const caches = { keys: async () => (cuelga ? new Promise(() => {}) : [...b.cajas.keys()]),
+    open: async (n) => ({ put: b.caja(n).put, match: async (k) => { const v = b.cajas.get(n).get(abs(k)); return v && new Response(v.texto); } }),
+    match: async (k) => { for (const m of b.cajas.values()) for (const [q, v] of m) if (q.split("?")[0] === abs(k).split("?")[0]) return new Response(v.texto); } };
+  const c = vm.createContext({ _mcNative: nativa, CONFIG: { APP_VERSION: mi }, caches, navigator: { serviceWorker: { controller: manda ? {} : null } },
+    location: { href, search: u.search, hash: u.hash, reload: () => { r.recargas++; } }, sessionStorage: { getItem: (k) => ss.get(k) ?? null, setItem: (k, v) => ss.set(k, v) },
+    setTimeout: (f) => plazos.push(f), clearTimeout: (i) => { plazos[i - 1] = null; }, sigue: () => { r.veces++; } });
+  c.window = c;
+  vm.runInContext(ENTERA + "mcVersionEntera(sigue);", c);
+  await new Promise((s) => setTimeout(s, 40));
+  if (cuelga) { assert.deepEqual(r, { veces: 0, recargas: 0 }); plazos.forEach((f) => f && f()); }
+  r.queda = plazos.filter(Boolean).length; if (r.recargas) r.abre = await b.abre("/" + ruta, "navigate");
+  return r;
+}
+for (const [ruta, guardado] of [["", { "./": "4.26.343", "./index.html": "4.26.330" }], ["index.html", { "./": "4.26.330", "./index.html": "4.26.343" }]])
+  test("página nueva con la caché de la 4.26.330 (./" + ruta + "): repone la anterior y recarga una vez, sin montar", async () => {
+    const r = await arranca({ ruta, guardado });
+    assert.deepEqual([r.veces, r.recargas, r.queda, r.abre], [0, 1, 0, pagina("4.26.330")]);
+  });
+for (const [caso, x] of Object.entries({
+  "la caché es de su versión": { nombre: "micartera-4.26.343-2026-12-24-91e11dd5a" },
+  "la caché es de su beta": { nombre: "micartera-4.26.343.1234-2026-12-24-91e11dd5a", mi: "4.26.343.1234" },
+  "no queda copia entera de la anterior": { guardado: { "./": "4.26.343", "./index.html": "4.26.343" } },
+  "no hay nada guardado": { guardado: {} },
+  "la app nativa": { nativa: true },
+  "primera visita, sin worker": { manda: false },
+  "vuelve del banco": { ruta: "?code=x" },
+  "enlace de la nube": { ruta: "#access_token=x" },
+  "acaba de volver": { vuelta: true },
+  "la caché no contesta": { cuelga: true },
+})) test("arranca como siempre: " + caso, async () => {
+  const r = await arranca(x);
+  assert.deepEqual([r.veces, r.recargas], [1, 0]);
+});
