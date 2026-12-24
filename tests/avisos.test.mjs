@@ -245,9 +245,11 @@ await t("cambio de cuenta: lo de A no sale con la sesión de B, tampoco a mitad,
 });
 await t("cuenta o cartera cambiadas con el formulario abierto: ni a nombre de otro ni con datos ajenos", () => {
   const exp = { id: "m1", date: "2026-12-20", merchant: "Tienda inventada", amount: 3, category: "otros" };
-  const x = app(); let pulsa = x.hoja("Texto", exp); pulsa(); assert.equal(x.cola()[0].mov.id, "m1");
+  const x = app(); let pulsa = x.hoja("Texto", exp); pulsa(); const [primero] = x.cola(); assert.equal(primero.mov.id, "m1");
   pulsa = x.hoja("Texto", exp); x.ls.set("mc_datos_dueno", JSON.stringify({ [YO]: OTRA })); pulsa();
-  assert.deepEqual([x.cola().length, x.cola()[0].mov, x.cola()[0].diag], [2, undefined, undefined]);
+  // Por su id y no por el sitio: si los dos caen en el mismo milisegundo, el nuevo no va delante (24/12/2026).
+  const nuevo = x.cola().find((a) => a.id !== primero.id);
+  assert.deepEqual([x.cola().length, nuevo.mov, nuevo.diag], [2, undefined, undefined]);
   pulsa = x.hoja("Texto", exp); x.corre("mcMiUid=" + JSON.stringify(OTRA)); pulsa();
   assert.deepEqual([x.cola().length, x.cola(OTRA).length, x.corre("dicho.length"), x.corre("borrado")], [2, 0, 1, false]);
 });
