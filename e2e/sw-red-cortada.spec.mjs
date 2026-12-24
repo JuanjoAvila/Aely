@@ -1,0 +1,157 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { comprobarCsp, sellarCsp } from "../scripts/csp-sellar.mjs";
+
+/* La red se corta a mitad de una actualización (Chatin, 23/12/2026). El index nuevo se guardaba antes que
+   sus trozos: al reabrir sin red, la pantalla que va aparte no abría y en la versión anterior sí. Aquí se
+   pasa de una versión a otra con el service worker de verdad; en la nueva el conversor vive en otro fichero,
+   que es el que no llega. Servidor propio: `page.route` no ve lo que pide el worker al instalarse. */
+const NUEVA = "9.99.999-red-cortada", TROZO = "/conversor-nuevo.js";
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json",
+  ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
+
+async function servidor() {
+  const raiz = path.resolve("public"), s = { nueva: false, corta: () => false, dadas: [], cortadas: [] };
+  const sellada = !comprobarCsp(fs.readFileSync(path.join(raiz, "index.html"), "utf8")).length;
+  const srv = http.createServer((req, res) => {
+    let ruta = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (ruta.endsWith("/")) ruta += "index.html";
+    if (s.corta(ruta)) { s.cortadas.push(ruta); req.socket.destroy(); return; }
+    const f = path.join(raiz, s.nueva && ruta === TROZO ? "/conversor.js" : ruta);
+    if (!f.startsWith(raiz) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+    let cuerpo = fs.readFileSync(f);
+    if (s.nueva && (ruta === "/sw.js" || ruta === "/index.html")) cuerpo = cuerpo.toString("utf8")
+      .replace(/const VERSION = "[^"]+";/, `const VERSION = "${NUEVA}";`).replace(/(["'](?:\.\/)?)conversor\.js(["'])/g, "$1conversor-nuevo.js$2");
+    // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
+    // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
+    if (s.nueva && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
+    s.dadas.push(ruta);
+    res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+    res.end(cuerpo);
+  });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  s.url = `http://127.0.0.1:${srv.address().port}/`;
+  s.cierra = () => { srv.closeAllConnections(); return new Promise((ok) => srv.close(ok)); };
+  return s;
+}
+
+async function abre(context, url) {
+  const page = await context.newPage();
+  await seedLoggedInDashboard(page, { __seedOnce: true, settings: { lang: "es", autoPrices: false } });
+  await page.goto(url);
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await dismissNews(page);
+  await expect(page.locator(".botnav")).toBeVisible();
+  return page;
+}
+// Con `poll` y no con `waitForFunction`: ese da por buena la promesa de una función async sin mirar qué trae.
+const estadoSw = (page) => page.evaluate(async () => {
+  const r = await navigator.serviceWorker.getRegistration();
+  return r ? [r.installing, r.waiting, r.active].filter(Boolean).map((w) => w.state).join() : "";
+});
+async function primeraVez(context, url) {
+  const page = await abre(context, url);
+  await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+  expect(await page.evaluate(async () => !!(navigator.serviceWorker.controller && await caches.match("./conversor.js")))).toBe(true);
+  return page;
+}
+// El worker que esperaba toma el mando un instante después de cerrarse la última ventana, no en el acto.
+async function cierraYabre(page, context, url) {
+  await page.close(); await new Promise((ok) => setTimeout(ok, 2000));
+  return abre(context, url);
+}
+// Qué versión ha abierto: la nueva es la que pide el conversor por su nombre nuevo.
+const abierta = (page) => page.evaluate(() => (String(CurConverterPanel).includes("conversor-nuevo.js") ? "nueva" : "anterior"));
+async function conversorAbre(page) {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
+  const ajustes = page.locator(".settings-push.open");
+  await ajustes.locator("button.set-row").filter({ hasText: /Dinero/ }).first().click();
+  await ajustes.locator("button.set-row").filter({ hasText: /Conversor/ }).first().click();
+  await expect(page.getByRole("button", { name: "€ EUR", exact: true }).first()).toBeVisible({ timeout: 10_000 });
+}
+
+test("la red cae tras bajar la portada nueva: sin red abre la versión anterior, con su conversor", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    // La portada nueva llega y, desde ahí, ya no llega nada más: ni el worker nuevo ni sus trozos.
+    s.nueva = true; s.dadas = [];
+    s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    await page.reload();
+    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+    await page.waitForTimeout(2000);
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await conversorAbre(otra);
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("la red cae mientras se instala la versión nueva: la anterior no se borra y su conversor abre", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    s.corta = (r) => r === TROZO;
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(TROZO);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await conversorAbre(otra);
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+const LIBRERIA = "/vendor/supabase.min.js";
+async function abreCompartido(page) {
+  await page.locator('[data-tour="cartera"]').click();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-shared")));
+}
+test("la red cae antes de la librería de la nube: sigue la anterior y Compartido abre sin red", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    s.corta = (r) => r === LIBRERIA;
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(LIBRERIA);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await abreCompartido(otra);
+    await expect(otra.getByText("🏠 Hogar y gastos compartidos").first()).toBeVisible({ timeout: 10_000 });
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("sin la librería de la nube, Compartido avisa en vez de no hacer nada", async ({ context }) => {
+  const s = await servidor();
+  try {
+    s.corta = (r) => r === LIBRERIA;
+    const page = await abre(context, s.url);
+    await abreCompartido(page);
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("con red de principio a fin entra la nueva, y sin red su conversor también abre", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("installed,activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await conversorAbre(otra);
+    expect(await abierta(otra)).toBe("nueva");
+  } finally { await context.close(); await s.cierra(); }
+});

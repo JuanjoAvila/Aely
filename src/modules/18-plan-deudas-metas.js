@@ -27,7 +27,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado,s.catOverrides];
+    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -49,6 +49,23 @@ function PlanMesTap({state,totals,onOpen,children}){
   return React.createElement("button",{type:"button",className:"pr6-sum-tap","data-testid":"plan-cifras","aria-haspopup":"dialog",
     "aria-label":t("rpt_ver_reparto")+(r.falta>0?". "+t("rpt_faltan")+" "+rptC(r.falta):""),onClick:onOpen},
     children);
+}
+// El título de la cifra. En catalán, «a l'octubre» con los meses que empiezan por vocal; en los otros idiomas no toca nada.
+function planQuedaTxt(m){ return tf("v4_plan_left",{month:monthLong(m-1)}).replace(/ al (?=[aeiou])/," a l'"); }
+/* Recibos sin nada apuntado: sin la tarjeta del mes no había por dónde abrir la hoja, ni llegar desde ella a Ahorro (22/12/2026).
+   Solo sale si hay sueldo o ahorro que repartir: con la app recién estrenada la pantalla se queda con su única acción. Con cargos
+   repetidos sin importar la cifra es «—»: un «0,00 €» por pagar sería mentira. */
+function PlanSueldoVacio({state,totals,month,cifra,onOpen}){
+  const r=useReparto(state,totals);
+  if(!(r.entra>0||r.ahoPlan>0)) return null;
+  return React.createElement("div",{className:"v4-card v4-card-hero pr6-sum pr6-flat rise","data-testid":"plan-summary"},
+    React.createElement("div",{className:"pr6-vista"},
+      React.createElement("div",{className:"pr6-sum-h"},
+        React.createElement("div",{className:"plan-tit"},
+          React.createElement("div",{className:"v4-micro"}, planQuedaTxt(month)),
+          RptInfo({onClick:onOpen}))),
+      React.createElement(PlanMesTap,{state:state,totals:totals,onOpen:onOpen},
+        React.createElement("div",{className:"serif num pr6-big"}, cifra))));
 }
 /* La «i» que abre «A dónde va tu sueldo», pegada al título: es LA MISMA de «Patrimonio neto» en Inicio. La propia, en
    verde y suelta a la derecha de la cifra, se veía a media pantalla y llamaba la atención (feedback 26/11). */
@@ -78,19 +95,20 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
         children),
       foot&&React.createElement("div",{className:"rpt-sf"},foot))),document.body);
 }
-/* «2 recibos · +1 cuota en Deudas»: LA MISMA frase en esta hoja y en la cabecera de «Ya pagados». La lista lleva también
-   las cuotas cobradas, que aquí van en Deudas: sin decirlo parecían no cuadrar (bug 1, 21/12/2026). Sin ningún recibo, el «+» no suma a nada y se quita. */
-function rptRecibosTxt(nRec,nCuotas){
-  const cuo=nCuotas>0?rptPl(nCuotas,t("rpt_mas_cuota_1"),tf("rpt_mas_cuotas",{n:nCuotas})):"";
-  if(cuo&&!(nRec>0)) return cuo.replace("+","");
-  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(cuo?" · "+cuo:"");
+/* «5 recibos · 2 deudas» es la cabecera de «Ya pagados», cuyo importe lleva las dos cosas: sin decirlo la lista parecía
+   no cuadrar (bug 1, 21/12/2026). En la hoja cada fila cuenta solo lo que suma su importe: Recibos sin deudas y Deudas
+   en deudas DISTINTAS, pagadas o no (dos cuotas de la misma son una; dueño, 24/12/2026). */
+function rptRecibosTxt(nRec,nDeudas){
+  const deu=nDeudas>0?rptPl(nDeudas,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:nDeudas})):"";
+  if(deu&&!(nRec>0)) return deu;
+  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
   const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,r.nCuotasPag);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
+    if(k==="rec") return rptRecibosTxt(r.nRec,0);
+    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
     if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
     if(k==="aho") return t("rpt_plan_mensual");
     return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
@@ -273,7 +291,7 @@ function rptPie(principal,onEditar,onEliminar){
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
   const li=debtLeftInfo(d), hoy=madridYmdParts(Date.now());
-  const fila=r.deudas.find(function(x){ return x.id===d.id; }), cuota=fila?fila.c:repCts(d.monthly);
+  const fila=r.deudas.find(function(x){ return x.id===d.id; }), cuota=fila?fila.una||fila.c:repCts(d.monthly);
   const e=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const paso=e.pasos.find(function(x){ return x.id===d.id; });
   const day=cleanDay(dayOf(d)), desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
@@ -379,7 +397,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     else sub=tipo==="hecha"?(day?tf("rpt_d_dia_acaba",{d:day,m:fin!=null?rptMes(fin):"—"}):rptFinTexto(fin,li&&li.n)):(fin!=null?rptFinTexto(fin,li&&li.n):(li?tf("db_left_count",{n:li.n,tot:li.tot}):""));
     if(tipo==="hecha") l=React.createElement("div",{style:{display:"grid",placeItems:"center",color:"var(--mint-ink,var(--mint))"}},rptIcon("check",22));
     else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(mesFila).toLowerCase());
-    const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial?x.faltaC:x.c;
+    const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial||x.una?x.faltaC:x.c;
     return React.createElement(RptFila,{key:d.id,nombre:d.name,punto:React.createElement(PlanConflictDot,{record:planSyncConflict(state,"debts",d.id)}),l:l,sub:sub,subCls:subCls,subTest:subTest,am:rptC(importe),amCls:amCls,onClick:function(){ h.abrir(d); },attrs:{"data-debt-id":d.id,"data-act":"debt-open"}});
   };
   // Cada lista en SU tarjeta, como «Por pagar» de Recibos: borde, fondo propio, filas con línea fina y, a la derecha de la
@@ -433,7 +451,7 @@ function RptMetaFicha({g,state,h,onClose}){
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
 function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.accounts,state.obAccounts,state.obLabels]);
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.cuotaMano,state.accounts,state.obAccounts,state.obLabels]);
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
   const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});

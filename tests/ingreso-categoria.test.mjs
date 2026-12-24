@@ -31,7 +31,7 @@ function app(state) {
   const c = loadPureLogic(html), nube = [];
   c.__nube = (e, cat) => { nube.push([e.id, cat]); return Promise.resolve(0); };
   vm.runInContext("cloud.enabled=function(){return true;};cloud.setExpenseCat=function(e,cat){return __nube(e,cat);};", c);
-  const i = gastosSrc.indexOf("  const setCat=function("), j = gastosSrc.indexOf("  // Las órdenes de «Pregúntame»", i);
+  const i = gastosSrc.indexOf("  const subeCat=function("), j = gastosSrc.indexOf("  // Las órdenes de «Pregúntame»", i);
   assert.ok(i > 0 && j > i);
   const a = { c, nube, state };
   a.setCat = vm.runInContext("(function(set,showToast,withdrawalPending,sourceActionBusy,recognizeWithdrawal){" + gastosSrc.slice(i, j) + "return setCat;})", c)(

@@ -552,7 +552,7 @@ t("backfill: una fila local con lápida no se resube en cada pull", () => {
   // Desde la 4.26.247 el repaso no llama a `subirGasto` fila a fila: junta las vivas y sube el lote.
   const m = mainSrc.match(/const delSet=expenseDeletedSet\(stateRef\.current\);[\s\S]*?subirGastosEnLotes\(backfill, "backfill"\);/);
   assert.ok(m, "no se encuentra el bloque del backfill en syncCloudExpenses");
-  const pull = new Function("stateRef", "rows", "expenseFromRow", "expenseIsTombstoned", "keyOfExpense", "subirGastosEnLotes", "expenseDeletedSet", "expensesFromRows", "isExpenseUuid", "expenseRenameKey", "expenseKnownIdentity", "obOrdinalOf", "readProof", "readOwner", "sessionRef", "readSession", "mcLocalEsDeDatos", "readDu", m[0]);
+  const pull = new Function("stateRef", "rows", "expenseFromRow", "expenseIsTombstoned", "keyOfExpense", "subirGastosEnLotes", "expenseDeletedSet", "expensesFromRows", "isExpenseUuid", "expenseRenameKey", "expenseKnownIdentity", "obOrdinalOf", "readProof", "readOwner", "sessionRef", "readSession", "mcLocalEsDeDatos", "readDu", "versionesDeGasto", m[0]);
   // FIN-29/30 (4.26.191): el bloque lee la prueba de lectura y la cobertura por renombrado (renameCoverageKey); se le da una lectura válida del mismo titular, como en la app.
   const readSession = { user: { id: "synthetic" } };
   const s = estado();
@@ -560,7 +560,7 @@ t("backfill: una fila local con lápida no se resube en cada pull", () => {
   const muerta = Object.assign({}, viva, { id: c.mcExpenseId(), amount: 29.9 });
   s._historyOwner = "synthetic"; s.expenses = [viva, muerta]; s.deleted = [c.keyOfExpense(muerta)];
   const subidas = [];
-  pull({ current: s }, [], c.expenseFromRow, c.expenseIsTombstoned, c.keyOfExpense, (list, why) => { for (const e of list || []) subidas.push(why + ":" + e.amount); }, c.expenseDeletedSet, c.expensesFromRows, c.isExpenseUuid, c.expenseRenameKey, c.expenseKnownIdentity, c.obOrdinalOf, { valid: true, userId: "synthetic" }, "synthetic", { current: readSession }, readSession, c.mcLocalEsDeDatos, "synthetic");
+  pull({ current: s }, [], c.expenseFromRow, c.expenseIsTombstoned, c.keyOfExpense, (list, why) => { for (const e of list || []) subidas.push(why + ":" + e.amount); }, c.expenseDeletedSet, c.expensesFromRows, c.isExpenseUuid, c.expenseRenameKey, c.expenseKnownIdentity, c.obOrdinalOf, { valid: true, userId: "synthetic" }, "synthetic", { current: readSession }, readSession, c.mcLocalEsDeDatos, "synthetic", c.versionesDeGasto);
   same(subidas, ["backfill:12"], "solo la viva");
 });
 
@@ -674,7 +674,7 @@ t("borrar a mano un apunte del banco (el bloque REAL de Gastos) deja rastro «si
   // Desde el 13/10/2026 la lápida la pone `lapidaPon` (con su hora si esa clave se levantó antes).
   const m = gastosSrc.match(/const next=Object\.assign\(\{\},s,\{\s*expenses:\(s\.expenses\|\|\[\]\)\.filter\(function\(x\)\{ return x\.id!==e\.id&&\(!paired\|\|x\.id!==paired\.id\); \}\)\s*\},lapidaPon\(s,key\)\);[\s\S]*?return next;/);
   assert.ok(m, "no se encuentra el bloque de borrar en 04-tab-gastos");
-  const borra = new Function("bankDeletionLink", "s", "e", "key", "lapidaPon", "pushGemelos", "paired", "keyOfE", "porBorrar", "borradosPendPon", m[0]).bind(null,c.bankDeletionLink);
+  const borra = new Function("bankDeletionLink", "s", "e", "key", "lapidaPon", "pushGemelos", "paired", "keyOfE", "porBorrar", "borradosPendPon", "media", m[0]).bind(null,c.bankDeletionLink);
   const s = estado();
   const x = sync(s, [ob(-2, 7)])[0];
   // Sin nube no hay borrado que subir: `porBorrar` vacío (desde el 19/12/2026 el bloque lo apunta en borradosPend).
