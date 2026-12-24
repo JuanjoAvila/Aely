@@ -1,3 +1,27 @@
+## [4.26.349] — 2026-12-24 · Candidata de beta: cada suscripción, con el logo de su marca
+
+- **Un logo equivocado es peor que ninguno**: el logo sale solo si el nombre es esa marca sin duda. Dos marcas en el mismo nombre, una dentro de otra palabra o una palabra corriente se quedan en el icono de la categoría, y en «Otros», en sus iniciales.
+- **Una sola tabla nombre → marca** (`src/lazy/marcas.js`), con el nombre limpio y el logo, y los trazos en `marcas-trazos.js`. Salen juntos en `public/marcas.js`, que se pide al abrir Gastos: hasta que llega, y si no llega, el icono de la categoría.
+- **`IconoDe`** (`02-ui-shared`) lo pinta en el calendario, el día, la lista, la ficha y «Añadir una incluida». «Va dentro de» lleva un aro a rayas; dos cobros el mismo día, los dos logos en diagonal.
+- **Prime Video, Disney+, SkyShowtime, HBO Max y Filmin** llevan el cuadro de su color. Origen y licencia de cada trazo que no traen los paquetes, en `scripts/marcas-cuadro.mjs`.
+- **Sin red**: `./marcas.js` entra en la lista de `public/sw.js`.
+- **La cabecera de Gastos**, en el tema claro, ya no echa una sombra negra al bajar; en el oscuro, igual.
+- **Peso**: la descarga principal queda en 636.858 B con gzip y 2.245.992 B minificada; no se toca ningún tope. `marcas.js` va aparte.
+- **Pruebas**: `marcas-logos` (Node, nombres que engañan) y `gastos-subs-logos` (navegador), nuevas; `gastos-calendario-subs`, ajustada.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.348.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.348] — 2026-12-24 · Candidata de beta: el cobro de la noche del día 1 cae en su mes
+
+- **Por qué**: la hora se guarda en UTC. Un cobro del 1/10 a las 00:15 en España es «2026-09-30T22:15Z», y al cortar el texto Suscripciones, Recibos y el Plan lo ponían en septiembre: dos cobros en un mes y el siguiente sin pagar. En el calendario de suscripciones pasaba desde la 4.26.340.
+- **Una sola función, `diaMadrid`** (`08-motor-bank`), dice de qué día es un movimiento, con el mes de Madrid que ya usaba el presupuesto (también en Canarias). Una fecha sin hora ya es un día y no se mueve. Pasan por ella Suscripciones, Recibos, Plan, las cuotas de Deudas, lo que llega cada mes y la ardilla.
+- **Las claves guardadas no cambian** (`fixedPaymentIdentity`, `keyOfExpense`): siguen con el corte de siempre, para no soltar lo que ya está enlazado o borrado. Una prueba de pago guardada antes con el día UTC se busca también en el mes siguiente.
+- **Límites conocidos** de la 4.26.339, la 4.26.340 y la 4.26.341: su línea dice lo que pasa hoy; antes decía que se arreglaban antes de producción.
+- **Peso**: la descarga principal queda en 636.456 B con gzip y 2.244.789 B minificada; no se toca ningún tope.
+- **Pruebas**: `dia-uno-madrid` (Node) y `dia-uno` (navegador, en Madrid y en Canarias), nuevas; en rojo con el código de la 4.26.346.
+- **Descriptores de beta**: los que leen movimientos suman al final el día en España (336 dependencias en 134 alcances). Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.347] — 2026-12-24 · Candidata de beta: respuestas en «Tus avisos», el PC a lo ancho, Ajustes sin tirón, la sesión cerrada se dice y la hoja del sueldo cuenta lo suyo
 
 - **«Tus avisos» dice las ocho respuestas que faltaban**, con sus botones (elegir banco, abrir la ayuda, Mis bancos, Ajustes). Bajan en `avisos-resueltos.json` como `{id,e}`, sin servidor; una app anterior las descarta y sigue en «Enviado».
@@ -89,11 +113,11 @@
 - **Sin cifra que cuadre, no se propone nada**: con una regla en % y una meta a la que le falta poco puede no haber ninguna estable. La hoja sale sin «Usar».
 - **La cuenta, en una línea** (`limiteCuenta`): sueldos − recibos − deudas − ahorro, en unidades enteras de la moneda que se ve, y siempre suma lo propuesto. Encoge la letra si no cabe.
 - **La hoja abierta sigue a los datos**: si llega una lectura y no se ha tocado nada, el contador y «Guardar» van con la propuesta nueva. Antes se quedaban en la retirada y «Guardar» la guardaba. Lo elegido con +, − o «Usar» se respeta.
-- **Límite conocido, se arregla antes de producción**: con la nómina retrasada no se prevé lo que se aparte el día 1, y la propuesta puede cambiar ese día.
+- **Límite conocido, sin fecha de arreglo**: con la nómina retrasada no se prevé lo que se aparte el día 1, y la propuesta puede cambiar ese día. Es solo la propuesta: el límite guardado y lo que queda no cambian.
 - **Recibo movido «Solo este mes»**: al elegir otra vez su día de siempre no se guardaba nada, porque la hoja comparaba con el día habitual y no con el de ese mes. Ahora se quita la excepción de ese mes y los demás no se tocan.
 - **El alcance elegido no cambia solo**: si el mes se cobra, se marca pagado o cambia mientras la hoja está abierta, no se guarda y se vuelve a preguntar («Diciembre ya está pagado»). Antes, con «Solo diciembre» puesto, el cambio pasaba a todos los meses.
 - **La hoja no dice que guardó si no guardó**: con `flushSync`, React se saltaba un cobro recién llegado. Ahora se escribe en su propio turno y se cierra cuando lo escrito ha entrado.
-- **Límite conocido, se arregla antes de producción**: si otro móvil borra el recibo con la hoja abierta, sale el aviso de guardado aunque ya no exista.
+- **Límite conocido, sin fecha de arreglo**: si otro móvil borra el recibo con la hoja abierta, sale el aviso de guardado aunque ya no exista. El recibo sigue borrado y no suma. Pasa igual en la 4.26.330.
 - **El aviso de «no renovado» es de su cartera**: guarda la persona y la cartera en las que se intentó (`mcDatosSeguro`, `bankRenuevaMia`) y no sale en otra. Cierra el límite que quedó en la 4.26.339.
 - **Al cambiar de cartera, los bancos de la anterior se van en el acto**: el «caduca en 4 días · Renovar» seguía puesto en la nueva. Y si la persona o la cartera cambian con el permiso ya pedido, la app no sale al banco.
 - **Peso**: la descarga principal queda en 630.805 B con gzip y 2.226.586 B minificada; no se toca ningún tope.
@@ -110,8 +134,8 @@
 - **Letra Enorme en pantallas de 360 y 320**: el nombre baja de renglón entre palabras y, si no cabe, acaba en «…» (entero, en su ficha). En el calendario el número va debajo del icono cuando la casilla es estrecha: antes un día tapaba al siguiente. Y si la palabra más larga del nombre no cabe junto al importe, el importe baja debajo: lo decide la letra que se pinta, no un ancho fijo, porque en otra letra «Subscription» se partía a 412.
 - **La que viene dentro de un recibo** se añade con «+»: va sin importe y no suma.
 - **Lo que se guarda**: `subsDentro`, nuevo, y `subsBaja` y `subsDismissed`, que ya existían. Viajan a los demás móviles.
-- **Límite conocido, se arregla antes de producción**: un recibo anual que cambia de precio sigue pidiendo el importe viejo, igual que hasta ahora en Plan.
-- **Límite conocido, se arregla antes de producción**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
+- **Límite conocido, sin fecha de arreglo**: si cambia el precio, el primer cobro nuevo no se reconoce y el calendario sigue pidiendo el importe viejo ese mes aunque ya se haya cobrado; en una mensual se corrige con el segundo cobro. En Plan, un recibo anual también sigue pidiendo el viejo, igual que en la 4.26.330.
+- **Límite conocido, sin fecha de arreglo**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
 - **Peso**: el calendario va aparte, en `public/calendario-subs.js`, y se carga en reposo al entrar en Gastos. La descarga principal queda en 628.566 B con gzip y 2.220.816 B minificada; no se toca ningún tope.
 - **Pruebas**: `calendario-subs` en Node y `gastos-calendario-subs` en el navegador. `gastos-suscripciones-movil` mide lo que se pinta y no admite palabras partidas, e `inicio-v42` encuentra Inicio también en la página minificada.
 - **Descriptores de beta**: ninguno nuevo; cinco cambian la ficha vieja por el calendario (`gastos-v5-subs` suma `accountIbanKey` y `fixedEstadoMes`).
@@ -124,7 +148,7 @@
 - **Un nombre cambia**: «Farmacia» pasa a «Farmacia y medicinas», con el mismo identificador.
 - **Límite conocido**: si la elección se niega por una operación en curso, la hoja se cierra sin decirlo. No se guarda nada mal.
 - **Renovar un banco (app)**: si no se llega al final, Cartera dice hasta qué día sigue funcionando y deja reintentar. Solo se afirma con la fila del banco leída después del intento; sin red o sin saberlo, sale el aviso genérico.
-- **Límite conocido, se arregla antes de producción**: al cambiar entre la cartera propia y la compartida a mitad de una renovación, ese aviso puede salir en la otra si tiene el mismo banco. No toca datos.
+- **Límite conocido, arreglado en la 4.26.341**: al cambiar entre la cartera propia y la compartida a mitad de una renovación, ese aviso podía salir en la otra si tenía el mismo banco. No tocaba datos.
 - **El permiso, en la cartera del toque**: renovar o conectar espera a leer los bancos antes de pedir el permiso, y si en ese rato se cambiaba de cartera salía en la otra. La identidad y la cartera se toman al tocar y se comparan antes de llamar y al salir la petición (`mcDatosFetch`); si han cambiado o no se saben, no sale nada y un aviso pide repetirlo. Guardián: `bancos-otra-cartera`, con la nube de verdad y un servidor falso.
 - **Peso**: el tope de descarga sube de 613 a 628 KiB con gzip (`tests/presupuesto-rendimiento.test.mjs`). Las dos piezas juntas miden 630.702 B y con 613 se pasaban por 2.990 B; el aire que queda es para lo que viene detrás. El minificado sigue en 2188 KiB.
 - **Pruebas**: `categorias-buscar` y `bancos-no-renovado`, en Node y en el navegador.
