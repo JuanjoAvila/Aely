@@ -196,6 +196,42 @@ test("un cobro suelto con otro precio no cambia nada, sea poco o mucho lo que ca
   igual(pinta(estado([20.12,20.95,19.4,20.8,20.3].map((x,i)=>fila(N,`2026-0${i+5}-10`,x,A1)))),[["NETFLIX.COM 10 20.3 pagada"],["NETFLIX.COM 10 20.3 pendiente"],0]);
 });
 
+// El precio previsto no lo cambia uno solo, pero ese mes está pagado: la que subía de 12,99 a 13,99 salía por pagar con el cargo ya hecho.
+test("la que sube menos de un 10 % y ya se cobró sale pagada con lo cobrado, y el mes que viene se espera el precio de antes",()=>{
+  const ve=(...l)=>{ const M=modelo(estado([].concat(...l))); return [lee(M,SEP),M.mes(SEP).total,lee(M,OCT)]; };
+  const oct=["NETFLIX.COM 10 12.99 pendiente"], pagada=x=>[[`NETFLIX.COM 10 ${x} pagada`],0,oct], quieto=[oct,12.99,oct];
+  [[A1,A1],[{},{}],[A1,{}]].forEach(([a,b])=>[13.99,12.49,14.28,11.7].forEach(x=>igual(ve(n12(a),mensual(N,10,x,b,[9])),pagada(x))));
+  igual(ve(n12(A1),mensual(N,14,13.99,A1,[9])),[["NETFLIX.COM 14 13.99 pagada"],0,oct]);
+  // No es ella, o no se sabe cuál: sigue por pagar.
+  [[13.99,10,A2],[13.99,10,{ent:"trade_republic"}],[14.29,10,A1],[9.99,10,A1],[13.99,10,Object.assign({},A1,{status:"PDNG"})]]
+    .forEach(([x,dia,b])=>igual(ve(n12(A1),mensual(N,dia,x,b,[9])),quieto));
+  igual(ve(n12(A1),mensual("Otro Comercio",10,13.99,A1,[9])),quieto);
+  igual(ve(n12(A1),mensual(N,10,13.99,A1,[9]),mensual(N,10,13.49,A1,[9])),quieto);
+  // Dos del mismo comercio que pudieron cobrarlo.
+  const dos=modelo(estado([...n12(A1),...mensual(N,12,14.49,A1,[5,6,7,8]),...mensual(N,11,13.7,A1,[9])]));
+  igual(lee(dos,SEP),["NETFLIX.COM 10 12.99 pendiente","NETFLIX.COM 12 14.49 pendiente"]);
+  // Con el suyo cobrado, el otro es una compra: no lo tapa.
+  igual(ve(n12(A1,[4,5,6,7,8,9]),mensual(N,10,13.99,A1,[9])),[["NETFLIX.COM 10 12.99 pagada"],0,oct]);
+  // Los dos seguidos ya son suyos: la ficha no los repite.
+  igual(modelo(estado([...n12(A1,[4,5,6,7]),...mensual(N,10,15.99,A1,[8,9])])).item("netflix.com").serie.restos,[]);
+  // En las baratas, hasta 0,50 €.
+  const barata=x=>ve(mensual(N,10,0.99,A1,[5,6,7,8]),mensual(N,10,x,A1,[9])).slice(0,2);
+  igual([barata(1.49),barata(1.5)],[[["NETFLIX.COM 10 1.49 pagada"],0],[["NETFLIX.COM 10 0.99 pendiente"],0.99]]);
+});
+
+test("al mes siguiente el cobro con otro precio sigue contado en el suyo, y si vuelve el de antes no queda rastro",()=>{
+  const M=modelo(estado([...n12(A1,[4,5,6,7]),...mensual(N,10,13.99,A1,[8])])), AGO=ym(2026,8);
+  igual([lee(M,AGO),M.mes(AGO).total,lee(M,SEP)],[["NETFLIX.COM 10 13.99 pagada"],13.99,["NETFLIX.COM 10 12.99 pendiente"]]);
+  const V=modelo(estado([...n12(A1,[4,5,6,7]),...mensual(N,10,13.99,A1,[8]),...n12(A1,[9])]));
+  igual([lee(V,AGO),lee(V,SEP),lee(V,OCT)],[["NETFLIX.COM 10 13.99 pagada"],["NETFLIX.COM 10 12.99 pagada"],["NETFLIX.COM 10 12.99 pendiente"]]);
+});
+
+test("la anual que pasa de 100 a 105 sale pagada el mes que se cobra, y solo ese",()=>{
+  const an=(...l)=>modelo(estado(l.map(([d,x])=>fila(N,d,x,A1))));
+  const M=an(["2024-09-10",100],["2025-09-10",100],["2026-09-10",105]);
+  igual([lee(M,SEP),M.mes(SEP).total,lee(M,OCT),lee(M,ym(2027,9))],[["NETFLIX.COM 10 105 pagada"],0,[],["NETFLIX.COM 10 100 pendiente"]]);
+});
+
 test("una retención no está cobrada, tampoco por el mismo importe; al firmarse, sí",()=>{
   [A1,A2,{}].forEach(b=>[{status:"PDNG"},{status:undefined,obPending:true},{status:"PDNG",obPending:true}].forEach(p=>{
     igual(pinta(estado([...n12(A1),...mensual(N,10,12.99,Object.assign({},b,p),[9])])),quieta);
