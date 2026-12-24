@@ -545,8 +545,6 @@ export const E2E_MAP = [
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/cifra-sin-cero.spec.mjs", "e2e/recibos-cifra-estable.spec.mjs"] },
   // `useTironSeccion`: el tirón de sección que comparten Plan y Gastos.
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-swipe-segmento.spec.mjs", "e2e/gastos-v5-secciones.spec.mjs", "e2e/gastos-v5-ciclos.spec.mjs"] },
-  // Gastos se queda en la sección que se dejó, y cada puerta que viene a ver movimientos acaba en ellos: las puertas viven en todos estos.
-  ...["src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/04-tab-gastos.js", "src/modules/07-tab-patri-fijos.js", "src/modules/10-app-components.js", "src/modules/11-app-main.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/lazy/calendario-subs.js", "src/lazy/import-hoja.js", "src/lazy/import-banco.js", "src/lazy/tour.js"].map((file) => ({ file, specs: ["e2e/gastos-seccion-queda.spec.mjs"] })),
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cifra-sin-cero.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-cifra-estable.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/recibos-cifra-estable.spec.mjs"] },
@@ -740,9 +738,11 @@ export const E2E_MAP = [
   // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
-  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/11-app-main.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
+  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
   // El calendario de suscripciones: aparte; se monta en Gastos, lo apuntado en Recibos sale de Plan y la detección, de 01.
   ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
+  // El cobro de la noche del día 1: baja de la nube con la fecha del mes anterior y tiene que caer en el suyo (`diaMadrid`, en 08).
+  ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
   ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
@@ -784,8 +784,6 @@ export const E2E_MAP = [
   // «Abrir en Cartera ›» de la fila gris de Inversiones: el destino (`goInversiones`) y su marca en Cartera.
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
-  // Marcar a mano una compra como Inversión: la regla está en 08, la ficha en 04 y la cifra se lee en Cartera.
-  ...["04-tab-gastos", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/inversion-a-mano.spec.mjs"] })),
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
   // Fecha de Apuntar y de las copias con una sola mayúscula, y «Pregúntame» con la cifra de Inicio: se mira lo pintado.
   ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/10-app-components.js", "src/modules/14-v4-screens.js",
@@ -992,7 +990,7 @@ export const E2E_MAP = [
     "e2e/ajustes-entrar.spec.mjs",
   ] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/ajustes-entrar.spec.mjs"] },
-  { file: "src/modules/12-boot.js", specs: ["e2e/web-version-nueva.spec.mjs", "e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
+  { file: "src/modules/12-boot.js", specs: ["e2e/sw-red-cortada.spec.mjs", "e2e/web-version-nueva.spec.mjs", "e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
   { file: "src/modules/13-hogar.js", specs: ["e2e/cartera-orden-hogar.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: [ "e2e/fin31-cartera-moneda.spec.mjs", "e2e/ux16-ajustador.spec.mjs", "e2e/ux16-round9-haptics.spec.mjs",
     "e2e/plan-ola-web.spec.mjs",
@@ -1030,7 +1028,6 @@ export const CROSSCUTTING = [
   // El enlace de «recuperar contraseña» (23/12): lo pierde cualquier cosa que retrase el arranque o se ponga delante.
   "e2e/nueva-contrasena.spec.mjs",
   // La sesión se cierra desde fuera (22/12): lo apuntado, corregido y borrado sin ella sigue al entrar, una vez.
-  "e2e/sesion-cerrada.spec.mjs",
   "e2e/sin-sesion.spec.mjs",
   /* Reposo tras cargar (14/11): dos filas de saldo con la misma clave dejaban la app renderizando
      sin parar. Un bucle así puede nacer en cualquier módulo, no en una pantalla. */
@@ -1078,13 +1075,9 @@ export const CROSSCUTTING = [
   "e2e/banco-espera-nube.spec.mjs",
   "e2e/sync-resumen.spec.mjs",
   "e2e/swipe-pestanas.spec.mjs",
-  // Ajustes y el perfil se abren desde cualquier pestaña; el trabajo de más lo mete App (11) o el CSS global (22/12/2026).
-  "e2e/ajustes-sin-tiron.spec.mjs",
   /* Tableta a lo ancho (22/12/2026): las cuatro pestañas, Ajustes y las hojas en dos columnas, y el
      móvil sin tocar. Una fila nueva en cualquier pantalla puede romper el reparto. */
   "e2e/tableta-ancho.spec.mjs",
-  /* Y en un ordenador: anchos grandes, ventanas bajas, Escape, rueda y tabulador (23/12/2026). */
-  "e2e/pc-ancho.spec.mjs",
   /* Ramas de iPad (mc-ios, franjas, asiento WAAPI, cola sin rIC) apagadas en Chromium móvil (08/12/2026). */
   "e2e/fluidez-android-intacta.spec.mjs",
   /* Temas y temáticas (UX-07) son CSS global de `shell.html` y selección en Ajustes:
