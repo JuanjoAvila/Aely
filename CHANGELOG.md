@@ -1,3 +1,16 @@
+## [4.26.348] — 2026-12-24 · Candidata de beta: cada suscripción, con el logo de su marca
+
+- **Un logo equivocado es peor que ninguno**: el logo sale solo si el nombre es esa marca sin duda. Dos marcas en el mismo nombre, una dentro de otra palabra o una palabra corriente se quedan en el icono de la categoría, y en «Otros», en sus iniciales. «Disney», «Netflix» y «Spotify» a secas, igual: con otra palabra al lado («Disney Store», «Spotify Camp Nou») no llevan logo.
+- **Una sola tabla nombre → marca** (`src/lazy/marcas.js`), con el nombre limpio y el logo, y los trazos en `marcas-trazos.js`. Salen juntos en `public/marcas.js`, que se pide al abrir Gastos: hasta que llega, y si no llega, el icono de la categoría.
+- **`IconoDe`** (`02-ui-shared`) lo pinta en el calendario, el día, la lista, la ficha y «Añadir una incluida». «Va dentro de» lleva un aro a rayas; dos cobros el mismo día, los dos logos en diagonal.
+- **Prime Video, Disney+, SkyShowtime, HBO Max y Filmin** llevan el cuadro de su color. Origen y licencia de cada trazo que no traen los paquetes, en `scripts/marcas-cuadro.mjs`. El de Filmin (CC BY-SA 4.0) se acredita en las novedades y en `public/creditos.txt`; ese fichero no va en la lista del Service Worker.
+- **Sin red**: `./marcas.js` entra en la lista de `public/sw.js`.
+- **La cabecera de Gastos**, en el tema claro, ya no echa una sombra negra al bajar; en el oscuro, igual.
+- **Peso**: la descarga principal queda en 636.625 B con gzip y 2.245.876 B minificada; no se toca ningún tope. `marcas.js` va aparte.
+- **Pruebas**: `marcas-logos` (Node, nombres que engañan) y `gastos-subs-logos` (navegador), nuevas; `gastos-calendario-subs`, ajustada.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.347.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.347] — 2026-12-24 · Candidata de beta: respuestas en «Tus avisos», el PC a lo ancho, Ajustes sin tirón, la sesión cerrada se dice y la hoja del sueldo cuenta lo suyo
 
 - **«Tus avisos» dice las ocho respuestas que faltaban**, con sus botones (elegir banco, abrir la ayuda, Mis bancos, Ajustes). Bajan en `avisos-resueltos.json` como `{id,e}`, sin servidor; una app anterior las descarta y sigue en «Enviado».
