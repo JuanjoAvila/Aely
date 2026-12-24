@@ -1,0 +1,2 @@
+{"rojos":[],"verdes":["e2e/otra-cuenta.spec.mjs --shard=1/3","e2e/otra-cuenta.spec.mjs --shard=2/3","e2e/otra-cuenta.spec.mjs --shard=3/3","e2e/beta-tirones.spec.mjs e2e/gesto-ligero.spec.mjs e2e/compartir-perezoso.spec.mjs","e2e/apuntar-ficha-apertura-ligera.spec.mjs e2e/recibos-apertura-ligera.spec.mjs"],
+"maquinas":["vacia solounit unit=apertura-fluida,widget-cifra-guardada,widget-inicio-paridad,presupuesto-rendimiento"]}
