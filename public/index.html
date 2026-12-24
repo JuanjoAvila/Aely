@@ -6871,6 +6871,7 @@ const cloud = (function(){
     // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
     const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
     if(enlace){
+      window._mcEnlace=true;   // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
       ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
       history.replaceState(history.state,"",u.pathname+u.search);
     }
@@ -40461,7 +40462,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="cba946631d160f30cf3c1c32e0bb70827bd28f1b6976cc2a691b138b2554ca2c";
+var _rnSha="b2710940544956bc0ca5d3fa924ee4dbca72d7ab31abcad2a42ce9ab7b2ebb37";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -54097,7 +54098,7 @@ function mcVersionEntera(sigue){
   var tope=0, listo=function(){ if(tope){ clearTimeout(tope); tope=0; sigue(); } };
   tope=setTimeout(listo,2000);
   try{
-    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash) return listo();
+    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash||window._mcEnlace) return listo();
     var de=function(r){ return r?r.clone().text().then(function(h){ return (h.match(/APP_VERSION: ?"([^"]+)"/)||[])[1]; }):Promise.resolve(); };
     caches.keys().then(function(ks){
       var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
