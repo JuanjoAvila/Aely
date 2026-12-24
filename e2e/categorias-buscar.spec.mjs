@@ -3,6 +3,7 @@ import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosSeccion,
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { ES_INLINE } from "../scripts/i18n-bundle.mjs";
 
 /* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026). «Medicinas» o «un café» estaban, pero dentro de Salud y de Bares:
    quien no lo sabía no las encontraba. Aquí se escriben en Apuntar, en Modificar y en el catálogo, y se comprueba
@@ -210,7 +211,9 @@ for (const [lang, ahora, texto] of [["es", "Farmacia y medicinas", "medicinas"],
     await expect.poll(() => workers(page), { timeout: 30_000 }).toBe("activated");
     await context.setOffline(true); await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);
     await page.waitForFunction(() => !document.getElementById("mc-load"));
-    expect(await page.evaluate(() => LANG[CURLANG].cat_sinonimos), "el banco de pruebas sí tiene los de antes").toBe(undefined);
+    // En castellano los sinónimos pueden venir dentro de la página (`ES_INLINE`); el nombre de antes solo sale de los idiomas guardados.
+    const banco = await page.evaluate(() => ({ nombre: LANG[CURLANG].sub_farmacia, sinonimos: LANG[CURLANG].cat_sinonimos !== undefined }));
+    expect(banco, "el banco de pruebas sí tiene los de antes").toEqual({ nombre: antes, sinonimos: lang === "es" && ES_INLINE.includes("cat_sinonimos") });
     let s = await apuntar(page); await s.locator('[data-testid="ap-cat-more"]').click();
     await busca(page).fill(texto); await expect(res(page, "farmacia")).toContainText(antes);
     await busca(page).fill("tap"); await expect(res(page, "bares")).toBeVisible();
