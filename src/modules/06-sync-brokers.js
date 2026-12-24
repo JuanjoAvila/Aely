@@ -748,10 +748,11 @@ function trLogStartupStatus(r){
    atiende Play Store abriendo la app instalada. Solo con el puente de la APK: en web no hay TR. */
 const TR_LAUNCH_URL="market://launch?id=de.traderepublic.app";
 function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic); }catch(e){ return false; } }
-// Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
-function trNotifyApproved(){
+// Con Fuvy detrás nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque. Los dos comparten
+// etiqueta, así que «conectado» sustituye a «cuando apruebes».
+function trNotifyApproved(k){
   const nat=natPlugin();
-  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t(k), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();
@@ -776,10 +777,16 @@ function TRSync({state, set, totals}){
   // Espera del aviso de TR: un objeto que dura lo que la tarjeta (useState sin setter, detrás del
   // resto para no mover su orden). Lo leen los oyentes de primer plano y la cadena de verify, que
   // viven más que un render. `deadline` = cuenta atrás que da TR al login (120 s).
-  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, live:true, verify:null})[0];
+  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, avisado:false, live:true, verify:null})[0];
   useEffect(function(){
     if(!bridge||!bridge.status) return;
-    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r); if(r&&r.connected) setConnected(true); }).catch(function(){});
+    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r);
+      // `connected` del puente es «se conectó alguna vez» y solo lo borra Desconectar: con la sesión caducada, el formulario.
+      if(r&&r.connected&&!trAuthExpiredSaved()) setConnected(true); }).catch(function(){});
+    // Y si caduca con la ficha ya abierta (volver de conectar el banco lee TR detrás), también el formulario.
+    const h=function(e){ if(e&&e.detail&&e.detail.connected===false&&trAuthExpiredSaved()) setConnected(false); };
+    window.addEventListener("mc-tr-status",h);
+    return function(){ window.removeEventListener("mc-tr-status",h); };
   },[]);
   // La tarjeta pinta una línea traducida; soporte recibe la operación y enums cerrados del `diag`.
   const fail=function(e,origin,code){ setBusy(false); setErr(true); setErrKey(trErrKey(e));
@@ -800,7 +807,9 @@ function TRSync({state, set, totals}){
       if(r&&r.authExpired && !r.softFail && !r.wafBlocked){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
-        setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
+        setConnected(false); markTrAuthExpired(); setStep("idle");
+        // Recién aprobado, «tu sesión caducó» no es verdad para quien acaba de entrar: que lo repita.
+        if(opts.recien){ setErr(true); setErrKey("tr_err"); } else setExpired(true);
         trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
@@ -819,10 +828,20 @@ function TRSync({state, set, totals}){
       setMap(m); setPositions(r.positions); setCash(r.cash!=null?r.cash:null); setStep("preview");
     },function(e){ fail(e,"tr_card_sync","sync_rejected"); }).catch(function(e){ fail(e,"tr_card_sync","client_error"); });
   };
+  /* Volver a Fuvy (24/12): el aviso de «conectado» sale cuando la espera ve la aprobación, y Android puede
+     congelar esa espera en cuanto Fuvy queda detrás, así que a veces no salía nunca. Por eso el camino de
+     vuelta se deja puesto al irse, mientras aún se puede. Uno por intento. */
+  const dejaVuelta=function(){ if(wait.hidden&&wait.pr&&!wait.avisado){ wait.avisado=true; trNotifyApproved("tr_notif_va"); } };
+  /* De qué intento es cada respuesta (24/12). Cerrar la ficha no cancela: si se aprueba, se está conectado y se
+     dice. Empezar otro o desconectar sí: lo que conteste el de antes ya no toca nada. Va en la función y no en
+     `wait` porque al cerrar y volver a abrir la ficha es otra tarjeta. */
+  const nuevoIntento=function(){ wait.pr=null; return TRSync.intento=(TRSync.intento||0)+1; };
   const doLogin=function(){
     if(!phone.trim()||!pin.trim()) return;
-    setBusy(true); setErr(false); setErrKey("");
+    const n=nuevoIntento();
+    setBusy(true); setErr(false); setErrKey(""); wait.avisado=false;
     Promise.resolve().then(function(){ return bridge.login(Object.assign({phone:normPhone(phone),pin:pin.trim()},TR_V2_CLIENT)); }).then(function(r){
+      if(n!==TRSync.intento) return;
       setBusy(false);
       if(!r||!r.ok){ fail(r,"tr_card_login","login_failed"); return; }
       try{ localStorage.setItem("mc_tr_phone", normPhone(phone)); }catch(e){}
@@ -834,7 +853,7 @@ function TRSync({state, set, totals}){
         wait.deadline=Date.now()+cd*1000;
         doVerify({processId:r.processId||null,flow:f,api:a});
       }
-    }).catch(function(e){ fail(e,"tr_card_login","login_failed"); });
+    }).catch(function(e){ if(n===TRSync.intento) fail(e,"tr_card_login","login_failed"); });
   };
   // `now` llega solo desde doLogin: el estado de React aún no tiene el processId recién creado.
   const doVerify=function(now){
@@ -842,11 +861,13 @@ function TRSync({state, set, totals}){
     const push=pr.flow==="push", w=wait;
     if(!push&&code.trim().length<4) return;
     // Una sola espera a la vez: si vuelve a primer plano con una en vuelo, se repite al acabar.
-    if(push){ w.pr=pr; if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
+    if(push){ w.pr=pr; dejaVuelta(); if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
     setBusy(true); setErr(false); setErrKey("");
-    const t0=Date.now();
+    const t0=Date.now(), n=TRSync.intento;
+    // Respuesta de un intento ya sustituido: solo deja paso a la espera del nuevo.
+    const viejo=function(){ if(push) w.busy=false; if(n===TRSync.intento) return false; if(w.pr&&w.live&&!w.busy) wait.verify(w.pr); return true; };
     Promise.resolve().then(function(){ return bridge.verify(Object.assign({processId:pr.processId,code:push?"":code.trim(),flow:pr.flow,api:pr.api},TR_V2_CLIENT)); }).then(function(r){
-      if(push) w.busy=false;
+      if(viejo()) return;
       // El sondeo nativo corta a los 75 s y TR da 120: se encadena hasta su cuenta atrás. El
       // «timeout» de seguridad del puente cuenta igual, porque salta si Android congeló Aely
       // mientras se aprobaba en TR, no porque TR haya dicho que no. Entre vueltas, al menos 2 s:
@@ -864,10 +885,12 @@ function TRSync({state, set, totals}){
         if(push&&Date.now()>=w.deadline){ setBusy(false); setErr(true); setErrKey("tr_push_expired"); setStep("idle"); trLogFailure("tr_card_verify","verify_failed",r&&r.diag); return; }
         fail(r,"tr_card_verify","verify_failed"); return;
       }
-      if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
+      if(push){ w.pr=null; if(w.hidden) trNotifyApproved("tr_notif_ok"); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
-      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync();
-    }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
+      markTrConnected({ack:true});
+      if(!w.live) return;   // ficha cerrada: no hay dónde enseñar la lectura; la trae el siguiente «Actualizar»
+      setConnected(true); setExpired(false); setCode(""); doSync({recien:true});
+    }).catch(function(e){ if(viejo()) return; if(push) w.pr=null; fail(e,"tr_card_verify","verify_failed"); });
   };
   wait.verify=doVerify;
   // Volver de TR con el gesto atrás tiene que bastar: al recuperar el primer plano se comprueba
@@ -876,6 +899,7 @@ function TRSync({state, set, totals}){
     const w=wait; w.live=true;
     const onState=function(vis){
       w.hidden=!vis;
+      if(!vis) dejaVuelta();
       if(!vis||!w.pr) return;
       if(w.busy){ w.again=true; return; }
       wait.verify(w.pr);
@@ -924,7 +948,7 @@ function TRSync({state, set, totals}){
   const disconnect=function(){
     if(bridge&&bridge.logout){ Promise.resolve(bridge.logout()).catch(function(){}); }
     try{ localStorage.removeItem("mc_tr_phone"); localStorage.removeItem("_trAuthExpired"); }catch(e){}
-    wait.pr=null;
+    nuevoIntento();
     setConnected(false); trSignalStatus(false); setStep("idle"); setPositions(null); setPhone(""); setPin("");
   };
   const inpStyle={marginTop:8};
@@ -938,7 +962,9 @@ function TRSync({state, set, totals}){
         !connected && step!=="code" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0,marginBottom:10}},t("tr_expired_re")),
           React.createElement("input",{className:"af-in",style:inpStyle,type:"tel",inputMode:"tel",placeholder:t("tr_phone_ph"),value:phone,onChange:function(e){ setPhone(e.target.value); }}),
-          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); }}),
+          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter"&&!busy) doLogin(); }}),
+          // Antes de conectar: el aviso de TR llega en cuanto se manda, y quien no lo espera se pierde (24/12).
+          React.createElement("div",{className:"hint tr-va",style:{marginTop:10}},t("tr_va")),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!phone.trim()||!pin.trim(),onClick:doLogin}, busy?t("tr_connecting"):t("tr_connect"))
         ),
         step==="code" && flow==="push" && React.createElement(React.Fragment,null,
