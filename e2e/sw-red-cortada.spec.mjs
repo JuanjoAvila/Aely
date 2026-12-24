@@ -88,12 +88,17 @@ test("la red cae tras bajar la portada nueva: sin red abre la versión anterior,
   const s = await servidor();
   try {
     const page = await primeraVez(context, s.url);
-    // La portada nueva llega y, desde ahí, ya no llega nada más: ni el worker nuevo ni sus trozos.
-    s.nueva = true; s.dadas = [];
-    s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    // Recargar no trae la portada nueva suelta: solo entra con el worker nuevo.
+    s.nueva = true; s.dadas = []; s.corta = (r) => r === "/sw.js";
     await page.reload();
-    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
-    await page.waitForTimeout(2000);
+    await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+    expect(await abierta(page)).toBe("anterior");
+    expect(s.dadas).not.toContain("/index.html");
+    // El worker nuevo baja la portada, con sus dos nombres, y desde ahí ya no llega nada más.
+    s.corta = () => s.dadas.filter((r) => r === "/index.html").length > 1;
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(TROZO);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
     s.corta = () => true;
     const otra = await cierraYabre(page, context, s.url);
     await conversorAbre(otra);
@@ -125,6 +130,43 @@ for (const entrada of ["", "index.html"]) test("con el worker de la 4.26.330, la
     const fin = await cierraYabre(conRed, context, url);
     expect(await abierta(fin)).toBe("nueva");
     await conversorAbre(fin);
+  } finally { await context.close(); await s.cierra(); }
+});
+
+/* Se entra una vez por cada puerta y la red cae las dos veces tras bajar la portada: las dos copias de la 4.26.330 quedan
+   pisadas. El worker nuevo llegó en la primera y, antes de bajar nada, guardó la anterior (Chatin, 24/12/2026). */
+for (const puertas of [["", "index.html"], ["index.html", ""]]) test("con el worker de la 4.26.330 y sus dos portadas pisadas, sigue la anterior (./" + puertas[0] + " y ./" + puertas[1] + ")", async ({ context }) => {
+  test.setTimeout(120_000);
+  const s = await servidor(true);
+  try {
+    let page = await primeraVez(context, s.url + puertas[0]);
+    s.nueva = true; s.dadas = []; s.cortadas = [];
+    // La primera portada es la que pide el worker viejo al recargar; el nuevo se queda sin la suya.
+    s.corta = (r) => r !== "/sw.js" && s.dadas.includes("/index.html");
+    await page.reload();
+    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/sw.js");
+    await expect.poll(() => page.evaluate(async () => !!(await (await caches.open("mc-antes")).match("./__antes"))), { timeout: 15_000 }).toBe(true);
+    s.dadas = []; s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    page = await cierraYabre(page, context, s.url + puertas[1]);
+    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+    await page.waitForTimeout(2000);
+    const suyas = await page.evaluate(async () => {
+      const c = await caches.open((await caches.keys()).find((k) => k.startsWith("micartera-")));
+      return Promise.all(["./", "./index.html"].map(async (u) => (await (await c.match(u)).text()).match(/APP_VERSION: ?"([^"]+)"/)[1]));
+    });
+    expect(suyas).toEqual(["9.99.999", "9.99.999"]);
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url + puertas[1]);
+    expect(await abierta(otra)).toBe("anterior");
+    await conversorAbre(otra);
+    s.corta = () => false;
+    const conRed = await cierraYabre(otra, context, s.url + puertas[1]);
+    await expect.poll(() => estadoSw(conRed), { timeout: 20_000 }).toBe("installed,activated");
+    s.corta = () => true;
+    const fin = await cierraYabre(conRed, context, s.url + puertas[0]);
+    expect(await abierta(fin)).toBe("nueva");
+    await conversorAbre(fin);
+    expect(await fin.evaluate(() => caches.has("mc-antes"))).toBe(false);
   } finally { await context.close(); await s.cierra(); }
 });
 

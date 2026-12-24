@@ -4741,7 +4741,17 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     }
   },60);
   var b=document.getElementById("mcl-retry");
-  if(b) b.addEventListener("click",function(){ try{ location.reload(); }catch(e){} });
+  /* Si hay una versión esperando, entra esa: la portada sale siempre del paquete guardado y recargar a secas
+     repetiría la que no arranca (23/12/2026). Sin worker (la APK), recarga como siempre. */
+  if(b) b.addEventListener("click",function(){
+    var recarga=function(){ try{ location.reload(); }catch(e){} }, sw=navigator.serviceWorker;
+    if(!sw||!sw.controller){ recarga(); return; }
+    sw.getRegistration().then(function(r){
+      if(!r||!r.waiting){ recarga(); return; }
+      sw.addEventListener("controllerchange",recarga); setTimeout(recarga,3000);
+      r.waiting.postMessage("skipWaiting");
+    }).catch(recarga);
+  });
 })();</script>
 </body>
 </html>

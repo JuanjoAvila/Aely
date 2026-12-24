@@ -1325,9 +1325,16 @@ La app usa `React.createElement` directo. Meter JSX + Babel en el navegador prov
 **Tests:** unit (Node), Deno (Edge Functions), Playwright E2E — ver [TESTING.md](TESTING.md).
 
 ### 3. Service Worker stale-while-revalidate
-Caché al instante + revalidación en segundo plano. Cadena de versión sellada en CI.
-Un index nuevo solo se guarda cuando sus trozos (`public/*.js` sacados del index) ya están guardados, y un worker
-nuevo no se instala sobre otro si le falta alguno: sin red queda la versión anterior entera (`tests/sw-trozos-sin-red`).
+Caché al instante + revalidación en segundo plano para iconos, notas y avisos. Cadena de versión sellada en CI.
+La portada, sus trozos (`public/*.js` sacados del index), `vendor/` y los textos de `i18n/` van en paquete: el worker
+lee de la portada recién bajada qué piezas pide, las baja a memoria y comprueba que son de esa versión por el sello que
+`stamp-version` pone en la portada (`data-mc`), en los trozos (`/*mc:…*/`) y en los textos (`_v`). Si falta una, aunque
+sea un 404, o es de otra versión, no guarda nada, no se activa y no borra lo anterior; un icono o un logo no frenan.
+Antes de bajar nada copia la portada anterior a `mc-antes`, porque el worker de la 4.26.330 pisa la suya: con ella
+`mcVersionEntera` (`12-boot.js`) vuelve a la anterior entera. El paquete se sirve solo de su
+propia caché. Una versión entra entera con el botón «Nueva versión» o al cerrar y abrir, no al recargar; si la descarga se corta, sigue
+la anterior entera y se reintenta al abrir (`tests/sw-trozos-sin-red`). Los dos botones «Recargar» de emergencia
+también dejan pasar a la que espera.
 
 **Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
 abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al
