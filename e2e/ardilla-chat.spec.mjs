@@ -24,7 +24,7 @@ const cartera = (mas = {}) => ({
 async function abre(page, st = cartera(), settings = {}, hora = "2026-12-23T12:00:00+01:00", antes) {
   await installFixtureClock(page, Date.parse(hora));
   await seedLoggedInDashboard(page, { ...st, settings: { autoPrices: false, theme: "green", lang: "es", globito: true, ...settings },
-    __cloudRows: { expenses: st.expenses.map((e) => ({ id: e.id, user_id: "e2e-user", fecha: e.date, comercio: e.merchant, importe: e.amount, cat: e.category, source: "manual", _e2ePullVisible: true })) } });
+    __cloudRows: st.__cloudRows || { expenses: st.expenses.map((e) => ({ id: e.id, user_id: "e2e-user", fecha: e.date, comercio: e.merchant, importe: e.amount, cat: e.category, source: "manual", _e2ePullVisible: true })) } });
   if (antes) await antes(page);
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
@@ -132,6 +132,82 @@ test.describe("Cada cifra, la de su pantalla", () => {
       await expect.poll(() => lee(gastosRoot(page).locator('.v4-gastos-cat[data-cat="suscripciones"] .v4-gastos-cat-amt')), { message: ym }).toBe(meses[ym]);
     }
   });
+});
+
+/* LO MISMO QUE SU PANTALLA, con lo que ha cambiado hasta la 4.26.350: el cobro de la noche del día 1, la despensa, una compra marcada a
+   mano como inversión y una suscripción incluida en un recibo. */
+async function enRecibos(page, esperadas) {
+  await cierra(page);
+  await pestana(page, "plan");
+  await page.locator('.page-scroll-host .v4-seg-btn[data-seg="recibos"]').tap();
+  const filas = page.locator('.page-scroll-host [data-testid="plan-due"] .pr6-row');
+  await expect(filas.first()).toBeVisible();
+  const mas = page.locator(".page-scroll-host").getByTestId("pr6-due-more");
+  if (await mas.count()) await mas.first().tap();
+  await expect(filas).toHaveCount(esperadas);
+  return filas.evaluateAll((els) => els.map((e) => [e.querySelector(".pr6-nm").textContent, e.querySelector(".d").textContent, e.querySelector(".am").textContent]));
+}
+const cargos = (r) => r.locator(".ch-cargo").evaluateAll((els) => els.map((e) => [e.querySelector(".ch-nm").firstChild.textContent, e.querySelector(".ch-dt b").textContent, e.querySelector(".ch-am").textContent]));
+async function enCategorias(page, cat, meses) {
+  await pestana(page, "gastos");
+  await gastosSeccion(page, "cats");
+  for (const [ym, x] of Object.entries(meses)) {
+    const mes = gastosRoot(page).locator(`.gx-mes[data-ym="${ym}"]`);
+    if ((await mes.getAttribute("aria-pressed")) !== "true") await gastosTocaMes(mes);
+    await expect(mes).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => lee(gastosRoot(page).locator(`.v4-gastos-cat[data-cat="${cat}"] .v4-gastos-cat-amt`)), { message: ym }).toBe(x);
+  }
+}
+for (const timezoneId of ["Europe/Madrid", "Atlantic/Canary"]) test.describe("El cobro del día 1 a las 00:15, " + timezoneId, () => {
+  test.use({ timezoneId });
+  for (const [cuando, ahora, noche, previos, este, pasado] of [
+    ["en octubre", "2026-10-01T10:00:00Z", "2026-10-01T00:15:00+02:00", ["2026-07", "2026-08", "2026-09"], "2026-10", "2026-09"],
+    ["en Año Nuevo", "2027-01-01T10:00:00Z", "2027-01-01T00:15:00+01:00", ["2026-10", "2026-11", "2026-12"], "2027-01", "2026-12"],
+  ]) {
+    const nube = () => ({ expenses: [...previos.map((ym) => ym + "-01T10:00:00Z"), noche].map((fecha) => ({ id: uuid(), fecha, importe: 10, comercio: "Música Ejemplo", cat: "suscripciones", source: "ob:caixabank" })) });
+    const lista = async (page, st) => { await abre(page, cartera({ expenses: [], fixed: [], ...st, __cloudRows: nube() }), {}, ahora); await expect.poll(() => page.evaluate(() => (loadState().expenses || []).length)).toBe(4); };
+    test("ya está pagado: ni el chat ni Recibos lo piden otra vez, " + cuando, async ({ page }) => {
+      await lista(page, { fixed: [recibo("mus", "Música Ejemplo", 10, 1, { category: "suscripciones" }), recibo("luz", "Luz", 20.5, 3)] });
+      const r = await pregunta(page, "semana"), chat = await cargos(r), total = await lee(r.locator(".ch-cifra"));
+      expect(chat.map((x) => x[0])).toEqual(["Luz"]);
+      expect(total).toBe(2050);
+      expect(await enRecibos(page, 1)).toEqual(chat);
+      await expect(page.locator('.page-scroll-host [data-testid="plan-paid"] [data-recibo="fixed_mus"]')).toHaveCount(1);
+    });
+    test("en Gastos y en el chat cae en su mes, " + cuando, async ({ page }) => {
+      await lista(page);
+      const r = await pregunta(page, "dinero"), cifra = r.locator(".ch-cifra"), meses = {};
+      await r.locator(".ch-barras").focus();
+      for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+      meses[este] = await lee(cifra);
+      await page.keyboard.press("ArrowLeft");
+      meses[pasado] = await lee(cifra);
+      expect(meses).toEqual({ [este]: 1000, [pasado]: 1000 });
+      await cierra(page);
+      await enCategorias(page, "suscripciones", meses);
+    });
+  }
+});
+test("con la despensa usada, «¿Llego?» sigue siendo la tarjeta de Inicio", async ({ page }) => {
+  await abre(page, { budget: 900, accounts: [{ ...CUENTA, value: 2380, role: "diario" }], fixed: [],
+    expenses: [g("2026-11-03", -930, "ingreso", "Nómina Empresa SL"), g("2026-11-05", 910, "super")] }, { expenseBanks: ["caixabank"] }, "2026-11-21T12:00:00+01:00");
+  await page.locator(".page-live").getByTestId("despensa-franja").locator(".btn").tap();
+  await expect(page.getByTestId("despensa-deshacer")).toBeVisible({ timeout: 6000 });
+  const inicio = page.locator(".page-live .v42-cycle-amount .num").first();
+  await expect.poll(() => lee(inicio)).toBe(2000);
+  const r = await pregunta(page, "llego");
+  expect(await lee(r.locator(".ch-cifra"))).toBe(2000);
+  await expect(r.locator(".ch-nota")).toContainText("930");
+});
+test("una compra marcada a mano como inversión y una suscripción incluida en un recibo no cambian ni el chat ni las pantallas", async ({ page }) => {
+  const st = cartera({ subsDentro: [{ id: "d1", nombre: "Vídeo Ejemplo", category: "suscripciones", recibo: "f1", desde: 2026 * 12 + 8 }] });
+  st.expenses.push({ ...g("2026-12-12", 150, "inversion", "Fondo Ejemplo"), investLibro: 1 });
+  await abre(page, st);
+  const inicio = await comoInicio(page);
+  expect(inicio).toBe(90000 - 4495 - 31227);
+  const r = await pregunta(page, "semana"), chat = await cargos(r);
+  expect(chat.map((x) => x[0])).toEqual(["Móvil e internet", "Alquiler", "Luz"]);
+  expect(chat).toEqual((await enRecibos(page, 4)).filter((x) => +x[1] >= 23 && +x[1] <= 29));
 });
 
 test("cartera vacía: una raya y por qué, nunca un cero inventado", async ({ page }) => {
