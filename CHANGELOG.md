@@ -1,3 +1,9 @@
+## [4.26.357] — 2026-12-25 · Candidata de beta: el aviso rojo de Trade Republic
+
+- **«Al día» y en rojo a la vez**: cuando el banco tardaba y no daba el saldo de Trade Republic, pero el puente del bróker sí, el resumen decía que estaba al día y que el saldo era el de antes. `filasSinAvisoTr` quita el aviso solo si lo que se pinta es lo que guardó esa pulsación: `huellaTr` ata titular, cuenta, valor, fecha de lectura y sello. Con otra cuenta, otro titular, otra lectura o un saldo tocado a mano, el aviso se queda.
+- **Pruebas**: ampliadas `sync-manual-un-aviso` y `tr-efectivo-total` (con y sin efectivo del bróker).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.356] — 2026-12-24 · Candidata de beta: menos tirones al abrir
 
 - **El tirón de los primeros segundos**: medido en un móvil de verdad, moverse recién abierta la app perdía de 51 a 56 fotogramas, y ya asentada, uno. La lectura de la nube casaba todos los gastos de una pieza en el hilo que dibuja. Ahora las claves de cada gasto y la mezcla van por tramos (`mezclaPorTramos`, el mismo código de una vez o por ratos), soltando el hilo entre medias; si algo cambia a media lectura, se repite por ratos.
