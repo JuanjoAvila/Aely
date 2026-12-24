@@ -306,9 +306,24 @@ test("al esconder la app sale todo en el acto, aunque una de ellas falle", async
   assert.deepEqual(e.sale.map((x) => x[0]), ["cuentas", "gastos"]);
 });
 
-test("las cuatro respuestas de la nube, la puerta de Inicio y los huecos libres pasan por ahí", () => {
+/* El envoltorio REAL de la nube. Lo bajado (estado y gastos) mira al llegar de quién es; la lista de bancos y el acuse no
+   esperan a que pare, porque quien los pide puede haberse ido o ser ya otra cuenta (Chatin, 25/12/2026). */
+test("con él deslizando solo espera lo que se baja; los bancos y el acuse llegan en el acto, también si fallan", async () => {
+  const nucleo = read("src/modules/00-core.js"), a = nucleo.indexOf('(function(){\n  const alVuelo='), z = nucleo.indexOf("\n})();", a) + 6;
+  assert.ok(a >= 0 && z > a, "no se encontró el envoltorio de la nube");
+  for (const falla of [false, true]) {
+    const e = await abre(), sale = [], c = e.c; e.posa(); e.toca();
+    const todas = ["pullState", "pullExpenses", "pushState", "bankLinks"];
+    c.cloud = Object.fromEntries(todas.map((n) => [n, () => (falla ? Promise.reject(new Error(n)) : Promise.resolve(n))]));
+    vm.runInContext(nucleo.slice(a, z), c);
+    todas.forEach((n) => c.cloud[n]().then((v) => sale.push(v), (x) => sale.push(x.message)));
+    await e.va(50); assert.deepEqual(sale.slice().sort(), ["bankLinks", "pushState"], falla ? "fallando" : "bien");
+    await e.va(2000); assert.deepEqual(sale.slice().sort(), ["bankLinks", "pullExpenses", "pullState", "pushState"]);
+  }
+});
+
+test("la puerta de Inicio y los huecos libres esperan a la calma", () => {
   const nucleo = read("src/modules/00-core.js"), carga = read("src/shell.html");
-  assert.match(nucleo, /\["pullState","pullExpenses","pushState","bankLinks"\][\s\S]{0,240}mcEnTierra\(v,name==="pushState"\)/);
   assert.match(carga, /window\.__mcVuelo=2;\s*try\{ dispatchEvent\(new Event\("mc-suelo"\)\);/);
   assert.match(read("src/modules/03-tab-dash.js"), /window\.addEventListener\("mc-posada", on\);/);
   const idle = nucleo.slice(nucleo.indexOf("function mcScheduleIdle("), nucleo.indexOf("var _mcGastosActive="));

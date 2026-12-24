@@ -8753,12 +8753,15 @@ const CLOUD_READS_QUE_LLENAN=[
 // Lo que contesta la nube repinta la app entera: con la ardilla de la carga en el aire, espera a que se pose. También
 // el acuse de lo subido, que llega algo más de un segundo después de lo bajado, y la lista de bancos, que lee Ajustes.
 // Y si falla, también: el aviso de que no hay conexión repinta igual.
+// A que él pare de deslizar solo espera lo bajado, que al llegar mira de quién es. Los bancos no: quien los pidió
+// puede haberse cerrado, y con otra cuenta dentro le cambiaría si tiene banco (Chatin, 25/12/2026).
 (function(){
+  const alVuelo={pushState:1,bankLinks:1};
   ["pullState","pullExpenses","pushState","bankLinks"].forEach(function(name){
     const real=cloud[name];
     if(typeof real!=="function") return;
-    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(v=>mcEnTierra(v,name==="pushState"),function(e){
-      return Promise.resolve(mcEnTierra()).then(function(){ throw e; });
+    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(v=>mcEnTierra(v,alVuelo[name]),function(e){
+      return Promise.resolve(mcEnTierra(0,alVuelo[name])).then(function(){ throw e; });
     }); };
   });
 })();
