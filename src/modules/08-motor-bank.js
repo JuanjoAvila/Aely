@@ -8866,3 +8866,97 @@ function patchDebtFields(set, id, patch){
     })});
   });
 }
+
+/* PREGUNTAR EL CONCEPTO DE UN BIZUM ENVIADO (encargo 24/12/2026). Un Bizum que mandas no avisa al
+   móvil: entra por el banco, al sincronizar a mano, y en Gastos sale sin decir para qué fue. La app
+   lo pregunta UNA vez, en una hoja, cuando aparece. Aquí solo las cuentas; la hoja es
+   BizumConceptoHoja (11-app-main).
+   Lo contestado o descartado viaja en reciboNo, como traspasoNo| o debenAlias|: se une por hora
+   entre móviles (reciboNoUnion). Cada decisión deja dos claves: el id de la fila y el apunte del
+   banco con su ordinal (reciboNoIdentidad), porque la misma fila puede tener otro id en otro móvil.
+   Empieza por traspasoNo| para que no caduque al pasar de RECIBO_NO_MAX ni la olvide un móvil sin
+   actualizar. El texto escrito va al concepto de siempre (note + noteEdited), que ya está
+   blindado contra el banco y contra otro móvil. */
+const BIZUM_CONCEPTO="traspasoNo|bizumConcepto|";
+const BIZUM_CONCEPTO_DIAS=14;
+// Palabras que NO dicen para qué fue: el tipo de apunte, el sentido, artículos y el código del banco.
+const BIZUM_CONCEPTO_VACIO={bizum:1,bizums:1,movimiento:1,movimientos:1,movement:1,transaction:1,transferencia:1,transferencias:1,
+  transfer:1,transf:1,trf:1,traspaso:1,pago:1,pagos:1,payment:1,enviado:1,enviada:1,enviados:1,envio:1,sent:1,enviat:1,
+  inmediata:1,inmediato:1,instantanea:1,instantaneo:1,instant:1,sepa:1,concepto:1,concepte:1,sin:1,sense:1,varios:1,otros:1,
+  de:1,a:1,por:1,para:1,en:1,el:1,la:1,los:1,las:1,del:1,al:1,un:1,una:1,y:1,con:1,orden:1,operacion:1,ref:1,referencia:1,
+  desde:1,cuenta:1,bank:1,banco:1,eur:1,euros:1};
+function bizumConceptoPalabras(s){
+  return recNorm(String(s||"").replace(/\b(?:ref(?:erencia)?|mandato|mandate|id)\.?\s*:?\s*[A-Z0-9]{8,}\b/gi," "))
+    .split(" ").filter(function(w){ return w && !/^\d+$/.test(w) && !/^x+\d*$/.test(w); });
+}
+function bizumConceptoSoloVacias(ws){ return ws.every(function(w){ return !!BIZUM_CONCEPTO_VACIO[w]; }); }
+/* «Sin concepto útil»: lo que escribió a mano cuenta siempre (aunque lo dejara vacío: fue decisión suya).
+   Si no, el concepto que se pinta (expenseNote, ya sin lo que repite el título) tiene que traer alguna
+   palabra que no sea genérica. El TÍTULO no cuenta como concepto: «Bizum a Marta» dice a quién, no para qué. */
+function bizumConceptoUtil(e){
+  if(!e) return false;
+  if(e.noteEdited) return true;
+  const ws=bizumConceptoPalabras(expenseNote(e));
+  return ws.length>0 && !bizumConceptoSoloVacias(ws);
+}
+// Bizum SALIENTE: cargo (amount>0) y «bizum» en lo que dijo el banco, sin decir que es recibido.
+function bizumConceptoEsEnviado(e){
+  if(!e||!(Number(e.amount)>0)) return false;
+  const txt=" "+recNorm([e.obName!=null?e.obName:e.merchant,e.merchant,e.note,e.concept].filter(Boolean).join(" "))+" ";
+  if(!/\bbizums?\b/.test(txt)) return false;
+  if(/\b(recibid[oa]s?|received|rebut)\b/.test(txt) && !/\b(enviad[oa]s?|sent|enviat)\b/.test(txt)) return false;
+  return true;
+}
+function bizumConceptoClaves(e){ return [BIZUM_CONCEPTO+"#"+e.id, BIZUM_CONCEPTO+"i|"+reciboNoIdentidad(e)]; }
+function bizumConceptoMarcas(s){
+  const out={}; (s&&s.reciboNo||[]).forEach(function(k){ k=String(k||""); if(k.indexOf(BIZUM_CONCEPTO)===0) out[k]=1; });
+  return out;
+}
+function bizumConceptoResuelto(marcas,e){
+  return bizumConceptoClaves(e).some(function(k){ return !!marcas[k]; });
+}
+function bizumConceptoDia(v){
+  const ms=dateMs(v); if(!isFinite(ms)) return NaN;
+  const s=String(v||"");
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return Math.floor(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5);
+  const p=madridYmdParts(ms); return Math.floor(Date.UTC(p.y,p.m-1,p.d)/864e5);
+}
+/* Los Bizum enviados por los que toca preguntar: del banco o de su aviso (no los que apuntó él a mano),
+   de los últimos BIZUM_CONCEPTO_DIAS días (al estrenar la función no se pregunta por el histórico),
+   sin concepto útil, sin contestar ni descartar, y que no sean repetidos posibles, recibos, deudas,
+   metas ni traspasos. Del más reciente al más antiguo. */
+function bizumConceptoPendientes(s,hoy){
+  if(!s||!Array.isArray(s.expenses)) return [];
+  const marcas=bizumConceptoMarcas(s), del=expenseDeletedSet(s);
+  const fin=bizumConceptoDia(hoy||new Date().toISOString()), ini=fin-BIZUM_CONCEPTO_DIAS;
+  return s.expenses.filter(function(e){
+    if(!e||!e.id||isManualExpenseSource(e.source)) return false;
+    if(!bizumConceptoEsEnviado(e)||bizumConceptoUtil(e)) return false;
+    if(e.possibleDup||e.reciboId||e.debtId||e.goalId||e.metaPend||CAT_NEUTRAS[e.category]) return false;
+    if(expenseIsTombstoned(e,del)||bizumConceptoResuelto(marcas,e)) return false;
+    const d=bizumConceptoDia(e.date); return isFinite(d)&&d>=ini&&d<=fin+1;
+  }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
+}
+/* Cierra la pregunta de esas filas (contestada, «No lo sé» o cerrada): no se vuelve a preguntar. */
+function bizumConceptoCerrar(s,filas,ahora){
+  const claves=[]; (filas||[]).forEach(function(e){ if(e&&e.id) bizumConceptoClaves(e).forEach(function(k){ claves.push(k); }); });
+  if(!claves.length) return s;
+  return Object.assign({},s,reciboNoPon(s,claves,true,ahora||Date.now()));
+}
+// Como saveNote (04): con nube y fuera del sandbox, el concepto queda pendiente hasta que la nube lo confirma.
+function bizumConceptoSube(){ return typeof cloud!=="undefined"&&cloud.enabled()&&!mcSandbox()&&!mcSandboxTransition(); }
+/* Guarda lo escrito como concepto a mano, SOLO si la fila sigue sin concepto útil: si mientras tanto
+   se escribió otro (en la ficha o desde otro móvil), ese manda. respuestas: [{e, texto}]. */
+function bizumConceptoGuardar(s,respuestas,ahora){
+  ahora=ahora||Date.now();
+  const quiere={}; (respuestas||[]).forEach(function(r){ const t0=String(r&&r.texto||"").trim().slice(0,NOTE_MAX); if(r&&r.e&&t0) quiere[r.e.id]=t0; });
+  let n=0;
+  const expenses=(s.expenses||[]).map(function(e){
+    const txt=e&&quiere[e.id]; if(!txt||bizumConceptoUtil(e)) return e;
+    n++;
+    return Object.assign({},e,{note:txt,noteEdited:true,noteEditAt:Math.max(ahora,(e.noteEditAt||0)+1),notePending:bizumConceptoSube()});
+  });
+  const cerradas=(respuestas||[]).map(function(r){ return r&&r.e; }).filter(Boolean);
+  const base=n?Object.assign({},s,{expenses:expenses}):s;
+  return bizumConceptoCerrar(base,cerradas,ahora);
+}

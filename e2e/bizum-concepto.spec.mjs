@@ -1,0 +1,111 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+
+/* PREGUNTAR EL CONCEPTO DE UN BIZUM ENVIADO (encargo 24/12/2026). Datos inventados.
+   La hoja tiene que salir sola al aparecer el movimiento, una sola vez, y sin pisar lo escrito a mano. */
+const dia = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10) + "T12:00:00.000Z"; };
+const biz = (id, extra = {}) => Object.assign({ id, date: dia(0), amount: 20, merchant: "Bizum a Marta", obName: "Bizum a Marta", category: "otros", source: "ob", ent: "trade_republic" }, extra);
+const hoja = (page) => page.getByTestId("bizum-concepto");
+const guardado = (page) => page.evaluate(() => Object.assign(JSON.parse(localStorage.getItem("micartera_v3") || "{}"), { expenses: JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]") }));
+
+async function abre(page, expenses) {
+  await seedLoggedInDashboard(page, { expenses, __seedOnce: true });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+}
+
+test("un Bizum enviado sin concepto: pregunta una vez y guarda lo escrito sin tocar importe, categoría ni fecha", async ({ page }) => {
+  const b = biz("bza");
+  await abre(page, [b]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await expect(hoja(page)).toHaveCount(1);
+  await expect(hoja(page)).toContainText("Bizum a Marta");
+  await page.getByTestId("bizum-concepto-in").fill("cena inventada");
+  await page.getByTestId("bizum-concepto-ok").click();
+  await expect(hoja(page)).toHaveCount(0);
+  await expect.poll(async () => ((await guardado(page)).expenses || []).find((e) => e.id === "bza")?.note).toBe("cena inventada");
+  const e = (await guardado(page)).expenses.find((x) => x.id === "bza");
+  expect(e.noteEdited).toBe(true);
+  expect([e.amount, e.category, e.date]).toEqual([b.amount, b.category, b.date]);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(1500);
+  await expect(hoja(page)).toHaveCount(0);
+});
+
+test("«No lo sé» o cerrar: no se vuelve a preguntar al recargar", async ({ page }) => {
+  await abre(page, [biz("bzb")]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("bizum-concepto-no").click();
+  await expect(hoja(page)).toHaveCount(0);
+  await expect.poll(async () => ((await guardado(page)).reciboNo || []).some((k) => k === "traspasoNo|bizumConcepto|#bzb")).toBe(true);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(1500);
+  await expect(hoja(page)).toHaveCount(0);
+
+});
+
+test("Escape cierra la hoja y no se vuelve a preguntar al recargar", async ({ page }) => {
+  await abre(page, [biz("bzc")]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  await expect(hoja(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(1500);
+  await expect(hoja(page)).toHaveCount(0);
+});
+
+test("tocar fuera de la hoja también la cierra y no vuelve", async ({ page }) => {
+  await abre(page, [biz("bzd")]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("bizum-concepto-fondo").click({ position: { x: 5, y: 5 } });
+  await expect(hoja(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(1500);
+  await expect(hoja(page)).toHaveCount(0);
+});
+
+test("varios Bizum: una sola hoja con todos", async ({ page }) => {
+  await abre(page, [biz("m1"), biz("m2", { amount: 12, merchant: "Bizum a Leo", obName: "Bizum a Leo" }), biz("m3", { amount: 7, merchant: "BIZUM ENVIADO", obName: "BIZUM ENVIADO" })]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await expect(hoja(page)).toHaveCount(1);
+  await expect(page.getByTestId("bizum-concepto-in")).toHaveCount(3);
+  const ins = page.getByTestId("bizum-concepto-in");
+  await ins.nth(0).fill("regalo inventado");
+  await page.getByTestId("bizum-concepto-ok").click();
+  await expect(hoja(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(1500);
+  await expect(hoja(page)).toHaveCount(0);
+  const ex = (await guardado(page)).expenses;
+  expect(ex.filter((e) => e.note === "regalo inventado")).toHaveLength(1);
+});
+
+test("un concepto escrito a mano no se pregunta ni se pisa; con concepto del banco tampoco pregunta", async ({ page }) => {
+  await abre(page, [biz("h1", { note: "lo mío", noteEdited: true }), biz("h2", { amount: 9, note: "entradas" }), biz("h3", { amount: -15, merchant: "Bizum de Ana", obName: "Bizum de Ana" })]);
+  await page.waitForTimeout(2500);
+  await expect(hoja(page)).toHaveCount(0);
+  const e = (await guardado(page)).expenses.find((x) => x.id === "h1");
+  expect(e.note).toBe("lo mío");
+});
+
+test("descartado en otro móvil (marca por el apunte del banco, otro id): no pregunta", async ({ page }) => {
+  const b = biz("local2");
+  const k = 'traspasoNo|bizumConcepto|i|["trade_republic","' + b.date.slice(0, 10) + '",20,"Bizum a Marta"]';
+  await seedLoggedInDashboard(page, { expenses: [b], reciboNo: [k], reciboNoAt: { [k]: Date.now() }, __seedOnce: true });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(2500);
+  await expect(hoja(page)).toHaveCount(0);
+});
