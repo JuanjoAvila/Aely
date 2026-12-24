@@ -9,11 +9,14 @@ import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 const source=file=>fs.readFileSync(new URL("../"+file,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const order=JSON.parse(source("src/build-order.json")), shell=source("src/shell.html"), CORE="00-core.js";
-const cargar=(cambiar,donde=CORE)=>loadPureLogic(shell.replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>{
-  const s=source("src/modules/"+f); return cambiar&&f===donde?cambiar(s):s; }).join("\n")));
+// Con el reloj parado en su día: lo que trae el banco de antes del día 1 menos 8 días no entra, así que con la
+// fecha de verdad estas compras del 22 de diciembre se quedaban fuera desde el 1 de enero (24/12/2026).
+const HORA=Date.parse("2026-12-22T18:00:00Z");
+class Reloj extends Date{constructor(...a){super(...(a.length?a:[HORA]));}static now(){return HORA;}}
+const cargar=(cambiar,donde=CORE)=>Object.assign(loadPureLogic(shell.replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>{
+  const s=source("src/modules/"+f); return cambiar&&f===donde?cambiar(s):s; }).join("\n"))),{Date:Reloj});
 const copia=x=>JSON.parse(JSON.stringify(x));
 const uuid=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
-const HORA=Date.parse("2026-12-22T18:00:00Z");
 const fila=(n,acc,extra)=>Object.assign({id:uuid(n),ent:"trade_republic",date:"2026-12-22T12:00:00.000Z",amount:25,merchant:"Tienda Ejemplo",obName:"Tienda Ejemplo",category:"otros",source:"ob",status:"BOOK",obAcc:acc,extId:"r"+n},extra||{});
 const con=(f,x)=>{ const y=Object.assign({},f,x); for(const k in y) if(y[k]===undefined) delete y[k]; return y; };
 
