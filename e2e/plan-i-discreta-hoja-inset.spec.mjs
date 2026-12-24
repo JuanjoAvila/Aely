@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 
 /* Dos fallos que vio en su móvil (26/11): la «i» de Plan flotaba a media pantalla, grande y en verde, y
-   el final de «A dónde va tu nómina» quedaba debajo de la barra de gestos. La «i» de referencia es la de
+   el final de «A dónde va tu sueldo» quedaba debajo de la barra de gestos. La «i» de referencia es la de
    «Patrimonio neto» de Inicio, así que se compara contra ella. Tamaño OnePlus 13; datos inventados. */
 const YM = 2026 * 12 + 8;
 const settings = { autoPrices: false, theme: "green", lang: "es", simpleMode: false, expenseBanks: ["sabadell"], reservaRules: [{ id: "rr1", name: "", kind: "fixed", value: 300, goalId: "g1", mensual: true }] };
@@ -76,7 +76,7 @@ test("la «i» de Plan es la de «Patrimonio neto»: mismo dibujo, pegada al tí
   }
 });
 
-test("«A dónde va tu nómina» acaba por encima de la barra de gestos, con aire", async ({ page }) => {
+test("«A dónde va tu sueldo» acaba por encima de la barra de gestos, con aire", async ({ page }) => {
   await abre(page, process.env.TEMA);
   await aPlan(page);
   await page.getByTestId("plan-cifras").click();
