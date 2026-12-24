@@ -28,16 +28,22 @@ function betaPendientesProd(version, prodVersion){
 var MC_TIRON_FUNCIONES=["loadState","mcSaveRaw","mcLoadRaw","netWorthSeries","reconcileGemelosAutomaticos","mergeExpensesFromCloud","mergeExpenses","expensesFromRows","monthBudgetStats","dashboardBudgetStats","recibosSinMarcaDeMes","mcEnsayaUno","planReparto","planChargesMonth","billsGroupRows"];
 function mcApunta(){
   var W=window, raf=W.requestAnimationFrame, ric=W.requestIdleCallback, st=W.setTimeout, ahora=function(){ return performance.now(); };
-  var vivo=true, dedos=0, toques=0, telon=0, trozo=null, pila=[], lista=[], puestas=[], canal=new MessageChannel();
+  var vivo=true, dedos=0, toques=0, telon=0, trozo=null, pila=[], lista=[], puestas=[], evento=0, vistoEv=0, num=0, ret=false, canal=new MessageChannel();
   var suma=function(n,ms){ trozo.p[n]=(trozo.p[n]||0)+ms; };
-  var abre=function(quien){
-    if(!trozo){ trozo={a:ahora(),q:[],p:{},vistos:0,r0:0,r1:0,v0:0,v1:0,dedo:false}; canal.port2.postMessage(0); }
+  /* Tras tocar o soltar, el navegador retiene los mensajes hasta el fotograma siguiente. Contar esa espera sacaba trozos
+     de 16-20 ms donde la traza no tenía ninguno. Mientras retiene (`ret`) el trozo acaba en lo último que corrió (`u`), y lo
+     que venga más de 1 ms después es otro trozo. */
+  var abre=function(quien,toca){
+    if(ret&&trozo&&!pila.length&&(quien||!evento)&&ahora()-trozo.u>1) cierra();
+    if(!trozo){ trozo={a:ahora(),u:ahora(),q:[],p:{},vistos:0,r0:0,r1:0,v0:0,v1:0,dedo:false}; canal.port2.postMessage(trozo.id=++num); }
+    if(toca){ ret=true; trozo.u=ahora(); } else if(/^[fd]|^ro/.test(quien)) ret=false;   // fotograma, dedo que se mueve o rodar
     if(quien&&trozo.q.indexOf(quien)<0) trozo.q.push(quien);
     if(dedos) trozo.dedo=true;
   };
-  canal.port1.onmessage=function(){
-    var z=trozo, d=z?ahora()-z.a:0;
-    if(z&&d>=8&&vivo&&lista.length<240){
+  canal.port1.onmessage=function(e){ if(trozo&&trozo.id===e.data) cierra(); };
+  var cierra=function(){
+    var z=trozo, d=(ret?z.u:ahora())-z.a;
+    if(d>=8&&vivo&&lista.length<240){
       // Lo de React entre componente y componente no lleva nombre de nadie: es el rato que va del primero al último menos ellos.
       var re=z.r1-z.r0-(z.v1-z.v0); if(re>0) suma("React",re);
       var con=0, p={}; Object.keys(z.p).forEach(function(k){ con+=z.p[k]; if(z.p[k]>=.5) p[k]=+z.p[k].toFixed(1); });
@@ -59,6 +65,7 @@ function mcApunta(){
     finally{
       pila.pop(); var b=ahora(), d=b-a;
       if(trozo===z&&z){
+        z.u=b;
         suma(nombre,d-m.dentro);
         if(base){ z.vistos+=d; if(!quien){ z.r1=b; z.v1=z.vistos; } } else pila[pila.length-1].dentro+=d;
       }
@@ -80,20 +87,21 @@ function mcApunta(){
     if(!comp) puestas.push([n,g,f]);
   });
   // El dedo: el aviso entra por la ventana antes que nadie y sale por ella el último; en medio, el gesto.
-  var evento=0, vistoEv=0;
   var entra=function(e){
+    var toca=!/move|scroll/.test(e.type);
     if(e.type==="touchstart") toques++;
     if(e.touches) dedos=e.touches.length;
-    abre(e.type==="scroll"?"rodar":"dedo"); evento=ahora(); vistoEv=trozo.vistos;
+    abre(e.type==="scroll"?"rodar":"dedo",toca); evento=ahora(); vistoEv=trozo.vistos;
+    if(toca) raf.call(W,function(){ if(vivo) abre("fotograma"); });   // el fotograma de después, aunque no lleve código nuestro
   };
   var sale=function(){
     if(!evento||!trozo) return;
     var d=ahora()-evento-(trozo.vistos-vistoEv);
     if(trozo.r0>=evento) d-=trozo.r1-trozo.r0-(trozo.v1-trozo.v0);   // React contestó dentro del propio aviso: ya va en lo suyo
-    evento=0;
+    evento=0; trozo.u=ahora();
     if(d>0){ suma("gesto",d); trozo.vistos+=d; }
   };
-  var tipos=["touchstart","touchmove","touchend","touchcancel"], op={capture:true,passive:true};
+  var tipos=["touchstart","touchmove","touchend","touchcancel","click"], op={capture:true,passive:true};
   tipos.concat("scroll").forEach(function(k){ W.addEventListener(k,entra,op); });
   tipos.forEach(function(k){ W.addEventListener(k,sale,{passive:true}); });
   var acaba=function(){
