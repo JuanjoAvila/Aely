@@ -1018,11 +1018,7 @@ function App(){
     const freshLogin=!!(opts&&opts.freshLogin);   // acaba de INICIAR SESIÓN (no un reconecta del mismo user)
     // INC-0410 mensual: el asiento solo vale si ESTE pull leyó un estado válido (o aún no hay ninguno).
     const mensualPuerta=reservaMensualPuerta();
-    // Repasar el histórico va por ratos y dentro de la espera: para todo lo demás, la red ha tardado un poco más.
     const transport=cloud.pullState().then(function(cloudPack){
-      const lista=stateRef.current.expenses,sigue=function(){return cloudPullRef.current===read&&stateRef.current.expenses===lista;};
-      return cloudPack&&sigue()&&lecturaGrande(lista)?mezclaSolasARatos(lista,sigue).then(function(){return cloudPack;}):cloudPack;
-    }).then(function(cloudPack){
       if(cloudPullRef.current!==read||sessionRef.current!==readSession)return;
       read.waiting=false;clearTimeout(plazo);
       mensualPuerta.lee(cloudPack);
