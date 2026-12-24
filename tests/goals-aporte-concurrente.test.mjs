@@ -18,12 +18,14 @@ const MUT = [
   ["q.r!==undefined&&!goalSyncHay(prev", "!goalSyncHay(prev"],
   ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", ""],
   ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", "&&!esta(local,r)"],
-  ["({g:copia(g)})", "({g:copia(g),r:null})"],
-  ["copia=g=>goalSyncCopy(sana(g))", "copia=goalSyncCopy"],
-  ["{g:sana(q.g)}", "{g:q.g}"],
+  ["({g:goalSyncCopy(g),d:suma(g)})", "({g:goalSyncCopy(g),d:suma(g),r:null})"],
+  ["goalSyncCuadra(g,suma(g),quedan.log)", "goalSyncCopy(g)"],
+  ["goalSyncCuadra(q.g,q.d,s.reservaLog)", "goalSyncCopy(q.g)"],
   ["(n&&n.cloudOnly&&n.revision!==m.revision)", "false"],
   ["(typeof x.aportado===\"number\"?x.aportado:x.amount)", "x.amount"],
-  ["done=!!g.done&&saved>=g.target;", "done=!!g.done;"],
+  ["done=saved>=g.target;", "done=!!g.done;"],
+  ["d:goalSyncAsentado(s.reservaLog,id),r:", "r:"],
+  ["d:suma(g)}))", "d:0}))"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -33,7 +35,7 @@ const NUEVA = leeFuentes(process.env.AELY_FUENTES || undefined, (f, s) => {
 });
 assert.ok(mutado, "el mutante no encuentra su línea");
 // Un móvil sin actualizar: ni apunta lo que quita ni lo devuelve.
-const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,sana){", "return {goals:goals,mas:[]};"]];
+const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){", "return {goals:goals,mas:[]};"]];
 const VIEJA = process.env.AELY_VIEJO ? leeFuentes(process.env.AELY_VIEJO) : leeFuentes(undefined, (f, s) => {
   if (f === "modules/00-core.js") for (const [a, b] of SIN) { assert.ok(s.includes(a)); s = s.replace(a, () => a + b); }
   return s;
@@ -274,6 +276,36 @@ test("lo que se resta es lo que el asiento sumó, y una meta que solo él dejaba
   await asienta(sv, [b, a]);
   cuadra(sv, [a, b], [META.id, OTRA.id]);
   for (const m of [a, b]) { const g = m.estado().goals.find((x) => x.id === META.id); assert.deepEqual([g.saved, g.done, g.doneAt], [2, false, null]); }
+});
+/* Repaso del 24/12/2026: restar «lo descartado» quitaba asientos que la nube SÍ tenía. Lo guardado de una meta que vuelve son sus
+   asientos: ni uno de menos ni uno de más. */
+const mes = (m, sv) => m.set((s) => m.c.applyReservaMensual(s, sv.ahora));
+const asentado = (m, id) => m.estado().reservaLog.filter((l) => l.goalId === id && l.amount > 0 && !l.releaseOf).reduce((n, l) => n + (l.aportado ?? l.amount), 0);
+for (const tercero of [false, true]) test("los dos asientan el mismo mes, uno quita la meta y " + (tercero ? "un tercero" : "el otro") + " le aporta: vuelve con los dos meses", async () => {
+  const { sv, m } = await banco(tercero ? 3 : 2), [a, b] = m, quien = tercero ? m[2] : a;
+  const inicial = guardado(a, META.id);
+  a.set((s) => a.c.applyReservaMensual(a.c.metaReservaSync(s, META.id, true, 50, "r-1"), sv.ahora, "r-1")); await a.sube(); await asienta(sv, m);
+  sv.pasa(35 * 864e5); if (tercero) quien.aporta(uuid(1), META.id);
+  mes(a, sv); mes(b, sv); await b.sube(); b.borraEnPlan(META.id); await b.sube();
+  if (!tercero) quien.aporta(uuid(1), META.id);
+  await a.lee(); await a.sube(); await quien.subeMarcas(); await asienta(sv, m);
+  cuadra(sv, m, [META.id, OTRA.id]);
+  for (const x of m) assert.deepEqual([asentado(x, META.id), guardado(x, META.id)], [100, inicial + 100]);
+});
+test("reserva subida con la respuesta perdida, y el otro quita la meta: vuelve con los 50 que la nube tiene asentados", async () => {
+  const { sv, m: [a, b] } = await banco(), inicial = guardado(a, META.id);
+  reserva(a, META.id, "r-1"); a.red.pierde = true; await a.sube();
+  await b.lee(); b.borraEnPlan(META.id); reserva(b, OTRA.id, "r-b"); await b.sube();
+  a.aporta(uuid(1), META.id); await a.lee(); await a.subeMarcas(); await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  for (const x of [a, b]) assert.deepEqual([asentado(x, META.id), guardado(x, META.id)], [50, inicial + 50]);
+});
+test("quien la devuelve tiene la copia de antes de una reserva que sí quedó: vuelve con ella", async () => {
+  const { sv, m: [a, b] } = await banco(), inicial = guardado(b, META.id);
+  reserva(a, META.id, "r-1"); a.borraEnPlan(META.id); await a.sube();
+  b.aporta(uuid(1), META.id); await b.lee(); await b.subeMarcas(); await b.sube(); await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  for (const x of [a, b]) assert.deepEqual([asentado(x, META.id), guardado(x, META.id)], [50, inicial + 50]);
 });
 test("la meta vuelve solo porque chocan las reservas: no se dice que se ha usado", async () => {
   const { sv, m: [a, b] } = await banco();

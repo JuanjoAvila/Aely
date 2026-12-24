@@ -7011,7 +7011,8 @@ function goalSyncReserveGoalConflict(base,local,conflicts){
 /* QUITAR UNA META QUE EL OTRO MÓVIL ESTÁ USANDO (24/12/2026). El aporte es una marca en el gasto y viaja por su tabla: no toca la
    meta, así que la fusión la daba por borrada sin más y el gasto quedaba ligado a una meta que ya no existía, fuera del gasto y sin
    sumar en ningún sitio. La copia de lo quitado se guarda aquí (`_goalSync.quitadas`, no sube) y vuelve si aparece un aporte.
-   `r` solo la lleva lo quitado A MANO en este móvil: la revisión de la nube que se conocía entonces. */
+   `r` solo la lleva lo quitado A MANO en este móvil: la revisión de la nube que se conocía entonces. `d`, lo que las reservas
+   llevaban sumado dentro de esa copia: al volver se cambia por lo que suman los asientos que hay (`goalSyncCuadra`). */
 function goalSyncQuitadas(meta,goals,mas){
   const s={goals:goals}, out=Object.assign({},meta), l=(meta.quitadas||[]).filter(q=>!mas.some(n=>n.g.id===q.g.id)).concat(mas).filter(q=>!goalSyncHay(s,q.g.id)).slice(-20);
   delete out.quitadas;
@@ -7023,7 +7024,7 @@ function goalSyncQuita(s,id){
   const g=(s.goals||[]).find(x=>x.id===id), meta=s._goalSync;
   if(!g || metaTieneAportes(s,id)) return s;
   const goals=s.goals.filter(x=>x.id!==id), out=Object.assign({},s,{goals:goals});
-  if(meta) out._goalSync=goalSyncQuitadas(meta,goals,[{g:goalSyncCopy(g),r:meta.revision||null}]);
+  if(meta) out._goalSync=goalSyncQuitadas(meta,goals,[{g:goalSyncCopy(g),d:goalSyncAsentado(s.reservaLog,id),r:meta.revision||null}]);
   return out;
 }
 function goalSyncHay(s,id){ return (s.goals||[]).some(g=>!!g&&g.id===id); }
@@ -7031,7 +7032,7 @@ function goalSyncHay(s,id){ return (s.goals||[]).some(g=>!!g&&g.id===id); }
 function goalSyncRescata(s){
   const meta=s._goalSync, l=(meta&&meta.quitadas||[]).filter(q=>metaTieneAportes(s,q.g.id)&&!goalSyncHay(s,q.g.id));
   if(!l.length) return s;
-  const goals=(s.goals||[]).concat(l.map(q=>goalSyncCopy(q.g)));
+  const goals=(s.goals||[]).concat(l.map(q=>goalSyncCuadra(q.g,q.d,s.reservaLog)));
   return Object.assign({},s,{goals:goals,_goalSync:goalSyncQuitadas(meta,goals,[])});
 }
 // Lo que él quitó en este móvil y ha vuelto entre dos estados, para decírselo una vez. Si la trae un choque de reservas, nadie la ha usado.
@@ -7044,7 +7045,7 @@ function goalSyncVueltas(prev,next){
    desde entonces: es su propia subida, cuya respuesta se perdió. Con otra revisión ya confirmada, en cambio, es que alguien la
    ha devuelto. Y dentro las que faltan pero están en uso: un aporte de aquí sin acuse, o una regla o un asiento nuevos. Lo reservado
    solo cuenta si no lo tiene igual quien la quitó: borrar una meta no quita su regla, y con la suya propia volvía sola. */
-function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,sana){
+function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){
   const ya=kept.quitadas||[], hay=new Set(), reservada=new Set(), local=goalSyncReserves(prev), nube=goalSyncReserves(remote);
   if(!reject) goals=goals.filter(g=>!ya.some(q=>q.r===(kept.revision||null)&&goalSyncEqual(q.g,g)));
   goals.forEach(g=>hay.add(g&&g.id));
@@ -7055,15 +7056,20 @@ function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,sana){
     const esta=(l,r)=>(l[k]||[]).some(x=>x&&x.id===r.id&&goalSyncEqual(x,r));
     (quedan[k]||[]).forEach(r=>{ if(r&&r.goalId&&(k==="rules"||r.amount>0)&&!esta(base,r)&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)) reservada.add(r.goalId); });
   });
-  const vuelve=g=>!!uso[g.id]||reservada.has(g.id), copia=g=>goalSyncCopy(sana(g));
-  return {goals:goals.concat(faltan.filter(vuelve).map(copia)),mas:faltan.filter(g=>!vuelve(g)&&!ya.some(q=>q.g.id===g.id)).map(g=>({g:copia(g)}))};
+  const vuelve=g=>!!uso[g.id]||reservada.has(g.id), suma=g=>goalSyncAsentado((goalSyncHay(prev,g.id)?local:nube).log,g.id);
+  return {goals:goals.concat(faltan.filter(vuelve).map(g=>goalSyncCuadra(g,suma(g),quedan.log))),mas:faltan.filter(g=>!vuelve(g)&&!ya.some(q=>q.g.id===g.id)).map(g=>({g:goalSyncCopy(g),d:suma(g)}))};
 }
-// Con las reservas de aquí descartadas, la copia de una meta quitada no puede volver con ese dinero dentro: se le resta lo que sumaron.
-function goalSyncSinReserva(g,old,log){
-  const de=log.reduce((n,x)=>x&&x.goalId===g.id&&x.amount>0&&!x.releaseOf&&!old.some(o=>o&&o.id===x.id)?n+(typeof x.aportado==="number"?x.aportado:x.amount):n,0);
-  if(!de) return g;
-  const saved=Math.max(0,+((g.saved||0)-de).toFixed(2)), done=!!g.done&&saved>=g.target;
-  return Object.assign({},g,{saved:saved,done:done,doneAt:done?g.doneAt:null});
+// Lo que las reservas llevan aportado a una meta. Liberar una reserva no se lo quita: solo cuentan los asientos originales.
+function goalSyncAsentado(log,id){
+  return (log||[]).reduce((n,x)=>x&&x.goalId===id&&x.amount>0&&!x.releaseOf?n+(typeof x.aportado==="number"?x.aportado:x.amount):n,0);
+}
+/* La copia de una meta quitada puede ser anterior a un asiento que sí quedó, o llevar dentro uno que un choque descartó. Restar
+   según el caso perdía dinero que la nube tenía asentado (24/12/2026): vuelve con lo suyo más los asientos que quedan. */
+function goalSyncCuadra(g,d,log){
+  const de=+(goalSyncAsentado(log,g.id)-(d||0)).toFixed(2);
+  if(!de) return goalSyncCopy(g);
+  const saved=Math.max(0,+((g.saved||0)+de).toFixed(2)), done=saved>=g.target;
+  return Object.assign(goalSyncCopy(g),{saved:saved,done:done,doneAt:done?g.doneAt||new Date().toISOString():null});
 }
 function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
@@ -7083,9 +7089,8 @@ function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   } else merged=goalMerge;
   const conflicts=kept?goalSyncRecords(kept.conflicts):[];
   merged.conflicts.forEach(function(c){ if(!conflicts.some(function(v){ return goalSyncEqual(v,c); })) conflicts.push(c); });
-  const sana=g=>reject?goalSyncSinReserva(g,baseReserves.log,localReserves.log):g;
-  const uso=kept?goalSyncEnUso(prev,remote,kept,merged.goals,reject,baseReserves,keepLocalReserves&&!reject?localReserves:reserves,sana):{goals:merged.goals,mas:[]};
-  return {goals:uso.goals,_goalSync:goalSyncQuitadas({owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts),quitadas:kept&&(kept.quitadas||[]).map(q=>Object.assign({},q,{g:sana(q.g)}))},uso.goals,uso.mas)};
+  const uso=kept?goalSyncEnUso(prev,remote,kept,merged.goals,reject,baseReserves,keepLocalReserves&&!reject?localReserves:reserves):{goals:merged.goals,mas:[]};
+  return {goals:uso.goals,_goalSync:goalSyncQuitadas({owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts),quitadas:kept&&kept.quitadas},uso.goals,uso.mas)};
 }
 function goalSyncAck(prev,owner,sent,expected,revision){
   const meta=prev._goalSync;
