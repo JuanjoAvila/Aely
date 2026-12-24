@@ -583,6 +583,18 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
   if(una&&una.value!==v) return editReservaRule(s,una,{name:una.name||"",kind:"fixed",value:v,goalId:goalId});
   return s;
 }
+/* Una meta nueva y cómo entra en el estado. La usan «Nueva meta» y el chat de la ardilla: las dos tienen que dar la misma. PURAS.
+   Con el mismo `g` dos veces entra una (doble toque), y con `ruleId` su reserva nace en la MISMA escritura: necesita que la meta exista
+   y no esté cumplida. */
+function metaNueva(f){
+  const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
+  return {id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+}
+function metaCrear(s,g,ruleId){
+  if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;
+  const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])});
+  return ruleId&&g.monthly>0&&!g.done?metaReservaSync(n,g.id,true,g.monthly,ruleId):n;
+}
 function metaTieneRegla(state,goalId){ return ((state.settings&&state.settings.reservaRules)||[]).some(function(r){ return r&&r.goalId===goalId; }); }
 function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
   const [form,setForm]=useState(function(){ return Object.assign(goalEditDraft(goal),{restarPres:metaTieneRegla(state,goal.id)&&reservaMetaActiva(state,goal.id)}); });
@@ -1154,11 +1166,8 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     sentRef.current=true;
     const sv=parseFloat(String(form.saved).replace(',','.'))||0;
     const mo=parseFloat(String(form.monthly).replace(',','.'))||0;
-    const done=sv>=tg;
-    const rid=uid();
-    const g={id:uid(),name:form.name||t("gl_newdefault"),emoji:form.emoji||"🎯",target:tg,saved:sv,deadline:form.deadline||null,monthly:mo>0?mo:null,color:"#5FD08A",createdAt:new Date().toISOString(),done:done,doneAt:done?new Date().toISOString():null};
-    // Con el interruptor puesto, la regla nace en la MISMA escritura que la meta (necesita que exista y no esté cumplida).
-    set(function(s){ const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])}); return form.restarPres===true&&mo>0&&!done?metaReservaSync(n,g.id,true,mo,rid):n; });
+    const g=metaNueva({name:form.name,emoji:form.emoji,target:tg,saved:sv,deadline:form.deadline,monthly:mo}), rid=form.restarPres===true?uid():null;
+    set(function(s){ return metaCrear(s,g,rid); });
     closeAdd();
   };
   // Aportar a una meta: hoja propia con teclado numérico in-app (como el + de gastos) y elección
@@ -1300,6 +1309,9 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
+// Cada lectura de la nube cambia los sellos del estado: con el memo solo por el objeto, abrir la app o volver a ella
+// rehacía los seis meses dos y tres veces (23/12/2026). Ver `mcMismoEstadoSinSellos`.
+let _gastoRealUltimo=null;
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -1350,8 +1362,17 @@ function gastoRealMedio(state, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
-  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
-  if(hit&&hit.mesKey===mesKey) return hit.val;
+  // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
+  // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
+  // Se miran también con el mismo estado: la app abierta de un día para otro no lo cambia.
+  const mesKey=inicioDeMesMs(nowMs), hoy=new Date().toDateString()+netWorthDay();
+  const vale=function(x){ return !!x&&x.mesKey===mesKey&&x.hoy===hoy&&x.reglas===USER_CAT_RULES; };
+  const hit=state&&_gastoRealMemo.get(state), u=_gastoRealUltimo;
+  if(vale(hit)) return hit.val;
+  if(state&&vale(u)&&mcMismoEstadoSinSellos(u.s,state)){
+    _gastoRealMemo.set(state,u);
+    return u.val;
+  }
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
@@ -1400,7 +1421,10 @@ function gastoRealMedio(state, nowMs){
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
     vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
-  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  if(state){
+    _gastoRealUltimo={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,val:val};
+    _gastoRealMemo.set(state,_gastoRealUltimo);
+  }
   return val;
 }
 
