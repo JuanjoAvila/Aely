@@ -381,6 +381,7 @@ const steps = [
   ["recibos-ya-pagados-banco", ["node", "--test", "tests/recibos-ya-pagados-banco.test.mjs"]],
   ["gastos-subs-ya-recibo", ["node", "--test", "tests/gastos-subs-ya-recibo.test.mjs"]],
   ["calendario-subs", ["node", "--test", "tests/calendario-subs.test.mjs"]],
+  ["marcas-logos", ["node", "--test", "tests/marcas-logos.test.mjs"]],
   ["suscripciones-deteccion", ["node", "--test", "tests/suscripciones-deteccion.test.mjs"]],
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
   ["recibos-237-dinero", ["node", "--test", "tests/recibos-237-dinero.test.mjs"]],
