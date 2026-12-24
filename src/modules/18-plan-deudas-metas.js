@@ -446,7 +446,7 @@ function MetaCopias({g,state,h}){
   return todas.filter(function(c){ return fuera.indexOf(c)<0; }).map(function(c,i){
     const suma=(c.n||[]).reduce(function(n,x){ return n+x[1]; },0);
     return React.createElement("div",{className:"rpt-copia",key:i,"data-testid":"meta-copia"},
-      React.createElement("p",{className:"mb-aviso"},c.n?tf("gl_copia_aporte",{x:eur(suma)}):tf("gl_copia_total",{x:eur(c.total)})),
+      React.createElement("p",{className:"mb-aviso"},c.n?tf("gl_copia_aporte",{x:eur(suma)}):tf(c.dos?"gl_copia_dos":"gl_copia_total",{x:eur(c.total),y:eur(c.queda)})),
       React.createElement("div",{className:"rpt-copia-b"},
         c.n&&React.createElement("button",{type:"button",className:"rpt-btn","data-act":"copia-sumar",onClick:function(){ quita(c); h.sumarCopia(g.id,c.n); }},tf("gl_copia_sumar",{x:eur(suma)})),
         React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"copia-quitar",onClick:function(){ descarta(c); }},t(c.n?"gl_copia_no":"gl_copia_ok"))));

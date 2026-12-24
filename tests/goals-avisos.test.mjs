@@ -182,7 +182,7 @@ test("29: un móvil sin actualizar deja los mismos 200: se quedan, con aviso y c
     const sv = nube(semilla(), GASTOS); let [A, C] = await varios(sv, [0, 0]); pon(A, 150); await va(A); await va(C); reserva(A);
     sv.pasa(); const d = copia(sv.fila.data); d.goals.find((g) => g.id === "v").saved = 200; d._savedAt = sv.ahora; sv.fila = Object.assign({}, sv.fila, { data: d, updated_at: new Date(sv.ahora).toISOString() });
     if (reinicia) A = await A.reinicia(); await asienta(sv, [A, C]); assert.equal(nubeDe(sv), "200/100"); assert.equal(de(A), 1, "aviso 70");
-    const k = A.copias("v"); assert.equal(k.length, 1); assert.equal(k[0].total, 200); assert.equal(typeof k[0].queda, "number"); await quieto(sv, [A, C]);
+    const k = A.copias("v"); assert.equal(k.length, 1); assert.equal(k[0].queda, 200, "la que se queda"); assert.equal(k[0].total, 250, "y la que sería si faltara el asiento"); await quieto(sv, [A, C]);
   }
 });
 

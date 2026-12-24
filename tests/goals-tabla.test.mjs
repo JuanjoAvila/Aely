@@ -13,13 +13,13 @@ const MUT = [
   ["goalSyncNum(suyo+af)", "goalSyncNum(suyo+ar)"],
   ["out.done=saved>=g.target&&(g.kind!==\"emergencia\"||g.target>0);", "out.done=saved>=g.target;"],
   // R2, los campos: filas 23, 26 y 24.
-  ["const sl=(left.g.saved||0)-al, sr=(right.g.saved||0)-ar, sb=(old.g.saved||0)-ab", "const sl=(left.g.saved||0), sr=(right.g.saved||0), sb=(old.g.saved||0)"],
-  ["if(igual(left.g.saved,right.g.saved)) suyo", "if(false) suyo"],
+  ["sl=goalSyncSuyo(left.g,al), sr=goalSyncSuyo(right.g,ar), w=", "sl=(left.g.saved||0), sr=(right.g.saved||0), w="],
+  ["suyo=rw?sr:sl;", "suyo=lw?sl:sr;"],
   ["if(goalSyncMismo(right.g,old.g,k)) source=left.g;", "if(false) source=left.g;"],
-  // R3, apartada: filas 5 y 6, 27, y 63 (el tope).
+  // R3, apartada: filas 5 y 6, 27, y 60 (la que ya había vuelto).
   ["left.q?!ru:right.q?!lu:false", "left.q||right.q"],
   ["const nuevo=(X,Y,id)=>", "const nuevo=(X,Y,id)=>false&&"],
-  ["if(old.q && left.q && !aporte(id)) return;", ""],
+  ["q=old.q?!!(left.q&&right.q)", "q=old.q?!!(left.q||right.q)"],
   // R4, el choque: filas 31 y 33, y la 34 en la misma lectura.
   ["else if(!left || c.choque) enUno(right,ar);", "else if(!left) enUno(right,ar);"],
   ["if(q && aporte(id)) q=false;", ""],
@@ -223,7 +223,10 @@ test("fila 65: en las dos listas manda la normal, y se borra de la otra", async 
   for (const o of ["ABC", "BAC"]) {
     const sv = nube(semilla(), GASTOS), T = await tres(sv); OPS.quita(T.B, sv, "v"); await T.B.sube();
     viejo(sv, (d) => { d.goals.push(meta("v", 80)); }); assert.equal(sv.fila.data.metasQuitadas.length, 1);
-    const ms = await sincroniza(sv, T, o); assert.equal(nubeDe(sv), "80/50"); assert.deepEqual(sv.fila.data.metasQuitadas, [], "una vez usada, la lista se escribe aunque quede vacía"); await quieto(sv, ms);
+    const ms = await sincroniza(sv, T, o); assert.equal(nubeDe(sv), "80/50");
+    // De la apartada queda copia, una sola, en quien la quitó y en quien ha visto las dos.
+    for (const k of ["B", o[0]]) assert.deepEqual(T[k].copias("v").map((x) => [x.total, x.queda]), [[150, 80]], k + " " + o);
+    assert.deepEqual(sv.fila.data.metasQuitadas, [], "una vez usada, la lista se escribe aunque quede vacía"); await quieto(sv, ms);
   }
 });
 test("fila 67: vuelve un colchón y ya se había creado otro: se quedan los dos", async () => {
@@ -270,6 +273,16 @@ for (const [que, haz, dicho, delMes] of AVISOS) test("aviso " + que, async () =>
   const ms = await sincroniza(sv, T, "BAC"); assert.equal(dice(T.A), dicho); assert.equal(veces(T.A), dicho ? 1 : 0, "una vez"); assert.equal(dice(T.B), ""); assert.equal(dice(T.C), "", "a quien no perdió nada no se le dice nada");
   await quieto(sv, ms);
   const A = await T.A.reinicia(); await A.lee(); await A.sube(); assert.equal(dice(A), "", "al volver a abrir no se repite");
+});
+
+test("aviso 70: los dos cambian el nombre y A ponía además una regla: se dice una vez y la regla sigue", async () => {
+  for (const o of ["ABC", "BAC"]) {
+    const sv = nube(semilla(), GASTOS), T = await tres(sv), regla = Object.assign({}, REGLA, { mensual: false });
+    cambia(T.A, "v", { name: "Uno" }); T.A.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [regla] }) })); cambia(T.B, "v", { name: "Dos" });
+    const ms = await sincroniza(sv, T, o), pierde = o[1];
+    assert.equal(sv.fila.data.goals.find((g) => g.id === "v").name, o[0] === "A" ? "Uno" : "Dos"); assert.deepEqual(sv.fila.data.settings.reservaRules, [regla]);
+    for (const k of "ABC") assert.equal(veces(T[k]), k === pierde ? 1 : 0, k + " " + o); assert.equal(dice(T[pierde]), "70"); await quieto(sv, ms);
+  }
 });
 
 // MEZCLAS AL AZAR de tres móviles, con la red cortada, respuestas perdidas y reinicios. No hay un número esperado: se exige quedarse quietos,

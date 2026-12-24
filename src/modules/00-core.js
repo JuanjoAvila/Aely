@@ -7101,9 +7101,10 @@ function mergeGoalsThreeWay(base,local,remote,c){
       suyo=rw?sr:sl; if(w.marca) g.marca=w.marca;
       if(lw && rw && sl!==sr && !goalSyncMarcaId(left.g)) fields.push("saved");
       /* Lo escribió un móvil sin marca y los dos enseñan el mismo total con asientos distintos: no se sabe si ya los contaba. Sumarlos
-         otra vez sería inventar dinero: se queda ese total, se avisa y se guarda copia. */
+         otra vez sería inventar dinero: se queda ese total, se avisa y la copia lleva los dos: ese y el que sería sumándolos. */
       if(lw!==rw && al!==ar && sl!==sr && goalSyncNum(left.g.saved)===goalSyncNum(right.g.saved) && !goalSyncVale(w,rw?ar:al)){
-        suyo=goalSyncNum((left.g.saved||0)-af); g.marca={m:"?",s:suyo,id:"?"+idB}; if(idB) g.marca.de=idB; choca={total:goalSyncNum(sl+af),queda:goalSyncNum(left.g.saved)};
+        const x=goalSyncNum(left.g.saved),y=goalSyncNum(sl+af); choca={total:y===x?goalSyncNum(sr+af):y,queda:x,dos:true};
+        suyo=goalSyncNum((left.g.saved||0)-af); g.marca={m:"?",s:suyo,id:"?"+idB}; if(idB) g.marca.de=idB;
       }
       // Apartada en lo confirmado y de vuelta con otra cifra que no firma nadie: también es de un móvil sin actualizar.
       if(old.q && !right.q && rw && !goalSyncVale(right.g,ar)) choca={total:goalSyncNum(left.g.saved),queda:goalSyncNum(right.g.saved)};
@@ -7127,9 +7128,9 @@ function mergeGoalsThreeWay(base,local,remote,c){
       if(vino==="?"&&fields.length<2&&!distinto) c1.duda=true; else c1.mano=true;
       conflicts.push(c1);
     }
-    // En las dos listas y con otra cifra (solo la deja un móvil sin actualizar): manda la de siempre y de la otra queda copia.
+    // En las dos listas y con otra cifra (solo la deja un móvil sin actualizar): manda la de siempre y de la otra queda copia, si no la hay ya.
     const doble=(de("r").apartadas||[]).find(x=>x&&x.id===id);
-    if(right&&!right.q&&doble&&goalSyncNum(doble.saved)!==goalSyncNum(right.g.saved)) conflicts.push({code:"goals_dos_listas",goalId:id,local:goalSyncCopy(doble),mano:true,copia:{total:goalSyncNum(doble.saved),queda:goalSyncNum(right.g.saved)}});
+    if(right&&!right.q&&doble&&goalSyncNum(doble.saved)!==goalSyncNum(right.g.saved)&&!conflicts.some(k=>k.goalId===id&&k.copia&&k.copia.total===goalSyncNum(doble.saved))) conflicts.push({code:"goals_dos_listas",goalId:id,local:goalSyncCopy(doble),mano:true,copia:{total:goalSyncNum(doble.saved),queda:goalSyncNum(right.g.saved)}});
     if(q && aporte(id)) q=false;
     (q?apartadas:goals).push(goalSyncCopy(goalSyncConGuardado(g,Math.max(0,goalSyncNum(suyo+af)),lados)));
   });

@@ -13,21 +13,20 @@ const MUT = [
   ["r=lado(remote.goals,remote.metasQuitadas,reserves)", "r=lado(remote.goals,[],reserves)"],
   ["const b=lado(kept.base,kept.apartadas,baseReserves)", "const b=lado(kept.base,[],baseReserves)"],
   ["l=lado(prev.goals,prev.metasQuitadas,localReserves)", "l=lado(prev.goals,[],localReserves)"],
-  // 3 y 4 · la que falta en un lado vale lo confirmado, apartada. «un móvil sin actualizar» (la 330 y la 352 la borran sin apartarla).
+  // 3 y 4 · la que falta en un lado vale lo confirmado, apartada. «un móvil en la 330: quita» y «quitada en la 330 sin red» (la borran sin apartarla).
   ["if(old && !right) right={g:old.g,q:true,falta:true};", ""],
   ["if(old && !left) left={g:old.g,q:true,falta:true};", ""],
-  // 5 y 6 · vuelve por un aporte, en la lectura del estado y en la de los gastos. «A la quita y sube antes» y «el aporte de B llega antes».
-  ["if(q && aporte(id)) q=false;", ""],
+  // 5 · vuelve por un aporte en la lectura de los gastos. «A la quita y sube antes» y «el aporte de B llega antes». En la del estado, goals-tabla.
   ["vuelven=l.length?l.filter(g=>metaTieneAportes(s,g.id)):l;", "vuelven=[];"],
-  // 7 · en la lectura del estado solo cuentan los aportes de aquí sin acuse. «aporte retirado y meta borrada».
+  // 6 · en la lectura del estado solo cuentan los aportes de aquí sin acuse. «aporte retirado y meta borrada».
   ["(prev.expenses||[]).filter(e=>e.metaPend)", "(prev.expenses||[])"],
-  // 8 · lo guardado son los asientos que quedan. «vuelve sin los 50 de la reserva descartada».
+  // 7 · lo guardado son los asientos que quedan. «vuelve sin los 50 de la reserva descartada».
   ["goalSyncNum(suyo+af)", "goalSyncNum(suyo+al)"],
-  // 9 · cumplida sale de la cifra. «creada aquí y cumplida solo por una reserva que se descarta».
+  // 8 · cumplida sale de la cifra. «creada aquí y cumplida solo por una reserva que se descarta».
   ["out.done=saved>=g.target&&(g.kind!==\"emergencia\"||g.target>0);", "out.done=!!g.done;"],
-  // 10 · una regla nueva es usarla. «regla de reserva nueva en B para la meta que A quita».
+  // 9 · una regla nueva es usarla. «regla de reserva nueva en B para la meta que A quita».
   ["const nuevo=(X,Y,id)=>", "const nuevo=(X,Y,id)=>false&&"],
-  // 11 · quien la quitó se entera. «quien la quitó se entera una vez».
+  // 10 · quien la quitó se entera. «quien la quitó se entera una vez».
   ["return m.mias.filter(", "return [].filter("],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
@@ -119,12 +118,13 @@ test("A borra sin red mientras B aporta y sube", async () => {
   cuadra(sv, [a, b], [META.id, OTRA.id]);
 });
 test("aporte retirado y meta borrada: no vuelve, tampoco tras reiniciar", async () => {
-  let { sv, m: [a, b] } = await banco();
-  b.aporta(uuid(1), META.id); await b.subeMarcas(); await asienta(sv, [a, b]);
+  let { sv, m: [a, b, c] } = await banco(3);
+  b.aporta(uuid(1), META.id); await b.subeMarcas(); await asienta(sv, [a, b, c]);
   b.aporta(uuid(1), null); await b.subeMarcas(); await asienta(sv, [b, a]);
   assert.equal(a.borraEnPlan(META.id), null); await a.sube(); a = await a.reinicia();
-  await asienta(sv, [b, a]);
-  cuadra(sv, [a, b], [OTRA.id]); assert.deepEqual([...a.avisos, ...b.avisos].filter((x) => /^vuelve/.test(x)), []);
+  // C no se ha enterado de que se retiró, y lee antes las metas que los gastos.
+  await asienta(sv, [c, b, a]);
+  cuadra(sv, [a, b, c], [OTRA.id]); assert.deepEqual([...a.avisos, ...b.avisos, ...c.avisos].filter((x) => /^vuelve/.test(x)), []);
 });
 test("el gasto aportado se borró: la meta que se quita después no vuelve", async () => {
   const { sv, m: [a, b] } = await banco();
@@ -194,6 +194,13 @@ test("quien la quitó se entera una vez de que ha vuelto; el otro, nada", async 
   const avisos = a.avisos.slice(); a = await a.reinicia(); await asienta(sv, [a, b]);
   assert.deepEqual([avisos, a.avisos, b.avisos].map((l) => l.filter((x) => /^vuelve/.test(x))), [["vuelve:" + META.id], [], []]);
   assert.ok(!("quitadas" in sv.fila.data) && !("_goalSync" in sv.fila.data), "lo apuntado no sube");
+});
+// La versión vieja la borra de la lista sin apartarla: al actualizarse no puede tomarla por una meta que aún no conocía.
+for (const [cual, dir] of VIEJAS) test("quitada en la " + cual + " sin red, y ese móvil se actualiza antes de subirlo: sigue quitada", async () => {
+  let { sv, m: [a, b] } = await banco(2, [NUEVA, leeFuentes(dir)]);
+  b.red.corta = true; b.borraEnPlan(META.id); await b.sube(); b = await b.reinicia(NUEVA);
+  await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [OTRA.id]); assert.deepEqual(sv.fila.data.metasQuitadas.map((g) => g.id), [META.id]);
 });
 for (const [cual, dir] of VIEJAS) for (const quita of ["el de la " + cual, "el que está al día"]) test("un móvil en la " + cual + ": quita " + quita + " y aporta el otro", async () => {
   const VIEJA = leeFuentes(dir), { sv, m: [a, b] } = await banco(2, quita === "el que está al día" ? [NUEVA, VIEJA] : [VIEJA, NUEVA]), nuevo = quita === "el que está al día" ? a : b, viejo = nuevo === a ? b : a;
