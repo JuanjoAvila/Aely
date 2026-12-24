@@ -1624,6 +1624,8 @@ function App(){
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
     }catch(e){}
+    // TR corta la sesión a menudo: con Fuvy delante ya lo dice la pantalla, con su botón. Otro aviso encima es insistir.
+    if(document.visibilityState==="visible") return;
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
@@ -2656,7 +2658,7 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    showToast(t("bank_connecting"));
+    showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }

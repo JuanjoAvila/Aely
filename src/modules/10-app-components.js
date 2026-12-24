@@ -481,7 +481,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ pideEntrar(); return; }
-    setBusy(name); showToast(t("bank_connecting"));
+    setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
@@ -751,6 +751,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
         /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
            que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
+        (roto||st.soon||st.pending) && ent==="trade_republic" && React.createElement("div",{className:"hint tr-va",style:{margin:"0 0 10px"}}, t("tr_bk_va")),
         (roto||st.soon||st.pending) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, t(st.noAcct?"bp_retry_link":(st.pending?"bank_reconnect":"mb_renew_long"))),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
@@ -811,7 +812,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         const abre=function(){ setFicha("br:"+k); };
         const nPos=its.length===1?t("v4_inv_position"):tf("iv_positions",{n:its.length});
         const linea=k==="revolut" ? t("mb_rev_csv")
-          : s==="dead" ? React.createElement("span",{className:"bad"}, t("mb_st_ses"))
+          : s==="dead" ? React.createElement(React.Fragment,null, React.createElement("span",{className:"bad"}, t("mb_st_ses")), at?trozo(bkHace(at)):null)
           : s==="off" ? React.createElement("span",{className:"warn"}, t("mb_st_off"))
           : s==="ok" ? (at?React.createElement("span",{className:"nw"}, bkHace(at)):null) : null;
         return React.createElement("div",{key:k,"data-broker":k,

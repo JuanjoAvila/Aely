@@ -748,10 +748,11 @@ function trLogStartupStatus(r){
    atiende Play Store abriendo la app instalada. Solo con el puente de la APK: en web no hay TR. */
 const TR_LAUNCH_URL="market://launch?id=de.traderepublic.app";
 function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic); }catch(e){ return false; } }
-// Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
-function trNotifyApproved(){
+// Con Fuvy detrás nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque. Los dos comparten
+// etiqueta, así que «conectado» sustituye a «cuando apruebes».
+function trNotifyApproved(k){
   const nat=natPlugin();
-  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t(k), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();
@@ -776,7 +777,7 @@ function TRSync({state, set, totals}){
   // Espera del aviso de TR: un objeto que dura lo que la tarjeta (useState sin setter, detrás del
   // resto para no mover su orden). Lo leen los oyentes de primer plano y la cadena de verify, que
   // viven más que un render. `deadline` = cuenta atrás que da TR al login (120 s).
-  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, live:true, verify:null})[0];
+  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, avisado:false, live:true, verify:null})[0];
   useEffect(function(){
     if(!bridge||!bridge.status) return;
     Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r);
@@ -827,9 +828,13 @@ function TRSync({state, set, totals}){
       setMap(m); setPositions(r.positions); setCash(r.cash!=null?r.cash:null); setStep("preview");
     },function(e){ fail(e,"tr_card_sync","sync_rejected"); }).catch(function(e){ fail(e,"tr_card_sync","client_error"); });
   };
+  /* Volver a Fuvy (24/12): el aviso de «conectado» sale cuando la espera ve la aprobación, y Android puede
+     congelar esa espera en cuanto Fuvy queda detrás, así que a veces no salía nunca. Por eso el camino de
+     vuelta se deja puesto al irse, mientras aún se puede. Uno por intento. */
+  const dejaVuelta=function(){ if(wait.hidden&&wait.pr&&!wait.avisado){ wait.avisado=true; trNotifyApproved("tr_notif_va"); } };
   const doLogin=function(){
     if(!phone.trim()||!pin.trim()) return;
-    setBusy(true); setErr(false); setErrKey("");
+    setBusy(true); setErr(false); setErrKey(""); wait.avisado=false;
     Promise.resolve().then(function(){ return bridge.login(Object.assign({phone:normPhone(phone),pin:pin.trim()},TR_V2_CLIENT)); }).then(function(r){
       setBusy(false);
       if(!r||!r.ok){ fail(r,"tr_card_login","login_failed"); return; }
@@ -850,7 +855,7 @@ function TRSync({state, set, totals}){
     const push=pr.flow==="push", w=wait;
     if(!push&&code.trim().length<4) return;
     // Una sola espera a la vez: si vuelve a primer plano con una en vuelo, se repite al acabar.
-    if(push){ w.pr=pr; if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
+    if(push){ w.pr=pr; dejaVuelta(); if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
     setBusy(true); setErr(false); setErrKey("");
     const t0=Date.now();
     Promise.resolve().then(function(){ return bridge.verify(Object.assign({processId:pr.processId,code:push?"":code.trim(),flow:pr.flow,api:pr.api},TR_V2_CLIENT)); }).then(function(r){
@@ -872,7 +877,7 @@ function TRSync({state, set, totals}){
         if(push&&Date.now()>=w.deadline){ setBusy(false); setErr(true); setErrKey("tr_push_expired"); setStep("idle"); trLogFailure("tr_card_verify","verify_failed",r&&r.diag); return; }
         fail(r,"tr_card_verify","verify_failed"); return;
       }
-      if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
+      if(push){ w.pr=null; if(w.hidden) trNotifyApproved("tr_notif_ok"); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
       setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync({recien:true});
     }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
@@ -884,6 +889,7 @@ function TRSync({state, set, totals}){
     const w=wait; w.live=true;
     const onState=function(vis){
       w.hidden=!vis;
+      if(!vis) dejaVuelta();
       if(!vis||!w.pr) return;
       if(w.busy){ w.again=true; return; }
       wait.verify(w.pr);
@@ -946,7 +952,9 @@ function TRSync({state, set, totals}){
         !connected && step!=="code" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0,marginBottom:10}},t("tr_expired_re")),
           React.createElement("input",{className:"af-in",style:inpStyle,type:"tel",inputMode:"tel",placeholder:t("tr_phone_ph"),value:phone,onChange:function(e){ setPhone(e.target.value); }}),
-          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); }}),
+          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter"&&!busy) doLogin(); }}),
+          // Antes de conectar: el aviso de TR llega en cuanto se manda, y quien no lo espera se pierde (24/12).
+          React.createElement("div",{className:"hint tr-va",style:{marginTop:10}},t("tr_va")),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!phone.trim()||!pin.trim(),onClick:doLogin}, busy?t("tr_connecting"):t("tr_connect"))
         ),
         step==="code" && flow==="push" && React.createElement(React.Fragment,null,

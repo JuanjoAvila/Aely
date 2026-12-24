@@ -7902,6 +7902,8 @@ function trQueFalta(m){
   const s=String(m||"");
   return s.indexOf(t("v4_tr_inv_exp"))>=0 ? "inv" : (s.indexOf(t("v4_tr_bk_exp"))>=0 ? "bk" : "");
 }
+// Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
+function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
 function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
 /* Banco y bróker se leen a la vez: si el banco contesta antes, la fila de Trade Republic trae la fecha

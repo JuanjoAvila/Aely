@@ -295,7 +295,7 @@ export const E2E_MAP = [
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
   // Qué entrada de TR está caída, y con botón (24/12): los textos (01), las filas (08), la hoja (10) y los avisos (06, 11).
   ...["01-i18n", "06-sync-brokers", "08-motor-bank", "10-app-components", "11-app-main"]
-    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/tr-caducada-cual.spec.mjs"] }; }),
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/tr-caducada-cual.spec.mjs", "e2e/tr-entrada-avisos.spec.mjs"] }; }),
   // Efectivo de TR (22/12): quién lo da (08), quién lo pone (00 y 06), y el total y el resultado que se leen (11, 01).
   ...["00-core", "01-i18n", "06-sync-brokers", "08-motor-bank", "11-app-main"]
     .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/tr-efectivo-total.spec.mjs"] }; }),
