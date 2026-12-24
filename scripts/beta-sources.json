@@ -2470,26 +2470,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -4957,22 +4937,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -7270,22 +7234,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -8494,26 +8442,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -10612,22 +10540,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -12925,22 +12837,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -15882,22 +15778,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -20102,26 +19982,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -22277,30 +22137,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -24583,22 +24419,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -25614,22 +25434,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ]
   },
@@ -27936,30 +27740,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -29409,26 +29189,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -30702,18 +30462,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -32104,26 +31852,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -34818,30 +34546,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_sinCat"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "edge": [
@@ -37969,30 +37673,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -40516,30 +40196,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -41682,30 +41338,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ]
   },
@@ -43201,26 +42833,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -44938,30 +44550,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -47915,30 +47503,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -50236,22 +49800,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -52473,18 +52021,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -54767,22 +54303,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -57043,26 +56563,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -59277,18 +58777,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "edge": [
@@ -62275,22 +61763,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "edge": [
@@ -64338,26 +63810,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -67942,26 +67394,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "edge": [
@@ -70234,26 +69666,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -72388,26 +71800,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -75675,26 +75067,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -77448,26 +76820,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -81435,22 +80787,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "edge": [
@@ -83811,30 +83147,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -86388,30 +85700,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -87177,26 +86465,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "edge": [
@@ -88706,30 +87974,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -90252,30 +89496,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -91786,30 +91006,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -93445,30 +92641,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -95245,30 +94417,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -96555,30 +95703,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -98239,30 +97363,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -100469,26 +99569,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -103160,30 +102240,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -104650,30 +103706,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -106444,30 +105476,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -108601,26 +107609,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -110357,30 +109345,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -112470,26 +111434,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -115260,26 +114204,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
       }
     ],
     "unidades": true
@@ -117399,22 +116323,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -119155,30 +118063,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -121232,26 +120116,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -122257,22 +121121,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -124002,30 +122850,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -127661,22 +126485,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -131515,22 +130323,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -133985,30 +132777,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -135757,30 +134525,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -137516,30 +136260,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -139493,30 +138213,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -141199,30 +139895,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -143862,30 +142534,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "edge": [
@@ -145411,30 +144059,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -147037,30 +145661,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "edge": [
@@ -148751,30 +147351,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -151333,30 +149909,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -154240,26 +152792,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -156755,30 +155287,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -159255,30 +157763,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -161781,30 +160265,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -163918,22 +162378,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "subidaEspera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -166445,30 +164889,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_sinCat"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -168959,26 +167379,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -171488,30 +169888,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -174109,30 +172485,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -174752,26 +173104,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -175997,22 +174329,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -178895,26 +177211,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -181773,26 +180069,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -184251,30 +182527,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -186412,26 +184664,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -188823,30 +187055,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -190755,30 +188963,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "edge": [
@@ -193438,30 +191622,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -195418,34 +193578,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -196957,30 +195089,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -198130,22 +196238,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -200370,26 +198462,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -201891,30 +199963,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -202840,26 +200888,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -205200,26 +203228,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -207794,30 +205802,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
       }
     ],
     "unidades": true
@@ -210162,26 +208146,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -211055,22 +209019,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "native": [
@@ -213230,26 +211178,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -214603,30 +212531,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -217096,30 +215000,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -219485,30 +217365,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -221343,30 +219199,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -223857,30 +221689,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -225327,30 +223135,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -227286,34 +225070,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -229634,30 +227390,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -232215,30 +229947,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -234589,26 +232297,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -236971,26 +234659,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -240212,30 +237880,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
       }
     ],
     "unidades": true
@@ -243481,30 +241125,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
       }
     ],
     "unidades": true
@@ -246809,26 +244429,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -249835,26 +247435,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -253182,26 +250762,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -255629,30 +253189,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -258706,26 +256242,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -260679,26 +258195,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -262882,26 +260378,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -264550,30 +262026,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -266672,30 +264124,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -268330,30 +265758,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -270666,26 +268070,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -272731,30 +270115,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -274476,30 +271836,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -277870,26 +275206,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -280330,14 +277646,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
       }
     ],
     "unidades": true
@@ -282936,30 +280244,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcDatosSinSaber"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
       }
     ],
     "unidades": true
@@ -285207,34 +282491,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentHueco"
       }
     ],
     "unidades": true
@@ -287503,26 +284759,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -289934,26 +287170,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClave"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
       }
     ],
     "unidades": true
@@ -292165,26 +289381,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -294775,26 +291971,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
@@ -296302,30 +293478,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "diaMadrid"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "flowYm"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "data": "_diaMadridCache"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentClaveDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentCorrida"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fixedPaymentBind"
       }
     ],
     "unidades": true
