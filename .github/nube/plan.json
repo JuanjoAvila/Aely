@@ -1,0 +1,6 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/presupuesto-fluido.spec.mjs:577 e2e/recibos-despliegue-personas.spec.mjs e2e/recibos-suave.spec.mjs e2e/recibos-ver-menos-sube.spec.mjs"
+ ]
+}

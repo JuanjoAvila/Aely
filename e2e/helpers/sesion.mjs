@@ -1,5 +1,5 @@
 /* Alta, entrada, salida y sesión que se cae desde fuera, con la pantalla y el SDK de verdad (nube-falsa).
- * Lo usan las pruebas de «sin sesión»: la del dinero y la de los avisos. */
+ * Lo usa `sin-sesion.spec.mjs`. */
 import { expect } from "@playwright/test";
 
 export const CLAVE = "una-clave-de-prueba-larga", UNO = "uno@example.invalid", DOS = "dos@example.invalid";
