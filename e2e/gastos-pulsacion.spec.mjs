@@ -62,6 +62,15 @@ test("deslizar desde el borde derecho de una fila cambia a Plan sin levantarla n
     // Antes que la app: en captura y en `window`, la cuenta se cierra en el instante en que se levanta el dedo.
     window.addEventListener("touchend", () => { window.__filasConDedo = window.__filas; }, { capture: true, once: true });
   });
+  /* Recién abierta, la lista se repinta sola dos o tres veces en los primeros 5 s, sin que nadie la toque (medido el
+     24/12/2026: 12 de 12). Con la máquina cargada una caía con el dedo puesto. Se empieza con 3 s seguidos de calma. */
+  await page.evaluate(() => new Promise((ok) => {
+    let n = window.__filas, desde = performance.now();
+    const ojo = setInterval(() => {
+      if (window.__filas !== n) { n = window.__filas; desde = performance.now(); }
+      else if (performance.now() - desde > 3000) { clearInterval(ojo); window.__filas = 0; ok(); }
+    }, 100);
+  }));
   const p = { x: fila.derecha, y: fila.y };
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
   for (let i = 1; i <= 16; i++) {
