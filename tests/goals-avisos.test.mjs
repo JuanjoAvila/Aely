@@ -16,6 +16,11 @@ const MUT = [
   // La copia no se ofrece si el aporte ya está, y sumarla dos veces es sumarla una.
   ["!esta(x[0])&&!esta(\"r\"+x[0])", "true"],
   ["goalSyncLleva(x,\"r\"+y[0])||goalSyncLleva(x,y[0])?x:", ""],
+  // Con duda, la copia lo dice y lleva el aporte; lo que la nube ya trae dentro no es una pérdida.
+  ["if(vino===\"?\") choca.duda=true;", ""],
+  ["vino!==\"si\"?(lm.n||[])", "vino===\"no\"?(lm.n||[])"],
+  ["||(r&&r.n||[]).some(y=>y[0]===idL)", ""],
+  ["&&x[0]!==(g.marca||{}).de", ""],
   // El aviso se guarda antes de enseñarlo.
   ["guarda(); goalAvisosGuarda(owner,w); return true;", "return true;"],
 ];
@@ -157,6 +162,50 @@ test("29c: si el aporte sí había llegado y solo se perdió la respuesta, ni av
     if (otro) { await va(A); A.suma("v", 25); await va(A); }
     B = await B.reinicia(); await va(B); assert.equal(v(sv).saved, otro ? 225 : 200); assert.equal(de(B), 0); assert.deepEqual(B.copias("v").filter((x) => x.n), []); await quieto(sv, [A, B]);
   }
+});
+
+/* Si el otro escribió dos veces, este móvil no puede saber si su aporte llegó: la copia guarda identificador y cifra, se ve en la ficha y no
+   se ofrece sumarla. `antes`: la primera del otro ya estaba en la nube cuando se aportó aquí, sin haberla leído. */
+test("29c: el otro escribe dos veces: aviso neutral, y la copia lleva el aporte sin ofrecer sumarlo, también tras reiniciar", async () => {
+  for (const antes of [false, true]) for (const reinicia of [false, true]) for (const igual of [false, true]) {
+    const sv = nube(semilla(), GASTOS); let [A, B] = await varios(sv, [0, 0]);
+    if (antes) { B.suma("v", 20); await B.sube(); }
+    A.suma("v", 50); const id = A.estado().goals.find((g) => g.id === "v").marca.id;
+    if (!antes) { B.suma("v", 20); await B.sube(); }
+    B.suma("v", igual ? 30 : 10); await B.sube(); if (reinicia) A = await A.reinicia();
+    await va(A); assert.equal(nubeDe(sv), (igual ? 200 : 180) + "/50", "la cifra es la de la nube"); assert.equal(de(A), 0); assert.deepEqual(A.mira(), [OTRO(A)]);
+    for (let i = 0; i < 2; i++) {
+      const k = A.copias("v"); assert.equal(k.length, 1); assert.deepEqual(k[0].n, [[id, 50]], "identificador y cifra de lo aportado"); assert.equal(k[0].duda, true, "y no se ofrece sumarlo");
+      A = await A.reinicia(); await va(A); assert.deepEqual(A.mira(), []);
+    }
+    await quieto(sv, [A, B]);
+  }
+});
+test("29c: no se ofrece porque no se puede saber: la misma foto con el aporte dentro y con el aporte fuera", async () => {
+  const fotos = [];
+  for (const llega of [true, false]) {
+    const sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]); A.suma("v", 50);
+    if (llega) { A.red.pierde = true; await A.sube(); await va(B); } else sv.pasa(2000);
+    pon(B, 170); await B.sube(); B.suma("v", 10); await B.sube();
+    // Lo que tiene A para decidir: lo suyo, lo confirmado y lo que trae la nube. Los identificadores que no conoce, sin nombre.
+    const s = A.estado(), g = s.goals.find((x) => x.id === "v"), m = v(sv).marca, sabe = [g.marca.id, (s._goalSync.base.find((x) => x.id === "v").marca || {}).id];
+    fotos.push({ aqui: [g.saved, g.marca.m, g.marca.s, g.marca.de, g.marca.n.map((x) => x[1])], nube: [v(sv).saved, m.m, m.s, m.n.map((x) => x[1])], conoce: [m.id, m.de, ...m.n.map((x) => x[0])].some((x) => x && sabe.includes(x)) });
+    await va(A); assert.deepEqual(A.copias("v").map((k) => [k.duda, k.n.map((x) => x[1])]), [[true, [50]]]);
+  }
+  assert.deepEqual(copia(fotos[0]), copia(fotos[1])); assert.equal(fotos[0].conoce, false);
+});
+test("29c: de varios aportes solo se guardan los que no han llegado; si la nube ya lleva el de aquí, ni aviso ni copia", async () => {
+  // El primero llegó sin respuesta y el otro móvil escribió encima; el segundo se hizo después.
+  let sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]); A.suma("v", 50); A.red.pierde = true; await A.sube(); A.suma("v", 7); const id = A.estado().goals.find((g) => g.id === "v").marca.id;
+  await va(B); B.suma("v", 10); await B.sube(); await va(A); assert.equal(nubeDe(sv), "210/50"); assert.deepEqual(A.copias("v").map((k) => k.n), [[[id, 7]]]); await quieto(sv, [A, B]);
+  // Se cae con el segundo ya en la nube y solo el primero en el disco.
+  sv = nube(semilla(), GASTOS); [A, B] = await varios(sv, [0, 0]); A.suma("v", 50); await A.reinicia(); const disco = new Map(A.disco); A.suma("v", 10); await A.sube(); assert.equal(nubeDe(sv), "210/50");
+  A = await movil(sv, F, disco); await va(A); assert.equal(nubeDe(sv), "210/50"); assert.equal(de(A), 0); assert.deepEqual(A.mira(), []); assert.deepEqual(A.copias("v"), []); await quieto(sv, [A, B]);
+});
+test("29c: con duda y otro campo en choque sale el aviso del choque, y la copia sigue sin ofrecerse", async () => {
+  const sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]), nombra = (m, n) => m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === "v" ? Object.assign({}, g, { name: n }) : g) }));
+  A.suma("v", 50); nombra(A, "Uno"); B.suma("v", 20); nombra(B, "Dos"); await B.sube(); B.suma("v", 10); await B.sube(); await va(A);
+  assert.equal(de(A), 1); assert.deepEqual(A.mira(), []); assert.deepEqual(A.copias("v").map((k) => [k.duda, k.n[0][1]]), [[true, 50]]); await quieto(sv, [A, B]);
 });
 
 test("26b: dos asientos de dos móviles y un total puesto sin leerlos, en los seis órdenes", async () => {

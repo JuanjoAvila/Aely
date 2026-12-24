@@ -434,7 +434,7 @@ function RptMetaNivel({g,gv}){
   return React.createElement("div",{className:"rpt-lvl"},React.createElement("i",{style:{height:pct+"%"}}),React.createElement("span",null,Math.round(pct)+"%"));
 }
 /* Lo que se escribió en esta meta y no quedó porque otro móvil la cambió (`goalAvisosPaso`). Un aporte perdido se puede sumar; un total,
-   solo consultar: sumarlo contaría dos veces lo que el otro ya había visto. */
+   solo consultar: sumarlo contaría dos veces lo que el otro ya había visto. Con `duda` no se sabe si el aporte llegó: se dice y no se ofrece. */
 function MetaCopias({g,state,h}){
   const owner=(state._goalSync||{}).owner, [fuera,setFuera]=useState([]);
   const todas=useMemo(function(){ return owner?goalAvisosLee(owner).copias.filter(function(c){ return c.goalId===g.id; }):[]; },[]);
@@ -446,10 +446,10 @@ function MetaCopias({g,state,h}){
   return todas.filter(function(c){ return fuera.indexOf(c)<0; }).map(function(c,i){
     const suma=(c.n||[]).reduce(function(n,x){ return n+x[1]; },0);
     return React.createElement("div",{className:"rpt-copia",key:i,"data-testid":"meta-copia"},
-      React.createElement("p",{className:"mb-aviso"},c.n?tf("gl_copia_aporte",{x:eur(suma)}):tf(c.dos?"gl_copia_dos":"gl_copia_total",{x:eur(c.total),y:eur(c.queda)})),
+      React.createElement("p",{className:"mb-aviso"},c.n?tf(c.duda?"gl_copia_duda":"gl_copia_aporte",{x:eur(suma)}):tf(c.dos?"gl_copia_dos":"gl_copia_total",{x:eur(c.total),y:eur(c.queda)})),
       React.createElement("div",{className:"rpt-copia-b"},
-        c.n&&React.createElement("button",{type:"button",className:"rpt-btn","data-act":"copia-sumar",onClick:function(){ quita(c); h.sumarCopia(g.id,c.n); }},tf("gl_copia_sumar",{x:eur(suma)})),
-        React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"copia-quitar",onClick:function(){ descarta(c); }},t(c.n?"gl_copia_no":"gl_copia_ok"))));
+        c.n&&!c.duda&&React.createElement("button",{type:"button",className:"rpt-btn","data-act":"copia-sumar",onClick:function(){ quita(c); h.sumarCopia(g.id,c.n); }},tf("gl_copia_sumar",{x:eur(suma)})),
+        React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"copia-quitar",onClick:function(){ descarta(c); }},t(c.n&&!c.duda?"gl_copia_no":"gl_copia_ok"))));
   });
 }
 function RptMetaFicha({g,state,h,onClose}){

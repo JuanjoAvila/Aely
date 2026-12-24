@@ -7012,7 +7012,8 @@ function goalSyncAntesDeAsentar(s,g,idAsiento){
    este móvil no vio. `b`, la confirmada. */
 function goalSyncVino(l,r,b){
   const idL=l.id, idR=r&&r.id||"", deR=r&&r.de||"";
-  if(idR===idL||deR===idL) return "si";
+  // También si la de la nube lleva dentro el aporte de aquí: la hizo este mismo móvil encima.
+  if(idR===idL||deR===idL||(r&&r.n||[]).some(y=>y[0]===idL)) return "si";
   return idR===b||deR===(l.de||"")?"no":"?";
 }
 // Cada móvil asienta el mes a su hora: el mismo asiento con otra fecha, o en otro sitio de la lista, no es un cambio. Ni qué marca vio.
@@ -7113,14 +7114,16 @@ function mergeGoalsThreeWay(base,local,remote,c){
       q=old.q?!!(left.q&&right.q):left.q&&right.q?true:left.q?!ru:right.q?!lu:false;
     }
     /* Lo escrito a mano aquí y sin confirmar que no queda. Con quien lo cambió después de leerlo no se ha perdido nada; si no lo leyó, copia
-       de lo que se puso y de sus aportes (los que sí llegaron no se ofrecen); y si no se puede saber, solo se dice que ha cambiado. */
+       de lo que se puso y de sus aportes (los que sí llegaron no se ofrecen); y si no se puede saber, se dice que ha cambiado y la copia
+       lleva los aportes solo para consultarlos (`duda`): el envío pudo llegar sin respuesta y sumarlos los contaría dos veces. */
     const lm=left&&!left.falta&&left.g.marca, vino=lm&&lm.id&&lm.id!==idB&&(!lm.por||lm.mano)&&goalSyncMarcaId(g)!==lm.id?goalSyncVino(lm,g.marca,idB):"si";
     // Lo mismo puesto en los dos no ha perdido nada; el mismo total con un aporte de menos, sí.
-    const n=vino==="no"?(lm.n||[]).filter(x=>x[0]!==goalSyncMarcaId(g)&&!((g.marca||{}).n||[]).some(y=>y[0]===x[0])):[], queda=goalSyncNum(Math.max(0,suyo+af));
+    const n=vino!=="si"?(lm.n||[]).filter(x=>x[0]!==goalSyncMarcaId(g)&&x[0]!==(g.marca||{}).de&&!((g.marca||{}).n||[]).some(y=>y[0]===x[0])):[], queda=goalSyncNum(Math.max(0,suyo+af));
     if(vino!=="si"&&(n.length||goalSyncNum(left.g.saved)!==queda)){
       if(old) fields.push("saved");
       choca={id:lm.id,total:goalSyncNum(left.g.saved),queda:queda};
       if(n.length) choca.n=n;
+      if(vino==="?") choca.duda=true;
     }
     if((fields.length||choca||distinto) && !(left.q&&q)){
       const c1={code:"goals_field_conflict",goalId:id,local:goalSyncCopy(left.g)};
@@ -7216,7 +7219,7 @@ function goalAvisosPaso(v,prev,s){
     if(!k) return;
     w.hechas.push(k); tocadas[c.goalId]=true;
     if(c.duda) encola({tipo:"74",goalId:c.goalId,id:c.copia&&c.copia.id||k});
-    if(c.copia) guarda(c.local,c.copia,c.duda?{duda:true}:null);
+    if(c.copia) guarda(c.local,c.copia);
   });
   const base=(meta.base||[]).concat(meta.apartadas||[]);
   lista.forEach(g=>{
@@ -7264,7 +7267,7 @@ function goalAvisosPaso(v,prev,s){
   }).filter(c=>c&&en(c.goalId));
   Object.keys(w.apuntes).forEach(id=>{ if(!en(id)) delete w.apuntes[id]; });
   w.cola=w.cola.filter(a=>en(a.goalId));
-  // Para consultar bastan las últimas; las que tienen un aporte por sumar no se tiran nunca.
+  // Para consultar bastan las últimas; las que llevan un aporte no se tiran nunca.
   let sobran=w.copias.filter(c=>!c.n).length-10; w.copias=w.copias.filter(c=>c.n||sobran--<=0);
   w.hechas=w.hechas.slice(-60);
   return goalSyncEqual(w,v)?v:w;
