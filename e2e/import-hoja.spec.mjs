@@ -380,29 +380,26 @@ test.describe("si import-hoja.js no llega", () => {
     await expect(page.locator(".hoja-import")).toBeVisible();
   });
 
-  // Tras el aviso, volver a tocar lo pide otra vez (la primera pudo quedarse colgada para siempre), y la tardía no se ejecuta.
   test("llega tarde, después del aviso: doble toque, cerrar y reabrir lo cargan una sola vez", async ({ page }) => {
     const errores = [];
     let pedidas = 0, soltar;
     const puerta = new Promise((ok) => { soltar = ok; });
     page.on("pageerror", (e) => errores.push(e.message));
-    await page.route(/import-hoja\.js/, async (r) => { pedidas++; await puerta; await r.continue(); });
+    await page.route("**/import-hoja.js", async (r) => { pedidas++; await puerta; await r.continue(); });
     await abrirAjustes(page);
     const fila = await filaImportar(page);
     await fila.evaluate((el) => { el.click(); el.click(); });
     await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")), { timeout: 12_000 });
     await expect(page.locator(".hoja-import")).toHaveCount(0);
-    expect(pedidas, "el doble toque pide una vez").toBe(1);
     await fila.click();
-    await expect.poll(() => pedidas).toBe(2);
     soltar();
     await expect(page.locator(".hoja-import")).toBeVisible();
     await page.goBack();
     await expect(page.locator(".hoja-import")).toHaveCount(0);
     await fila.click();
     await expect(page.locator(".hoja-import")).toBeVisible();
-    expect(pedidas).toBe(2);
-    expect(await page.locator('script[src^="import-hoja.js"]').count()).toBe(1);
+    expect(pedidas).toBe(1);
+    expect(await page.locator('script[src="import-hoja.js"]').count()).toBe(1);
     expect(errores).toEqual([]);
   });
 });

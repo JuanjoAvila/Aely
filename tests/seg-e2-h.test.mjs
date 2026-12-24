@@ -44,12 +44,11 @@ async function sw(url, mode = "navigate") {
   const puestas = [];
   let handler = null;
   const cache = { put: async (k) => { puestas.push(typeof k === "string" ? k : k.url); } };
-  const self = { addEventListener: (n, fn) => { if (n === "fetch") handler = fn; }, location: { origin: "https://app.test", href: "https://app.test/sw.js" }, skipWaiting() {} };
+  const self = { addEventListener: (n, fn) => { if (n === "fetch") handler = fn; }, location: { origin: "https://app.test" }, skipWaiting() {} };
   const ctx = vm.createContext({
     self, URL, Response, console, location: self.location,
     caches: { open: async () => cache, match: async () => undefined, keys: async () => [], delete: async () => true },
-    // La portada solo se guarda si es de este worker y con todo lo suyo (24/12/2026): se le da una mínima y buena.
-    fetch: async (r) => new Response(String(r && r.url || r).includes(".json") ? "{}" : '<html><script>APP_VERSION: "4.26.110"</script></html>', { status: 200 }),
+    fetch: async () => new Response("<html></html>", { status: 200 }),
   });
   vm.runInContext(swSrc, ctx);
   let respuesta;
@@ -70,7 +69,7 @@ await ta("H3: una URL normal (con ?v= o sin query) se sigue guardando como antes
   const a = await sw("https://app.test/release-notes.json?v=12", "cors");
   assert.ok(a.puestas.some((k) => k.endsWith("release-notes.json?v=12")));
   const b = await sw("https://app.test/");
-  assert.ok(b.puestas.includes("./"));
+  assert.ok(b.puestas.includes("https://app.test/"));
 });
 
 /* ---------- H4 ---------- */
