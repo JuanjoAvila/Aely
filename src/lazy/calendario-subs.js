@@ -501,7 +501,7 @@
         l.map(function(q,i){ return h(Fila,{key:q.key+"-"+(q.dia||0)+"-"+i,q:q,ym:k,hoy:m.hoy,abre:abre,estrecho:estrecho}); })),
       hoja,aviso);
   }
-  window.calSubsModelo=csModelo; window.calSubsPinta=pinta;
+  window.calSubsModelo=csModelo;
   // «Es una suscripción» en la ficha de un recibo: a la luz o al seguro no se les ofrece, salvo que se marcaran a mano como recibo.
   // Qué es un recibo: la respuesta nueva sustituye a las de antes, y devuelve cómo dejarlas como estaban.
   function calSubsMarca(set,id,tipo){

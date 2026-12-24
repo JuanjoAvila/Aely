@@ -55,6 +55,9 @@ test("marca dos, va a la página de la que se conoce, y avisa una sola vez cuand
   await expect(hoja.getByRole("heading")).toHaveText("Estas tres han subido");
   expect(plano(await hoja.innerText())).toContain("Son 4,60 € más al mes.");
   expect(plano(await fila(page, "Netflix").innerText())).toContain("de 13,99 € a 14,99 €, desde julio");
+  // El logo es el mismo de Suscripciones; de la que no se conoce la marca, el icono de lo que es.
+  await expect(fila(page, "Netflix").locator('.ico-de[data-marca="netflix"] svg')).toHaveCount(1);
+  await expect(fila(page, "Gimnasio").locator('.ico-de[data-ico="cat"]')).toHaveCount(1);
   // Sin marcar nada no pasa de aquí.
   await quitar.click();
   await expect(quitar).toHaveText("Marca al menos una");

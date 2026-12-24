@@ -8,7 +8,6 @@
     '.cb-l{margin:8px 0 12px;}'+
     '.cb-f{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 0;border-top:1px solid var(--line);text-align:left;transition:transform .15s cubic-bezier(.3,.9,.3,1);}'+
     '.cb-f:first-child{border-top:0;}.cb-f:active{transform:scale(.99);}'+
-    '.cb-ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:20px;border:1px solid;}'+
     '.cb-n{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere;}'+
     '.cb-n span{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px;overflow-wrap:normal;}.cb-n b{color:var(--text);font-weight:750;white-space:nowrap;}'+
     '.cb-t{width:28px;height:28px;border-radius:9px;border:2px solid var(--muted);flex:none;display:grid;place-items:center;margin-right:2px;}'+
@@ -35,7 +34,9 @@
   function num(n){ return t("cb_nums").split("|")[n-2]||String(n); }
   function lista(l){ return l.length<2?l.join(""):l.slice(0,-1).join(", ")+t("cb_y")+l[l.length-1]; }
   function fuerte(s){ return s.split("**").map(function(x,i){ return i%2?h("b",{key:i},x):x; }); }
-  function icono(x){ var p=window.calSubsPinta({nombre:x.nombre,cat:x.cat}); return h("span",{className:"cb-ic","aria-hidden":true,style:{background:p.color+"22",borderColor:p.color+"55"}},p.icon); }
+  // El mismo logo que en Suscripciones. Con su propio hook: si la tabla de marcas llega con la hoja abierta, se repinta solo el icono.
+  function Icono(p){ useMarcas(); return h(IconoDe,p); }
+  function icono(x){ return h(Icono,{nombre:x.nombre,cat:x.cat,size:42}); }
   function periodo(x){ return (x.per==="semana"?t("cb_p_semana"):x.cada===1?"":x.cada===12?t("cb_p_anio"):x.cada===2?t("cb_p_dos"):x.cada?tf("cb_p_cada",{n:num(x.cada)}):t("cb_p_vez"))+(x.parte?t("cb_p_parte"):""); }
   function cabeza(a,b){ return h("div",{className:"cb-h"},h("h2",{className:"serif"},a),h("p",null,b)); }
   function inter(si,fn,txt,id){ return h("button",{type:"button",className:"cb-v",role:"switch","aria-checked":si,onClick:fn,"data-testid":id},txt,h("i",{className:"cb-i","aria-hidden":true})); }
