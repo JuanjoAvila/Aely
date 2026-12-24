@@ -2,23 +2,33 @@
  {
   "v": "4.26.343",
   "d": "2026-12-23",
+  "resume": "4.26.330",
   "t": {
-   "es": "Las suscripciones que vienen en un recibo",
-   "en": "Subscriptions that come with a bill",
-   "ca": "Les subscripcions que vénen en un rebut"
+   "es": "Suscripciones en un calendario y cuentas más exactas",
+   "en": "Subscriptions on a calendar and more accurate figures",
+   "ca": "Subscripcions en un calendari i comptes més exactes"
   },
   "items": {
    "es": [
-    "Si un recibo de móvil, internet o tele trae suscripciones incluidas, Gastos → Suscripciones lo pregunta y se pueden marcar varias a la vez. Salen el día de ese recibo y no suman nada.",
-    "También se puede apuntar una que va dentro de otra suscripción, y cambiarle el nombre a cualquiera de las incluidas."
+    "En Gastos, las suscripciones salen en un calendario: qué día se cobra cada una, cuánto falta por pagar este mes y cuáles vienen dentro de un recibo.",
+    "Al poner el presupuesto, la app propone un límite con los sueldos, los recibos y las deudas, y deja sitio para ahorrar. Se puede cambiar antes de guardar.",
+    "Al elegir la categoría de un gasto se puede escribir: con «medicinas» sale Farmacia.",
+    "Lo que se corrige en un gasto llega a los demás móviles. Y si una nómina o un recibo salen dos veces, cuentan una sola; cuando no está claro, la app lo pregunta.",
+    "El enlace para cambiar la contraseña pide directamente la nueva. Y si renovar un banco no llega al final, se dice hasta qué día sigue funcionando."
    ],
    "en": [
-    "If a mobile, internet or TV bill includes subscriptions, Spending → Subscriptions now asks, and you can pick several at once. They show on that bill's day and add nothing to the total.",
-    "You can also add one that comes inside another subscription, and rename any of the included ones."
+    "In Spending, subscriptions now sit on a calendar: which day each one is charged, how much is left to pay this month and which ones come with a bill.",
+    "When setting a budget, the app suggests a limit based on salaries, bills and debts, and leaves room for saving. It can be changed before saving.",
+    "Categories can now be found by typing: “medicines” brings up Pharmacy.",
+    "A correction made to an expense reaches the other phones. And if a salary or a bill shows up twice, it counts once; when it isn't clear, the app asks.",
+    "The link to change the password goes straight to choosing a new one. And if renewing a bank doesn't finish, the app says until which day it keeps working."
    ],
    "ca": [
-    "Si un rebut de mòbil, internet o tele porta subscripcions incloses, Despeses → Subscripcions ho pregunta i se'n poden marcar unes quantes alhora. Surten el dia d'aquell rebut i no sumen res.",
-    "També se'n pot apuntar una que va dins d'una altra subscripció, i canviar el nom de qualsevol de les incloses."
+    "A Despeses, les subscripcions surten en un calendari: quin dia es cobra cadascuna, quant falta per pagar aquest mes i quines vénen dins d'un rebut.",
+    "En posar el pressupost, l'app proposa un límit amb els sous, els rebuts i els deutes, i deixa lloc per estalviar. Es pot canviar abans de desar.",
+    "En triar la categoria d'una despesa es pot escriure: amb «medicines» surt Farmàcia.",
+    "El que es corregeix en una despesa arriba als altres mòbils. I si una nòmina o un rebut surten dues vegades, compten una de sola; quan no és clar, l'app ho pregunta.",
+    "L'enllaç per canviar la contrasenya demana directament la nova. I si renovar un banc no arriba al final, es diu fins a quin dia continua funcionant."
    ]
   },
   "tandas": [],
