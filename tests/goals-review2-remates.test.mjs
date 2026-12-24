@@ -8,7 +8,7 @@ import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
 const root=new URL("../",import.meta.url);
 let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8"),app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
 const changes={
- "one-sided-lww":["} else if(reject){","} else if(localChanged && !remoteChanged){merged={goals:goalSyncCopy(newer?prev.goals:remote.goals),conflicts:[]};} else if(reject){"],
+ "one-sided-lww":["usadas=!!(kept.apartadas","if(localChanged && !remoteChanged) merged={goals:goalSyncCopy(newer?prev.goals:remote.goals),apartadas:[],conflicts:[]}; usadas=!!(kept.apartadas"],
  "remote-reserves":["const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;","const reserveSource=cloudState;"],
  "narrow-record":["return prune(s);","const v=prune(s);delete v.accounts;delete v.debts;return v;"],
  "no-reset-conflicts":["store.del(STATE_KEY_TEST+\"_goal_conflicts\");",""],
