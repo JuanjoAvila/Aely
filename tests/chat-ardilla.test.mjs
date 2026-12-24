@@ -240,6 +240,16 @@ for(const tz of ["Europe/Madrid","Atlantic/Canary"]) for(const [cuando,ahora,noc
     for(const x of [ant,ym]){ assert.equal(enGastos(sin,x,"suscripciones",M),1000,x+" en Gastos"); assert.equal(ct(d.vals[d.yms.indexOf(x)]),1000,x+" en el chat"); }
   }finally{ if(antes==null) delete process.env.TZ; else process.env.TZ=antes; }
 });
+// Enlazado a mano antes de la 4.26.349: el comercio no casa con el recibo y la prueba guarda el día UTC, en el mes anterior.
+for(const [ahora,noche,y,m] of [["2026-10-01T09:00:00Z","2026-09-30T22:15:00Z",2026,10],["2027-01-01T09:00:00Z","2026-12-31T23:15:00Z",2027,1]])
+caso("El cobro de madrugada que él enlazó a mano no se vuelve a pedir: "+m+"/"+y,()=>{
+  const M=motor(Date.parse(ahora)), x=M.expenseFromRow({id:"n1",fecha:noche,comercio:"J GARCIA LOPEZ",importe:700,cat:"vivienda",source:"ob:sabadell"}), ym=y*12+m-1, me=m===1?12:m-1;
+  const f=recibo("alq",700,1,{name:"Alquiler"}), otro=recibo("luz",20.5,3,{name:"Luz Ejemplo"}), b=M.expenseBankOf(x);
+  const p=M.fixedPaymentBind({kind:"expense",key:M.fixedExpenseKey(x),identity:M.fixedPaymentIdentity(b,x),expenseId:x.id,expenseKey:M.keyOfExpense(x),date:noche.slice(0,10),bank:b,amount:700,model:M.fixedPaymentModel(f,me)},f,me);
+  const lista=e=>{ const s=base({expenses:[x],fixed:[e,otro]}), q=M.chatCifras.semana(s); assert.deepEqual(copia(q.lista.map(r=>r.id)),copia(M.planChargesMonth(s,m,y,1).pendingBills.map(r=>r.id)),"lo mismo que Recibos"); return copia(q.lista.map(r=>r.id)); };
+  assert.deepEqual(lista(f),["fixed_alq","fixed_luz"],"sin enlazar, se pide");
+  assert.deepEqual(lista({...f,paymentProofs:{[ym]:p}}),["fixed_luz"]);
+});
 caso("Preguntar no toca los datos",()=>{
   const s=base({expenses:anyo,fixed:[recibo("r1",19.99,23)]}), antes=JSON.stringify(s);
   ["dinero","llego","semana"].forEach(id=>di(id,s)); assert.equal(JSON.stringify(s),antes);
