@@ -4450,7 +4450,7 @@ function detectSubscriptions(expenses){
       rows.forEach(function(x){ const c=Math.round(x.amount*100); if(!cents[c]){ cents[c]=1; distintos++; } });
       if(distintos!==1) return false;
       if(p.per==="anio") return rows.length>=2 && arco(rows.map(diaAnio),366)<=3;
-      if(p.per==="semana") return mm.ms.length>=4 && mm.ms.length===mm.r.slots;
+      if(p.per==="semana") return false;   // sin rescate semanal (revisión 24/12/2026): inventaba semanales que la beta no enseña
       if(mm.ms.length<4) return false;
       if(mm.r.cada===2){ if(mm.r.slots!==2*mm.ms.length-1) return false; }
       else if(mm.ms.length!==mm.r.slots) return false;
@@ -4475,7 +4475,9 @@ function detectSubscriptions(expenses){
           const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
           if(rep.length===rows.length-1){
             const mr=mide(rep);
-            if(mr && mr.r.cada===2){ anota(mr); return; }
+            // También aquí el rescate exige una serie de verdad, y el importe suelto no puede ser el
+            // cobro más reciente (revisión 24/12/2026): ante la duda, se queda lo de la beta.
+            if(mr && mr.r.cada===2 && serieDeVerdad(mr) && porCent.get(Math.round(rows[rows.length-1].amount*100)).length>1){ anota(mr); return; }
           }
         }
         anota(m); return;

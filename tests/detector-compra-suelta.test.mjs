@@ -111,9 +111,11 @@ test("anual, bimestral y trimestral frente a compra suelta",()=>{
   const anualPagada=modelo(estado([...baseAnual, fila("NUBE ANUAL EJ","2026-10-10T10:00:00Z",39.99), fila("NUBE ANUAL EJ","2026-10-24T14:00:00Z",41.99)]));
   igual(lee(anualPagada,OCT),["NUBE ANUAL EJ 10 39.99 pagada"]);
 
-  // Bimestral: mar, may, jul, sep día 10 a 12,99. Compra suelta de 13,49 en sep 24 o en oct 10 (mes sin cobro).
+  // Bimestral: mar, may, jul, sep día 10 a 12,99. Compra suelta de 13,49 en sep 24.
+  // La del 10/10 (el cobro más reciente) ya no se rescata: revisión de Chatin/Claude sobre 59c817fa,
+  // ante la duda lo de la beta (se comprueba abajo).
   const baseBim=mensual("CLUB BIMESTRAL EJ",10,12.99,[3,5,7,9]);
-  for(const fecha of ["2026-09-24T14:00:00Z","2026-10-10T14:00:00Z"]){
+  for(const fecha of ["2026-09-24T14:00:00Z"]){
     const ex=[...baseBim, fila("CLUB BIMESTRAL EJ",fecha,13.49)];
     const subs=c.detectSubscriptions(ex);
     assert.equal(subs.length,1,`bimestral ${fecha}: sigue detectada`);
@@ -280,4 +282,77 @@ test("rescate solo con serie de verdad: mensual desde 4 cobros, bimestral desde 
   const cafe=[["04-24",1.2],["05-04",1.3],["05-08",1.2],["05-18",1.25],["07-18",1.25],["08-20",1.2],["10-14",1.25]]
     .map(([d,a])=>fila("CAFE EJEMPLO",`2026-${d}T10:00:00Z`,a,{category:"restaurantes"}));
   assert.equal(c.detectSubscriptions(cafe).length,0);
+});
+
+// Revisión de Chatin/Claude sobre 59c817fa (24/12/2026): la excepción bimestral no pasaba por
+// serieDeVerdad y el rescate semanal inventaba suscripciones. Ante la duda, lo de la beta.
+test("caso 1: bimestral de 3 cobros de 12,99 (may, jul, sep) y 13,49 el 10/10, el más reciente: como la beta, octubre pendiente 12,99",()=>{
+  const ex=[...mensual(M,10,12.99,[5,7,9]), fila(M,"2026-10-10T10:00:00Z",13.49)];
+  const subs=c.detectSubscriptions(ex);
+  assert.equal(subs.length,1);
+  assert.equal(subs[0].cada,1,"no se rescata una bimestral de 3 cobros");
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),[`${M} 10 12.99 pendiente`]);
+  assert.equal(mod.mes(OCT).total,12.99);
+  igual(lee(mod,NOV),[`${M} 10 12.99 pendiente`]);
+  assert.equal(mod.mes(NOV).total,12.99);
+});
+
+test("bimestral de 4 cobros con el importe suelto como cobro más reciente (13,49 el 10/10): como la beta",()=>{
+  // mar, may, jul, sep a 12,99 y 13,49 el 10/10, el cobro más reciente: la beta lo lee mensual
+  // (octubre y noviembre pendientes 12,99) y así se queda.
+  const ex=[...mensual("CLUB BIMESTRAL EJ",10,12.99,[3,5,7,9]), fila("CLUB BIMESTRAL EJ","2026-10-10T14:00:00Z",13.49)];
+  const subs=c.detectSubscriptions(ex);
+  assert.equal(subs.length,1);
+  assert.equal(subs[0].cada,1);
+  assert.equal(subs[0].months,5);
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),["CLUB BIMESTRAL EJ 10 12.99 pendiente"]);
+  assert.equal(mod.mes(OCT).total,12.99);
+  igual(lee(mod,NOV),["CLUB BIMESTRAL EJ 10 12.99 pendiente"]);
+  assert.equal(mod.mes(NOV).total,12.99);
+  // Si el grupo entero ya es bimestral por sí solo (feb, abr, jun, ago y el 10/10), la beta también
+  // lo ve bimestral y no cambia nada.
+  const solo=c.detectSubscriptions([...mensual(M,10,12.99,[2,4,6,8]), fila(M,"2026-10-10T10:00:00Z",13.49)]);
+  assert.equal(solo.length,1);
+  assert.equal(solo[0].cada,2);
+});
+
+test("positivo bimestral: 12,99 feb, abr, jun, ago y oct con una compra de 13,49 en mayo: sigue bimestral",()=>{
+  const ex=[...mensual(M,10,12.99,[2,4,6,8,10]), fila(M,"2026-05-15T14:00:00Z",13.49)];
+  const subs=c.detectSubscriptions(ex);
+  assert.equal(subs.length,1);
+  assert.equal(subs[0].cada,2);
+  assert.equal(subs[0].amount,12.99);
+  assert.equal(subs[0].months,5);
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),[`${M} 10 12.99 pagada`]);
+  assert.equal(mod.mes(OCT).total,0);
+  igual(lee(mod,NOV),[]);
+  assert.equal(mod.mes(NOV).total,0);
+});
+
+test("caso 2: ocio semanal de 12 (29/09, 06/10, 13/10, 20/10) y 12,40 el 22/10: como la beta, ninguna suscripción",()=>{
+  const O="OCIO EJEMPLO";
+  const ex=["2026-09-29","2026-10-06","2026-10-13","2026-10-20"].map(d=>fila(O,d+"T10:00:00Z",12,{category:"ocio"}))
+    .concat(fila(O,"2026-10-22T10:00:00Z",12.4,{category:"ocio"}));
+  assert.equal(c.detectSubscriptions(ex).length,0);
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),[]);
+  assert.equal(mod.mes(OCT).total,0);
+  igual(lee(mod,NOV),[]);
+  assert.equal(mod.mes(NOV).total,0);
+});
+
+test("dos planes del mismo comercio, 12,99 el día 10 y 13,49 el día 20: dos suscripciones mensuales",()=>{
+  const D="DOS PLANES EJ";
+  const ex=[5,6,7,8,9,10].flatMap(m=>mensual(D,10,12.99,[m]).concat(mensual(D,20,13.49,[m])));
+  const subs=c.detectSubscriptions(ex);
+  assert.equal(subs.length,2);
+  igual(subs.map(s=>s.amount).sort((a,b)=>a-b),[12.99,13.49]);
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),[`${D} 10 12.99 pagada`,`${D} 20 13.49 pagada`]);
+  assert.equal(mod.mes(OCT).total,0);
+  igual(lee(mod,NOV),[`${D} 10 12.99 pendiente`,`${D} 20 13.49 pendiente`]);
+  assert.equal(mod.mes(NOV).total,26.48);
 });
