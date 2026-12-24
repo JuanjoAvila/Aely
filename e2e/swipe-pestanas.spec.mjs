@@ -136,7 +136,8 @@ test("la pestaña que entra se pinta de verdad, no llega en blanco", async ({ pa
 
 /* RECIÉN ABIERTA, EL DEDO VA PRIMERO (24/12/2026, en vídeo): deslizaba a 0,3 s de irse la carga y justo
  * entonces llegaba lo de la nube y repintaba la app debajo del dedo. Ahora espera a que pare, y llega
- * siempre. Sin tiempos de pintado (en CI flaquean): solo el orden entre el dedo y la respuesta. */
+ * siempre. Solo lo bajado: los bancos y el acuse no esperan, quien los pidió puede haberse ido.
+ * Sin tiempos de pintado (en CI flaquean): solo el orden entre el dedo y la respuesta. */
 test("lo que contesta la nube al abrir espera a que levante el dedo, y luego llega", async ({ page }) => {
   await seedLoggedInDashboard(page);
   await page.goto("/");
@@ -150,7 +151,7 @@ test("lo que contesta la nube al abrir espera a que levante el dedo, y luego lle
     window.__llego = 0;
     const ya = () => { window.__llego++; };
     cloud.pullState().then(ya, ya);
-    cloud.bankLinks().then(ya, ya);
+    cloud.pullExpenses().then(ya, ya);
   });
   for (let i = 1; i <= 30; i++) {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: punto(W - 80 - i * 8) });
