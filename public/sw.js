@@ -39,7 +39,8 @@ const selloDe = (html) => (html.match(/<html[^>]* data-mc="([^"]+)"/) || [])[1];
 const versionDe = (html) => (html.match(/APP_VERSION: ?"([^"]+)"/) || [])[1];
 const casa = (u, texto, sello) => !/^\s*</.test(texto) && (!sello || u.startsWith("./vendor/") || texto.includes("mc:" + sello));
 // ¿Es la portada de ESTE worker? Si el servidor da otra, el paquete sería el de otra versión con este nombre.
-const esMia = (html) => !!versionDe(html) && (!selloDe(html) || VERSION.startsWith(versionDe(html) + "-"));
+// Se mira la versión y no si va sellada: las publicadas antes del sello no lo llevan. «dev» es la de desarrollo.
+const esMia = (html) => { const v = versionDe(html); return v === "dev" || (!!v && VERSION.startsWith(v + "-")); };
 
 // `no-cache`: pregunta siempre al servidor. Pages deja guardar 10 minutos, y recién publicada una versión el
 // navegador podía meter en el paquete nuevo un fichero viejo, que ahora ya no se corrige por detrás.

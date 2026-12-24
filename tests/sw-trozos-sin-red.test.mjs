@@ -124,6 +124,8 @@ const MAL = {
   "un 404": () => new Response("", { status: 404 }),
   "una página en su lugar": () => new Response("<!DOCTYPE html><html><title>404</title>"),
   "el de la versión A": (r) => new Response(PORTADAS.includes(r) ? portada("A") : pieza("A", r)),
+  // La 4.26.330 es de antes del sello: su portada con el sw.js nuevo entraba como buena, con los trozos de la otra.
+  "el de la versión A sin sellar": (r) => new Response(PORTADAS.includes(r) ? portada("A").replace(/ data-mc="[^"]*"/, "") : "A " + r),
 };
 const PORTADAS = ["/", "/index.html"];
 for (const [caso, mal] of Object.entries(MAL)) for (const f of PIEZAS) {
