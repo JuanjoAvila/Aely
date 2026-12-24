@@ -1,0 +1,6 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/presupuesto-fluido.spec.mjs:575 e2e/categorias-buscar.spec.mjs:181"
+ ]
+}
