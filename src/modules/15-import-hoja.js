@@ -63,6 +63,55 @@ function trozoCarga(src, nombre){
 function trozosCalienta(lista){
   mcScheduleIdle(function(){ lista.forEach(function(x){ trozoCarga(x[0],x[1]).catch(function(){}); }); },1500);
 }
+/* EL TOQUE QUE ESPERA A SU TROZO (Chatin, 23/12/2026). Lo que se abre de un toque pero se dibuja con lo que hay (la Ayuda, el
+   informe del mes) no puede usar lo de cuando llega ni lo de cuando se tocó sin mirar: con la red lenta salía con cifras
+   viejas, encima de otra pantalla, con la sesión ya cerrada o con el mes cambiado. Aquí queda el momento del toque, y al llegar
+   se abre solo si siguen la misma cartera y la misma pantalla. Vive UNO: el último toque manda, así que dos no abren dos. */
+var _toque=null, _toquePinta=null;
+function toqueCartera(){ return [mcStateKey(),mcDataUidDe(mcMiUid)||""]; }
+function toqueSitio(){
+  let tab="";
+  try{ tab=document.querySelector(".botnav-tab.active").getAttribute("data-tour"); }catch(e){}
+  return [tab,_mcBackStack[_mcBackStack.length-1]];
+}
+/* `abre(yo, tarde)`: `tarde` es que hubo que esperar, y entonces lo del toque puede haberse quedado viejo.
+   `falla(yo)`: no llegó, y quien tocó sigue delante. `prepara(yo)`: antes de nada, para quien deba limpiar algo al acabar (`yo.fin`). */
+function trozoToque(src, nombre, abre, falla, prepara){
+  const de=toqueCartera(), en=toqueSitio();
+  const yo={ms:Date.now(),abajo:!!en[1],
+    // Sin sesión todavía (la app acaba de abrirse) no es otra cartera: es la misma, aún sin nombre.
+    suya:function(){ const x=toqueCartera(); return x[0]===de[0]&&(!de[1]||x[1]===de[1]); },
+    sigue:function(){ const x=toqueSitio(); return _toque===yo&&yo.suya()&&x[0]===en[0]&&x[1]===en[1]; },
+    fin:function(){ if(_toque===yo) _toque=null; if(_toquePinta) _toquePinta(); }};
+  _toque=yo;
+  if(prepara) prepara(yo);
+  if(typeof globalThis[nombre]==="function"){ if(_toquePinta) _toquePinta(); abre(yo,false); return; }
+  yo.espera=true;
+  if(_toquePinta) _toquePinta();
+  const acaba=function(f){ return function(){ const va=yo.sigue(); yo.espera=false; if(va) f(yo,true); if(!va||f===falla) yo.fin(); }; };
+  trozoCarga(src,nombre).then(acaba(abre),acaba(falla));
+}
+/* Lo que se ve mientras tanto, con su Cancelar. No tapa nada: se puede seguir usando la app, y si se va a otra pantalla
+   se esconde. Los 300 ms son para que con la red normal no parpadee. */
+function EsperaToque(){
+  const [,pinta]=useState(0);
+  useEffect(function(){
+    const p=function(){ pinta(function(n){ return n+1; }); };
+    _toquePinta=p;
+    // Al irse la app (candado, error) no queda nadie esperando.
+    return function(){ if(_toquePinta===p) _toquePinta=null; _toque=null; };
+  },[]);
+  const yo=_toque, espera=!!(yo&&yo.espera);
+  useEffect(function(){
+    if(!espera) return undefined;
+    const iv=setInterval(function(){ if(_toquePinta) _toquePinta(); },150);
+    return function(){ clearInterval(iv); };
+  },[espera]);
+  if(!espera||Date.now()-yo.ms<300||!yo.sigue()) return null;
+  return React.createElement("div",{className:"toast toque-espera"+(yo.abajo?" toast-low":""),role:"status"},
+    React.createElement("span",null,t("tq_abriendo")),
+    React.createElement("button",{type:"button",onClick:yo.fin},t("fj_cancel")));
+}
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
 // Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
 function PuertaTrozo({src, comp, p}){
