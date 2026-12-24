@@ -94,7 +94,8 @@ test("no arranca y hay otra versión esperando: el «Recargar» de emergencia la
     const boton = page.locator("#mcl-retry");
     await expect(boton).toBeVisible({ timeout: 30_000 });
     await boton.click();
-    await expect.poll(() => page.evaluate(() => caches.keys()).catch(() => []), { timeout: 20_000 }).toEqual(["micartera-" + NUEVA]);
+    // Solo las de la app: aquí la portada es «dev» y el worker 9.99.999, y al no casar `mcVersionEntera` abre «mc-antes» (vacía).
+    await expect.poll(() => page.evaluate(() => caches.keys()).then((ks) => ks.filter((k) => k.startsWith("micartera-"))).catch(() => []), { timeout: 20_000 }).toEqual(["micartera-" + NUEVA]);
     await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   } finally { await page.close(); await s.cierra(); }
 });

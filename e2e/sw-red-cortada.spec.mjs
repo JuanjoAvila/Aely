@@ -200,7 +200,7 @@ test("con las dos portadas pisadas y sin el worker nuevo: abre con sus datos, av
     await page.locator(".botnav-fab").click();
     await page.waitForTimeout(700);
     for (const n of ["7", "3"]) await page.locator(".v4-keys button").filter({ hasText: new RegExp("^" + n + "$") }).first().click();
-    await page.locator(".v4-sheet .btn-primary").first().click();
+    await page.locator(".v4-exp-sheet > .v4-cta").click();
     await expect.poll(() => gastos(page), { timeout: 10_000 }).toBe(1);
     page = await cierraYabre(page, context, s.url);
     expect(await gastos(page)).toBe(1);
