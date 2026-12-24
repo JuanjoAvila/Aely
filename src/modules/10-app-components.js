@@ -21,7 +21,6 @@ function tabOrderOf(s){
    (descargas, notis, service worker) sigue en 12-boot.js, que publica window._mc* y avisa
    por eventos. El mapa completo:
      1) WEB (PWA):  Service Worker esperando  → evento "mc-sw-update"  → pill «actualizar».
-        El navegador solo lo mira al cargar; con la ventana abierta lo pregunta el tic.
      2) OTA (APK):  bundle web nuevo (Capgo)  → evento "mc-ota-ready"  → pill; entra solo
         al próximo arranque si no lo tocas.
      3) APK:        apk.json con versionCode mayor → evento "mc-apk-update" → instalador.
@@ -54,8 +53,6 @@ function useUpdates(){
     var tick=function(){
       if(window._mcCheckOtaUpdates) window._mcCheckOtaUpdates();
       if(window._mcCheckApkUpdate) window._mcCheckApkUpdate();
-      // Solo existe en la web. Si ya había una esperando antes de montar esto, su evento se perdió.
-      if(window._mcCheckSwUpdate&&window._mcCheckSwUpdate()) setUpdateReady(true);
     };
     setTimeout(tick, 150);
     var onVis=function(){ if(document.visibilityState==="visible") tick(); };
@@ -78,7 +75,7 @@ function useUpdates(){
   // Acciones (la pill/el toast las pinta App; aquí solo la lógica).
   const applyUpdate=function(showToast){
     if(otaReady){
-      if(window.__mcApplyOta){ window.__mcApplyOta(showToast); return; }
+      if(window.__mcApplyOta){ window.__mcApplyOta(); return; }
       if(showToast) showToast(t("upd_downloading"));   // pending sin bundle listo aún
       return;
     }
@@ -154,11 +151,10 @@ function LockScreen({onUnlock}){
 function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const ios=bio.nativeIOS();
   const uid = session && session.user ? session.user.id : null;
-  const roto=startMode==="roto";   // vuelta de un enlace del correo caducado o ya usado
   // startMode: "up" abre directo en "Crear cuenta" (onboarding → registro sin pasar por login;
   // feedback pareja 2026-07-10, punto 5). Por defecto "in" (iniciar sesión), como siempre.
-  const [mode,setMode]=useState(recovery?"newpass":roto?"reset":(startMode||"in"));
-  const [email,setEmail]=useState((!roto&&session&&session.user&&session.user.email)||"");
+  const [mode,setMode]=useState(recovery?"newpass":(startMode||"in"));
+  const [email,setEmail]=useState((session&&session.user&&session.user.email)||"");
   const [pass,setPass]=useState("");
   const [busy,setBusy]=useState(false);
   const enviando=useRef(false);
@@ -175,7 +171,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const btn={width:"100%",padding:"12px",borderRadius:"12px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"15px",marginTop:"8px",cursor:"pointer"};
   /* Enlaces en menta y «Cancelar» en gris, como los de la bienvenida que abre esta hoja; el título
      con la serif de la casa (08/12, app vacía: en azul y Manrope parecía una hoja de otra app). 44 px
-     de alto para acertar con el dedo, igual que el resto de botones de texto. */
+     de alto para acertar con el dedo, igual que `.v4-ob-link`. */
   const link={background:"none",border:"none",color:"var(--mint)",cursor:"pointer",fontSize:"14px",fontWeight:700,fontFamily:"inherit",marginTop:"6px",minHeight:44,padding:"10px 4px",width:"100%"};
   const linkSoft=Object.assign({},link,{color:"var(--muted)",fontWeight:600});
   const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
@@ -210,7 +206,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!email){ showToast(t("au_need_email")); return; }
     setBusy(true);
     cloud.resetPassword(email.trim())
-      .then(function(){ showToast(t("au_reset_sent")); if(uid) onClose(); else setMode("in"); })
+      .then(function(){ showToast(t("au_reset_sent")); setMode("in"); })
       .catch(function(e){ showToast(errTxt(e)); })
       .then(function(){ setBusy(false); });
   };
@@ -224,18 +220,16 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   };
   // Recuperación: poner contraseña nueva (se llega desde el enlace del email; ya hay sesión temporal).
   if(mode==="newpass"){
-    // Tocar fuera no la cierra, y cancelar dice cómo queda: cerrarla sin querer dejaba dentro con una contraseña que no se sabe.
-    return React.createElement("div",{style:overlay},
-      React.createElement("div",{style:card,"data-testid":"auth-nueva"},
-        React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})}, t("au_newpass_title")),
-        React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"10px"}},session&&session.user.email),
+    return React.createElement("div",{style:overlay,onClick:onClose},
+      React.createElement("div",{style:card,onClick:stop},
+        React.createElement("div",{className:"serif",style:title}, t("au_newpass_title")),
         React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:"new-password",onChange:function(e){ setPass(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:saveNewPass}, busy?"…":t("au_newpass_save")),
-        React.createElement("button",{style:linkSoft,onClick:function(){ showToast(t("au_newpass_later")); onClose(); }},t("au_cancel"))
+        React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
       )
     );
   }
-  if(uid&&mode!=="reset"){
+  if(uid){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
         React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
@@ -262,11 +256,10 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   if(mode==="reset"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{className:"serif",style:title}, t(roto?"au_roto_title":"au_reset_title")),
-        roto && React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px",lineHeight:1.45,marginBottom:"10px"}}, t("au_roto_sub")),
+        React.createElement("div",{className:"serif",style:title}, t("au_reset_title")),
         React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:sendReset}, busy?"…":t("au_reset_send")),
-        !uid && React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
+        React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
       )
     );
@@ -283,7 +276,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
           t("au_accept_b"),
           React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("pv"); }}, t("au_accept_priv")))),
       React.createElement("button",{style:Object.assign({},btn,mode==="up"&&!accept?{opacity:.5}:null),disabled:busy||(mode==="up"&&!accept),onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
-      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,showToast:showToast,onClose:function(){ setLegal(null); }}), document.body),
+      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,onClose:function(){ setLegal(null); }}), document.body),
       mode==="in" && React.createElement("button",{style:link,onClick:function(){ setMode("reset"); }}, t("au_forgot")),
       React.createElement("button",{style:link,"data-act":"auth-toggle",onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
       React.createElement("button",{style:linkSoft,"data-act":"auth-cancel",onClick:onClose},t("au_cancel"))
@@ -299,7 +292,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
 /* IMPORTAR HISTÓRICO vía Open Banking (~90 días PSD2). Cargos + ingresos; por fila eliges
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
-function SyncReportSheet({items,onClose,onTr}){
+function SyncReportSheet({items,onClose}){
   const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
   return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
@@ -307,11 +300,10 @@ function SyncReportSheet({items,onClose,onTr}){
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
-        const warn=/^[⚠✕✗]/.test(msg), falta=onTr&&trQueFalta(msg);
+        const warn=/^[⚠✕✗]/.test(msg);
         return React.createElement("div",{key:i,className:"sync-report-row",style:{display:"flex",gap:10,alignItems:"flex-start",padding:"11px 12px",marginBottom:8,borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--surface)",color:"var(--text)",fontSize:13,lineHeight:1.45}},
           React.createElement("span",{style:{color:warn?"var(--coral)":"var(--mint)",fontWeight:900,flex:"0 0 auto"}},warn?"!":"✓"),
-          React.createElement("span",{style:{flex:1,minWidth:0}},msg.replace(/^[⚠✕✗✓]\s*/,"")),
-          falta && React.createElement("button",{type:"button",className:"bk-renew",style:{alignSelf:"center"},onClick:function(){ swipe.close(); onTr(falta); }},t("bs_cta"))
+          React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
         );
       })),
       React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
@@ -343,7 +335,7 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
    desde Cartera ya no hay Ajustes debajo. `origen` es a dónde vuelve; `accion` llega cuando se
    vuelve de autorizar un banco. Lo que se hizo aquí dentro viaja en `onClose(accion)`, y solo
    entonces la pantalla de origen resalta la fila y avisa: un atrás sin cambios vuelve callado. */
-function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, focusVez, origen, accion}){
+function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
   const [vis,setVis]=useState(false);
@@ -393,7 +385,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const el=focusRef.current; if(!el || !el.scrollIntoView) return;
     const tm=setTimeout(function(){ try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }, 220);
     return function(){ clearTimeout(tm); };
-  },[focusAspsp,focusVez,links]);
+  },[focusAspsp,links]);
   /* Atrás va por pasos: primero baja la hoja del selector y después sale la pantalla. Mientras
      la hoja está arriba, el borde no arrastra la página de debajo (`on` = sin hoja). */
   const pk=useSheetSwipe(picking, function(){ setPicking(false); setOtro(false); setQ(""); });
@@ -445,23 +437,18 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      de su fila en la nube. Sin puente (web) TR no está conectado aquí, tenga o no posiciones. */
   useEffect(function(){
     const b=trBridge();
-    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(trAuthExpiredSaved()?"dead":(r&&r.connected?"ok":"off")); }).catch(function(){ setTrSt("off"); });
+    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
-  const linksVez=useRef(0);   // solo vale la última lectura: la de otra cartera puede llegar después
-  const fuera=useSesionCerrada(state&&state._historyOwner);
-  // Sin sesión la nube contesta «ninguno» y no es verdad: ni se pregunta ni se da por hecho que no hay bancos
-  // (apagaba `hasBankLink`). Con la sesión renovándose o sin cobertura, la lista está por saber.
-  // El turno sube ANTES de salir por cualquier lado: si no, lo pedido con la sesión de antes llega tarde y repinta sus bancos.
-  const loadLinks=function(){ const n=++linksVez.current; if(!cloud.enabled()){ setLinks([]); return; } if(!uid){ setLinks(mcSesionGuardada()?null:[]); return; } cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
+  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } cloud.bankLinks().then(function(rows){ setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links",{detail:rows||[]})); }catch(e){}
     if((rows||[]).some(function(r){return r.status==='active'||r.status==='pending';})) set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     else if((rows||[]).length===0) set(function(s){ return s.hasBankLink?Object.assign({},s,{hasBankLink:false}):s; });   // sin bancos → dejar de llamar a bank-sync
-  }).catch(function(){ if(n===linksVez.current) setLinks([]); }); };
-  useEffect(loadLinks,[uid,fuera]);
+  }).catch(function(){ setLinks([]); }); };
+  useEffect(loadLinks,[uid]);
   /* Y CADA VEZ QUE LA LISTA PUEDE HABER CAMBIADO (2026-09-12, suyo desde la app: «si conectas un
      banco… no te aparece hasta que no tires para atrás y vuelvas a entrar en la zona de bancos»).
      El `useEffect` de arriba corre UNA vez por `uid`: si esta pantalla ya estaba montada cuando
@@ -469,21 +456,19 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      que la cierras y la abres. `runBankSync` avisa al terminar (`mc-bank-links-changed`) y aquí
      se vuelve a leer. `loadLinks` es idempotente y ya trae su propio `catch`. */
   useEffect(function(){
-    var alRefrescar=function(e){ if(e&&e.detail==="cartera") setLinks(null); loadLinks(); };
+    var alRefrescar=function(){ loadLinks(); };
     window.addEventListener("mc-bank-links-changed", alRefrescar);
     return function(){ window.removeEventListener("mc-bank-links-changed", alRefrescar); };
   },[uid]);
   const loadAspsps=function(){ if(aspsps!==null||loadingA) return; setLoadingA(true); cloud.bankAspsps("ES").then(function(rows){ setAspsps(rows||[]); }).catch(function(e){ setAspsps([]); showToast(errTxt(e)); }).finally(function(){ setLoadingA(false); }); };
-  // Sin sesión la hoja se abre igual: Trade Republic y DEGIRO van por el móvil. Solo entra quien toca algo de la nube.
-  const openPicker=function(){ setPicking(true); if(!fuera) loadAspsps(); };
-  const pideEntrar=function(){ if(picking) pk.close(); mcPideEntrar(showToast); };
+  const openPicker=function(){ setPicking(true); loadAspsps(); };
   // Candado compartido con el banner de Cartera: dos toques no gastan el permiso dos veces
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
-    if(!cloud.enabled()||!uid){ pideEntrar(); return; }
-    setBusy(name); showToast(bancoAbriendoTxt(name));
+    if(!cloud.enabled()||!uid){ showToast(t("bp_need_login")); return; }
+    setBusy(name); showToast(t("bank_connecting"));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
-    bankConnectOnce(name, country||"ES", uid).then(function(d){
+    bankConnectOnce(name, country||"ES").then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
@@ -496,10 +481,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       .catch(function(e){
         setBusy("");
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
-        if(e&&e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         const msg=(e&&e.message)||String(e);
-        bankAvisaFallo(state, showToast, "⚠ "+t("bank_error"), e);
+        showToast("⚠ "+t("bank_error"));
         /* ANTES ESTE FALLO ERA MUDO: solo un toast, que se lee y se olvida. La conexión de TR
            por Open Banking rechazada (2026-08-01: «da error») no dejó NINGÚN rastro en
            app_events — no había forma de saber, sin estar delante de su móvil en ese instante,
@@ -667,7 +651,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           loadingA && React.createElement("div",{className:"hint"}, t("bp_loading")),
           React.createElement("div",{className:"bk-grid","data-bk-grid":"bancos"},
             conocidos.map(function(a){ const e=entFromAspsp(a.name); return tileBtn(a.name,e,entOf(e).label,!!connected[(a.name||"").toLowerCase()],function(){ connect(a.name,a.country); },{"data-bk-tile":e}); }),
-            tileBtn("__otro",null,t("mb_other"),false,function(){ if(fuera) pideEntrar(); else irOtro(true); },{"data-bk-tile":"otro"})),
+            tileBtn("__otro",null,t("mb_other"),false,function(){ irOtro(true); },{"data-bk-tile":"otro"})),
           React.createElement("div",{className:"bk-sec"}, t("mb_sec_inv")),
           React.createElement("div",{className:"bk-grid","data-bk-grid":"inv"},
             [["trade_republic","Trade Republic"],["myinvestor","MyInvestor"]].map(function(b){
@@ -677,7 +661,6 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
                depende de su código ni deja botones muertos sin ella. */
             (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
-                if(fuera&&b[0]!=="degiro"){ pideEntrar(); return; }
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
               },{"data-bk-tile":b[0]}); }))),
         otro && React.createElement(React.Fragment,null,
@@ -725,7 +708,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
-        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
+        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
         fbk==="revolut" && React.createElement(BrokerImport,{state:state,set:set,fetchPrices:fetchPrices})
       )), document.body);
   })();
@@ -744,15 +727,13 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending||vieja?" warn":""))},
               roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):(vieja?"● "+bkHace(st.at):t("mb_st_ok"))))),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
-        // A medio autorizar no hay permiso que contar: la fecha guardada es la que se pidió, no una que valga.
-        st.dias!=null && !st.pending && React.createElement("div",{className:"bk-life"},
+        st.dias!=null && React.createElement("div",{className:"bk-life"},
           React.createElement("div",{className:"bk-bar"+(roto?" bad":(st.soon?" warn":""))}, React.createElement("i",{style:{width:(roto?100:pct*100).toFixed(0)+"%"}})),
           React.createElement("div",{className:"bk-life-l"}, st.dias<0?bkCaducado(-st.dias):bkCaduca(st.dias))),
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
         /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
            que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
-        (roto||st.soon||st.pending) && ent==="trade_republic" && React.createElement("div",{className:"hint tr-va",style:{margin:"0 0 10px"}}, t("tr_bk_va")),
-        (roto||st.soon||st.pending) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, t(st.noAcct?"bp_retry_link":(st.pending?"bank_reconnect":"mb_renew_long"))),
+        (roto||st.soon) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, st.noAcct?t("bp_retry_link"):t("mb_renew_long")),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
         React.createElement("button",{type:"button",className:"bk-del","data-act":"bk-quitar",disabled:!!busy,onClick:function(){ const n=fl.aspsp_name; fs.close(); remove(n); }},
@@ -765,17 +746,13 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       React.createElement("button",{type:"button",className:"back","data-act":"back","aria-label":t("v4_back"),onClick:pg.close},"‹"),
       React.createElement("h1",null, t("bp_title")),
       React.createElement("button",{type:"button",className:"bk-add","data-act":"bk-conectar","aria-label":t("bp_add"),onClick:openPicker},"+")),
-    links===null && React.createElement("div",{className:"hint"}, !uid&&_haySesion===false?t("err_offline"):"…"),
+    links===null && React.createElement("div",{className:"hint"}, "…"),
     /* Arriba, una línea: cuándo se leyó por última vez y ↻. Sin tarjeta de estado: lo que va mal
        lo dice su propia fila (filtro de diseño 19/11). */
     masNuevo>0 && React.createElement("div",{className:"bk-upd"},
       React.createElement("span",null, bkHace(masNuevo)),
       React.createElement("button",{type:"button",className:"bk-rf","aria-label":t("mb_refresh_aria"),disabled:!!busy,onClick:refresh}, REFRESH_ICO())),
-    fuera && React.createElement("div",{className:"bk-vacio","data-testid":"bk-sesion-cerrada"},
-      React.createElement("div",{className:"bk-vacio-t"}, mcSesTxt("ses_cerrada")),
-      React.createElement("div",{className:"hint",style:{marginBottom:16}}, mcSesTxt("ses_cerrada_bancos")),
-      React.createElement("button",{type:"button",className:"btn btn-primary","data-act":"bk-entrar",onClick:pideEntrar}, mcSesTxt("ses_entrar"))),
-    !fuera && links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
+    links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
       React.createElement("div",{className:"bk-vacio-t"}, t("mb_vacio")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:openPicker}, t("mb_connect"))),
     activos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
@@ -795,8 +772,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
               React.createElement("span",{className:"bk-nm"}, bankLabel(l.aspsp_name)),
               React.createElement("span",Object.assign({className:"bk-am num"+((st.dead||st.noAcct)?" fade":"")+(sal==null?" nil":"")},sal==null?{"aria-label":t("bk_sin_saldo")}:{}), sal!=null?eur(sal):"—")),
             React.createElement("div",{className:"bk-mt"}, lineaEstado(st), nA>1?trozo(tf("bp_naccts",{n:nA})):null),
-            (st.dead||st.noAcct||st.pending) && React.createElement("div",{className:"bk-act"},
-              React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-renovar",disabled:!!busy,onClick:renovar(l,st)}, busy===l.aspsp_name?"…":t(st.noAcct?"bp_retry_link":(st.pending?"bank_reconnect":"mb_renew"))))));
+            (st.dead||st.noAcct) && React.createElement("div",{className:"bk-act"},
+              React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-renovar",disabled:!!busy,onClick:renovar(l,st)}, busy===l.aspsp_name?"…":(st.noAcct?t("bp_retry_link"):t("mb_renew"))))));
       })),
     /* Histórico del banco: solo Ajustes → Importaciones (tanda 4 / plan K). El rol Recibos / Gasto
        diario vive en Cartera → editar cuenta. Aquí, solo bancos. */
@@ -812,7 +789,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         const abre=function(){ setFicha("br:"+k); };
         const nPos=its.length===1?t("v4_inv_position"):tf("iv_positions",{n:its.length});
         const linea=k==="revolut" ? t("mb_rev_csv")
-          : s==="dead" ? React.createElement(React.Fragment,null, React.createElement("span",{className:"bad"}, t("mb_st_ses")), at?trozo(bkHace(at)):null)
+          : s==="dead" ? React.createElement("span",{className:"bad"}, t("mb_st_ses"))
           : s==="off" ? React.createElement("span",{className:"warn"}, t("mb_st_off"))
           : s==="ok" ? (at?React.createElement("span",{className:"nw"}, bkHace(at)):null) : null;
         return React.createElement("div",{key:k,"data-broker":k,
@@ -966,6 +943,19 @@ function betaEstadoPrueba(g, prodApk, version, prodVersion){
   return estado;
 }
 function betaPruebaPendiente(g, prodApk, version, prodVersion){ return Object.keys(betaEstadoPrueba(g,prodApk,version,prodVersion)).length>0; }
+/* BOTÓN «PASAR A PRODUCCIÓN» (auditoría 11/12, punto 9). Subir a `main` exigía una cadena de
+   avisos (aely-ios → aely → él) para algo que es UN clic suyo. Las betas pendientes son las notas
+   > producción y ≤ la que corre en este móvil: `beta.yml` solo publica el bundle si su CI pasó
+   entera, así que lo que ha llegado aquí ya está en verde. Sin las dos puntas numéricas no se
+   lista nada: inventarse una cola sin saber qué hay en producción es peor que callar. */
+var PROMOTE_URL="https://github.com/JuanjoAvila/Aely/actions/workflows/promote-beta.yml";
+function betaPendientesProd(version, prodVersion){
+  var base=mcVerBase(version), prod=mcVerBase(prodVersion);
+  if(!/^\d+\.\d+\.\d+$/.test(base)||!/^\d+\.\d+\.\d+$/.test(prod)) return [];
+  if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return [];
+  return RELEASE_NOTES.filter(function(n){ return n&&n.v&&mcIsNewer(n.v,prod)&&!mcIsNewer(n.v,base); })
+    .map(function(n){ return { v:n.v, t:rnT(n.t,"es")||"" }; });
+}
 function betaChecklist(version, prodVersion, prodApk){
   var base=mcVerBase(version);
   if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return { v:base, t:"", items:[], tandas:[] };
@@ -1263,17 +1253,521 @@ function betaOlvidarVuelta(){
     localStorage.removeItem(BETA_REABIERTO_KEY);
   }catch(e){}
 }
-// La pantalla va aparte (src/lazy/panel-beta.js): solo se abre en el canal beta y son 34 KB que nadie más necesita leer.
-function BetaReviewPanel(props){ return React.createElement(PuertaTrozo,{src:"panel-beta.js",comp:"BetaReviewHoja",p:props}); }
+function BetaReviewPanel({onClose, showToast}){
+  /* Cerrar A PROPÓSITO borra la marca; que la app se muera por detrás, no. Esa es toda la
+     diferencia entre «he terminado» y «he salido a probar». */
+  const cerrarDeVerdad=function(){ gestoReal.current=null; betaOlvidarVuelta(); if(onClose) onClose(); };
+  useBackClose(true, cerrarDeVerdad);
+  const wrapRef=useRef(null);
+  const scrollPuesto=useRef(false);
+  // 15/9: NO setItem al montar — la reapertura automática no debe renovar las 2 h.
+  /* ⚠ Y EL SCROLL SOLO NO ES INTERACCIÓN (review 16/9). Devolverlo a la misma altura hace
+     `scrollTop=y`, y eso dispara `scroll` igual que si hubiera arrastrado el dedo. Con el
+     `betaMarcarAbierto()` colgado del scroll a secas, CADA reapertura automática renovaba la
+     marca y borraba `_betaPanelReabierto` — el mismo bucle de su rechazo de 4.24.2, solo que por
+     la otra puerta. Verificado con `beta-panel-reopen`: la marca cambiaba sola al restaurar.
+     Ahora la renueva el DEDO (`pointerdown`); el scroll posterior (inercia) la mantiene viva
+     mientras lee, pero un scroll sin gesto previo no cuenta. */
+  const gestoReal=useRef(false);
+  const tocar=function(){ gestoReal.current=true; betaMarcarAbierto(); };
+  const recordarScroll=function(){
+    // El último scroll del desmontaje llega después de ‹ Ajustes en algunos WebView. `null` es
+    // terminal: cerrar a propósito no puede volver a sembrar la marca que acaba de borrar.
+    if(gestoReal.current===null) return;
+    const el=wrapRef.current; if(!el) return;
+    try{ localStorage.setItem(BETA_SCROLL_KEY, String(el.scrollTop)); }catch(e){}
+    if(gestoReal.current) betaMarcarAbierto();
+  };
+  const prod=useProdVersion();
+  const [notesReady,setNotesReady]=useState(RELEASE_NOTES&&RELEASE_NOTES.length?1:0);
+  useEffect(function(){
+    var alive=true;
+    ensureReleaseNotes().then(function(){ if(alive) setNotesReady(function(n){ return n+1; }); });
+    return function(){ alive=false; };
+  },[]);
+  const proofMissing=window._mcProdDeliveryChecked===false;
+  const pack=notesReady&&!proofMissing?betaChecklist(CONFIG.APP_VERSION, prod, window._mcProdApk):{ v:mcVerBase(CONFIG.APP_VERSION), t:"", items:[], tandas:[] };
+  const yaEnProd=(proofMissing||!notesReady||!RELEASE_NOTES.length||!prod||!/^\d+\.\d+\.\d+$/.test(mcVerBase(CONFIG.APP_VERSION)))
+    ? null
+    : (!pack.tandas.length && !mcIsNewer(mcVerBase(CONFIG.APP_VERSION), prod) ? prod : false);
+  // La clave por compilación conserva el formato antiguo; la herencia se decide por huella.
+  // Repetir un texto en otra tanda no debe apropiarse de su marca o de su comentario.
+  const pendientesProd=notesReady&&!proofMissing?betaPendientesProd(CONFIG.APP_VERSION, prod):[];
+  const storeKey="_betaReview_"+CONFIG.APP_VERSION;
+  const okKey="_betaReviewOk";
+  const notaKey="_betaReviewNotas";   // Formato antiguo para rescate compatible, no identifica la tanda.
+  const heredarOk=function(){ return betaStoredMarks(pack,true); };
+  // El ledger por huella/índice manda; el legado solo se lee si el alcance sigue compatible.
+  const heredarNotas=function(){ return betaScopedMarks(pack,store.get(notaKey)||{},false,"notes",true); };
+  // {i: "ok" | "ko" | "na"} + notas de los que fallan. Lo heredado va DEBAJO de lo marcado en esta
+  // compilación: si ya has tocado algo aquí, manda lo tuyo. (Con `||` en vez de mezcla, haber
+  // marcado una sola casilla en esta beta apagaba la herencia entera.)
+  const [marks,setMarks]=useState(function(){ return Object.assign(heredarOk(), betaScopedMarks(pack,store.get(storeKey)||{},true)); });
+  const [notes,setNotes]=useState(function(){ return Object.assign(heredarNotas(), betaScopedMarks(pack,store.get(storeKey+"_n")||{},true,"notes")); });
+  const [busy,setBusy]=useState(false);
+  // Veredicto POR TANDA: {idTanda: "approved"|"rejected"}. Antes era uno solo para toda la beta,
+  // y con varias cosas en vuelo eso obliga a esperar a la más lenta para subir la más rápida.
+  const [sent,setSent]=useState(function(){ return betaSavedVerdicts(pack); });
+  // Lo aprobado ocupa solo su cabecera; abrirlo para consultar nunca cambia el veredicto.
+  const [expanded,setExpanded]=useState({});
+  /* UNO A UNO DENTRO DE LA TANDA (petición suya 2026-09-10, y no era una petición de estilo:
+     «si estoy haciendo pruebas en 1, no quiero tener que bajar hasta abajo del todo para dar la
+     siguiente y así sucesivamente porque si tiene 5 para probar en 1 tanda y tengo que estar
+     leyendo porque no me lo aprendo todo de memoria, te lo juro que me muero»).
+     El punto marcado se ENCOGE a una línea y el siguiente sin marcar se trae solo a la vista, así
+     que la lista mengua según prueba y el botón de aprobar sube hacia él en vez de huir.
+     ⚠ Un ✗ NUNCA se encoge: debajo tiene el «¿qué pasa exactamente?», y esconderlo sería tragarse
+     lo único que hace útil un rechazo. `itemOpen` guarda solo lo que él abre A MANO para repasar,
+     que manda sobre la regla automática. */
+  const [itemOpen,setItemOpen]=useState({});
+  const itemRefs=useRef({});
+  // Pages responde después de montar el panel. Al llegar las tandas antiguas, recuperar
+  // también sus marcas y partes; el primer useState solo conocía la versión más reciente.
+  useEffect(function(){
+    setMarks(Object.assign(heredarOk(),betaScopedMarks(pack,store.get(storeKey)||{},true)));
+    setNotes(Object.assign(heredarNotas(),betaScopedMarks(pack,store.get(storeKey+"_n")||{},true,"notes")));
+    setSent(betaSavedVerdicts(pack));
+  },[JSON.stringify(pack.tandas)]);
+  /* Devolverlo a la MISMA altura, y solo una vez. Va atado a que las tandas estén pintadas y no
+     al montaje: las notas viejas llegan de Pages después, y restaurar antes deja el scroll a
+     media página o a cero porque todavía no hay contenido que recorrer. */
+  useEffect(function(){
+    if(scrollPuesto.current || !wrapRef.current || !pack.items.length) return;
+    var y=0;
+    try{ y=parseInt(localStorage.getItem(BETA_SCROLL_KEY)||"0",10)||0; }catch(e){}
+    scrollPuesto.current=true;
+    if(y>0) requestAnimationFrame(function(){ if(wrapRef.current) wrapRef.current.scrollTop=y; });
+  },[JSON.stringify(pack.tandas), pack.items.length]);
+  // Cuántos venían ya marcados de compilaciones anteriores, para decírselo en vez de que parezca
+  // que el panel se ha inventado unos ✓ que él no ha puesto en esta ronda.
+  // Se separan los ✓/«no probable» de los ✗: el aviso de arriba no puede decir «los diste por
+  // buenos» de una cruz, y las cruces heredadas además se señalan una a una (viene de antes →
+  // compruébalo), que es la diferencia entre ahorrarle trabajo y mentirle.
+  const heredadas=useRef((function(){ var h=heredarOk(), propias=store.get(storeKey)||{}, buenos=0, ko={}, archived={}, cursor=0;
+    pack.tandas.forEach(function(g){g.items.forEach(function(){if(g.referenciaHistorica)archived[cursor]=true;cursor++;});});
+    Object.keys(h).forEach(function(i){ if(archived[i]||propias[i]!==undefined) return; if(h[i]==="ko") ko[i]=true; else buenos++; });
+    return {buenos:buenos, ko:ko, nKo:Object.keys(ko).length}; })());
+  const heredados=useRef(heredadas.current.buenos);
+  const save=function(m,n){ store.set(storeKey,m); if(n) store.set(storeKey+"_n",n); };
+  const recordarOk=function(m,n){
+    var prev=store.get(okKey)||{};
+    var ids=store.get("_betaMarksHuella")||{}, i=0, historicalItems={};
+    pack.tandas.forEach(function(g){if(g.referenciaHistorica)g.items.forEach(function(it){historicalItems[it]=true;});});
+    // Un texto legado puede repetirse: el punto nuevo usa su ledger propio sin sobrescribir el archivo.
+    pack.tandas.forEach(function(g){ g.items.forEach(function(it){
+      if(!g.referenciaHistorica&&!historicalItems[it]){if(m[i]) ids[it]=g.huella; else delete ids[it];}
+      i++;
+    }); });
+    store.set("_betaMarksHuella",ids);
+    pack.items.forEach(function(it,i){
+      if(historicalItems[it])return;
+      if(m[i]==="ok"||m[i]==="na"||m[i]==="ko") prev[it]=m[i]; else delete prev[it];
+    });
+    store.set(okKey,prev);
+    betaRememberMarks(pack,m,n===undefined?notes:n);
+  };
+  // También se mantiene el formato antiguo; setNote guarda primero la nota con su huella.
+  // Guardar al escribir evita perder la frase si Android mata la app antes de enviarla.
+  const recordarNota=function(i,txt){
+    var prev=store.get(notaKey)||{};
+    var it=pack.items[i]; if(it==null) return;
+    if(pack.tandas.some(function(g){return g.referenciaHistorica&&g.items.indexOf(it)>=0;}))return;
+    if(txt&&txt.trim()) prev[it]=txt; else delete prev[it];
+    store.set(notaKey,prev);
+  };
+  /* Traer el siguiente punto sin probar a la vista. Se hace por `ref` y no por id de DOM porque
+     el panel se remonta al llegar las tandas viejas de Pages y los ids se repetirían.
+     `block:"center"` a propósito: con `start` el punto queda pegado al borde de arriba y en el
+     móvil se lo come la barra de estado. Si ya no queda ninguno sin probar, se lleva al botón de
+     veredicto de esa tanda — que es justo el momento en que él quiere llegar abajo. */
+  const traerALaVista=function(el){
+    if(!el||!el.scrollIntoView) return;
+    try{ el.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
+  };
+  const mark=function(i,v,g){
+    betaMarcarAbierto();   // tocar un punto = interacción real (15/9)
+    setMarks(function(p){ const m=Object.assign({},p); if(m[i]===v) delete m[i]; else m[i]=v; save(m,null); recordarOk(m);
+      // Quitar el ✗ se lleva su comentario: si ya no falla, la nota es ruido en el parte siguiente.
+      if(m[i]!=="ko") recordarNota(i,"");
+      /* Solo se avanza cuando el punto queda RESUELTO y encogido (✓ o «no lo puedo probar»).
+         Con un ✗ se queda donde está: tiene que escribir qué falla. Y al DESmarcar tampoco se
+         mueve nada, porque desmarcar es volver atrás a mirar algo. */
+      if(g && (m[i]==="ok"||m[i]==="na")){
+        var sig=null;
+        for(var k=0;k<g.idx.length;k++){ var j=g.idx[k]; if(j!==i && !m[j]){ sig=j; break; } }
+        var clave=sig!==null ? sig : "fin-"+g.id;
+        // El ref se lee DENTRO del timeout: antes de repintar, el nodo del punto que se encoge
+        // todavía ocupa su altura vieja y el scroll caería en el sitio equivocado.
+        setTimeout(function(){ traerALaVista(itemRefs.current[clave]); },90);
+      }
+      return m; });
+  };
+  const setNote=function(i,txt){
+    betaMarcarAbierto();   // escribir nota = interacción real (15/9)
+    setNotes(function(p){ const n=Object.assign({},p); n[i]=txt; store.set(storeKey+"_n",n); betaRememberMarks(pack,marks,n); recordarNota(i,txt); return n; });
+  };
+
+  // La vista usa índices globales. El guardado los convierte a índices de cada tanda:
+  // mover otra fila o repetir su texto no mezcla las comprobaciones ya hechas.
+  const grupos=(function(){
+    var out=[], i=0;
+    (pack.tandas||[]).forEach(function(g){
+      var idx=g.items.map(function(){ return i++; });
+      out.push(Object.assign({},g,{idx:idx}));
+    });
+    return out;
+  })();
+  const cuenta=function(idx){
+    var r={ok:0,ko:0,na:0};
+    idx.forEach(function(i){ var m=marks[i]; if(m==="ok")r.ok++; else if(m==="ko")r.ko++; else if(m==="na")r.na++; });
+    r.pend=idx.length-r.ok-r.ko-r.na;
+    return r;
+  };
+  // No se reindexa el ledger: sólo los puntos activos intervienen en el progreso de esta revisión.
+  const activos=[];
+  grupos.forEach(function(g){if(!g.referenciaHistorica)activos.push.apply(activos,g.idx);});
+  const total=activos.length;
+  const ok=activos.filter(function(i){ return marks[i]==="ok"; }).length;
+  const ko=activos.filter(function(i){ return marks[i]==="ko"; }).length;
+  // «No se puede probar» (petición suya 2026-07-26): hay cosas que no dependen de él —que llegue
+  // la nómina, que el banco mande una notificación, un icono que solo se ve con la APK instalada—
+  // y no tenían casilla. Al no poder marcarlas, contaban como pendientes y BLOQUEABAN el aprobar,
+  // así que o mentía marcando «va bien» o la beta se quedaba sin veredicto. Esto NO bloquea.
+  const na=activos.filter(function(i){ return marks[i]==="na"; }).length;
+
+  /* EL VEREDICTO DICE TAMBIÉN QUÉ APK LLEVABA PUESTA (2026-07-26).
+     El veredicto ya viajaba con la versión web (4.12.0.27), pero no con el `versionCode` del APK,
+     y eso costó una sesión entera: «en deudas sigue igual» con los arreglos ya publicados, sin
+     forma de saber si los tenía puestos —esa noche salieron seis betas seguidas— ni si el fallo
+     era nativo (el icono) o web. Ahora lo dice el propio parte, y nadie tiene que preguntar. */
+  const [apkCode,setApkCode]=useState(null);
+  useEffect(function(){
+    const nat=natPlugin();
+    if(!nat||!nat.appInfo) return;
+    Promise.resolve(nat.appInfo()).then(function(info){
+      if(info&&info.versionCode!=null) setApkCode(String(info.versionCode));
+    }).catch(function(){});
+  },[]);
+  /* EL VEREDICTO ES DE UNA TANDA, NO DE LA BETA ENTERA.
+     El parte lleva el `id` de la tanda para que quien promociona sepa QUÉ subir: con varias cosas
+     en vuelo, «aprobada» a secas no dice nada. `scripts/errores.mjs --kind=beta` las enseña una
+     por línea. Cuando una versión no declara tandas, el id es "todo" y el parte queda igual que
+     siempre — el histórico de veredictos se sigue leyendo sin cambiar nada. */
+  const enviar=function(g, verdict){
+    if(busy||g.referenciaHistorica) return;
+    setBusy(true);
+    const c=cuenta(g.idx);
+    const fallos=g.idx.map(function(i,j){ return marks[i]==="ko" ? {item:g.items[j].slice(0,140), nota:(notes[i]||"").slice(0,300)} : null; }).filter(Boolean);
+    const conApk=CONFIG.APP_VERSION+(apkCode?" (APK "+apkCode+")":"");
+    const etiq=g.t?(" ["+g.id+"] "+g.t):"";
+    const payload={
+      verdict:verdict, version:CONFIG.APP_VERSION, apk:apkCode, notas:pack.v,
+      tanda:g.id, tandaTitulo:g.t||null, huella:g.huella,
+      probados:c.ok, fallos:c.ko, sinProbar:c.pend, noProbable:c.na, heredados:heredados.current,
+      noProbables:g.idx.map(function(i,j){ return marks[i]==="na" ? g.items[j].slice(0,140) : null; }).filter(Boolean),
+      detalle:fallos,
+      summary:(verdict==="approved" ? "✅ APROBADA " : verdict==="revoked"?"↺ RETIRADA ":"⛔ RECHAZADA ")+conApk+etiq+
+        " · "+c.ok+" ok / "+c.ko+" fallo(s) / "+c.pend+" sin probar"+(c.na?" / "+c.na+" no probable(s)":"")+
+        (fallos.length? " · "+fallos.map(function(f){ return f.nota||f.item; }).join(" | ") : "")
+    };
+    cloud.betaReport(payload)
+      .then(function(){
+        setSent(function(p){
+          const n=Object.assign({},p); n[g.id]=verdict==="revoked"?null:verdict;
+          const saved=Object.assign({},store.get(storeKey+"_v")||{},n);
+          grupos.forEach(function(x){
+            if(!saved["h:"+x.huella] && /^(approved|rejected)$/.test(p[x.id]||"")) saved["h:"+x.huella]={verdict:p[x.id],at:0};
+          });
+          saved["h:"+g.huella]={verdict:verdict,at:Date.now()}; saved._h=1;
+          store.set(storeKey+"_v",saved);   // no retirar el OK local si el servidor rechaza la retirada
+          /* 15/9: si ya no quedan tandas sin veredicto en esta compilación, no reabrir Ajustes. */
+          var activeGroups=grupos.filter(function(x){return !x.referenciaHistorica;});
+          var ids=activeGroups.length ? activeGroups.map(function(x){ return x.id; }) : ["todo"];
+          var todas=ids.every(function(id){ return n[id]==="approved"||n[id]==="rejected"; });
+          // El scroll pendiente de este gesto no debe reabrir una revisión ya terminada.
+          if(todas){ gestoReal.current=false; betaOlvidarVuelta(); }
+          return n;
+        });
+        // Encoger SIEMPRE al enviar, apruebe o rechace. Dejar la rechazada abierta era lo que le
+        // obligaba a bajar por encima de una tanda ya juzgada para llegar a la siguiente.
+        setExpanded(function(p){ return Object.assign({},p,{[g.id]:verdict==="revoked"}); });
+        showToast(verdict==="approved"?"✅ Aprobada · queda registrado":verdict==="revoked"?t("beta_revoked"):"⛔ Enviado · no se sube");
+      })
+      // El código y no el mensaje: el texto crudo del error puede traer datos de la petición y este
+      // aviso acaba en capturas que se comparten (revisión externa 234).
+      .catch(function(e){ showToast("✕ No se pudo enviar · "+mcLogCode(e)); })
+      .finally(function(){ setBusy(false); });
+  };
+
+  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
+  const inner={maxWidth:480,margin:"0 auto"};
+  const btn=function(on,color){ return {flex:1,background:on?color:"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",
+    border:on?"none":"1px solid var(--line)",borderRadius:12,padding:"9px 6px",fontSize:13,fontWeight:800,cursor:"pointer"}; };
+
+  return React.createElement("div",{style:wrap,className:"beta-review",ref:wrapRef,onScroll:recordarScroll,onPointerDown:tocar},
+    React.createElement("div",{style:inner},
+    React.createElement(SubPushHead,{onBack:cerrarDeVerdad,title:"🧪 Revisar la beta"}),
+    // Y a la vista, no solo en el parte: si un fallo es del icono o del instalador, lo primero que
+    // hay que saber es qué APK lleva puesta — y hasta ahora aquí solo salía la versión web.
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:4}},
+      "v"+CONFIG.APP_VERSION+(apkCode?" · APK "+apkCode:"")+(pack.t?" · "+pack.t:"")),
+    React.createElement("div",{style:{color:"var(--muted-2)",fontSize:12,lineHeight:1.5,marginBottom:14}},
+      yaEnProd
+        ? "Esta versión ya está en producción, así que no hay nada pendiente ni hace falta aprobarla otra vez."
+        : t("beta_review_intro")),
+    // YA ESTÁ EN PRODUCCIÓN → no se pide veredicto (2026-07-28). Promocionar ES aprobar: pedirle
+    // que apruebe otra vez lo que él mismo subió hace horas es ruido, y encima ruido que parece
+    // trabajo pendiente cada vez que abre Ajustes.
+    yaEnProd && React.createElement("div",{style:{fontSize:13,lineHeight:1.55,marginBottom:14,padding:"12px 14px",borderRadius:14,
+      background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--mint-dim)"}},
+      React.createElement("b",null,"✅ Ya está en producción"),
+      React.createElement("div",{style:{color:"var(--muted)",marginTop:4}},
+        "La v"+yaEnProd+" es la que tienen ahora tu padre y tu pareja. Esta beta ya pasó por aquí.")),
+    // UN botón para todas: el promote sin `tandas` sube `beta` entera, que ya lleva todas las
+    // pendientes. Es un enlace al workflow y no una llamada: lanzarlo desde aquí pediría un token
+    // de escritura en el cliente de un repo público (ver la cabecera de promote-beta.yml). GitHub
+    // pide escribir SUBIR al lanzarlo, que es la confirmación que ya existía.
+    !yaEnProd && pendientesProd.length>0 && React.createElement("div",{"data-testid":"beta-promote",style:{fontSize:13,lineHeight:1.55,marginBottom:14,padding:"12px 14px",borderRadius:14,
+      background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--line-soft)"}},
+      React.createElement("b",null,"🚀 Pendiente de pasar a producción"),
+      React.createElement("div",{style:{color:"var(--muted)",marginTop:4,marginBottom:10}},
+        pendientesProd.map(function(n){ return React.createElement("div",{key:n.v},"v"+n.v+(n.t?" · "+n.t:"")); })),
+      React.createElement("a",{className:"btn btn-primary",href:PROMOTE_URL,target:"_blank",rel:"noopener noreferrer",
+        style:{display:"block",textAlign:"center",textDecoration:"none"}},
+        pendientesProd.length===1?"Pasar a producción":"Pasar las "+pendientesProd.length+" a producción")),
+    (heredados.current>0||heredadas.current.nKo>0) && !yaEnProd && React.createElement("div",{style:{fontSize:12,lineHeight:1.5,marginBottom:14,padding:"9px 12px",borderRadius:12,
+      background:"var(--surface-2)",color:"var(--muted)",border:"1px solid var(--line-soft)"}},
+      heredados.current>0 && React.createElement("div",null,
+        "✓ "+heredados.current+(heredados.current===1?" punto viene ya marcado":" puntos vienen ya marcados")+
+        " porque los diste por buenos en una compilación anterior y su texto no ha cambiado. No hace falta repetirlos; si quieres, tócalos para desmarcar."),
+      heredadas.current.nKo>0 && React.createElement("div",{style:{marginTop:heredados.current>0?7:0,color:"var(--coral)"}},
+        "✗ "+heredadas.current.nKo+(heredadas.current.nKo===1?" fallo que marcaste antes sigue aquí, con lo que escribiste":" fallos que marcaste antes siguen aquí, con lo que escribiste")+
+        ". No hace falta que lo vuelvas a teclear: si esta compilación lo arregla, tócalo y ponlo en ✓.")),
+
+    // Progreso
+    !yaEnProd && total>0 && React.createElement("div",{"data-testid":"beta-active-progress",style:{display:"flex",gap:10,alignItems:"center",marginBottom:14}},
+      React.createElement("div",{style:{flex:1,height:8,borderRadius:8,background:"var(--surface-2)",overflow:"hidden"}},
+        React.createElement("div",{style:{width:(total?Math.round((ok+ko+na)/total*100):0)+"%",height:"100%",
+          background:ko?"var(--coral)":"var(--mint)",transition:"width .25s ease"}})),
+      React.createElement("span",{style:{fontSize:12.5,fontWeight:700,color:"var(--muted)"}}, (ok+ko+na)+"/"+total)),
+
+    /* Dos casos distintos con la lista vacía, y decir el que no es despista (review de Cursor,
+       8/9): si la versión declara `tandas` es que las aprobó TODAS —el caso normal a partir de
+       ahora—; si no declara ninguna es una versión suelta sin checklist. */
+    !yaEnProd && total===0 && React.createElement("div",{"data-testid":"beta-active-empty",style:{fontSize:13,color:"var(--muted)"}},
+      proofMissing||!(RELEASE_NOTES&&RELEASE_NOTES.length) ? t("beta_notes_unavailable") :
+      grupos.some(function(g){return !!g.referenciaHistorica;})?t("beta_historical_no_active"):
+      pack.tandas.length===0 && (RELEASE_NOTES||[]).some(function(n){ return n && n.tandas; })
+        ? "✅ No queda nada por probar: has aprobado todas las tandas de esta ronda."
+        : "Esta versión no trae notas, así que no hay checklist. Prueba lo que hayas tocado."),
+
+    !RELEASE_NOTES.length && React.createElement(ReleaseNotesRetry,{onReady:function(){ setNotesReady(function(n){ return n+1; }); }}),
+    proofMissing&&React.createElement("button",{className:"btn btn-ghost",onClick:function(){ window.dispatchEvent(new CustomEvent("mc-prod-refresh")); }},t("st_cur_compare_retry")),
+
+    /* UNA SECCIÓN POR TANDA, cada una con su veredicto (petición suya 2026-07-29).
+       El punto de todo esto: que una tanda lista pueda subir HOY sin esperar a la que todavía
+       tiene un fallo. Antes el botón era uno solo para la beta entera, así que un punto rojo en
+       cualquier sitio bloqueaba lo demás — que es justo lo que le pasa en el trabajo cuando una
+       rama se queda atrás y arrastra a las otras. */
+    grupos.map(function(g){
+      const historicalDetails=g.referenciaHistorica?betaHistoricalDetails(g):null;
+      const c=cuenta(g.referenciaHistorica?[]:g.idx);
+      const v=sent[g.id];
+      const listo=c.pend===0 && c.ko===0;
+      const entrega=g.entrega||betaEstadoEntrega(g,window._mcProdApk);
+      const superficies=function(estado){ return Object.keys(entrega).filter(function(s){ return entrega[s]===estado; }).map(function(s){ return s==="native"?t("beta_android_app"):s==="edge"?t("beta_server"):s; }).join(", "); };
+      const pendientes=superficies("pending"), inciertas=superficies("unknown");
+      /* Con veredicto —APROBADA O RECHAZADA— la tanda se encoge a su cabecera. Antes solo se
+         encogían las aprobadas y él lo dijo con todas las letras (2026-09-10): «las que se
+         aprueban se encogen, las que se rechazan también se deberían poder encoger». Tenía razón
+         y el motivo es el mismo en los dos casos: una tanda ya juzgada solo estorba entre las que
+         le faltan por probar. Se sigue pudiendo abrir para repasar lo que escribió. */
+      const open=expanded[g.id]!==undefined ? expanded[g.id] : !v;
+      return React.createElement("div",{key:g.id,className:"beta-tanda","data-beta-historical":g.referenciaHistorica?"true":undefined},
+        React.createElement("button",{type:"button",className:"beta-tanda-h beta-tanda-toggle",
+          "aria-expanded":open,"aria-controls":"beta-body-"+g.id,
+          onClick:function(){ setExpanded(function(p){ return Object.assign({},p,{[g.id]:!open}); }); }},
+          React.createElement("span",{className:"beta-tanda-t"}, g.t||t("beta_group")),
+          React.createElement("span",{className:"beta-tanda-n"+(v==="approved"?" ok":v==="rejected"?" ko":"")},
+            v==="approved" ? "✅ aprobada" : v==="rejected" ? "⛔ rechazada" : g.referenciaHistorica?t("beta_historical_no_verdict"):(c.ok+c.ko+c.na)+"/"+g.idx.length),
+          React.createElement("span",{className:"beta-tanda-fold"},(open?"▾ ":"▸ ")+t(open?"beta_collapse":"beta_expand"))),
+        g.referenciaHistorica && React.createElement("div",{className:"hint beta-tanda-entrega"},t("beta_historical_absent")),
+        !g.referenciaHistorica && v==="approved" && React.createElement("div",{className:"hint beta-tanda-estado"},t("beta_approved_pending")),
+        !v && (g.cambio||[]).length>0 && React.createElement("div",{className:"hint beta-tanda-estado"},tf("beta_revision_changed",{x:g.cambio.map(function(s){ return s==="native"?"Android":s==="edge"?t("beta_server"):s; }).join(", ")})),
+        (pendientes||inciertas) && React.createElement("div",{className:"hint beta-tanda-entrega"},
+          [pendientes?tf("beta_delivery_pending",{x:pendientes}):"",inciertas?tf("beta_delivery_unknown",{x:inciertas}):""].filter(Boolean).join(" ")),
+        React.createElement("div",{id:"beta-body-"+g.id,hidden:!open},
+        g.idx.map(function(i,j){
+          const it=g.items[j], m=marks[i];
+          if(g.referenciaHistorica){
+            const detail=historicalDetails[j]||{}, label=detail.mark==="ko"?"beta_historical_failed":detail.mark==="ok"?"beta_historical_ok":detail.mark==="na"?"beta_historical_na":null;
+            return React.createElement("div",{key:i,className:"beta-item","data-beta-historical-item":"true"},
+              React.createElement("div",null,it),
+              label&&React.createElement("div",{className:"hint beta-historical-mark"},t(label)),
+              detail.note?React.createElement("div",{className:"hint beta-historical-note",style:{whiteSpace:"pre-wrap"},"aria-label":t("beta_historical_note")},detail.note)
+                :React.createElement("div",{className:"hint beta-historical-note-missing"},t("beta_historical_note_missing")));
+          }
+          const borde=m==="ko"?"var(--coral)":m==="ok"?"var(--mint)":m==="na"?"var(--muted-2)":"var(--line-soft)";
+          /* Resuelto = encogido. Abierto queda lo que le falta por probar y lo que falla (que
+             lleva debajo el comentario), más lo que él abra a mano para repasar. */
+          const resuelto=(m==="ok"||m==="na");
+          const abierto=itemOpen[i]!==undefined ? itemOpen[i] : !resuelto;
+          if(!abierto){
+            return React.createElement("button",{key:i,type:"button",className:"beta-item beta-item-done",
+              ref:function(el){ itemRefs.current[i]=el; },
+              onClick:function(){ setItemOpen(function(p){ return Object.assign({},p,{[i]:true}); }); },
+              style:{display:"flex",gap:9,alignItems:"center",width:"100%",textAlign:"left",cursor:"pointer",
+                border:"1px solid "+borde,borderRadius:14,padding:"9px 12px",marginBottom:8,
+                background:"var(--sur)",color:"var(--text)",opacity:m==="na"?0.6:0.78}},
+              React.createElement("span",{style:{fontSize:13,flexShrink:0}}, m==="ok"?"✓":"—"),
+              React.createElement("span",{style:{fontSize:12.5,lineHeight:1.4,flex:1,overflow:"hidden",
+                textOverflow:"ellipsis",whiteSpace:"nowrap"}}, it),
+              React.createElement("span",{style:{fontSize:11,color:"var(--muted-2)",flexShrink:0}}, "▸"));
+          }
+          return React.createElement("div",{key:i,className:"beta-item",
+            ref:function(el){ itemRefs.current[i]=el; },
+            style:{border:"1px solid "+borde,
+            borderRadius:16,padding:"12px 14px",marginBottom:10,background:"var(--sur)",opacity:m==="na"?0.72:1}},
+            React.createElement("div",{style:{fontSize:13.5,lineHeight:1.5,marginBottom:10}}, it),
+            // Una cruz que viene de la compilación anterior se dice, para que no parezca que la
+            // acaba de poner él ni que el panel se inventa fallos. El comentario sigue debajo.
+            m==="ko" && heredadas.current.ko[i] && React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",marginTop:-4,marginBottom:9}},
+              "↩ lo marcaste en la compilación anterior · compruébalo y ponlo en ✓ si ya va"),
+            React.createElement("div",{style:{display:"flex",gap:8}},
+              React.createElement("button",{type:"button",style:btn(m==="ok","var(--mint)"),onClick:function(){ mark(i,"ok",g); }}, "✓ Va bien"),
+              React.createElement("button",{type:"button",style:btn(m==="ko","var(--coral)"),onClick:function(){ mark(i,"ko",g); }}, "✗ Falla")),
+            React.createElement("button",{type:"button",style:Object.assign({},btn(m==="na","var(--muted-2)"),{marginTop:8,width:"100%"}),
+              onClick:function(){ mark(i,"na",g); }}, "— No lo puedo probar"),
+            m==="ko" && React.createElement("input",{className:"v4-exp-note-in",style:{marginTop:10},
+              placeholder:"¿Qué pasa exactamente?",value:notes[i]||"",
+              onChange:function(e){ setNote(i,e.target.value); }}),
+            /* Si lo ha abierto A MANO para repasar algo que ya dio por bueno, hace falta una
+               salida: sin esto se le queda desplegado para siempre y vuelve el problema de la
+               lista larga. Solo sale en ese caso, no en un punto que aún no ha probado. */
+            resuelto && itemOpen[i] && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",
+              style:{marginTop:10,fontSize:12.5},
+              onClick:function(){ setItemOpen(function(p){ const n=Object.assign({},p); delete n[i]; return n; }); }},
+              "▴ Volver a encogerlo")
+          );
+        }),
+        // El veredicto de ESTA tanda. Con la versión ya en producción no se pide ninguno.
+        // El `ref` es el destino del último ✓: probado el último punto, lo que se le trae a la
+        // vista es el botón de aprobar, no un hueco.
+        React.createElement("div",{ref:function(el){ itemRefs.current["fin-"+g.id]=el; }},
+        g.referenciaHistorica ? React.createElement("div",{className:"hint beta-veredicto"},v==="rejected"?t("beta_historical_rejected"):v==="approved"?t("beta_historical_approved"):t("beta_historical_no_verdict"))
+        : yaEnProd ? null
+        : v ? React.createElement("div",{className:"beta-veredicto",style:{borderColor:v==="approved"?"var(--mint)":"var(--coral)"}},
+            React.createElement("div",{style:{fontWeight:800,fontSize:14,marginBottom:5}},
+              v==="approved" ? "✅ Aprobada" : "⛔ Rechazada"),
+            v==="rejected" && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",lineHeight:1.5}},
+              "Queda registrado con lo que falla. Esta tanda no sube; las demás pueden seguir su camino."),
+            React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:10},
+              disabled:busy,onClick:function(){ enviar(g,"revoked"); }},
+              "↺ Cambiar de opinión"))
+        : React.createElement(React.Fragment,null,
+            c.ko>0 && React.createElement("button",{type:"button",className:"v4-danger",style:{marginTop:6},disabled:busy,
+              onClick:function(){ enviar(g,"rejected"); }}, busy?"Enviando…":("⛔ Reportar "+c.ko+" fallo(s) · no subir")),
+            React.createElement("button",{type:"button",className:"v4-cta",style:{marginTop:10,opacity:listo?1:0.45},
+              disabled:busy||!listo,onClick:function(){ enviar(g,"approved"); }},
+              busy?"Enviando…":(g.t?"✅ Aprobar esta tanda":"✅ Aprobar esta beta")),
+            !listo && React.createElement("div",{style:{fontSize:12,color:"var(--muted-2)",textAlign:"center",marginTop:8,lineHeight:1.5}},
+              c.ko>0 ? "Hay algo marcado como que falla: arréglalo antes de aprobar."
+                     : "Te quedan "+c.pend+" cosa(s) por probar.")
+          )))
+      );
+    }),
+
+    React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:14},
+      disabled:busy||grupos.some(function(g){ return sent[g.id]==="approved"||sent[g.id]==="rejected"; }),
+      onClick:function(){
+        const reset={}; grupos.forEach(function(g){ reset[g.id]=null; });
+        // Reiniciar los puntos no borra la retirada: si desaparece, un OK antiguo vuelve a casar.
+        store.del(storeKey); store.del(storeKey+"_n");
+        recordarOk({},{}); pack.items.forEach(function(_,i){ recordarNota(i,""); });
+        setMarks({}); setNotes({}); setSent(reset); setExpanded({}); setItemOpen({});
+      }},
+      "↺ Empezar la revisión de cero"),
+    grupos.some(function(g){ return sent[g.id]==="approved"||sent[g.id]==="rejected"; }) &&
+      React.createElement("div",{className:"hint",style:{marginTop:8}},t(grupos.some(function(g){return !g.referenciaHistorica&&(sent[g.id]==="approved"||sent[g.id]==="rejected");})?"beta_reset_verdicts":"beta_historical_reset_locked"))
+  ));
+}
 
 // Fondo a pantalla completa y columna central de los paneles de Ajustes (Actividad, Compartido, Opinión, Copias,
 // Conversor e Importar hoja): eran seis copias del mismo objeto, una en cada panel, y se pagaban seis veces en la descarga.
 const PANEL_WRAP={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"},
   PANEL_INNER={maxWidth:480,margin:"0 auto"};
-/* Actividad, Privacidad y Términos, y Sugerencias van aparte (src/lazy/paneles.js): se abren de tarde en tarde y el
-   index los hacía bajar y leer en cada arranque. El service worker los guarda: abren sin red. */
-function PuertaPanel(comp){ return function(props){ return React.createElement(PuertaTrozo,{src:"paneles.js",comp:comp,p:props}); }; }
-const ActivityPanel=PuertaPanel("ActividadHoja"), PrivacyPanel=PuertaPanel("PrivacidadHoja"), FeedbackPanel=PuertaPanel("SugerenciasHoja"), AvisosPanel=PuertaPanel("AvisosHoja");
+function ActivityPanel({events, onReload, onClose}){
+  const [flt,setFlt]=useState("all");   // all | error | feedback
+  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
+  const chip=function(on){ return {background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)",borderRadius:20,padding:"6px 13px",fontSize:12.5,fontWeight:700,cursor:"pointer"}; };
+  const nErr=(events||[]).filter(function(ev){ return ev.kind==="error"; }).length;
+  const nFb=(events||[]).filter(function(ev){ return ev.kind==="feedback"; }).length;
+  const nBeta=(events||[]).filter(function(ev){ return ev.kind==="beta"; }).length;   // veredictos de beta probada en el móvil
+  const list=(events||[]).filter(function(ev){ return flt==="all" || ev.kind===flt; });
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
+    React.createElement(SubPushHead,{onBack:onClose,title:"👁 Actividad"}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}},
+      events===null ? "Cargando…" : ((events||[]).length+" eventos · "+nErr+" error(es) · solo tú ves esto")),
+    React.createElement("div",{style:{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}},
+      React.createElement("button",{style:chip(flt==="all"),onClick:function(){ setFlt("all"); }},"Todo"),
+      React.createElement("button",{style:chip(flt==="error"),onClick:function(){ setFlt("error"); }},"🐞 Solo errores"+(nErr?" ("+nErr+")":"")),
+      React.createElement("button",{style:chip(flt==="feedback"),onClick:function(){ setFlt("feedback"); }},"💬 Sugerencias"+(nFb?" ("+nFb+")":"")),
+      React.createElement("button",{style:chip(flt==="beta"),onClick:function(){ setFlt("beta"); }},"🧪 Betas"+(nBeta?" ("+nBeta+")":""))),
+    events!==null && list.length===0 && React.createElement("div",{style:{fontSize:13,color:"var(--muted)",padding:"14px 0"}},
+      flt==="error" ? "Sin errores en los últimos eventos. 🎉" : flt==="feedback" ? "Sin sugerencias todavía (llegan desde el popup de Novedades)." : flt==="beta" ? "Ninguna beta revisada todavía (se aprueban desde Ajustes → Dev → Pruebas → Revisar esta beta)." : "Sin eventos todavía (los pings/errores de los usuarios aparecerán aquí)."),
+    list.map(function(ev,i){
+      const d=new Date(ev.created_at);
+      const when=d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+      const bd=ev.kind==="error"?"var(--coral)":ev.kind==="feedback"?"var(--blue)":"var(--line)";
+      const ic=ev.kind==="error"?"🐞 ":ev.kind==="feedback"?"💬 ":"👋 ";
+      return React.createElement("div",{key:i,style:{padding:"10px 12px",borderRadius:12,border:"1px solid "+bd,background:"var(--surface)",marginBottom:8,fontSize:12,lineHeight:1.5}},
+        React.createElement("div",{style:{display:"flex",justifyContent:"space-between",gap:8}},
+          React.createElement("span",{style:{fontWeight:800}},ic+(ev.email||"¿?")),
+          React.createElement("span",{style:{color:"var(--muted-2)",flex:"0 0 auto"}},when)),
+        ev.kind==="error" && React.createElement("div",{style:{color:"var(--coral)",overflowWrap:"anywhere"}},ev.message),
+        ev.kind==="feedback" && React.createElement("div",{style:{overflowWrap:"anywhere"}},ev.message),
+        ev.kind!=="ping" && ev.detail && React.createElement("div",{style:{color:"var(--muted-2)",fontSize:10.5,overflowWrap:"anywhere"}},ev.detail),
+        React.createElement("div",{style:{color:"var(--muted-2)",fontSize:10.5}},"v"+(ev.app_version||"?")+" · "+(ev.platform||"?"))
+      );
+    }),
+    React.createElement("button",{style:{width:"100%",padding:"12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface-2)",color:"var(--text)",fontWeight:700,fontSize:14,marginTop:8,cursor:"pointer"},onClick:onReload},"↻ Recargar")
+  ));
+}
+
+/* Privacidad DENTRO de la app (2026-07-17): antes era window.open("privacy.html","_blank"), que en
+   el móvil abría una ventana sin safe-area (el título quedaba bajo el notch, «muy arriba») y de la
+   que «costaba tirar para atrás». Ahora es un panel con cabecera, gesto atrás y el mismo diseño que
+   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas.
+   `k` elige el texto: "pv" privacidad, "tm" términos de uso (12/12, fila 5 de la lista de salida: el
+   alta enlaza los dos sin salir de la app). `z` lo sube por encima de la hoja de cuenta (z120). */
+function PrivacyPanel({onClose, k, z}){
+  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
+  /* Claves escritas enteras (no K+"_title"): i18n-keys las busca literales para saber que se usan. */
+  const L=k==="tm"
+    ? ["📄 ",t("tm_title"),t("tm_updated"),t("tm_s1_h"),t("tm_s1"),t("tm_s2_h"),t("tm_s2"),t("tm_s3_h"),t("tm_s3"),t("tm_s4_h"),t("tm_s4")]
+    : ["🛡️ ",t("pv_title"),t("pv_updated"),t("pv_s1_h"),t("pv_s1"),t("pv_s2_h"),t("pv_s2"),t("pv_s3_h"),t("pv_s3"),t("pv_s4_h"),t("pv_s4")];
+  const wrap={position:"fixed",inset:0,zIndex:z||96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
+  const inner={maxWidth:560,margin:"0 auto"};
+  const card={background:"var(--sur)",border:"1px solid var(--line-soft)",borderRadius:18,padding:"6px 16px 14px",marginTop:14,boxShadow:"var(--shadow)"};
+  const h2={fontSize:14.5,fontWeight:800,color:"var(--mint)",margin:"16px 0 8px",letterSpacing:.2};
+  const pS={fontSize:14,lineHeight:1.6,color:"var(--text)",margin:0};
+  const sec=function(h, body){
+    return React.createElement("div",{style:card},
+      React.createElement("div",{style:Object.assign({},h2,{marginTop:8})}, h),
+      Array.isArray(body)
+        ? React.createElement("ul",{style:{margin:0,paddingLeft:"1.15em"}}, body.map(function(x,i){ return React.createElement("li",{key:i,style:{fontSize:14,lineHeight:1.6,marginBottom:6}}, x); }))
+        : React.createElement("p",{style:pS}, body)
+    );
+  };
+  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+    React.createElement(SubPushHead,{onBack:onClose,title:L[0]+L[1]}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, L[2]),
+    sec(L[3], L[4]),
+    sec(L[5], L[6]),
+    sec(L[7], L[8]),
+    sec(L[9], L[10])
+  ));
+}
 
 /* Hogar y compartido DENTRO de Ajustes (2026-07-18): con la nav v4 de 4 tabs, la pestaña
    «Compartido» (hogar + grupos de gastos) se quedó sin sitio y era inalcanzable. Mismo patrón
@@ -1282,13 +1776,48 @@ function SharedPanel({state, set, uid, totals, showToast, meEmail, onClose}){
   useBackClose(true, onClose);
   return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:"🏠 "+t("st_shared")}),
-    // Lo de dentro va aparte (src/lazy/compartido.js): se abre de tarde en tarde y eran 34 KB en cada arranque.
-    React.createElement(PuertaTrozo,{src:"compartido.js",comp:"Shared",p:{state:state,set:set,uid:uid,totals:totals,showToast:showToast,meEmail:meEmail,onClose:onClose}})
+    React.createElement(Shared,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,meEmail:meEmail})
+  ));
+}
+
+/* Sugerencias con pantalla propia (2026-07-18): antes la caja vivía dentro del popup de
+   Novedades y quedaba enterrada entre versiones. Novedades queda solo como historial. */
+function FeedbackPanel({state, set, showToast, onClose}){
+  useBackClose(true, onClose);
+  const [fb,setFb]=useState("");
+  const [sending,setSending]=useState(false);
+  const notes=(state&&state.verNotes)||[];
+  const sendFb=function(){
+    const txt=fb.trim(); if(!txt||sending) return;
+    // El apunte se guarda SIEMPRE en el estado (sincroniza y se ve abajo); el envío a
+    // app_events es aparte y avisa si no pudo (sin perder nada).
+    const note={id:uid(), v:CONFIG.APP_VERSION, text:txt, date:new Date().toISOString()};
+    set(function(s){ return Object.assign({},s,{verNotes:[note].concat(s.verNotes||[])}); });
+    setSending(true);
+    Promise.resolve().then(function(){ return cloud.feedback(txt); })
+      .then(function(){ showToast(t("wn_fb_sent")); })
+      .catch(function(){ showToast(t("wn_fb_offline")); })
+      .then(function(){ setSending(false); });
+    setFb("");
+  };
+  const delNote=function(id){ set(function(s){ return Object.assign({},s,{verNotes:(s.verNotes||[]).filter(function(n){ return n.id!==id; })}); }); };
+  const inp={width:"100%",minHeight:96,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:14,fontFamily:"'Manrope',sans-serif",boxSizing:"border-box",resize:"vertical"};
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
+    React.createElement(SubPushHead,{onBack:onClose,title:t("wn_fb_title")}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}}, t("wn_fb_hint")),
+    React.createElement("textarea",{style:inp,placeholder:t("wn_fb_ph"),value:fb,onChange:function(e){ setFb(e.target.value); }}),
+    React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:!fb.trim()||sending,onClick:sendFb}, sending?"…":("💬 "+t("wn_fb_send"))),
+    notes.length>0 && React.createElement("div",{style:{marginTop:16}},
+      React.createElement("div",{style:{fontWeight:700,fontSize:12,color:"var(--muted)",marginBottom:6}}, t("wn_yours")),
+      notes.map(function(n){ return React.createElement("div",{key:n.id,style:{display:"flex",gap:8,alignItems:"flex-start",padding:"7px 0",borderTop:"1px solid var(--line)",fontSize:12,lineHeight:1.5}},
+        React.createElement("div",{style:{flex:1,overflowWrap:"anywhere"}}, React.createElement("span",{style:{color:"var(--muted-2)"}},"v"+n.v+" · "+new Date(n.date).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"})+" — "), n.text),
+        React.createElement("button",{className:"ex-del",title:"🗑",onClick:function(){ delNote(n.id); }},"🗑")); })
+    )
   ));
 }
 
 // Va aparte (src/lazy/copias.js): solo lee, y sin red tampoco hay copias que listar.
-function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasVisor",p:props}); }
+function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasHoja",p:props}); }
 
 /* ============================================================
    ✨ NOVEDADES — popup al actualizar + histórico + sugerencias
@@ -1515,7 +2044,6 @@ const SET_ICO=(function(){
     widget:[["rect",{x:3.5,y:3.5,width:7,height:7,rx:1.8}],["rect",{x:13.5,y:3.5,width:7,height:7,rx:1.8}],["rect",{x:3.5,y:13.5,width:7,height:7,rx:1.8}],["rect",{x:13.5,y:13.5,width:7,height:7,rx:1.8}]],
     easy:[["path",{d:"M5 19C5 10.5 10.5 5 20 4c-.8 9.5-6.3 15-15 15z"}],["path",{d:"M5 19l7.5-7.5"}]],
     simple:[["rect",{x:2.5,y:7,width:19,height:10,rx:5}],["circle",{cx:7.5,cy:12,r:2.5}]],
-    tutoriales:[["rect",{x:3,y:5,width:18,height:14,rx:3}],["path",{d:"M10 9.2v5.6l4.8-2.8z"}]],
     tour:[["circle",{cx:12,cy:12,r:9}],["path",{d:"M15.5 8.5l-2 5-5 2 2-5z"}]],
     import:[["path",{d:"M12 4v11"}],["path",{d:"M7 10l5 5 5-5"}],["path",{d:"M5 20h14"}]],
     imphoja:[["rect",{x:3.5,y:4,width:17,height:16,rx:2}],["path",{d:"M3.5 9.5h17M3.5 14.5h17M9.5 4v16"}]],
@@ -1534,7 +2062,6 @@ const SET_ICO=(function(){
     biolock:[["path",{d:"M7 11a5 5 0 0 1 10 0v2c0 3-1 5.5-2.5 7.5"}],["path",{d:"M12 11v3c0 2.5-.8 4.7-2 6.5"}],["path",{d:"M4.5 15.5c.4-1.4.5-2.9.5-4.5a7 7 0 0 1 12.5-4.3"}]],
     // El interruptor de diagnóstico y uso (salida-15) llegó con 📈 y tumbó el filtro de diseño 240 en la beta 290.
     telemetria:[["path",{d:"M4 4v16h16"}],["path",{d:"M7.5 15l3.5-4 3 3 4.5-6"}]],
-    aviso:[["path",{d:"M4 5h16v11H10l-4 4v-4H4z"}],["path",{d:"M12 8v3.5"}],["path",{d:"M12 13.6v.1"}]],
     priv:[["path",{d:"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z"}]],
     signout:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M15 12H4"}],["path",{d:"M8 8l-4 4 4 4"}]],
     // El de cerrar sesión con la flecha hacia dentro: las dos puertas de la cuenta se reconocen.
@@ -1552,7 +2079,7 @@ function setIco(k, fallback){
 }
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTutoriales, totals, refreshFx, goGastos}){
+function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -1572,7 +2099,6 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
   const [expand,setExpand]=useState(null);   // fila-acordeón abierta: "lang" | "gview" | "tabs" | "cur" | null
   const [newsOpen,setNewsOpen]=useState(false);   // histórico de Novedades (WhatsNew reabierto a mano)
   const [privOpen,setPrivOpen]=useState(false);    // política de privacidad DENTRO de la app (no _blank)
-  const [avisoOpen,setAvisoOpen]=useState(false);   // «Contar un problema» (orden 69)
   const [fbOpen,setFbOpen]=useState(false);        // sugerencias (mudadas fuera de Novedades, 2026-07-18)
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
   const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
@@ -1649,7 +2175,6 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
     return function(){ window.removeEventListener("mc-open-history", h); };
   },[]);
   const [autoBackOpen,setAutoBackOpen]=useState(false);  // copias automáticas diarias (state_backups)
-  useEffect(function(){ trozosCalienta([["compartido.js","Shared"],["viaje.js","ViajeHoja"]].concat(!ios&&mcChannel()==="beta"?[["panel-beta.js","BetaReviewHoja"]]:[])); },[]);
   const prodVer=useProdVersion();                // Pages ahora (cruda); null mientras pregunta
   const loadEvents=function(){
     cloud.adminEvents(200).then(function(rows){
@@ -1737,9 +2262,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
     if(!cloud.enabled()||!uid){ setBankLinks([]); return; }
     // Y otra vez cada vez que la lista puede haber cambiado (fin de un sync, vuelta de renovar):
     // con Conexiones ya cerrada nadie más le avisaba y la fila seguía en «pide renovar» (R2, 19/11).
-    let vez=0;
-    const lee=function(e){ const n=++vez; if(e&&e.detail==="cartera") setBankLinks(null); cloud.bankLinks().then(function(rows){
-      if(n!==vez) return;
+    const lee=function(){ cloud.bankLinks().then(function(rows){
       setBankLinks(rows||[]);
       if((rows||[]).some(function(r){ return r.status==='active'||r.status==='pending'; })){
         set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
@@ -1796,21 +2319,6 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
   // recuerda el estado abierto entre sesiones — solo dentro de la sesión actual (grps en memoria).
   const isOpen=function(id){ const v=grps[id]; return v!=null ? v : false; };
   const toggleGrp=function(id){ const v=!isOpen(id); setGrps(function(g){ const n=Object.assign({},g); n[id]=v; return n; }); };
-  // «Ir a Ajustes» desde un aviso: deja abierta su sección y a la vista (solo se mueve el cajón, no la página).
-  useEffect(function(){
-    const h=function(e){
-      const id=e.detail;
-      setQ(""); setGrps(function(g){ const n=Object.assign({},g); n[id]=true; return n; });
-      setTimeout(function(){
-        const el=document.querySelector('.settings-push.open [data-grp="'+id+'"]'); if(!el) return;
-        let c=el.parentElement;
-        while(c&&!(c.scrollHeight>c.clientHeight&&/auto|scroll/.test(getComputedStyle(c).overflowY))) c=c.parentElement;
-        if(c) c.scrollTop+=el.getBoundingClientRect().top-c.getBoundingClientRect().top-72;
-      },360);
-    };
-    window.addEventListener("mc-settings-grupo",h);
-    return function(){ window.removeEventListener("mc-settings-grupo",h); };
-  },[]);
   let grpMatches=0;   // cuántos grupos pasan el filtro del buscador (para el «sin resultados»)
   const grp=function(id,icon,title,keywords,val){
     const kids=Array.prototype.slice.call(arguments,5);
@@ -1822,7 +2330,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
     // sentía «robótico» (feedback 2026-07-18). El contenido queda siempre montado (solo Ajustes,
     // coste asumible) y la altura transiciona suave en ambos sentidos.
     // Es una fila de la tarjeta de su `seccion`, no una tarjeta propia (DIS-40).
-    return React.createElement("div",{className:"set-sub","data-grp":id},
+    return React.createElement("div",{className:"set-sub"},
       React.createElement("button",{className:"set-row",onClick:function(){ toggleGrp(id); }},
         React.createElement("span",{className:"sr-ic"},setIco(id,icon)),
         React.createElement("span",{className:"sr-lb",style:{fontWeight:800}},title),
@@ -1848,7 +2356,6 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
       React.createElement("div",{className:"v4-set-sec"},titulo),
       React.createElement.apply(null,["div",{className:"set-card"}].concat(kids)));
   };
-  const avisoFila=mcAvisosDe()&&suelta("aviso","💬",t("av_title"),t("av_kw"),function(){ setAvisoOpen(true); });
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-set-profile"},
       React.createElement("div",{className:"v4-set-av"}, avatarIniciales(profileOf(state).fullName, meEmail)),
@@ -1869,8 +2376,6 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
           React.createElement("circle",{cx:11,cy:11,r:6.5}),React.createElement("path",{d:"M16 16l4.5 4.5"})),
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
       (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
-    avisoFila && React.createElement("div",{className:"set-card"},avisoFila),
-    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les
@@ -2148,13 +2653,12 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
       ),
       React.createElement("div",{className:"hint",style:{padding:12}},t("st_widget_bank_hint"))
     ),
-    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tutoriales tutorials tour empezar fácil easy start",null,
+    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tour empezar fácil easy start",null,
       row("simple","🍃",t("st_simple_lbl"),null,function(){
         const sim=!simOn;
         setS({simpleMode:sim});
       }, sw(simOn)),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",padding:"0 14px 10px"}}, t("st_mode_hint")),
-      onTutoriales && row("tutoriales","🐿️",t("tt_tit"),null,onTutoriales),
       onTour && row("tour","🎓",t("v4_set_tour"),null,onTour)
     )),
     // (Hogar y gastos compartidos se movió FUERA de Ajustes 2026-07-18: es una funcionalidad de
@@ -2190,7 +2694,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
-      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(vista, totals, showToast); }),
+      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
     grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
@@ -2364,8 +2868,8 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
       })()
     }}), document.body),
     autoBackOpen && ReactDOM.createPortal(React.createElement(AutoBackupsPanel,{state:state,showToast:showToast,uid:uid,onClose:function(){ setAutoBackOpen(false); }}), document.body),
-    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{showToast:showToast,events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
-    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{showToast:showToast,onClose:function(){ setPrivOpen(false); }}), document.body),
+    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
+    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{onClose:function(){ setPrivOpen(false); }}), document.body),
     cdOpen && React.createElement(CompartirDatosSheet,{uid:uid,state:state,showToast:showToast,onClose:function(){ setCdOpen(false); }}),
     convOpen && ReactDOM.createPortal(React.createElement(CurConverterPanel,{state:state,refreshFx:refreshFx,onClose:function(){ setConvOpen(false); }}), document.body),
 
@@ -2383,12 +2887,28 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
 /* ============================================================
    ONBOARDING — bienvenida para usuarios nuevos (arranque vacío)
    ============================================================ */
-/* La primera apertura son cinco pantallas con la ardilla (24/12/2026) y viven en `tutoriales.js`, que solo descarga quien la ve.
-   Aquí queda lo que toca el estado: con qué se empieza. Saltar deja el presupuesto que hubiera puesto (700 si ninguno), y si el
-   trozo no llega (primera vez sin red) se entra igual con ese mismo punto de partida: no puede quedarse en blanco. */
-function Onboarding({set, cuenta, showToast}){
+/* Onboarding v4 (SPEC §8): 3 pasos claros — claim, demo gastos, presupuesto con stepper.
+   Saltar marca onboarded con presupuesto por defecto; cuentas/deudas se añaden luego en Cartera/Plan. */
+function Onboarding({set, onCloud, onSignup}){
+  const [step,setStep]=useState(0);
+  const [budget,setBudget]=useState(700);
+  const wrap={position:"fixed",inset:0,zIndex:90,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 20px) 22px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
+  const inner={maxWidth:480,margin:"0 auto",position:"relative"};
+  /* Arriba «Saltar», en medio lo que se cuenta y abajo el botón con los puntos (08/12, app vacía): los
+     pasos 2 y 3 dejaban media pantalla vacía debajo del botón y en el iPad todo quedaba pegado arriba.
+     El reparto lo hace shell.html (`.v4-ob-in`); aquí solo se separa el cuerpo del pie. */
+  const paso=function(cuerpo, pie){
+    return React.createElement("div",{style:wrap,className:"v4-ob","data-ob-step":step},
+      React.createElement("div",{style:inner,className:"v4-ob-in"},
+        skipBtn,
+        React.createElement.apply(null,["div",{className:"v4-ob-body"}].concat(cuerpo)),
+        React.createElement.apply(null,["div",{className:"v4-ob-foot"}].concat(pie,[dots]))));
+  };
+  /* «Notificaciones que convierten el pago en un apunte» solo donde hay lector: la app de Android. En
+     iPhone/iPad y en el navegador no existe y la bienvenida prometía algo que no iba a pasar (08/12). */
+  const conLector=!mcIsIOS() && !!natPlugin();
   const finish=function(b){
-    const bud=Math.max(100, Math.round(b)||700);
+    const bud=Math.max(100, Math.round(b||budget)||700);
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
@@ -2406,11 +2926,69 @@ function Onboarding({set, cuenta, showToast}){
       });
     });
   };
-  // El fondo se pinta aquí y no solo en el trozo: es lo que mira la pantalla de carga para saber que ya hay app y retirarse.
-  // `key`: el catalán y el inglés pueden llegar con la bienvenida ya puesta, y lo suyo no se repinta solo.
-  return React.createElement("div",{className:"v4-ob",style:{position:"fixed",inset:0,zIndex:90,background:"var(--bg)"}},
-    React.createElement(PuertaTrozo,{key:CURLANG+t("tt_h0_t"),src:"tutoriales.js",comp:"BienvenidaArdilla",
-      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){ finish(700); }}}));
+  const skip=function(){ finish(budget); };
+  const dots=React.createElement("div",{className:"v4-ob-dots"},
+    [0,1,2].map(function(i){ return React.createElement("span",{key:i,className:i===step?"on":""}); }));
+  const skipBtn=React.createElement("div",{className:"v4-ob-top"},React.createElement("button",{type:"button",className:"v4-ob-skip",onClick:skip},t("v4_ob_skip")));
+  const cta={width:"100%",padding:"16px",borderRadius:"16px",border:"none",background:"linear-gradient(160deg,var(--mint-hi),var(--mint))",color:"var(--on-mint)",fontWeight:800,fontSize:"15.5px",cursor:"pointer",marginTop:22,boxShadow:"0 14px 28px -10px color-mix(in srgb,var(--mint) 45%,transparent)"};
+
+  if(step===0) return paso([
+    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Fuvy"},
+      React.createElement("div",{className:"v4-ob-lockup-badge"},React.createElement(I.logo,{width:40,height:40})),
+      React.createElement("div",{className:"v4-ob-word"},"Fuvy")
+    ),
+    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title1")),
+    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub1")),
+    /* Las tres tarjetas del brief. Existen para decir QUÉ ES la app antes de pedirle nada, porque
+       el brief es explícito en el posicionamiento: esto no es «una app de control de gastos», es
+       el mapa entero del dinero. Textos literales del brief; en inglés y catalán traducida la VOZ
+       y no las palabras — el brief prohíbe el copy de agencia, y el castellano copiado en en/ca ya
+       es un agujero conocido (OPS-03). */
+    React.createElement("div",{key:"c",className:"v4-ob-cards"},
+      [["c1","🗺"],["c2","⚡"],["c3","🧭"]].map(function(c){
+        return React.createElement("div",{key:c[0],className:"v4-ob-card"},
+          React.createElement("span",{className:"v4-ob-card-ic","aria-hidden":"true"},c[1]),
+          React.createElement("div",{className:"v4-ob-card-tx"},
+            React.createElement("div",{className:"v4-ob-card-t"},t("v4_ob_"+c[0]+"t")),
+            React.createElement("div",{className:"v4-ob-card-s"},t(c[0]==="c2"&&!conLector?"v4_ob_c2s_banco":"v4_ob_"+c[0]+"s"))));
+      }))
+  ],[
+    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(1); }},t("ob2_go")+" →"),
+    // Empezar NO crea cuenta (solo termina la bienvenida en local): por eso «Crear cuenta nueva»
+    // sigue aquí, como enlace, igual que «Ya tengo cuenta».
+    (onCloud||onSignup) && React.createElement("div",{key:"ln",className:"v4-ob-links"},
+      onCloud && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onCloud},t("ob_haveacc")),
+      onSignup && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onSignup},t("ob_signup")))
+  ]);
+
+  if(step===1) return paso([
+    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title2")),
+    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
+    React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
+      React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},t("g_today"))),
+      React.createElement("div",{className:"am num"},eur(42.18))
+    ),
+    React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
+      React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},t("g_yesterday"))),
+      React.createElement("div",{className:"am num"},eur(2.4))
+    )
+  ],[
+    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")
+  ]);
+
+  return paso([
+    React.createElement("h1",{key:"h",className:"serif v4-ob-title",style:{fontSize:28}},t("ob2_budget_t")),
+    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("ob2_budget_d")),
+    React.createElement("div",{key:"st",className:"v4-ob-stepper"},
+      React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setBudget(function(b){ return Math.max(100,b-50); }); }},"−"),
+      React.createElement("div",{className:"serif num"}, eur0(budget)),
+      React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setBudget(function(b){ return b+50; }); }},"+")
+    )
+  ],[
+    React.createElement("button",{key:"go",style:cta,onClick:function(){ finish(budget); }},tf("v4_ob_start",{x:budget}))
+  ]);
 }
 
 /* ============================================================
@@ -2463,7 +3041,233 @@ function AporteHogarAviso({state, set, ex, showToast, conNombre}){
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-si",onClick:function(){ aporteHogarSi(set, ex, showToast); }},t("cv_duda_si")),
       React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-no",onClick:function(){ aporteHogarNo(set, ex); }},t("cv_duda_no"))));
 }
+function HogarMesCard({state, set, showToast, uid:userId}){
+  const conv=convivenciaDe(state);
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const [form,setForm]=useState(null);
+  const [wiz,setWiz]=useState(null);
+  const [cortando,setCortando]=useState(false);
+  const cfg=state.convivencia||{};
+  const bancos=(function(){ const seen={}, out=[]; (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&a.ent!=="efectivo"&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } }); return out; })();
+  const abrirForm=function(){
+    const mm=cfg.matcher||{};
+    const fl=convivenciaFlujo(state);
+    setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
+      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
+      banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
+  };
+  const guardar=function(){
+    const imp=parseFloat(String(form.importe).replace(",","."));
+    if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
+    set(function(s){
+      let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
+      const fl=convivenciaFlujo(n);
+      if(fl&&form.banco&&fl.to!==form.banco) n=convivenciaPrever(n, form.banco);
+      return n;
+    });
+    setForm(null); if(showToast) showToast(t("cv_saved"));
+  };
+  // Antes de cortar, copia del estado en la nube (`convivenciaCopiaAntes`); si falla, se pregunta.
+  const aplicar=function(){
+    const sel=Object.keys(wiz).filter(function(k){ return wiz[k]; }).map(function(k){ const p=k.split("|"); return {kind:p[0], id:p.slice(1).join("|")}; });
+    if(!sel.length){ setWiz(null); return; }
+    if(cortando) return;
+    setCortando(true);
+    const cortar=function(msg){ set(function(s){ return convivenciaCortarRepartos(s,sel); }); setWiz(null); setCortando(false); if(showToast) showToast(t(msg)); };
+    convivenciaCopiaAntes(userId, state).then(function(r){ cortar(r==="ok"?"cv_copia_ok":"cv_cut_done"); }, function(){
+      askConfirm({title:t("cv_cut_title"), sub:t("cv_copia_err"), ok:t("cv_cut_apply")}).then(function(yes){ if(yes) cortar("cv_cut_done"); else setCortando(false); });
+    });
+  };
+  const prever=function(on){
+    set(function(s){ return on?convivenciaPrever(s, cfg.banco||convivenciaBancoHabitual(s)||bancos[0]):convivenciaQuitarPrevision(s); });
+    if(showToast) showToast(t(on?"cv_prever_done":"cv_prever_off"));
+  };
+  const deshacer=function(){ set(function(s){ return convivenciaDeshacerCorte(s); }); if(showToast) showToast(t("cv_undo_done")); };
+  if(form){
+    const togCat=function(id){ setForm(Object.assign({},form,{cats:form.cats.indexOf(id)>=0?form.cats.filter(function(x){ return x!==id; }):form.cats.concat([id])})); };
+    return React.createElement("div",{className:"card add-form","data-testid":"cv-form",style:{padding:"14px 16px",marginBottom:12}},
+      React.createElement("div",{className:"gm-sec-h"}, t("cv_title")),
+      React.createElement("div",{className:"af-row"},
+        React.createElement("input",{className:"af-in",placeholder:t("cv_persona_ph"),value:form.persona,onChange:function(e){ setForm(Object.assign({},form,{persona:e.target.value})); }}),
+        React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
+      React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
+      /* #754: el calendario y el desplegable de la app (AeFecha, AeSelect), nunca el date ni el <select> del sistema. */
+      React.createElement("div",{className:"ae-grid",style:{marginTop:8}},
+        React.createElement(AeFecha,{value:form.desde,attrs:{"data-cv":"desde"},
+          onChange:function(v){ setForm(Object.assign({},form,{desde:v})); }}),
+        bancos.length>0&&React.createElement(AeSelect,{name:"cv-banco",ariaLabel:t("cv_banco"),value:form.banco,
+          options:bancos.map(function(b){ return {value:b,label:entOf(b).label}; }),
+          onChange:function(v){ setForm(Object.assign({},form,{banco:v})); }})),
+      React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
+      React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
+      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setForm(null); }}, t("sh_cancel")));
+  }
+  if(!conv) return React.createElement("button",{className:"btn btn-ghost btn-block","data-testid":"cv-activar",style:{marginBottom:12},onClick:abrirForm}, "🏠 "+t("cv_activar"));
+  if(wiz){
+    const cand=convivenciaCandidatos(state);
+    return React.createElement("div",{className:"card","data-testid":"cv-wizard",style:{padding:"14px 16px",marginBottom:12}},
+      React.createElement("div",{className:"gm-sec-h"}, t("cv_cut_title")),
+      React.createElement("div",{className:"hint",style:{marginBottom:8}}, tf("cv_cut_hint",{desde:fmtIsoCorto(conv.desde)})),
+      cand.length===0&&React.createElement("div",{className:"hint"}, t("cv_cut_none")),
+      cand.map(function(x){ const k=x.kind+"|"+x.id; return React.createElement("label",{key:k,className:"sh-exp",style:{cursor:"pointer"}},
+        React.createElement("input",{type:"checkbox",checked:!!wiz[k],onChange:function(e){ const n=Object.assign({},wiz); n[k]=e.target.checked; setWiz(n); }}),
+        React.createElement("div",{className:"sh-exp-mid"}, React.createElement("div",{className:"sh-exp-desc"}, x.name||"—")),
+        x.bankAmount?React.createElement("span",{className:"num"}, eur(x.amount)+" → "+eur(x.bankAmount)):null); }),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:cortando,onClick:aplicar}, t("cv_cut_apply")),
+      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setWiz(null); }}, t("sh_cancel")));
+  }
+  const h=hogarDelMes(state,y,m);
+  const hayCand=convivenciaCandidatos(state).length>0, hayMig=(cfg.migracion||[]).length>0;
+  const dudas=h?aporteHogarDudas(state,y,m).slice(0,3):[];
+  const prevista=!!convivenciaFlujo(state);
+  const fila=function(lab,val,extra){ return React.createElement("div",{className:"sh-settle"}, React.createElement("span",null,lab), React.createElement("span",Object.assign({className:"num"},extra||{}),val)); };
+  return React.createElement("div",{className:"card","data-testid":"cv-mes",style:{padding:"14px 16px",marginBottom:12}},
+    React.createElement("div",{className:"gm-sec-h"}, t("cv_mes_title")),
+    h?React.createElement(React.Fragment,null,
+      fila(t("cv_gastos"),eur(h.gastos)),
+      h.aporte>0?fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),"− "+eur(h.aporte))
+        :fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),tf("cv_esperado",{x:eur(h.esperado)}),{style:{opacity:.7}}),
+      h.aporte>0&&h.falta>0&&React.createElement("div",{className:"hint"}, tf("cv_falta",{x:eur(h.falta)})),
+      h.coste<0?fila(t("cv_sobra"),eur(-h.coste),{style:{color:"var(--mint)",fontWeight:700}})
+        :fila(t("cv_coste"),eur(h.coste),{style:{fontWeight:700}}),
+      h.gastos>0&&h.aporte>0&&React.createElement("div",{className:"hint"}, tf("cv_cubre",{p:h.cubre})))
+      :React.createElement("div",{className:"hint"}, t("cv_fuera")),
+    dudas.length>0&&React.createElement("div",{style:{marginTop:8}}, dudas.map(function(e){ return React.createElement(AporteHogarAviso,{key:e.id,state:state,set:set,ex:e,showToast:showToast,conNombre:true}); })),
+    React.createElement("div",{className:"af-row",style:{marginTop:8}},
+      React.createElement("button",{className:"btn btn-ghost",onClick:abrirForm}, t("cv_ajustes")),
+      React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-prever",onClick:function(){ prever(!prevista); }}, t(prevista?"cv_prever_quitar":"cv_prever")),
+      hayCand&&React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-cut",onClick:function(){ setWiz({}); }}, t("cv_cut_btn")),
+      hayMig&&React.createElement("button",{className:"btn btn-ghost",onClick:deshacer}, t("cv_undo"))));
+}
 
+function Shared({state, set, uid:userId, totals, showToast, meEmail}){
+  const groups=state.shared||[];
+  const [openId,setOpenId]=useState(null);
+  const [addingG,setAddingG]=useState(false);
+  const [gForm,setGForm]=useState({name:"",emoji:"🧳",p1:"Yo",p2:""});
+  const [addingE,setAddingE]=useState(false);
+  const [eForm,setEForm]=useState({desc:"",amount:"",payer:"",parts:[]});
+  const [newPerson,setNewPerson]=useState("");
+  const SH_EMOJIS=["🧳","🛳️","🏖️","🏠","🎉","🍽️","🚗","⛷️","🎟️","👫"];
+
+  const upd=function(id,fn){ set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).map(function(g){ return g.id===id?fn(g):g; })}); }); };
+  const addGroup=function(){
+    const ppl=[gForm.p1||"Yo"]; if(gForm.p2&&gForm.p2.trim()) ppl.push(gForm.p2.trim());
+    const g={id:uid(),name:gForm.name||t("sh_newdefault"),emoji:gForm.emoji||"🧳",people:ppl,expenses:[]};
+    set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).concat([g])}); });
+    setGForm({name:"",emoji:"🧳",p1:"Yo",p2:""}); setAddingG(false); setOpenId(g.id);
+  };
+  const delGroup=function(id){
+    askConfirm({ title:t("sh_delgroup_q"), ok:t("sh_delgroup"), danger:true }).then(function(yes){
+      if(!yes) return;
+      set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).filter(function(g){return g.id!==id;})}); }); setOpenId(null);
+    });
+  };
+  const addPerson=function(g){ const nm=(newPerson||"").trim(); if(!nm||g.people.indexOf(nm)>=0) return; upd(g.id,function(x){ return Object.assign({},x,{people:x.people.concat([nm])}); }); setNewPerson(""); };
+  const startAddE=function(g){ setEForm({desc:"",amount:"",payer:g.people[0]||"",parts:g.people.slice()}); setAddingE(true); };
+  const addExpense=function(g){
+    const amt=parseFloat(String(eForm.amount).replace(',','.'))||0; if(amt<=0) return;
+    const parts=(eForm.parts&&eForm.parts.length)?eForm.parts:g.people.slice();
+    const ex={id:uid(),desc:eForm.desc||t("sh_exp"),amount:+amt.toFixed(2),payer:eForm.payer||g.people[0],parts:parts,date:new Date().toISOString()};
+    upd(g.id,function(x){ return Object.assign({},x,{expenses:[ex].concat(x.expenses||[])}); });
+    setAddingE(false);
+  };
+  const delExpense=function(g,eid){ upd(g.id,function(x){ return Object.assign({},x,{expenses:(x.expenses||[]).filter(function(e){return e.id!==eid;})}); }); };
+  const toggleParts=function(p){ setEForm(function(f){ const has=f.parts.indexOf(p)>=0; return Object.assign({},f,{parts:has?f.parts.filter(function(x){return x!==p;}):f.parts.concat([p])}); }); };
+
+  const open=groups.find(function(g){return g.id===openId;});
+  const [creandoViaje,setCreandoViaje]=useState(false);
+
+  // Un grupo con fechas es un viaje (VIAJE-01): pantalla propia, con lo del banco y saldos en céntimos.
+  if(open&&open.viaje) return React.createElement(ViajeView,{state:state,set:set,g:open,onBack:function(){ setOpenId(null); },onDelete:function(){ delGroup(open.id); }});
+  if(open){
+    const bb=sharedBalances(open);
+    return React.createElement("div",null,
+      React.createElement("button",{className:"sh-back",onClick:function(){ setOpenId(null); setAddingE(false); }},"‹ "+t("sh_back")),
+      React.createElement("div",{className:"total-bar"},
+        React.createElement("div",null,React.createElement("div",{className:"tl"}, open.emoji+" "+open.name),React.createElement("div",{className:"tn num"},eur(bb.total))),
+        React.createElement("div",{className:"cnt"}, open.people.length+" "+t("sh_people"))
+      ),
+      // Balances / quién debe a quién
+      React.createElement("div",{className:"card",style:{padding:"14px 16px"}},
+        React.createElement("div",{className:"gm-sec-h"}, t("sh_balances")),
+        bb.settle.length===0
+          ? React.createElement("div",{className:"hint"}, t("sh_settled"))
+          : bb.settle.map(function(st,i){ return React.createElement("div",{key:i,className:"sh-settle"},
+              React.createElement("span",null, React.createElement("b",null,st.from), " → ", React.createElement("b",null,st.to)),
+              React.createElement("span",{className:"num sh-owe"}, eur(st.amount))); })
+      ),
+      // Personas
+      React.createElement("div",{className:"card",style:{padding:"14px 16px",marginTop:12}},
+        React.createElement("div",{className:"gm-sec-h"}, t("sh_people_h")),
+        React.createElement("div",{className:"sh-people"}, open.people.map(function(p){ return React.createElement("span",{key:p,className:"sh-chip"}, p+" · "+eur0(bb.bal[p]||0)); })),
+        React.createElement("div",{className:"af-row",style:{marginTop:8}},
+          React.createElement("input",{className:"af-in",placeholder:t("sh_addperson_ph"),value:newPerson,onChange:function(e){ setNewPerson(e.target.value); }}),
+          React.createElement("button",{className:"btn btn-ghost",style:{flex:"0 0 auto"},onClick:function(){ addPerson(open); }},"+"))
+      ),
+      // Gastos del grupo
+      React.createElement("div",{className:"card",style:{padding:"14px 16px",marginTop:12}},
+        React.createElement("div",{className:"gm-sec-h"}, t("sh_expenses")),
+        (open.expenses||[]).length===0 && React.createElement("div",{className:"hint"}, t("sh_noexp")),
+        (open.expenses||[]).map(function(e){ return React.createElement("div",{key:e.id,className:"sh-exp"},
+          React.createElement("div",{className:"sh-exp-mid"},
+            React.createElement("div",{className:"sh-exp-desc"}, e.desc),
+            React.createElement("div",{className:"sh-exp-meta"}, tf("sh_paidby",{who:e.payer})+" · "+((e.parts&&e.parts.length)||open.people.length)+" "+t("sh_people"))),
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8}},
+            React.createElement("span",{className:"num",style:{fontWeight:700}}, eur(e.amount)),
+            React.createElement("button",{className:"ex-del",onClick:function(){ delExpense(open,e.id); }},"✕"))
+        ); }),
+        // Un grupo cerrado por la convivencia (01/12/2026) ya no suma gastos: queda su saldo hasta saldarlo.
+        open.cerradoDesde ? React.createElement("div",{className:"hint",style:{marginTop:10}}, tf("cv_grupo_cerrado",{desde:fmtIsoCorto(open.cerradoDesde)}))
+        : addingE
+          ? React.createElement("div",{className:"add-form",style:{marginTop:10}},
+              React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:eForm.desc,onChange:function(e){ setEForm(Object.assign({},eForm,{desc:e.target.value})); }}),
+              React.createElement("div",{className:"af-row"},
+                React.createElement("input",{className:"af-in num",inputMode:"decimal",placeholder:NF.format(0)+" €",value:eForm.amount,onChange:function(e){ setEForm(Object.assign({},eForm,{amount:e.target.value})); }}),
+                React.createElement("select",{className:"af-in",value:eForm.payer,onChange:function(e){ setEForm(Object.assign({},eForm,{payer:e.target.value})); }}, open.people.map(function(p){ return React.createElement("option",{key:p,value:p},p); }))),
+              React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("sh_split")),
+              React.createElement("div",{className:"sh-parts"}, open.people.map(function(p){ const on=eForm.parts.indexOf(p)>=0; return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ toggleParts(p); }}, p); })),
+              React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:function(){ addExpense(open); }}, t("sh_addexp")),
+              React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingE(false); }}, t("sh_cancel")))
+          : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:10},onClick:function(){ startAddE(open); }}, "+ "+t("sh_addexp"))
+      ),
+      React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12,color:"var(--coral)"},onClick:function(){ delGroup(open.id); }}, t("sh_delgroup"))
+    );
+  }
+
+  // Vista de lista de grupos
+  return React.createElement("div",null,
+    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast,uid:userId}),
+    React.createElement(HogarSection,{state:state,totals:totals,uid:userId,showToast:showToast,meEmail:meEmail}),
+    React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
+    groups.length===0 && !addingG && React.createElement("div",{className:"empty"},
+      React.createElement("div",{className:"ttl"}, t("sh_empty_t")), t("sh_empty_d")),
+    groups.map(function(g){
+      // Un viaje cuenta con sus pagos ya hechos y en céntimos: con `sharedBalances` la lista decía «3 pendientes» de algo ya cobrado.
+      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
+      React.createElement("span",{className:"sh-emoji"}, g.emoji||"🧳"),
+      React.createElement("div",{style:{flex:1,minWidth:0}},
+        React.createElement("div",{className:"sh-name"}, g.name),
+        g.viaje&&React.createElement("div",{className:"sh-sub"}, vjRango(g.viaje)+(g.viaje.cerrado?" · "+t("vj_closed"):"")),
+        React.createElement("div",{className:"sh-sub"}, eur(bb.total)+" · "+g.people.length+" "+t("sh_people")+(bb.settle.length?(" · "+tf("sh_pending",{n:bb.settle.length})):" · "+t("sh_settled_short")))),
+      React.createElement("span",{className:"sh-arrow"}, "›")
+    ); }),
+    addingG
+      ? React.createElement("div",{className:"add-form",style:{marginTop:12}},
+          React.createElement("input",{className:"af-in",placeholder:t("sh_name_ph"),value:gForm.name,onChange:function(e){ setGForm(Object.assign({},gForm,{name:e.target.value})); }}),
+          React.createElement("div",{className:"emoji-pick",style:{marginTop:8}}, SH_EMOJIS.map(function(em){ return React.createElement("button",{key:em,type:"button",className:(gForm.emoji===em?"on":""),onClick:function(){ setGForm(Object.assign({},gForm,{emoji:em})); }}, em); })),
+          React.createElement("div",{className:"af-row",style:{marginTop:8}},
+            React.createElement("input",{className:"af-in",placeholder:t("sh_you"),value:gForm.p1,onChange:function(e){ setGForm(Object.assign({},gForm,{p1:e.target.value})); }}),
+            React.createElement("input",{className:"af-in",placeholder:t("sh_other_ph"),value:gForm.p2,onChange:function(e){ setGForm(Object.assign({},gForm,{p2:e.target.value})); }})),
+          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:addGroup}, t("sh_create")),
+          React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingG(false); }}, t("sh_cancel")))
+      : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup")),
+    creandoViaje
+      ? React.createElement(ViajeCrear,{set:set,onDone:function(id){ setCreandoViaje(false); setOpenId(id); },onCancel:function(){ setCreandoViaje(false); }})
+      : !addingG&&React.createElement("button",{className:"btn btn-ghost btn-block","data-act":"viaje-nuevo",style:{marginTop:8},onClick:function(){ setCreandoViaje(true); }}, "✈ "+t("vj_create"))
+  );
+}
 
 /* Airbag: si cualquier render revienta, en vez de pantalla en blanco muestra
    una pantalla de recuperación con BACKUP descargable (lee localStorage directo,
