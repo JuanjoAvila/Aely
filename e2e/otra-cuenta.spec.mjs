@@ -462,3 +462,54 @@ for (const caso of ["a medio arrastrar", "con una ficha abierta"])
     else await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     expect(enNube(nube, ID2)).toEqual(["efectivo:25"]); expect(gastosNube(nube, ID2)).toEqual([]);
   });
+
+/* Los ensayos en seco esperan en cola a que nadie toque, y cada uno lleva dentro la cartera de cuando se pidió. Al salir de
+   la cuenta con la cola llena, la ficha del gasto de la 1 se montaba ya fuera de ella (revisión del 24/12/2026). */
+test("salir con hojas por ensayar vacía la cola: no se monta nada de la 1, no se escribe y su saldo sigue igual", async ({ page, context }) => {
+  const nube = await conUno(page, context, false), nubeAntes = [enNube(nube, idDe(nube, UNO)), gastosNube(nube, idDe(nube, UNO))];
+  // Un dedo puesto (solo para la ventana, no mueve nada) deja los ensayos esperando.
+  await page.addInitScript(() => {
+    window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); };
+    window.__montados = [];
+    document.addEventListener("DOMContentLoaded", () => new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+      if (n.nodeType === 1 && !document.documentElement.classList.contains("sheet-open") && n.querySelector('[data-testid="exp-bank"]')) window.__montados.push("ficha");
+    }))).observe(document.body, { childList: true }));
+  });
+  await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await cierraAvisos(page); await pestana(page, "gastos");
+  const cola = () => page.evaluate(() => _mcEnsayos.length);
+  await expect.poll(cola, { timeout: 20_000 }).toBe(2);
+  const antes = await local(page);
+  expect([antes.cuentas, importes(antes)]).toEqual([["efectivo:80"], [12]]);
+  await salir(page);
+  const subidas = []; page.on("request", (r) => { if (/PATCH|POST|DELETE|PUT/.test(r.method()) && /rest\/v1/.test(r.url())) subidas.push(r.url()); });
+  expect(await cola(), "la cola seguía con las hojas de la 1").toBe(0);
+  await page.evaluate(() => window.__dedo(0));
+  await page.waitForTimeout(8000);
+  expect(await page.evaluate(() => window.__montados)).toEqual([]);
+  expect(subidas).toEqual([]);
+  expect([enNube(nube, idDe(nube, UNO)), gastosNube(nube, idDe(nube, UNO))]).toEqual(nubeAntes);
+  await entrar(page, UNO);
+  const l = await local(page);
+  expect([l.cuentas, l.gastos]).toEqual([antes.cuentas, antes.gastos]);
+});
+
+// Y al revés: lo que quedó por ensayar sin haber entrado en ninguna cuenta tampoco vale para la que entra.
+test("entrar con hojas por ensayar de la cartera sin cuenta las tira, y la cartera pasa entera a la que entra", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  nube.usuarios.set(DOS, { id: ID2, email: DOS, clave: CLAVE });
+  await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 12);
+  await expect.poll(async () => importes(await local(page))).toEqual([12]);
+  await page.addInitScript(() => { window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); }; });
+  await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await cierraAvisos(page); await pestana(page, "gastos");
+  await expect.poll(() => page.evaluate(() => _mcEnsayos.length), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => { window.__viejos = _mcEnsayos.slice(); });
+  expect((await local(page)).dueno).toBe(null);
+  await entrar(page, DOS);
+  expect(await page.evaluate(() => _mcEnsayos.filter((x) => window.__viejos.includes(x)).length), "la cola seguía con las hojas de antes de entrar").toBe(0);
+  await page.evaluate(() => window.__dedo(0));
+  const l = await local(page);
+  expect([l.dueno, l.cuentas, importes(l)]).toEqual([ID2, ["efectivo:30"], [12]]);
+  await expect.poll(() => [enNube(nube, ID2), gastosNube(nube, ID2).length]).toEqual([["efectivo:30"], 1]);
+});
