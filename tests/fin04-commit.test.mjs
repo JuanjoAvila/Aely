@@ -61,8 +61,8 @@ function bank({pending=false}={}){
  vm.createContext(c);const names=['state','stateRef','cloudReadRef','cloudPullRef','cloudPushPendingRef','cloudUpdatedAtRef','cloudMergeKey','pullOkRef','sessionRef','obAbsorbedWriteBlocked','uid','cloud','set','setStateRaw','syncCloudExpenses','reservaMensualAlDia','showToast','mcBootReady','goalSyncAck','setTimeout','clearTimeout','useEffect','navigator'];
  const factory=code=>vm.runInContext('(function('+names.join(',')+'){'+code+'})',c)(...names.map(n=>c[n]));
  const commit=app.includes('const commitCloudRead=function(')?block('const commitCloudRead=function('):'const commitCloudRead=function(){};';
- const effect=app.indexOf('// Empuja el estado a la nube (debounced)'),a=app.indexOf('let tmr=null,vivo=true',effect),b=app.indexOf('const queue=function(){',a);assert.ok(a>effect&&b>a);
- Object.assign(c,factory('const uploadState=state,subidaVuelo={current:null};'+block('const pushAppState=function(')+block('const syncFromCloud=function(')+commit+'return {send:pushAppState,sync:syncFromCloud,debounce:function(){'+app.slice(a,b)+'envia();},commit:function(next){state=next;commitCloudRead();}};'));
+ const effect=app.indexOf('// Empuja el estado a la nube (debounced)'),a=app.indexOf('tmr=setTimeout(function(){',effect)+'tmr=setTimeout(function(){'.length,b=app.indexOf('}, 1200);',a);assert.ok(a>effect&&b>a);
+ Object.assign(c,factory('let tmr;const uploadState=state;'+block('const pushAppState=function(')+block('const syncFromCloud=function(')+commit+'return {send:pushAppState,sync:syncFromCloud,debounce:function(){'+app.slice(a,b)+'},commit:function(next){state=next;commitCloudRead();}};'));
  const pack={data:{...initial,budget:200,fixed:[{...initial.fixed[0],day:29}],_savedAt:200},updated_at:'r1'};
  return {c,writes,backups,updates,timers,diskWrites,acks:()=>acks,start:()=>c.sync(c.sessionRef.current),reply:(value=pack)=>resolvePull(value),reject:()=>rejectPull(Error('synthetic offline')),evaluate:()=>updates.map(f=>f(c.state)),flush(){for(const f of updates.splice(0))c.state=f(c.state);c.stateRef.current=c.state;c.commit(c.state);},backup(){const start=app.indexOf('  // Copia de seguridad diaria'),end=app.indexOf('\n  /* Activar el canal beta',start);factory(app.slice(start,end));},pack};
 }
@@ -173,9 +173,9 @@ test('R4: dinero y contenido desconocido cambiados mantienen el CAS y el aviso d
   b.c.cloud.pushState=async(u,s,revision)=>{b.writes.push({u,s,revision});return {conflict:true};};
   Object.assign(b.c,{pushAppState:b.c.send,showToast:m=>notices.push(m),t:k=>k,syncFromCloud:s=>{refreshes.push(s);return Promise.resolve();}});
   // Ejecuta el callback real del debounce: el conflicto debe llegar al aviso y a la relectura.
-  const effect=app.indexOf('// Empuja el estado a la nube (debounced)'),a=app.indexOf('let tmr=null,vivo=true',effect),z=app.indexOf('const queue=function(){',a);
+  const effect=app.indexOf('// Empuja el estado a la nube (debounced)'),a=app.indexOf('tmr=setTimeout(function(){',effect)+'tmr=setTimeout(function(){'.length,z=app.indexOf('}, 1200);',a);
   const names=['uid','stateRef','sessionRef','obAbsorbedWriteBlocked','pushAppState','showToast','t','syncFromCloud'];
-  vm.runInContext('(function('+names.join(',')+'){const subidaVuelo={current:null},cloudPushPendingRef={current:false};'+app.slice(a,z)+'envia();})',b.c)(...names.map(k=>b.c[k]));await ticks();
+  vm.runInContext('(function('+names.join(',')+'){let tmr;'+app.slice(a,z)+'})',b.c)(...names.map(k=>b.c[k]));await ticks();
   assert.equal(b.writes.length,1,kind);assert.equal(b.writes[0].revision,'r-known');assert.deepEqual(notices,['st_sync_conflict']);assert.equal(refreshes.length,1);
   assert.equal(Math.round(b.writes[0].s.fixed[0].amount*100),kind==='money'?4238:4237);assert.equal(Math.round(b.writes[0].s.debts[0].value*100),120023);
   if(kind==='unknown')assert.equal(JSON.stringify(b.writes[0].s.unknown),JSON.stringify({keep:['nuevo',17],nested:{amountCents:4237}}));
