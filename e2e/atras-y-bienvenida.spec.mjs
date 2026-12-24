@@ -147,9 +147,17 @@ test("si la bienvenida no llega la primera vez, se entra igual y sale al volver 
   await expect(page.locator(".tt-hola")).toHaveCount(0);
   const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).onboarded);
   await expect.poll(guardado).toBe(true);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).tourSeen)).toBe(true);
   corta = false;
   await page.reload();
   await expect(page.locator(".tt-hola")).toBeVisible({ timeout: 30_000 });
+  // El tour que ya vio no se repite al salir de ella.
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator(".tt-hola .h-sal").click();
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
   // Quien ya ha apuntado algo no la vuelve a ver, tampoco con la marca puesta.
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("micartera_v3")); s.onboarded = true;
