@@ -1,0 +1,337 @@
+// «Ver cuáles han subido» (chat de la ardilla, 24/12/2026): quién ha subido, qué se vigila y cuándo se avisa.
+// Decir que ha subido algo que no, callar un cobro o avisar dos veces es lo que aquí no puede pasar.
+// Datos inventados; hoy es el 26/9/2026.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
+
+const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
+const order=JSON.parse(read("src/build-order.json"));
+const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>read("src/modules/"+f)).join("\n")));
+["calendario-logica.js","chat-bajas.js"].forEach(f=>vm.runInNewContext(read("src/lazy/"+f),c));
+const AHORA=new Date("2026-09-26T12:00:00+02:00").getTime();
+c.Date=class extends Date { constructor(...a){ super(...(a.length?a:[AHORA])); } static now(){ return AHORA; } };
+
+let n=0;
+const fila=(merchant,date,amount,p)=>Object.assign({id:"x"+(++n),date,amount,merchant,category:"suscripciones",source:"ob",ent:"revolut",obAcc:"ES01",status:"BOOK"},p);
+// Un cobro al mes: `precios` desde el mes `m0` (13 = enero de 2027).
+const serie=(merchant,dia,m0,precios,p)=>precios.map((x,i)=>{ const m=m0+i, y=2026+Math.floor((m-1)/12); return fila(merchant,`${y}-${String((m-1+120)%12+1).padStart(2,"0")}-${String(dia).padStart(2,"0")}`,x,typeof p==="function"?p(x):p); });
+const estado=(expenses,p)=>Object.assign({accounts:[{id:"rv",ent:"revolut",role:"diario",value:300}],fixed:[],bankTx:[],debts:[],oneoffs:[],flows:[],goals:[],expenses},p);
+const modelo=s=>c.csModelo(s,c.detectSubscriptions(s.expenses),AHORA);
+const suben=s=>JSON.parse(JSON.stringify(c.cbSubidas(modelo(s),s.subsVigila).map(x=>[x.nombre,x.de,x.a,x.desde%12+1,x.mas])));
+const CINE=()=>serie("Cine en casa",5,0,[9.99,9.99,9.99,13.99,13.99,13.99,13.99,13.99,13.99,13.99]);
+
+test("ha subido: precio de antes, de ahora y desde qué mes, también si la subida es pequeña",()=>{
+  assert.deepEqual(suben(estado(CINE())),[["Cine en casa",9.99,13.99,3,400]]);
+  assert.deepEqual(suben(estado(serie("Musica Alfa",9,2,[10.99,10.99,10.99,10.99,11.99,11.99,11.99,11.99]))),[["Musica Alfa",10.99,11.99,6,100]]);
+});
+test("un cobro doble, una prorrata, un cambio de divisa, una devolución o una bajada no son una subida",()=>{
+  const sube=l=>suben(estado(l));
+  const plana=()=>serie("Cine en casa",5,1,Array(9).fill(9.99));
+  assert.deepEqual(sube(plana().concat(fila("Cine en casa","2026-08-05",9.99))),[]);          // doble, dos filas
+  assert.deepEqual(sube(serie("Cine en casa",5,1,[9.99,9.99,9.99,9.99,9.99,9.99,9.99,9.99,19.98])),[]); // doble, una fila
+  assert.deepEqual(sube(plana().slice(0,8).concat(fila("Cine en casa","2026-09-05",10.45),fila("Cine en casa","2026-09-06",10.45))),[]); // doble y prorrateado
+  assert.deepEqual(sube(serie("Cine en casa",5,1,[4.2,9.99,9.99,9.99,9.99,9.99,9.99,9.99,9.99])),[]);   // prorrata al entrar
+  assert.deepEqual(sube(serie("Cine en casa",5,1,[9.99,9.99,9.99,9.99,9.99,9.99,9.99,9.99,10.45])),[]); // uno solo
+  // En dólares: los céntimos bailan; aunque dos meses coincidan, en su moneda cuesta lo mismo.
+  const usd=x=>({origCur:"USD",origAmount:-10});
+  assert.deepEqual(sube(serie("Nube",5,1,[9.1,9.22,9.31,9.18,9.4,9.27,9.35,9.44,9.5],usd)),[]);
+  assert.deepEqual(sube(serie("Nube",5,1,[9.1,9.1,9.1,9.4,9.4,9.4,9.4,9.4,9.4],usd)),[]);
+  // Pasa de cobrar en dólares a cobrar en euros.
+  assert.deepEqual(sube(serie("Nube",5,1,[9.1,9.1,9.1,9.1,9.9,9.9,9.9,9.9,9.9],x=>x===9.1?usd():undefined)),[]);
+  assert.deepEqual(sube(plana().concat(fila("Cine en casa","2026-08-07",-9.99))),[]);         // devolución
+  assert.deepEqual(sube(serie("Cine en casa",5,1,[13.99,13.99,13.99,9.99,9.99,9.99,9.99,9.99,9.99])),[]);
+});
+// El calendario ya aparta los cobros sueltos de una serie; en las que están en Recibos entran todos, y lo mira `cbNiveles`.
+test("en Recibos: con un solo cobro nuevo, o dos el mismo mes, no se dice; al segundo mes, sí",()=>{
+  const sube=(...f)=>{
+    const filas=serie("Cine en casa",5,3,[9.99,9.99,9.99,9.99,9.99]).concat(f).map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}));
+    return c.cbSubidas({hoy:{y:2026,m:9,d:26,ym:c.csYm(2026,9)},items:[{key:"f:r1",nombre:"Cine en casa",fijo:{id:"r1"},per:"mes",filas,mkeys:["cine en casa"]}]},[]).length;
+  }, f=(date,x)=>fila("Cine en casa",date,x);
+  assert.equal(sube(f("2026-08-05",10.99)),0);
+  assert.equal(sube(f("2026-08-05",10.99),f("2026-08-09",10.99)),0);
+  assert.equal(sube(f("2026-08-05",10.99),f("2026-09-05",10.99)),1);
+});
+test("solo las de ahora: ni las dejadas, ni las que ya no cobran, ni una subida de hace más de un año, ni la que ya vigilo",()=>{
+  assert.deepEqual(suben(estado(CINE().slice(0,6))),[]);
+  const s=estado(CINE()), it=modelo(s).items[0];
+  assert.deepEqual(suben(Object.assign({},s,{subsBaja:{[it.key]:it.serie.lastMs}})),[]);
+  assert.deepEqual(suben(estado(serie("Cine en casa",5,-8,[9.99,9.99,9.99].concat(Array(15).fill(13.99))))),[]);
+  assert.deepEqual(suben(Object.assign({},s,{subsVigila:[c.cbVigilancia(it,s,AHORA)]})),[]);
+});
+test("la suma de lo marcado es exacta al céntimo",()=>{
+  const l=c.cbSubidas(modelo(estado([...CINE(),...serie("Musica Alfa",9,1,[10.99,10.99,10.99,11.99,11.99,11.99,11.99,11.99,11.99]),...serie("Nube",12,1,[1.99,1.99,1.99,1.99,2.99,2.99,2.99,2.99,2.99])])),[]);
+  assert.equal(l.length,3);
+  assert.equal(c.cbSuma(l,"mes"),28.97); assert.equal(c.cbSuma(l,"mas"),6); assert.equal(c.cbSuma(l.slice(0,2),"mes"),25.98);
+});
+
+/* ---- Repaso del 24/12: lo que cuesta al mes de verdad ---- */
+const CADA3=(tienda,l)=>l.map(([d,x])=>fila(tienda,d,x));
+const conRecibo=(f,filas)=>estado(filas.map(e=>Object.assign({reciboId:"r1"},e)),{fixed:[Object.assign({id:"r1",category:"suscripciones",account:"revolut",day:5},f)]});
+const alMes=s=>JSON.parse(JSON.stringify(c.cbSubidas(modelo(s),[]).map(x=>[x.de,x.a,x.mes,x.mas,x.cobros])));
+test("lo trimestral, bimestral, semestral y anual se dice al mes, como en Recibos",()=>{
+  const tri=CADA3("Nube Pro",[["2025-12-05",30],["2026-03-05",30],["2026-06-05",36],["2026-09-05",36]]);
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:36,freq:"trimestral",months:[3,6,9,12]},tri)),[[30,36,1200,200,4]]);
+  // Apuntado al mes con esos cuatro meses marcados cobra igual.
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:36,freq:"mes",months:[3,6,9,12]},tri)),[[30,36,1200,200,4]]);
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:24,freq:"bimestral"},CADA3("Nube Pro",[["2026-01-05",20],["2026-03-05",20],["2026-05-05",20],["2026-07-05",24],["2026-09-05",24]]))),[[20,24,1200,200,6]]);
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:66,freq:"semestral",months:[3,9]},CADA3("Nube Pro",[["2025-03-05",60],["2025-09-05",60],["2026-03-05",66],["2026-09-05",66]]))),[[60,66,1100,100,2]]);
+  // Lo anual, con el último cobro basta: es la regla del calendario.
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:132,freq:"anual",months:[4]},CADA3("Nube Pro",[["2025-04-05",120],["2026-04-05",132]]))),[[120,132,1100,100,1]]);
+  // Dos seguidos no son dos años, y más del 60 % es otra cosa con el mismo nombre.
+  [["2026-01-05",120],["2025-04-05",70]].forEach(v=>assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:132,freq:"anual",months:[4]},CADA3("Nube Pro",[v,["2026-04-05",132]]))),[],v[0]));
+  // Y lo que sale es lo mismo que la media de Recibos.
+  [["trimestral",[3,6,9,12],4],["bimestral",undefined,6],["semestral",[3,9],2],["anual",[4],1],["mes",undefined,12]].forEach(([freq,months,n])=>{
+    const f={id:"r1",name:"Nube Pro",amount:36,freq,months};
+    assert.equal(c.cbCadencia({fijo:f,per:freq==="anual"?"anio":"mes"}).n,n,freq);
+    assert.equal(c.cbMensual({fijo:f,per:freq==="anual"?"anio":"mes"},3600),Math.round(c.fixedMonthlyOf(f)*100),freq);
+  });
+});
+test("de un recibo compartido cuenta su parte, también si el banco ya cobra más que lo apuntado",()=>{
+  const l=()=>serie("Cine en casa",5,5,[9.99,9.99,13.99,13.99,13.99]);
+  assert.deepEqual(alMes(conRecibo({name:"Cine en casa",amount:7,bankAmount:13.99,freq:"mes"},l())),[[5,7,700,200,12]]);
+  assert.deepEqual(alMes(conRecibo({name:"Cine en casa",amount:5,bankAmount:9.99,freq:"mes"},l())),[[5,7,700,200,12]]);
+  // Un mes suelto con otro reparto no cambia lo que paga siempre.
+  const suelto={[2026*12+8]:{amt:1},[2026*12+9]:{amt:1}};
+  assert.deepEqual(alMes(conRecibo({name:"Cine en casa",amount:7,bankAmount:13.99,freq:"mes",soloMes:suelto},l())),[[5,7,700,200,12]]);
+  // Lo que se vigila es el cargo entero, que es lo que cobra el banco.
+  const s=conRecibo({name:"Cine en casa",amount:7,bankAmount:13.99,freq:"mes"},l());
+  assert.equal(c.cbVigilancia(modelo(s).items[0],s,AHORA).imp,13.99);
+});
+test("lo que el calendario no sabe si es una suscripción no se ofrece para quitar",()=>{
+  const l=n=>serie(n,5,0,[60,60,60,60,65,65,65,65,65],{category:"ocio"});
+  assert.equal(modelo(estado(l("Academia Ingles"))).items[0].ojo,true);
+  assert.deepEqual(suben(estado(l("Academia Ingles"))),[]);
+});
+test("un cobro suelto entre los dos precios no esconde la subida",()=>{
+  const f={name:"Cine en casa",amount:12,freq:"mes"};
+  assert.deepEqual(alMes(conRecibo(f,serie("Cine en casa",5,2,[10,10,10,10,11.3,12,12,12]))).map(x=>x.slice(0,2)),[[10,12]]);
+});
+
+/* ---- La vigilancia ---- */
+const vigilada=(extra=[],p)=>{ const s=estado(CINE().concat(extra),p); return Object.assign({},s,{subsVigila:[c.cbVigilancia(modelo(s).items.find(i=>i.nombre==="Cine en casa"),s,AHORA)],subsAvisado:[]}); };
+const con=(s,...f)=>Object.assign({},s,{expenses:s.expenses.concat(f)});
+const avisa=s=>Array.from(c.cbNuevos(s),x=>x.e.id);
+const dicho=s=>Object.assign({},s,{subsAvisado:s.subsAvisado.concat(c.cbNuevos(s).map(x=>x.sello))});
+
+test("un cargo posterior avisa una vez; el siguiente, otra",()=>{
+  let s=vigilada(); assert.deepEqual(avisa(s),[]);
+  s=con(s,fila("Cine en casa","2026-10-05",13.99,{id:"oct"})); assert.deepEqual(avisa(s),["oct"]);
+  s=dicho(s); assert.deepEqual(avisa(s),[]);
+  // El mismo, releído con otro id: lo reconoce por la referencia o porque el de antes ya no está.
+  const otro=s.expenses.map(e=>e.id==="oct"?Object.assign({},e,{id:"oct2"}):e);
+  assert.deepEqual(avisa(Object.assign({},s,{expenses:otro})),[]);
+  s=con(s,fila("Cine en casa","2026-11-05",13.99,{id:"nov"})); assert.deepEqual(avisa(s),["nov"]);
+  // Dos cargos de verdad el mismo día son dos avisos.
+  assert.deepEqual(avisa(con(dicho(s),fila("Cine en casa","2026-11-05",13.99,{id:"nov-b"}))),["nov-b"]);
+});
+test("no avisa un cargo de antes que entra tarde, ni el retenido que se confirma, ni uno que aún está retenido",()=>{
+  assert.deepEqual(avisa(con(vigilada(),fila("Cine en casa","2026-09-25",13.99))),[]);
+  const ret=fila("Cine en casa","2026-09-25",13.99,{id:"ret",extId:"r1",obPending:true});
+  const s=vigilada([ret]), sin=Object.assign({},s,{expenses:s.expenses.filter(e=>e!==ret)});
+  assert.deepEqual(avisa(con(sin,Object.assign({},ret,{date:"2026-09-28",obPending:undefined}))),[]);
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-09-28",13.99,{id:"firme",extId:"b9",obPendingRef:"r1"}))),[]);
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-09-28",13.99,{id:"firme"}))),[]);
+  // Llega muy tarde: lo reconoce por la referencia. Y si el retenido sigue ahí, o ya gastó su huella, es otro cobro.
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-10-12",13.99,{id:"firme",extId:"b9",obPendingRef:"r1"}))),[]);
+  assert.deepEqual(avisa(con(s,fila("Cine en casa","2026-09-28",13.99,{id:"otro"}))),["otro"]);
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-09-28",13.99,{id:"f1"}),fila("Cine en casa","2026-09-29",13.99,{id:"f2"}))),["f2"]);
+  // Entre dos parecidos, la huella es del que trae su referencia aunque llegue después.
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-09-28",13.99,{id:"f1"}),fila("Cine en casa","2026-09-29",13.99,{id:"f2",extId:"r1"}))),["f1"]);
+  // Retenido que nunca se cobró y mes siguiente con la misma referencia: es un cobro nuevo.
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-10-25",13.99,{id:"oct",extId:"r1"}))),["oct"]);
+  // Dos vigiladas desde días distintos: cada una desde el suyo.
+  const v=vigilada(), antes=Object.assign({},v.subsVigila[0],{id:"vg-gas",tiendas:["gas"],desde:"2026-08-01"});
+  assert.deepEqual(avisa(con(Object.assign({},v,{subsVigila:[antes,v.subsVigila[0]]}),fila("Cine en casa","2026-09-20",13.99))),[]);
+  // Y el del mes siguiente sí, aunque el retenido ya no esté.
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-09-28",13.99,{id:"firme"}),fila("Cine en casa","2026-10-05",13.99,{id:"oct"}))),["oct"]);
+  assert.deepEqual(avisa(con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{obPending:true}))),[]);
+});
+test("ni una devolución, ni un traspaso, ni el posible repetido, ni otra tienda; con el nombre cambiado a mano, sí",()=>{
+  const s=vigilada(), f=(p,x=13.99)=>fila("Cine en casa","2026-10-05",x,Object.assign({id:"z"},p));
+  assert.deepEqual(avisa(con(s,f({},-13.99),f({category:"ingreso"}),f({category:"traspaso"}),f({possibleDup:true}),f({merchant:"Cine del barrio"}))),[]);
+  assert.deepEqual(avisa(con(s,f({merchant:"Pelis",obName:"Cine en casa"}))),["z"]);
+  assert.deepEqual(avisa(con(s,f({},7.99))),["z"]);
+  // Borrado por él: no se avisa de lo que ya no está en su lista.
+  const z=f({}); assert.deepEqual(avisa(Object.assign(con(s,z),{deleted:[c.expenseDeletionKey(z)]})),[]);
+});
+test("si el comercio cobra más cosas, solo avisa el cargo de su importe",()=>{
+  const s=vigilada(serie("Cine en casa",20,6,[2.99,2.99,2.99,2.99]));
+  assert.equal(s.subsVigila[0].varias,true);
+  assert.deepEqual(avisa(con(s,fila("Cine en casa","2026-10-20",2.99,{id:"otra"}),fila("Cine en casa","2026-10-05",13.99,{id:"suya"}))),["suya"]);
+});
+const clase=s=>JSON.parse(JSON.stringify(c.cbNuevos(s).map(x=>[x.e.id,x.como])));
+test("marcada en dos móviles: un aviso por cargo, pasada a pasada y también si se juntan después",()=>{
+  const v=vigilada(), otra=Object.assign({},v.subsVigila[0],{id:"vg-otro"}), oct=fila("Cine en casa","2026-10-05",13.99,{id:"oct",extId:"b1"});
+  const mira=(s,l)=>{ for(let i=0;i<4;i++) c.cbAvisa(s,{toast:f=>l.push(f()),set:f=>{ s=f(s); }}); return s; };
+  const l=[], s=mira(con(Object.assign({},v,{subsVigila:[v.subsVigila[0],otra]}),Object.assign({},oct,{id:"oct-2m"})),l);
+  assert.equal(l.length,1); assert.equal(s.subsAvisado.length,1);
+  // Uno lo avisó cuando aún no conocía la marca del otro: al juntarse no se repite, ni con la fila leída con otro id.
+  const solo=dicho(con(v,oct)), junto=Object.assign({},solo,{subsVigila:[otra,v.subsVigila[0]]});
+  assert.deepEqual(avisa(junto),[]);
+  assert.deepEqual(avisa(Object.assign({},junto,{expenses:v.expenses.concat(Object.assign({},oct,{id:"oct-b"}))})),[]);
+  // Los dos lo avisaron sin red: un solo sello, y el mes siguiente avisa.
+  const b=dicho(con(Object.assign({},v,{subsVigila:[otra]}),oct));
+  assert.equal(solo.subsAvisado[0].id,b.subsAvisado[0].id);
+  assert.deepEqual(avisa(con(junto,fila("Cine en casa","2026-11-05",13.99,{id:"nov"}))),["nov"]);
+});
+test("la pasarela sola no dice qué comercio es",()=>{
+  const pp=(m,d,x,p)=>fila(m,d,x,Object.assign({obName:"PayPal"},p));
+  const s0=estado(["05","06","07","08","09"].map((m,i)=>pp("Juegos Club",`2026-${m}-05`,i<2?9.99:10.49)));
+  const s=Object.assign({},s0,{subsVigila:[c.cbVigilancia(modelo(s0).items[0],s0,AHORA)],subsAvisado:[]});
+  assert.deepEqual(Array.from(s.subsVigila[0].tiendas),["juegos club"]);
+  assert.deepEqual(avisa(con(s,pp("Zapatos Norte","2026-10-08",49),pp("Juegos Club","2026-10-05",10.49,{id:"suyo"}))),["suyo"]);
+  // Si el banco no dice ningún nombre no hay a quién vigilar: la hoja lo dice en vez de prometerlo.
+  const l=serie("Movimiento",5,3,Array(7).fill(9.99)), it={key:"k",nombre:"Movimiento",per:"mes",cada:1,mkeys:["movimiento"],filas:l.map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}))};
+  assert.equal(c.cbVigilancia(it,estado(l),AHORA).tiendas.length,0);
+});
+/* ---- La tabla (segundo repaso, 24/12) ----
+   Nombre vigilado x nombre del cargo x importe. Un nombre no basta nunca: quien cobra por otros se llama igual en todas sus compras,
+   y no hay lista que los tenga a todos. "si" = vuelve a cobrar; "duda" = mira este cobro; "" = callar. Todo contra 9,99. */
+test("tabla: nombre vigilado, nombre del cargo e importe",()=>{
+  const X=[9.99,11.49,49,2.99], N=(merchant,obName)=>({merchant,obName});
+  const SI=["si","duda","",""], IGUAL=["duda","","",""], NO=["","","",""], filas=[];
+  // El mismo nombre, sea tienda o quien cobra por otros.
+  ["Cine en casa","Google","Apple.com/bill","PayPal","GoCardless","Braintree","Square","Amazon","O2"].forEach(n=>filas.push([N(n),N(n),SI]));
+  // Coincide solo quien cobra: con otro importe se calla y con el mismo no se afirma.
+  ["PayPal","Google","Apple","Google Payment Ireland Limited","GoCardless","Amazon Payments Europe","Square","Braintree","Un cobrador nuevo"].forEach(p=>
+    filas.push([N("Juegos Club",p),N("Tienda de zapatos",p),IGUAL],[N("Juegos Club",p),N("Juegos Club",p),SI],[N("Juegos Club",p),N("Juegos Club"),SI]));
+  // El código, la sucursal o la forma jurídica de detrás no hacen otro comercio.
+  [["SPOTIFY P2A4B1","SPOTIFY P9Z7C3"],["SPOTIFY P2A4B1","Spotify"],["Spotify","SPOTIFY P9Z7C3"],["SPOTIFY*P2A4B1","Spotify AB Stockholm"],["Cine en casa 4521","Cine en casa 9932"],["Cine en casa","Cine en casa, S.L."]].forEach(([a,b])=>filas.push([N(a),N(b),SI]));
+  // Otro comercio que se parece, y nombres que no dicen nada.
+  [["Cine en casa","Cine del barrio"],["Google One","Google Play"],["Farmacia 0453","Farmacia 0999"],["O2","1Password"],["Bar Paco","Bar Pepe"]].forEach(([a,b])=>filas.push([N(a),N(b),NO]));
+  // Renombrado a mano: lo que manda el banco es lo único que coincide.
+  filas.push([N("Pelis","Cine en casa"),N("Cine en casa"),IGUAL],[N("Cine en casa"),N("Pelis","Cine en casa"),IGUAL],[N("Movimiento","Cine en casa"),N("Cine en casa"),SI]);
+  const mal=[];
+  filas.forEach(([v,g,debe])=>{
+    const l=serie(v.merchant,5,3,Array(7).fill(9.99),{obName:v.obName}), s=estado(l);
+    const it={key:"k",nombre:v.merchant,cat:"suscripciones",per:"mes",cada:1,mkeys:v.merchant==="Movimiento"?[]:[c.catKey(v.merchant)],filas:l.map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}))};
+    const w=Object.assign({},s,{subsVigila:[c.cbVigilancia(it,s,AHORA)],subsAvisado:[]});
+    const sale=X.map(x=>c.cbNuevos(con(w,fila(g.merchant,"2026-10-05",x,{obName:g.obName}))).map(y=>y.como).join("+"));
+    if(sale.join()!==debe.join()) mal.push([v.merchant,v.obName,"<-",g.merchant,g.obName,"sale",sale.join("|"),"debe",debe.join("|")].join(" "));
+  });
+  assert.deepEqual(mal,[]);
+});
+test("meses irregulares y juntos: enero y febrero son dos cobros",()=>{
+  assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:13,freq:"mes",months:[1,2,7,9]},CADA3("Nube Pro",[["2026-01-05",10],["2026-02-05",10],["2026-07-05",13],["2026-09-05",13]]))),[[10,13,433,100,4]]);
+});
+test("dos cargos iguales el mismo día con la misma referencia son dos avisos, uno cada uno",()=>{
+  let s=con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{id:"a",extId:"R"}),fila("Cine en casa","2026-10-05",13.99,{id:"b",extId:"R"})); const l=[];
+  for(let i=0;i<5;i++) c.cbAvisa(s,{toast:f=>l.push(f()),set:f=>{ s=f(s); }});
+  assert.equal(l.length,2); assert.equal(s.subsAvisado.length,2);
+});
+test("dos suscripciones de la misma empresa: la que sigue activa no avisa como si fuera la dada de baja",()=>{
+  const APPLE=[...serie("Apple.com/bill",5,1,Array(9).fill(9.99)),...serie("Apple.com/bill",18,1,Array(9).fill(10.99))], s0=estado(APPLE), m=modelo(s0);
+  const pon=x=>{ const it=m.items.find(i=>i.filas.at(-1).amount===x); return Object.assign({},s0,{subsVigila:[c.cbVigilancia(it,s0,AHORA)],subsAvisado:[]}); };
+  const f=(d,x,id)=>fila("Apple.com/bill",d,x,{id});
+  [[9.99,"05",10.99,"18"],[10.99,"18",9.99,"05"]].forEach(([suya,ds,otra,dd])=>{
+    const s=pon(suya); assert.equal(s.subsVigila[0].varias,true);
+    assert.deepEqual(clase(con(s,f("2026-10-"+dd,otra,"o1"),f("2026-11-"+dd,otra,"o2"))),[],"la otra "+otra);
+    assert.deepEqual(clase(con(s,f("2026-10-"+dd,otra,"o1"),f("2026-10-"+ds,suya,"mia"))),[["mia","si"]]);
+    // Un importe parecido que no es de ninguna, o la otra dos veces el mismo mes: se avisa sin afirmar que es ella.
+    assert.deepEqual(clase(con(s,f("2026-10-07",11.49,"rara"))),[["rara","duda"]]);
+    assert.deepEqual(clase(con(s,f("2026-10-"+dd,otra,"o1"),f("2026-10-"+(+dd+3+"").padStart(2,"0"),otra,"o2"))),[["o2","duda"]]);
+    // Y una marcada no esconde a la otra de «han subido».
+    assert.equal(!!c.cbVigilada(m.items.find(i=>i.filas.at(-1).amount===otra),s.subsVigila),false);
+  });
+  // Vigiladas las dos y una cobra antes de tiempo: la suya lo sabe, y manda sobre la que duda.
+  const dos=Object.assign({},s0,{subsVigila:[...pon(9.99).subsVigila,...pon(10.99).subsVigila],subsAvisado:[]});
+  assert.deepEqual(clase(con(dos,f("2026-10-01",10.99,"pronto"))),[["pronto","si"]]);
+  const l=[]; let s=con(pon(9.99),f("2026-10-07",11.49,"rara2")); c.cbAvisa(s,{toast:g=>l.push(g()),set:g=>{ s=g(s); }});
+  assert.match(l[0],/11,49/); assert.doesNotMatch(l[0],/vuelto a cobrar/);
+});
+test("no se calla un cobro de verdad: la subida entre varias, el del mismo día y el de referencia repetida",()=>{
+  const varias=vigilada(serie("Cine en casa",20,6,[2.99,2.99,2.99,2.99]));
+  assert.deepEqual(clase(con(varias,fila("Cine en casa","2026-10-05",17.99,{id:"sube"}))),[["sube","duda"]]);
+  // El del día de la marca que ya estaba no es nuevo; el que llega después se cuenta sin decir que vuelven a cobrar.
+  const hoy=fila("Cine en casa","2026-09-26",13.99,{id:"hoy"});
+  assert.deepEqual(clase(vigilada([hoy])),[]);
+  assert.deepEqual(clase(con(vigilada(),hoy)),[["hoy","hoy"]]);
+  // El banco repite la referencia cada mes.
+  const s=dicho(con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{id:"oct",extId:"R"})));
+  assert.deepEqual(avisa(con(s,fila("Cine en casa","2026-11-05",13.99,{id:"nov",extId:"R"}))),["nov"]);
+});
+test("el retenido que tarda más de una semana en confirmarse, sin referencia, no es un cobro nuevo",()=>{
+  const ret=fila("Cine en casa","2026-09-25",13.99,{id:"ret",obPending:true}), s=vigilada([ret]);
+  const sin=Object.assign({},s,{expenses:s.expenses.filter(e=>e!==ret)});
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-10-04",13.99,{id:"f"}))),[]);
+  assert.deepEqual(avisa(con(sin,fila("Cine en casa","2026-10-25",13.99,{id:"oct"}))),["oct"]);
+});
+test("quitar la vigilancia la quita, y no vuelve porque el otro móvil avisara a la vez",()=>{
+  const base=Object.assign(vigilada(),{_savedAt:100}), cargo=fila("Cine en casa","2026-10-05",13.99);
+  const quita=Object.assign({},base,{subsVigila:[],_savedAt:200}), otro=Object.assign(dicho(con(base,cargo)),{_savedAt:300});
+  [[quita,otro],[otro,quita]].forEach(([a,b])=>{ const r=c.fusionarEstado3(base,a,b,{}), s=r.estado||r.state||r; assert.equal(s.subsVigila.length,0); assert.deepEqual(avisa(con(s,cargo)),[]); });
+});
+test("sobrevive a sincronizar con otro móvil, a la copia, a la exportación y a cambiar de móvil",()=>{
+  const base=Object.assign(estado(CINE()),{_savedAt:100});
+  const pone=(k,t)=>Object.assign({},base,{subsVigila:[Object.assign({},vigilada().subsVigila[0],{id:"vg-"+k,nombre:k})],subsAvisado:[],_savedAt:t});
+  const r=c.fusionarEstado3(base,pone("a",200),pone("b",300),{}), s=r.estado||r.state||r;
+  assert.deepEqual(Array.from(s.subsVigila,v=>v.nombre).sort(),["a","b"]);
+  const cargo=fila("Cine en casa","2026-10-05",13.99,{id:"oct"}), v=dicho(con(vigilada(),cargo));
+  // Marcada en los dos, un cargo es un aviso.
+  assert.deepEqual(avisa(con(Object.assign({},s,{subsAvisado:[]}),cargo)),["oct"]);
+  // Lo que sube a la nube y baja a un móvil nuevo.
+  const nube=JSON.parse(JSON.stringify(c.slimForCloud(v)));
+  assert.deepEqual(nube.subsVigila,JSON.parse(JSON.stringify(v.subsVigila)));
+  assert.deepEqual(avisa(Object.assign({},nube,{expenses:v.expenses})),[]);
+  assert.deepEqual(avisa(con(Object.assign({},nube,{expenses:v.expenses}),fila("Cine en casa","2026-11-05",13.99,{id:"nov"}))),["nov"]);
+  assert.equal(c.validateBackupSnapshot(Object.assign({investments:[]},JSON.parse(JSON.stringify(v)))).ok,true);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.mcRedactForExport(v.subsVigila))),JSON.parse(JSON.stringify(v.subsVigila)));
+});
+test("página de baja: solo la oficial de quien se conoce, https y con su fecha",()=>{
+  const va=n=>{ const b=c.cbPagina([n]); return b&&new URL(b.url).hostname; };
+  const oficiales={"Netflix.com":"www.netflix.com","SPOTIFY P2A4":"www.spotify.com","Disney Plus":"help.disneyplus.com","DISNEY+":"help.disneyplus.com",
+    "Google YouTube":"www.youtube.com","GOOGLE *Google One":"support.google.com","Google Play":"play.google.com","APPLE.COM/BILL":"account.apple.com","Apple Music":"account.apple.com","Microsoft 365":"account.microsoft.com",
+    "PlayStation Network":"www.playstation.com","OpenAI ChatGPT":"help.openai.com","Claude.ai":"claude.ai","Dropbox":"www.dropbox.com","Deezer":"support.deezer.com","Filmin":"ayuda.filmin.es"};
+  Object.keys(oficiales).forEach(n=>assert.equal(va(n),oficiales[n],n));
+  // Lo que se parece, o no se pudo comprobar, se queda sin botón.
+  ["Amazon","Amazon Prime","AMZN Prime ES","AMZN Mktp ES","Disneyland Paris","Apple Store Diagonal","Google Cloud","Google","Microsoft Store","Claude Peluqueros","HBO Max","DAZN","Gimnasio Roble",""].forEach(n=>assert.equal(va(n),null,n));
+  const filas=Array.from(vm.runInNewContext("CB_BAJAS",c));
+  // La dirección entera: es la que enlaza o nombra la ayuda oficial apuntada a su lado. Cambiarla pide volver a mirarla.
+  assert.deepEqual(filas.map(b=>b.url),[
+    "https://www.netflix.com/cancelplan",
+    "https://www.spotify.com/account/subscription/manage/",
+    "https://help.disneyplus.com/es/article/disneyplus-cancel",
+    "https://www.youtube.com/paid_memberships",
+    "https://support.google.com/googleone/answer/9056360?hl=es",
+    "https://play.google.com/store/account/subscriptions",
+    "https://account.apple.com/account/manage/section/subscriptions",
+    "https://account.microsoft.com/services/microsoft365",
+    "https://www.playstation.com/es-es/support/store/cancel-ps-store-subscription/",
+    "https://help.openai.com/es-es/articles/7232927-canceling-your-chatgpt-subscription",
+    "https://claude.ai/settings/billing",
+    "https://www.dropbox.com/account/billing",
+    "https://support.deezer.com/hc/es/articles/214349245",
+    "https://ayuda.filmin.es/es/support/solutions/articles/47001259971"
+  ]);
+  filas.forEach(b=>assert.match(b.f,/^2026-\d\d-\d\d$/));
+});
+test("el aviso sale una vez por cargo, por la notificación y en pantalla, y queda apuntado",()=>{
+  const nat=[], toasts=[]; let s=con(vigilada(),fila("Cine en casa","2026-10-05",13.99,{id:"a1"}),fila("Cine en casa","2026-11-05",13.99,{id:"a2"}));
+  const o={nat:{showNotification:x=>{ nat.push(x); return Promise.reject(new Error("sin permiso")); }},toast:f=>toasts.push(f()),set:f=>{ s=f(s); }};
+  assert.equal(c.cbAvisa(s,o),true); assert.equal(s.subsAvisado.length,1);
+  // Si el estado aún no se ha repintado, el mismo cargo no se repite: sale el otro.
+  assert.equal(c.cbAvisa(Object.assign({},s,{subsAvisado:[]}),o),true);
+  assert.equal(c.cbAvisa(s,o),false);
+  // React puede pasar dos veces por el mismo cambio.
+  let u=null; const w0=con(vigilada(),fila("Cine en casa","2026-12-04",13.99,{id:"a4"}));
+  c.cbAvisa(w0,{toast:()=>{},set:f=>{ u=f(f(w0)); }}); assert.equal(u.subsAvisado.length,1);
+  assert.equal(nat.length,2); assert.equal(toasts.length,2); assert.equal(s.subsAvisado.length,2);
+  assert.notEqual(nat[0].tag,nat[1].tag);
+  assert.match(nat[0].gotoTarget,/^exp\|13\.99\|Cine en casa$/); assert.match(nat[0].body,/Cine en casa.*13,99/); assert.equal(toasts[0],nat[0].body);
+  // En el navegador, sin notificaciones, sale en pantalla.
+  let w=con(vigilada(),fila("Cine en casa","2026-12-05",13.99,{id:"a3"})); assert.equal(c.cbAvisa(w,{toast:o.toast,set:f=>{ w=f(w); }}),true); assert.equal(toasts.length,3);
+});
+test("la puerta suma su botón a la respuesta de siempre y, si algo no carga, la deja como estaba",async()=>{
+  const prueba=async(carga,botones)=>{
+    let fn=()=>({tarjeta:{titulo:"x",botones:[{texto:"suyo"}]}});
+    const g={t:k=>k,Promise,window:{cbBotones:()=>botones},trozoCarga:carga,MC_CHAT:{pregunta:(id,x,f)=>{ assert.equal(id,"dinero"); const a=fn; fn=f; return a; }}};
+    vm.runInNewContext(read("src/lazy/chat-bajas-puerta.js"),g);
+    return Array.from((await fn()).tarjeta.botones,b=>b.texto);
+  };
+  assert.deepEqual(await prueba(()=>Promise.resolve(),[{texto:"ver"}]),["suyo","ver"]);
+  assert.deepEqual(await prueba(()=>Promise.resolve(),[]),["suyo"]);
+  assert.deepEqual(await prueba(()=>Promise.reject(new Error("sin red")),[{texto:"ver"}]),["suyo"]);
+});
