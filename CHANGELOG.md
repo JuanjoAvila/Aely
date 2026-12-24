@@ -1,13 +1,3 @@
-## [4.26.357] — 2026-12-25 · Candidata de beta: menos trabajo en cada gesto
-
-- **Por qué**: en un móvil de 120 Hz, los primeros 10 s daban unos 10 saltos por segundo al moverse, y asentada, 2. No eran parones largos: eran muchos trozos de 8 a 34 ms, casi todos con el dedo puesto.
-- **Cambiar de pestaña**: Ajustes, cerrado, se pintaba tres veces, y la cifra del widget (`monthBudgetStats`) se rehacía cuatro. Ahora Ajustes no se pinta y la cifra solo se rehace si cambian sus datos.
-- **Deslizar**: `freezeShell` ya no mide la página si no se ha rodado hace poco.
-- **Al abrir**: los ensayos en seco de las hojas esperan a que pasen 2,5 s sin tocar y van de uno en uno; Metas y Deudas se montan en reposo; y aplicar la lectura de la nube no repite claves, lápidas ni nombres que ya venían preparados.
-- **Medido** en la nube, con el ritmo de toques de una persona: de 4,0 a 2,8 y de 2,6 a 1,3 saltos por segundo. El banco no reproduce el móvil: falta verlo allí.
-- **Pruebas**: `gesto-ligero`, nueva; ampliadas las de la lectura y los ensayos.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.356] — 2026-12-24 · Candidata de beta: menos tirones al abrir
 
 - **El tirón de los primeros segundos**: medido en un móvil de verdad, moverse recién abierta la app perdía de 51 a 56 fotogramas, y ya asentada, uno. La lectura de la nube casaba todos los gastos de una pieza en el hilo que dibuja. Ahora las claves de cada gasto y la mezcla van por tramos (`mezclaPorTramos`, el mismo código de una vez o por ratos), soltando el hilo entre medias; si algo cambia a media lectura, se repite por ratos.
