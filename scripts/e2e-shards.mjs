@@ -52,7 +52,6 @@ export const PESOS_E2E = {
   "e2e/dos-moviles-convergen.spec.mjs": 109,
   "e2e/invitada-local-apartado.spec.mjs": 106,
   "e2e/asistente-ordenes.spec.mjs": 105,
-  "e2e/chat-bajas.spec.mjs": 101,
   "e2e/cartera-inversiones.spec.mjs": 102,
   "e2e/gasolina-taxi.spec.mjs": 96,
   "e2e/bancos-descarga-incompleta.spec.mjs": 91,

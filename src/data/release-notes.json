@@ -1,52 +1,5 @@
 [
  {
-  "v": "4.26.352",
-  "d": "2026-12-24",
-  "t": {
-   "es": "Qué suscripciones han subido",
-   "en": "Which subscriptions went up",
-   "ca": "Quines subscripcions han pujat"
-  },
-  "items": {
-   "es": [
-    "Pregúntale a la ardilla «¿En qué se me va el dinero?» y te enseña qué suscripciones han subido y cuánto más pagas al mes. Marca las que te sobren y te lleva a la página de baja de las más conocidas.",
-    "Si quieres, vigila las que des de baja y te avisa cuando vea un cobro parecido."
-   ],
-   "en": [
-    "Ask the squirrel “Where is my money going?” and it shows which subscriptions went up and how much more you pay a month. Tick the ones you don't need and it takes you to the cancellation page of the best-known ones.",
-    "If you like, it keeps an eye on the ones you cancel and lets you know when it sees a similar charge."
-   ],
-   "ca": [
-    "Pregunta a l'esquirol «En què se me'n van els diners?» i t'ensenya quines subscripcions han pujat i quant més pagues al mes. Marca les que et sobrin i et porta a la pàgina de baixa de les més conegudes.",
-    "Si vols, vigila les que donis de baixa i t'avisa quan vegi un cobrament semblant."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Inicio, toca la ardilla y «¿En qué se me va el dinero?». BIEN: si alguna suscripción ha subido, sale un botón para verlas. MAL: ha subido una y no sale.",
-    "Toca ese botón. BIEN: cada una dice de cuánto a cuánto y desde qué mes, como sus cobros en Gastos. MAL: un importe o un mes no es ese.",
-    "Marca una y sigue. BIEN: dice lo que ahorras al mes y sale su página de baja, o que se da de baja en su web. MAL: abre otra página.",
-    "Deja puesto el aviso, toca «Listo» y luego «Ver lo que vigilo». BIEN: está en la lista y se puede quitar. MAL: no aparece o no se quita.",
-    "Mira lo que te queda en Inicio antes y después de marcarla. BIEN: es la misma cifra. MAL: cambia."
-   ],
-   "en": [
-    "On Home, tap the squirrel and “Where is my money going?”. RIGHT: if a subscription went up, there is a button to see them. WRONG: one went up and there is no button.",
-    "Tap that button. RIGHT: each one says from how much to how much and since which month, like its charges in Spending. WRONG: an amount or a month is different.",
-    "Tick one and carry on. RIGHT: it says what you save a month and shows its cancellation page, or that you cancel it on their website. WRONG: it opens another page.",
-    "Leave the alert on, tap “Done” and then “See what I'm watching”. RIGHT: it is on the list and you can remove it. WRONG: it isn't there or can't be removed.",
-    "Look at what you have left on Home before and after ticking it. RIGHT: it is the same figure. WRONG: it changes."
-   ],
-   "ca": [
-    "A Inici, toca l'esquirol i «En què se me'n van els diners?». BÉ: si alguna subscripció ha pujat, surt un botó per veure-les. MALAMENT: n'ha pujat una i no surt.",
-    "Toca aquell botó. BÉ: cadascuna diu de quant a quant i des de quin mes, com els seus cobraments a Despeses. MALAMENT: un import o un mes no és aquell.",
-    "Marca'n una i continua. BÉ: diu el que estalvies al mes i surt la seva pàgina de baixa, o que es dona de baixa al seu web. MALAMENT: obre una altra pàgina.",
-    "Deixa posat l'avís, toca «Fet» i després «Veure el que vigilo». BÉ: és a la llista i es pot treure. MALAMENT: no hi surt o no es treu.",
-    "Mira el que et queda a Inici abans i després de marcar-la. BÉ: és la mateixa xifra. MALAMENT: canvia."
-   ]
-  }
- },
- {
   "v": "4.26.351",
   "d": "2026-12-24",
   "t": {

@@ -3947,20 +3947,6 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
-  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
-     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
-  useEffect(function(){
-    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
-    let vivo=true;
-    const tm=setTimeout(function(){
-      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
-        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
-        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
-        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
-      }).catch(function(){});
-    },3000);
-    return function(){ vivo=false; clearTimeout(tm); };
-  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
     const g=gamifOf(vista, totals, budgetStreak);
