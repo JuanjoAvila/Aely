@@ -167,7 +167,7 @@ test("«Aún no se ha cobrado» con la marca de pago del banco: el aviso dice qu
   await ficha.locator('[data-act="no-es"]').click();
   await ficha.locator('[data-act="aun-no"]').click();
   await expect(ficha).toHaveCount(0);
-  await expect(page.locator(".toast")).toHaveText("Luz pasa a Para revisar");
+  await expect(page.locator(".toast")).toHaveText("Luz pasa a Por revisar");
   await expect(recibos.getByTestId("plan-review").locator('[data-review="unconf"]')).toContainText("Luz");
   await expect(recibos.getByTestId("plan-review").locator('[data-review="unconf"]')).toContainText("Sin cargo del banco");
 });
@@ -187,7 +187,7 @@ test("píldora: si ningún banco con recibos tiene saldo conocido, no sale", asy
   await expect(recibos.getByTestId("plan-llega")).toHaveCount(0);
 });
 
-test("accesibilidad: cada fila de «Por pagar» y «Para revisar» lleva una frase completa en aria-label", async ({ page }) => {
+test("accesibilidad: cada fila de «Por pagar» y «Por revisar» lleva una frase completa en aria-label", async ({ page }) => {
   // El nombre se corta con elipsis en pantalla; el lector lee nombre · banco · cuándo · importe (auditoría 2026-11-07).
   const fixed = [recibo("a", "Agua", 30.5, 19), recibo("l1", "Luz", 55, 3)];
   const recibos = await abrePlan(page, { accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 3000 }], fixed, expenses: [] });

@@ -228,9 +228,9 @@ test("secciones con su cuenta, y la de una sola vez no dice «al mes» ni suma a
 test("cada recibo lleva su día, no el logo del banco", async ({ page }) => {
   await appLista(page);
   await abreTusRecibos(page);
-  await expect(fila(page, "Luz").locator(".dt")).toHaveText("5DÍA");
+  await expect(fila(page, "Luz").locator(".dt")).toHaveText("5día");
   // IBI va en dos pagos: la casilla dice el mes del próximo.
-  await expect(fila(page, "IBI").locator(".dt .m")).not.toHaveText("DÍA");
+  await expect(fila(page, "IBI").locator(".dt .m")).not.toHaveText("día");
   await expect(hub(page).locator(".v4-bills-row .mono-logo img")).toHaveCount(0);
 });
 
