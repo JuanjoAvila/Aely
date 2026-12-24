@@ -1,5 +1,105 @@
 [
  {
+  "v": "4.26.348",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Los cobros del día 1, en su mes",
+   "en": "Charges on the 1st, in the right month",
+   "ca": "Els cobraments del dia 1, al seu mes"
+  },
+  "items": {
+   "es": [
+    "Un cobro hecho de madrugada el día 1 ya cuenta en ese mes en Suscripciones, en Recibos y en el Plan. Antes podía salir en el mes anterior.",
+    "El mes anterior deja de enseñar ese cobro dos veces y el nuevo ya no lo pide otra vez."
+   ],
+   "en": [
+    "A charge made in the small hours of the 1st now counts in that month in Subscriptions, in Bills and in the Plan. It could show up in the previous month before.",
+    "The previous month no longer shows that charge twice, and the new one no longer asks for it again."
+   ],
+   "ca": [
+    "Un cobrament fet de matinada el dia 1 ja compta en aquell mes a Subscripcions, a Rebuts i al Pla. Abans podia sortir al mes anterior.",
+    "El mes anterior deixa d'ensenyar aquest cobrament dues vegades i el nou ja no el torna a demanar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, busca una que se cobre el día 1 y pasa por los últimos meses. BIEN: un cobro en cada mes, el día 1. MAL: un mes con dos y el siguiente sin ninguno.",
+    "En Plan → Recibos, mira un recibo del día 1 que el banco ya cobró este mes. BIEN: está en «Ya pagados». MAL: sigue pendiente.",
+    "Compara el total de Recibos y el de Suscripciones del mes con lo que cobró el banco. BIEN: cuadran. MAL: falta o sobra un cobro.",
+    "Abre un recibo que enlazaste a mano. BIEN: sigue enlazado al mismo cargo. MAL: se ha soltado o pide confirmarlo otra vez."
+   ],
+   "en": [
+    "In Spending → Subscriptions, find one charged on the 1st and go through the last few months. RIGHT: one charge in each month, on the 1st. WRONG: one month has two and the next has none.",
+    "In Plan → Bills, look at a bill due on the 1st that the bank has already charged this month. RIGHT: it is under “Already paid”. WRONG: it is still pending.",
+    "Compare the month's total in Bills and in Subscriptions with what the bank charged. RIGHT: they match. WRONG: a charge is missing or extra.",
+    "Open a bill you linked yourself. RIGHT: it is still linked to the same charge. WRONG: it has come loose or asks you to confirm it again."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, busca'n una que es cobri el dia 1 i passa pels últims mesos. BÉ: un cobrament a cada mes, el dia 1. MALAMENT: un mes amb dos i el següent sense cap.",
+    "A Pla → Rebuts, mira un rebut del dia 1 que el banc ja ha cobrat aquest mes. BÉ: és a «Ja pagats». MALAMENT: continua pendent.",
+    "Compara el total de Rebuts i el de Subscripcions del mes amb el que ha cobrat el banc. BÉ: quadren. MALAMENT: hi falta o hi sobra un cobrament.",
+    "Obre un rebut que vas enllaçar a mà. BÉ: continua enllaçat al mateix càrrec. MALAMENT: s'ha deixat anar o demana confirmar-lo una altra vegada."
+   ]
+  }
+ },
+ {
+  "v": "4.26.347",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Respuestas a tus avisos y más sitio en el ordenador",
+   "en": "Replies to your reports and more room on a computer",
+   "ca": "Respostes als teus avisos i més lloc a l'ordinador"
+  },
+  "items": {
+   "es": [
+    "Cuando cuentas un problema, la respuesta llega a «Tus avisos» y trae el botón para seguir: elegir el banco, abrir la ayuda o ir a donde se arregla.",
+    "En el ordenador, la app aprovecha el ancho de la ventana, y la tecla Escape cierra lo que tengas abierto encima.",
+    "Ajustes y el perfil se abren y se cierran con más suavidad.",
+    "Si se cierra tu sesión, Inicio y Mis bancos te lo dicen y puedes entrar desde ahí mismo.",
+    "En «A dónde va tu sueldo», Recibos cuenta solo recibos y Deudas cuenta tus deudas."
+   ],
+   "en": [
+    "When you report a problem, the reply arrives in “Your reports” with the button you need next: choose the bank, open the help or go to where it's fixed.",
+    "On a computer, the app makes use of the width of the window, and the Escape key closes whatever is open on top.",
+    "Settings and your profile open and close more smoothly.",
+    "If you get signed out, Home and My banks tell you and you can sign in right there.",
+    "In “Where your pay goes”, Bills counts only bills and Debts counts your debts."
+   ],
+   "ca": [
+    "Quan expliques un problema, la resposta arriba a «Els teus avisos» amb el botó per continuar: triar el banc, obrir l'ajuda o anar on s'arregla.",
+    "A l'ordinador, l'app aprofita l'amplada de la finestra, i la tecla Escape tanca el que tinguis obert a sobre.",
+    "Ajustos i el perfil s'obren i es tanquen amb més suavitat.",
+    "Si es tanca la teva sessió, Inici i Els meus bancs t'ho diuen i pots entrar des d'allà mateix.",
+    "A «On va el teu sou», Rebuts compta només rebuts i Deutes compta els teus deutes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En el ordenador, abre la app con la ventana grande y hazla más ancha y más estrecha. BIEN: el contenido crece y encoge con ella, centrado y sin nada cortado. MAL: se queda en una columna fina o algo se sale.",
+    "En el ordenador, abre Ajustes y pulsa Escape. Repite con el perfil, con Apuntar y con la ficha de un gasto. BIEN: se cierra solo lo de arriba. MAL: no pasa nada o se cierran dos cosas.",
+    "Abre y cierra Ajustes y el perfil varias veces seguidas y luego toca algo de la pantalla de debajo. BIEN: se mueve sin tirones y el toque responde. MAL: se atasca o la pantalla no responde.",
+    "En Plan, abre «A dónde va tu sueldo». BIEN: Recibos dice cuántos recibos y Deudas cuántas deudas, con los importes de siempre. MAL: habla de cuotas o cambia algún importe.",
+    "Cierra tu sesión desde el perfil, mira Mis bancos y vuelve a entrar. BIEN: ofrece entrar y al hacerlo vuelven tus bancos. MAL: dice que no tienes ninguno o no vuelven."
+   ],
+   "en": [
+    "On a computer, open the app in a large window and make it wider and narrower. RIGHT: the content grows and shrinks with it, centred and with nothing cut off. WRONG: it stays in a thin column or something spills out.",
+    "On a computer, open Settings and press Escape. Repeat with your profile, with Add and with an expense's details. RIGHT: only the top one closes. WRONG: nothing happens or two things close.",
+    "Open and close Settings and your profile several times in a row, then tap something on the screen underneath. RIGHT: it moves without stutters and the tap responds. WRONG: it gets stuck or the screen doesn't respond.",
+    "In Plan, open “Where your pay goes”. RIGHT: Bills says how many bills and Debts how many debts, with the same amounts as before. WRONG: it mentions instalments or an amount changes.",
+    "Sign out from your profile, look at My banks and sign in again. RIGHT: it offers to sign you in and then your banks come back. WRONG: it says you have none or they don't come back."
+   ],
+   "ca": [
+    "A l'ordinador, obre l'app amb la finestra gran i fes-la més ampla i més estreta. BÉ: el contingut creix i s'encongeix amb ella, centrat i sense res tallat. MALAMENT: es queda en una columna fina o alguna cosa se surt.",
+    "A l'ordinador, obre Ajustos i prem Escape. Repeteix-ho amb el perfil, amb Apuntar i amb la fitxa d'una despesa. BÉ: es tanca només el de sobre. MALAMENT: no passa res o es tanquen dues coses.",
+    "Obre i tanca Ajustos i el perfil diverses vegades seguides i després toca alguna cosa de la pantalla de sota. BÉ: es mou sense estrebades i el toc respon. MALAMENT: s'encalla o la pantalla no respon.",
+    "A Pla, obre «On va el teu sou». BÉ: Rebuts diu quants rebuts i Deutes quants deutes, amb els imports de sempre. MALAMENT: parla de quotes o canvia algun import.",
+    "Tanca la teva sessió des del perfil, mira Els meus bancs i torna a entrar. BÉ: ofereix entrar i en fer-ho tornen els teus bancs. MALAMENT: diu que no en tens cap o no tornen."
+   ]
+  }
+ },
+ {
   "v": "4.26.346",
   "d": "2026-12-24",
   "t": {
