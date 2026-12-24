@@ -105,7 +105,7 @@ test.describe("Cada cifra, la de su pantalla", () => {
     const mas = page.locator(".page-scroll-host").getByTestId("pr6-due-more");
     if (await mas.count()) await mas.first().tap();
     await expect(filas).toHaveCount(4);
-    const plan = await filas.evaluateAll((els) => els.map((e) => [e.querySelector(".pr6-nm").textContent, e.querySelector(".d").textContent, e.querySelector(".am").textContent]));
+    const plan = await filas.evaluateAll((els) => els.map((e) => [e.querySelector(".pr6-nm .pr6-ic").nextSibling.textContent, e.querySelector(".d").textContent, e.querySelector(".am").textContent]));
     expect(chat).toEqual(plan.filter((x) => +x[1] >= 23 && +x[1] <= 29));
     expect(chat.map((x) => x[0])).toEqual(["Móvil e internet", "Alquiler", "Luz"]);
     expect(total).toBe(chat.reduce((a, x) => a + ct(x[2]), 0));
@@ -145,7 +145,7 @@ async function enRecibos(page, esperadas) {
   const mas = page.locator(".page-scroll-host").getByTestId("pr6-due-more");
   if (await mas.count()) await mas.first().tap();
   await expect(filas).toHaveCount(esperadas);
-  return filas.evaluateAll((els) => els.map((e) => [e.querySelector(".pr6-nm").textContent, e.querySelector(".d").textContent, e.querySelector(".am").textContent]));
+  return filas.evaluateAll((els) => els.map((e) => [e.querySelector(".pr6-nm .pr6-ic").nextSibling.textContent, e.querySelector(".d").textContent, e.querySelector(".am").textContent]));
 }
 const cargos = (r) => r.locator(".ch-cargo").evaluateAll((els) => els.map((e) => [e.querySelector(".ch-nm").firstChild.textContent, e.querySelector(".ch-dt b").textContent, e.querySelector(".ch-am").textContent]));
 async function enCategorias(page, cat, meses) {

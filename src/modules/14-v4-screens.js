@@ -391,6 +391,7 @@ function OjoImportes({set}){
    es para el modo normal y el sencillo sigue como estaba (SPEC Plan Recibos §0). Aquí no hay
    «Gestionar»: la puerta vive en Ajustes → Cambiar mis recibos (NO-GO §5bis.2). */
 function PlanBills({state, set, totals, charges, evidence, manageOpen, setManageOpen,onEditDebtDay}){
+  useMarcas();
   const [paidExpanded,setPaidExpanded]=useState(false);
   const [pendExpanded,setPendExpanded]=useState(false);
   const paidPanelId="v4-paid-panel";
@@ -429,7 +430,7 @@ function PlanBills({state, set, totals, charges, evidence, manageOpen, setManage
     return React.createElement("div",{className:"v4-mov"+(x.paid?" v4-paid":""),key:x.id},
       React.createElement("div",{className:"tile","aria-hidden":true}, x.day||"—"),
       React.createElement("div",{className:"nm"},
-        React.createElement("div",{className:"nm-title"}, x.paid?"✓ "+x.name:x.name,React.createElement(PlanConflictDot,{record:conflict})),
+        React.createElement("div",{className:"nm-title"}, x.paid&&"✓ ",/income|transfer/.test(x.kind)?x.name:reciboNom(state,x),React.createElement(PlanConflictDot,{record:conflict})),
         React.createElement("div",{className:"meta"}, rowSub(x)),
         x.kind==="debt"&&React.createElement(DebtDayPrompt,{debt:item,onOpen:onEditDebtDay})
       ),
@@ -774,6 +775,7 @@ function reponerBases(accounts, cuentas){
 function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setManageOpen, manageEdit, setManageEdit, showToast, onGoDebts, activo, onEditDebtDay, foco, clearFoco, tabs, onAbrirReparto}){
   const [revOpen,setRevOpen]=useState(false);
   const ancho=useAncho();
+  useMarcas();
   const [dueOpen,setDueOpen]=useState(false);
   const [paidOpen,setPaidOpen]=useState(false);
   const [entOpen,setEntOpen]=useState(false), [inOpen,setInOpen]=useState(false), [trOpen,setTrOpen]=useState(false);
@@ -965,8 +967,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     if(x.kind==="debt"||x.kind==="balloon") return enlaces[x.id]
       ? [enlazadoTxt(x),x.descuento?pr6PagasMas(x):entOf(x.bank).label]
       : (x.descuento?[pr6PagasMas(x)]:[t("pr6_cuota"),entOf(x.bank).label]);
-    const f=/^fixed_/.test(String(x.id))&&(state.fixed||[]).find(function(e){ return "fixed_"+e.id===x.id; });
-    const cat=f&&f.category&&CAT[f.category]?pr6CatDe(catName(f.category),f.name):"";
+    const c=reciboCat(state,x), cat=CAT[c]&&x.kind!=="oneoff"?pr6CatDe(catName(c),x.name):"";
     return [cat,entOf(x.bank).label,x.teDeben?pr6TeHanPagado(x.teDeben):""].filter(Boolean);
   };
   const subOf=function(x){ return subPartes(x).join(" · "); };
@@ -989,7 +990,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     return React.createElement("span",{className:"pr6-am"}, am,
       x.day!=null&&React.createElement("span",{className:"pr6-when"+(n!=null&&n<=1?" soon":"")}, cuando(x)));
   };
-  const esVariable=function(x){ const f=/^fixed_/.test(String(x.id))&&(state.fixed||[]).find(function(e){ return "fixed_"+e.id===x.id; }); return !!(f&&f.variable); };
+  const esVariable=function(x){ return !!reciboFijo(state,x).variable; };
   const plegado=function(open){ return open?null:{"aria-hidden":"true",inert:""}; };
   /* En la vista del mes siguiente la ficha no vale: enseña el estado de ESTE mes (pagado, cargo…).
      Un recibo o puntual abre su edición; una cuota, Deudas, como siempre. */
@@ -1006,13 +1007,13 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     const n=diasHasta(x);
     // El nombre se corta con elipsis en la fila; el lector de pantalla lee la frase entera
     // (nombre · banco · cuándo · importe) en vez de los trozos sueltos (auditoría 2026-11-07).
-    const lbl=[x.name,subOf(x),x.day!=null?cuando(x):"",(esVariable(x)?"≈ ":"")+eur(Math.abs(x.amount))].filter(Boolean).join(" · ");
+    const lbl=[reciboVisto(state,x),subOf(x),x.day!=null?cuando(x):"",(esVariable(x)?"≈ ":"")+eur(Math.abs(x.amount))].filter(Boolean).join(" · ");
     const fila=React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-recibo":x.id,"aria-label":lbl,onClick:function(){ if(sig) abrirSig(x); else abrir(x); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d"}, x.day||"—"),
         React.createElement("span",{className:"m"}, monthShort((sig?sigM:month)-1))),
       React.createElement("span",{className:"nm"},
-        React.createElement("span",{className:"pr6-nm"}, x.name,React.createElement(PlanConflictDot,{record:conflictOf(x)})),
+        React.createElement("span",{className:"pr6-nm"}, reciboNom(state,x),React.createElement(PlanConflictDot,{record:conflictOf(x)})),
         /* «categoría · banco» a la izquierda y «cuándo» debajo del importe, como Suscripciones (auditoría
            de diseño 237, P1-1): en un solo renglón con todo, lo de delante se cortaba en todos los
            tamaños. Si aun así no cabe, baja de renglón entre trozos; cortado, nunca. */
@@ -1033,24 +1034,25 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   };
   const revRow=function(x){
     const cobro=x.rv==="diff"||x.rv==="up"||x.rv==="cand";
-    const lbl=[x.name,enlaces[x.id]?tf("pr6_enlazado_x",{x:eur(Number(enlaces[x.id].x.amount))}):pr6Motivo(x),eur(cobro?x.cobrado:Math.abs(x.amount))].filter(Boolean).join(" · ");
+    const lbl=[reciboVisto(state,x),enlaces[x.id]?tf("pr6_enlazado_x",{x:eur(Number(enlaces[x.id].x.amount))}):pr6Motivo(x),eur(cobro?x.cobrado:Math.abs(x.amount))].filter(Boolean).join(" · ");
     const fila=React.createElement("button",{type:"button",className:"v4-charge pr6-rev",key:x.id,"data-recibo":x.id,"data-review":x.rv,"aria-label":lbl,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"pr6-ico","aria-hidden":"true"},
         React.createElement("svg",{width:19,height:19,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round"},
           React.createElement("path",{d:PR6_ICO[x.rv]||PR6_ICO.unconf}))),
       React.createElement("span",{className:"nm"},
-        React.createElement("span",{className:"pr6-nm"}, x.name,React.createElement(PlanConflictDot,{record:conflictOf(x)})),
+        React.createElement("span",{className:"pr6-nm"}, reciboNom(state,x),React.createElement(PlanConflictDot,{record:conflictOf(x)})),
         React.createElement("span",{className:"sub pr6-why"}, motivoFila(x))),
       // Lo cobrado de más o de menos se enseña tal cual lo cobró el banco.
       React.createElement("span",{className:"am num"}, eur(cobro?x.cobrado:Math.abs(x.amount))));
     return withDayPrompt(x,fila);
   };
   const pausadoRow=function(f){
-    return React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow pr6-skip",key:"p_"+f.id,"data-recibo":"fixed_"+f.id,"data-pausado":"1",
-      "aria-label":f.name+" · "+t("pr6_este_mes_no"),onClick:function(){ devolverAlMes(f); }},
+    const x={id:"fixed_"+f.id,name:f.name,item:f};
+    return React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow pr6-con-ic pr6-skip",key:"p_"+f.id,"data-recibo":"fixed_"+f.id,"data-pausado":"1",
+      "aria-label":reciboVisto(state,x)+" · "+t("pr6_este_mes_no"),onClick:function(){ devolverAlMes(f); }},
       React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},"–"),
       React.createElement("span",{className:"nm"},
-        React.createElement("span",{className:"pr6-nm"}, f.name),
+        React.createElement("span",{className:"pr6-nm"}, reciboNom(state,x)),
         React.createElement("span",{className:"sub"}, t("pr6_este_mes_no"))),
       React.createElement("span",{className:"am num"}, eur(occAmountIn(f,month,year))));
   };
@@ -1058,10 +1060,10 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     // Si el cargo no fue lo previsto, se dice cuánto fue (la cifra de la fila sigue siendo la previsión).
     const how=[x.aMano?t("pr6_a_mano_sub"):x.paidBank?tf("pr6_cargo_de",{bank:entOf(x.paidBank).label}):"",planChargeChanged(x)?tf("v4_charge_actual",{x:eur(x.paidAmount)}):"",
       x.descuento?pr6PagasMas(x):""].filter(Boolean).join(" · ");
-    return withDayPrompt(x,React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow",key:x.id,"data-recibo":x.id,onClick:function(){ abrir(x); }},
+    return withDayPrompt(x,React.createElement("button",{type:"button",className:"v4-charge v4-paid pr6-prow pr6-con-ic",key:x.id,"data-recibo":x.id,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},"✓"),
       React.createElement("span",{className:"nm"},
-        React.createElement("span",{className:"pr6-nm"}, x.name,React.createElement(PlanConflictDot,{record:conflictOf(x)})),
+        React.createElement("span",{className:"pr6-nm"}, reciboNom(state,x),React.createElement(PlanConflictDot,{record:conflictOf(x)})),
         React.createElement("span",{className:"sub"},
           x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
           how)),
@@ -1363,6 +1365,16 @@ function Pr6HojaHost({hostRef, render}){
    en catalán, con su artículo («més que l'agost», «més que el setembre»). */
 const PR6_CERRADO_DIAS=7;
 function pr6Cap(s){ s=String(s||""); return s.charAt(0).toUpperCase()+s.slice(1); }
+/* EL RECIBO, CON SU ICONO Y SU NOMBRE LIMPIO (órdenes 173 y 175.2, 24/12/2026): el logo si la marca es segura; si no, el icono de su
+   categoría o sus iniciales. Y si se llama como lo escribe el banco («GC RE OCTOPUS ENERGY»), se lee la marca: lo decide
+   `mcMarcaRecibo` (marcas.js), que respeta el nombre que puso él. Es solo para leer: guardar, emparejar y buscar siguen con `name`. */
+function reciboFijo(state, x){ return x.item||[].concat(state.fixed||[],state.oneoffs||[]).find(function(e){ return x.id==="fixed_"+e.id||x.id==="oneoff_"+e.id; })||{}; }
+function reciboCat(state, x){ return x.kind==="debt"||x.kind==="balloon"?"deudas":reciboFijo(state,x).category; }
+function reciboVisto(state, x){ return window.mcMarcaRecibo?mcMarcaRecibo(x.name,reciboCat(state,x),state.expenses):x.name; }
+function reciboNom(state, x){
+  return React.createElement(React.Fragment,null,
+    React.createElement("span",{className:"pr6-ic"},React.createElement(IconoDe,{nombre:x.name,cat:reciboCat(state,x),size:24})),reciboVisto(state,x));
+}
 /* La categoría de un recibo solo si dice algo que el nombre no dice: «Luz / Luz · Sabadell» repetía
    lo mismo dos veces (auditoría 216, N5). */
 function pr6CatDe(c,name){
@@ -2212,7 +2224,7 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
               React.createElement("span",{className:"d serif num"}, row.day||"—"),
               React.createElement("span",{className:"m"}, monthShort(m-1))),
             React.createElement("span",{className:"pr6-ficha-t"},
-              React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, row.name),
+              React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, reciboNom(state,row)),
               React.createElement("span",{className:"pr6-ficha-s"}, t("fj_debt_tag")+" · "+entOf(row.bank).label)),
             React.createElement("span",{className:"serif num pr6-ficha-a"}, eur(Math.abs(row.amount)))),
           x&&React.createElement("div",{className:"pr6-cargo","data-testid":"deuda-cargo","data-acredita":ce.acredita?"1":"0"},
@@ -2616,7 +2628,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         React.createElement("span",{className:"d serif num"}, dayF||"—"),
         React.createElement("span",{className:"m"}, monthShort(m-1))),
       React.createElement("span",{className:"pr6-ficha-t"},
-        React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, row.name),
+        React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, reciboNom(state,row)),
         React.createElement("span",{className:"pr6-ficha-s"}, sub)),
       // Compartido: arriba lo que cobra el banco y tu parte en su chip, como en el diseño (SPEC §2.6).
       React.createElement("span",{className:"serif num pr6-ficha-a","data-testid":"recibo-importe"}, eur(rv==="diff"||rv==="up"||rv==="cand"?aviso.cobrado:compartido?Number(f.bankAmount):Math.abs(row.amount)))),
@@ -3420,12 +3432,12 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   const filaEl=function(r){
     const f=fila(r);
     return React.createElement("button",{type:"button",className:"v4-charge pr6-row v4-bills-row"+(f.paused?" pr6-mg-off":""),key:r.kind+"_"+r.id,
-      "data-bill-id":r.id,"data-kind":r.kind,"aria-label":[r.name,f.sub,f.amt].filter(Boolean).join(" · "),onClick:function(){ tocarFila(r); }},
+      "data-bill-id":r.id,"data-kind":r.kind,"aria-label":[reciboVisto(state,r),f.sub,f.amt].filter(Boolean).join(" · "),onClick:function(){ tocarFila(r); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d serif num"}, f.d1),
         React.createElement("span",{className:"m"}, f.d2)),
       React.createElement("span",{className:"nm"},
-        React.createElement("span",{className:"pr6-nm"}, r.name||"—",React.createElement(PlanConflictDot,{record:planSyncConflict(state,r.kind==="debt"?"debts":r.kind,r.id)})),
+        React.createElement("span",{className:"pr6-nm"}, r.kind!=="flow"?reciboNom(state,r):r.name||"—",React.createElement(PlanConflictDot,{record:planSyncConflict(state,r.kind==="debt"?"debts":r.kind,r.id)})),
         React.createElement("span",{className:"sub"}, f.sub)),
       React.createElement("span",{className:"am serif num"+(f.income?" pos":"")}, f.amt));
   };
