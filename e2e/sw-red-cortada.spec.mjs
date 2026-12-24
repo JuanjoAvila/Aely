@@ -342,6 +342,10 @@ test("el worker viejo no suelta el mando: lo que ya bajó sirve sin esperarle", 
   } finally { await context.close(); await s.cierra(); }
 });
 
+// La puerta de verdad de las copias automáticas, sin pasar por Ajustes (allí hace falta cuenta). El conversor no sirve: su nombre nuevo solo está en lo bajado y el viejo lo encuentra.
+const copias = (page) => page.evaluate(() => { ReactDOM.createRoot(document.body.appendChild(document.createElement("div")))
+  .render(React.createElement(AutoBackupsPanel, { state: {}, uid: "e2e", showToast() {}, onClose() {} })); });
+
 /* Y si la app se cierra a mitad de esa copia: sin red, lo copiado abre, lo que no lo dice, y la siguiente apertura la termina. Otra
    pestaña abierta impide que el nuevo entre al cerrar. */
 test("la app se cierra a mitad de completarse: sin red no queda peor y la siguiente apertura termina", async ({ context }) => {
@@ -372,13 +376,15 @@ test("la app se cierra a mitad de completarse: sin red no queda peor y la siguie
     expect(await abierta(page)).toBe("nueva");
     await abreSubs(page);
     await expect(page.getByTestId("gastos-subs").first()).toContainText("Musica sintetica", { timeout: 10_000 });
-    await conversorAbre(page).then(() => { throw new Error("BANCO: el conversor ya estaba"); }, () => {});
+    await copias(page);
     await expect(page.locator(MEDIAS)).toContainText("Actualización incompleta");
+    expect(await page.evaluate(() => typeof window.CopiasVisor), "BANCO: esa pieza ya estaba copiada").toBe("undefined");
     expect(await page.evaluate(() => window.__trozoViejo), "se ha ejecutado un trozo de la anterior").toBeUndefined();
     context.antes = null;
     page = await cierraYabre(page, context, s.url + "index.html");
-    await page.waitForTimeout(3000);
-    await conversorAbre(page);
+    await copias(page);
+    await expect.poll(() => page.evaluate(() => typeof window.CopiasVisor), { message: "no ha terminado la copia", timeout: 15_000 }).toBe("function");
+    await expect(page.locator(MEDIAS)).toHaveCount(0);
     expect(await page.evaluate(() => window.__trozoViejo)).toBeUndefined();
   } finally { await context.close(); await s.cierra(); }
 });
