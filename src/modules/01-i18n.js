@@ -256,6 +256,7 @@ const LANG = {
     f_receipt_none:"Ningún recibo por pagar de ese mes encaja con este cargo.", f_receipt_diag:"Copiar datos para pedir ayuda",
     f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si paga el recibo entero, aunque cambie el importe; si es una parte, cancela. Contará en el Plan, no en tu presupuesto.",
     f_receipt_yes:"Confirmar pago completo", f_receipt_unlink:"Quitar del recibo",
+    f_receipt_cede:"Sustituye al cargo de {merchant} del {date}.",
     f_receipt_possible_same:"Puede ser el mismo cargo que {name} del {date}", f_receipt_other_payment:"Es otro pago",
     f_recibo_marca:"Es el cargo de tu recibo «{name}»: ya cuenta en el Plan y aquí no suma.", f_recibo_quiza:"Parece el cargo de tu recibo «{name}» y aquí no suma. ¿No lo es? Dilo y contará.", f_recibo_no:"No es este recibo", f_recibo_si:"Sí, es este recibo",
     f_locked_toast:"El banco fija el importe, la cuenta y si entra o sale dinero. La categoría sí se puede corregir aquí.",
@@ -611,6 +612,7 @@ const LANG = {
     f_receipt_none:"No bill left to pay that month matches this charge.", f_receipt_diag:"Copy details to get help",
     f_receipt_confirm:"Confirm payment of {name}", f_receipt_confirm_sub:"Charge: {merchant} · {amount} · {bank} · {date}. Expected: {expected} · {planned}. Confirm only if it pays the whole bill, even if the amount changed; cancel if it's only part. It counts in the Plan, not your budget.",
     f_receipt_yes:"Confirm full payment", f_receipt_unlink:"Remove from the bill",
+    f_receipt_cede:"Replaces the {merchant} charge of {date}.",
     f_receipt_possible_same:"This may be the same charge as {name} on {date}", f_receipt_other_payment:"It is another payment",
     f_recibo_marca:"This is the charge for your bill “{name}”: it's in the Plan and not added here.", f_recibo_quiza:"Looks like the charge for your bill “{name}”, so it's not added. If it isn't, say so and it will count.", f_recibo_no:"Not this bill", f_recibo_si:"Yes, it’s this bill",
     f_locked_toast:"The bank sets the amount, account and money direction. You can correct the category here.",
@@ -955,6 +957,7 @@ const LANG = {
     f_receipt_none:"Cap rebut per pagar d'aquell mes encaixa amb aquest càrrec.", f_receipt_diag:"Copia les dades per demanar ajuda",
     f_receipt_confirm:"Confirma el pagament de {name}", f_receipt_confirm_sub:"Càrrec: {merchant} · {amount} · {bank} · {date}. Previst: {expected} · {planned}. Confirma només si paga el rebut sencer, encara que canviï l'import; si és només una part, cancel·la. Comptarà al Pla, no al pressupost.",
     f_receipt_yes:"Confirma el pagament complet", f_receipt_unlink:"Treu del rebut",
+    f_receipt_cede:"Substitueix el càrrec de {merchant} del {date}.",
     f_receipt_possible_same:"Pot ser el mateix càrrec que {name} del {date}", f_receipt_other_payment:"És un altre pagament",
     f_recibo_marca:"És el càrrec del teu rebut «{name}»: ja compta al Pla i aquí no suma.", f_recibo_quiza:"Sembla el càrrec del teu rebut «{name}» i aquí no suma. Si no ho és, digues-ho i comptarà.", f_recibo_no:"No és aquest rebut", f_recibo_si:"Sí, és aquest rebut",
     f_locked_toast:"El banc fixa l'import, el compte i si entren o surten diners. La categoria sí que es pot corregir aquí.",
@@ -3208,18 +3211,6 @@ const MC_TZ="Europe/Madrid";
    app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
    con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
 function mcIsoDe(fmt, when){
-  // AL ABRIR, UN DÍA DE MADRID POR GASTO (24/12/2026): con 6.000 gastos Intl se llevaba una décima parte del primer
-  // dibujo, el atasco que se nota en el móvil. Desde 1980 Madrid va 1 o 2 h por delante de UTC: antes de las 22:00 UTC
-  // es el mismo día y desde las 23:00 el siguiente; solo la hora de en medio depende del cambio de hora y se pregunta.
-  // Si España cambiara de huso, `tests/dia-madrid-sin-intl.test.mjs` lo dice. El espejo del servidor da lo mismo.
-  let z=fmt.mcZona; if(z===undefined){ const o=fmt.resolvedOptions?fmt.resolvedOptions():{}; z=fmt.mcZona=(o.timeZone==="Europe/Madrid"||o.timeZone==="UTC")&&o.year&&o.month?[o.timeZone==="UTC",o.day?10:7]:null; }
-  const u=+when, h=z&&u>=315532800000&&u<4e12?(z[0]?0:Math.floor(u/36e5)%24):22;
-  if(h!==22){
-    // El texto de cada día se guarda: hacerlo de nuevo cuesta lo mismo que Intl. Son pocos miles por muchos años que haya.
-    const n=Math.floor((h===23?u+36e5:u)/864e5), v=mcIsoDe.dias||(mcIsoDe.dias=new Map()); let d=v.get(n);
-    if(!d) v.set(n,d=new Date(n*864e5).toISOString().slice(0,10));
-    return z[1]===10?d:d.slice(0,7);
-  }
   // Leer las piezas cuesta el doble que el texto y al abrir se llama dos veces por gasto: si el texto ya
   // viene en ISO, como en cualquier móvil al día, vale tal cual. Con ICU 72 no casa y van las piezas.
   const s=fmt.format(when); if(/^\d{4}-\d\d(-\d\d)?$/.test(s)) return s;
@@ -3268,8 +3259,8 @@ const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
 /* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
    ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
    enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
-function ahoraDelSaldo(s){
-  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+function ahoraDelSaldo(s, hoy){
+  const n=hoy||new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
   return s&&s.trAnchor===mkOf(sig) ? sig : n;
 }
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
@@ -3599,7 +3590,8 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    `applyAccountRole` los re-calculaba a mano con copias que divergían: el redondeo de TR salía de
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
-function insumosSaldoGasto(state){
+// `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
+function insumosSaldoGasto(state, hoy){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
   const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
@@ -3608,7 +3600,7 @@ function insumosSaldoGasto(state){
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
-  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
+  const now=new Date(), dia=ahoraDelSaldo(state, hoy), mesSaldo=startOfMonth(dia);
   const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
   const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
   const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
