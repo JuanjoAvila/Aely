@@ -4548,6 +4548,10 @@ function versionesDeGasto(s, faltan, rows){
   const porId=new Map(), ids=new Set(cand.map(function(e){ return e.id; }));
   (rows||[]).forEach(function(r){ if(r&&ids.has(r.id)) porId.set(r.id,r); });
   if(!porId.size) return out;
+  /* Si otro gasto ya ocupa en la nube la fecha, el importe y el comercio de la corrección, su alta se ignora
+     por repetida: borrar antes la fila vieja dejaba a la nube sin el gasto (Chatin, 24/12/2026). No se toca nada. */
+  const ocupada=function(e,fila){ return (rows||[]).some(function(r){ return !!r&&r.id!==e.id&&r.user_id===fila.user_id
+    &&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===Number(e.amount)&&(r.comercio||"")===(e.merchant||""); }); };
   const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
   cand.forEach(function(e){
     const fila=porId.get(e.id), nacio=fila?Date.parse(fila.created_at):NaN;
@@ -4559,7 +4563,7 @@ function versionesDeGasto(s, faltan, rows){
       return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
-      if(claves.some(function(k){ return at[k]>nacio; })) out.cambia.push(par);
+      if(claves.some(function(k){ return at[k]>nacio; })&&!ocupada(e,fila)) out.cambia.push(par);
       return;
     }
     // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
@@ -4571,7 +4575,7 @@ function versionesDeGasto(s, faltan, rows){
     let hora=0;
     puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
     if(!hora) return;
-    if(hora>nacio+VERSION_MARGEN_MS) out.gana.push(par); else out.pierde.push(e);
+    if(hora<=nacio+VERSION_MARGEN_MS) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(par);
   });
   return out;
 }
