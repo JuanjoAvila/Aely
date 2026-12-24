@@ -41,6 +41,7 @@ function ensayos() {
     env.ahora = fin;
   };
   env.ensaya = (el) => c.mcEnsayar(el);
+  env.fuera = () => c.mcEnsayosFuera();
   env.clases = clases;
   return env;
 }
@@ -98,6 +99,27 @@ test("con el dedo puesto o una hoja abierta no se ensaya por mucho que dure", ()
   assert.deepEqual(e.hechos, [], "ensayó con una hoja abierta encima");
   e.clases.delete("sheet-open"); e.pasa(2000);
   assert.equal(e.hechos.length, 1);
+});
+
+test("al cambiar de cartera o salir, la cola se vacía y lo que esperaba no llega a montarse", () => {
+  const e = ensayos();
+  e.pasa(1000); e.avisa("mc-splash-gone");
+  e.ensaya("de A"); e.ensaya("otra de A"); e.pasa(500);
+  e.fuera(); e.ensaya("de B");
+  e.pasa(20000);
+  assert.deepEqual(e.hechos.map((x) => x[0]), ["de B"], "se montó una hoja con los datos de la cartera anterior");
+});
+
+test("antes de cada montaje se mira si hay una hoja abierta, también en el primero", () => {
+  const e = ensayos();
+  e.clases.add("bills-open"); e.pasa(20000); e.ensaya("a"); e.ensaya("b");
+  assert.deepEqual(e.hechos, [], "ensayó encima de una hoja abierta");
+  e.clases.delete("bills-open");
+  while (!e.hechos.length) e.pasa(50);
+  e.clases.add("sheet-open"); e.pasa(20000);
+  assert.equal(e.hechos.length, 1, "el segundo no volvió a mirar");
+  e.clases.delete("sheet-open"); e.pasa(5000);
+  assert.equal(e.hechos.length, 2);
 });
 
 test("deslizar entre pestañas solo mide la página si acaba de moverse, y frena lo mismo que antes", () => {

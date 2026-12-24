@@ -2363,6 +2363,7 @@ function mcCalentarCapa(el){
    gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
 let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
 const _mcEnsayos=[];
+let _mcEnsayoGen=0;
 function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
@@ -2376,10 +2377,13 @@ function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()
   }catch(e){}
 })();
 function mcGestoVivo(){ const ya=performance.now(); return _mcDedos>0||ya-_mcGestoMs<(ya-_mcEntradaMs<12000?2500:600); }
-function mcEnsayar(el){ if(_mcEnsayos.push(el)===1) mcEnsayaUno(); }
-function mcEnsayaUno(aplazado){
-  const h=document.documentElement.classList, luego=function(){ setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayaUno(1); },1500); },700); };
-  if(mcGestoVivo()||(aplazado&&(h.contains("sheet-open")||h.contains("bills-open")))){ luego(); return; }
+function mcEnsayar(el){ if(_mcEnsayos.push(el)===1) mcEnsayaUno(_mcEnsayoGen); }
+// Cambia quien mira la app: la cola se vacía y el turno que quedara esperando ya no vale.
+function mcEnsayosFuera(){ _mcEnsayos.length=0; _mcEnsayoGen++; }
+function mcEnsayaUno(gen){
+  if(gen!==_mcEnsayoGen) return;
+  const h=document.documentElement.classList, luego=function(){ setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayaUno(gen); },1500); },700); };
+  if(mcGestoVivo()||h.contains("sheet-open")||h.contains("bills-open")){ luego(); return; }
   let host=null, root=null;
   try{
     host=document.createElement("div");
