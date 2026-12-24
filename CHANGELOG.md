@@ -1,3 +1,29 @@
+## [4.26.348] — 2026-12-24 · Candidata de beta: cada suscripción, con el logo de su marca
+
+- **Un logo equivocado es peor que ninguno**: el logo sale solo si el nombre es esa marca sin duda. Dos marcas en el mismo nombre, una dentro de otra palabra o una palabra corriente se quedan en el icono de la categoría, y en «Otros», en sus iniciales.
+- **Una sola tabla nombre → marca** (`src/lazy/marcas.js`), con el nombre limpio y el logo, y los trazos en `marcas-trazos.js`. Salen juntos en `public/marcas.js`, que se pide al abrir Gastos: hasta que llega, y si no llega, el icono de la categoría.
+- **`IconoDe`** (`02-ui-shared`) lo pinta en el calendario, el día, la lista, la ficha y «Añadir una incluida». «Va dentro de» lleva un aro a rayas; dos cobros el mismo día, los dos logos en diagonal.
+- **Prime Video, Disney+, SkyShowtime, HBO Max y Filmin** llevan el cuadro de su color. Origen y licencia de cada trazo que no traen los paquetes, en `scripts/marcas-cuadro.mjs`.
+- **Sin red**: `./marcas.js` entra en la lista de `public/sw.js`.
+- **La cabecera de Gastos**, en el tema claro, ya no echa una sombra negra al bajar; en el oscuro, igual.
+- **Peso**: la descarga principal queda en 636.626 B con gzip y 2.245.876 B minificada; no se toca ningún tope. `marcas.js` va aparte.
+- **Pruebas**: `marcas-logos` (Node, nombres que engañan) y `gastos-subs-logos` (navegador), nuevas; `gastos-calendario-subs`, ajustada.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.347.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.347] — 2026-12-24 · Candidata de beta: respuestas en «Tus avisos», el PC a lo ancho, Ajustes sin tirón, la sesión cerrada se dice y la hoja del sueldo cuenta lo suyo
+
+- **«Tus avisos» dice las ocho respuestas que faltaban**, con sus botones (elegir banco, abrir la ayuda, Mis bancos, Ajustes). Bajan en `avisos-resueltos.json` como `{id,e}`, sin servidor; una app anterior las descarta y sigue en «Enviado».
+- **El PC a lo ancho** (#1204, `html.mc-pc`): el contenido crece con la ventana, entre 1040 y 1440 px, y vale también en ventanas bajas (desde 420 px de alto). Antes una ventana baja caía a la columna del móvil. Escape cierra la capa de arriba, una por pulsación. Un iPad con trackpad no se toma por un ordenador.
+- **Ajustes y el perfil sin tirón**: al abrirlos, un `pointer-events` heredado obligaba a recalcular el estilo de las cuatro pestañas. Ahora los toques los para una capa (`.shell-tapa`) entre medias y lo de debajo no cambia.
+- **Sesión cerrada** (#1207): si la sesión se cierra sin que nadie salga, Inicio y «Mis bancos» lo dicen y llevan a entrar; antes los bancos desaparecían sin explicación. No sale a quien cerró sesión, a quien borró la cuenta ni sin red. Hogar y MyInvestor llevan el botón de entrar.
+- **Borrar la cuenta va con la sesión de quien lo pide**: si la respuesta llega con otra cuenta ya dentro, no se cierra ni se borra la de esa otra.
+- **«A dónde va tu sueldo»**: la fila de Recibos cuenta solo recibos y la de Deudas, deudas distintas, pagadas o no; antes contaba cuotas. «Ya pagados» dice los dos números. Ninguna cifra de dinero cambia.
+- **Peso**: la descarga principal queda en 636.227 B con gzip y 2.244.673 B minificada; no se toca ningún tope.
+- **Pruebas**: `sesion-cerrada` (en Node y en el navegador), `pc-ancho` y `ajustes-sin-tiron`, nuevas; `avisos`, `plan-reparto`, `dinero-ciclo` y `recibos-portada-prototipo`, ampliadas.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían la nube o los bancos suman al final lo que vigila la sesión cerrada (738 dependencias en 100 alcances). La huella viva de `backclose-handover` se declara de nuevo: Escape va en el tramo del botón «atrás» que vigila. Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.346] — 2026-12-24 · Candidata de beta: Gastos se queda en la sección que se dejó
 
 - **Por qué**: con el calendario de suscripciones abierto, ir un momento a Inicio o a Plan y volver acababa en Movimientos. Gastos reiniciaba la sección a los 1,5 s de salir, para que quien entraba a ver movimientos no aterrizara en otra.

@@ -43409,6 +43409,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionVista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -45926,6 +45946,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -48899,6 +48951,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -53593,6 +53677,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ownTransferRecent"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -60601,6 +60701,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ownTransferRecent"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "edge": [
@@ -63699,6 +63815,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "posicionLeidaMs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "edge": [
@@ -69502,6 +69642,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "edge": [
@@ -73928,6 +74092,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "unidades": true
@@ -77343,6 +77523,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "posicionLeidaMs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -83211,6 +83415,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "posicionLeidaMs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "edge": [
@@ -83872,6 +84100,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "edge": [
@@ -85591,6 +85835,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -88288,6 +88564,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -90606,6 +90914,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -92148,6 +92488,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -93678,6 +94050,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -95329,6 +95733,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -97121,6 +97557,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -98427,6 +98895,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -100107,6 +100607,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -102389,6 +102921,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -105228,6 +105792,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -106714,6 +107302,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -108504,6 +109124,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -110713,6 +111365,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -112469,6 +113153,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "native": [
@@ -114574,6 +115274,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -117512,6 +118244,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -119647,6 +120411,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -121407,6 +122203,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "native": [
@@ -123476,6 +124288,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -126286,6 +127130,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -130033,6 +130909,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "posicionLeidaMs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionVista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -133983,6 +134891,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "posicionLeidaMs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionVista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -136581,6 +137521,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -138349,6 +139321,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "native": [
@@ -140160,6 +141148,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -142189,6 +143209,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -143891,6 +144943,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -146702,6 +147786,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "edge": [
@@ -148247,6 +149363,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -149865,6 +151013,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "edge": [
@@ -151575,6 +152755,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -154277,6 +155489,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -157304,6 +158548,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -159943,6 +161219,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -162563,6 +163871,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -165209,6 +166549,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -167386,6 +168758,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionVista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -172611,6 +174003,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -175264,6 +176680,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -178005,6 +179453,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -182875,6 +184355,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -185877,6 +187389,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -188351,6 +189895,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -190504,6 +192080,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -192911,6 +194519,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -194935,6 +196575,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "clavesDeAntes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "edge": [
@@ -197610,6 +199282,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -199586,6 +201290,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -201117,6 +202853,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "native": [
@@ -204526,6 +206294,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -206047,6 +207847,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -209332,6 +211164,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -211922,6 +213786,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -214282,6 +216178,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -217330,6 +219258,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -221224,6 +223184,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -225603,6 +227595,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -228113,6 +230137,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -229579,6 +231635,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -231534,6 +233622,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -236571,6 +238691,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -238937,6 +241089,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -241315,6 +243499,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -244680,6 +246896,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -248069,6 +250317,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -251517,6 +253797,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -254667,6 +256979,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -258138,6 +260482,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "unidades": true
@@ -260641,6 +263001,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "unidades": true
@@ -263838,6 +266214,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -265811,6 +268219,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -268014,6 +270454,54 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -269678,6 +272166,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -271796,6 +274316,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "unidades": true
@@ -273446,6 +275982,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -275774,6 +278342,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -277839,6 +280439,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "unidades": true
@@ -279576,6 +282208,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -283090,6 +285754,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "selloDePosicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
       }
     ],
     "unidades": true
@@ -284161,6 +286857,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -285530,6 +288242,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -288156,6 +290884,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPideEntrar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionGuardada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_haySesion"
       }
     ],
     "unidades": true
@@ -290479,6 +293239,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -292787,6 +295579,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -295218,6 +298042,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -297469,6 +300325,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -300099,6 +302987,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true
@@ -301626,6 +304546,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaManoFuera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionMarca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcAvisosClaves"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_saliendo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_AVISO"
       }
     ],
     "unidades": true

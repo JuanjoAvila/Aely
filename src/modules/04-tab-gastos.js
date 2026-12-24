@@ -1614,7 +1614,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const enSubs=secc==="subs";
   useEffect(function(){
     if(!heavyOk||calOk) return undefined;
-    let vivo=true;
+    let vivo=true; marcasCarga();
     trozoCarga("calendario-subs.js","CalendarioSubs").then(function(){ if(vivo) setCalOk(true); },function(){ if(vivo&&enSubs) showToast(t("err_offline")); });
     return function(){ vivo=false; };
   },[heavyOk,calOk,enSubs]);
@@ -3937,7 +3937,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     ),document.body);
   return React.createElement(React.Fragment,null,main,
     React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){ setCat(exp,id,false,sub); }}),
-    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
+    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); },onSalir:swipe.close}),document.body));
 }
 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
