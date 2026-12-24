@@ -1,5 +1,0 @@
-{
-  "que": "Ingresos del banco que se pueden corregir y textos que sin cuenta no prometen nube",
-  "e2e": ["gastos-ficha-ingreso", "gastos-ficha-importe", "gastos-filtros-sin-cuenta", "gastos-sincronizar-alcance", "inicio-gastos-ronda-d"],
-  "node": ["sin-cuenta-textos", "ingreso-categoria", "i18n-keys", "notis-consentimiento"]
-}
