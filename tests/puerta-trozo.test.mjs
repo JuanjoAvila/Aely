@@ -24,7 +24,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js"}){
     document:{ implementation:{createHTMLDocument:()=>({adoptNode:s=>{ s.remove(); s.fuera=true; }})},
       createElement:()=>{ const s={remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
       if(M.cuelga){ M.colgados.push(s); return; }
-      // Como public/sw.js: contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
+      // Como el worker de la web publicada (hasta PESO 3): contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
       const tenia=M.cache, sirve=tenia||(M.red?NUEVO:null);
       setImmediate(()=>{ if(sirve) vm.runInContext(sirve,c); s.onload(); if(M.red) M.cache=NUEVO; });
     }}},
