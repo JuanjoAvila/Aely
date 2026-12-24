@@ -1666,12 +1666,13 @@ function App(){
   /* Con `sel` ({soloBanco, ent, aspsp}, la ficha de una cuenta) solo ese banco: «tocar un banco →
      sincronizar» leía todos (fallo 4 de la 277). De los brókers, solo si la cuenta es de uno. */
   const sincronizarAMano=function(sel){
-    const col=[], uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
+    const col=[], desde=Date.now(), uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
     const brk=!uno ? runBrokerSync({manual:true, collect:col})
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(col.trEfectivo) rows.trDesde=desde;
+      if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
@@ -1705,6 +1706,7 @@ function App(){
           if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
           applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
+          if(opts.collect&&typeof res.cash==="number"&&isFinite(res.cash)) opts.collect.trEfectivo=true;   // `filasSinAvisoTr`
           // Sin efectivo en la respuesta, el saldo de la cuenta de TR sigue el de antes: «al día» a secas mentía.
           if(res.cash==null && (st.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"; })) sinEfectivo.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
@@ -5305,7 +5307,7 @@ function App(){
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
       focusAspsp:banks.focus,focusVez:banks.vez,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
-    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
+    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
     React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),

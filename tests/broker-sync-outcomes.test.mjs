@@ -57,5 +57,10 @@ for(const tr of ["boot-expired","boot-disconnected"])await check("arranque gener
 await check("applyBrokerPositions que lanza es client_error y conserva el éxito MyInvestor",async()=>{
  const r=await run("ok","ok",{manual:true},false,true);assert.deepEqual(r.events,[{message:"tr_sync",detail:JSON.stringify({schema:1,code:"client_error",origin:"broker_manual_sync",snapshotAge:"unknown"})}]);assert.ok(r.messages.includes(ok("MyInvestor")));assert.equal(r.locked,false);
 });
+// El resumen quita el aviso rojo del saldo solo si consta que el puente trajo el efectivo (24/12/2026). Cero también es efectivo.
+for(const [cash,consta]of [[12.5,true],[0,true],[null,undefined],[undefined,undefined],["x",undefined],["",undefined]])await check("efectivo del puente "+cash+": "+(consta?"consta":"no consta"),async()=>{
+ const collect=[];await run({ok:true,positions:[],cash:cash},"none",{manual:true,collect:collect});assert.equal(collect.trEfectivo,consta);
+});
+await check("si guardar la lectura falla, el efectivo no consta",async()=>{const collect=[];await run({ok:true,positions:[],cash:12.5},"none",{manual:true,collect:collect},false,true);assert.equal(collect.trEfectivo,undefined);});
 console.log("broker-sync-outcomes: "+(count-failed)+" PASS / "+failed+" FAIL");
 if(failed)process.exit(1);

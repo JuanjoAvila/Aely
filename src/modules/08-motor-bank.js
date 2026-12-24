@@ -7944,6 +7944,15 @@ function filasConPuenteLeido(rows){
     return tf("bank_upd_puente",{bank:tr})+(movs<0?"":m.slice(movs));
   });
 }
+/* EL BANCO NO DIO EL SALDO DE TR Y EL PUENTE SÍ (24/12/2026): «al día» y, debajo, en rojo, que el saldo era el de antes.
+   Se quita solo si el que se ve se guardó en ESTA pulsación (`trDesde`): se mira el estado pintado, no la respuesta, que
+   puede no llegar a aplicarse. Con dos cuentas de TR no se sabe cuál es, y el aviso se queda. */
+function filasSinAvisoTr(rows, s){
+  const desde=rows&&rows.trDesde, cs=(s&&s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"; });
+  if(cs.length!==1 || !(s.lastTrCash>=desde) || !(Date.parse(cs[0].saldoLeidoAt)>=desde) || !saldoLoMandaPuenteNativo(s,"trade_republic")) return rows;
+  const rojo="⚠ "+tf("bank_read_balance",{bank:"Trade Republic"});
+  return rows.map(function(m){ return m===rojo ? tf("bank_upd_puente",{bank:"Trade Republic"}) : m; });
+}
 /* UNA FILA POR CADA BANCO CONECTADO, SIEMPRE (2/12/2026). Su captura de las 08:13: el resultado
    decía «Sabadell al día» y del efectivo de Trade Republic, conectado por Open Banking, ni una
    palabra. El servidor sí lo había leído, pero el resumen solo nombraba a los bancos cuyo saldo
