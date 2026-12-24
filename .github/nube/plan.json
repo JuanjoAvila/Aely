@@ -1,0 +1,6 @@
+{
+ "rojos": [
+  "e2e/dashboard-memo-profile.spec.mjs e2e/tr-emparejado-rendimiento.spec.mjs e2e/inicio-grafica-reservas.spec.mjs:60 e2e/fixtures-news.spec.mjs:30 e2e/fixtures-news.spec.mjs:41 e2e/inicio-v42.spec.mjs:161"
+ ],
+ "verdes": []
+}

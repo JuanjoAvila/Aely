@@ -84,8 +84,8 @@ function transport(){
    seedFlows:x=>x,fixMovInvasion:x=>x,fixRevoDupes:x=>x,fixInvAuto:x=>x,fixInvSold:x=>x,reconcileTR:x=>x,reconcileEarlyIncomeAnchors:x=>x,reservaMensualAlDia:()=>Promise.resolve()};
   const applyState=deps.setStateRaw;deps.setStateRaw=f=>{applyState(f);commitCloudFixture(app,c,deps,state);};
   const start=app.indexOf("const set=useCallback((updater,edited=true)=>"),end=app.indexOf("},[]);",start)+"},[]);".length;
-  const ef=app.indexOf("// Empuja el estado a la nube (debounced)"),a=app.indexOf("let tmr=null,vivo=true",ef),b=app.indexOf("const queue=function(){",a);
-  assert.ok(a>ef&&b>a);const send="const subidaVuelo={current:null};"+app.slice(a,b)+"envia();return subidaVuelo.current;";
+  const ef=app.indexOf("// Empuja el estado a la nube (debounced)"),a=app.indexOf("tmr=setTimeout(function(){",ef)+"tmr=setTimeout(function(){".length,b=app.indexOf("}, 1200);",a);
+  const send=app.slice(a,b).replace("pushAppState(uid,","return pushAppState(uid,");
   const names=Object.keys(deps),factory=vm.runInContext("(function("+names.join(",")+"){"+app.slice(start,end)+block(app,"const pushAppState=function(")+";"+block(app,"const syncFromCloud=function(")+";return {set,send:function(state){const uploadState=state;"+send+"}};})",c);
   const api=factory(...names.map(k=>deps[k]));
   return {state:()=>clone(state),edit:f=>{clock+=1000;api.set(f);},send:async()=>{clock+=1000;await api.send(state);await pullOkRef.current;},monthly:(s,id)=>c.applyReservaMensual(s,clock,id)};
