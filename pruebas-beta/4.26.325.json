@@ -1,5 +1,0 @@
-{
-  "que": "El enlace de recuperar contraseña pide siempre la nueva, y entrar, salir, el primer día y el arranque siguen igual",
-  "e2e": ["nueva-contrasena", "ajustes-entrar", "auth-disposal", "app-vacia", "primer-dia", "delete-account"],
-  "node": ["nueva-contrasena", "auth-disposal-fit", "i18n-keys", "i18n-bundle"]
-}
