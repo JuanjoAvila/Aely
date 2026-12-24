@@ -132,13 +132,12 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
   useEffect(function(){
     if(simple) return;
     var cancelled=false;
-    /* En transición: un `setState` normal desde un hueco libre pinta el segmento ENTERO de una vez (120-130 ms con la CPU
-       de un móvil, justo al abrir la app: 24/12/2026). Así va a trozos y se aparta si llega un dedo. */
-    const montar=function(id){ React.startTransition(function(){ setSegMounted(function(m){ return m[id]?m:Object.assign({},m,{[id]:true}); }); }); };
     mcScheduleIdle(function(){
       if(cancelled) return;
-      montar("deudas");
-      mcScheduleIdle(function(){ if(!cancelled) montar("metas"); }, 4000);
+      setSegMounted(function(m){ return m.deudas?m:Object.assign({},m,{deudas:true}); });
+      mcScheduleIdle(function(){
+        if(!cancelled) setSegMounted(function(m){ return m.metas?m:Object.assign({},m,{metas:true}); });
+      }, 4000);
     }, 4000);
     return function(){ cancelled=true; };
   },[simple]);

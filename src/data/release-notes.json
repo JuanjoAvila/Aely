@@ -1,43 +1,5 @@
 [
  {
-  "v": "4.26.357",
-  "d": "2026-12-25",
-  "t": {
-   "es": "Más suave al moverte",
-   "en": "Smoother to move around",
-   "ca": "Més suau en moure't"
-  },
-  "items": {
-   "es": [
-    "Cambiar de pestaña y deslizar cuesta menos, sobre todo en los primeros segundos.",
-    "Al abrir, la app deja para cuando no la tocas lo que puede esperar."
-   ],
-   "en": [
-    "Switching tabs and swiping takes less work, especially in the first few seconds.",
-    "On opening, the app leaves what can wait for when you are not touching it."
-   ],
-   "ca": [
-    "Canviar de pestanya i lliscar costa menys, sobretot en els primers segons.",
-    "En obrir, l'app deixa per a quan no la toques el que pot esperar."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Cierra Fuvy del todo, ábrela y muévete enseguida por las pestañas unos 10 segundos. BIEN: va más suave que antes. MAL: igual de tirones, o alguna pestaña no cambia.",
-    "Apunta un gasto y mira el widget. BIEN: la cifra cambia. MAL: se queda la de antes."
-   ],
-   "en": [
-    "Close Fuvy completely, open it and move around the tabs right away for about 10 seconds. RIGHT: it feels smoother than before. WRONG: just as jerky, or a tab does not change.",
-    "Add an expense and check the widget. RIGHT: the figure changes. WRONG: it keeps the old one."
-   ],
-   "ca": [
-    "Tanca Fuvy del tot, obre-la i mou-te de seguida per les pestanyes uns 10 segons. BÉ: va més suau que abans. MALAMENT: igual d'estrebades, o alguna pestanya no canvia.",
-    "Apunta una despesa i mira el widget. BÉ: la xifra canvia. MALAMENT: es queda la d'abans."
-   ]
-  }
- },
- {
   "v": "4.26.356",
   "d": "2026-12-24",
   "t": {
