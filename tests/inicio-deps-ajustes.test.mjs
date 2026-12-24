@@ -241,14 +241,6 @@ test("estado · ejecutando: los campos que leen de verdad están declarados", ()
     for (const k of leidos) assert.ok(BUD_ST.includes(k) || APARTE.includes(k), "dashboardBudgetStats leyó state." + k);
   }
 });
-test("estado · Gastos: lo que lee la respuesta de «¿Es la misma nómina?» está en RECIBO_STATE", () => {
-  const leidos = new Set(), s = estado({ reciboNo: ["x"], gemelos: [{ aviso: "", banco: "b" }] });
-  c.nominaRegistro(new Proxy(s, { get(t, k) { if (typeof k === "string") leidos.add(k); return t[k]; } }));
-  // Gastos y las lápidas entran por su lado en esos memos (`lapidasDef`).
-  const propios = ["expenses", "deleted", "_historyOwner", "obAbsorbedPending", "obAbsorbedConfirmed"], REC = [...vm.runInContext("RECIBO_STATE", c)];
-  assert.ok(leidos.has("reciboNo") && leidos.has("gemelos"));
-  for (const k of leidos) assert.ok(REC.includes(k) || propios.includes(k), "nominaRegistro leyó state." + k);
-});
 test("estado · cada campo declarado, mutado, obliga a recalcular; uno que no leen, no", () => {
   const s0 = estado(), s1 = fresca(s0);
   for (const k of ["goals", "tourSeen", "verNotes", "widgetPeriod", "_savedAt", "_goalSync", "lastSync"]) {
