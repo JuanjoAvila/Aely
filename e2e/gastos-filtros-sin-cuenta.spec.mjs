@@ -22,9 +22,9 @@ async function sinSesion(page) {
 }
 
 for (const [lang, pie, nube] of [
-  ["es", "Los gastos de este móvil se muestran aquí. No consulta tus bancos.", /nube/i],
-  ["en", "Expenses on this phone are shown here. It does not contact your banks.", /cloud/i],
-  ["ca", "Les despeses d'aquest mòbil es mostren aquí. No consulta els teus bancs.", /núvol/i],
+  ["es", "Ves los gastos de este móvil. No consulta tus bancos.", /nube|llegan solos/i],
+  ["en", "You see the expenses on this phone. Your banks aren't contacted.", /cloud|New expenses arrive/i],
+  ["ca", "Veus les despeses d'aquest mòbil. No consulta els teus bancs.", /núvol|arriben soles/i],
 ]) test(`sin cuenta, el pie de Filtros no habla de la nube (${lang})`, async ({ page }) => {
   await seedLoggedInDashboard(page, { settings: { lang, autoPrices: false, theme: "green" }, expenses: [GASTO_VIEJO] });
   await sinSesion(page);
