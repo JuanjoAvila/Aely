@@ -3925,6 +3925,8 @@
   /* Centrado con los dos bordes y `fit-content`, no con left:50%: así el aviso solo podía usar la mitad
      de la pantalla y una frase larga (el del informe del mes) salía en una columna estrecha (D-05). */
   .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;box-sizing:border-box;text-align:center;bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastsube .3s ease;}
+  .toque-espera{display:flex;margin-bottom:56px;align-items:center;gap:6px;padding:3px 6px 3px 18px;}
+  .toque-espera button{min-height:44px;padding:0 12px;background:none;border:0;color:var(--mint);font:inherit;}
   .toast.toast-low{bottom:calc(24px + var(--safe-bottom));}
   .offline-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:rgba(226,160,95,.16);border:1px solid rgba(226,160,95,.5);color:#E2A05F;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;z-index:210;white-space:nowrap;box-shadow:var(--shadow);}
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}
@@ -4202,7 +4204,18 @@ html:has(.aely-help-back) .askback{z-index:12001;}
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ seVe=true; if(lista) sale(true); }); }); });
   }).observe(document.body,{childList:true});
   // El motor de la voltereta y los gestos, sin parar nada: si no llega a tiempo, ella se va con la palabra.
-  var motor=document.createElement("script"); motor.src="ardilla.js"; document.head.appendChild(motor);
+  /* NINGÚN TROZO DE OTRA VERSIÓN SE EJECUTA (Chatin, 24/12/2026). Al salir de una versión, su service worker puede dar un
+     trozo suyo, o esta misma página en lugar del que no tiene, y los dos llegan como buenos. `stamp-version` pone el mismo
+     sello en la página y en cada trozo: se lee antes de ejecutarlo. Sin worker que mande (la APK) o sin sellar (desarrollo) no se mira. */
+  window.mcSello=navigator.serviceWorker&&navigator.serviceWorker.controller&&document.documentElement.dataset.mc;
+  window.mcSuyo=function(u,bien,mal){
+    if(!mcSello) return bien();
+    fetch(u).then(function(r){ return r.text(); }).then(function(x){
+      if(x.indexOf("mc:"+mcSello)<0){ if(window.mcAMedias) mcAMedias(); throw 0; }
+      bien();
+    }).catch(mal);
+  };
+  var motor=document.createElement("script"); motor.src="ardilla.js"; mcSuyo("ardilla.js",function(){ document.head.appendChild(motor); },function(){});
   // Cuatro vueltas de 100 ms y no una de 400: con el hilo ocupado por el bundle, una sola vencería antes de
   // que nadie avisara de que las imágenes ya habían llegado, y saldría la plana teniendo la buena.
   (function mira(){
@@ -4700,7 +4713,17 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     }
   },60);
   var b=document.getElementById("mcl-retry");
-  if(b) b.addEventListener("click",function(){ try{ location.reload(); }catch(e){} });
+  /* Si hay una versión esperando, entra esa: la portada sale siempre del paquete guardado y recargar a secas
+     repetiría la que no arranca (23/12/2026). Sin worker (la APK), recarga como siempre. */
+  if(b) b.addEventListener("click",function(){
+    var recarga=function(){ try{ location.reload(); }catch(e){} }, sw=navigator.serviceWorker;
+    if(!sw||!sw.controller){ recarga(); return; }
+    sw.getRegistration().then(function(r){
+      if(!r||!r.waiting){ recarga(); return; }
+      sw.addEventListener("controllerchange",recarga); setTimeout(recarga,3000);
+      r.waiting.postMessage("skipWaiting");
+    }).catch(recarga);
+  });
 })();</script>
 </body>
 </html>
