@@ -108,7 +108,7 @@ test("de una dirección que no está en la lista no sale nada: ni ruta, ni nombr
   const x = await guardado(page), red = x.c.filter((c) => c[1] >= 24 && /^red/.test(c[3])).map((c) => c[3]);
   expect(red.filter((r) => r === "red").length).toBeGreaterThanOrEqual(3);
   expect(red).toContain("red app_state");
-  expect(JSON.stringify(x)).not.toMatch(/zutano|privado|importe|ES91|1234|select|[/?=]/i);
+  expect(JSON.stringify(x)).not.toMatch(/zutano|privado|importe|0042|1234|select|[/?=]/i);
 });
 
 test("sin la beta no se apunta ni se carga nada", async ({ page }) => {
