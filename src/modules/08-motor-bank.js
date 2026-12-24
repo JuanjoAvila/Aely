@@ -502,7 +502,7 @@ function fixedPaymentExpenses(s,ym){
   (c.filas.get(ym)||[]).forEach(function(x){
     var bank=expenseBankOf(x);
     add(index.identity,fixedPaymentIdentity(bank,x),x);add(index.key,fixedExpenseKey(x),x);
-    if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!isManualExpenseSource(x.source)||!bank||bank==="efectivo"||
+    if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||!bank||bank==="efectivo"||
       (x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return;
     add(index.names,Math.round(Number(x.amount)*100),{row:x,name:" "+recNorm(x.obName!=null?x.obName:x.merchant)+" "});
   });
@@ -863,8 +863,7 @@ function reciboNoPon(s,claves,vetar,ahora){
    los últimos en caer: son pocos, los confirmó él uno a uno y perderlos deja a una persona «pendiente»
    sin que nada lo diga, mientras que un veto viejo de un cargo de hace meses ya no se vuelve a ver
    (revisión de la 231). */
-/* Tampoco caducan «no es un traspaso mío» (`traspasoNo|…`) ni las parejas de dividendo, que empiezan igual: si cayeran,
-   una pareja volvería sola y la otra se quedaría sin contar. */
+/* Tampoco caduca el veto «no es un traspaso mío» (`traspasoNo|…`): si cayera, la pareja reaparecería sola. */
 function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0; }
 function reciboNoTope(no,at){
   var claves=Object.keys(at);
@@ -895,7 +894,6 @@ function fixedPaymentProof(s,e,y,m,today){
     // Sin fila local la prueba viaja entre móviles; si sí está, una edición o nueva
     // atribución de deuda no debe conservar la confirmación del cargo anterior.
     var index=fixedPaymentExpenses(s,diaMadrid(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
-    rows=fixedPaymentSinCopias(rows,rows.find(function(x){ return x.id===p.expenseId; }));
     if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today,p.date)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
     var target=fixedBancoIn(e,m,y);
@@ -928,25 +926,13 @@ function fixedPaymentProof(s,e,y,m,today){
   })) return null;
   return p;
 }
-/* La copia del banco marcada como repetida no le discute el recibo a lo que él apuntó a mano: esa copia ya no suma en ningún
-   sitio, y contándola como rival el apunte volvía a Gastos con el recibo aún por pagar (23/12/2026). */
-function fixedPaymentSinCopias(rows,x){ return rows.filter(function(r){ return r===x||!r.possibleDup||!x||!isManualExpenseSource(x.source); }); }
-/* ¿Lo apuntado a mano dice que es ESE recibo? El banco cobra lo que cobra, pero a mano se escribe cualquier cosa: una compra de
-   500 en Ocio, o con la nota «no es el alquiler», desaparecía de Gastos por llamarse igual (23/12/2026). Su categoría tiene que
-   ser la del recibo; si el recibo no la tiene (al crearlo no se pide), una de recibos o la que dice su nombre. El nombre y la nota
-   solo pueden decir el recibo, «recibo», «pago» o su mes. Cualquier otra palabra es una duda, y con duda cuenta en Gastos. */
-function reciboDichoAMano(x,e,ym){
-  var c=x.category||"otros",suya=/^(otros|recibos)?$/,vale=" "+recNorm([e.name,"recibo pago mes de del",ym].concat(Object.values(MON_I18N).map(function(l){ return l.long[ym.slice(5)-1]; })).join(" "))+" ";
-  return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
-    recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
-}
 // `diaPrueba`: el día con que se guardó la prueba de este cargo, si se está releyendo (`fixedPaymentCorrida`).
 function fixedExpenseEligible(s,x,e,y,m,today,diaPrueba){
   var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
     fixedPaymentDate(diaPrueba&&String(x.date).slice(0,10)===diaPrueba?diaPrueba:x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
-    fixedPaymentSinCopias(fixedPaymentExpenses(s,diaMadrid(x.date).slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[],x).length===1&&
+    (fixedPaymentExpenses(s,diaMadrid(x.date).slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[]).length===1&&
     !fixedPaymentChargeOwner(s,x,e,y,m,today);
 }
 /* El BOOK de ESTE cargo aunque su identidad no case: misma ref, banco y céntimos, contabilizado de
@@ -1275,8 +1261,7 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
   if(posted&&persisted&&posted.kind==="expense"&&paidDay===recDay(posted.date)&&fixedPaymentCorrida(s,e,y*12+m)) persisted=false;
   return persisted?paidDay:null;
 }
-// `aMano`: la misma búsqueda por nombre, admitiendo lo apuntado a mano (`reciboApuntadoAMano`). Nunca da el recibo por pagado.
-function fixedPaymentState(s,e,y,m,today,aMano){
+function fixedPaymentState(s,e,y,m,today){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
   var target=fixedBancoIn(e,m,y);
   var bank=accOf(e),delMes=fixedPaymentUna(s,bank+"|"+ym+"|"+today,function(){
@@ -1318,9 +1303,9 @@ function fixedPaymentState(s,e,y,m,today,aMano){
   // nombre completo y los céntimos deben identificar un único recibo incluso en otra
   // entidad; un token genérico o importe parecido requiere confirmación expresa (10/10).
   var name=recNorm(e.name);
-  if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=4){
+  if(!proof&&!persisted&&!tx&&matches.length<2&&name.length>=4&&!fixedPaymentStoredProof(s,e,y,m)){
     var rows=fixedPaymentExpenseRows(s,name,ym,target).filter(function(x){
-      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source)&&reciboDichoAMano(x,e,ym))||diaMadrid(x.date).slice(0,7)!==ym) return false;
+      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||diaMadrid(x.date).slice(0,7)!==ym) return false;
       if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR"||expenseBankOf(x)==="efectivo") return false;
       if(Math.round(Number(x.amount)*100)!==Math.round(Number(target)*100)) return false;
       var merchant=recNorm(x.obName!=null?x.obName:x.merchant);
@@ -1365,16 +1350,9 @@ function fixedPaymentState(s,e,y,m,today,aMano){
    cobro que del anterior o el siguiente del mismo recibo, o un mensual se quedaría el del mes vecino.
    Hacia delante solo hasta hoy: lo que cobre el mes que viene se verá cuando llegue. → fila o null. */
 const RECIBO_VAR_DIAS=15, RECIBO_VAR_PCT=0.25;
-/* El barrido de palabras clave se recuerda por nombre: esto se pregunta por cada recibo y mes en cada pintado,
-   y al volver a la app era el sitio donde más tiempo se iba (23/12/2026). Las palabras son constantes. */
-const RECIBO_VAR_CAT=new Map();
 function fixedReciboVariable(e){
   var cats={agua:1,luz:1,gas:1};
-  if(!e) return false;
-  if(e.variable||cats[e.category]) return true;
-  var n=recNorm(e.name),v=RECIBO_VAR_CAT.get(n);
-  if(v===undefined){ if(RECIBO_VAR_CAT.size>500) RECIBO_VAR_CAT.clear(); v=!!cats[autoCategoryKw(n)]; RECIBO_VAR_CAT.set(n,v); }
-  return v;
+  return !!e&&(!!e.variable||!!cats[e.category]||!!cats[autoCategoryKw(recNorm(e.name))]);
 }
 function fixedPaymentFilasVar(s){
   var xs=s&&s.expenses; if(!Array.isArray(xs)) return new Map();
@@ -1439,18 +1417,6 @@ function gemeloBancoDeCuota(s,x){
       expenseBankOf(b)===expenseBankOf(x)&&Math.round(Number(b.amount)*100)===Math.round(Number(x.amount)*100);
   })||null;
 }
-// Los gastos de una deuda, en su orden. Se pregunta por cada deuda y mes varias veces en cada pintado, y cada vez se
-// recorría el histórico entero (23/12/2026). Se guarda por la lista: si cambia un gasto, la lista es otra.
-function debtFilas(s,id){
-  var xs=s&&s.expenses; if(!Array.isArray(xs)||!id) return [];
-  var cache=debtFilas.cache||(debtFilas.cache=new WeakMap()),por=cache.get(xs);
-  if(!por){
-    por=new Map();
-    xs.forEach(function(x){ if(!x||!x.debtId) return; var l=por.get(x.debtId); if(l) l.push(x); else por.set(x.debtId,[x]); });
-    cache.set(xs,por);
-  }
-  return por.get(id)||[];
-}
 /* Una cuota vinculada ya contabilizada puede adelantarse al vencimiento. El vínculo identifica
    la deuda; el cargo cercano identifica SU mes, también al cruzar el día 1. No reanclamos el
    saldo ni el principal: el banco ya incluye el pago (feedback 2/10/2026). */
@@ -1498,8 +1464,7 @@ function debtPaymentState(s,d,y,m,today){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
   };
-  var filas=debtFilas(s,d.id);
-  var rows=filas.filter(function(x){
+  var rows=(s.expenses||[]).filter(function(x){
     if(!base(x)) return false;
     /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
        175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
@@ -1531,7 +1496,7 @@ function debtPaymentState(s,d,y,m,today){
      se quedan cortas, cuentan como lo pagado hasta ahora. Una sola a mano junto a los trozos del banco
      sigue la regla de arriba: la eligió él para esa cuota. */
   var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
-  var trozos=x&&!x.debtManual?[]:filas.filter(function(r){
+  var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(diaMadrid(r.date)));
     return !!p&&p.key===y+"-"+m;
@@ -4399,29 +4364,6 @@ function trMonthlyImportPlan(s,add,txs,now){
   });
   return {rows:changed.size?rows:add,changed:changed};
 }
-/* LO QUE TRAE EL BANCO TAMBIÉN PUEDE SER OTRA IGUAL (23/12/2026). Una fila que ya cambió de cuenta y, después, otra
-   compra igual en una de las que tuvo: si el banco no da su referencia no se sabe cuál es, y al entrar suelta se
-   fundía con la siguiente igual (se veían dos compras de tres). Ante la duda el cambio se deshace ANTES de
-   importar, y se decide como si no se hubiera hecho. Ella misma no cuenta como otra: es su referencia o, sin
-   referencia, una sola en la cuenta en la que está. */
-function separaConElBanco(s, txs, links){
-  const cambiada=function(e){ return e&&e.obAccAntes; };
-  if(!(txs||[]).length||!(s.expenses||[]).some(cambiada)) return s;
-  // La pendiente que se contabiliza con otra referencia sigue siendo ella.
-  const movidas=obReconcilePending(s.expenses,txs,links).expenses.filter(cambiada);
-  const importes=new Set(movidas.map(function(e){ return e.amount; })), sola={}, otras=[];
-  txs.forEach(function(tx){
-    if(!tx||!importes.has(tx.amount)) return;
-    const f={date:String(tx.date),amount:tx.amount,merchant:tx.merchant||(tx.amount<0?"Ingreso":"Compra"),source:"ob",ent:tx.ent,obAcc:tx.acc}, k=keyOfExpenseLegacy(f);
-    const ella=movidas.find(function(e){
-      if(expenseBankOf(e)!==tx.ent||!clavesDeIgual(e).includes(k)) return false;
-      return tx.id?tx.id===e.extId||tx.id===e.obPendingRef:(!tx.acc||String(tx.acc)===String(e.obAcc))&&!sola[e.id];
-    });
-    if(ella){ if(!tx.id) sola[ella.id]=1; } else otras.push(f);
-  });
-  const rows=separaIguales(s.expenses,otras);
-  return rows===s.expenses?s:Object.assign({},s,{expenses:rows});
-}
 function importObExpenses(s, txs, links){
   if(!txs || !txs.length) return null;
   // El enriquecido de después no puede gastar otra vez el BOOK que ya cubrió un PDNG
@@ -4429,7 +4371,6 @@ function importObExpenses(s, txs, links){
   const response=obPendingResponses.get(txs);if(response)response.expenseIds=new Set((s.expenses||[]).map(function(e){return e&&e.id;}));
   const settled=obReconcilePending(s.expenses||[],txs,links), coveredPending=obCoveredPending(txs);
   if(settled.expenses!==s.expenses)s=Object.assign({},s,{expenses:settled.expenses});
-  s=separaConElBanco(s,txs,links);
   const ents=expenseBankEnts(s);
   const allow={}; ents.forEach(function(e){ allow[e]=1; });
   const daily=(s.accounts||[]).find(function(a){ return accDaily(a); });
@@ -4904,16 +4845,14 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
 function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
   const fijo=f && (s.fixed||[]).find(function(r){ return r && r.id===f.id; });
   if(!fijo || !x) return null;
-  // Lo apuntado a mano no paga el recibo: solo se veta, sin tocar su prueba ni su marca de pagado.
-  const solo=isManualExpenseSource(x.source) && (reciboSinMarca(x, s)||{}).f===fijo;
   const st=fixedPaymentState(s, fijo, y, m, today), identidad=reciboPagadoCon(st);
   // También el que casó por su nombre o cobrado antes (`expense`): no cuenta en Gastos, así que tiene que poder soltarse.
-  if(!solo && (!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x))) return null;
+  if(!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x)) return null;
   const claves=reciboNoClaves(fijo.id, reciboNoIdentidad(x), x.id);
-  if(!solo && claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
+  if(claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
   const ym=y*12+m;
   const fixed=(s.fixed||[]).map(function(e){
-    if(solo || e!==fijo) return e;
+    if(e!==fijo) return e;
     const n=Object.assign({}, e), proofs=Object.assign({}, e.paymentProofs);
     [ym, ym+1].forEach(function(k){ if(proofs[k] && proofs[k].identity===identidad) delete proofs[k]; });
     n.paymentProofs=proofs;
@@ -4926,15 +4865,6 @@ function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
 // La usan quien la repone y el diálogo que lo anuncia, para que digan lo mismo.
 function admiteMarcaDe(x, f){
   return !!x && !!f && !x.debtId && !metaDeGasto(x) && (x.source==="ob" || x.source==="ob-hist") && expenseBankOf(x)===accOf(f);
-}
-/* LO APUNTADO A MANO ES DEL RECIBO POR LO QUE DICE, NO PORQUE LO PAGUE (23/12/2026): deshacer su «no es este recibo» es
-   quitar el veto y nada más. Enlazarlo escribía un pago que nadie había dicho, y con el recibo ya pagado por el extracto
-   no cabía: el gasto se quedaba en Gastos sin vuelta atrás. → el estado sin el veto, o null si no es ese caso. */
-function sinVetoAMano(s, x, fijo, ahora){
-  const claves=x&&fijo&&isManualExpenseSource(x.source)?reciboNoDe(s, fijo.id, reciboNoIdentidad(x), x.id):[];
-  if(!claves.length) return null;
-  const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
-  return (reciboSinMarca(x, libre)||{}).f===fijo ? conSaldoMostrado(s, libre) : null;
 }
 /* CONFIRMAR A MANO EL PAGO CON UN CARGO DEL QUE SE DIJO «NO ES ESTE RECIBO» DESHACE AQUELLO: lo
    último que dijo la persona manda. Se levanta el veto (sin esto el vínculo se guardaba y el
@@ -4957,8 +4887,6 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
   // El diálogo se contestó sobre OTRO cargo (la fila cambió mientras estaba abierto): no se toca.
   if(expected && expected.identity!==identidad) return null;
   if(!fijo && !marcar) return null;
-  const aMano=sinVetoAMano(s, x, fijo, ahora);
-  if(aMano) return { state:aMano, e:null };
   const libre=Object.assign({}, s, reciboNoPon(s, claves, false, ahora||Date.now()));
   const link=fijo ? linkFixedPayment(libre, expenseId, fixedId, y, m, today, expected) : libre;
   /* Sin el veto el motor puede darlo por pagado él solo con ese cargo: también vale. Y si ni
@@ -5003,32 +4931,12 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
    `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
    entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
 const RECIBOS_SIN_MARCA=new WeakMap();
-/* El límite no decide qué cargo es de qué recibo, y va fuera de la clave: el gasto medio y el mes cerrado preguntan con
-   el límite de CADA mes (`closedMonthBudgetStats`) y tiraban la cuenta una vez por mes, ida y vuelta (23/12/2026). */
-const RECIBOS_SIN_MARCA_STATE=BUDGET_STATE.filter(function(k){ return k!=="budget"; });
-/* EL RECIBO QUE ÉL TAMBIÉN APUNTÓ A MANO ES UN SOLO PAGO (22/12/2026). Un alquiler de 500 apuntado con su nombre
-   contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
-   (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
-   sigue por pagar hasta que lo cobre el banco: aquí solo se decide que la fila no suma en Gastos.
-   Ante la duda NO se descarta el gasto, cuenta como siempre: otra categoría, otra cosa en el nombre o la nota (`reciboDichoAMano`), dos iguales, otro importe, otro mes, otro banco o efectivo,
-   apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
-   sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
-function reciboApuntadoAMano(s, f, y, m, today, st, filas){
-  const p=st.proof, id=reciboPagadoCon(st);
-  filas=filas.filter(function(r){ return isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f); });
-  if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId; });
-  if(!filas.length || fixedSinCobroIn(f,y,m)) return;
-  const x=fixedPaymentState(s,f,y,m,today,true).expense;
-  // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
-  if(filas.indexOf(x)>=0 && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){
-    return r && !r.possibleDup && esFilaDeBanco(r) && (r.reciboId===f.id && diaMadrid(r.date).slice(0,7)===diaMadrid(x.date).slice(0,7) || id===fixedPaymentIdentity(expenseBankOf(r),r)); })) return x;
-}
 function recibosSinMarcaDeMes(s, ym){
   // La clave es lo que lee el presupuesto, que lo vigila su prueba (inicio-deps-ajustes): con un campo fuera, Gastos se quedaba con lo de antes.
   // Los campos del estado se comparan sin montar otra lista: Gastos lo pregunta varias veces por fila y en «Todo» era un tercio de la espera (22/12/2026).
   const h=Math.floor(Date.now()/36e5), a=settingsDeps(s.settings,BUDGET_SETTINGS);
   let c=RECIBOS_SIN_MARCA.get(s.expenses);
-  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || RECIBOS_SIN_MARCA_STATE.some(function(k){ return s[k]!==c.s[k]; })){
+  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || BUDGET_STATE.some(function(k){ return s[k]!==c.s[k]; })){
     c={h:h,r:USER_CAT_RULES,s:Object.assign({},s),a:a,meses:new Map(),estados:new Map(),memo:new Map(),filas:null};
     RECIBOS_SIN_MARCA.set(s.expenses,c);
   }
@@ -5038,7 +4946,7 @@ function recibosSinMarcaDeMes(s, ym){
   if(!c.filas){
     c.filas=new Map();
     s.expenses.forEach(function(x){
-      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x) && !isManualExpenseSource(x.source)) return;
+      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x)) return;
       const k=diaMadrid(x.date).slice(0,7), l=c.filas.get(k);
       if(l) l.push(x); else c.filas.set(k,[x]);
     });
@@ -5055,10 +4963,10 @@ function recibosSinMarcaDeMes(s, ym){
       // Cada mes se mira desde él y desde el anterior: el estado del recibo es el mismo, se calcula una vez.
       let porMes=c.estados.get(f); if(!porMes) c.estados.set(f,porMes=new Map());
       let st=porMes.get(t); if(!st) porMes.set(t,st=fixedPaymentState(s,f,Y,M,today));
-      const id=st.proof && st.proof.kind==="expense" ? null : reciboPagadoCon(st);
-      let x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return esFilaDeBanco(r) && filas.indexOf(r)>=0; });
-      if(x ? !admiteMarcaDe(x,f) : t!==y*12+m || !(x=reciboApuntadoAMano(s,f,Y,M,today,st,filas))) return;
-      if(out.has(x)) return;
+      if(st.proof && st.proof.kind==="expense") return;
+      const id=reciboPagadoCon(st);
+      const x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return filas.indexOf(r)>=0; });
+      if(!x || out.has(x) || !admiteMarcaDe(x,f)) return;
       // Solo lo que si no contaría dos veces (lo mismo que mira `expenseCountsBudget`, que pregunta aquí).
       if(CAT_NEUTRAS[x.category] || traspasoPropioDerivado(x,s) || expenseIsTombstoned(x,del) || !expenseCountsCash(x,s)) return;
       out.set(x,{f:f,y:Y,m:M,today:today});
@@ -5346,70 +5254,21 @@ function cuotaAliasKey(e){
   return k ? ent+"|"+k : null;
 }
 const CUOTA_ALIAS_DIAS=15;
-/* LA CUOTA PUESTA A MANO VIAJA (23/12/2026). En una fila del banco la marca va en `source`; la del aviso del
-   móvil y la apuntada a mano no la pueden llevar ahí, así que el otro aparato no se enteraba y hacía otras
-   cuentas. Va en el estado, `state.cuotaMano` = {id del gasto: deuda}, y `fusionarEstado3` la junta fila a fila.
-   POR ID y no por `keyOfExpense`: dos avisos iguales comparten clave, y enlazar uno marcaba también el otro.
-   Quitada queda {no: clave}: `cuotaNo` es una lista entera y, si dos aparatos quitan a la vez, pierde una.
-   SIN TOPE, a propósito: cada entrada es un toque suyo, y un tope tiraría el enlace más antiguo sin decirlo. */
-function cuotaManoVal(s, e){
-  const m=s&&s.cuotaMano, id=String(e&&e.id||"");
-  return m&&id&&Object.prototype.hasOwnProperty.call(m,id)&&m[id]||null;
-}
-const cuotaManoNo=function(v){ return !!v&&typeof v==="object"; };
-/* ¿La quitó él? Un aparato sin actualizar solo deja `cuotaNo`, que es por clave: vale si esa clave no la puso
-   ya la quitada de otra fila igual. */
-function cuotaManoFuera(s, e){
-  const v=cuotaManoVal(s,e); if(!v||cuotaManoNo(v)) return !!v;
-  const k=keyOfExpense(e);
-  return (s.cuotaNo||[]).indexOf(k)>=0&&!Object.keys(s.cuotaMano).some(function(id){ const x=s.cuotaMano[id]; return cuotaManoNo(x)&&x.no===k; });
-}
-// → la deuda que él eligió para esa fila, o null.
-function cuotaManoDe(s, e){
-  const id=e&&e.amount>0&&!e.possibleDup?cuotaManoVal(s,e):null;
-  return id&&!cuotaManoFuera(s,e)&&(s.debts||[]).some(function(d){ return d&&d.id===id; })?id:null;
-}
-const cuotaViajaEnFila=function(e){ return expenseSourceForCloud(e).indexOf("~deuda.")>=0; };
-/* Y quitarla también llega: sin esto, el aparato que la recibió se la quedaba para siempre. La categoría la
-   trae la nube en la lectura siguiente, que ya no encuentra una cuota que proteger. */
-function cuotaManoQuita(s){
-  let out=s.expenses||[];
-  if(s.cuotaMano) out.forEach(function(e,i){
-    if(!e||!e.debtId||!e.debtManual||e.cuotaPend||cuotaViajaEnFila(e)||!cuotaManoFuera(s,e)) return;
-    if(out===s.expenses) out=out.slice();
-    const y=Object.assign({}, e); delete y.debtId; delete y.debtManual; out[i]=y;
-  });
-  return out===s.expenses||!s.expenses?s:Object.assign({}, s, { expenses:out });
-}
-/* «Esto no es la cuota», dicho en la ficha. → lo que cambia del estado. */
-function cuotaFuera(s, e){
-  const k=keyOfExpense(e), no=s.cuotaNo||[], out={};
-  if(no.indexOf(k)<0) out.cuotaNo=no.concat([k]).slice(-200);
-  if(cuotaManoVal(s,e)||(e.debtManual&&!cuotaViajaEnFila(e))){ out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[String(e.id)]={no:k}; }
-  return out;
-}
 function cuotasDeDeudaPorMarcar(s){
   const todas=((s&&s.debts)||[]).filter(function(d){ return d && d.id; });
   // La última cuota se reconoce aunque ya haya dejado el saldo a 0 (revisión de dinero 234, H-A2).
   const debts=todas.filter(function(d){ return debtCuotaReciente(d); });
   const alias=(s&&s.cuotaAlias)||{};
   const hayAlias=Object.keys(alias).length>0;
-  const out=[], tomado=new Set();
-  const exps=(s&&s.expenses)||[];
-  // Lo que él puso a mano en otro aparato, lo primero: ocupa su cuota y no compite con lo que se deduce.
-  if(s&&s.cuotaMano) exps.forEach(function(e){
-    const id=cuotaManoDe(s,e);
-    if(id&&(e.debtId!==id||!e.debtManual)){ tomado.add(e); out.push({ e:e, debtId:id, mano:true }); }
-  });
-  if(!debts.length && !hayAlias) return out;
+  if(!debts.length && !hayAlias) return [];
   const desde=cuotaDesdeMs();
   const no={}; ((s&&s.cuotaNo)||[]).forEach(function(k){ no[k]=1; });
-  const aMano=new Map(out.map(function(a){ return [a.e,a.debtId]; }));
-  const usada=cuotasUsadas(todas, aMano.size?exps.map(function(e){ return aMano.has(e)?Object.assign({},e,{category:DEUDA_CAT.id,debtId:aMano.get(e),debtManual:true}):e; }):exps);
+  const exps=(s&&s.expenses)||[];
+  const usada=cuotasUsadas(todas, exps);
   const cands=[], sueltos=[];
   exps.forEach(function(e){
     // Una aportación a meta ya tiene dueño: el motor no la reclama como cuota (una marca por gasto).
-    if(!e || tomado.has(e) || e.debtId || cuotaManoNo(cuotaManoVal(s,e)) || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
+    if(!e || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
     // A mano, solo si ya está en «Deudas» (se re-deduce la deuda tras reinstalar).
     if(isManualExpenseSource(e.source) && e.category!=="deudas") return;
     // Un traspaso o una inversión no casa SOLO con una cuota… salvo que él ya enseñó ese comercio
@@ -5433,6 +5292,7 @@ function cuotasDeDeudaPorMarcar(s){
     }
   });
   cands.sort(function(a,b){ return a.score-b.score; });
+  const out=[], tomado=new Set();
   cands.forEach(function(c){
     if(usada[c.key] || tomado.has(c.e)) return;
     usada[c.key]=1; tomado.add(c.e);
@@ -5459,24 +5319,19 @@ function expenseSourceActionSnapshot(s,id){
   if(!e)return null;
   // Un NO remoto sólo añade protección; el resto del movimiento y sus vínculos sí invalidan el acuse tardío.
   const row=Object.assign({},e);delete row.ownTransferRejected;
-  // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
-  delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía.
-  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }
 /* Aplica la pasada. Puro: devuelve `{state, marcadas}` (las filas YA marcadas, para subirlas) o
    null si no hay nada que marcar — así el efecto que la llama no entra en bucle. */
-function marcarCuotasDeDeuda(s0){
-  const s=s0?cuotaManoQuita(s0):s0, asig=cuotasDeDeudaPorMarcar(s);
-  if(!asig.length) return s===s0?null:{ state:s, marcadas:[] };
-  const por=new Map(), mano=new Set(); asig.forEach(function(a){ por.set(a.e, a.debtId); if(a.mano) mano.add(a.e); });
+function marcarCuotasDeDeuda(s){
+  const asig=cuotasDeDeudaPorMarcar(s);
+  if(!asig.length) return null;
+  const por=new Map(); asig.forEach(function(a){ por.set(a.e, a.debtId); });
   const marcadas=[];
   const expenses=(s.expenses||[]).map(function(e){
     if(!por.has(e)) return e;
     const n=Object.assign({}, e, { category:DEUDA_CAT.id, debtId:por.get(e) });
-    if(mano.has(e)){ n.debtManual=true; delete n.reciboId; delete n.goalId; delete n.metaPend; }   // como `marcarCuotaAMano`
     marcadas.push(n);
     return n;
   });
@@ -5505,7 +5360,6 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if((s.cuotaNo||[]).indexOf(k)>=0) out.cuotaNo=(s.cuotaNo||[]).filter(function(x){ return x!==k; });
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
-  if(!cuotaViajaEnFila(e)||cuotaManoVal(s,orig)){ out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[String(orig.id)]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
 /* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
@@ -6407,15 +6261,7 @@ function reconcileObDupes(state){
   /* Cashback: solo recat de la salida si hay rewardInv. setExpenseCat aún
      empareja por atributos — migrar a ID de fila antes de tocar el índice. */
   const recat=[];
-  const usadoTwin={}, div=dividendoRegistro(state), contar=function(e){ return e.amount<0?"ingreso":"otros"; };
-  /* De lo que él dijo de un dividendo no opina ninguna otra regla, y las dos categorías acaban como lo último dicho aunque
-     la nube traiga una vieja: firmes (`catStale`) hasta que las tenga. */
-  [div.par,div.medio].forEach(function(m){ m.forEach(function(o){ usadoTwin[o.id]=1; if(o.category!=="inversion") recat.push({ expense:o, cat:"inversion", firme:true }); }); });
-  div.espera.forEach(function(si,id){ if(si) usadoTwin[id]=1; });
-  div.vuelven.forEach(function(e){ usadoTwin[e.id]=1; recat.push({ expense:e, cat:contar(e), firme:true }); });
-  // La fila que es de un recibo no es un dividendo. Se apunta, o soltarla del recibo devolvería el «sí» viejo.
-  let dicho=null;
-  div.deRecibo.forEach(function(d){ dicho=reciboNoPon(Object.assign({},state,dicho),[dividendoClave(d.filas.filter(Boolean),"no")],true,d.at+1); });
+  const usadoTwin={};
   /* EL SAVEBACK QUE AVISA TR Y SUS DOS APUNTES DEL BANCO (16/11/2026). El aviso ya suma al fondo y no
      toca el efectivo; el banco trae después el abono (−X) y la retirada (+X), sin nombre. Juntos no
      mueven el saldo, pero el abono solo contaba como INGRESO del mes y la retirada como gasto «Otros».
@@ -6428,8 +6274,7 @@ function reconcileObDupes(state){
     const busca=function(signo, antes, despues){
       return exps.find(function(e){
         // Lo que él ya clasificó a mano (`catStale`/`catAckAt`) no se toca.
-        if(!esOb(e) || usadoTwin[e.id] || div.no.has(String(e.id)) || !sinComercioReal(e.obName!=null?e.obName:e.merchant) || e.ent!=="trade_republic" || e.catStale || e.catAckAt!=null || Math.round(Number(e.amount)*100)!==signo*c) return false;
-        if(reciboVetado(state,TRASPASO_NO,traspasoPropioClave(e))) return false;   // y si la nube ya la confirmó, queda su «no»
+        if(!esOb(e) || usadoTwin[e.id] || !sinComercioReal(e.obName!=null?e.obName:e.merchant) || e.ent!=="trade_republic" || e.catStale || e.catAckAt!=null || Math.round(Number(e.amount)*100)!==signo*c) return false;
         const d=dateMs(e.date)-ms;
         return d>=-antes && d<=despues;
       });
@@ -6440,47 +6285,21 @@ function reconcileObDupes(state){
       if(e.category!=="inversion") recat.push({ expense:e, cat:"inversion" });
     });
   });
-  // La entrada con la que otro móvil movió la salida puede estar ya borrada: queda su lápida (`día|importe|nombre`).
-  const borradas=(state.deleted||[]).map(function(k){
-    // Con cuenta lleva también el banco: una de otro sitio no es esta, y renombrar no es borrar (revisión del 23/12/2026).
-    if(k.indexOf("expense-rename|")===0) return null;
-    const m=/(?:^|\|)(\d{4}-\d\d-\d\d)\|(-[\d.]+)\|([^|]*)(?:\|#\d+)?$/.exec(k), g={ banco:k, ent:null }, de=bankDeletionScope(g,true);
-    const id=de?JSON.parse(de):["trade_republic"];
-    return m&&sinComercioReal(m[3])?{ source:"ob", ent:id[0], obAcc:id[1], date:m[1], amount:+m[2] }:null;
-  }).filter(Boolean);
   exps.forEach(function(g){
-    if(!esOb(g) || !(g.amount>0) || !sinNombre(g) || usadoTwin[g.id] || div.no.has(String(g.id)) || div.mano.has(String(g.id))) return;
-    // Entró lo mismo ese día o el anterior: puede ser un dividendo reinvertido o un cobro y un pago. Lo dice la persona.
-    const entran=exps.filter(function(e){ return e&&e.amount<0&&!usadoTwin[e.id]&&sinNombre(e)&&dividendoCasan(e,g); });
-    const borrada=!entran.length&&borradas.some(function(f){ return dividendoCasan(f,g); });
-    if(entran.length||borrada){
-      /* Un móvil sin actualizar pasa solo la salida a Inversión: vuelve a contar. Con otra entrada igual ya en
-         Inversión lo decidió alguien; y un mes cerrado se queda como está. */
-      if(g.category==="inversion"&&!g.catStale&&!g.investInvId&&!g.reciboId&&(borrada||entran.some(function(e){ return e.category==="ingreso"&&esGemeloCashback(e,g); }))&&
-        !entran.some(function(e){ return e.category==="inversion"; })&&
-        g.catAckAt==null&&diaMadrid(g.date).slice(0,7)===madridYmdParts(Date.now()).ym) recat.push({ expense:g, cat:"otros" });
-      return;
-    }
+    if(!esOb(g) || !(g.amount>0) || !sinNombre(g) || usadoTwin[g.id]) return;
     const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
     if(!acc) return;
     if(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01) return;   // el aporte fijo va aparte
     const i=findCashbackTwin(exps, g);
     if(i<0 || usadoTwin[exps[i].id]) return;
     usadoTwin[exps[i].id]=1;
-    // Solo lo que nadie ha clasificado: si él la sacó de Inversión, el pull siguiente se la devolvía (22/12/2026).
-    const vetada=[g,exps[i]].some(function(x){ return reciboVetado(state,TRASPASO_NO,traspasoPropioClave(x)); })||exps[i].catStale||exps[i].catAckAt!=null;
-    if(g.category==="otros" && !g.catStale && !vetada) recat.push({ expense:g, cat:"inversion" });
+    if(g.category!=="inversion") recat.push({ expense:g, cat:"inversion" });
   });
   salidasTraspasoPropio(state).forEach(function(g){ if(!usadoTwin[g.id]&&!recat.some(function(r){ return r.expense===g; })) recat.push({ expense:g, cat:"traspaso" }); });
-  if(!recat.length) return { state:dicho?Object.assign({},state,dicho):state, borrar:[], recat:[] };
-  const nuevaCat={}, firme={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; if(r.firme) firme[r.expense.id]=1; });
-  const quedan=exps.map(function(e){
-    if(!nuevaCat[e.id]) return e;
-    const y=Object.assign({},e,{category:nuevaCat[e.id]});
-    if(firme[e.id]){ y.catStale=catStaleAfter(e,y.category); delete y.catAckAt; }   // sin confirmar todavía
-    return y;
-  });
-  return { state:Object.assign({},state,dicho,{expenses:quedan}), borrar:[], recat:recat };
+  if(!recat.length) return { state:state, borrar:[], recat:[] };
+  const nuevaCat={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; });
+  const quedan=exps.map(function(e){ return nuevaCat[e.id] ? Object.assign({},e,{category:nuevaCat[e.id]}) : e; });
+  return { state:Object.assign({},state,{expenses:quedan}), borrar:[], recat:recat };
 }
 /* reconcileObDupes TAMBIÉN TRAS LEER EL BANCO (#684, 2/12/2026). Solo corría al bajar los gastos de la
    nube, y el Saveback llega al revés: primero su aviso (que baja con el pull) y horas después el abono y
@@ -6601,40 +6420,8 @@ function traspasoSalidaApta(s,o,destino,e,titular){
   if(benef==="movimiento") return !!(e&&titular)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note)&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });
   return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
 }
-/* PRUEBA POSITIVA, solo para «Entran» del Plan (orden del 23/12/2026). Aquí no se buscan nombres ajenos: se quita lo que
-   se sabe qué es (tu nombre entero, tu banco con su razón social, referencias y las palabras de una transferencia) y,
-   si sobra algo, es dudoso. Dudoso = el ingreso se queda en el Plan, y Gastos e Inicio siguen como estaban.
-   La lista es CERRADA: una palabra más aquí puede quitarle a alguien un cobro de verdad. */
-function traspasoSeguro(s,o,e,titular){
-  // Los dos nombres delante y, desde el 2, lo que se escribió: el concepto y cada trozo de la nota.
-  const [sale,entra]=[o,e].map(x=>[x.merchant,x.obName,x.concept].concat(String(x.note||"").split(" · ")).map(recNorm));
-  const banco=recNorm(entOf(expenseBankOf(e)).label), benef=(sale[1]||sale[0]).replace(TRASPASO_A_RE,"");
-  /* «Tu nombre» es aquí palabra por palabra, en cualquier orden: el detector de Gastos se salta las iniciales y los «de»,
-     y con una inicial de más o de menos puede ser un familiar. Y un nombre que solo repite el concepto (con «transferencia a» o sin él) lo pudo escribir quien paga: no acredita. */
-  const sin=n=>n.replace(TRASPASO_A_RE,"").replace(TRASPASO_DE_RE,"").replace(TRASPASO_COLA_RE,"");
-  const palabras=n=>n.split(" ").sort().join(" "), tuyo=n=>titular.indexOf(" ")>0&&palabras(sin(n))===palabras(recNorm(s.settings.profile.fullName));
-  const dado=(v,n)=>v.slice(2).map(sin).indexOf(sin(n))<0;
-  const alBanco=function(n){ return (n+" ").indexOf(banco+" ")===0; };
-  const limpio=function(x){
-    let n=x.replace(TRASPASO_A_RE,"");
-    if(alBanco(n)) n=n.slice(banco.length).replace(/^(?: (?:bank|banco|s ?a(?: ?u)?|s ?e|a ?g|gmbh|n ?v|plc|sucursal|en|espana|branch)\b)+/,"").trim();
-    // «SEPA» o «REF 123» sueltos valen como detrás de «transferencia»; N26 lleva cifras, pero es un banco y no una referencia.
-    return n==="movimiento"||n.indexOf("n26")<0&&(tuyo(n)||[n,"transf "+n].some(y=>traspasoTextoNeutro("",y.replace(TRASPASO_COLA_RE,""))));
-  };
-  // A tu nombre entero, el concepto es tuyo («Vacaciones») y no desmiente nada; el nombre que dio el banco, sí.
-  const mio=aNombreDelTitular(s,o)&&tuyo(benef)&&dado(sale,benef);
-  return (mio?[sale[0]]:sale).every(limpio)&&entra.every(x=>x==="ingreso"||limpio(x))&&(mio
-    ||alBanco(benef)&&dado(sale,benef)
-    ||entra.slice(0,2).some(n=>tuyo(n)&&dado(entra,n))
-    // El anónimo: nadie nombra a nadie en ninguna de las dos patas. Se deshace con «no es un traspaso».
-    ||sale.concat(entra).every(n=>n==="ingreso"||n==="movimiento"||traspasoTextoNeutro("",n)));
-}
 function traspasosPropiosCalc(s){
   const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
-  out.seguros=new Map();
-  // Lo que él dijo que es la misma nómina: se aparta por su palabra, y ya no se empareja sola con otra fila.
-  const dicho=nominaRegistro(s);
-  dicho.fuera.forEach(function(c,id){ out.set(id,c); out.seguros.set(id,c); });
   if(propios.size<2) return out;
   const deleted=expenseDeletedSet(s), titular=traspasoPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
   const porCent=new Map(), veces=new Map(), dia=new Map();
@@ -6648,7 +6435,6 @@ function traspasosPropiosCalc(s){
   });
   const firme=function(x){
     if(!esFilaDeBanco(x)||x.obPending||veces.get(String(x.id))!==1||!propios.has(expenseBankOf(x))) return false;
-    if(dicho.quietas.has(String(x.id))) return false;
     if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
     if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return false;
     if(x.reciboId||x.debtId||x.goalId||x.metaPend||x.ownTransferRejected||incomeOwnTransferPending(x)) return false;
@@ -6664,7 +6450,6 @@ function traspasosPropiosCalc(s){
       if(entran.length!==1||entran[0]!==e||!firme(e)||!firme(o)) return;
       if(!traspasoEntradaApta(s,e,titular)||!traspasoSalidaApta(s,o,expenseBankOf(e),e,titular)) return;
       out.set(String(e.id),ownTransferCents(e)); out.set(String(o.id),ownTransferCents(o));
-      if(traspasoSeguro(s,o,e,titular)) out.seguros.set(String(e.id),ownTransferCents(e));
     });
   });
   return out;
@@ -6674,484 +6459,16 @@ function traspasosPropiosDe(s){
   if(!Array.isArray(lista)) return new Map();
   const nombre=s.settings&&s.settings.profile&&s.settings.profile.fullName, deleted=expenseDeletedSet(s), reglas=typeof USER_CAT_RULES!=="undefined"?USER_CAT_RULES:null;
   const c=traspasosPropiosCache.get(lista);
-  if(c&&c.accounts===s.accounts&&c.deleted===deleted&&c.reciboNo===s.reciboNo&&c.gemelos===s.gemelos&&c.flows===s.flows&&c.ov===s.catOverrides&&c.nombre===nombre&&c.reglas===reglas) return c.pares;
+  if(c&&c.accounts===s.accounts&&c.deleted===deleted&&c.reciboNo===s.reciboNo&&c.flows===s.flows&&c.ov===s.catOverrides&&c.nombre===nombre&&c.reglas===reglas) return c.pares;
   const pares=traspasosPropiosCalc(s);
-  traspasosPropiosCache.set(lista,{accounts:s.accounts,deleted:deleted,reciboNo:s.reciboNo,gemelos:s.gemelos,flows:s.flows,ov:s.catOverrides,nombre:nombre,reglas:reglas,pares:pares});
+  traspasosPropiosCache.set(lista,{accounts:s.accounts,deleted:deleted,reciboNo:s.reciboNo,flows:s.flows,ov:s.catOverrides,nombre:nombre,reglas:reglas,pares:pares});
   return pares;
 }
-/* EL DIVIDENDO QUE TRADE REPUBLIC REINVIERTE SOLO (22/12/2026). El banco trae dos «Movimiento» sin nada
-   más: entra el dividendo y sale, al céntimo, para comprar el mismo valor. La salida pasaba a Inversión y
-   la entrada se quedaba como ingreso del mes.
-   NUNCA SE APARTA SOLO (revisión del 23/12/2026): nada dice que sea un dividendo. El servidor descarta ese aviso y
-   las transferencias de TR no avisan, así que un cobro y un pago de 0,47 € el mismo día traen las mismas filas. Las
-   dos cuentan y la ficha pregunta, también con céntimos.
-   Apartar es pasar LAS DOS FILAS a Inversión, como el Saveback: la nube, el widget y un móvil sin actualizar cuentan
-   lo mismo, y un mes cerrado no se recalcula. No se compran participaciones: ya las trae la cartera.
-   Ante la duda ni se pregunta: otro apunte de ese importe a ±3 días, de cualquier banco o fuente (una compra
-   devuelta cae por ahí); algo que Plan espere por ese importe; el aporte fijo; o una fila que él haya tocado. */
-const DIVIDENDO_DESDE=Date.UTC(2026,11,1)/864e5, DIVIDENDO_DUDA_DIAS=3, DIVIDENDO_TOPE=200;
-/* LO DICHO SE GUARDA con su hora en `reciboNo`, que viaja entre móviles, y de cada fila manda lo último (23/12/2026): sin
-   esto, de dos móviles sin red ganaba el último en recuperarla. Cada clave es una frase: «si» o «no» sobre las dos filas,
-   «mano» (él le puso Inversión a esa sola) o «fecha» (la misma fila, con su día de antes y el de ahora). Junto al id va
-   el apunte con su ordinal: la misma fila puede tener otro id en el otro móvil. Empieza por `traspasoNo|` para que un
-   móvil sin actualizar tampoco la olvide. */
-const DIVIDENDO_PAR=TRASPASO_NO+"|dividendo|";
-function dividendoClave(filas,que){
-  return DIVIDENDO_PAR+JSON.stringify(filas.slice().sort(function(a,b){ return a.amount-b.amount; }).map(dividendoFila).concat(que));
-}
-// La fila tal como se apunta: su id en este móvil, el apunte, su cuenta y la referencia del banco.
-function dividendoFila(x){ return [String(x.id),reciboNoIdentidad(x),String(x.obAcc||""),String(x.extId||"")]; }
-/* ¿Pueden ser la misma? Dos cuentas o dos referencias conocidas y distintas, nunca, aunque coincidan día, importe y texto. Si
-   de una se sabe y de la otra no, tampoco se afirma (revisión del 23/12/2026). → true, false, o null si no se sabe. */
-function dividendoMisma(a,b){
-  const pega=[2,3].map(function(i){ return a[i]&&b[i]?a[i]===b[i]:a[i]||b[i]?null:undefined; });
-  return pega.indexOf(false)>=0?false:pega.indexOf(true)>=0||pega[0]===undefined&&pega[1]===undefined?true:null;
-}
-function dividendoOtraCuenta(a,b){ return !!(a.obAcc&&b.obAcc)&&String(a.obAcc)!==String(b.obAcc); }
-const dividendoRegistros=new WeakMap();
-/* Lo que hay dicho, sobre las filas vivas. Por id de fila → la otra: `par`, apartadas; `medio`, dijo que sí y a la nube le
-   falta alguna; `pareja`, de quien se habló la última vez. `espera`: la otra no ha bajado y no consta borrada; con «sí»
-   vigente vale true. No se ofrece ni se le quita: el botón guardaría otra pareja (23/12/2026). `no`: dijo que no; `duda`: a la misma hora se dijo lo contrario, y
-   cuentan las dos. `mano`: su categoría la puso él. `vuelven`: filas en Inversión que ya no son de un dividendo.
-   `deRecibo`: el «sí» de una fila que es de un recibo, que no vale. `incierta`: puede ser una de esas filas y no consta. */
-function dividendoRegistro(s){
-  const lista=s&&s.expenses||[], del=expenseDeletedSet(s), lee=[s&&s.reciboNo,s&&s.reciboNoAt,del,s&&s.fixed,s&&s.oneoffs,s&&s.reciboBorrado,s&&s.gemelos], c=dividendoRegistros.get(lista);
-  if(c&&c.lee.every(function(x,i){ return x===lee[i]; })) return c.r;
-  const r={no:new Set(),duda:new Set(),mano:new Set(),par:new Map(),medio:new Map(),pareja:new Map(),espera:new Map(),vuelven:[],deRecibo:[],dichos:[],incierta:new Set()}, at=s&&s.reciboNoAt||{};
-  const porId=new Map(), porApunte=new Map(), ocultas=[], fechas=[], manda=new Map(), de=function(x){ return String(x.id); };
-  const apunta=function(k,x){ const l=porApunte.get(k)||[]; if(l.indexOf(x)<0) porApunte.set(k,l.concat(x)); };
-  // Por su id; si en este móvil es otro, por la referencia del banco; y si no, por el apunte. Dos que valgan: ninguna.
-  const busca=function(q){
-    if(porId.has(q[0])) return porId.get(q[0]);
-    const vale=function(k){ return (porApunte.get(k)||[]).filter(function(x){ return dividendoMisma(q,dividendoFila(x)); }); };
-    const ref=q[3]?vale("#"+q[3]+(JSON.parse(q[1].slice(0,q[1].lastIndexOf("]")+1))[2]<0)):[], l=ref.length?ref:vale(q[1]);
-    return l.length===1?l[0]:null;
-  };
-  (s&&s.reciboNo||[]).forEach(function(k){
-    if(String(k).indexOf(DIVIDENDO_PAR)!==0) return;
-    let v; try{ v=JSON.parse(k.slice(DIVIDENDO_PAR.length)); }catch(_){ return; }
-    const que=v.pop();
-    if(que==="fecha") fechas.push({v:v,at:Number(at[k])||0}); else r.dichos.push({k:k,que:que,v:v,at:Number(at[k])||0,filas:[]});
-  });
-  if(r.dichos.length) lista.forEach(function(x){
-    if(!x||x.source!=="ob"||expenseBankOf(x)!=="trade_republic") return;
-    if(expenseIsTombstoned(x,del)) return ocultas.push(dividendoFila(x));
-    porId.set(de(x),x); apunta(reciboNoIdentidad(x),x); if(x.extId) apunta("#"+x.extId+(x.amount<0),x);
-  });
-  // Lo que otro móvil dijo con la fecha de antes sigue siendo de esa fila. Dos filas para el mismo apunte: de ninguna.
-  fechas.sort(function(a,b){ return a.at-b.at; }).forEach(function(){ fechas.forEach(function(f){
-    const x=busca(f.v[1]);
-    if(x) apunta(f.v[0][1],x);
-  }); });
-  /* ¿Consta borrada la que falta? Su lápida, con su banco y su cuenta (`expenseDeletionKey`), y el rastro que deja el borrado
-     si sabe la referencia. De otro banco, otra cuenta u otra referencia no es ella; y sin cuenta, la referencia tiene que constar.
-     También vale que esté aquí y la app no la enseñe. Cambiar la fecha deja la lápida del día de antes: se mira la del último. */
-  const borrada=function(q){
-    fechas.forEach(function(f){ if(f.v[0][0]===q[0]||f.v[0][1]===q[1]&&dividendoMisma(f.v[0],q)) q=f.v[1]; });
-    if(ocultas.some(function(o){ return o[0]===q[0]||o[1]===q[1]&&dividendoMisma(o,q); })) return true;
-    const i=q[1].lastIndexOf("]")+1, f=JSON.parse(q[1].slice(0,i)), k=expenseDeletionKey({source:"ob",ent:f[0],obAcc:q[2],date:f[1],amount:f[2],merchant:f[3]})+q[1].slice(i);
-    if(!del||!del[k]) return false;
-    const rastro=(s.gemelos||[]).filter(function(g){ return g&&g.aviso===""&&g.banco===k&&g.bankRef; });
-    return rastro.length?rastro.some(function(g){ return g.ent===f[0]&&(!q[3]||g.bankRef===q[3]); }):!!q[2]||!q[3];
-  };
-  const pon=function(m,a,b){ m.set(de(a),b); m.set(de(b),a); };
-  const suya=function(x){ return x.category==="inversion"||x.category===(x.amount<0?"ingreso":"otros"); };
-  const vuelve=function(x){ if(x.category==="inversion"&&!x.investInvId) r.vuelven.push(x); };
-  r.dichos.forEach(function(d){ d.filas=d.v.map(busca); });
-  // La que podría ser la que falta, y no consta, ni pasa por ella ni se ofrece con otra.
-  r.dichos.forEach(function(d){ d.v.forEach(function(q,i){
-    if(!d.filas[i]) (porApunte.get(q[1])||[]).forEach(function(x){ if(dividendoMisma(q,dividendoFila(x))!==false) r.incierta.add(de(x)); });
-  }); });
-  // Primero quién manda en cada fila, por la hora; después se clasifica.
-  r.dichos.sort(function(a,b){ return b.at-a.at||(a.k<b.k?-1:1); }).forEach(function(d){
-    const a=d.filas[0], b=d.filas[1];
-    if(a&&b&&!r.pareja.has(de(a))&&!r.pareja.has(de(b))) pon(r.pareja,a,b);
-    d.filas.forEach(function(x){
-      const g=x&&manda.get(de(x));
-      if(x&&!g) manda.set(de(x),d);
-      else if(g&&g.at===d.at&&(g.que!==d.que||g.filas.some(function(y,i){ return y!==d.filas[i]; }))) r.duda.add(de(x));
-    });
-  });
-  r.dichos.forEach(function(d){
-    const suyo=d.filas.map(function(x){ return !!x&&manda.get(de(x))===d; }), a=d.filas[0], b=d.filas[1];
-    if(d.que==="si"&&suyo[0]&&suyo[1]&&a!==b&&!r.duda.has(de(a))&&!r.duda.has(de(b))&&ownTransferCents(a)===-ownTransferCents(b)&&suya(a)&&suya(b)){
-      if(!dividendoEsDeRecibo(s,b)) return pon(a.category==="inversion"&&b.category==="inversion"?r.par:r.medio,a,b);
-      r.deRecibo.push(d);
-    }
-    d.filas.forEach(function(x,i){
-      if(!suyo[i]) return;
-      const si=d.que==="si"&&!r.duda.has(de(x)), falta=!!d.v[1-i]&&!d.filas[1-i]&&!borrada(d.v[1-i]);
-      if(!si) r[d.que==="mano"&&!r.duda.has(de(x))?"mano":"no"].add(de(x));
-      if(falta&&si&&i===1&&dividendoEsDeRecibo(s,x)) r.deRecibo.push(d);
-      else if(falta){ r.espera.set(de(x),si); if(si) return; }   // no se sabe todavía: se queda como está
-      if(!r.mano.has(de(x))) vuelve(x);
-    });
-  });
-  dividendoRegistros.set(lista,{lee:lee,r:r});
-  return r;
-}
-// Borrar una (o deshacerlo) mueve a la otra, si sigue donde estaba.
-function dividendoMueve(lista,id,de,a){
-  return lista.map(function(x){
-    if(x.id!==id||x.category!==de) return x;
-    const y=Object.assign({},x,{category:a,catStale:catStaleAfter(x,a)}); delete y.catAckAt; return y;
-  });
-}
-// Lo que él acaba de decir de esas filas, siempre después de lo que ya constaba de ellas. → {reciboNo, reciboNoAt}.
-function dividendoDice(s,filas,que){
-  let hora=Date.now();
-  dividendoRegistro(s).dichos.forEach(function(d){ if(d.filas.some(function(x){ return x&&filas.some(function(f){ return f.id===x.id; }); })) hora=Math.max(hora,d.at+1); });
-  return reciboNoPon(s,[dividendoClave(filas,que)],true,hora);
-}
-function dividendoNombrada(s,e){ return dividendoRegistro(s).dichos.some(function(d){ return d.filas.some(function(x){ return x&&x.id===e.id; }); }); }
-/* Cambiarle el día a una fila de la que ya se ha hablado (o se pregunta) no es decir nada nuevo: solo se apunta que el
-   apunte de antes y el de ahora son la misma, y lo dicho conserva su hora. */
-function dividendoFecha(s,antes,ahora){
-  if(String(antes.date).slice(0,10)===String(ahora.date).slice(0,10)||!dividendoNombrada(s,antes)&&!dividendoPosible(antes,s)) return null;
-  return reciboNoPon(s,[DIVIDENDO_PAR+JSON.stringify([antes,ahora].map(dividendoFila).concat("fecha"))],true,Date.now());
-}
-// ¿Entra una y sale la otra, lo mismo y menos de 200 €, en Trade Republic, y sale ese día o el siguiente?
-function dividendoCasan(a,b){
-  if(!a||!b||a.source!=="ob"||b.source!=="ob"||!Number(a.amount)||!(Math.abs(a.amount)<DIVIDENDO_TOPE)||ownTransferCents(a)!==-ownTransferCents(b)) return false;
-  if(expenseBankOf(a)!=="trade_republic"||expenseBankOf(b)!=="trade_republic"||dividendoOtraCuenta(a,b)) return false;
-  const entra=a.amount<0?a:b, dias=diaCivilDe(entra===a?b:a)-diaCivilDe(entra);
-  return diaCivilDe(entra)>=DIVIDENDO_DESDE&&(dias===0||dias===1);
-}
-// De un recibo por su marca, o porque el Plan lo da por pagado con ella aunque la marca no haya bajado todavía.
-function dividendoEsDeRecibo(s,x){
-  const yo=fixedPaymentIdentity(expenseBankOf(x),x);
-  return !!cargoDeRecibo(x,s)||(s.fixed||[]).some(function(f){ const p=f&&f.paymentProofs||{}; return Object.keys(p).some(function(k){ const q=p[k];
-    // Pagado con otro cargo igual del extracto: la referencia dice que no es este.
-    return q&&q.identity===yo&&!(q.kind==="book"&&q.key&&x.extId&&q.key!==q.bank+"|"+x.extId); }); });
-}
-// `dicha`: de esta ya habló él, así que haberla tocado no la descarta.
-function dividendoFilaApta(s,x,dicha){
-  if(!x.id||x.obPending||x.possibleDup||x.autoGemelo||x.renamePending) return false;
-  if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
-  if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return false;
-  if(x.reciboId||x.debtId||x.goalId||x.metaPend||x.investInvId||x.ownTransferRejected||(dicha?x.notePending:x.catAckAt!=null||incomeOwnTransferPending(x))) return false;
-  if(!sinComercioReal(x.merchant)||x.obName!=null&&!sinComercioReal(x.obName)||String(x.concept||"").trim()||String(x.note||"").trim()) return false;
-  if(!(x.amount<0?x.category==="ingreso":x.category==="otros"||x.category==="inversion")||subOf(x,s)) return false;
-  return dicha||!reciboVetado(s,TRASPASO_NO,traspasoPropioClave(x));
-}
-// Lo que Plan espera por un importe parecido en ese banco es eso, no un dividendo. Una cuota o un recibo a 0
-// no espera nada: con la holgura de 50 céntimos taparía los dividendos de céntimos, que son los normales.
-// De uno compartido cuenta tu parte y también lo que cobra el banco, que es lo que trae la fila.
-function dividendoEsperadoEnPlan(s,e){
-  const importe=Math.abs(e.amount), y=Number(diaMadrid(e.date).slice(0,4)), m=Number(diaMadrid(e.date).slice(5,7));
-  const espera=function(x){ x=Number(x); return x>0&&recAmtClose(x,importe); };
-  return (s.flows||[]).some(function(f){ return f&&(f.from==="trade_republic"||flowBancoEntra(f)==="trade_republic")&&espera(f.amount); })
-    ||(s.fixed||[]).concat(s.oneoffs||[]).some(function(f){ return f&&(espera(f.amount)||espera(f.bankAmount)); })
-    ||(s.fixed||[]).some(function(f){ return f&&espera(fixedBancoIn(f,m,y)); })
-    ||(s.debts||[]).some(function(d){ return d&&espera(d.monthly); });
-}
-// → la otra pata si `e` puede ser medio dividendo reinvertido, se haya hablado ya de ella o no; o null.
-function dividendoCandidata(e,s){
-  if(!e||!s||e.source!=="ob"||expenseBankOf(e)!=="trade_republic") return null;
-  const reg=dividendoRegistro(s), id=String(e.id), hablada=function(x){ return reg.no.has(String(x.id)); }, apta=function(x){ return !reg.mano.has(String(x.id))&&!reg.espera.has(String(x.id))&&!reg.incierta.has(String(x.id))&&dividendoFilaApta(s,x,hablada(x)); };
-  if(reg.medio.has(id)) return reg.medio.get(id);
-  if(reg.par.has(id)||!apta(e)) return null;
-  const cuentas=(s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"&&a.rewardInv; }), importe=Math.abs(e.amount);
-  if(!cuentas.length||cuentas.some(function(c){ return c.monthlyInvest>0&&Math.abs(importe-c.monthlyInvest)<0.01; })||dividendoEsperadoEnPlan(s,e)) return null;
-  const libre=function(o){ return dividendoEsDeRecibo(s,e.amount>0?e:o)?null:o; }, suya=reg.pareja.get(id);
-  if(hablada(e)&&suya&&hablada(suya)&&apta(suya)&&ownTransferCents(e)===-ownTransferCents(suya)) return libre(suya);
-  // Las que ya son de una pareja, apartada, descartada o a medio bajar, no cuentan como otro apunte igual.
-  const emparejada=function(x){ const k=String(x.id); return reg.par.has(k)||reg.medio.has(k)||reg.espera.has(k)||reg.no.has(k)&&reg.pareja.has(k); };
-  const deleted=expenseDeletedSet(s), cts=Math.round(importe*100), igual=function(x){ return Math.round(Math.abs(Number(x.amount))*100)===cts; };
-  const filas=(s.expenses||[]).filter(function(x){ return x&&igual(x)&&!emparejada(x)&&!expenseIsTombstoned(x,deleted); });
-  // Los bancos que no son de gasto diario solo están aquí: el dinero que viene de otro banco tuyo y sigue a otro no es un dividendo.
-  const todas=filas.concat((s.bankTx||[]).filter(function(x){ return x&&x.ent!=="trade_republic"&&igual(x); }));
-  const cerca=function(p){ return todas.filter(function(q){ return q!==p&&q.id!==p.id&&Math.abs(diaCivilDe(q)-diaCivilDe(p))<=DIVIDENDO_DUDA_DIAS; }); };
-  const a=cerca(e), grupo=[e].concat(a);
-  if(!a.every(function(x){ return filas.indexOf(x)>=0&&apta(x); })) return null;
-  // Varias parejas iguales solo si son del mismo día y no sobra ninguna: la primera entrada con la primera salida, igual en todos los móviles.
-  const cta=function(x){ return String(x.obAcc||""); };
-  const lado=function(entra){ return grupo.filter(function(x){ return x.amount<0===entra; }).sort(function(x,y){ return (cta(x)<cta(y)?-1:cta(x)>cta(y)?1:0)||obOrdinalOf(x)-obOrdinalOf(y)||(String(x.id)<String(y.id)?-1:1); }); };
-  const mia=lado(e.amount<0), otra=lado(!(e.amount<0)), o=otra[mia.indexOf(e)];
-  // Cada una con la de su cuenta. Si de una se sabe y de la otra no, no se pregunta.
-  if(mia.length!==otra.length||mia.some(function(x,i){ return cta(x)!==cta(otra[i]); })||!dividendoCasan(e,o)||(a.length===1?cerca(o).length!==1:a.some(function(x){ return diaCivilDe(x)!==diaCivilDe(e); }))) return null;
-  const tras=traspasosPropiosDe(s);
-  return tras.has(id)||tras.has(String(o.id))?null:libre(o);
-}
-// Se pregunta mientras no haya dicho nada, o si dijo cosas contrarias a la vez.
-function dividendoPosible(e,s){
-  const o=dividendoCandidata(e,s), reg=o&&dividendoRegistro(s), nego=function(x){ return reg.no.has(String(x.id))&&!reg.duda.has(String(x.id)); };
-  return o&&!nego(e)&&!nego(o)?o:null;
-}
-// → la otra pata si ya dijo que no y las dos siguen contando: el mismo botón deja volverse atrás.
-function dividendoDescartado(e,s){ return dividendoPosible(e,s)?null:dividendoCandidata(e,s); }
-// → la otra pata si `e` está apartada como dividendo, o null. Que no cuente lo dice su categoría; esto pone el nombre y deja deshacerlo.
-function dividendoReinvertido(e,s){
-  return e&&s&&e.category==="inversion"&&dividendoRegistro(s).par.get(String(e.id))||null;
-}
-/* ¿ES LA MISMA NÓMINA? (23/12/2026). Cobra en un banco y se la pasa a otro con «NOMINA» en el concepto: la llegada parece
-   otro sueldo y «Entran» sale doblado. Nada de lo que trae el banco prueba de quién es la otra cuenta, así que NUNCA se
-   aparta sola: se pregunta, y mientras no conteste cuenta todo como contaba.
-   LO DICHO viaja en `reciboNo`, como lo del dividendo, pero aquí no manda la hora: dos móviles con el reloj distinto daban por
-   buena la respuesta equivocada. Cada clave es el estado ENTERO de una llegada y no se levanta nunca: `e` la llegada, `r`
-   («si», «no» o «nada» al deshacer), `n` la nómina que él señaló, `s` su salida, `x` las salidas que dijo que no eran y `p` las
-   respuestas que ya conocía ese móvil. Vale la que ninguna otra cita; si quedan dos que se contradicen, se vuelve a preguntar.
-   Un «sí» sin `s` es «falta la salida»: la que llegue después y encaje también se pregunta, aunque sea la única. */
-const NOMINA_DICHO=TRASPASO_NO+"|nomina|", NOMINA_ANTES_DIAS=31, NOMINA_ESPERA_DIAS=45;
-const NOMINA_RE=/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/;
-// Lo que acompaña a la palabra sin nombrar a nadie: «NOMINA NOVIEMBRE 2026», «Abono nómina», «Transferencia recibida».
-const NOMINA_RELLENO_RE=/^(?:\d+|nominas?|salario|sueldo|salary|payroll|haberes|movimiento|ingreso|abono|pago|paga|extra|mes|transferencias?|transfer|traspasos?|transf|recibida|emitida|inmediata|sepa|desde|from|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)$/;
-const NOMINA_NADA={de:new Map(),fuera:new Map(),suyas:new Map(),quietas:new Set(),cogidas:new Set(),espera:[]};
-const nominaRegistros=new WeakMap(), nominaPreguntasCache=new WeakMap();
-// Con el nombre que le puso él, si lo cambió: la lápida de un borrado lleva ese y no el del banco.
-function nominaFila(x){ return dividendoFila(x).concat(x.obName!=null&&x.obName!==x.merchant?[String(x.merchant||"")]:[]); }
-function nominaApunte(q){ return JSON.parse(q[1].slice(0,q[1].lastIndexOf("]")+1)); }
-function nominaDia(q){ return diaCivilDe({date:nominaApunte(q)[1]}); }
-/* Lo dicho vale para la fila TAL COMO LA VIO: importe, banco, cuenta y referencia (23/12/2026, revisión: el banco corregía 1.500 a
-   1.800 y se apartaban 300 € de los que nadie había hablado). El día, el nombre, la nota y la categoría no la hacen otra. */
-function nominaIgual(q,x){ const f=nominaApunte(q); return Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&dividendoMisma(q,dividendoFila(x))!==false; }
-function nominaEs(q,x){ return nominaIgual(q,x)&&(q[0]===String(x.id)||q[1]===reciboNoIdentidad(x)&&dividendoMisma(q,dividendoFila(x))===true); }
-function nominaEsta(m,e){ return !!e&&m.has(String(e.id))&&m.get(String(e.id))===ownTransferCents(e); }
-// ¿Consta borrada? Por su lápida (la de una fila a mano lleva su id) o por la referencia que deja el borrado.
-function nominaBorrada(s,del,q){
-  const f=nominaApunte(q), ord=q[1].slice(q[1].lastIndexOf("]")+1);
-  if((s.gemelos||[]).some(function(g){ return g&&g.aviso===""&&g.bankRef&&g.bankRef===q[3]&&g.ent===f[0]; })) return true;
-  return !!del&&[f[3]].concat(q[4]||[]).some(function(m){
-    const x={ent:f[0],date:f[1],amount:f[2],merchant:m,id:q[0]};
-    return del[expenseDeletionKey(Object.assign({source:"ob",obAcc:q[2]},x))+ord]||del[keyOfExpense(Object.assign({source:"manual"},x))];
-  });
-}
-// Al cambiarle el banco la cuenta o la referencia pueden quedar dos filas con el mismo id: lo que se aparta va por id y céntimo, y se llevaría las dos.
-function nominaSola(l,x,del){ return !l.some(function(y){ return y&&y!==x&&String(y.id)===String(x.id)&&ownTransferCents(y)===ownTransferCents(x)&&!expenseIsTombstoned(y,del); }); }
-// Un móvil sin actualizar edita el importe borrando la fila y dando de alta otra: mismo día, banco y nombre, y sin referencia que las una.
-function nominaRehecha(q,x){
-  if(!x||!(x.amount>0)||q[1].indexOf(String(x.date).slice(0,10))<0) return false;
-  const f=nominaApunte(q);
-  return Number(x.amount)!==f[2]&&dividendoMisma(q,dividendoFila(x))!==false
-    &&traspasoPropioClave(Object.assign({},x,{amount:f[2]}))===JSON.stringify(f);
-}
-/* → `de`: por id de la llegada, lo que vale de ella. `fuera`: las filas que no cuentan. `suyas`: las que él confirmó como nómina.
-   `espera`: días de lo que confirmó y aún no ha bajado entero; hasta entonces cuenta todo, como antes de contestar.
-   `nulo`: alguna fila ya no es la que vio. Lo dicho queda apuntado, no aparta nada y se pregunta otra vez. */
-function nominaRegistro(s){
-  const lista=s&&s.expenses, no=s&&s.reciboNo;
-  if(!Array.isArray(lista)||!no||!no.length) return NOMINA_NADA;
-  const del=expenseDeletedSet(s), c=nominaRegistros.get(lista);
-  if(c&&c.no===no&&c.del===del&&c.gemelos===s.gemelos) return c.r;
-  const guarda=function(r){ nominaRegistros.set(lista,{no:no,del:del,gemelos:s.gemelos,r:r}); return r; };
-  const dichos=new Map(), citados=new Set();
-  no.forEach(function(k){
-    if(String(k).indexOf(NOMINA_DICHO)!==0) return;
-    try{ const v=JSON.parse(k.slice(NOMINA_DICHO.length)); nominaApunte(v.e); v.p.forEach(function(h){ citados.add(h); }); dichos.set(obConfirmedHash(k),v); }catch(_){}
-  });
-  if(!dichos.size) return guarda(NOMINA_NADA);
-  const r={de:new Map(),fuera:new Map(),suyas:new Map(),quietas:new Set(),cogidas:new Set(),espera:[],dichos:dichos};
-  const ids=new Set(), cts=new Set(), refs=new Set(), filas=[];
-  dichos.forEach(function(v){ [v.e,v.n,v.s].forEach(function(q){ if(q){ ids.add(q[0]); cts.add(nominaApunte(q)[2]); if(q[3]) refs.add(q[3]); } }); });
-  lista.forEach(function(x){
-    if(x&&(ids.has(String(x.id))||cts.has(Number(x.amount))||refs.has(String(x.extId)))&&!expenseIsTombstoned(x,del)) filas.push(x);
-  });
-  /* Por su id; si en este móvil es otro, por la referencia del banco; y si no, por el apunte con su cuenta. Dos que valgan: ninguna.
-     `otra`: está, pero cambiada o pendiente. Entonces no se busca más: un gemelo de lo que vio no es ella. */
-  const mira=function(q){
-    const f=nominaApunte(q), igual=function(x){ return nominaIgual(q,x); }, id=filas.filter(function(x){ return String(x.id)===q[0]; });
-    const ref=filas.filter(function(x){ return q[3]&&String(x.extId)===q[3]&&expenseBankOf(x)===f[0]&&x.amount<0===f[2]<0&&dividendoMisma(q,dividendoFila(x)); });
-    let l=id.filter(igual); if(!l.length) l=ref.filter(igual);
-    if(!l.length&&(ref[0]||id[0])) return {x:ref[0]||id[0],otra:true};
-    if(!l.length) l=filas.filter(function(x){ return nominaEs(q,x); });
-    const x=l[0], sola=l.length===1&&nominaSola(filas,x,del);
-    return {x:sola?x:null,otra:sola&&!nominaFirme(x)};
-  };
-  const busca=function(q){ return mira(q).x; };
-  dichos.forEach(function(v,h){
-    if(citados.has(h)) return;
-    const e=busca(v.e);
-    if(!e){ if(v.r==="si"&&!nominaBorrada(s,del,v.e)) r.espera.push(nominaDia(v.e)); return; }
-    const g=r.de.get(String(e.id))||{e:e,cab:[]}; g.cab.push({h:h,v:v}); r.de.set(String(e.id),g);
-  });
-  // Un «no» deja también el veto de siempre, que no distingue dos apuntes iguales del mismo día: ese no contradice al «sí» del otro.
-  const vetos=new Set(); r.de.forEach(function(g){ if(g.cab.every(function(d){ return d.v.r==="no"; })) vetos.add(traspasoPropioClave(g.e)); });
-  const vetada=function(x){ const k=traspasoPropioClave(x); return !vetos.has(k)&&reciboVetado(s,TRASPASO_NO,k); };
-  const misma=function(a,b){ const x=busca(a), y=busca(b); return x||y?x===y:a[0]===b[0]||a[1]===b[1]&&dividendoMisma(a,b)!==false; };
-  r.de.forEach(function(g){
-    const vs=g.cab.map(function(d){ return d.v; }), ss=vs.map(function(v){ return v.s; }).filter(Boolean);
-    g.r=vs[0].r; g.x=[].concat.apply([],vs.map(function(v){ return v.x; })); g.n=g.s=null;
-    const filasDe=function(l){ return Array.from(new Set(l.filter(Boolean).map(busca).filter(Boolean))); };
-    g.ns=filasDe(vs.map(function(v){ return v.n; })); g.ss=filasDe(ss);
-    if(vs.some(function(v){ return [v.e,v.n,v.s].some(function(q){ return q&&mira(q).otra; }); })){ g.r="nulo"; return; }
-    if(vs.some(function(v){ return v.r!==g.r; })){ g.r="conflicto"; return; }
-    if(g.r!=="si") return;
-    if(vs.some(function(v){ return !misma(v.n,vs[0].n); })||ss.some(function(q){ return !misma(q,ss[0])||g.x.some(function(o){ return misma(o,q); }); })||vetada(g.e)){ g.r="conflicto"; return; }
-    if(g.e.category!=="ingreso"&&g.e.category!=="traspaso"){ g.r="nulo"; return; }   // le puso otra cosa: eso manda
-    g.n=busca(vs[0].n);
-    // Sin su nómina no hay «misma nómina»: si la borró o ya no es un ingreso, la llegada vuelve a contar.
-    if(g.n?g.n.category!=="ingreso":nominaBorrada(s,del,vs[0].n)){ g.r="nulo"; return; }
-    if(ss.length){ g.s=busca(ss[0]); if(g.s?vetada(g.s):!nominaBorrada(s,del,ss[0])) g.r=g.s?"conflicto":"espera"; }
-    if(g.r==="si"&&ss.length&&!g.s&&lista.some(function(x){ return nominaRehecha(ss[0],x)&&!expenseIsTombstoned(x,del); })){ g.r="nulo"; return; }
-    if(!g.n) g.r="espera";
-    if(g.r==="espera") r.espera.push(diaCivilDe(g.e));
-  });
-  const valen=function(){ return Array.from(r.de.values()).filter(function(g){ return g.r==="si"; }); };
-  // La misma salida para dos llegadas, o dos llegadas que se señalan entre sí: no puede ser, y no se elige por él.
-  valen().filter(function(g,i,l){
-    const vistas=new Set(); let k=g;
-    while(k&&k.r==="si"&&!vistas.has(k)){ vistas.add(k); k=r.de.get(String(k.n.id)); }
-    return k===g||g.s&&l.some(function(o){ return o!==g&&o.s===g.s; });
-  }).forEach(function(g){ g.r="conflicto"; });
-  valen().forEach(function(g){
-    [g.e,g.s].forEach(function(x){ if(x) r.fuera.set(String(x.id),ownTransferCents(x)); });
-    if(g.s) r.cogidas.add(String(g.s.id));
-    r.suyas.set(String(g.n.id),ownTransferCents(g.n));
-    [g.e,g.n,g.s].forEach(function(x){ if(x) r.quietas.add(String(x.id)); });
-  });
-  // «No»: es un sueldo, también en el móvil que no recibió el concepto y no lo vería.
-  r.de.forEach(function(g){ if(g.r==="no"&&g.e.category==="ingreso") r.suyas.set(String(g.e.id),ownTransferCents(g.e)); });
-  return guarda(r);
-}
-function nominaAsentada(x){ return !x.possibleDup&&!x.autoGemelo&&nominaFirme(x); }
-function nominaFirme(x){
-  return !x.obPending&&!(x.status&&String(x.status).toUpperCase()!=="BOOK")&&!((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR");
-}
-function nominaLibre(x){ return !(x.reciboId||x.debtId||x.goalId||x.metaPend||x.investInvId||x.ownTransferRejected); }
-function nominaPalabras(x){ return recNorm(x).split(" ").filter(function(k){ return k.length>=2&&!DEBEN_PALABRAS_NO[k]&&!NOMINA_RELLENO_RE.test(k); }); }
-/* ¿Dice «nómina» y no nombra a nadie más que a él? Con su nombre valen palabras de más o de menos (una inicial, un apellido):
-   aquí solo se pregunta. Pero un nombre de pila distinto con los mismos apellidos es otra persona. Sin nombre en el perfil no se
-   puede descartar, y se pregunta; salvo que el propio título sea «NOMINA EMPRESA» o una sociedad. */
-function nominaLlegada(s,e){
-  const titular=nominaPalabras(s.settings&&s.settings.profile&&s.settings.profile.fullName);
-  if(!NOMINA_RE.test(recNorm([e.merchant,e.obName,e.concept,e.note].join(" ")))) return false;
-  return [e.merchant,e.obName].every(function(x){
-    const w=nominaPalabras(x), comunes=w.filter(function(k){ return titular.indexOf(k)>=0; }).length;
-    return !w.length||(titular.length>1?comunes>1&&(comunes===w.length||comunes===titular.length)
-      :!NOMINA_RE.test(recNorm(x))&&!/ (s ?l ?u?|s ?a ?u?|sociedad|empresa|gmbh|ltd|inc)$/.test(recNorm(x)));
-  });
-}
-// El concepto puede repetir su nombre o el de la empresa que ya le paga; una empresa que no se ha visto es otro sueldo.
-function nominaConceptoVale(s,e,ns){
-  const vistas=nominaPalabras([s.settings&&s.settings.profile&&s.settings.profile.fullName,e.merchant,e.obName].concat([].concat.apply([],ns.map(function(n){ return [n.merchant,n.obName,n.concept]; }))).join(" "));
-  return nominaPalabras([e.concept,e.note].join(" ")).every(function(k){ return vistas.indexOf(k)>=0; });
-}
-// Las salidas que encajan con esa llegada: mismo céntimo, otra cuenta y a tres días. `pend`: hay una que el banco aún no ha asentado.
-function nominaSalidas(s,e,g,filas,reg,pares){
-  const d=diaCivilDe(e), c=-ownTransferCents(e), del=expenseDeletedSet(s);
-  let pend=false;
-  const l=filas.filter(function(o){
-    if(!(o.amount>0)||ownTransferCents(o)!==c||!(Math.abs(diaCivilDe(o)-d)<=TRASPASO_VENTANA_DIAS)||repOtraCuenta(o,e)!==true||!nominaLibre(o)) return false;
-    if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt||CAT_NEUTRAS[o.category]&&o.category!=="traspaso") return false;
-    if(reg.cogidas.has(String(o.id))||pares.has(String(o.id))||g&&g.x.some(function(q){ return nominaEs(q,o); })||expenseIsTombstoned(o,del)) return false;
-    if(reciboVetado(s,TRASPASO_NO,traspasoPropioClave(o))) return false;
-    if(o.obPending) pend=true;
-    return nominaAsentada(o);
-  });
-  return {l:l,pend:pend};
-}
-/* Lo que hay que preguntarle ahora. `llegada`: ¿es la misma nómina que una de `ns`?, con las salidas `ss` que encajan.
-   `salida`: ya dijo que sí y ha aparecido una que encaja. `conflicto`: dos móviles dijeron cosas distintas.
-   Solo del periodo en curso: lo cerrado no se mueve si no lo había tocado él. */
-function nominaPreguntas(s,nowMs){
-  const lista=s&&s.expenses;
-  if(!Array.isArray(lista)) return [];
-  const now=nowMs!=null?nowMs:Date.now(), del=expenseDeletedSet(s), reg=nominaRegistro(s), pares=traspasosPropiosDe(s), ciclo=!!(s.settings&&s.settings.budgetCycle);
-  const lee=[reg,pares,del,s.accounts,s.reciboNo,s.flows,ciclo,s.settings&&s.settings.profile,new Date(now).toDateString()], c=nominaPreguntasCache.get(lista);
-  if(c&&c.lee.every(function(x,i){ return x===lee[i]; })) return c.l;
-  const paga=ciclo?budgetPaydayOf(s,now):null, desde=Math.min(inicioDeMesMs(now),paga?paga.start.getTime():Infinity);
-  const propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
-  const out=[], entran=lista.filter(function(x){ return x&&x.amount<0&&x.category==="ingreso"&&nominaAsentada(x)&&nominaLibre(x); });
-  const otras=function(e){
-    const d=diaCivilDe(e);
-    return entran.filter(function(n){
-      const dias=d-diaCivilDe(n);
-      return n!==e&&n.amount<=-200&&dias>=-TRASPASO_VENTANA_DIAS&&dias<=NOMINA_ANTES_DIAS&&repOtraCuenta(n,e)===true&&!pares.has(String(n.id))&&!expenseIsTombstoned(n,del);
-    }).map(function(n){ return {n:n,dice:NOMINA_RE.test(recNorm([n.merchant,n.obName,n.concept,n.note].join(" ")))||reg.suyas.has(String(n.id))?0:1,ajena:nominaLlegada(s,n)?1:0,d:Math.abs(d-diaCivilDe(n))}; })
-      .sort(function(a,b){ return a.ajena-b.ajena||a.dice-b.dice||a.d-b.d||(String(a.n.id)<String(b.n.id)?-1:1); }).map(function(x){ return x.n; });
-  };
-  const junta=function(a,b){ return a.concat(b.filter(function(x){ return a.indexOf(x)<0; })); };
-  entran.forEach(function(e){
-    const g=reg.de.get(String(e.id)), r=g&&g.r;
-    if(r==="no"||r==="espera"||g&&g.e!==e) return;
-    if(r==="si"){
-      const sal=g.s?{l:[]}:nominaSalidas(s,e,g,lista,reg,pares);
-      if(sal.l.length) out.push({tipo:"salida",e:e,ns:[g.n],ss:sal.l,g:g});
-      return;
-    }
-    if(r!=="conflicto"){
-      if(dateMs(e.date)<desde||!g&&e.catAckAt!=null||pares.has(String(e.id))||!propios.has(expenseBankOf(e))||!nominaLlegada(s,e)||expenseIsTombstoned(e,del)) return;
-      if(nominaVetoSuelto(s,reg,e)) return;
-    }
-    const ns=junta(r==="conflicto"?g.ns:[],otras(e));
-    if(!ns.length||r!=="conflicto"&&!nominaConceptoVale(s,e,ns)) return;
-    const sal=nominaSalidas(s,e,null,lista,reg,pares), ss=junta(sal.l,r==="conflicto"?g.ss:[]);
-    if(sal.pend&&!ss.length) return;   // el banco la está asentando: en un día o dos se verá entera
-    if([e].concat(ns,ss).some(function(x){ return !nominaSola(lista,x,del); })) return;   // su respuesta no podría valer
-    out.push({tipo:"llegada",e:e,ns:ns,ss:ss,g:g||null,conflicto:r==="conflicto"});
-  });
-  // La contestada hace menos, al final: con la misma salida en dos llegadas, contestar la primera deja delante la otra.
-  const hora=function(q){ return q.conflicto?Math.max.apply(null,q.g.cab.map(function(d){ return Number(s.reciboNoAt&&s.reciboNoAt[NOMINA_DICHO+JSON.stringify(d.v)])||0; })):0; };
-  out.sort(function(a,b){ return hora(a)-hora(b)||dateMs(b.e.date)-dateMs(a.e.date); });
-  nominaPreguntasCache.set(lista,{lee:lee,l:out});
-  return out;
-}
-// ¿Dijo ya «no es un traspaso» de ella? Sin contar el que dejó el «no» a otro apunte igual del mismo día.
-function nominaVetoSuelto(s,reg,e){
-  const k=traspasoPropioClave(e);
-  return reciboVetado(s,TRASPASO_NO,k)&&!Array.from(reg.de.values()).some(function(g){ return g.r==="no"&&g.e!==e&&traspasoPropioClave(g.e)===k; });
-}
-// Con algo sin contestar o sin bajar, el sueldo no se sabe: no se propone un límite.
-function nominaEnDuda(s,nowMs){
-  const hoy=diaCivilDe({date:new Date(nowMs!=null?nowMs:Date.now()).toISOString()});
-  return nominaRegistro(s).espera.some(function(d){ return hoy-d<=NOMINA_ESPERA_DIAS; })||nominaPreguntas(s,nowMs).length>0;
-}
-/* Guarda lo que acaba de decir de la llegada `e`. `n` y `s`, filas; `x`, filas o lo ya apuntado. El «no» deja además el «no es un
-   traspaso» de siempre, que es lo que entiende un móvil sin actualizar, y el «sí» lo quita. → {reciboNo, reciboNoAt}. */
-function nominaDice(s,e,v,ahora){
-  const reg=nominaRegistro(s), g=reg.de.get(String(e.id)), fila=function(x){ return Array.isArray(x)?x:nominaFila(x); };
-  const x=(v.x||[]).map(function(o){ return JSON.stringify(fila(o)); }).sort().filter(function(o,i,l){ return o!==l[i-1]; }).map(function(o){ return JSON.parse(o); });
-  const dicho={e:v.e||fila(e),r:v.r,n:v.n?fila(v.n):null,s:v.s?fila(v.s):null,x:x,p:g?g.cab.map(function(d){ return d.h; }).sort():[]}, t=ahora||Date.now();
-  let out=reciboNoPon(s,[NOMINA_DICHO+JSON.stringify(dicho)],true,t);
-  const mas=Object.assign({},s,out);
-  if(v.r==="no") out=traspasoPropioNoPon(mas,e,t);
-  else if(nominaVetoSuelto(s,reg,e)) out=reciboNoPon(mas,[TRASPASO_NO+"|"+traspasoPropioClave(e)],false,t);
-  return out;
-}
-// Volver a lo que había antes de la última respuesta: si era sobre la salida, sigue en pie el «sí» a la llegada.
-function nominaDeshace(s,e,ahora){
-  const reg=nominaRegistro(s), g=reg.de.get(String(e.id));
-  if(!g) return null;
-  const v=g.cab[0].v, a=g.cab.length===1&&v.p.length===1&&reg.dichos.get(v.p[0]);
-  const deSalida=a&&v.r==="si"&&a.r==="si"&&!a.s&&nominaIgual(a.e,e)&&JSON.stringify(a.n)===JSON.stringify(v.n)&&(v.s||v.x.length>a.x.length);
-  return nominaDice(s,e,deSalida?{r:"si",n:a.n,x:a.x}:{r:"nada"},ahora);
-}
-// → lo que él ya contestó de esta fila (llegada o salida) y sigue valiendo, o null.
-function nominaDicha(s,x){
-  const es=function(o){ return !!o&&String(o.id)===String(x.id)&&ownTransferCents(o)===ownTransferCents(x); };
-  return x&&Array.from(nominaRegistro(s).de.values()).find(function(g){ return g.r==="si"&&(es(g.e)||es(g.s))||g.r==="no"&&es(g.e); })||null;
-}
-// «No es un traspaso», o ponerle otra categoría. En una fila apartada por su respuesta es cambiarla: sin apuntarlo parecería un conflicto.
-function traspasoNoEsMio(s,x,ahora){
-  const g=nominaDicha(s,x), q=g&&g.r==="si"&&(String(g.e.id)===String(x.id)?nominaDice(s,g.e,{r:"no"},ahora):nominaDice(s,g.e,{r:"si",n:g.n,x:g.x.concat([x])},ahora));
-  return traspasoPropioNoPon(q?Object.assign({},s,q):s,x,ahora);
-}
-/* Editar una fila de la que ya se habló no cambia lo dicho: se repite con la fila nueva, para que el otro móvil la encuentre. Si lo que
-   edita es el importe o el banco, ya no es la que vio: se apunta como sin contestar, y así lo saben todos. */
-function nominaEdita(s,antes,ahora,cuando){
-  const nueva=nominaFila(ahora), vieja=nominaFila(antes);
-  if(JSON.stringify(nueva)===JSON.stringify(vieja)) return null;
-  let out=null;
-  nominaRegistro(s).de.forEach(function(g){
-    const v=g.cab[0].v, es=function(q){ return !!q&&nominaEs(q,antes); }, pon=function(q){ return es(q)?nueva:q; };
-    const otra=[v.e,v.n,v.s].some(function(q){ return es(q)&&!nominaIgual(q,ahora); });
-    if(g.cab.length>1||v.r==="nada"||![v.e,v.n,v.s].concat(v.x).some(es)) return;
-    out=nominaDice(Object.assign({},s,out),g.e,otra?{e:pon(v.e),r:"nada"}:{e:pon(v.e),r:v.r,n:pon(v.n),s:pon(v.s),x:v.x.map(pon)},cuando);
-    if(es(v.e)&&v.r==="no"&&!otra) out=traspasoPropioNoPon(Object.assign({},s,out),ahora,cuando);
-  });
-  return out;
-}
-// Lo que se dijo de una fila la nombra por su día, su importe y su nombre: al editarla se apunta la nueva, y el otro móvil la sigue encontrando.
-function dichoAlEditar(s,antes,ahora){
-  const d=dividendoFecha(s,antes,ahora);
-  return Object.assign({},d,nominaEdita(d?Object.assign({},s,d):s,antes,ahora));
-}
 // Por id y céntimo: Gastos pinta con el estado diferido y la fila puede ser otra copia del mismo apunte.
-// `seguro`: solo la llegada con prueba de que es tuya, la única que el Plan quita de «Entran».
-function traspasoPropioDerivado(e,s,seguro){
+function traspasoPropioDerivado(e,s){
   if(!e||!s) return false;
   const pares=traspasosPropiosDe(s);
-  return pares.size>0&&(seguro?pares.seguros:pares).get(String(e.id))===ownTransferCents(e);
+  return pares.size>0&&pares.get(String(e.id))===ownTransferCents(e);
 }
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
 function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
@@ -7550,7 +6867,7 @@ function salidasTraspasoPropio(s){
    sync diario (`findCashbackTwin`) y el histórico (`histParesCashback`). Cada lado es
    {date, amount (magnitud), ent, merchant}. */
 function esGemeloCashback(entrada, salida){
-  if(!entrada || !salida || !entrada.ent || entrada.ent!==salida.ent||dividendoOtraCuenta(entrada,salida)) return false;   // misma cuenta
+  if(!entrada || !salida || !entrada.ent || entrada.ent!==salida.ent) return false;   // misma cuenta
   if(!sinComercioReal(entrada.merchant)) return false;                                 // con nombre = cobro real
   if(Math.abs(Math.abs(entrada.amount||0)-Math.abs(salida.amount||0))>0.005) return false;   // mismo importe
   const d=dateMs(salida.date)-dateMs(entrada.date);
@@ -7570,7 +6887,7 @@ function findCashbackTwin(expenses, gasto){
    va a un fondo. Mismo cálculo de "comprar participaciones" que ya usaba `reconcileTR` (01-i18n.js)
    para su simulación a ciegas, ahora con el importe REAL del banco en vez de estimado. Se llama
    desde `runBankSync` (11-app-main.js, auto al reconocer el aporte mensual exacto) y desde `setCat`
-   (04-tab-gastos.js, cuando el usuario marca a mano el aporte del plan: `esAporteDelPlan`). Función
+   (04-tab-gastos.js, cuando el usuario marca a mano un round-up/cashback como Inversión). Función
    PURA — no muta `state`. `reverseInvestBuy` deshace exactamente lo que compró esta (con los MISMOS
    `shares`/`cInv` que devolvió, no recalculados, para no descuadrar si el cambio USD se movió entre medias).*/
 function applyInvestBuy(state, ent, amountEur){
@@ -7605,116 +6922,6 @@ function reverseInvestBuy(state, invId, shares, cInv, amountEur){
   const investments=(state.investments||[]).map(function(i){ return i.id===invId?newInv:i; });
   const trRewardsTotal=Math.max(0,+(((state.trRewardsTotal||0)-(amountEur||0))).toFixed(2));
   return Object.assign({},state,{investments:investments, trRewardsTotal:trRewardsTotal});
-}
-
-/* MARCAR A MANO NO COMPRA EL FONDO DEL PLAN (23/12/2026). Elegir Inversión en cualquier cargo de la cuenta sumaba su
-   importe al fondo del plan de ahorro: 50 € de otra acción aparecían como 50 € y media participación del fondo. De un
-   cargo no se sabe qué valor compró, así que solo suma el del plan: su banco y su importe, uno al mes.
-   Lo que se suma queda apuntado en la propia posición (`compras[id de la fila]`). Viaja con ella entre móviles, y por
-   eso el libro y las cifras siempre dicen lo mismo: la fila guarda `invest*`, pero solo en el móvil que la marcó. */
-function fondoDelPlan(state, e){
-  const acc=(state.accounts||[]).find(function(a){ return a.ent===e.ent && a.rewardInv; });
-  if(!acc || !(e.amount>0) || !(acc.monthlyInvest>0) || Math.abs(e.amount-acc.monthlyInvest)>=0.01) return null;
-  const inv=(state.investments||[]).find(function(i){ return i.id===acc.rewardInv; });
-  return inv?{ acc:acc, inv:inv, ym:madridYmdParts(dateMs(e.date)).ym }:null;
-}
-// Última vez que la posición se escribió con cifras de fuera: el bróker, un fichero o, con `mano`, él mismo. → ms
-function posicionLeidaMs(state, inv, mano){
-  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
-  const src=String(inv.src||""), api=src.indexOf("api:")===0?(state.brokerApi||{})[src.slice(4)]:null;
-  return Math.max(ms(inv.brokerAt), ms(inv.fileAt), ms(api&&api.at), mano?ms(inv.manualUpdatedAt):0,
-    inv.ent==="trade_republic"?ms(state.lastTrSync):inv.ent==="myinvestor"?ms(state.lastMiSync):0);
-}
-/* La nube puede quedarse con la fila del otro móvil, con otro id: la compra se reconoce por banco, cuenta y referencia, o
-   por la que el cargo tenía cuando estaba pendiente. Por mes e importe, no: si la suya se borró, otra compra igual de ese
-   mes se llevaba el dinero de la primera (23/12/2026). Lo que falte por saber deja `refs` vacío, y no casa con nada. */
-function huellaDeCompra(e){
-  const cuenta=esFilaDeBanco(e)?expenseKnownIdentity(e):"";
-  return { eur:Math.abs(e.amount), ym:madridYmdParts(dateMs(e.date)).ym, dia:diaCivilDe(e),
-    refs:cuenta?[e.extId,e.obPendingRef].filter(Boolean).map(function(ref){ return obReferenceKey(cuenta,ref,e.amount); }):[] };
-}
-// El banco puede mover el día al asentarlo, pero no meses. → claves del libro de `inv`
-function comprasDelCargo(inv, e){
-  const libro=inv.compras||{};
-  if(libro[e.id]) return [e.id];
-  const h=huellaDeCompra(e);
-  if(!h.refs.length) return [];
-  return Object.keys(libro).filter(function(k){ const x=libro[k]; return Math.abs(x.eur-h.eur)<0.01 && Math.abs(x.dia-h.dia)<=10 && x.refs.some(function(ref){ return h.refs.indexOf(ref)>=0; }); });
-}
-/* ¿Compra esta fila al marcarla? Solo el plan, y solo si no está ya sumado: por el cierre de mes que lo estimó, por otra
-   fila igual de ese mes, o porque el bróker leyó la posición después del cargo (la regla de `aplicarRecompensasTR`). */
-function esAporteDelPlan(state, e){
-  const f=fondoDelPlan(state,e);
-  if(!f) return false;
-  const c=Math.round(e.amount*100), libro=f.inv.compras||{}, del=expenseDeletedSet(state), est=f.acc.trCierreEstimado;
-  if(comprasDelCargo(f.inv,e).length || (est && est.ym>=f.ym)) return false;
-  if(Object.keys(libro).some(function(k){ const x=libro[k]; return !x.v && x.ym===f.ym && Math.round(x.eur*100)===c; })) return false;
-  if((state.expenses||[]).some(function(x){
-    return x && x.id!==e.id && x.category==="inversion" && x.ent===e.ent && Math.round(x.amount*100)===c &&
-      madridYmdParts(dateMs(x.date)).ym===f.ym && !expenseIsTombstoned(x,del);
-  })) return false;
-  return posicionLeidaMs(state,f.inv)<dateMs(e.date);
-}
-/* Cómo estaba la posición al sumar. Si al quitarla no cuadra, alguien la reescribió entre medias (el bróker, un fichero,
-   una edición, una venta) y restar la estropearía. De Trade Republic hay sello de cada lectura; de los demás no siempre,
-   y ahí cuentan también las participaciones y el coste. */
-function selloDePosicion(state, inv){
-  return [posicionLeidaMs(state,inv,true), inv.src||"", inv.fileGone?1:0, state.soldCash||0]
-    .concat(inv.ent==="trade_republic"?[]:[inv.shares||0, inv.cost||0]).join("|");
-}
-/* Apunta (o borra, sin `que`) lo de una fila en el libro de su posición. Pasados 24 se olvidan los más viejos, pero solo de
-   meses que el bróker ya leyó: sin esa lectura, olvidar una compra deja sin devolverla y dejaría sumarla otra vez. */
-function ponCompra(state, invId, id, que){
-  return Object.assign({},state,{investments:(state.investments||[]).map(function(i){
-    if(i.id!==invId) return i;
-    const libro=Object.assign({},i.compras); delete libro[id];
-    if(que) libro[id]=que;
-    const leida=posicionLeidaMs(state,i), mes=leida?madridYmdParts(leida).ym:"";
-    Object.keys(libro).slice(0,-24).forEach(function(k){ if(libro[k].ym<mes) delete libro[k]; });
-    const n=Object.assign({},i,{compras:libro});
-    if(!Object.keys(libro).length) delete n.compras;
-    return n;
-  })});
-}
-// Tras `applyInvestBuy`: `ib` es lo que devolvió y `state`, el que ya lleva la compra.
-function apuntaCompra(state, e, ib){
-  const inv=state.investments.find(function(i){ return i.id===ib.invId; });
-  return ponCompra(state, ib.invId, e.id, Object.assign(huellaDeCompra(e),{ sh:ib.shares, c:ib.cInv, sello:selloDePosicion(state,inv) }));
-}
-/* Sacar una fila de Inversión: devuelve lo que sumó, una vez y solo si consta que sigue ahí. En la duda no resta, y lo
-   deja dicho (`v`) para que volver a marcarla tampoco sume otra vez. */
-function quitaCompra(state, e){
-  const invs=state.investments||[], sigue=function(i,sh,c){ return (i.shares||0)+1e-6>=(sh||0) && (i.cost||0)+0.005>=(c||0); };
-  const duda=function(inv){ return ponCompra(state, inv.id, e.id, Object.assign(huellaDeCompra(e),{v:1})); };
-  const f=fondoDelPlan(state,e);
-  let inv=invs.find(function(i){ return i.compras && i.compras[e.id]; }), id=e.id;
-  if(!inv){
-    const suyas=[]; invs.forEach(function(i){ comprasDelCargo(i,e).forEach(function(k){ suyas.push({inv:i,k:k}); }); });
-    if(suyas.length){
-      inv=suyas[0].inv; id=suyas[0].k;
-      // Dos candidatas, u otra fila que también es ese cargo: no se sabe cuál devolver. Lo apuntado se queda, que ya impide volver a sumarla.
-      if(suyas.length>1 || (state.expenses||[]).some(function(o){ return o && o.id!==e.id && (o.id===id || Math.abs(o.amount-e.amount)<0.01 && comprasDelCargo(inv,o).indexOf(id)>=0); })) return state;
-    }
-  }
-  if(inv){
-    const x=inv.compras[id];
-    if(x.v) return state;
-    const s=ponCompra(state, inv.id, id, null);
-    if(x.sello===selloDePosicion(state,inv) && sigue(inv,x.sh,x.c)) return reverseInvestBuy(s, inv.id, x.sh, x.c, x.eur);
-    state=s;
-    return duda(inv);
-  }
-  if(e.investLibro) return state;   // se sumó con libro y ya no está: lo devolvió otro móvil, o no llegó a sumar
-  if(e.investInvId){
-    /* Sumada por una versión sin libro: no guardaba cuándo. Solo se devuelve si nadie ha escrito la posición desde antes
-       del día del cargo, que es lo único que demuestra que lo sumado sigue ahí. */
-    const vieja=invs.find(function(i){ return i.id===e.investInvId; });
-    if(!vieja) return state;
-    if(vieja.ent==="trade_republic" && !vieja.src && !vieja.fileGone && !(state.soldCash>0) && sigue(vieja,e.investShares,e.investCInv) &&
-      posicionLeidaMs(state,vieja,true)<dateMs(e.date)-12*3600e3) return reverseInvestBuy(state, e.investInvId, e.investShares, e.investCInv, e.investAmountEur);
-    return duda(vieja);
-  }
-  return f?duda(f.inv):state;   // la marcó otro móvil sin libro: no se sabe si sumó
 }
 
 /* ⚠ LA MISMA PREGUNTA PARA EL SYNC Y PARA EL HISTORICO (2026-09-12).
@@ -7939,7 +7146,7 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
     const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
     if(kind){
-      out.push("⚠ "+tf(bankCorto(is)?"bk_issue_corto":kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
+      out.push("⚠ "+tf(kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
       return;
     }
     const avisos=ws.filter(function(w){ return w.key!=="bank_read_reconnect"; });
@@ -7995,133 +7202,20 @@ function bankIssuesTrasLeer(prevIssues, links, dbLinks){
     return i&&!solo.set[String(i.aspsp||"").toLowerCase()]&&!(i.ent&&solo.ents[i.ent]);
   }).concat(nuevos);
 }
-/* `corto`: a medio autorizar, pero YA tenía conexión: guarda su última lectura. Las cuentas y el IBAN no
-   lo prueban, que el banco nuevo al que solo le falta confirmar también los trae.
-   Intentar renovarlo lo dejó sin permiso: decirle «no llegó a conectarse» era mentira (23/12/2026). */
 function bankIssuesOf(links, dbLinks){
-  const corto={};
-  (dbLinks||[]).forEach(function(l){
-    if(l && l.last_sync) corto[String(l.aspsp_name||"").toLowerCase()]=true;
-  });
-  const pend=function(nm){ return Object.assign({ aspsp:nm, ent:entFromAspsp(nm), kind:"pending" }, corto[String(nm||"").toLowerCase()]?{corto:true}:null); };
   const out=(links||[]).filter(function(l){
     return l && l.ok===false && (l.expired || l.noacct || l.pending);
   }).map(function(l){
-    return l.pending ? pend(l.aspsp) : { aspsp:l.aspsp, ent:entFromAspsp(l.aspsp), kind: l.expired ? "expired" : "noacct" };
+    return { aspsp:l.aspsp, ent:entFromAspsp(l.aspsp), kind: l.pending ? "pending" : (l.expired ? "expired" : "noacct") };
   });
   const ya={}; out.forEach(function(i){ ya[String(i.aspsp||"").toLowerCase()]=1; });
   (dbLinks||[]).forEach(function(l){
     if(!l || String(l.status||"")!=="pending") return;
     const nm=l.aspsp_name||"";
     if(ya[String(nm).toLowerCase()]) return;
-    out.push(pend(nm));
+    out.push({ aspsp:nm, ent:entFromAspsp(nm), kind:"pending" });
   });
   return out;
-}
-/* RENOVAR UN BANCO QUE FUNCIONA Y NO LLEGAR AL FINAL (23/12/2026). La conexión de antes puede seguir
-   viva, y la app decía que el banco estaba a medio conectar. Al salir se guarda qué banco era y hasta
-   cuándo valía; a la vuelta se compara con su fila, que es la que manda:
-   · sigue activa con la MISMA fecha → no se renovó y sigue funcionando;
-   · fecha nueva → se renovó, aunque lo hiciera otro móvil;
-   · cualquier otro estado → no se afirma nada: de eso ya avisa `bankIssues`.
-   Si vuelve con error se sabe al momento; si no vuelve, se le da un rato por si sigue en el banco.
-   Solo vale la fila leída DESPUÉS de que el servidor atendiera la petición: puede cortar el enlace al
-   pedirla, y con la app abierta de fondo la de antes decía «sigue funcionando» de uno ya cortado.
-   CADA SALIDA ES UN INTENTO, con su id (`i`), su banco (`n`) y su titular (`u`). El error del banco vuelve
-   sin decir de cuál es: el de uno llegaba con otro en marcha y se acusaba al que no había fallado. Solo se
-   le pone nombre si no queda otra salida sin cerrar (`d`, su hora); con la duda, el aviso de siempre.
-   Y es de una CARTERA (`o`, el dueño de los datos): la misma sesión pasa de la suya a la compartida sin
-   salir, y el intento de una se contaba en la otra. Si no es la de ahora, o no se sabe, no se dice nada.
-   `r`: había conexión que renovar. `x`: llegó a salir hacia el banco. `f`: hora del fallo. */
-const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
-/* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
-   red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
-function bankTexto(k){ return t(k)!==k; }
-function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
-/* Una ayuda, no un requisito: si no contesta en 3 s se sigue sin ella. Sin tope, una red que se queda
-   callada no dejaba salir al banco ni enseñaba el fallo. */
-function bankFilasPronto(){
-  return Promise.race([
-    bankFilasDe().catch(function(){ return {r:[],u:"",o:""}; }),
-    new Promise(function(ok){ setTimeout(function(){ ok({r:[],u:"",o:""}); },3000); })
-  ]);
-}
-// Las filas, con la cuenta y la cartera de las que son. Si al llegar ya no son las de ahora, sin cartera.
-function bankFilasDe(){
-  const de={}; let r;
-  return Promise.resolve().then(function(){ return cloud.bankLinks(de); })
-    .then(function(x){ r=x||[]; return cloud.session().catch(function(){}); })
-    .then(function(s){
-      const u=(s&&s.user&&s.user.id)||"";
-      return {r:r, u:u, o:u===de.u&&mcDatosSeguro(u)===de.o?de.o:""};
-    });
-}
-function bankRenuevaMarca(){ try{ return JSON.parse(localStorage.getItem(BANK_RENUEVA_KEY)); }catch(e){ return null; } }
-// Se borra antes de escribir: si no cabe, vale más quedarse sin marca que con la del intento anterior.
-function bankRenuevaPon(p){ try{ localStorage.removeItem(BANK_RENUEVA_KEY); if(p) localStorage.setItem(BANK_RENUEVA_KEY, JSON.stringify(p)); }catch(e){} }
-function bankRenuevaSola(p, now){ return !!(p&&p.x) && !(now-p.d<BANK_RENUEVA_DURA); }
-// Se va el banco, pero no la hora de una salida que aún puede volver con su error (también tras cerrar sesión).
-function bankRenuevaCierra(llego){
-  const p=bankRenuevaMarca()||{}, d=llego&&bankRenuevaSola(p,Date.now())?0:p.x?p.t:p.d;
-  bankRenuevaPon(d?{d:d}:null);
-}
-/* Conectado. La confirmación dice qué banco es: si es otro, el intento en curso sigue abierto. El `ok`
-   antiguo no lo dice: con dos salidas a la vez decide la fecha de la fila. */
-function bankRenuevaLlego(nombre){
-  const p=bankRenuevaMarca();
-  if(!p || (nombre ? p.n!==nombre : p.v&&!bankRenuevaSola(p,Date.now()))) return;
-  bankRenuevaCierra(true);
-}
-// ¿Es de la cartera que se está viendo? Un intento sin dueño (o de antes de apuntarlo) no es de ninguna.
-function bankRenuevaMia(p){ return !!(p&&p.r&&p.o) && mcDatosSeguro(p.u)===p.o; }
-let _bankRenuevaN=0;
-function bankRenuevaSale(filas, aspsp, now, u, o){
-  const l=(filas||[]).find(function(x){ return x && x.aspsp_name===aspsp && x.status==="active"; }), a=bankRenuevaMarca()||{};
-  const p={i:now.toString(36)+"."+(++_bankRenuevaN), n:aspsp, u:u||"", o:o||"", t:now, d:a.x?a.t:a.d};
-  if(l){ p.r=1; p.v=l.valid_until||null; }
-  bankRenuevaPon(p);
-  return p.i;
-}
-function bankRenuevaFuera(id){
-  const p=bankRenuevaMarca();
-  if(p&&p.i===id) bankRenuevaPon(Object.assign(p,{x:1}));
-}
-function bankRenuevaFalla(id, now){
-  const p=bankRenuevaMarca();
-  if(!bankRenuevaMia(p)||p.i!==id) return false;
-  bankRenuevaPon(Object.assign(p,{f:now}));
-  return true;
-}
-function bankNoRenovado(s, filas, now, leido, u, o){
-  const p=bankTexto("bk_noren")?bankRenuevaMarca():null, pasa=bankRenuevaMia(p)&&p.u===u&&p.o===o?now-p.t:-1;
-  if(!(pasa>=0 && pasa<BANK_RENUEVA_DURA) || (!p.f && pasa<BANK_RENUEVA_RATO)) return null;
-  if(!(leido>=(p.f||p.t+BANK_RENUEVA_PIDE))) return null;
-  if((s.bankIssues||[]).some(function(i){ return i && i.aspsp===p.n; })) return null;
-  return (filas||[]).find(function(l){
-    return l && l.aspsp_name===p.n && l.status==="active" && (l.valid_until||null)===p.v
-      && !(new Date(l.valid_until||NaN).getTime()<=now) && !bankLinkSinCuentas(s,l)
-      // Activo pero sin ninguna cuenta que leer no trae nada. Los enlaces antiguos solo guardan su IBAN.
-      && !!((l.accounts||[]).length ? l.accounts.some(function(a){ return a&&a.uid; }) : l.iban);
-  })||null;
-}
-function bankNoRenovadoTxt(l){
-  const d=new Date(l.valid_until||NaN);
-  return tf("bk_noren",{x:isNaN(d)?"—":d.toLocaleDateString(loc(),{day:"numeric",month:"long"})});
-}
-/* El aviso al fallar. Mira la fila antes de hablar; si no puede, dice lo genérico, que siempre es verdad.
-   Sin respuesta (`e` de red) tampoco afirma nada: la petición puede estar llegando ahora al servidor. */
-function bankAvisaFallo(s, avisa, generico, e){
-  // Se decide de qué intento es ANTES de leer, y la lectura vale por la hora en que se pidió.
-  const ini=Date.now(), m=bankRenuevaMarca(), id=(e&&e.intento)||(bankRenuevaSola(m,ini)?m.i:"");
-  // «Esta vuelta no es la de ahora» lo dice el servidor: nunca es el intento en curso.
-  if(bankCanjeFalloDeRed(e)||generico==="⚠ "+t("bank_err_state")||!bankRenuevaFalla(id,ini)){ avisa(generico); return; }
-  bankFilasPronto().then(function(x){
-    const q=bankRenuevaMarca(), l=q&&q.i===id&&bankNoRenovado(s, x.r, Date.now(), ini, x.u, x.o), en=l&&entFromAspsp(l.aspsp_name);
-    return l ? "⚠ "+(en?entOf(en).label:l.aspsp_name)+": "+bankNoRenovadoTxt(l) : generico;
-  }).catch(function(){ return generico; }).then(function(m){
-    avisa(m);
-    try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
-  });
 }
 
 /* Quitar un banco borra la fila en la nube, pero `state.bankIssues` solo se reescribe al

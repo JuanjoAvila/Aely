@@ -122,7 +122,6 @@ console.log("security");
     useEffect:fn=>fn(),setTimeout:fn=>{const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
     mcSandboxTransition:()=>blocked,flushPersist:()=>durable.push(structuredClone(state)),slimForCloud:x=>x,
     cloud:{pushState:(uid,data,expected)=>{uploads.push({uid,data,expected});return Promise.resolve({updated_at:'next-stamp'});}},
-    document:{visibilityState:'hidden'},
     window:{addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:()=>{}},showToast:()=>{},syncFromCloud:()=>{},t:x=>x});
   // Ejecuta también el uploader de beta141; el temporizador no puede saltarse su ACK/CAS.
   const pushBegin=app.indexOf('  const pushAppState=function('),pushEnd=app.indexOf('  const notifyGoalConflicts=',pushBegin);
@@ -130,10 +129,6 @@ console.log("security");
   const armed=timers.size===1&&cloudPushPendingRef.current===true;blocked=true;listeners.get('mc-sandbox-transition')();
   if(!armed||timers.size||cloudPushPendingRef.current||uploads.length||durable.length)bad('transición cancela debounce sin forzar escrituras locales','timer activo o escritura local inducida');
   else ok('transición cancela debounce sin forzar escrituras locales');
-  // Esconder adelanta el envío pendiente (#1106): con la transición en marcha, tampoco por ahí sale nada.
-  const subida=vm.runInContext('subidaRef',ctx).current;subida.esconde();subida.vuelve();subida.red();
-  if(uploads.length||timers.size||cloudPushPendingRef.current)bad('esconder durante la transición no sube nada','salió una escritura de la cartera real');
-  else ok('esconder durante la transición no sube nada');
   blocked=false;listeners.get('mc-sandbox-transition')();
   if(timers.size!==1||!cloudPushPendingRef.current)bad('acuse fallido rearma el push normal','sin timer de recuperación o sin marca de subida pendiente');
   else{const callback=[...timers.values()][0];callback();if(cloudPushPendingRef.current||uploads.length!==1||uploads[0].data.settings.pending!=='real-edit')bad('acuse fallido rearma el push normal','payload incorrecto');else ok('acuse fallido rearma el push normal con la edición real');}
