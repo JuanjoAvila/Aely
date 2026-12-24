@@ -201,6 +201,17 @@ test("en inglés, el café de ejemplo se clasifica solo en bares, como en españ
   expect(await page.evaluate(() => ["es", "en", "ca"].map((l) => autoCategory(LANG[l].tt_cafe)))).toEqual(["bares", "bares", "bares"]);
 });
 
+test("llevar la vista a una hoja guardada abajo no sube la capa ni asoma Inicio", async ({ page }) => {
+  await seccion(page);
+  const sitio = await page.evaluate(() => {
+    const capa = document.querySelector(".tt"), hoja = document.querySelector('.tt [data-c="elige"] .sube');
+    hoja.style.visibility = "visible"; hoja.tabIndex = -1;
+    hoja.scrollIntoView({ block: "end" }); hoja.focus();
+    return [capa.scrollTop, capa.scrollLeft];
+  });
+  expect(sitio).toEqual([0, 0]);
+});
+
 test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
   await seccion(page);
   await tarjeta(page, "gasto").click();
