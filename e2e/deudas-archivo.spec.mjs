@@ -99,7 +99,7 @@ test("un saldo positivo corregido en otro dispositivo no queda oculto por el arc
 
 for(const lang of [
   {id:"en",estimated:"By your instalments you owe nothing",confirm:"Yes, paid off",archive:"Archive debt"},
-  {id:"ca",estimated:"Segons les teves quotes ja no deus res",confirm:"Sí, acabat",archive:"Arxiva el deute"},
+  {id:"ca",estimated:"Segons les quotes no deus res",confirm:"Sí, acabat",archive:"Arxiva el deute"},
 ]) test(`liquidación y archivo están traducidos (${lang.id})`,async({page})=>{
   await seedLoggedInDashboard(page,{debts:[debt],settings:{autoPrices:false,theme:"green",lang:lang.id}});
   await openDebts(page);
