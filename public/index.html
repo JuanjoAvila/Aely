@@ -39874,27 +39874,11 @@ function pagoYaContado(state, bankId){
    deuda ni viaje enlazados. Si ya no es la misma, no se toca nada; si solo cambió el importe, tampoco (la tarjeta
    se repinta sola con el nuevo). Una sola decisión para Deudas (`deudaAplicarPropuesta`) y Viaje (`viajeAplicarPago`).
    → la fila de AHORA si se puede aplicar; null si no. */
-/* Sin propuesta viva para esa fila (p. ej. un cargo genérico que no coincide al céntimo con la deuda, que la
-   pantalla no enseña pero que otras llamadas aplicaban), solo se mira que el movimiento y el destino sigan
-   valiendo: la fila sigue siendo un cargo libre, sin usar, sin «No», y la deuda sigue viva y empezada antes. */
-function deudaPagoAunVale(state, e, debtId){
-  const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
-  if(!d||d.settledAt||d.archivedAt||!(vjCents(debtBalance(d))>0)) return false;
-  if(deudaIdsUsados(state)[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return false;
-  if(CAT_NEUTRAS[e.category]||!((Number(e.amount)||0)>0)) return false;
-  if(traspasoPropioDerivado(e,state)) return false;
-  const dia=vjFechaDia(e.date);
-  return isFinite(dia)&&dia>=deudaDesdeDia(d);
-}
-function viajePagoAunVale(state, g, e){
-  if(viajeIdsUsados(state)[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return false;
-  if(CAT_NEUTRAS[e.category]||!((Number(e.amount)||0)>0)) return false;
-  if(traspasoPropioDerivado(e,state)) return false;
-  const ok=DEUDA_PAGO_OK+"|"+e.id;
-  if((state.reciboNo||[]).some(function(k){ return String(k)===ok; })) return false;
-  const v=g.viaje, d0=vjIsoDia(v.desde), d1=vjIsoDia(v.hasta), dia=vjFechaDia(e.date);
-  return isFinite(d0)&&isFinite(d1)&&isFinite(dia)&&dia>=d0&&dia<=d1+VJ_COBRO_DIAS;
-}
+/* ARREGLO 4 DEL PR #375 (revisión de Cursor): sin propuesta viva para esa fila no se aplica nada. Antes, si la
+   propuesta ya no existía (p. ej. una lectura nueva cambiaba «Bizum a Ana» por «Libreria Centro» sin cambiar el
+   importe), solo se miraba que el movimiento y el destino siguieran valiendo, y se aplicaba algo que la pantalla ya
+   no proponía. Los únicos que llaman a deudaAplicarPropuesta y viajeAplicarPago son las tarjetas de Deudas y de
+   Viaje, que solo confirman propuestas que enseñan; por eso se exige la propuesta recalculada con el estado de ahora. */
 function pagoPropuestaViva(state, tipo, gid, e, destino){
   if(!state||!e||!e.id||!destino) return null;
   const ahora=(state.expenses||[]).find(function(x){ return x&&x.id===e.id; });
@@ -39902,18 +39886,16 @@ function pagoPropuestaViva(state, tipo, gid, e, destino){
   let pr=null;
   if(tipo==="deuda"){
     pr=deudaPropuestas(state).find(function(p){ return p.e.id===e.id; })||null;
-    if(pr){
-      if(!(pr.opciones||[]).some(function(o){ return o&&o.id===destino; })) return null;
-    }else if(!deudaPagoAunVale(state,ahora,destino)) return null;
+    if(!pr) return null;
+    if(!(pr.opciones||[]).some(function(o){ return o&&o.id===destino; })) return null;
   }else{
     const g=(state.shared||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
     if(!g||g.viaje.cerrado) return null;
     const yo=g.viaje.yo||g.people[0];
     if(destino===yo||(g.people||[]).indexOf(destino)<0) return null;
     pr=viajePropuestas(state,g).pagos.find(function(p){ return p.e.id===e.id; })||null;
-    if(pr){
-      if((pr.opciones||[]).indexOf(destino)<0) return null;
-    }else if(!viajePagoAunVale(state,g,ahora)) return null;
+    if(!pr) return null;
+    if((pr.opciones||[]).indexOf(destino)<0) return null;
   }
   if(vjCents(ahora.amount)!==vjCents(e.amount)) return null;
   return ahora;

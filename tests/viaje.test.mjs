@@ -292,7 +292,9 @@ const viajePago=(state,g,pr,aQuien)=>typeof c.viajeAplicarPago==="function"?c.vi
 const pagosDe=st=>st.shared[0].viaje.pagos;
 
 test("doble toque en Deudas: el mismo cargo de 30 sobre una deuda de 100 la deja en 70, no en 40",()=>{
-  const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Movimiento");
+  // Con nombre «Bizum a Ana»: un «Movimiento» genérico de 30 sobre una deuda de 100 no es propuesta viva (la pantalla
+  // no lo enseña) y desde el arreglo 4 ya no se aplica; el doble toque se prueba con un cargo que la tarjeta sí propone.
+  const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Bizum a Ana");
   const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[],reciboNo:[],expenses:[cargo]};
   const uno=c.deudaAplicarPropuesta(st,cargo,"d_ana");
   assert.equal(c.debtBalance(uno.debts[0]),70);
@@ -302,11 +304,14 @@ test("doble toque en Deudas: el mismo cargo de 30 sobre una deuda de 100 la deja
 });
 
 test("una deuda y luego otra: el mismo cargo no se descuenta en las dos",()=>{
+  // Cargo genérico «Movimiento» de 30 con dos deudas de 30: así es propuesta viva con las dos como opción (la pantalla
+  // deja elegir) y confirmarlo en una liquida esa deuda; la otra tiene que seguir en 30.
   const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Movimiento");
-  const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100),deuda("d_marta","Marta",100)],shared:[],reciboNo:[],expenses:[cargo]};
+  const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30),deuda("d_marta","Marta",30)],shared:[],reciboNo:[],expenses:[cargo]};
+  same(c.deudaPropuestas(st)[0].opciones.map(o=>o.id).sort(),["d_ana","d_marta"]);
   const uno=c.deudaAplicarPropuesta(st,cargo,"d_ana");
   const dos=c.deudaAplicarPropuesta(uno,cargo,"d_marta");
-  same(saldos(dos),{d_ana:70,d_marta:100});
+  same(saldos(dos),{d_ana:0,d_marta:30});
   // Y un cargo ya registrado como pago del viaje tampoco baja una deuda.
   const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
   g.viaje.pagos.push({id:"p1",de:"Yo",a:"Ana",amount:30,bankId:"bz1",date:cargo.date});
@@ -347,14 +352,16 @@ const sellos=s=>Object.assign({},s,{_planSync:{owner:"u",base:{fixed:[],debts:JS
 const copia=s=>JSON.parse(JSON.stringify(s));
 
 test("dos móviles sin red confirman el mismo cargo y luego sincronizan",()=>{
-  const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Movimiento");
-  const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100),deuda("d_marta","Marta",100)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+  // Cargo genérico «Movimiento» de 30 con deudas de 30 (propuesta viva con las dos como opción) y fecha dentro del
+  // margen del viaje, para que el mismo cargo también sea propuesta viva en el Viaje (arreglo 4: sin propuesta no se aplica).
+  const cargo=mov("bz1","2026-11-20T10:00:00+01:00",30,"Movimiento");
+  const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30),deuda("d_marta","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
   // A: la misma deuda en los dos móviles.
   let A=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_ana"),{_savedAt:2000});
   let B=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_ana"),{_savedAt:3000});
   let r=sincroniza(A,B,"u");
   console.log("  dos móviles, misma deuda →", JSON.stringify(saldos(r.out)), "conflictos:", r.conflictosPlan.length);
-  assert.equal(c.debtBalance(r.out.debts[0]),70);
+  assert.equal(c.debtBalance(r.out.debts[0]),0);
   // B: cada móvil una deuda distinta.
   A=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_ana"),{_savedAt:2000});
   B=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_marta"),{_savedAt:3000});
@@ -362,11 +369,11 @@ test("dos móviles sin red confirman el mismo cargo y luego sincronizan",()=>{
   console.log("  dos móviles, deudas distintas →", JSON.stringify(saldos(r.out)), "reciboNo:", JSON.stringify(r.out.reciboNo), "conflictos:", r.conflictosPlan.length);
   /* LÍMITE CONOCIDO: cada deuda es una fila distinta y la fusión de deudas las mezcla por fila, así que las dos
      bajadas sobreviven. La marca deudaPagoOk| llega una vez, pero no dice qué deuda lo confirmó ni cuánto bajó.
-     Se deja constancia de lo que pasa hoy (70 y 70); no se garantiza que baje una sola vez. */
-  same(saldos(r.out),{d_ana:70,d_marta:70});
+     Se deja constancia de lo que pasa hoy (0 y 0); no se garantiza que baje una sola vez. */
+  same(saldos(r.out),{d_ana:0,d_marta:0});
   // Y un móvil en Deudas y el otro en el Viaje: la deuda baja y el pago del viaje se queda.
   const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
-  const base2=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[g],reciboNo:[],expenses:[cargo],fixed:[]});
+  const base2=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30)],shared:[g],reciboNo:[],expenses:[cargo],fixed:[]});
   A=Object.assign(c.deudaAplicarPropuesta(copia(base2),cargo,"d_ana"),{_savedAt:2000});
   const prV={e:cargo};
   B=Object.assign(viajePago(copia(base2),g,prV,"Ana"),{_savedAt:3000});
@@ -539,6 +546,56 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     assert.ok(read("src/modules/09-tab-debts-goals.js").includes("PagoDeshacerAviso"));
     assert.ok(read("src/lazy/viaje.js").includes("PagoDeshacerAviso"));
     assert.equal((read("src/modules/01-i18n.js").match(/vj_pago_done:/g)||[]).length,3);
+  });
+}
+
+/* ARREGLO 4 DEL PR #375 (revisión de Cursor): si al confirmar ya no hay propuesta viva para esa fila, no se toca nada,
+   aunque el importe, el recibo y la deuda sigan igual. Antes, sin propuesta viva solo se miraba que el movimiento y el
+   destino siguieran valiendo, y una lectura nueva que cambiaba el comercio se aplicaba igual. */
+{
+  const dSt=()=>({accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[],reciboNo:[],expenses:[mov("bz","2026-11-12T10:00:00+01:00",30,"Bizum a Ana")]});
+  const vSt=()=>{ const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); return {shared:[g],reciboNo:[],expenses:[mov("bz","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")]}; };
+  const copia=x=>JSON.parse(JSON.stringify(x));
+  const saldo=(st,id)=>c.debtBalance(st.debts.find(d=>d.id===id));
+  const pagos=st=>(st.shared[0].viaje.pagos||[]);
+  const cambia=(campo,valor)=>s=>{ const t=copia(s); t.expenses[0][campo]=valor; return t; };
+  const dCambios=[
+    ["una lectura nueva cambia el comercio a «Libreria Centro»",cambia("merchant","Libreria Centro")],
+    ["una lectura nueva cambia el comercio al de otra persona («Bizum a Marta»)",cambia("merchant","Bizum a Marta")],
+  ];
+  for(const [n,f] of dCambios){
+    test("sin propuesta viva en Deudas: "+n+"; el «Sí» con la foto vieja no toca nada y la deuda sigue en 100",()=>{
+      const s=dSt(), pr=copia(c.deudaPropuestas(s)[0]);
+      assert.equal(pr.debtId,"d_ana");
+      const ahora=f(s);
+      assert.equal(ahora.expenses[0].amount,30);
+      assert.equal(c.deudaPropuestas(ahora).length,0);
+      const tras=c.deudaAplicarPropuesta(ahora,pr.e,pr.debtId);
+      assert.equal(saldo(tras,"d_ana"),100);
+      assert.equal(tras,ahora);
+    });
+  }
+  const vCambios=[
+    ["una lectura nueva cambia el comercio a «Libreria Centro»",cambia("merchant","Libreria Centro")],
+    ["una lectura nueva deja el comercio en «Libreria» y pone «Centro» en la nota",s=>{ const t=copia(s); t.expenses[0].merchant="Libreria"; t.expenses[0].note="Centro"; return t; }],
+  ];
+  for(const [n,f] of vCambios){
+    test("sin propuesta viva en Viaje: "+n+"; el «Sí» con la foto vieja no apunta ningún pago",()=>{
+      const s=vSt(), pr=copia(c.viajePropuestas(s,s.shared[0]).pagos[0]);
+      assert.equal(pr.e.id,"bz");
+      const ahora=f(s);
+      assert.equal(ahora.expenses[0].amount,30);
+      assert.ok(!c.viajePropuestas(ahora,ahora.shared[0]).pagos.some(p=>p.e.id==="bz"&&(p.opciones||[]).includes("Ana")));
+      const tras=c.viajeAplicarPago(ahora,"g",pr.e,"Ana");
+      assert.equal(pagos(tras).length,0);
+      assert.equal(tras,ahora);
+    });
+  }
+  test("sin propuesta viva: un cargo genérico «Movimiento» de 30 que la pantalla de Deudas no propone (deuda de 100) no se aplica aunque se llame",()=>{
+    const cargo=mov("gm","2026-11-12T10:00:00+01:00",30,"Movimiento");
+    const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[],reciboNo:[],expenses:[cargo]};
+    assert.equal(c.deudaPropuestas(st).length,0);
+    assert.equal(c.deudaAplicarPropuesta(st,cargo,"d_ana"),st);
   });
 }
 
