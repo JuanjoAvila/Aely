@@ -1,5 +1,114 @@
 [
  {
+  "v": "4.26.348",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Tus suscripciones, con su logo",
+   "en": "Your subscriptions, with their logos",
+   "ca": "Les teves subscripcions, amb el seu logo"
+  },
+  "items": {
+   "es": [
+    "En Suscripciones, cada cobro lleva el logo de su marca: en el calendario, en la lista y en su ficha.",
+    "Si la marca no se reconoce con seguridad, sale el icono de lo que es o sus iniciales.",
+    "Si dos cobros caen el mismo día, el calendario enseña los dos.",
+    "Las que van dentro de otro recibo se distinguen por un borde a rayas."
+   ],
+   "en": [
+    "In Subscriptions, every charge shows its brand's logo: on the calendar, in the list and in its details.",
+    "If the brand can't be recognised for certain, you see an icon for what it is, or its initials.",
+    "If two charges fall on the same day, the calendar shows both.",
+    "The ones included in another bill have a dashed border."
+   ],
+   "ca": [
+    "A Subscripcions, cada cobrament porta el logo de la seva marca: al calendari, a la llista i a la seva fitxa.",
+    "Si la marca no es reconeix amb seguretat, surt la icona del que és o les seves inicials.",
+    "Si dos cobraments cauen el mateix dia, el calendari ensenya tots dos.",
+    "Les que van dins d'un altre rebut es distingeixen per una vora de ratlles."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre Suscripciones y mira el calendario y la lista. BIEN: cada marca conocida lleva su logo y las demás, un icono o sus iniciales. MAL: sale el logo de otra marca o un cuadro vacío.",
+    "En el calendario, toca un día con dos cobros. BIEN: se ven los dos logos y se abren los dos cobros. MAL: falta uno o están cortados.",
+    "Abre una suscripción que va dentro de otro recibo. BIEN: su logo lleva un borde a rayas y la ficha dice con cuál va. MAL: sale como una suscripción suelta.",
+    "Pasa de mes varias veces con el dedo. BIEN: va suave y los logos salen a la vez que los días. MAL: hay tirones o los logos parpadean.",
+    "Con la app abierta un rato, pon el modo avión, ciérrala y vuelve a Suscripciones. BIEN: siguen los logos. MAL: desaparecen."
+   ],
+   "en": [
+    "In Spending, open Subscriptions and look at the calendar and the list. RIGHT: every known brand has its logo and the rest an icon or their initials. WRONG: you see another brand's logo or an empty box.",
+    "On the calendar, tap a day with two charges. RIGHT: you see both logos and both charges open. WRONG: one is missing or they are cut off.",
+    "Open a subscription that is included in another bill. RIGHT: its logo has a dashed border and its details say which one it goes with. WRONG: it looks like a separate subscription.",
+    "Swipe through the months several times. RIGHT: it moves smoothly and the logos appear together with the days. WRONG: it stutters or the logos flicker.",
+    "After using the app for a while, turn on airplane mode, close it and go back to Subscriptions. RIGHT: the logos are still there. WRONG: they disappear."
+   ],
+   "ca": [
+    "A Despeses, obre Subscripcions i mira el calendari i la llista. BÉ: cada marca coneguda porta el seu logo i les altres, una icona o les inicials. MALAMENT: surt el logo d'una altra marca o un quadre buit.",
+    "Al calendari, toca un dia amb dos cobraments. BÉ: es veuen els dos logos i s'obren els dos cobraments. MALAMENT: en falta un o estan tallats.",
+    "Obre una subscripció que va dins d'un altre rebut. BÉ: el seu logo porta una vora de ratlles i la fitxa diu amb quin va. MALAMENT: surt com una subscripció a part.",
+    "Passa de mes diverses vegades amb el dit. BÉ: va suau i els logos surten alhora que els dies. MALAMENT: hi ha estrebades o els logos parpellegen.",
+    "Amb l'app oberta una estona, posa el mode avió, tanca-la i torna a Subscripcions. BÉ: els logos hi segueixen. MALAMENT: desapareixen."
+   ]
+  }
+ },
+ {
+  "v": "4.26.347",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Respuestas a tus avisos y más sitio en el ordenador",
+   "en": "Replies to your reports and more room on a computer",
+   "ca": "Respostes als teus avisos i més lloc a l'ordinador"
+  },
+  "items": {
+   "es": [
+    "Cuando cuentas un problema, la respuesta llega a «Tus avisos» y trae el botón para seguir: elegir el banco, abrir la ayuda o ir a donde se arregla.",
+    "En el ordenador, la app aprovecha el ancho de la ventana, y la tecla Escape cierra lo que tengas abierto encima.",
+    "Ajustes y el perfil se abren y se cierran con más suavidad.",
+    "Si se cierra tu sesión, Inicio y Mis bancos te lo dicen y puedes entrar desde ahí mismo.",
+    "En «A dónde va tu sueldo», Recibos cuenta solo recibos y Deudas cuenta tus deudas."
+   ],
+   "en": [
+    "When you report a problem, the reply arrives in “Your reports” with the button you need next: choose the bank, open the help or go to where it's fixed.",
+    "On a computer, the app makes use of the width of the window, and the Escape key closes whatever is open on top.",
+    "Settings and your profile open and close more smoothly.",
+    "If you get signed out, Home and My banks tell you and you can sign in right there.",
+    "In “Where your pay goes”, Bills counts only bills and Debts counts your debts."
+   ],
+   "ca": [
+    "Quan expliques un problema, la resposta arriba a «Els teus avisos» amb el botó per continuar: triar el banc, obrir l'ajuda o anar on s'arregla.",
+    "A l'ordinador, l'app aprofita l'amplada de la finestra, i la tecla Escape tanca el que tinguis obert a sobre.",
+    "Ajustos i el perfil s'obren i es tanquen amb més suavitat.",
+    "Si es tanca la teva sessió, Inici i Els meus bancs t'ho diuen i pots entrar des d'allà mateix.",
+    "A «On va el teu sou», Rebuts compta només rebuts i Deutes compta els teus deutes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En el ordenador, abre la app con la ventana grande y hazla más ancha y más estrecha. BIEN: el contenido crece y encoge con ella, centrado y sin nada cortado. MAL: se queda en una columna fina o algo se sale.",
+    "En el ordenador, abre Ajustes y pulsa Escape. Repite con el perfil, con Apuntar y con la ficha de un gasto. BIEN: se cierra solo lo de arriba. MAL: no pasa nada o se cierran dos cosas.",
+    "Abre y cierra Ajustes y el perfil varias veces seguidas y luego toca algo de la pantalla de debajo. BIEN: se mueve sin tirones y el toque responde. MAL: se atasca o la pantalla no responde.",
+    "En Plan, abre «A dónde va tu sueldo». BIEN: Recibos dice cuántos recibos y Deudas cuántas deudas, con los importes de siempre. MAL: habla de cuotas o cambia algún importe.",
+    "Cierra tu sesión desde el perfil, mira Mis bancos y vuelve a entrar. BIEN: ofrece entrar y al hacerlo vuelven tus bancos. MAL: dice que no tienes ninguno o no vuelven."
+   ],
+   "en": [
+    "On a computer, open the app in a large window and make it wider and narrower. RIGHT: the content grows and shrinks with it, centred and with nothing cut off. WRONG: it stays in a thin column or something spills out.",
+    "On a computer, open Settings and press Escape. Repeat with your profile, with Add and with an expense's details. RIGHT: only the top one closes. WRONG: nothing happens or two things close.",
+    "Open and close Settings and your profile several times in a row, then tap something on the screen underneath. RIGHT: it moves without stutters and the tap responds. WRONG: it gets stuck or the screen doesn't respond.",
+    "In Plan, open “Where your pay goes”. RIGHT: Bills says how many bills and Debts how many debts, with the same amounts as before. WRONG: it mentions instalments or an amount changes.",
+    "Sign out from your profile, look at My banks and sign in again. RIGHT: it offers to sign you in and then your banks come back. WRONG: it says you have none or they don't come back."
+   ],
+   "ca": [
+    "A l'ordinador, obre l'app amb la finestra gran i fes-la més ampla i més estreta. BÉ: el contingut creix i s'encongeix amb ella, centrat i sense res tallat. MALAMENT: es queda en una columna fina o alguna cosa se surt.",
+    "A l'ordinador, obre Ajustos i prem Escape. Repeteix-ho amb el perfil, amb Apuntar i amb la fitxa d'una despesa. BÉ: es tanca només el de sobre. MALAMENT: no passa res o es tanquen dues coses.",
+    "Obre i tanca Ajustos i el perfil diverses vegades seguides i després toca alguna cosa de la pantalla de sota. BÉ: es mou sense estrebades i el toc respon. MALAMENT: s'encalla o la pantalla no respon.",
+    "A Pla, obre «On va el teu sou». BÉ: Rebuts diu quants rebuts i Deutes quants deutes, amb els imports de sempre. MALAMENT: parla de quotes o canvia algun import.",
+    "Tanca la teva sessió des del perfil, mira Els meus bancs i torna a entrar. BÉ: ofereix entrar i en fer-ho tornen els teus bancs. MALAMENT: diu que no en tens cap o no tornen."
+   ]
+  }
+ },
+ {
   "v": "4.26.346",
   "d": "2026-12-24",
   "t": {
