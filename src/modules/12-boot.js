@@ -400,25 +400,12 @@ window._mcSignalOtaPending=function(version){
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
 };
 
-/* La recarga cortaba la vuelta a entrar en MyInvestor a medio camino y tocaba hacerla a mano (24/12/2026).
-   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta o que falla. */
-function mcTrasRelogin(){
-  var p=typeof _miRelogin!=="undefined"&&_miRelogin;
-  return p?Promise.race([p.catch(function(){}),new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
-}
-
 window._mcSignalOtaReady=function(id, version, opts){
   if(!id||!version) return;
   var silent=opts&&opts.silent;
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   window._mcOtaReady={id:id, version:version};
-  var yendo=false;   // tocar otra vez durante la espera no la pone dos veces
-  window.__mcApplyOta=function(toast){
-    if(yendo) return;
-    yendo=true;
-    if(toast&&typeof _miRelogin!=="undefined"&&_miRelogin) toast(tf("st_up_applying",{v:version}));
-    mcTrasRelogin().then(function(){ yendo=false; if(up) return up.set({id:id}); }).catch(function(){});
-  };
+  window.__mcApplyOta=function(){ try{ if(up) up.set({id:id}); }catch(e){} };
   try{ localStorage.setItem("_otaPending", version); }catch(e){}
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
   var lastN=null; try{ lastN=localStorage.getItem("_otaNotifVer"); }catch(e){}
@@ -454,7 +441,7 @@ window._mcDownloadOta=function(up, v, opts){
     .then(function(b){
       if(manual){
         try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
-        return mcTrasRelogin().then(function(){ return up.set({id:b.id}); }).then(function(){ return true; });
+        return up.set({id:b.id}).then(function(){ return true; });
       }
       return up.next({id:b.id}).then(function(){
         window._mcSignalOtaReady(b.id, v.version, {silent:false});
@@ -487,14 +474,14 @@ window._mcCheckOtaUpdates=function(opts){
       var pend=null; try{ pend=localStorage.getItem("_otaPending"); }catch(e){}
       if(pend===v.version){
         if(window._mcOtaReady&&window._mcOtaReady.id){
-          if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
+          if(manual&&window.__mcApplyOta) window.__mcApplyOta();
           return true;
         }
         if(up.getNext){
           return up.getNext().then(function(next){
             if(next&&next.id){
               window._mcSignalOtaReady(next.id, v.version, {silent:!manual});
-              if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
+              if(manual&&window.__mcApplyOta) window.__mcApplyOta();
               return true;
             }
             return window._mcDownloadOta(up, v, opts);
@@ -667,7 +654,8 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
    al reabrir salía la nueva con las pantallas de la otra, y las que estrenaba decían «Sin conexión». Ese worker ya está
    en los aparatos, así que lo mira la página, antes de montar nada: la caché que contesta es la primera, y su nombre
    dice de qué versión es. Si es otra, se repone SU portada (se guardó dos veces, «./» y «./index.html», y solo se pisa la
-   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse.
+   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse. La tercera copia, a la
+   que ese worker no llega, la guardan el nuevo antes de bajar nada (`respalda`, sw.js) y esta misma vuelta.
    Ante cualquier duda se arranca como siempre: sin copia entera, con un enlace de la nube o del banco en la dirección
    (recargar podría gastarlo), si la caché no contesta en 2 s o si ya se volvió hace nada. */
 function mcVersionEntera(sigue){
@@ -680,12 +668,13 @@ function mcVersionEntera(sigue){
       var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
       var ver=manda&&manda.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,"");
       if(!ver||ver===CONFIG.APP_VERSION||Date.now()-(+sessionStorage.getItem("_mcVuelta")||0)<5000) return listo();
-      return caches.open(manda).then(function(c){
-        return Promise.all(["./","./index.html"].map(function(u){ return c.match(u); })).then(function(rs){
+      return Promise.all([caches.open(manda),caches.open("mc-antes")]).then(function(cs){
+        var c=cs[0], a=cs[1];
+        return Promise.all([c.match("./"),c.match("./index.html"),a.match("./__antes")]).then(function(rs){
           return Promise.all(rs.map(de)).then(function(vs){
             var buena=rs[vs.indexOf(ver)];
             if(!buena||!tope) return listo();
-            return c.put(location.href,buena).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
+            return a.put("./__antes",buena.clone()).catch(function(){}).then(function(){ return c.put(location.href,buena); }).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
               if(v!==ver||!tope) return listo();
               sessionStorage.setItem("_mcVuelta",String(Date.now()));
               clearTimeout(tope); tope=0; location.reload();
