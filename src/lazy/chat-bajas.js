@@ -82,9 +82,12 @@ function cbDia(e){ return typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}/.test(e.
 function cbNombre(x){ return sinComercioReal(x)?"":comercioBase(x)||catKey(x); }
 function cbNombres(e){ return [cbNombre(e.merchant),cbNombre(e.obName)].filter(function(k,i,l){ return k&&l.indexOf(k)===i; }); }
 /* Cómo se llama el cargo `k` respecto a los nombres `l`: 3 igual, 2 lo alarga, 1 dice menos, 0 es otro. `comercioParecido` no dice cuál de los
-   dos es el corto; con una palabra de más detrás de uno, solo sigue casando si el otro no lo alarga. */
+   dos es el corto; con una palabra de más detrás de uno, solo sigue casando si el otro no lo alarga. El dominio del final no alarga:
+   «NETFLIX.COM» es «Netflix». Si detrás hay algo más («APPLE.COM/BILL»), se queda. */
+function cbSinDominio(k){ return String(k||"").replace(/^(.{2,})[ .](com|es|net)$/,"$1"); }
 function cbCasa(l,k){
-  return !k?0:(l||[]).reduce(function(a,x){
+  k=cbSinDominio(k);
+  return !k?0:(l||[]).map(cbSinDominio).reduce(function(a,x){
     return Math.max(a,x===k?3:!comercioParecido(x,k)?0:!comercioParecido(x+" zz",k)?2:comercioParecido(x,k+" zz")?3:1);
   },0);
 }
@@ -100,13 +103,45 @@ function cbCargo(e){ return !!e&&e.amount>0&&!e.possibleDup&&!e.autoGemelo&&!CAT
 function cbVigilada(it,vigila){
   return (vigila||[]).find(function(v){ return v&&v.per===it.per&&it.filas.some(function(r){ return csCent(r.amount)===csCent(v.imp)&&cbCasa(v.tiendas,cbNombres(r.e)[0])>1; }); })||null;
 }
+/* ¿Se compra además en ese comercio, con su mismo nombre? Una serie cobra una vez por periodo: compra suelta es la que cae donde ella YA ha
+   cobrado, y hacen falta dos periodos distintos del último año (una sola puede ser un cambio de plan a mitad de mes). Mirar solo el
+   precio tomaba por compras el alta prorrateada, la promoción y las subidas de antes, que el calendario deja fuera, y callaba la
+   subida siguiente (repaso 4, 24/12). `l`: los cargos con su nombre que no están en `filas`; `d`: los días del periodo. */
+function cbSueltas(filas, l, otras, d, ahora){
+  const P=d*CB_DIA, cerca=Math.min(P*0.2,10*CB_DIA), junto=Math.min(P*0.5,5*CB_DIA), pone=function(ms,c){ return {ms:ms,c:c}; };
+  const suyos=filas.map(function(r){ return pone(r.ms,csCent(r.amount)); }), van=[], es=function(x){ return function(y){ return Math.abs(x.ms-y.ms)<=junto&&Math.abs(x.c-y.c)<=y.c*0.02; }; };
+  // El mismo cargo leído por la notificación y por el banco es uno.
+  l.map(function(e){ return pone(dateMs(e.date),csCent(e.amount)); }).sort(function(a,b){ return a.ms-b.ms; }).forEach(function(x){ if(!suyos.some(es(x))&&!van.some(es(x))) van.push(x); });
+  const quita=function(x){ van.splice(van.indexOf(x),1); };
+  // Los suyos que el calendario apartó: caen a un periodo de otro suyo, donde no hay ninguno.
+  for(let i=0;i<suyos.length;i++) [-P,P].forEach(function(p){
+    const t=suyos[i].ms+p; if(suyos.some(function(y){ return Math.abs(y.ms-t)<P*0.5; })) return;
+    const x=van.filter(function(y){ return Math.abs(y.ms-t)<=cerca; }).sort(function(a,b){ return Math.abs(a.ms-t)-Math.abs(b.ms-t); })[0];
+    if(x){ quita(x); suyos.push(x); }
+  });
+  // Lo que sobra, uno por periodo y con importe estable (otra moneda, o subiendo), es otra suscripción: tres seguidos, y solo una así,
+  // que de quien compra cada semana salen varias.
+  let otra=[];
+  van.forEach(function(x){
+    const g=[x]; van.forEach(function(y){ const u=g[g.length-1]; if(Math.abs(y.ms-u.ms-P)<=cerca&&y.c>=u.c*0.9&&y.c<=u.c*1.35) g.push(y); });
+    if(g.length>2&&g.length>otra.length) otra=g;
+  });
+  otra.forEach(quita);
+  const precios=new Set(filas.map(function(r){ return csCent(r.amount); }).concat(otras.map(function(o){ return o.c; }))), en=new Set(), mes=Math.min(P,30.4*CB_DIA);
+  van.forEach(function(x){
+    if(precios.has(x.c)||ahora-x.ms>365*CB_DIA) return;
+    const u=suyos.reduce(function(a,y){ return y.ms<=x.ms&&y.ms>a?y.ms:a; },0);
+    // De una anual, los meses cuentan por separado: si no, un año entero de compras sería un solo periodo.
+    if(x.ms-u<P) en.add(u+"|"+Math.floor((x.ms-u)/mes));
+  });
+  return en.size>1;
+}
 /* Lo que se guarda al marcarla. Sin ningún nombre (`tiendas` vacía) no hay a quién vigilar, y la hoja lo dice.
    `otras`: lo demás que cobra ese comercio y se repite (dos suscripciones), con su
    importe, su último cobro y cada cuántos días: con eso se sabe qué cargos son de la que sigue activa. `vistos`: los
    retenidos y los del día, que ya estaban; al confirmarse entran con fecha de después y no son un cobro nuevo. Aquí vale también el
    nombre más corto: el mismo cargo puede confirmarse con otro.
-   `sueltas`: dos o más cargos con su mismo nombre en los últimos 12 meses que no son suyos ni de las otras. Uno solo no basta (un cobro doble,
-   una prorrata), los de hace más no cuentan, y uno a un precio que ella ha tenido no es una compra. */
+   `sueltas`: lo que dice `cbSueltas`. */
 function cbVigilancia(it, state, ahora){
   const filas=it.filas, u=filas[filas.length-1], nombres=filas.slice(-3).map(function(r){ return cbNombres(r.e); });
   const tiendas=Array.from(new Set(it.mkeys.map(cbNombre).concat(nombres.map(function(n){ return n[0]; })).filter(Boolean))), banco=Array.from(new Set(nombres.map(function(n){ return n[1]; }).filter(Boolean)));
@@ -121,8 +156,7 @@ function cbVigilancia(it, state, ahora){
   // Dos iguales al mismo precio llegan juntas del calendario: cobra dos veces por periodo.
   const igual=filas.filter(function(r){ return csCent(r.amount)===csCent(imp); });
   if(igual.filter(function(r,i){ return i&&r.ms-igual[i-1].ms<d*CB_DIA*0.8; }).length>1) otras.push({c:csCent(imp),u:u.ms,g:Math.round(d)});
-  const precios=new Set(filas.map(function(r){ return csCent(r.amount); }).concat(otras.map(function(o){ return o.c; })));
-  const sueltas=mas.filter(function(e){ return ahora-dateMs(e.date)<=365*CB_DIA&&!precios.has(csCent(e.amount))&&cbCasa(tiendas,cbNombres(e)[0])===3; }).length>1;
+  const sueltas=cbSueltas(filas,mas.filter(function(e){ return cbCasa(tiendas,cbNombres(e)[0])===3; }),otras,Math.min(d,cbCadencia(it).min),ahora);
   return {id:"vg-"+uid(),nombre:it.nombre,cat:it.cat,per:it.per,tiendas:tiendas,banco:banco,imp:imp,desde:hoy,en:ahora,otras:otras,
     vistos:del.filter(function(e){ return !csFirme(e)||cbDia(e)>=hoy; }).map(cbHuella),sueltas:sueltas||undefined};
 }

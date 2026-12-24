@@ -207,6 +207,9 @@ test("tabla: nombre vigilado, nombre del cargo e importe",()=>{
   // Lo mismo en el nombre del banco, en los dos sentidos.
   [["PayPal *Juegos","PayPal"],["PayPal","PayPal *Zara"],["Google Play","Google"]].forEach(([a,b])=>filas.push([N("Juegos Club",a),N("Tienda de zapatos",b),IGUAL]));
   // La forma jurídica no alarga ni acorta.
+  // El dominio del final tampoco; con algo más detrás, sí.
+  [["Netflix","NETFLIX.COM"],["NETFLIX.COM","Netflix"],["Amazon","AMAZON.ES"],["O2","O2.es"]].forEach(([a,b])=>filas.push([N(a),N(b),SI]));
+  filas.push([N("Netflix"),N("NETFLIX.COM Amsterdam"),LARGO],[N("Apple"),N("APPLE.COM/BILL"),LARGO],[N("APPLE.COM/BILL"),N("Apple Store"),NO],[N("Apple Store"),N("APPLE.COM/BILL"),NO]);
   filas.push([N("Amazon S.A."),N("Amazon"),SI],[N("Amazon"),N("Amazon, S.L."),SI]);
   // Otro comercio que se parece, y nombres que no dicen nada.
   [["Cine en casa","Cine del barrio"],["Google One","Google Play"],["Farmacia 0453","Farmacia 0999"],["O2","1Password"],["Bar Paco","Bar Pepe"]].forEach(([a,b])=>filas.push([N(a),N(b),NO]));
@@ -264,6 +267,55 @@ test("Netflix que ya subió de precio, y vuelve a subir, sigue avisando; lo vigi
   assert.deepEqual(clase(con(Object.assign({},a,{subsVigila:[v],subsAvisado:[]}),compra,suya)),[["suya","duda"]]);
   const vieja=JSON.parse(JSON.stringify(v)); delete vieja.sueltas;
   assert.deepEqual(clase(con(Object.assign({},a,{subsVigila:[vieja],subsAvisado:[]}),compra,suya)),[["suya","si"],["compra","duda"]]);
+});
+/* Repaso 4: compra suelta es la que cae donde la serie YA ha cobrado. Lo que el calendario aparta de la propia serie, no. */
+test("tabla: la prorrata, la promoción y los precios de antes no son compras sueltas; la subida siguiente avisa",()=>{
+  const mal=[], hasta=(n,p,dia=7)=>serie(n,dia,10-p.length,p), r=(x,k)=>Array(k).fill(x), f=(n,l)=>l.map(([d,x])=>fila(n,d,x));
+  [["alta prorrateada y cambio de plan",hasta("Netflix",[3.2,...r(12.99,3),7.4,...r(15.99,4)]),false],
+   ["alta a mitad de mes y cambio de plan a mitad de otro",hasta("Netflix",[...r(12.99,3),...r(15.99,4)]).concat(f("Netflix",[["2026-02-20",3.2],["2026-05-21",1.4]])),false],
+   ["promoción de dos meses",hasta("Netflix",[1.99,4.99,...r(12.99,6)]),false],
+   ["dos subidas en el año",hasta("Netflix",[7.99,8.99,...r(9.99,4),...r(12.99,4)]),false],
+   ["precios de antes leídos dos veces",hasta("Netflix",[7.99,8.99,...r(12.99,6)]).concat(f("Netflix",[["2026-02-08",7.99],["2026-03-08",8.99]])),false],
+   ["otra en otra moneda",hasta("Netflix",r(12.99,7)).concat(hasta("Netflix",[3.87,3.91,3.85,3.94,3.9],20)),false],
+   ["otra con dos subidas",hasta("Netflix",r(12.99,7)).concat(hasta("Netflix",[3.99,4.99,5.99,5.99,5.99],20)),false],
+   ["una compra leída dos veces, a caballo de dos periodos",hasta("Netflix",r(12.99,7)).concat(f("Netflix",[["2026-07-05",4.2],["2026-07-08",4.2]])),false],
+   ["dos compras en el mismo periodo",hasta("Netflix",r(12.99,7)).concat(f("Netflix",[["2026-07-12",4.2],["2026-07-24",6.1]])),false],
+   ["compras de antes de la suscripción",hasta("Amazon",r(12.99,4)).concat(f("Amazon",[["2025-12-22",23.4],["2026-02-20",6.45],["2026-04-19",31]])),false],
+   ["compra desde antes y también ahora",hasta("Amazon",r(12.99,4)).concat(f("Amazon",[["2025-12-22",23.4],["2026-02-20",6.45],["2026-04-19",31],["2026-07-19",7.15],["2026-08-28",22.3]])),true],
+   ["compras y, además, otra en otra moneda",hasta("Amazon",r(12.99,7)).concat(hasta("Amazon",[3.87,3.91,3.85,3.94,3.9],20),f("Amazon",[["2026-06-14",23.4],["2026-08-28",41.3]])),true],
+   ["compra cada semana algo parecido",hasta("Amazon",r(12.99,7)).concat(...[10,17,24,28].map((d,i)=>hasta("Amazon",[4.1,4.3,4.2,4.4,4.5].map(x=>x+i/50),d))),true],
+   ["Amazon con precio de antes y compras",hasta("Amazon",[9.99,...r(12.99,6)]).concat(f("Amazon",[["2026-05-19",6.45],["2026-08-02",32.3]])),true],
+   ["anual, con compras todo el año",f("Amazon",[["2025-02-07",49.9],["2026-02-07",49.9],["2026-04-19",31],["2026-08-02",62.3]]),true,"anio"]
+  ].forEach(([que,l,debe,per])=>{
+    // De verdad, desde el calendario; la anual, a mano.
+    const s=estado(l), imp=per?49.9:l.filter(e=>[12.99,15.99].includes(e.amount)).at(-1).amount;
+    const it=per?{key:"k",nombre:"Amazon",cat:"suscripciones",per,cada:1,mkeys:["amazon"],filas:l.slice(0,2).map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}))}:modelo(s).items.find(i=>i.filas.at(-1).amount===imp);
+    if(!it){ mal.push(que+": sin suscripción"); return; }
+    const v=c.cbVigilancia(it,s,AHORA), w=Object.assign({},s,{subsVigila:[v],subsAvisado:[]});
+    const sale=[imp,imp+2].map(x=>clase(con(w,fila(l[0].merchant,"2026-10-07",x))).map(y=>y[1]).join("+")).join("|");
+    if(!!v.sueltas!==debe||sale!==(debe?"duda|":"si|duda")) mal.push(que+": sueltas "+!!v.sueltas+", sale "+sale);
+  });
+  assert.deepEqual(mal,[]);
+});
+// Los bordes de la regla, sin pasar por el calendario: lo suyo, lo que sobra y las otras ya conocidas.
+test("tabla: qué cuenta como compra suelta, por fecha e importe",()=>{
+  const l=x=>x.map(([d,a])=>fila("Netflix",d,a)), mes=(m,h=9,d="07")=>Array.from({length:h-m+1},(_,i)=>[`2026-0${m+i}-${d}`,12.99]), mal=[];
+  [["precios sueltos en medio de la serie",[["2026-02-07",12.99],["2026-03-07",12.99],["2026-05-07",12.99],["2026-07-07",12.99],["2026-08-07",12.99]],[["2026-04-06",7.4],["2026-06-06",8.1]],false],
+   ["un precio de antes y la compra de aquel mes",mes(6),[["2026-05-07",8.99],["2026-05-19",31],["2026-07-19",6.4]],true],
+   ["el último, a otro precio, y la compra de ese mes",mes(4,8),[["2026-09-07",15.99],["2026-09-19",31],["2026-07-19",6.4]],true],
+   ["una compra de antes no hace de cobro suyo",mes(6),[["2026-05-18",8.99],["2026-05-28",31],["2026-07-19",6.4]],false],
+   ["dos compras parecidas a un mes",mes(3),[["2026-05-20",4.2],["2026-06-19",4.4]],true],
+   ["tres cobros de otra, en otra moneda",mes(3),[["2026-05-20",4.2],["2026-06-20",4.3],["2026-07-20",4.25]],false],
+   ["tres compras a un mes, de importes sin relación",mes(3),[["2026-05-20",6],["2026-06-20",23],["2026-07-20",11]],true],
+   ["una que dejó antes y otra que sigue",mes(5),[["2026-01-20",3.1],["2026-02-20",3.2],["2026-03-20",3.15],["2026-05-20",5.1],["2026-06-20",5.2],["2026-07-20",5.15],["2026-08-20",5.3]],false],
+   ["hace más de un año",[["2025-08-24",12.99],["2025-09-24",12.99],...mes(1)],[["2025-08-27",4.2],["2025-09-25",31]],false],
+   ["lo que cobra otra ya conocida",mes(3),[["2026-05-20",5.99],["2026-08-02",5.99]],false,[599]],
+   ["el aviso del móvil de los suyos, con otros céntimos",mes(3),[["2026-05-09",13.02],["2026-07-09",12.95]],false]
+  ].forEach(([que,suyas,resto,debe,otras=[]])=>{
+    const sale=c.cbSueltas(l(suyas).map(e=>({ms:c.dateMs(e.date),amount:e.amount,e})),l(resto),otras.map(x=>({c:x})),365.25/12,AHORA);
+    if(sale!==debe) mal.push(que+": "+sale);
+  });
+  assert.deepEqual(mal,[]);
 });
 test("una compra con el nombre a medias no gasta el cargo de la otra que sigue activa, ni pasa por ella",()=>{
   const s=marca("Google One",1.99,serie("Google One",20,3,Array(7).fill(2.99)));
