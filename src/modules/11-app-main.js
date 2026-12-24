@@ -516,6 +516,9 @@ function App(){
   const uid = session && session.user ? session.user.id : null;
   mcMiUid=uid;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
+  // Al cambiar de cuenta o de cartera, y también al estrenarla, lo que quedara por ensayar llevaba los datos de antes: fuera.
+  useLayoutEffect(function(){ return mcEnsayosFuera; },[uid]);
+  useLayoutEffect(function(){ return mcEnsayosFuera; },[state._historyOwner]);
   useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
   useEffect(function(){obAbsorbedLive.current=true;return function(){obAbsorbedLive.current=false;};},[]);
@@ -785,14 +788,17 @@ function App(){
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
       const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
-      let incoming=leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      // Con la lectura preparada y nada tocado desde entonces, lo de aquí ya está hecho: repetirlo eran 70 ms a CPU ×4 (24/12/2026).
+      const hechas=lecturaVale(preparada,stateRef.current)&&preparada.leidas===leidas?preparada:null;
+      let incoming=hechas?hechas.incoming:leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
-      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
+      const claveDe=hechas?hechas.clave:keyOfExpense;
+      const tableKeys=hechas?hechas.tabla:{}; if(!hechas) incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
       // Una versión retirada del nombre sigue siendo una fila remota real del mismo titular.
       // La cobertura no presume banco/cuenta/referencia ni acepta importes no finitos.
-      const tableRenames=Object.create(null);
+      const tableRenames=Object.create(null), renombradas=new Set();
       const renameCoverageKey=function(e){
         if(!e||!isExpenseUuid(e.id)||typeof e.amount!=="number"||!Number.isFinite(e.amount)||e.amount===0||
           !expenseKnownIdentity(e)||typeof e.obAcc!=="string"||!e.obAcc.trim()||typeof e.extId!=="string"||!e.extId.trim())return "";
@@ -800,11 +806,12 @@ function App(){
         // Misma normalización canónica de ordinal que el lector, no identidad literal de un inválido.
         return key?JSON.stringify([e.id,key.split("|")[1],String(e.date),e.amount,obOrdinalOf(e)]):"";
       };
-      if(delSet&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
+      // Sin ningún nombre retirado no hay nada que buscar en la tabla.
+      if(delSet&&Object.keys(delSet).some(function(k){ return k.indexOf("expense-rename|")===0; })&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
         (Array.isArray(rows)?rows:[]).forEach(function(raw){
           if(!raw||raw.user_id!==readOwner||!isExpenseUuid(raw.id))return;
-          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=renameCoverageKey(e);
-          if(key&&delSet[key]&&coverage)tableRenames[coverage]=1;
+          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=key&&delSet[key]&&renameCoverageKey(e);
+          if(coverage){tableRenames[coverage]=1;renombradas.add(e.id);}
         });
       }
       // Una fila local con lápida nunca vuelve en `incoming` (se filtra arriba), así que sin esta
@@ -813,9 +820,11 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
-        const id=tableKeys[keyOfExpense(e)];
-        if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
+        if(e.amount===0) return;
+        const id=tableKeys[claveDe(e)];
+        // La que ya está tal cual en la tabla, que son casi todas, no necesita mirar lápidas ni nombres viejos.
+        if(id&&id===e.id || renombradas.has(e.id)&&tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(!id) backfill.push(e); else tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
@@ -2836,10 +2845,10 @@ function App(){
              eje ya sea vertical en el siguiente tirón (medido 5/8 + hot-patch). El translateX del
              track con momentum se aguanta con preventDefault del eje x; el candado caro solo
              aporta cuando hay scroll de verdad a mitad de lista. */
-          const maxY=pageEl.scrollHeight-pageEl.clientHeight;
-          const atBottom=(maxY>0 && (maxY-(pageEl.scrollTop||0))<=2);
-          const conMomentum=!atBottom && (Date.now()-lastScrollAt.current)<200;
-          if(conMomentum){
+          // Primero el reloj, que es gratis: medir la página aquí obliga a recolocarla a mitad del gesto, y sin scroll
+          // reciente la medida no decide nada (24/12: hasta 8 ms por deslizada con la CPU a la mitad).
+          const maxY=Date.now()-lastScrollAt.current<200?pageEl.scrollHeight-pageEl.clientHeight:null;
+          if(maxY!==null && !(maxY>0 && maxY-(pageEl.scrollTop||0)<=2)){
             pageEl.dataset.mcLockY=String(pageEl.scrollTop||0);
             pageEl.style.overflow="hidden";
           }
@@ -3532,10 +3541,12 @@ function App(){
     query();
     return function(){ vivo=false; clearTimeout(tm); };
   },[]);
-  const budW=wV2?dashboardBudgetStats(vista):monthBudgetStats(vista,Date.now());
+  // La cifra del widget se rehace con los datos y con su ventana, no en cada gesto. La ventana sí se mira siempre: la nómina
+  // caduca a los 45 días EXACTOS, a cualquier hora, y la cifra y el ancla tienen que salir de la misma mirada.
+  const wPer=budgetPeriodOf(vista,wV2?null:Date.now()), wDia=madridYmdParts(Date.now());
+  const budW=useMemo(function(){ return monthBudgetStats(vista,null,null,wV2&&"mes",wPer); },[wV2,vista,USER_CAT_RULES,wPer.startMs,wPer.todayEndMs,wPer.cycle&&wPer.cycle.inc,wDia.ym+wDia.d]);
   const trAccW=widgetBankOf(state);
-  const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
-  const wAnchor=wPay?keyOfExpense(wPay.inc):"";
+  const wAnchor=wPer.cycle?keyOfExpense(wPer.cycle.inc):"";
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
@@ -5184,6 +5195,13 @@ function App(){
     return tabIds.indexOf("gastos")>=0 ? pageFor("gastos") : null;
     // eslint-disable-next-line
   },[vista, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
+  // Ajustes, ya montado y cerrado, se repintaba entero con cada cambio de pestaña y cada barra que se esconde (24/12/2026).
+  // Cerrado solo sigue a sus datos; abierto se rehace siempre, como antes, y así ningún toque usa un cierre viejo.
+  const ajustes=useMemo(function(){
+    return drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
+      goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }});
+    // eslint-disable-next-line
+  },[drawerMounted,state,vista,totals,uid,langLoaded,drawerOpen?{}:0]);
   // Aviso barato a Expenses: sin setState en App que no haga falta, y sin re-render de Gastos.
   useEffect(function(){ mcSetGastosActive(tabIds[tab]==="gastos"); },[tab, tabIds]);
   useEffect(function(){ mcSetCarteraActive(tabIds[tab]==="cartera"); },[tab, tabIds]);
@@ -5333,8 +5351,7 @@ function App(){
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
-        goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
+      ajustes
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
       // Solo recibe toques en tableta a lo ancho, donde el perfil es una tarjeta con fondo alrededor.
