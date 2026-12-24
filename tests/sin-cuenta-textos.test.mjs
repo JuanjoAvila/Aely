@@ -61,6 +61,20 @@ function assertSinPromesasNube(LANG, keys, label) {
   }
 }
 
+const FORBID_OB_BANCO = [
+  /\bentra\s+solo\b/i,
+  /\blogs?\s+itself\b/i,
+  /\bllegan\s+solos?\s+del\s+banc/i,
+  /\bcome\s+from\s+your\s+bank\b/i,
+  /\barriben\s+soles?\s+del\s+banc/i,
+  /\bconecta\s+tu\s+banco\s+y\s+entra\b/i,
+  /\blink\s+your\s+bank\s+and\s+it\s+logs\b/i,
+  /\bconnecta\s+el\s+banc\s+i\s+entra\b/i,
+  /\bse\s+apuntan\s+solos\b/i,
+  /\blogs?\s+themselves\b/i,
+  /\bs'apunten\s+soles\b/i,
+];
+
 /* La bienvenida se ve sin cuenta: que los gastos «entran solos» solo se dice con «si conectas tu banco» delante, y la
    pantalla de la cuenta dice que es ella la que deja conectarlo. */
 test("bienvenida: lo del banco va con su condición, y la cuenta dice que hace falta", () => {
@@ -70,7 +84,10 @@ test("bienvenida: lo del banco va con su condición, y la cuenta dice que hace f
     assert.match(LANG[lang].tt_h2_s, dice[lang][0]);
     assert.match(LANG[lang].tt_h4_s, dice[lang][1]);
   }
-  assertSinPromesasNube(LANG, ["tt_h0_s", "tt_h1_s", "tt_h3_s"], "onboarding");
+  const resto = ["tt_h0_t", "tt_h0_s", "tt_h1_t", "tt_h1_s", "tt_h2_t", "tt_h3_t", "tt_h3_s", "tt_h4_t"];
+  assertSinPromesasNube(LANG, resto, "onboarding");
+  for (const lang of ["es", "en", "ca"]) for (const key of resto) for (const re of FORBID_OB_BANCO)
+    assert.doesNotMatch(LANG[lang][key], re, `onboarding-banco · ${lang} · ${key}: «${LANG[lang][key]}»`);
 });
 
 /* El lector solo manda algo si hay cuenta (`handleNotiGasto` sale si no hay dirección con token), y entonces el texto

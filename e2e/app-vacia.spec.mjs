@@ -138,6 +138,7 @@ for (const [w, h] of [[360, 640], [360, 780], [834, 1194]]) test("bienvenida: la
     await expect(page.locator('.tt-hola .h-pro.on')).toHaveAttribute("data-e", String(paso));
     await page.waitForTimeout(600); // el texto y la escena se recolocan con un movimiento de 300 ms
     textos.push(await titulo(page).innerText());
+    await expect(hola(page), "sin lector no se prometen notificaciones").not.toContainText(/otificaci|aviso/);
     const tx = await page.locator(".tt-hola .h-tx").boundingBox(), escena = await page.locator(".tt-hola .h-esc").boundingBox();
     expect(tx.y, "paso " + paso + ": el texto se mete en la escena").toBeGreaterThanOrEqual(escena.y + escena.height - 1);
     for (const b of await page.locator(".tt-hola .h-bot button").all()) {

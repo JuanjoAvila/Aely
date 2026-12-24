@@ -81,7 +81,7 @@ function ttHola(S,d,avisa){
     const ma=$(".c-ma"),pas=$(".c-pa"),ac=$(".h-ok"),ok=hBot.firstChild;if(ma&&mail)ma.value=mail;
     if(ac){ ok.disabled=true;ac.onclick=()=>{ const v=ac.getAttribute("aria-checked")!=="true";ac.setAttribute("aria-checked",v);ok.disabled=!v;if(v){ ella.feliz(900);ella.toque(); } };
       $$(".enl").forEach(e=>{ e.onclick=()=>d().legal(e.dataset.l); }); }
-    for(const e of [ma,pas]) if(e) e.onkeydown=q=>{ if(q.key!=="Enter"||q.isComposing||q.keyCode===229)return;q.preventDefault();if(e===ma&&pas&&!pas.value)pas.focus();else if(!ok.disabled)ok.click();else if(ac)falla(t("au_accept_need")); };
+    for(const e of [ma,pas]) if(e) e.onkeydown=q=>{ if(q.key!=="Enter"||q.isComposing||q.keyCode===229)return;q.preventDefault();if(q.repeat)return;if(e===ma&&pas&&!pas.value)pas.focus();else if(!ok.disabled)ok.click();else if(ac)falla(t("au_accept_need")); };
     /* con la contraseña, se da la vuelta y no mira */
     if(pas){ pas.onfocus=()=>{ ella.endereza();ella.vuelta(-1);ella.parpadea("feliz"); };pas.onblur=()=>{ ella.vuelta(1);ella.parpadea(""); }; }
     if(!await ella.ve(enHola(cabeA(150)),{alto:16})||!vale())return;if(m==="correo"||m==="enviado"){ carta();ella.feliz(1500);ella.menea(); }else if(document.activeElement!==pas)ella.mira(ancho()*.28,donde(hTx)[1]+90); };
