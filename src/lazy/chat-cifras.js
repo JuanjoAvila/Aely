@@ -67,7 +67,7 @@ var chatCifras={
       mira();
     }
     var id=sube?sube.id:top;
-    return {id:id,sube:sube?sube.x/100:null,comparados:cerrados.length>1,ultimo:ultimo,yms:yms,de:cerrados.length>1?de:null,en:en,hoy:hoy,
+    return {id:id,sube:sube?sube.x/100:null,comparados:cerrados.length>1,ultimo:ultimo,medias:ini&&ini.d>3?ini.ym:null,yms:yms,de:cerrados.length>1?de:null,en:en,hoy:hoy,
       vals:id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; })};
   }
 };

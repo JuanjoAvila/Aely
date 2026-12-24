@@ -15,7 +15,7 @@
     var al=function(i){
       var v=d.vals[i], curso=d.yms[i]===d.hoy.ym, x=v==null||v0==null?0:Math.round((v-v0)*100)/100;
       return {lado:mes(i),cifra:v,bien:x<=0&&v!=null&&v0!=null&&!curso,
-        sub:v==null?t("ch_d_sin"):curso?tf("ch_d_curso",{d:d.hoy.d}):d.ultimo&&i===d.en?t("ch_d_ult"):v0==null||i<d.de?t("ch_d_medias"):i===d.de?t(d.yms[i].slice(5)==="01"?"ch_d_enero":"ch_d_base"):x?tf(x>0?"ch_d_mas":"ch_d_menos",{x:eur(Math.abs(x)),m:mes(d.de)}):tf("ch_d_igual",{m:mes(d.de)})};
+        sub:v==null?t("ch_d_sin"):curso?tf("ch_d_curso",{d:d.hoy.d}):d.ultimo&&i===d.en?t("ch_d_ult"):d.yms[i]===d.medias?t("ch_d_medias"):v0==null||i===d.de?t(d.yms[i].slice(5)==="01"?"ch_d_enero":"ch_d_base"):x?tf(x>0?"ch_d_mas":"ch_d_menos",{x:eur(Math.abs(x)),m:mes(d.de)}):tf("ch_d_igual",{m:mes(d.de)})};
     };
     var uno=al(d.en);
     return {datos:d,gesto:"",

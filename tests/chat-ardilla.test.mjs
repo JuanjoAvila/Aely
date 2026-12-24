@@ -26,6 +26,8 @@ const MUT=[
   ["d.limite===0?","false?"],
   ["if(!top&&ult)","if(false)"],
   ["d.yms[i]===d.hoy.ym","i===n"],
+  ["d.yms[i]===d.medias?","v0==null||i<d.de?"],
+  ["ini&&ini.d>3?ini.ym","ini?ini.ym"],
   ["ym<=hoy.ym&&",""],
   ["new Date(d.y,d.m-1,d.desde+i,12).toLocaleDateString(loc(),{weekday:largo})","new Date(Date.UTC(madridYmdParts(Date.now()).y,madridYmdParts(Date.now()).m-1,madridYmdParts(Date.now()).d+i,12)).toLocaleDateString(loc(),{weekday:largo,timeZone:\"UTC\"})"],
 ];
@@ -167,6 +169,12 @@ caso("Un solo mes, nada subido y cartera vacía: se dice tal cual",()=>{
   const nada=di("dinero",base({expenses:[g("a",9,2,50,"super"),g("b",10,2,50,"super"),g("c",11,2,90,"super")]}));
   assert.equal(nada.datos.sube,null); assert.equal(nada.datos.comparados,true); assert.match(frase(nada.frase),/^Nada ha subido/); assert.deepEqual(euros(nada.frase),[5000]);
   const cero=di("dinero",base({expenses:[]})); assert.equal(cero.tarjeta.cifra,null); assert.deepEqual(euros(cero.frase),[]);
+});
+caso("«Mes a medias» es solo el primero del historial si empezó después del día 3; un mes entero nunca",()=>{
+  const sub=(s,ym,m)=>{ const r=di("dinero",s,m), b=r.tarjeta.barras; return b.al(r.datos.yms.indexOf(ym)).sub; };
+  const oct=base({expenses:[g("a",10,2,30,"super"),g("b",11,4,20,"super")]}); assert.equal(sub(oct,"2026-10"),"Desde aquí comparo");
+  const sep=base({expenses:[g("a",9,15,30,"super"),g("b",10,9,30,"super"),g("c",11,4,20,"super")]});
+  assert.equal(sub(sep,"2026-10"),"Desde aquí comparo"); assert.equal(sub(sep,"2026-09"),"Mes a medias, no lo comparo");
 });
 caso("Con el mes en curso vacío se mira el último mes con gastos, y se dice cuál es",()=>{
   const D1=motor(Date.parse("2026-12-01T11:00:00Z")), s=base({expenses:[g("a",11,10,30.25,"super"),g("b",11,20,12.5,"ocio")]}), r=di("dinero",s,D1), b=r.tarjeta.barras;
