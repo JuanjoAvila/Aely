@@ -261,8 +261,6 @@ function planReparto(state, o){
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
   const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
   let recC=0, recQ=0, nRec=0;
-  // «2 deudas» cuenta deudas, no pagos: con la nómina retrasada caben dos cuotas de la misma (dueño, 24/12/2026).
-  const deudasPag=new Set();
   repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
@@ -274,7 +272,7 @@ function planReparto(state, o){
     });
   });
   /* ---- Deudas: tu parte de la cuota (banco + lo descontado de un recibo compartido) y el pago final, que es dinero que sale ---- */
-  let deuC=0, deuQ=0, nDeu=0; const deudas=[];
+  let deuC=0, deuQ=0; const deudas=[];
   repMesesDeCargos(P).forEach(function(mm){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
@@ -283,7 +281,6 @@ function planReparto(state, o){
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
-      nDeu++;
       /* Lo pagado y lo que falta, con la regla de Recibos (`cuotaFaltaDe`): a trozos falta lo que no ha salido aún
          del banco, y cobrada entera cuenta lo que cobró (660,90 por 660,85). Deudas leía solo «pagada sí/no» y con
          195 cobrados decía «0,00 pagados» (cuadre de la 4.26.273). Con «Lo descuento» manda la cuota: el cargo del
@@ -294,7 +291,6 @@ function planReparto(state, o){
          de 80 el reparto restaba 40 € que no han salido (bug 1, 21/12/2026). Con «Lo descuento», `pagadoC` ya es
          la cuota entera. */
       deuC+=pagada?pagadoC:todo;
-      if(pagada) deudasPag.add(d.id);
       deuQ+=faltaC;
       const x={id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
         parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null};
@@ -386,7 +382,7 @@ function planReparto(state, o){
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
-    nRec:nRec,nCuotasPag:deudasPag.size,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+    nRec:nRec,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:deudas.length,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
 }
 
 /* LO QUE SE COBRA UN MES CORRIENTE, en céntimos, o null si el histórico no permite saberlo: mejor no proponer un límite que

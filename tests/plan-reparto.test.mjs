@@ -418,7 +418,7 @@ const SUITE=[
   const deuPag=r.deudas.reduce((a,x)=>a+x.pagadoC,0);
   assert.equal(r.recPagado+deuPag,cargo,"lo pagado del reparto es lo que salió del banco");
   assert.equal(r.deu,deuPag,"la cuota pagada a otra cifra cuenta lo cobrado (regla 4.26.200)");
-  assert.equal(r.nCuotasPag,1,"la hoja dice que «Ya pagados» lleva una deuda que va en Deudas");
+  assert.equal(r.nDeu,1,"la fila Deudas de la hoja cuenta la deuda que suma su importe");
 }],
 ["«5 recibos · 2 deudas»: singular y plural de los dos lados, solo recibos, solo deudas y ninguno (es/en/ca; dueño, 24/12/2026)",c=>{
   const casos=[[5,2],[1,1],[2,0],[1,0],[0,2],[0,1],[0,0]];
