@@ -1,3 +1,15 @@
+## [4.26.346] — 2026-12-24 · Candidata de beta: Gastos se queda en la sección que se dejó
+
+- **Por qué**: con el calendario de suscripciones abierto, ir un momento a Inicio o a Plan y volver acababa en Movimientos. Gastos reiniciaba la sección a los 1,5 s de salir, para que quien entraba a ver movimientos no aterrizara en otra.
+- **La sección se queda** (`04-tab-gastos`): al salir se siguen soltando el filtro de categoría, el mes de Categorías y el ciclo elegido, pero no la sección ni el mes del calendario. No se guarda: abrir la app sigue empezando en Movimientos.
+- **Quien viene a ver movimientos lo pide** (`gastosVeMovs`, evento `mc-gastos-movs`): los dos «Ver todo» y tocar un movimiento en Inicio, el aviso de un gasto y el de Gastos, Apuntar desde otra pestaña, la ayuda y el tutorial. «Ver todo» de una cuenta, importar una hoja y el histórico de bancos ya lo pedían por su lado. En transición, para que la sección y la pestaña cambien en la misma pasada.
+- **Cambia además**: tocar el aviso de un gasto estando ya en Suscripciones lleva a Movimientos con su ficha; antes la abría encima del calendario.
+- **Medido** con la CPU a x4 y el calendario puesto, contra la 4.26.341: fotograma peor de 17 ms de mediana en los dos, al salir y al volver. Gastos ya no se repinta al salir (32 cambios antes, 0 ahora); ese repintado pasa a «Ver todo» de Inicio, también con 17 ms de mediana y 33 ms como máximo.
+- **Peso**: la descarga principal queda en 634.750 B con gzip y 2.239.682 B minificada. El tope del minificado sube de 2188 a 2204 KiB por unos días, como en la 311; el de gzip no se toca. La rama que adelgaza el index cambia cómo se actualiza la app y sale en una beta suya. Tarea asociada **peso-2**: vuelve a 2188 con la rama de peso.
+- **Pruebas**: `gastos-seccion-queda`, nueva, en el navegador: volver desde las tres pestañas y las once puertas, cada una desde Suscripciones y desde Categorías. `gastos-v5-secciones` esperaba el reinicio y se adapta.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.345. La huella viva de `inc-0810-nav-indicator` se declara de nuevo: `goGastosMovs` va en el tramo de pestañas que vigila.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.345] — 2026-12-24 · Candidata de beta: marcar a mano una compra no la suma al fondo del plan, y un movimiento que cambia de cuenta no cuenta dos veces
 
 - **Por qué**: elegir Inversión en la ficha de una compra de otra acción sumaba su importe al fondo del plan, y quitarla después de leer el bróker restaba dos veces. De un cargo no se sabe qué valor compró.
