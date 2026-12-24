@@ -70,12 +70,12 @@ run('metadata-opposite-sign-keeps-own-note-account',()=>{
 });
 
 function withoutSignIn(name){
- const from='function '+name+'(',at=clientSource.indexOf(from);assert.ok(at>=0);
+ const at=clientSource.search(new RegExp('function\\*? '+name+'\\('));assert.ok(at>=0);
  const brace=clientSource.indexOf('{',at);
  return clientSource.slice(0,brace+1)+'const obReferenceKey=(bank,ref)=>String(bank||"")+"|"+ref;'+clientSource.slice(brace+1);
 }
 function moneyPair(f,path){const es=[f.purchase,f.refund],out=f.paths[path](es);assert.deepEqual({count:out.length,cents:f.net(out)},{count:2,cents:0});}
-for(const [path,name] of [['merge','mergeExpenses'],['cloudBatch','mergeExpensesFromCloud'],['cloudSequential','mergeExpensesFromCloud'],['importBatch','importObExpenses'],['importSequential','importObExpenses']])run('mutant-index-'+path,()=>{
+for(const [path,name] of [['merge','mezclaGastos'],['cloudBatch','mergeExpensesFromCloud'],['cloudSequential','mergeExpensesFromCloud'],['importBatch','importObExpenses'],['importSequential','importObExpenses']])run('mutant-index-'+path,()=>{
  const f=fixture(withoutSignIn(name));assert.throws(()=>moneyPair(f,path),assert.AssertionError);
 });
 run('mutant-index-server',()=>{

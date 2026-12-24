@@ -5890,11 +5890,13 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
      un sexto: el tirón al volver a la app). El ámbito las recuerda: se calculan antes y por ratos, y no deciden nada.
      Si `keepCategoryChoices` cambió una lista, la mezcla no acepta el de antes y lo repetía todo: va uno con las suyas. */
   const suyo=kept.prev===foto.expenses&&kept.incoming===incoming?scope:expenseIdentityScopes(kept.prev, kept.incoming);
-  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length;
+  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length, tabla={};
   for(let i=0, fin=Date.now()+LECTURA_RATO_MS; i<filas.length; i++){
     const e=filas[i], ref=e&&esFilaDeBanco(e)&&e.extId;
     if(ref) expenseReferenceScope(e, suyo);
     if(e&&(!ref||i<propiasN)) expenseMergeKey(e, suyo);
+    // Qué hay ya en la tabla, con la clave de la propia fila: la del ámbito puede ser prestada de la local.
+    if(i>=propiasN) tabla[keyOfExpense(e)]=e.id;
     if(i%25===24&&Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
   }
   // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
@@ -5905,7 +5907,7 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
     if(Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
   const merged=paso.value;
   await mcCedeHilo(); if(!vale()) return otra();
-  return { foto:foto, reglas:reglas, propias:propias, incoming:incoming, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
+  return { foto:foto, reglas:reglas, propias:propias, leidas:out, incoming:incoming, tabla:tabla, clave:suyo.key, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
 }
 function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
 /* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */
@@ -6195,15 +6197,39 @@ function estadoSondeoCambio(conocida,nube){
 /* Une gastos en la lista local con dedup. ADITIVO: nunca borra los que ya tenías.
    Manuales: clave con id (Paso 0, 2026-09-11) — no se comen entre sí ni con el banco. */
 function mergeExpenses(prevList, incoming, delSet){
-  const combined=preferBookedExpenses((prevList||[]).concat(incoming||[]),delSet),scope=expenseIdentityScopes(combined);
-  const rows=expenseBankIdOrdinals(combined,null,scope);
-  const previousLength=(prevList||[]).length;
-  prevList=rows.slice(0,previousLength); incoming=rows.slice(previousLength);
+  const propias=(prevList||[]).length, solas=!(incoming&&incoming.length)&&propias>0;
+  const combined=preferBookedExpenses(solas?prevList:(prevList||[]).concat(incoming||[]),delSet);
+  // Copia nueva, como siempre: quien la recibe decide si conserva la de antes (`goalSyncKeepEqual`).
+  const ya=solas&&_mezclaSolas.get(combined);
+  if(ya) return { list:ya.slice(), nuevos:0 };
+  const mezcla=mezclaGastos(combined,propias);
+  let p; do p=mezcla.next(); while(!p.done); return p.value;
+}
+/* El estado de la nube baja sin gastos, y aun así mezclarlo repasaba el histórico entero de un tirón: 160-180 ms con la CPU
+   de un móvil, a veces justo al abrir (24/12/2026). Se deja hecho por ratos mientras se espera a la red. Es la misma cuenta y
+   solo vale para esa misma lista: si entretanto cambia algo, `mergeExpenses` la hace como siempre. */
+const _mezclaSolas=new WeakMap();
+async function mezclaSolasARatos(lista, vigente){
+  if(!lecturaGrande(lista)||_mezclaSolas.has(lista)) return;
+  const mezcla=mezclaGastos(lista,lista.length);
+  let p=mezcla.next();
+  for(let fin=Date.now()+LECTURA_RATO_MS; !p.done; p=mezcla.next())
+    if(Date.now()>=fin){ await mcCedeHilo(); if(!vigente()) return; fin=Date.now()+LECTURA_RATO_MS; }
+  _mezclaSolas.set(lista,p.value.list);
+}
+function* mezclaGastos(combined, previousLength){
+  const scope=expenseIdentityScopes(combined);
+  // El ámbito indexa todo en cuanto da con una fila sin cuenta: con las claves ya hechas, ese índice es corto.
+  for(let i=0;i<combined.length;i++){ scope.key(combined[i]); if(i%25===24) yield; }
+  const rows=yield* expenseBankIdOrdinals(combined,null,scope,true);
   const seen={}; const list=[]; const refs=new Map();
   const mergeKey=function(e){const ref=esFilaDeBanco(e)&&e.extId&&obReferenceKey(expenseReferenceScope(e,scope),e.extId,e.amount);let k=ref&&refs.get(ref);if(!k){k=expenseMergeKey(e,scope);if(ref)refs.set(ref,k);}return k;};
-  (prevList||[]).forEach(function(e){ if(esFilaDeBanco(e)&&e.amount===0)return; const k=mergeKey(e); if(!seen[k]){ seen[k]=1; list.push(e); } });
   let nuevos=0;
-  (incoming||[]).forEach(function(e){ if(esFilaDeBanco(e)&&e.amount===0)return; const k=mergeKey(e); if(!seen[k]){ seen[k]=1; list.push(e); nuevos++; } });
+  for(let i=0;i<rows.length;i++){
+    if(i%25===24) yield;
+    const e=rows[i]; if(esFilaDeBanco(e)&&e.amount===0)continue;
+    const k=mergeKey(e); if(!seen[k]){ seen[k]=1; list.push(e); if(i>=previousLength)nuevos++; }
+  }
   return { list:list, nuevos:nuevos };
 }
 /* Refresca una fila LOCAL con lo que manda la nube SIN sustituir el array entero (12/9).
