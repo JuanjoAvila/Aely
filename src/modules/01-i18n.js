@@ -4929,7 +4929,7 @@ Object.assign(LANG.en,{
   tt_subs_marca:"Choose {y} and tap <b>{x}</b>.",
   tt_subs_ya:"All set: it comes with your phone plan and isn't counted twice.",
   tt_super:"Groceries",
-  tt_cafe:"Coffee",
+  tt_cafe:"Café",
   tt_canas:"Drinks",
   tt_abrigo:"Coat",
   tt_abono:"Bus pass",

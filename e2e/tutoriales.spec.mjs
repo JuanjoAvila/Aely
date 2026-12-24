@@ -194,6 +194,13 @@ test("Tus suscripciones: se marca la que va con el móvil en el calendario de pr
   expect(errores).toEqual([]);
 });
 
+test("en inglés, el café de ejemplo se clasifica solo en bares, como en español y catalán", async ({ page }) => {
+  await seedLoggedInDashboard(page, { settings: { lang: "en" } });
+  await page.goto("/");
+  await page.waitForFunction(() => !document.getElementById("mc-load") && t("tt_h0_t") === LANG.en.tt_h0_t && CURLANG === "en", null, { timeout: 30_000 });
+  expect(await page.evaluate(() => ["es", "en", "ca"].map((l) => autoCategory(LANG[l].tt_cafe)))).toEqual(["bares", "bares", "bares"]);
+});
+
 test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
   await seccion(page);
   await tarjeta(page, "gasto").click();
