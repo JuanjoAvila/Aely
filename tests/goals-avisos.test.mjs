@@ -26,6 +26,12 @@ const MUT = [
   ["vino!==\"si\"?(lm.n||[])", "vino===\"no\"?(lm.n||[])"],
   ["||(r&&r.n||[]).some(y=>y[0]===idL)", ""],
   ["&&x[0]!==(g.marca||{}).de", ""],
+  // El choque y la vuelta van por la cola: uno por choque sin ver, y ninguno de una meta que ya no está.
+  ["encola({tipo:\"70\",goalId:c.goalId||\"\",id:k});", ""],
+  ["(a.tipo===\"70\"||x.goalId===a.goalId&&x.id===a.id)", "x.goalId===a.goalId&&x.id===a.id"],
+  ["if(prev) goalSyncVueltas(prev,s)", "if(false) goalSyncVueltas(prev,s)"],
+  ["&&(a.tipo!==\"71\"||(s.goals||[]).some(g=>g.id===a.goalId))", ""],
+  ["cola.find(a=>a.tipo===\"70\"||a.tipo===\"71\")||", ""],
   // El aviso se guarda antes de enseñarlo.
   ["guarda(); goalAvisosGuarda(owner,w); return true;", "return true;"],
 ];
@@ -307,4 +313,42 @@ test("liberar una reserva de verdad no mueve lo guardado ni lo suyo", async () =
   // Lo que hace la app al borrar una regla: un asiento inverso por cada uno, que la meta no cuenta.
   const libres = A.c.reservaLiberaciones(A.estado().reservaLog, "r-x", (x) => "release|" + x.id); assert.equal(libres.length, 2); A.set((s) => Object.assign({}, s, { reservaLog: s.reservaLog.concat(libres) }));
   await asienta(sv, [A, B]); assert.equal(v(sv).saved, antes); await quieto(sv, [A, B]);
+});
+const vueltas = (m) => m.avisos.filter((x) => x === "vuelve:v").length;
+const REG = (id, value) => ({ id, goalId: "o", kind: "fixed", value, name: "Regla " + id });
+// Los tres choques a mano: un total en cada móvil, una regla en cada móvil (no lleva meta) y las dos cosas.
+const CHOCA = { total: (A, B) => { pon(A, 200); pon(B, 180); }, regla: (A, B) => [A, B].forEach((m, i) => m.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: s.settings.reservaRules.concat(REG("r-" + i, 10 + i)) }) }))) };
+CHOCA.ambos = (A, B) => { CHOCA.total(A, B); CHOCA.regla(A, B); };
+for (const que of Object.keys(CHOCA)) test("70: con la app escondida no se da por visto; sale después, una vez, también tras reiniciar (" + que + ")", async () => {
+  for (const reinicia of [false, true]) {
+    const sv = nube(semilla(), GASTOS); let [A, B] = await varios(sv, [0, 0]);
+    CHOCA[que](A, B); await va(B); A.oculta = true; await va(A); assert.equal(de(A), 0); if (reinicia) A = await A.reinicia();
+    A.oculta = false; A.ensena(); await va(A); assert.equal(de(A), 1); assert.equal(de(B), 0);
+    A = await A.reinicia(); await va(A); assert.equal(de(A), 0, "visto, no se repite"); await quieto(sv, [A, B]);
+  }
+});
+test("70: dos choques sin haber mirado son un aviso; otro después de verlo, otro", async () => {
+  const sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]); A.oculta = true;
+  for (const n of [0, 1]) { pon(A, 200 + n); pon(B, 180 + n); await va(B); await va(A); }
+  A.oculta = false; A.ensena(); assert.equal(de(A), 1); pon(A, 300); pon(B, 280); await va(B); await va(A); assert.equal(de(A), 2); await quieto(sv, [A, B]);
+});
+test("71: la meta que vuelve se dice al mirar, una vez, también tras reiniciar; si ya no está, se calla", async () => {
+  for (const como of ["mira", "reinicia", "otra vez fuera"]) {
+    const sv = nube(semilla(), GASTOS); let [A, B] = await varios(sv, [0, 0]);
+    B.aporta(uuid(1), "v"); A.borraEnPlan("v"); await A.sube(); await B.subeMarcas(); await B.lee(); await B.sube(); A.oculta = true; await asienta(sv, [A, B]);
+    assert.ok(A.estado().goals.some((g) => g.id === "v"), "ha vuelto"); assert.equal(vueltas(A), 0);
+    if (como === "reinicia") A = await A.reinicia(); if (como === "otra vez fuera") { A.aporta(uuid(1), null); A.borraEnPlan("v"); }
+    A.oculta = false; A.ensena(); assert.equal(vueltas(A), como === "otra vez fuera" ? 0 : 1); assert.equal(vueltas(B), 0);
+    A = await A.reinicia(); await va(A); assert.equal(vueltas(A), 0, "visto, no se repite"); await quieto(sv, [A, B]);
+  }
+});
+test("70 y 71: van delante de los de cifras, y un choque guardado sin llegar a apuntarse sale al arrancar", async () => {
+  const [A] = await varios(nube(semilla(), GASTOS), [0]), { c } = A, s = A.estado(), nada = c.goalAvisosLee("nadie");
+  const con = (mas) => Object.assign({}, s, { _goalSync: Object.assign({}, s._goalSync, { conflicts: [Object.assign({ code: "goals_reserve_conflict", local: {}, mano: true }, mas)] }) });
+  const w = c.goalAvisosPaso(nada, null, con()); assert.deepEqual(copia(w.cola).map((a) => a.tipo), ["70"]);
+  const visto = Object.assign({}, w, { cola: [] }); assert.equal(c.goalAvisosPaso(visto, null, con({ notified: true })), visto, "uno ya pasado no vuelve"); assert.deepEqual(copia(c.goalAvisosPaso(nada, null, con({ mano: false })).cola), [], "lo automático no se dice");
+  for (const tipo of ["70", "71"]) {
+    c.goalAvisosGuarda(DUENO, Object.assign({}, nada, { cola: [{ tipo: "74", goalId: "v", id: "x" }, { tipo, goalId: "v", id: "y" }] })); const a = c.goalAvisosSiguiente(s);
+    assert.equal(a.tipo, tipo); assert.equal(c.goalAvisoTexto(a, s), tipo === "70" ? CHOQUE(A) : A.texto("gl_vuelve").replace("{name}", "Meta v"));
+  }
 });

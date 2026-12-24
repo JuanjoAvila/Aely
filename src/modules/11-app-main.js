@@ -629,9 +629,7 @@ function App(){
     // Los conflictos llevan el dueño de los datos: con la identidad la invitada no se enteraba nunca.
     const meta=state._goalSync,du=uid&&cloud.datosUid?cloud.datosUid(session):uid;
     if(meta && meta.owner===du) {
-      let mano=false;
-      goalSyncNotify(mcStateKey(),meta,function(r){ if(r.mano) mano=true; cloud.logEvent("error","GOALS_SYNC_CONFLICT"); });
-      if(mano) showToast(t("gl_choque"));
+      goalSyncNotify(mcStateKey(),meta,function(){ cloud.logEvent("error","GOALS_SYNC_CONFLICT"); });
     }
   };
   useEffect(function(){
@@ -641,13 +639,9 @@ function App(){
   const bankSyncEnCurso=useRef(null);       // la promesa de esa lectura, para quien pulse a la vez
   // Promesa → true si el pull de arranque (estado + gastos) terminó bien. La espera `runBankSync`.
   const pullOkRef=useRef(null);
-  const metasAntes=useRef(state);
-  useEffect(function(){
-    const antes=metasAntes.current; metasAntes.current=state;
-    goalSyncVueltas(antes,state).forEach(function(g){ showToast(tf("gl_vuelve",{name:g.name})); });
-  },[state.goals,state._goalSync]);
-  /* Los avisos de un total que no quedó como se puso (`goalAvisosPaso`). Se apuntan aquí y se enseñan en el pintado siguiente, de uno en
-     uno y cuando no hay otro toast: así el «ha vuelto» y el del choque, que salen en este mismo commit, van antes. */
+  /* Los avisos de metas (`goalAvisosPaso`): un choque, una que vuelve o un total que no quedó como se puso. Se apuntan aquí y se enseñan
+     en el pintado siguiente, de uno en uno y cuando no hay otro toast. El del choque y el «ha vuelto» eran toasts sueltos que se daban
+     por vistos antes de salir: con la app escondida o con otro encima no los leía nadie (24/12/2026). */
   const [avisosMetas,setAvisosMetas]=useState(0), avisosAntes=useRef(null);
   useEffect(function(){
     const antes=avisosAntes.current; avisosAntes.current=state;

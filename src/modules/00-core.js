@@ -7208,19 +7208,23 @@ function goalAvisosAsientos(log,id){
 function goalAvisosPaso(v,prev,s){
   const meta=s._goalSync, log=s.reservaLog||[], lista=(s.goals||[]).concat(s.metasQuitadas||[]), en=id=>lista.find(g=>g&&g.id===id);
   const w={apuntes:Object.assign({},v.apuntes),cola:v.cola.slice(),copias:v.copias.slice(),hechas:v.hechas.slice()};
-  const encola=a=>{ if(!w.cola.some(x=>x.tipo===a.tipo&&x.goalId===a.goalId&&x.id===a.id)) w.cola.push(a); };
+  // El del choque no dice de qué meta es: con uno por enseñar basta, y se queda el último para que ver el de antes no lo dé por visto.
+  const encola=a=>{ const i=w.cola.findIndex(x=>x.tipo===a.tipo&&(a.tipo==="70"||x.goalId===a.goalId&&x.id===a.id)); if(i<0) w.cola.push(a); else w.cola[i]=a; };
   const guarda=(g,copia,extra)=>w.copias.push(Object.assign({goalId:g.id,name:g.name},copia,extra));
-  const antes=prev&&prev._goalSync&&prev._goalSync.conflicts||[], tocadas={};
+  const tocadas={};
   let aMano=false;
   (meta.conflicts||[]).forEach(c=>{
-    const k=c.goalId&&c.code+"|"+c.goalId+"|"+(c.copia&&c.copia.id||JSON.stringify(c.copia||c.local));
-    if(k?w.hechas.indexOf(k)>=0:!prev||antes.some(o=>goalSyncEqual(o,c))) return;
-    if(c.mano) aMano=true;
-    if(!k) return;
-    w.hechas.push(k); tocadas[c.goalId]=true;
+    // El de reservas lleva el estado entero: de él, solo la huella.
+    const k=c.goalId?c.code+"|"+c.goalId+"|"+(c.copia&&c.copia.id||JSON.stringify(c.copia||c.local)):c.code+"|"+obConfirmedHash(JSON.stringify(c.local));
+    if(w.hechas.indexOf(k)>=0) return;
+    w.hechas.push(k);
+    if(c.mano){ aMano=true; encola({tipo:"70",goalId:c.goalId||"",id:k}); }
+    if(!c.goalId) return;
+    tocadas[c.goalId]=true;
     if(c.duda) encola({tipo:"74",goalId:c.goalId,id:c.copia&&c.copia.id||k});
     if(c.copia) guarda(c.local,c.copia);
   });
+  if(prev) goalSyncVueltas(prev,s).forEach(g=>encola({tipo:"71",goalId:g.id}));
   const base=(meta.base||[]).concat(meta.apartadas||[]);
   lista.forEach(g=>{
     const m=g&&g.marca, id=goalSyncMarcaId(g); let ap=g&&w.apuntes[g.id];
@@ -7273,7 +7277,7 @@ function goalAvisosPaso(v,prev,s){
     return !g||n.length===c.n.length?c:n.length?Object.assign({},c,{n:n}):null;
   }).filter(c=>c&&en(c.goalId));
   Object.keys(w.apuntes).forEach(id=>{ if(!en(id)) delete w.apuntes[id]; });
-  w.cola=w.cola.filter(a=>en(a.goalId));
+  w.cola=w.cola.filter(a=>a.tipo==="70"||en(a.goalId)&&(a.tipo!=="71"||(s.goals||[]).some(g=>g.id===a.goalId)));
   // Para consultar bastan las últimas; las que llevan un aporte no se tiran nunca.
   let sobran=w.copias.filter(c=>!c.n).length-10; w.copias=w.copias.filter(c=>c.n||sobran--<=0);
   w.hechas=w.hechas.slice(-60);
@@ -7285,10 +7289,10 @@ function goalAvisosTras(prev,s,guarda){
   if(w===v) return false;
   guarda(); goalAvisosGuarda(owner,w); return true;
 }
-// El primero que se puede enseñar: el de una meta apartada espera a que vuelva.
+// El primero que se puede enseñar: antes los que dicen qué ha pasado que los de cifras, y el de una meta apartada espera a que vuelva.
 function goalAvisosSiguiente(s){
-  const m=s._goalSync;
-  return m&&goalAvisosLee(m.owner).cola.find(a=>a.tipo!=="73"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
+  const m=s._goalSync, cola=m?goalAvisosLee(m.owner).cola:[];
+  return cola.find(a=>a.tipo==="70"||a.tipo==="71")||cola.find(a=>a.tipo!=="73"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
 }
 // Visto es ESTE contenido: si mientras se enseñaba entró otro asiento, el aviso ya es otro y sale.
 function goalAvisosVisto(owner,a){
@@ -7296,8 +7300,10 @@ function goalAvisosVisto(owner,a){
   if(cola.length!==v.cola.length) goalAvisosGuarda(owner,Object.assign({},v,{cola:cola}));
 }
 function goalAvisoTexto(a,s){
-  if(a.tipo!=="73") return t(a.tipo==="70"?"gl_choque":"gl_otro_total");
-  const g=(s.goals||[]).find(x=>x.id===a.goalId)||{}, hay=goalSyncNum(g.saved), x=n=>Number.isInteger(n)?eur0(n):eur(n);
+  if(a.tipo==="70"||a.tipo==="74") return t(a.tipo==="70"?"gl_choque":"gl_otro_total");
+  const g=(s.goals||[]).find(x=>x.id===a.goalId)||{};
+  if(a.tipo==="71") return tf("gl_vuelve",{name:g.name||""});
+  const hay=goalSyncNum(g.saved), x=n=>Number.isInteger(n)?eur0(n):eur(n);
   if(a.solo||goalSyncNum(a.desde+a.mas)!==hay) return tf("gl_hay",{name:g.name||"",z:x(hay)});
   return tf(a.primera?"gl_entraron":"gl_entraron_mas",{x:x(a.desde),y:x(a.mas),z:x(hay)});
 }

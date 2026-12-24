@@ -106,13 +106,23 @@ export async function movil(sv, fuentes, disco = new Map(), desfase = 0) {
     stateRef: { current: null }, sessionRef: { current: { user: { id: DUENO } } }, cloudUpdatedAtRef: { current: null }, pullOkRef: { current: null }, uid: DUENO,
     bankJustConnected: { current: false }, useCallback: (f) => f, useRef: (v) => ({ current: v }), showToast: (x) => { avisos.push(x); }, mcBootReady() {}, retryObAbsorbedCloud: async () => {},
   };
-  const m = { c, red, avisos, disco, subir: false, sets: 0 };
+  // `oculta`: la app en segundo plano o con otro aviso encima, sin nadie que lea lo que salga.
+  const m = { c, red, avisos, disco, subir: false, sets: 0, oculta: false };
+  const dice = (x) => { if (!m.oculta) avisos.push(x); };
+  // Desde el 24/12/2026 el 70 y el 71 salen de la cola guardada; antes eran un toast suelto, y así van en las versiones de atrás.
+  const enCola = !fuentes.app.includes("goalSyncVueltas(");
   const avisa = vm.runInContext("(function(state,uid,session,showToast){" + bloque(fuentes.app, "const notifyGoalConflicts=function(") + ";notifyGoalConflicts();})", c);
   // El efecto de los avisos de metas: solo si cambia algo de lo que mira, con el estado de la última vez.
   let vistoPorAvisos = null;
+  // Los de choque y vuelta salen solos en cuanto alguien mira; los demás los pide cada prueba con `mira`.
+  m.ensena = () => {
+    for (let a; enCola && !m.oculta && (a = c.goalAvisosLee(DUENO).cola.length && c.goalAvisosSiguiente(m.estado())) && (a.tipo === "70" || a.tipo === "71");) {
+      dice(a.tipo === "71" ? "vuelve:" + a.goalId : c.goalAvisoTexto(a, m.estado())); c.goalAvisosVisto(DUENO, a);
+    }
+  };
   const apunta = (ya) => {
     const a = vistoPorAvisos; if (typeof c.goalAvisosTras !== "function" || a && ["goals", "metasQuitadas", "reservaLog", "_goalSync"].every((k) => a[k] === ya[k])) return;
-    vistoPorAvisos = ya; if (ya._goalSync && ya._goalSync.owner === DUENO) c.goalAvisosTras(a, ya, () => c.mcSaveRaw(clave, ya));
+    vistoPorAvisos = ya; if (ya._goalSync && ya._goalSync.owner === DUENO) { c.goalAvisosTras(a, ya, () => c.mcSaveRaw(clave, ya)); m.ensena(); }
   };
   // Lo que hace React entre dos estados: el commit de la lectura y apuntar si ese cambio hay que subirlo (efecto de subida de App).
   dep.setStateRaw = (f) => {
@@ -120,9 +130,9 @@ export async function movil(sv, fuentes, disco = new Map(), desfase = 0) {
     m.sets++; dep.stateRef.current = ya;
     const k = dep.cloudMergeKey.current, marca = ya[k];
     if (!c.goalSyncMetadataOnly(antes, ya, k) || marca && marca.mezcla && antes[k] !== marca) m.subir = true;
-    if (typeof c.goalSyncVueltas === "function") for (const g of c.goalSyncVueltas(antes, ya)) avisos.push("vuelve:" + g.id);
-    avisa(ya, DUENO, dep.sessionRef.current, (x) => { avisos.push(x); });
+    if (!enCola && typeof c.goalSyncVueltas === "function") for (const g of c.goalSyncVueltas(antes, ya)) dice("vuelve:" + g.id);
     apunta(ya);
+    avisa(ya, DUENO, dep.sessionRef.current, dice);
     commitCloudFixture(fuentes.app, c, dep, ya);
   };
   const app = fuentes.app, a = app.indexOf("const set=useCallback((updater,edited=true)=>"), fin = app.indexOf("},[]);", a) + 6;
