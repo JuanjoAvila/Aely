@@ -145,17 +145,18 @@ t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fech
   const rojo = (bank) => "⚠ " + ctx.tf("bank_read_balance", { bank }), puente = ctx.tf("bank_upd_puente", { bank: TR });
   const cuenta = (id) => ({ id, ent: "trade_republic", name: "TR", value: 100, saldoLeidoAt: new Date(HACE(48)).toISOString() });
   const antes = (mas) => ({ ...conPuente, accounts: [cuenta("tr")], lastTrCash: HACE(48), ...mas });
+  const una = (s, mas) => ({ ...s, accounts: s.accounts.map((a) => ({ ...a, ...mas })) });
   const totales = { paidNetByBank: {}, spentByBank: {} }, otro = "⚠ " + ctx.tf("bank_read_partial", { bank: TR });
   const desde = src.indexOf("  const applyBrokerPositions="), cuerpo = src.slice(desde, src.indexOf("\n  };", desde) + 5);
   const guarda = (s, cash, totals, recibo) => {
     let queda = s;
-    new Function("set", "brkSyncCandidates", "brokerSuggest", "fromEurAmt", "applyTrCash", "totals", cuerpo + "return applyBrokerPositions;")(
-      (f) => { queda = f(queda); }, () => [], () => null, () => null, ctx.applyTrCash, totals)([], "lastTrSync", cash, recibo);
+    new Function("set", "uid", "huellaTr", "brkSyncCandidates", "brokerSuggest", "fromEurAmt", "applyTrCash", "totals", cuerpo + "return applyBrokerPositions;")(
+      (f) => { queda = f(queda); }, "u1", ctx.huellaTr, () => [], () => null, () => null, ctx.applyTrCash, totals)([], "lastTrSync", cash, recibo);
     return queda;
   };
-  const pinta = (s, { cash = 25, totals = totales, luego = (x) => x, filas: f = [rojo(TR), "✓ Sabadell", leido] } = {}) => {
+  const pinta = (s, { cash = 25, totals = totales, luego = (x) => x, quien = "u1", filas: f = [rojo(TR), "✓ Sabadell", leido] } = {}) => {
     const rows = Array.from(f); rows.recibo = [];
-    return Array.from(ctx.filasSinAvisoTr(rows, luego(guarda(s, cash, totals, rows.recibo))));
+    return Array.from(ctx.filasSinAvisoTr(rows, luego(guarda(s, cash, totals, rows.recibo)), quien));
   };
   t("el aviso rojo del saldo de TR se va solo si el que se ve es el que guardó esta pulsación", () => {
     for (const [que, da, espera] of [
@@ -169,6 +170,13 @@ t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fech
       ["el puente está apagado", pinta(antes({ settings: { brokersOn: [] } })), rojo(TR)],
       ["otro usuario, con su lectura recién hecha", pinta(antes(), { luego: (x) => antes({ lastTrCash: x.lastTrCash + 1 }) }), rojo(TR)],
       ["otro usuario, con la fecha en el futuro", pinta(antes(), { luego: () => antes({ lastTrCash: HACE(-24) }) }), rojo(TR)],
+      ["otro titular con los mismos datos y la misma hora", pinta(antes(), { quien: "u2" }), rojo(TR)],
+      ["sin titular", pinta(antes(), { quien: null }), rojo(TR)],
+      ["otra cuenta con el mismo sello", pinta(antes(), { luego: (x) => una(x, { id: "otra" }) }), rojo(TR)],
+      ["otro saldo con el mismo sello", pinta(antes(), { luego: (x) => una(x, { value: 999 }) }), rojo(TR)],
+      ["la cuenta ya no dice cuándo se leyó", pinta(antes(), { luego: (x) => una(x, { saldoLeidoAt: undefined }) }), rojo(TR)],
+      ["la cuenta trae otra hora de lectura", pinta(antes(), { luego: (x) => una(x, { saldoLeidoAt: new Date(HACE(-24)).toISOString() }) }), rojo(TR)],
+      ["cambia algo que no es el saldo, como el nombre", pinta(antes(), { luego: (x) => una(x, { name: "Mi TR" }) }), puente],
       ["otra lectura posterior", pinta(antes(), { luego: (x) => ({ ...x, lastTrCash: x.lastTrCash + 5000 }) }), rojo(TR)],
       ["una lectura guardada en el mismo instante, pero sin aplicar la de ahora", pinta(antes({ lastTrCash: Date.now() }), { totals: null }), rojo(TR)],
     ]) assert.deepEqual(da, [espera, "✓ Sabadell", leido], que);
@@ -176,7 +184,7 @@ t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fech
   });
 }
 t("la hoja se pinta con el recibo de la pulsación y el estado de ahora", () => {
-  assert.ok(src.includes("items:filasSinAvisoTr(syncReport,state)"));
+  assert.ok(src.includes("items:filasSinAvisoTr(syncReport,state,uid)"));
   assert.ok(src.includes('applyBrokerPositions(res.positions, "lastTrSync", res.cash, opts.collect)'));
 });
 

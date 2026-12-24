@@ -1608,7 +1608,7 @@ function App(){
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
       if(stampKey==="lastTrSync"){
         const antes=next; next=applyTrCash(antes,cash,totals);
-        if(recibo&&typeof cash==="number"&&next!==antes) recibo.trSello=next.lastTrCash;   // `filasSinAvisoTr`
+        if(recibo&&typeof cash==="number"&&next!==antes) recibo.trLeido=huellaTr(next,uid);   // `filasSinAvisoTr`
       }
       return next;
     });
@@ -5309,7 +5309,7 @@ function App(){
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
       focusAspsp:banks.focus,focusVez:banks.vez,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
-    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
+    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state,uid),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
     React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),

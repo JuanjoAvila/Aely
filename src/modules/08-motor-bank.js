@@ -7945,11 +7945,15 @@ function filasConPuenteLeido(rows){
   });
 }
 /* EL BANCO NO DIO EL SALDO DE TR Y EL PUENTE SÍ (24/12/2026): «al día» y, debajo, en rojo, que el saldo era el de antes.
-   Se quita solo si el que se ve es el que guardó ESTA pulsación: `trSello` lo deja `applyBrokerPositions` al aplicarlo y
-   tiene que ser el mismo del estado pintado. Otro usuario u otra lectura llevan otro. Con dos cuentas de TR no se sabe cuál es. */
-function filasSinAvisoTr(rows, s){
-  const sello=rows&&rows.recibo&&rows.recibo.trSello, cs=(s&&s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"; });
-  if(!sello || s.lastTrCash!==sello || cs.length!==1 || !saldoLoMandaPuenteNativo(s,"trade_republic")) return rows;
+   Se quita solo si el que se ve es el que guardó ESTA pulsación: `applyBrokerPositions` deja en `trLeido` la huella de lo
+   aplicado y la de lo pintado tiene que ser igual. Otro titular, otra cuenta, otra lectura o un saldo tocado a mano: se queda. */
+function huellaTr(s, uid){
+  const cs=(s&&s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"; }), c=cs[0];
+  return cs.length===1&&uid&&s.lastTrCash&&c.id&&c.saldoLeidoAt ? JSON.stringify([uid,c.id,c.value,c.saldoLeidoAt,s.lastTrCash]) : null;
+}
+function filasSinAvisoTr(rows, s, uid){
+  const leido=rows&&rows.recibo&&rows.recibo.trLeido;
+  if(!leido || huellaTr(s,uid)!==leido || !saldoLoMandaPuenteNativo(s,"trade_republic")) return rows;
   const rojo="⚠ "+tf("bank_read_balance",{bank:"Trade Republic"});
   return rows.map(function(m){ return m===rojo ? tf("bank_upd_puente",{bank:"Trade Republic"}) : m; });
 }
