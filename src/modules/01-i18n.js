@@ -5304,7 +5304,10 @@ function bienvenidaDebida(s){
   try{
     if(!localStorage.getItem(BIENV_PEND)) return false;
     const hay=function(k){ return !!(s[k]&&Object.keys(s[k]).length); };
-    const usada=!mcSinNada(s)||["expenses","fixed","goals","shared","flows","oneoffs","aportaciones","categoryBudgets"].some(hay)||s.budget!==700;
+    const usada=!mcSinNada(s)||["expenses","fixed","goals","shared","flows","oneoffs","aportaciones","categoryBudgets"].some(hay)||s.budget!==700
+      // Ni a quien entró con su cuenta o tiene meses o ahorro. El 0 inicial y el 700 de este mes los pone la app sola al entrar.
+      ||!!(s._entra||s._historyOwner)||!!s.monthStartNet||(s.history||[]).some(function(v){ return v!==0; })||ahorroMesFijado(s)
+      ||Object.values(s.budgetByMonth||{}).some(function(v){ return v!==700; });
     if(usada) localStorage.removeItem(BIENV_PEND);
     return !usada;
   }catch(e){ return false; }
