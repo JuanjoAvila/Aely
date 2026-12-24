@@ -98,6 +98,6 @@ function ttGuia(S,o){
   /* quita la guía sin dejar rastro */
   const recoge=()=>{ G++;T=null;listo=false;clearTimeout(tId);raiz.classList.remove("guia");foco.classList.remove("on");aro.classList.remove("on","ya");bocC.getAnimations().forEach(a=>a.cancel());bocC.style.opacity=0;boc.classList.remove("on");o.abre(undefined); };
   const termina=(r={})=>{ const q=T;if(!q)return;recoge();o.acaba(q.id,r); };
-  return { empieza, termina, avanza, late, marca, talla, id:()=>G, activo:()=>!!T, listo:()=>listo, ocupa:()=>{ if(!listo)return false;listo=false;clearTimeout(tId);return true; },
+  return { empieza, termina, avanza, late, marca, talla, fondo, id:()=>G, activo:()=>!!T, listo:()=>listo, ocupa:()=>{ if(!listo)return false;listo=false;clearTimeout(tId);return true; },
     fin(){ clearTimeout(tId);clearTimeout(tMan);T=null;G++;document.removeEventListener("keydown",alPulsar,true); } };
 }

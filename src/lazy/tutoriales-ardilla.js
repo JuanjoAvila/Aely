@@ -135,6 +135,7 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:cl
 .tt .tt-hoja :is(.v4-ficha-cat,.v4-cta,.v4-ob-stepper button,.cs-btn){text-align:center}
 .tt .tt-subs{position:relative;inset:auto;padding-bottom:60vh}
 .tt .tt-subs .page{display:block;height:auto;padding:0;overflow:visible;content-visibility:visible;pointer-events:none}
+.tt .tt-mov.corta .gx-head{position:static}
 .tt .cs-ardilla{display:none}
 .tt .tt-mes{position:relative;inset:auto;padding-bottom:70vh}
 .tt .desp-franja{padding:14px 16px 16px;border-top:1px solid color-mix(in srgb,var(--bellota) 30%,transparent);background:color-mix(in srgb,var(--bellota) 9%,transparent)}

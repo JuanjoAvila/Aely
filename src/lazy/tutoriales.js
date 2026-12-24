@@ -166,7 +166,7 @@ function ttTutoriales(S,d,avisa){
   const E=React.createElement, app=s=>document.querySelector(s);
   const bancos=(f,ya)=>pinta($('[data-p="Bancos"]'),E(TtBancos,{f,ya,banco}));
   const ir=p=>{ pag=p;$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
-    if(p==="Gastos"){ $(".tt-mov").scrollTop=0;pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
+    if(p==="Gastos"){ $(".tt-mov").scrollTop=0;$(".tt-mov").classList.remove("corta");pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
   const circulo=()=>[...document.querySelectorAll(".v4-avatar")].find(e=>{ const x=e.getBoundingClientRect();return x.width>0&&x.left>=0&&x.right<=innerWidth+1; });
   /* «Gastos» con lo que va cambiando: la categoría del súper y su límite */
   let supCat="otros", limite=0;
@@ -181,9 +181,12 @@ function ttTutoriales(S,d,avisa){
   const usa=async()=>{ if(!g.ocupa())return;const id=g.id(),vale=()=>id===g.id()&&S.viva(),f=$(".tt-mes .desp-franja");ella.toque();
     if(!quieto){ f.animate([{opacity:1},{opacity:0}],{duration:240,easing:"ease",fill:"forwards"});await espera(240);if(!vale())return; }
     mes(2);g.marca($(".tt-mes .desp"),6,26);await espera(quieto?1600:2100);if(vale())g.avanza(); };
-  /* Suscripciones: `inc`, la que has marcado. `ve()` y `k`: lo que se enseña y a qué altura de la pantalla acaba como mucho. */
+  /* Suscripciones: `inc`, la que has marcado. `ve()` y `k`: lo que se enseña y a qué altura de la pantalla acaba como mucho. En una
+     pantalla corta no cabe bajo la cabecera, que se queda fija arriba y le cortaba el título: ahí la cabecera sube con lo demás. */
   let inc="";
-  const subs=(ve,k)=>{ const p=$(".tt-mov");pinta(p,E(TtSubs,ttSubs(inc)));p.scrollTop=0;if(ve){ const e=ve();p.scrollTop=Math.max(0,donde(e)[1]+e.offsetHeight-k()); } };
+  const subs=(ve,k)=>{ const p=$(".tt-mov");pinta(p,E(TtSubs,ttSubs(inc)));p.scrollTop=0;p.classList.remove("corta");if(!ve)return;
+    const e=ve(),c=$(".tt-subs .gx-head"),y=k()-e.offsetHeight,corta=y<donde(c)[1]+c.offsetHeight+8,r=$(".prueba");p.classList.toggle("corta",corta);
+    p.scrollTop=Math.max(0,donde(e)[1]-(corta?Math.max(y,r.offsetTop+r.offsetHeight+12):y)); };
   const ponInc=n=>{ inc=n;pinta($('[data-c="incluye"] .sube'),E(TtIncluye,{si:n})); };
   const calen=()=>$(".tt-subs .cs-cal"), pregunta=()=>$('.tt-subs [data-testid="sub-pregunta"]'), incluida=()=>$(".tt-subs .cs-lista .cs-va").closest(".cs-fila"), media=()=>alto()*.52;
   /* la barra de abajo, copiada tal cual y con la pestaña que toca encendida. Cuelga de la página, que no se desplaza: se desplaza
@@ -247,7 +250,7 @@ function ttTutoriales(S,d,avisa){
    {n:2,pag:"Mes",antes:()=>mes(1),foco:()=>$(".tt-mes .desp"),m:6,r:26,t:dice("despensa",2)},
    {n:3,pag:"Mes",antes:()=>mes(1),foco:()=>$(".tt-mes .desp"),aro:()=>$(".tt-mes .desp-franja .btn"),m:6,r:26,am:4,ar:22,t:dice("despensa",3),toca:e=>e.closest(".desp-franja .btn")?usa():g.late(),va:usa}]},
   subs:{puntos:5,trae:()=>trozoCarga("calendario-subs.js","CalendarioSubs"),pasos:[
-   {n:0,pag:"Gastos",antes:()=>{ inc="";subs(calen,()=>alto()-190); },foco:calen,m:5,r:24,t:di("tt_subs_aqui")},
+   {n:0,pag:"Gastos",antes:()=>{ inc="";subs(calen,()=>g.fondo()-120-g.talla()*.72); },foco:calen,m:5,r:24,t:di("tt_subs_aqui")},
    {n:1,pag:"Gastos",antes:()=>{ inc="";subs(); },foco:()=>[$(".tt-subs .gx-num"),$(".tt-subs .gx-status")],m:6,r:22,t:di("tt_subs_paga")},
    {n:2,pag:"Gastos",antes:()=>{ inc="";subs(pregunta,media); },tocalo:1,foco:pregunta,m:5,r:24,t:dice("subs",2)},
    {n:3,pag:"Gastos",capa:"incluye",antes:()=>{ if(!pregunta())subs(pregunta,media); },foco:()=>$('[data-c="incluye"] .sube'),aro:()=>$('[data-c="incluye"] .cs-pill'),ar:25,como:"sobre",solo:true,t:()=>tf("tt_subs_marca",{y:TT_INCLUIDAS[0],x:t("save")}),
