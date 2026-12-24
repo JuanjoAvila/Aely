@@ -2204,59 +2204,6 @@ function mcAvisosReintenta(){
   if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
   mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
 }
-/* ¿SE HA CERRADO LA SESIÓN DE ESTE APARATO? (22/12/2026). Al cambiar la contraseña en otro móvil este se queda
-   fuera sin tocar nada, y «Mis bancos» decía «Aún no hay nada conectado»: parecía todo perdido. Se sabe así:
-     · Aquí hubo cuenta: la cartera local lleva dueño (y esa cuenta no se ha borrado).
-     · La sesión ya se ha leído y no hay ninguna.
-     · No queda sesión guardada. Sin cobertura, o mientras se renueva al abrir, la guardada sigue ahí:
-       eso NO es una sesión cerrada, y avisar entonces sería mentir. */
-let _haySesion=null;   // null = todavía no se ha leído
-/* «mc_sesion»: aquí hay una sesión que su dueño no ha cerrado. Inicio solo avisa si la marca sigue puesta cuando la
-   sesión ya no está. Es la señal de que la había y no la de que salió, porque quien salió con una versión anterior no
-   dejó ninguna y se le avisaría siempre. */
-let _saliendo=false;
-function mcSesionVista(hay){
-  if(hay&&!_saliendo) mcSesionMarca();   // al salir, el token puede renovarse a la vez: eso no es entrar
-  if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
-  _haySesion=!!hay;
-  try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
-}
-function mcSesionGuardada(){
-  try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
-  catch(e){ return true; }   // sin poder mirar no se afirma nada
-}
-// De quién es una sesión guardada, sin pedírsela a la librería: null si no hay o no se lee.
-function mcSesionDe(k){ try{ return JSON.parse(localStorage.getItem(k)).user.id||null; }catch(e){ return null; } }
-/* Pone la marca si queda guardada la sesión de una cuenta que existe. La de una cuenta borrada se queda en el aparato
-   cuando la red se corta justo al salir: avisar al caducar sería hablarle de una cuenta que ya borró. */
-function mcSesionMarca(){
-  try{
-    for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i); if(!/^sb-.+-auth-token$/.test(k)) continue;
-      const ap=mcApartado(mcSesionDe(k));
-      if(!(ap&&ap.borrada)){ store.set("mc_sesion",1); return; }
-    }
-  }catch(e){}
-}
-// Antes de crear el cliente, que borra la guardada si ya no vale: así se avisa también a quien la pierde al abrir.
-mcSesionMarca();
-function mcSesionCerrada(dueno){
-  if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
-  const ap=mcApartado(dueno);
-  return !(ap&&ap.borrada);
-}
-/* Recién actualizada, la página puede ser nueva y los idiomas guardados los de antes, sin estos textos: hasta que
-   lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
-function mcSesTxt(k){
-  const v=t(k);
-  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
-}
-// Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
-function mcPideEntrar(showToast){
-  if(!cloud.enabled()){ showToast(t("err_cloud_off")); return; }
-  if(mcSesionGuardada()&&_haySesion!==true){ showToast(t("err_offline")); return; }
-  try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
-}
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
 // una variable global, para que otra sesión en el mismo móvil no herede la cabecera de la anterior.
@@ -2358,12 +2305,7 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
-    async signOut(){
-      _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
-      try{ if(sb) await sb.auth.signOut(); }
-      finally{ _saliendo=false; mcSesionMarca(); }
-    },
+    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -3372,16 +3314,11 @@ const cloud = (function(){
     },
     async deleteAccount(password){
       if(!sb) throw new Error("nube no disponible");
-      // La petición sale con la sesión leída aquí, y así se sabe de quién es el OK aunque en otra pestaña entre otra cuenta.
-      const yo=await cloud.session(), de=yo&&yo.user.id;
-      const {data,error}=await sb.functions.invoke('delete-account',Object.assign({ body:{ password:password } }, yo?{ headers:{ Authorization:"Bearer "+yo.access_token } }:null));
+      const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password } });
       // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
       if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
-      mcOlvidaCuenta(de);   // antes de salir: si la salida falla, su sesión ya no vuelve a poner la marca
-      // Por aquí también se sale queriendo, y quita la marca. Pero si mientras tanto ha entrado otra cuenta, la sesión y la marca son suyas.
-      const queda=mcSesionDe(sb.auth.storageKey);
-      if(!queda||queda===de) await cloud.signOut();
+      await sb.auth.signOut();
       return data;
     },
     // ---- Hogar compartido (snapshots Fase 1) ----
@@ -5279,13 +5216,11 @@ function applyOwnTransferDecision(s,p,decision,at,ack){
 // La persona reconoce esta salida concreta; no inferirlo del nombre ni recategorizar historia.
 function withdrawalReceiptLink(state,e){
   if(!state||!e) return null;
-  const date=String(e.date||"").slice(0,10),ym=Number(date.slice(0,4))*12+Number(date.slice(5,7));
+  const date=diaMadrid(e.date),ym=Number(date.slice(0,4))*12+Number(date.slice(5,7));
   // Se mira el vínculo durable, aunque el feed local ya no lo acredite. B puede no tener feed;
   // deshacer por la puerta existente elimina esta misma prueba de los metadatos compartidos.
   return (state.fixed||[]).find(function(f){
-    const p=f.paymentProofs&&f.paymentProofs[ym];
-    return p&&p.kind==="expense"&&(p.key===fixedExpenseKey(e)||p.expenseId&&p.expenseId===e.id
-      ||p.identity===fixedPaymentIdentity(expenseBankOf(e),e));
+    return fixedPaymentClaveDe(f,ym,e)!=null;
   })||null;
 }
 function canRecognizeWithdrawal(e,state){
@@ -5351,7 +5286,7 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     // Solo un UPDATE confirmado permite deshacer el vínculo que llegó durante su envío.
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
-    const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
+    const ds=diaMadrid(current.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
     if(marcada&&typeof desmarcarCargoEnlazado==="function"){
       const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
@@ -6283,130 +6218,8 @@ function uniqueExpenseUuids(rows,delSet,index){
   });
   return changed?out:rows;
 }
-/* EL BANCO CORRIGE LA CUENTA DE UNA FILA (23/12/2026). La clave lleva la cuenta: la corregida entraba como otra
-   y el gasto contaba dos veces. Es la misma fila si coinciden id, banco, comercio, importe y ordinal y no se
-   contradicen las referencias: adopta la cuenta y el día de la nube y conserva todo lo demás. El día también, porque
-   con el de antes la de la nube entraba como otra fila con el mismo id y se guardaba 50 por 25; solo se queda el de
-   aquí si lo puso él. Si el móvil ya guardaba varias copias de ese id, pasan todas y se juntan en una sin perder lo
-   suyo; con una sola que no case no se toca ninguna, porque elegir copiaba la categoría y la nota de una compra en
-   otra, hasta de otro banco. Tampoco si la nube da ese id en dos cuentas ni si en la cuenta de antes, en la
-   corregida o sin cuenta hay otro movimiento con la misma referencia: pasarían a ser uno.
-   CON OTRA COMPRA IGUAL NO SE CAMBIA (23/12/2026): mismo día, importe y nombre, en la cuenta que sea, con el
-   ordinal que sea y aunque sea un aviso o de otro banco. Al irse una, otra igual heredaba su ordinal y la lápida
-   de una tercera la tapaba, aunque llegara después: se veían dos compras de tres. Si la igual aparece cuando ya
-   se cambió, `separaIguales` lo deshace.
-   LA LÁPIDA DE OTRA COMPRA NO LA TAPA (23/12/2026). La lápida dice cuenta, día, importe y comercio, no de cuál de
-   dos compras iguales era: al pasar a una cuenta donde se había borrado una igual, el único gasto real dejaba de
-   contar. Solo se cambia de cuenta si allí no queda tapada. Y la lápida puede llegar después (al volver a la app se
-   leen los gastos, no el estado): `obAccAntes`, solo local, guarda las cuentas de las que viene, con el nombre y el
-   día que tenía en cada una (y el de la nube, si aquí se quedó otro), y si la nube aún tiene la fila y aquí ha quedado tapada, también se deshace. Borrada de
-   verdad ya no está en la nube. */
-// El comercio, como lo dijo el banco: si él renombró el gasto, sigue siendo la misma fila.
-function comercioDelBanco(e){ return e.obName!=null?e.obName:(e.merchant||""); }
-// Lo que comparten dos compras iguales: con el nombre de él (por ese se borra) y con el del banco (por ese se reparten los ordinales).
-function clavesDeIgual(e){ return [e.merchant||"",comercioDelBanco(e)].map(function(m){ return keyOfExpenseLegacy(Object.assign({},e,{merchant:m})); }); }
-// Las de los días en los que estuvo antes de que la nube le cambiara también el día.
-function clavesDeAntes(e){ return [].concat.apply([],(e.obAccAntes||[]).filter(function(a){ return a[2]; }).map(function(a){ return clavesDeIgual(Object.assign({},e,{merchant:a[1],date:a[2]})); })); }
-// De quién es cada clave: su id, o null si es de más de uno.
-function duenoDeClave(rows,claves){
-  const de=new Map();
-  rows.forEach(function(x){ if(!x||isManualExpenseSource(x.source)) return; claves(x).forEach(function(k){ const id=de.get(k); de.set(k,id===undefined||id===x.id?x.id:null); }); });
-  return de;
-}
-/* Una fila que ya cambió de cuenta y ahora tiene otra igual (o la va a tener, con el nombre o el día que trae la
-   nube), o que ha quedado tapada y sigue en la nube: la lista vuelve a ser la que habría sin el cambio. En su sitio,
-   una copia por cada cuenta que tuvo, y ella al final, que es donde la habría puesto la nube: así cada una recupera
-   su ordinal al repartirse, y la tapada guarda su hueco (sin ella el banco no dejaba entrar otra compra igual).
-   `leidas`: la lectura entera de la nube; `incoming` llega de la app sin las filas con lápida. */
-function separaIguales(rows,incoming,delSet,leidas){
-  const importes=new Set(), movidas=new Map(), sigue=new Map();
-  (rows||[]).forEach(function(e){ if(e&&e.obAccAntes){ importes.add(e.amount); movidas.set(e.id,[]); } });
-  if(!importes.size) return rows;
-  (incoming||[]).forEach(function(n){ const suyas=n&&movidas.get(n.id); if(suyas){ importes.add(n.amount); clavesDeIgual(n).forEach(function(k){ suyas.push(k); }); } });
-  if(delSet) (leidas||incoming||[]).forEach(function(n){ if(n&&movidas.has(n.id)) sigue.set(n.id,n); });
-  const tapada=function(e){ const n=sigue.get(e.id); return n&&expenseIsTombstoned(e,delSet)&&expenseIsTombstoned(refreshExpenseFromCloud(e,n),delSet); };
-  // Solo lo de esos importes: esto corre en cada vuelta a la app con todo el histórico.
-  const de=duenoDeClave(rows.concat(incoming||[]).filter(function(x){ return x&&importes.has(x.amount); }),clavesDeIgual);
-  const out=[], alFinal=[]; let cambia=false;
-  rows.forEach(function(e){
-    if(!e||!e.obAccAntes||!tapada(e)&&!clavesDeIgual(e).concat(movidas.get(e.id)).concat(clavesDeAntes(e)).some(function(k){ return de.has(k)&&de.get(k)!==e.id; })){ out.push(e); return; }
-    cambia=true;
-    // Si volvió a una cuenta en la que ya estuvo con otro día, ahí la nube no habría puesto otra: se queda la de entonces.
-    const volvio=e.obAccAntes.some(function(a){ return a[0]===e.obAcc; });
-    e.obAccAntes.concat(volvio?[]:[[e.obAcc,e.merchant]]).forEach(function(a,i){
-      const x=Object.assign({},e,{obAcc:a[0],merchant:a[0]===e.obAcc?e.merchant:a[1],date:a[2]||e.date}); delete x.obAccAntes;
-      if(ownTransferRecent.has(e)) ownTransferRecent.set(x,ownTransferRecent.get(e));
-      (i<e.obAccAntes.length?out:alFinal).push(x);
-    });
-  });
-  return cambia?out.concat(alFinal):rows;
-}
-function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
-  const nube=new Map();
-  const deBanco=function(e){ return e&&e.id&&e.obAcc&&!isManualExpenseSource(e.source)&&expenseBankOf(e); };
-  const casa=function(e,n){ return expenseBankOf(e)===expenseBankOf(n)&&e.amount===n.amount&&comercioDelBanco(e)===comercioDelBanco(n); };
-  const dia=function(e){ return String(e.date).slice(0,10); };
-  (incoming||[]).forEach(function(e){
-    if(!deBanco(e)) return;
-    const otra=nube.get(e.id);
-    nube.set(e.id,otra===undefined||otra&&String(otra.obAcc)===String(e.obAcc)?e:null);
-  });
-  if(!nube.size) return rows;
-  let out=rows, copias=null, sitios=null;
-  const suya=function(e){ return expenseBankOf(e)+"|"+e.id; }, vistas=new Set();
-  // Otra igual, o la misma referencia en una de sus cuentas o sin cuenta: la app daría las dos por una.
-  const sitio=function(e,acc){ return clavesDeIgual(e).concat(e.extId?[JSON.stringify([expenseBankOf(e),acc?String(acc):"","r",e.extId])]:[]); };
-  const ocupa=function(k){ const id=sitios.get(k); return id!==undefined&&id!==this.id; };
-  const esElla=function(e,n){
-    return deBanco(e)&&isExpenseUuid(e.id)&&casa(e,n)&&obOrdinalOf(e)===obOrdinalOf(n)
-      &&!(e.extId&&n.extId&&e.extId!==n.extId&&e.extId!==n.obPendingRef);
-  };
-  (rows||[]).forEach(function(e){
-    const n=e&&nube.get(e.id);
-    if(!n||String(n.obAcc)===String(e.obAcc)||vistas.has(n)||!esElla(e,n)) return;
-    vistas.add(n);
-    // El banco puede renombrar la cuenta entera: se agrupan una vez, no una pasada por fila.
-    if(!copias){ copias=new Map(); rows.forEach(function(x,i){ if(x){ const k=suya(x), l=copias.get(k); if(l) l.push(i); else copias.set(k,[i]); } }); }
-    const donde=copias.get(suya(e)), ellas=donde.map(function(i){ return rows[i]; });
-    if(!ellas.every(function(x){ return esElla(x,n); })) return;
-    // Si el día de aquí lo puso él, la versión de la nube está retirada en la cuenta de aquí: su día se queda.
-    const mia=delSet&&ellas.find(function(x){ return dia(x)!==dia(n)&&expenseIsTombstoned(Object.assign({},n,{obAcc:x.obAcc}),delSet); });
-    const buena=mia||n, antes=[];
-    ellas.forEach(function(x){
-      (x.obAccAntes||[]).concat([[x.obAcc,x.merchant]]).forEach(function(a){
-        const de=a[2]||dia(x)===dia(buena)?a:[a[0],a[1],x.date];
-        // La cuenta a la que vuelve solo se apunta si allí tenía otro día.
-        if(antes.some(function(b){ return b[0]===a[0]; })||a[0]===n.obAcc&&(!de[2]||dia({date:de[2]})===dia(buena))) return;
-        antes.push(de);
-      });
-    });
-    // Con el día de aquí, el de la nube también se apunta: es con el que ella la habría puesto en esa cuenta.
-    if(mia&&!antes.some(function(b){ return b[0]===n.obAcc; })) antes.push([n.obAcc,n.merchant,n.date]);
-    // Al juntar varias manda la referencia de la que ya estaba en esa cuenta: con la de otra, un renombrado de otro móvil no la reconocía y sumaba una más.
-    const alli=ellas.find(function(x){ return x.obAcc===n.obAcc; });
-    const nuevas=ellas.map(function(x){
-      const y=Object.assign({},x,{obAcc:n.obAcc,date:dia(x)===dia(buena)?x.date:buena.date,obAccAntes:antes});
-      if(alli){ if(alli.extId) y.extId=alli.extId; else delete y.extId; }
-      return y;
-    });
-    // Lo que quedaría tras la fusión (`refresca`): el nombre nuevo de la nube no lo tapa la lápida del viejo.
-    if(delSet&&nuevas.some(function(x){ return expenseIsTombstoned(refreshExpenseFromCloud(x,n),delSet); })) return;
-    if(!sitios) sitios=duenoDeClave(rows.concat(incoming),function(x){ return sitio(x,x.obAcc); });
-    if(ellas.some(function(x){ return clavesDeAntes(x).some(ocupa,x)||[x.obAcc,n.obAcc,""].some(function(acc){ return sitio(x,acc).concat(sitio(n,acc)).some(ocupa,x); }); })) return;
-    if(out===rows) out=rows.slice();
-    donde.forEach(function(i,j){
-      let x=nuevas[j];
-      if(ownTransferRecent.has(ellas[j])) ownTransferRecent.set(x,ownTransferRecent.get(ellas[j]));
-      // Con varias copias, `uniqueExpenseUuids` las deja en una: lo que solo era una lectura vieja no puede pasar por elección suya.
-      if(fusion&&donde.length>1) x=refreshExpenseFromCloud(x,n,readStartedAt);
-      out[i]=x;
-    });
-  });
-  return out;
-}
-function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope,leidas){
-  const antes=prevList; prevList=cuentasDeLaNube(separaIguales(prevList,incoming,delSet,leidas),incoming,delSet,true,readStartedAt);
-  const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==antes;
+function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope){
+  const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==prevList;
   prevList=unique;
   const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet);
   const scope=identityScope&&!deduped&&combined===all&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:expenseIdentityScopes(combined);
@@ -6552,13 +6365,10 @@ function ackCategoryWrite(list, row, cat, at){
 }
 function keepCategoryChoices(prevList, incoming, readStartedAt,identityScope){
   const out={ prev:prevList, incoming:incoming, recat:[] };
-  // La cuenta corregida solo sirve aquí para casar la fila con la de la nube: cambiarla lo decide la fusión, que ve las lápidas.
-  const antes=prevList; prevList=cuentasDeLaNube(prevList,incoming);
   let scope=identityScope&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:null;
   const mergeKey=function(e){if(!scope)scope=expenseIdentityScopes(prevList,incoming);return expenseMergeKey(e,scope);};
-  // De una compra guardada en dos filas manda la que lleva lo que él puso: la otra pudo quedarse con la categoría vieja y la marca.
   const stale={}; let hayStale=false;
-  (prevList||[]).forEach(function(e,i){ if(e && e.catStale){ const k=mergeKey(e); if(stale[k]==null||e.catStale.indexOf(e.category)<0) stale[k]=i; hayStale=true; } });
+  (prevList||[]).forEach(function(e,i){ if(e && e.catStale){ stale[mergeKey(e)]=i; hayStale=true; } });
   let minAt=Infinity;
   for(const k in USER_CAT_RULES){ const at=USER_CAT_RULES[k]&&USER_CAT_RULES[k].at; if(Number.isFinite(at) && at<minAt) minAt=at; }
   if(!hayStale && minAt===Infinity) return out;
@@ -6571,7 +6381,7 @@ function keepCategoryChoices(prevList, incoming, readStartedAt,identityScope){
   };
   const swap=function(i, row){ if(out.incoming===incoming) out.incoming=incoming.slice(); out.incoming[i]=row; };
   const soltar=function(at, loc){
-    if(out.prev===antes) out.prev=(antes||[]).slice();
+    if(out.prev===prevList) out.prev=prevList.slice();
     const libre=Object.assign({},loc); delete libre.catStale; delete libre.catAckAt;
     if(ownTransferRecent.has(loc))ownTransferRecent.set(libre,ownTransferRecent.get(loc));
     out.prev[at]=libre;
@@ -6716,9 +6526,8 @@ function goalSyncEqual(a,b){
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
-   Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
-   aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se
-   acepta: gana el mayor. Lo que de verdad sobra se mira al pintar (`despensaAlDia`).
+   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
+   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
    `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
 function esDespensa(x){ return !!x&&Number.isFinite(x.despensa); }
 // Los que son un toque; los que llevan `de` los escribe `despensaCon`.
@@ -6740,23 +6549,24 @@ function despensaPar(a, b){
   return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
 }
 function despensaUne(g, x){
-  const vg=g.v||1, vx=x.v||1, extra={};
+  const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
   // En orden: los dos móviles tienen que escribir lo mismo.
   const vio=Array.from(new Set((g.vio||[]).concat(x.vio||[]))).sort();
   if(vio.length) extra.vio=vio;
-  // Vuelta a usar tras deshacerla, manda la última.
-  if(vg!==vx) return Object.assign({},vx>vg?x:g,extra);
+  /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
+     ese móvil pudo contar con el resto para otra vez. */
+  if(vg!==vx){
+    const baja=queda===g?x:g;
+    return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
+  }
   const f=despensaMs, mg=despensaMes(f(g)), mx=despensaMes(f(x));
-  // En el mes del primero. Dentro de él, la que sigue sin cerrar: si toca cerrarla, se ve al pintar.
-  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!g.cerrada, q={};
-  if(x.deshecha||g.deshecha){ extra.amount=0; extra.deshecha=true; }else extra.amount=Math.min(g.amount,x.amount);
+  // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
+  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
+  extra.amount=Math.max(g.amount,x.amount);
   if(suya) extra.date=x.date;
-  const out=Object.assign({},g,extra);
-  if(!x.cerrada) delete out.cerrada;
-  delete out.q;
-  Object.keys(g.q||{}).forEach(function(k){ if(x.q&&x.q[k]>0) q[k]=Math.min(g.q[k],x.q[k]); });
-  if(Object.keys(q).length) out.q=q;
-  return out;
+  if(x.cerrada||g.cerrada) extra.cerrada=true;
+  if(x.q||g.q){ const q=extra.q=Object.assign({},g.q); Object.keys(x.q||{}).forEach(function(k){ q[k]=Math.max(q[k]||0,x.q[k]); }); }
+  return Object.assign({},g,extra);
 }
 /* El registro con lo que se ha quitado a un toque de un mes que ya pasó (`q`, en céntimos por mes): ese mes no se toca, y la baja
    va en un asiento positivo en el mes en que se quitó. Se rehace desde el toque, así que no puede quedar suelto. */

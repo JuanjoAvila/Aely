@@ -35,7 +35,7 @@ function csUltima(s,vale){
 function csTipoFijo(s,f){ const d=csUltima(s,function(d){ return d.tipo&&d.fijo===f.id; }); return csTipo(f.name,f.category,d&&d.tipo); }
 function csYm(y,m){ return y*12+m-1; }
 function csAM(ym){ return {y:Math.floor(ym/12), m:ym%12+1}; }
-function csYmDe(ds){ return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
+function csYmDe(ds){ ds=diaMadrid(ds); return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
 function csFin(ym){ const a=csAM(ym); return new Date(a.y,a.m,0).getDate(); }
 function csCent(x){ return Math.round(Number(x)*100); }
 function csPone(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
@@ -167,6 +167,11 @@ function csSeries(s, subs, corte){
         .sort(function(a,b){ return Math.abs(ult(a).amount-r.amount)-Math.abs(ult(b).amount-r.amount); })[0];
       if(de) de.filas.push(r);
     });
+    /* El cobro suelto con otro precio no cambia el previsto (Chatin, 23/12), pero su mes está pagado: sin esto la que sube de 12,99 a
+       13,99 salía por pagar con el cargo ya hecho. Hasta un 10 % o 0,50 €, como junta el detector, y solo si no puede ser de otra. */
+    const parece=function(v,r){ const u=ult(v); return csFirme(r.e)&&csCuenta(u.e,r.e)!==false&&Math.abs(csCent(u.amount)-csCent(r.amount))<=Math.max(50,csCent(u.amount)/10); };
+    const libres=resto.filter(function(r){ return !series.some(function(v){ return v.filas.includes(r); }); });
+    series.forEach(function(x){ x.restos=libres.filter(function(r){ return parece(x,r)&&!series.some(function(v){ return v!==x&&parece(v,r); }); }); });
     series.forEach(function(x){
       x.lastMs=Math.max(ult(x).ms,x.visto); x.ultimo=csPrecio(x);
       // Viva con la misma vara que `detectSubscriptions`, ya con los cobros añadidos.
@@ -343,7 +348,7 @@ function csModelo(s, subs, ahora){
     const o=items.find(function(o){ return o.serie===v&&!o.baja; });
     it.duda=o?{item:o}:null;
   });
-  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(String(r.e.date))===ym; }); };
+  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(diaMadrid(r.e.date))===ym; }); };
   const cobro=function(it,dia,imp,pag,mas){ return Object.assign({item:it,key:it.key,nombre:it.nombre,cat:it.cat,dia:dia,imp:imp,pag:pag,dentro:false,ojo:!!it.ojo,duda:!!it.duda,dos:!!it.dos},mas); };
   /* Un cobro que el banco apuntó del 1 al 4 cuando su día es a final de mes es el del mes de antes: el de
      este mes sigue pendiente. Solo si aquel mes no tuvo el suyo. */
@@ -365,7 +370,7 @@ function csModelo(s, subs, ahora){
   };
   const semanas=function(it,ym,imp){
     const out=[], ult=it.filas[it.filas.length-1]; if(!ult) return out;
-    const b=String(ult.e.date).slice(0,10).split("-").map(Number), a=csAM(ym), fin=csFin(ym), base=Date.UTC(b[0],b[1]-1,b[2]);
+    const b=diaMadrid(ult.e.date).split("-").map(Number), a=csAM(ym), fin=csFin(ym), base=Date.UTC(b[0],b[1]-1,b[2]);
     for(let d=1;d<=fin;d++){ const n=(Date.UTC(a.y,a.m-1,d)-base)/CS_DIA; if(n>0&&n%7===0) out.push(cobro(it,d,imp,false)); }
     return out;
   };
@@ -400,6 +405,8 @@ function csModelo(s, subs, ahora){
   };
   const serieEn=function(it,ym){
     const x=it.serie, filas=deMes(it,ym), out=filas.map(function(r){ return cobro(it,recDay(r.e.date),r.amount,true,{fila:r.e}); });
+    const otro=out.length||x.per==="semana"?[]:x.restos.filter(function(r){ return csYmDe(String(r.e.date))===ym; });
+    if(otro.length===1) return [cobro(it,recDay(otro[0].e.date),otro[0].amount,true,{fila:otro[0].e})];
     if(ym<hoy.ym||it.baja||!x.viva) return out;
     if(x.per==="semana") return out.concat(semanas(it,ym,x.ultimo));
     const dia=csDia(x.filas,csLento(x)), pasan=ym-csMes(x.filas);
@@ -1102,7 +1109,7 @@ function calLetras(){
           f.abre?sitios(rec&&rec.key,function(o,era){ return act.dentro(it,o,era); })
           :h("div",{className:"cs-pills"},rec?pill(rec.key,rec,true,p.abreDonde)
             :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6)))),
-        it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.slice(-3).reverse().map(function(r,i){
+        it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.concat(it.serie&&it.serie.restos||[]).sort(function(a,b){ return a.ms-b.ms; }).slice(-3).reverse().map(function(r,i){
           return h("div",{key:i},h("span",null,new Date(r.ms).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})),h("b",null,eur(r.amount))); })),
         it.ojo&&h("div",{key:"q",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_que")),h("div",{className:"cs-que"},
           [["sub","🔁",t("cs_q_sub"),t("cs_q_sub_d")],["recibos","🧾",t("cs_q_rec"),t("cs_q_rec_d")],["no","🛍️",t("cs_q_no"),t("cs_q_no_d")]].map(function(x){

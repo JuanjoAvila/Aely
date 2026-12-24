@@ -259,7 +259,7 @@
           f.abre?sitios(rec&&rec.key,function(o,era){ return act.dentro(it,o,era); })
           :h("div",{className:"cs-pills"},rec?pill(rec.key,rec,true,p.abreDonde)
             :h("button",{type:"button",className:"cs-mas","aria-label":t("cs_elige"),onClick:p.abreDonde},cruz(2.6)))),
-        it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.slice(-3).reverse().map(function(r,i){
+        it.filas.length>0&&h("div",{key:"h",className:"cs-hist"},it.filas.concat(it.serie&&it.serie.restos||[]).sort(function(a,b){ return a.ms-b.ms; }).slice(-3).reverse().map(function(r,i){
           return h("div",{key:i},h("span",null,new Date(r.ms).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})),h("b",null,eur(r.amount))); })),
         it.ojo&&h("div",{key:"q",className:"cs-lleva"},h("span",{className:"cs-me"},t("cs_que")),h("div",{className:"cs-que"},
           [["sub","🔁",t("cs_q_sub"),t("cs_q_sub_d")],["recibos","🧾",t("cs_q_rec"),t("cs_q_rec_d")],["no","🛍️",t("cs_q_no"),t("cs_q_no_d")]].map(function(x){

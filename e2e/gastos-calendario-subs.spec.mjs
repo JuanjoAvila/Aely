@@ -225,6 +225,38 @@ test("¿Qué es?: «Gasto suelto» la descarta con las dos claves y se puede des
   await expect.poll(async () => (await guardado(page)).subsDismissed || []).toEqual([]);
 });
 
+// Netflix de 12,99 que en septiembre cobró otra cosa. Decía «por pagar» con el cargo ya hecho, y su ficha no lo enseñaba.
+const sube = (x) => ({ expenses: serie("nf", "Netflix", meses("14", 5, 6, 7, 8), 12.99, "suscripciones").concat(cargo("nfx", "2026-09-14", x, "Netflix", "suscripciones")) });
+const historial = (page) => ficha(page).locator(".cs-hist > div");
+
+test("la que sube menos de un 10 % y ya se cobró sale pagada con lo cobrado, y su ficha enseña ese cobro", async ({ page }) => {
+  const errores = await abre(page, sube(13.99));
+  await listo(page);
+  await expect(gastosCifra(page)).toHaveText("10,99 €");   // solo Spotify
+  await expect(fila(page, "Netflix")).toHaveCount(0);      // ya no está en «Próximas»
+  await cal(page).getByRole("button", { name: "14 de septiembre: Netflix 13,99 €, pagada" }).click();
+  await expect(fila(page, "Netflix")).toContainText("✓ pagada");
+  await abreFicha(page, "Netflix");
+  await expect(historial(page)).toHaveCount(3);
+  await expect(historial(page).first()).toContainText("14 sept 2026");
+  await expect(historial(page).first()).toContainText("13,99");
+  await expect(historial(page).nth(1)).toContainText("12,99");
+  await page.goBack();
+  await expect(ficha(page)).toHaveCount(0);
+  await flecha(page, "Mes siguiente");
+  await expect(fila(page, "Netflix")).toContainText("12,99");
+  await expect(fila(page, "Netflix")).not.toContainText("pagada");
+  expect(errores).toEqual([]);
+});
+
+test("un cobro que cambia más de un 10 % no se da por el suyo: sigue por pagar", async ({ page }) => {
+  await abre(page, sube(9.99));
+  await listo(page);
+  await expect(fila(page, "Netflix")).toContainText("12,99");
+  await expect(fila(page, "Netflix")).not.toContainText("pagada");
+  await expect(gastosCifra(page)).toHaveText("23,98 €");
+});
+
 test("de baja una del banco: deja de esperarse, lo pagado se queda, y se puede deshacer", async ({ page }) => {
   await abre(page);
   await listo(page);
