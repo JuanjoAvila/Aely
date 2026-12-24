@@ -409,8 +409,12 @@ function App(){
   },[]);
   // El updater solo calcula: ni apunta el volcado ni arma el temporizador (ver `mcPersistCommit`).
   const set=useCallback((updater,edited=true)=>{ setStateRaw(prev=>{
+    // Pasada la medianoche, lo que se edita parte ya del mes cerrado: un saldo corregido sobre el viejo se
+    // despejaría con el gasto de otro mes. Lo automático no lo cierra: espera a leer los gastos (`alDia`).
+    const vivo=prev;
+    if(edited) prev=cierraMesVivo(prev);
     let next=typeof updater==="function"?updater(prev):updater;
-    if(next===prev) return prev;
+    if(next===prev) return vivo;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
@@ -629,6 +633,7 @@ function App(){
      `syncFromCloud` del arranque, que al terminar bien asienta) y un vuelo a la vez. Con todo al
      día no se pide nada. Sin sesión no hay pull que lo acredite: no se aporta. No toca bancos. */
   const reservaMensualVuelo=useRef(false);
+  const cierreVuelo=useRef(null);           // el cierre de mes en curso, para no pedirlo dos veces (`alDia`)
   const reservaMensualAlVolver=function(){
     if(document.visibilityState==="hidden" || reservaMensualVuelo.current) return;
     if(!reservaMensualPendiente(stateRef.current)) return;
@@ -637,8 +642,12 @@ function App(){
     if(!sessionRef.current) return;
     reservaMensualVuelo.current=true;
     const fin=function(){ reservaMensualVuelo.current=false; };
-    syncFromCloud(sessionRef.current);
-    (pullOkRef.current||Promise.resolve(false)).then(fin,fin);
+    // Esa bajada cierra el mes con los gastos que haya: si queda por cerrar, va detrás (`alDia`).
+    trasCerrar(function(){
+      if(!sessionRef.current) return fin();
+      syncFromCloud(sessionRef.current);
+      (pullOkRef.current||Promise.resolve(false)).then(fin,fin);
+    });
   };
   useEffect(function(){
     if(!cloud.enabled()) reservaMensualAlVolver();
@@ -757,7 +766,8 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
+      let incoming=leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
@@ -854,7 +864,7 @@ function App(){
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
         // por página ni cuando las filas recibidas son iguales a las que ya había.
         const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
-        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
+        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
         // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
@@ -868,6 +878,9 @@ function App(){
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         rec.state=reconcileGemelosAutomaticos(rec.state,prev);
+        // Con el mes por cerrar, se cierra aquí y no antes: una compra de última hora que aún no estaba en
+        // este móvil no se restaría nunca.
+        rec.state=cierraMesVivo(rec.state);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -1047,6 +1060,7 @@ function App(){
           // Cerrar sesión mientras llega el pull no autoriza aplicar una cartera vieja
           // ni sustituir los 400 cierres locales por la ventana corta de nube.
           if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
+          prev=cierraMesVivo(prev);   // la nube puede venir ya cerrada: los dos lados, en el mismo mes
           /* Lo local solo es de este titular si lleva su marca, o si no la lleva y el titular es quien entra.
              Una invitada que ya traía cartera propia (marca suya o ninguna) y se une a X sin nada apuntado
              en `mc_datos_dueno` no hacía fresh login: si su `_savedAt` era más nuevo que la fila de X, lo
@@ -1157,7 +1171,7 @@ function App(){
           baseObj=sellarAbonoTraspasos(baseObj);
           // Call site 2/3 de fixMovInvasion (syncFromCloud). Contención dentro de la fn, no aquí.
           baseObj=trMonthlyInvalidatePull(prev,baseObj);
-          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(baseObj))))));
+          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(cierraMes(baseObj))))));
           const now=new Date();
           // Lo de la nube también: el otro móvil puede traer una regla borrada que aún resta.
           // Y las claves de cuenta repetidas que traiga (R8, `accountKeysUnicas`): misma clave que al cargar.
@@ -1357,6 +1371,7 @@ function App(){
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
+        prev=separaConElBanco(prev, txs, links);
         const imported=importObExpenses(prev, txs, links);
         const monthlyPlan=trMonthlyImportPlan(prev,imported,txs,at), add=monthlyPlan.rows;
         // Aporte automático reconocido (categoría "inversion", ver importObExpenses): compra ya
@@ -1369,6 +1384,7 @@ function App(){
           if(!ib) return;
           invState=ib.state;
           e.investInvId=ib.invId; e.investShares=ib.shares; e.investCInv=ib.cInv; e.investAmountEur=ib.amountEur;
+          e.investLibro=1; invState=apuntaCompra(invState,e,ib);   // para poder devolverlo desde cualquier móvil
         });
         // Las cuotas de deuda que entran ahora suben YA marcadas (4.21.0): si esperaran al efecto,
         // la actualización en la nube podría llegar antes que la fila.
@@ -1994,12 +2010,13 @@ function App(){
     if(!uid) return;
     const onVis=function(){
       if(document.visibilityState!=="visible") return;
-      setCalendarDay(madridDay());
       // Un ingest puede escribir mientras la app está oculta incluso tras un pull reciente.
       // Releer antes de dejar que el widget reciba el snapshot local de reentrada (FIN-05).
-      const read=cloudReadRef.current;
-      if(!read||read.owner!==uid||!read.ready)syncFromCloud(sessionRef.current);
-      else syncCloudExpenses().catch(function(){});
+      trasCerrar(function(){
+        const read=cloudReadRef.current;
+        if(!read||read.owner!==uid||!read.ready)syncFromCloud(sessionRef.current);
+        else syncCloudExpenses().catch(function(){});
+      });
       // El banco NO se lee aquí: cada vuelta leyéndolo tumbó consentimientos por «uso robótico»
       // (2026-07-18). La lectura sola al entrar va en su propio efecto, con tope (16/11/2026).
       // APK: ping pendiente del listener de notis de banco (si la app estaba en frío).
@@ -3140,17 +3157,51 @@ function App(){
     return function(){ window.removeEventListener("mc-open-auth",h); };
   },[]);
 
-  const madridDay=function(){ return netWorthDay(); };
-  const [calendarDay,setCalendarDay]=useState(madridDay);
+  // El histórico va por el día de Madrid y el mes por el del aparato: en Canarias no cambian a la vez.
+  const diaDeHoy=function(){ return netWorthDay()+"|"+new Date().toDateString(); };
+  const [calendarDay,setCalendarDay]=useState(diaDeHoy);
+  // Juntos: con el día nuevo y el mes sin cerrar, el histórico guardaría en el día 1 el saldo de hace un mes.
+  // Y después de leer los gastos: el mes se cierra con los que haya, y una compra de la última noche que llegue
+  // más tarde ya no se resta de la cuenta. Sin sesión, sin red o si la lectura no acaba, con los de aquí.
+  const CIERRE_PLAZO=10000;
+  const alDia=function(){
+    if(cierreVuelo.current) return cierreVuelo.current;
+    const cierra=function(){ cierreVuelo.current=null; set(cierraMesVivo,false); setCalendarDay(diaDeHoy()); };
+    if(!mesPorCerrar(stateRef.current)||!sessionRef.current||navigator.onLine===false){ cierra(); return null; }
+    return cierreVuelo.current=new Promise(function(sigue){
+      const plazo=setTimeout(sigue,CIERRE_PLAZO), ya=function(){ clearTimeout(plazo); sigue(); };
+      syncCloudExpenses().then(ya,ya);
+    }).then(cierra);
+  };
+  // Lo que baja otra cartera cierra el mes por su cuenta: con uno por cerrar, espera a que se lean los gastos.
+  const trasCerrar=function(sigue){ const vuelo=alDia(); if(vuelo) vuelo.then(sigue); else sigue(); };
   // Una lectura de la nube sin cambios ya no toca `state.lastSync`; el widget tiene que recibir
   // su prueba de lectura igual (FIN-05), así que la escucha aparte. Repinta App, no las pestañas.
   // Contador y no la hora: dos lecturas en el mismo milisegundo tienen que contar como dos.
   const [lecturaNube,setLecturaNube]=useState(0);
   useEffect(function(){ return mcOnLecturaNube(function(){ setLecturaNube(function(n){ return n+1; }); }); },[]);
   useEffect(function(){
-    const onVis=function(){ if(document.visibilityState==="visible") setCalendarDay(madridDay()); };
+    let tmr=null, off=false;
+    // Con la app a la vista a medianoche no hay vuelta que lo dispare. Como mucho una hora: con el aparato
+    // dormido los temporizadores se paran, y en Canarias son dos medianoches.
+    const reloj=function(){
+      clearTimeout(tmr);
+      const n=new Date(), sig=new Date(n.getFullYear(),n.getMonth(),n.getDate(),n.getHours()+1);
+      tmr=setTimeout(function(){ if(document.visibilityState==="visible") alDia(); reloj(); }, Math.max(1000,sig-n+50));
+    };
+    const onVis=function(){ if(document.visibilityState==="visible"){ alDia(); reloj(); } };
     document.addEventListener("visibilitychange",onVis);
-    return function(){ document.removeEventListener("visibilitychange",onVis); };
+    // Android puede volver a primer plano sin `visibilitychange` (ver `reservaMensualAlVolver`).
+    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    let sub;
+    if(A&&A.addListener){
+      try{ sub=Promise.resolve(A.addListener("appStateChange",function(st){ if(!off&&st&&st.isActive){ alDia(); reloj(); } })); sub.catch(function(){}); }catch(e){}
+    }
+    reloj();
+    return function(){
+      off=true; clearTimeout(tmr); document.removeEventListener("visibilitychange",onVis);
+      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
+    };
   },[]);
   const totals=useMemo(()=>{
     // Solo lo que sale de bancos de gasto diario (y a mano): si no, un cargo de Sabadell

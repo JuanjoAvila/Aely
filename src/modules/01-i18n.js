@@ -3253,6 +3253,9 @@ function ahoraDelSaldo(s){
   const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
   return s&&s.trAnchor===mkOf(sig) ? sig : n;
 }
+/* Desde cuándo resta gasto el saldo: el mes que lleva abierto, que se cierra con el reloj del aparato. Con el mes de
+   Madrid, en Canarias la última hora de cada mes ya no restaba lo gastado y ese saldo se apuntaba en el día 1. */
+function inicioMesDelSaldo(dia){ return startOfMonth(new Date(dia.getFullYear(), dia.getMonth(), 15)); }
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
   const d=new Date(y, m+1, 0);                                      // último día del mes
   while(d.getDay()===0 || d.getDay()===6) d.setDate(d.getDate()-1);  // retrocede si cae finde
@@ -3589,8 +3592,8 @@ function insumosSaldoGasto(state){
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
-  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
-  const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
+  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=inicioMesDelSaldo(dia);
+  const expSaldo=+mesSaldo===desde ? thisMonthExp : exps.filter(function(e,i){ return ms[i]>=+mesSaldo && expenseCountsCash(e, state); });
   const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
   const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
   const roundup=rec.ru, saveback=rec.sb;
@@ -3800,7 +3803,7 @@ function compraDeRecompensa(inv, eur, fx){
 function cierreConReglaVieja(acc){
   return !!acc && acc.balSaldo!=null && !anclaConReglas(acc);
 }
-function reconcileTR(s){
+function reconcileTR(s, ahora){
   if(!s.accounts || !s.expenses) return s;
   const acc=s.accounts.find(a=>a.spendFrom);
   if(!acc) return s;
@@ -3823,7 +3826,7 @@ function reconcileTR(s){
      restarlo. */
   const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
   const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
-  const now=new Date();
+  const now=ahora||new Date();
   const cmKey=mkOf(now);
   /* Un estado sin `_netoUnaCuenta` se ancló con la regla vieja: cierra sus meses también con ella
      (el neto en cada cuenta) y `migraNetoUnaCuenta`, que corre justo después, lo pasa a la nueva
@@ -3920,6 +3923,25 @@ function reconcileTR(s){
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));
   return s;
+}
+/* CERRAR EL MES CON LA APP VIVA (23/12/2026). `reconcileTR` solo corría al cargar o al bajar otra cartera: con
+   la app abierta a medianoche, o al volver ya en el mes nuevo, el saldo perdía el neto del mes acabado hasta
+   recargar y el histórico guardaba esa cifra en el día 1.
+   `reconcileTR` cambia cuentas y posiciones EN SU SITIO: sobre el estado vivo, o sobre una bajada cuyo updater
+   repita React, el segundo paso cerraría el mes otra vez. Por eso aquí se cierra una copia. */
+function mesPorCerrar(s, ahora){
+  return !!(s&&s.trAnchor&&s.expenses&&s.trAnchor<mkOf(ahora||new Date())&&(s.accounts||[]).some(function(a){ return a&&a.spendFrom; }));
+}
+function cierraMes(s, ahora){
+  if(!mesPorCerrar(s, ahora)) return reconcileTR(s, ahora);
+  const copia=function(l){ return Array.isArray(l)?l.map(function(x){ return Object.assign({},x); }):l; };
+  return reconcileTR(Object.assign({},s,{accounts:copia(s.accounts)},s.investments?{investments:copia(s.investments)}:null), ahora);
+}
+// Lo mismo que hace el arranque con el mes. Sin mes que cerrar devuelve el MISMO estado: pasa en cada cambio.
+function cierraMesVivo(s){
+  if(!mesPorCerrar(s)) return s;
+  const n=new Date();
+  return reconcileEarlyIncomeAnchors(cierraMes(s, n), n.getFullYear(), n.getMonth()+1, n.getDate());
 }
 
 const uid=()=> Math.random().toString(36).slice(2,10);
