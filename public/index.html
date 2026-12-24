@@ -54962,7 +54962,14 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
   };
   var trasSplash=function(){
     if(typeof requestAnimationFrame!=="function"){ montar(); return; }
-    requestAnimationFrame(function(){ requestAnimationFrame(montar); });
+    var faltan=2, va=function(){ if(!--faltan) montar(); };
+    requestAnimationFrame(function(){ requestAnimationFrame(va); });
+    /* Solo en la beta y hasta que esta versión tenga su apertura apuntada: el apuntador de tirones (src/lazy/panel-beta.js)
+       tiene que estar antes del primer dibujo. Viene de la copia del móvil a la vez que esos dos fotogramas; si tarda, sin él. */
+    if(mcChannel()!=="beta"||localStorage.getItem("_mcTironesV")===CONFIG.APP_VERSION) return va();
+    var pon=function(){ pon=null; try{ mcApunta(); }catch(e){} va(); };
+    setTimeout(function(){ if(pon) pon(); },400);
+    trozoCarga("panel-beta.js","mcApunta").then(function(){ if(pon) pon(); },function(){});
   };
   mcVersionEntera(function(){
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";
