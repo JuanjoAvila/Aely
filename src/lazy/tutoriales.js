@@ -247,7 +247,7 @@ function ttTutoriales(S,d,avisa){
    {n:3,pag:"Mes",antes:()=>mes(1),foco:()=>$(".tt-mes .desp"),aro:()=>$(".tt-mes .desp-franja .btn"),m:6,r:26,am:4,ar:22,t:dice("despensa",3),toca:e=>e.closest(".desp-franja .btn")?usa():g.late(),va:usa}]},
   subs:{puntos:5,trae:()=>trozoCarga("calendario-subs.js","CalendarioSubs"),pasos:[
    {n:0,pag:"Gastos",antes:()=>{ inc="";subs(calen,()=>alto()-190); },foco:calen,m:5,r:24,t:di("tt_subs_aqui")},
-   {n:1,pag:"Gastos",antes:()=>{ inc="";subs(); },foco:()=>[$(".tt-subs .gx-cifra"),$(".tt-subs .gx-status")],m:6,r:22,t:di("tt_subs_paga")},
+   {n:1,pag:"Gastos",antes:()=>{ inc="";subs(); },foco:()=>[$(".tt-subs .gx-num"),$(".tt-subs .gx-status")],m:6,r:22,t:di("tt_subs_paga")},
    {n:2,pag:"Gastos",antes:()=>{ inc="";subs(pregunta,media); },tocalo:1,foco:pregunta,m:5,r:24,t:dice("subs",2)},
    {n:3,pag:"Gastos",capa:"incluye",antes:()=>{ if(!pregunta())subs(pregunta,media); },foco:()=>$('[data-c="incluye"] .sube'),aro:()=>$('[data-c="incluye"] .cs-pill'),ar:25,como:"sobre",solo:true,t:()=>tf("tt_subs_marca",{y:TT_INCLUIDAS[0],x:t("save")}),
     toca:e=>{ const b=e.closest(".cs-pill");if(b){ ponInc(b.textContent);return g.marca($('[data-c="incluye"] .cs-btn.p'),4,20); }e.closest(".cs-btn.p")&&inc?g.avanza():g.late(); },va:()=>g.avanza()},
