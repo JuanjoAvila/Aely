@@ -138,6 +138,20 @@ test("casar los gastos también va por trozos", async () => {
   assert.ok(Math.max(...suyas.map((t) => t.ordinales || 0)) <= 110, "y los ordinales: " + suyas.map((t) => t.ordinales || 0));
 });
 
+// La tarea que aplica rehacía la búsqueda de lápidas, la tabla de claves y los nombres viejos: 70 ms con el procesador a un cuarto (24/12/2026).
+test("la tarea que aplica la lectura no repite por fila lo que ya venía hecho", async () => {
+  const mira = async (src) => {
+    const e = prepara(src);
+    for (const f of ["expenseIsTombstoned", "expenseRenameKey"]) { const o = e.c[f]; e.c[f] = function () { const t = e.tareas.at(-1); t[f] = (t[f] || 0) + 1; return o.apply(this, arguments); }; }
+    await e.pull(); return e.tareas.at(-1);
+  };
+  const t = await mira(real), v = await mira(deUnTiron);
+  // Queda una vuelta, la de los gemelos, que es del estado y no de la lectura.
+  assert.ok(v.expenseIsTombstoned >= 2 * N, "premisa: de un tirón se miran otra vez: " + v.expenseIsTombstoned);
+  assert.ok(t.expenseIsTombstoned <= N * 1.2, "lápidas: " + t.expenseIsTombstoned);
+  assert.ok((t.expenseRenameKey || 0) <= 60, "nombres viejos: " + t.expenseRenameKey);
+});
+
 const cambiosSuyos = {
   "corrige un gasto": (e) => { const s = e.stateRef.current; e.stateRef.current = { ...s, expenses: s.expenses.map((x) => x.id === uuid(40) ? { ...x, category: "ocio", catStale: [x.category], expenseEditAt: AHORA } : x) }; },
   "borra un gasto": (e) => { e.stateRef.current = vm.runInContext("(function(s,id){const e=s.expenses.find(function(x){return x.id===id;});return Object.assign({},s,lapidaPon(s,keyOfExpense(e),Date.now()),{expenses:s.expenses.filter(function(x){return x!==e;})});})", e.c)(e.stateRef.current, uuid(41)); },
@@ -269,4 +283,28 @@ test("si a media lectura cambia la cartera, ese cobro no entra en la de otra per
     const r = await e.pull();
     assert.equal(r.total, 0); assert.equal(e.stateRef.current, suya); assert.deepEqual(e.nube, []);
   }
+});
+
+// El estado de la nube baja sin gastos, y repasar el histórico entero para eso eran 160-180 ms de un tirón (24/12/2026).
+test("mezclar el estado de la nube encuentra el histórico ya repasado, y da lo mismo que repasarlo entonces", async () => {
+  const e = prepara(real), c = e.c, lista = e.stateRef.current.expenses, ordinal = c.obOrdinalOf, copia = () => lista.map((x) => ({ ...x }));
+  // Un cargo pendiente, dos iguales del mismo día y uno a cero: lo que esa cuenta sí cambia.
+  const banco = lista.find((x) => x.source === "ob" && x.extId);
+  lista.push({ ...banco, id: uuid(9100), extId: "pendiente", obPending: true }, { ...banco, id: uuid(9101), extId: "otra", obPending: undefined }, { ...banco, id: uuid(9102), amount: 0 });
+  let n = 0; c.obOrdinalOf = function () { n++; const t = e.tareas.at(-1); t.ordinales = (t.ordinales || 0) + 1; return ordinal.apply(this, arguments); };
+  const esperado = c.mergeExpenses(copia(), [], {}); assert.ok(n > N, "premisa: repasarlo mira todas las filas"); assert.notEqual(esperado.list.length, lista.length, "premisa: y cambia algo");
+  const bajada = main.slice(main.indexOf("cloud.pullState().then(", main.indexOf("const transport=")) + 23, main.indexOf(").then(function(cloudPack){\n      if(cloudPullRef.current!==read||sessionRef"));
+  const llega = vm.runInContext("(function(stateRef,cloudPullRef,read){return " + bajada + ";})", c), read = {}, vuelo = { current: read }, pack = { data: {} };
+  e.tareas = [{}]; n = 0; assert.equal(await llega(e.stateRef, vuelo, read)(pack), pack, "la respuesta sigue su camino");
+  assert.ok(e.tareas.length > 20 && Math.max(...e.tareas.map((t) => t.ordinales || 0)) <= 110, "por trozos: " + e.tareas.map((t) => t.ordinales || 0));
+  n = 0; const r = c.mergeExpenses(lista, [], {}); assert.ok(n < 25, "ya estaba hecho: " + n);
+  assert.equal(JSON.stringify(r), JSON.stringify(esperado)); assert.notEqual(c.mergeExpenses(lista, [], {}).list, r.list, "cada vez, una copia");
+  // Un pendiente que ya tiene su asiento depende de los borrados de ese momento: esa lista se repasa entonces.
+  const conAsiento = [...lista, { ...banco, id: uuid(9300), obPending: true }]; await c.mezclaSolasARatos(conAsiento, () => true);
+  n = 0; assert.equal(JSON.stringify(c.mergeExpenses(conAsiento, [], {})), JSON.stringify(c.mergeExpenses(conAsiento.map((x) => ({ ...x })), [], {}))); assert.ok(n > 2 * N);
+  // Con gastos que llegan, con otra lista o si cambia algo a media espera, la cuenta de siempre.
+  n = 0; assert.equal(JSON.stringify(c.mergeExpenses(lista, [{ ...banco, id: uuid(9200), extId: "nueva" }], {})), JSON.stringify(c.mergeExpenses(copia(), [{ ...banco, id: uuid(9200), extId: "nueva" }], {}))); assert.ok(n > N);
+  const otra = e.stateRef.current.expenses = copia(); e.tareas = [{}]; e.alCeder = (k) => { if (k === 5) e.stateRef.current = { ...e.stateRef.current, expenses: copia() }; };
+  assert.equal(await llega(e.stateRef, vuelo, read)(pack), pack); assert.equal(e.tareas.length, 6, "se deja en cuanto cambia"); n = 0; c.mergeExpenses(otra, [], {}); assert.ok(n > N, "a medias no vale");
+  e.alCeder = null; e.tareas = [{}]; e.stateRef.current.expenses = copia().slice(0, 300); assert.equal(llega(e.stateRef, vuelo, read)(pack), pack, "con pocas, ni se espera"); assert.equal(e.tareas.length, 1);
 });
