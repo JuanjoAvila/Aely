@@ -1,3 +1,30 @@
+## [4.26.346] — 2026-12-24 · Candidata de beta: Gastos se queda en la sección que se dejó
+
+- **Por qué**: con el calendario de suscripciones abierto, ir un momento a Inicio o a Plan y volver acababa en Movimientos. Gastos reiniciaba la sección a los 1,5 s de salir, para que quien entraba a ver movimientos no aterrizara en otra.
+- **La sección se queda** (`04-tab-gastos`): al salir se siguen soltando el filtro de categoría, el mes de Categorías y el ciclo elegido, pero no la sección ni el mes del calendario. No se guarda: abrir la app sigue empezando en Movimientos.
+- **Quien viene a ver movimientos lo pide** (`gastosVeMovs`, evento `mc-gastos-movs`): los dos «Ver todo» y tocar un movimiento en Inicio, el aviso de un gasto y el de Gastos, Apuntar desde otra pestaña, la ayuda y el tutorial. «Ver todo» de una cuenta, importar una hoja y el histórico de bancos ya lo pedían por su lado. En transición, para que la sección y la pestaña cambien en la misma pasada.
+- **Cambia además**: tocar el aviso de un gasto estando ya en Suscripciones lleva a Movimientos con su ficha; antes la abría encima del calendario.
+- **Medido** con la CPU a x4 y el calendario puesto, contra la 4.26.341: fotograma peor de 17 ms de mediana en los dos, al salir y al volver. Gastos ya no se repinta al salir (32 cambios antes, 0 ahora); ese repintado pasa a «Ver todo» de Inicio, también con 17 ms de mediana y 33 ms como máximo.
+- **Peso**: la descarga principal queda en 634.750 B con gzip y 2.239.682 B minificada. El tope del minificado sube de 2188 a 2204 KiB por unos días, como en la 311; el de gzip no se toca. La rama que adelgaza el index cambia cómo se actualiza la app y sale en una beta suya. Tarea asociada **peso-2**: vuelve a 2188 con la rama de peso.
+- **Pruebas**: `gastos-seccion-queda`, nueva, en el navegador: volver desde las tres pestañas y las once puertas, cada una desde Suscripciones y desde Categorías. `gastos-v5-secciones` esperaba el reinicio y se adapta.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.345. La huella viva de `inc-0810-nav-indicator` se declara de nuevo: `goGastosMovs` va en el tramo de pestañas que vigila.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.345] — 2026-12-24 · Candidata de beta: marcar a mano una compra no la suma al fondo del plan, y un movimiento que cambia de cuenta no cuenta dos veces
+
+- **Por qué**: elegir Inversión en la ficha de una compra de otra acción sumaba su importe al fondo del plan, y quitarla después de leer el bróker restaba dos veces. De un cargo no se sabe qué valor compró.
+- **Solo suma el aporte del plan** (`esAporteDelPlan`): mismo banco, mismo importe y uno al mes. El resto cambia de categoría y nada más.
+- **Lo sumado queda apuntado en la posición** (`compras`, por id de fila) y viaja con ella: quitar la marca lo devuelve una vez, también desde otro móvil, y solo si nadie reescribió la posición entre medias. En la duda, no resta.
+- **La compra se reconoce por identidad**: id, o banco, cuenta y referencia (o la que tenía pendiente). Con la suya borrada, otra compra igual no se la lleva.
+- **La cuenta que corrige el banco** (`cuentasDeLaNube`): la clave de un gasto lleva su cuenta, así que la misma fila en otra cuenta entraba como otra. Ahora es la misma si coinciden id, banco, comercio e importe. Si aparece otra compra igual o la lápida de otra, el cambio se deshace (`separaIguales`, `separaConElBanco`).
+- **La respuesta de un dividendo reinvertido se conserva** cuando una de sus dos filas cambia de cuenta. Siguen siendo dos filas en la lista.
+- **Los dos cambios juntos**: una compra marcada, con la cuenta corregida antes o después, guardada en dos filas o marcada en otro móvil, suma y se devuelve una sola vez.
+- **Límites conocidos**: lo ya sumado de más por versiones anteriores no se corrige solo; lo arregla la siguiente lectura del bróker. Vender o editar una posición entre marcar y quitar impide devolver el aporte, y sin referencia o sin cuenta, marcarlo otra vez desde otro móvil puede sumarlo de nuevo. Dos móviles sin red que quitan marcas distintas pueden dejar el aporte sumado: se arregla marcándolo y quitándolo otra vez. Un segundo cargo del importe del plan en el mismo mes, leído del banco, se sigue apuntando como aporte.
+- **Pruebas**: `inversion-a-mano` (22 mutantes), `cuenta-corregida` (105) y `dividendo-reinvertido` (97) en Node; `inversion-a-mano`, nueva, en el navegador.
+- **Peso**: la descarga principal queda en 634.629 B con gzip y 2.239.276 B minificada; no se toca ningún tope.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían gastos o inversiones suman al final lo que ahora alcanzan (525 dependencias en 55 alcances, por lo que se apunta al marcar una compra y por la cuenta que corrige el banco), y la marca de final de `gastos-dos-bancos` sigue a su línea. Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.344] — 2026-12-24 · Candidata de beta: la despensa no se vacía al abrir otro aparato
 
 - **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.

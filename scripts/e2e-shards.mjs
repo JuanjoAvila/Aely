@@ -121,6 +121,7 @@ export const PESOS_E2E = {
   "e2e/deudas-mes-madrid.spec.mjs": 35,
   "e2e/gastos-ayuda-ciclo.spec.mjs": 34,
   "e2e/gastos-v5-secciones.spec.mjs": 34,
+  "e2e/gastos-seccion-queda.spec.mjs": 150,
   "e2e/metas-basico.spec.mjs": 34,
   "e2e/plan-altas-hoja.spec.mjs": 33,
   "e2e/h2-account-phases.spec.mjs": 32,
