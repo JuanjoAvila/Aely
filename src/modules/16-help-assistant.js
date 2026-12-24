@@ -480,11 +480,10 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
           React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
           React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
     );
-  const avisoIA=remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice));
   const temaDe=function(x){ const title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); };
   /* El chat de la ardilla (src/lazy/chat.js) pone la hoja y el hilo; lo que se contesta aquí va dentro tal cual. */
   if(chat) return React.createElement(window.ChatArdilla,{snap:snap,question:question,setQuestion:setQuestion,answer:answer,busy:busy,send:send,kb:kbPad,sheetStyle:sheetStyle,
-    sheetRef:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },sheetTouch:swipe.sheetTouch,requestClose:requestClose,respuesta:respuesta,estadoIA:estadoIA,avisoIA:avisoIA,temas:HELP_TOPICS,
+    sheetRef:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },sheetTouch:swipe.sheetTouch,requestClose:requestClose,respuesta:respuesta,estadoIA:estadoIA,avisoIA:remoteNotice&&t(remoteNotice),temas:HELP_TOPICS,
     tema:function(x){ temaDe(x); setQuestion(""); },
     corta:function(){ requestRef.current++; setBusy(false); setAnswer(null); setStepsOpen(false); setConsentOpen(false); setRemoteNotice(null); }});
 
@@ -503,7 +502,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
             return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ temaDe(x); }}, t(x.title));
           })),
         respuesta,
-        avisoIA
+        remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice))
       ),
       React.createElement("form",{className:"aely-help-composer",onSubmit:send},
         React.createElement("textarea",{id:"help-question",className:"v4-bills-search aely-help-q",rows:2,maxLength:600,value:question,

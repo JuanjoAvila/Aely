@@ -258,7 +258,7 @@
               x.r.frase&&h("div",{className:"ch-dice"},frase(x.r.frase)),x.r.sigue&&h("div",{className:"ch-dice aely-help-phrase"},frase(x.r.sigue)),x.r.tarjeta&&h(Tarjeta,{c:x.r.tarjeta,ella:ella.current,toca:toca}),h(Botones,{lista:x.r.botones,toca:toca}));
           }),
           pensando&&h("div",{className:"ch-puntos ch-entra","aria-label":t("ch_mirando")},h("i"),h("i"),h("i")),
-          p.avisoIA,
+          p.avisoIA&&h("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive"},p.avisoIA),
           !pensando&&h("div",{className:"aely-help-topics"},
             mt[0]?p.temas.map(function(x){ return h("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ tema(x); }},t(x.title)); }):
               preguntas.filter(function(q){ return q.id!==hecha.current; }).map(function(q){ return h("button",{key:q.id,type:"button",className:"ch-chip","data-pregunta":q.id,onClick:function(){ responde(q); }},q.texto()); })
