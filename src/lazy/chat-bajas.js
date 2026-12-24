@@ -74,6 +74,8 @@ function cbDia(e){ return typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}/.test(e.
    (PayPal, Google…) y ahí coinciden compras que no tienen nada que ver. No hay lista de cobradores que valga, así que la regla es
    una para todos (repasos del 24/12): el nombre no basta, tiene que cuadrar el importe.
    · se llama igual: el mismo importe avisa; uno parecido (de la mitad al doble) avisa sin afirmar que es ella; otro, no;
+     Con compras sueltas de ese mismo nombre (`sueltas`: la suscripción llega como «Amazon» y allí también se compra), solo el importe
+     exacto y sin afirmarlo: si no, cada compra era un aviso;
    · el cargo alarga el nombre: puede ser la sucursal, o una compra cualquiera de quien cobra («Amazon Marketplace»). Solo avisa el importe exacto;
    · el cargo dice menos («Amazon», vigilada «Amazon Prime»), o solo coincide lo del banco: con el importe exacto, y sin afirmarlo.
    `comercioBase` quita el código de detrás («SPOTIFY P2A4B1»). */
@@ -88,8 +90,8 @@ function cbCasa(l,k){
 }
 function cbSuyo(v,e){
   const n=cbNombres(e), c=csCent(e.amount), mio=csCent(v.imp), como=cbCasa(v.tiendas,n[0]);
-  if(c===mio) return como>1?"si":n.some(function(k){ return cbCasa(v.tiendas,k)||cbCasa(v.banco,k); })?"duda":null;
-  return como===3&&c>=mio*0.5&&c<=mio*2?"duda":null;
+  if(c===mio) return como>1&&!v.sueltas?"si":n.some(function(k){ return cbCasa(v.tiendas,k)||cbCasa(v.banco,k); })?"duda":null;
+  return como===3&&!v.sueltas&&c>=mio*0.5&&c<=mio*2?"duda":null;
 }
 // Los cargos de ese comercio, cuesten lo que cuesten, y los que cuadran con ella: entre estos se buscan las otras que cobra.
 function cbDeAlli(v,e){ return cbCasa(v.tiendas,cbNombres(e)[0])>1||!!cbSuyo(v,e); }
@@ -102,7 +104,9 @@ function cbVigilada(it,vigila){
    `otras`: lo demás que cobra ese comercio y se repite (dos suscripciones), con su
    importe, su último cobro y cada cuántos días: con eso se sabe qué cargos son de la que sigue activa. `vistos`: los
    retenidos y los del día, que ya estaban; al confirmarse entran con fecha de después y no son un cobro nuevo. Aquí vale también el
-   nombre más corto: el mismo cargo puede confirmarse con otro. */
+   nombre más corto: el mismo cargo puede confirmarse con otro.
+   `sueltas`: dos o más cargos con su mismo nombre en los últimos 12 meses que no son suyos ni de las otras. Uno solo no basta (un cobro doble,
+   una prorrata), los de hace más no cuentan, y uno a un precio que ella ha tenido no es una compra. */
 function cbVigilancia(it, state, ahora){
   const filas=it.filas, u=filas[filas.length-1], nombres=filas.slice(-3).map(function(r){ return cbNombres(r.e); });
   const tiendas=Array.from(new Set(it.mkeys.map(cbNombre).concat(nombres.map(function(n){ return n[0]; })).filter(Boolean))), banco=Array.from(new Set(nombres.map(function(n){ return n[1]; }).filter(Boolean)));
@@ -117,8 +121,10 @@ function cbVigilancia(it, state, ahora){
   // Dos iguales al mismo precio llegan juntas del calendario: cobra dos veces por periodo.
   const igual=filas.filter(function(r){ return csCent(r.amount)===csCent(imp); });
   if(igual.filter(function(r,i){ return i&&r.ms-igual[i-1].ms<d*CB_DIA*0.8; }).length>1) otras.push({c:csCent(imp),u:u.ms,g:Math.round(d)});
+  const precios=new Set(filas.map(function(r){ return csCent(r.amount); }).concat(otras.map(function(o){ return o.c; })));
+  const sueltas=mas.filter(function(e){ return ahora-dateMs(e.date)<=365*CB_DIA&&!precios.has(csCent(e.amount))&&cbCasa(tiendas,cbNombres(e)[0])===3; }).length>1;
   return {id:"vg-"+uid(),nombre:it.nombre,cat:it.cat,per:it.per,tiendas:tiendas,banco:banco,imp:imp,desde:hoy,en:ahora,otras:otras,
-    vistos:del.filter(function(e){ return !csFirme(e)||cbDia(e)>=hoy; }).map(cbHuella)};
+    vistos:del.filter(function(e){ return !csFirme(e)||cbDia(e)>=hoy; }).map(cbHuella),sueltas:sueltas||undefined};
 }
 function cbHuella(e){ return {e:String(e.id||""),x:e.extId||null,f:cbDia(e),c:Math.round(e.amount*100)}; }
 /* ¿Es `e` el cargo de esta huella? Por su id o por la referencia del banco, que solo vale cerca: hay quien repite la misma cada

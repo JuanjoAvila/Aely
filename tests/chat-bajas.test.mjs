@@ -228,6 +228,43 @@ test("las compras sueltas de quien cobra también la suscripción no avisan una 
   [["Amazon Prime","Amazon"],["Google One","Google"],["Amazon","Amazon Marketplace"],["PayPal","PayPal *Zara"]].forEach(([v,g])=>
     assert.deepEqual(clase(con(marca(v,4.99),...compras(g),fila(v,"2026-10-05",4.99,{id:"suya"}))),[["suya","si"]],v+" <- "+g));
 });
+/* Compras sueltas con el MISMO nombre que la vigilada: dos o más en los últimos 12 meses y cada compra dejaría de decir nada. Contra 9,99. */
+test("tabla: con compras sueltas del mismo nombre solo cuenta el importe exacto, y sin afirmarlo",()=>{
+  const X=[9.99,11.49,49,2.99], DE_SIEMPRE="si|duda||", SUELTAS="duda|||", mal=[];
+  const f=(n,l,p)=>l.map(([d,x])=>fila(n,d,x,p)), compras=[["2026-03-11",23.4],["2026-05-19",6.45],["2026-08-02",12.3]];
+  [["Amazon",f("Amazon",compras,{category:"compras"}),SUELTAS,"compra a menudo"],
+   ["Tienda Roble",f("TIENDA ROBLE 4521",compras.slice(1)),SUELTAS,"dos, con código detrás"],
+   ["Amazon",f("AMAZON *4521",compras),DE_SIEMPRE,"compras con código, que ya callan solas"],
+   ["Netflix",[],DE_SIEMPRE,"sin sueltas"],
+   ["Netflix",f("Netflix",[["2026-05-19",4.2]]),DE_SIEMPRE,"uno suelto"],
+   ["Netflix",f("Netflix",[["2025-08-25",4.2],["2025-09-20",6.1],["2026-05-19",3.2]]),DE_SIEMPRE,"dos de hace más de un año y uno de este"],
+   ["Netflix",f("Netflix",[["2026-05-07",9.99],["2026-07-19",4.2]]),DE_SIEMPRE,"un cobro doble a su precio y uno suelto"],
+   ["Netflix",serie("Netflix",20,4,Array(6).fill(3.99)),DE_SIEMPRE,"otra suscripción suya"],
+   ["Netflix",f("Netflix",[["2026-06-19",4.2],["2026-07-29",6.1]],{obPending:true}),DE_SIEMPRE,"retenidos"],
+   ["Netflix",f("Netflix",[["2026-06-19",-4.2],["2026-07-29",-6.1]]),DE_SIEMPRE,"devoluciones"],
+   ["Netflix",f("Netflix Tienda",compras),DE_SIEMPRE,"compras con el nombre más largo"],
+   ["Amazon Prime",f("Amazon",compras),DE_SIEMPRE,"compras con el nombre más corto"]
+  ].forEach(([n,extra,debe,que])=>{
+    const w=marca(n,9.99,extra), sale=X.map(x=>c.cbNuevos(con(w,fila(n,"2026-10-05",x))).map(y=>y.como).join("+")).join("|");
+    if(sale!==debe) mal.push(que+": sale "+sale+" debe "+debe);
+  });
+  assert.deepEqual(mal,[]);
+});
+test("Netflix que ya subió de precio, y vuelve a subir, sigue avisando; lo vigilado sin el campo nuevo, igual que antes",()=>{
+  const s=estado(serie("Netflix",5,0,[9.99,9.99,9.99,12.99,12.99,12.99,13.99,13.99,13.99,13.99])), w=Object.assign({},s,{subsVigila:[c.cbVigilancia(modelo(s).items[0],s,AHORA)],subsAvisado:[]});
+  assert.equal(w.subsVigila[0].imp,13.99); assert.equal(w.subsVigila[0].sueltas,undefined);
+  assert.deepEqual(clase(con(w,fila("Netflix","2026-10-05",15.99,{id:"sube"}))),[["sube","duda"]]);
+  // El precio de antes, cobrado también suelto, no es una compra.
+  const p=Object.assign({},s,{expenses:s.expenses.concat(fila("Netflix","2026-05-11",12.99),fila("Netflix","2026-02-12",9.99))});
+  assert.deepEqual(clase(con(Object.assign({},p,{subsVigila:[c.cbVigilancia(modelo(s).items[0],p,AHORA)],subsAvisado:[]}),fila("Netflix","2026-10-05",15.99,{id:"sube"}))),[["sube","duda"]]);
+  // Marcada desde el calendario de verdad, con las compras entre medias; y la misma vigilancia sin el campo.
+  const a=estado(serie("Amazon",5,3,Array(7).fill(4.99)).concat([["2026-03-11",23.4],["2026-05-19",61.45],["2026-08-02",32.3]].map(([d,x])=>fila("Amazon",d,x,{category:"compras"}))));
+  const it=modelo(a).items.find(i=>i.filas.at(-1).amount===4.99), v=c.cbVigilancia(it,a,AHORA), compra=fila("Amazon","2026-10-09",6.45,{id:"compra"}), suya=fila("Amazon","2026-10-05",4.99,{id:"suya"});
+  assert.equal(v.sueltas,true);
+  assert.deepEqual(clase(con(Object.assign({},a,{subsVigila:[v],subsAvisado:[]}),compra,suya)),[["suya","duda"]]);
+  const vieja=JSON.parse(JSON.stringify(v)); delete vieja.sueltas;
+  assert.deepEqual(clase(con(Object.assign({},a,{subsVigila:[vieja],subsAvisado:[]}),compra,suya)),[["suya","si"],["compra","duda"]]);
+});
 test("una compra con el nombre a medias no gasta el cargo de la otra que sigue activa, ni pasa por ella",()=>{
   const s=marca("Google One",1.99,serie("Google One",20,3,Array(7).fill(2.99)));
   assert.equal(s.subsVigila[0].otras.length,1);
