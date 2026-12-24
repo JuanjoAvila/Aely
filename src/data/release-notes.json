@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.351",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Pregúntale a la ardilla",
+   "en": "Ask the squirrel",
+   "ca": "Pregunta a l'esquirol"
+  },
+  "items": {
+   "es": [
+    "«Pregúntame» ahora es una conversación con la ardilla. Tócala en Inicio y te dice en qué se te va el dinero, si llegas a fin de mes y qué te cobran esta semana, con tus propios datos y sin conexión."
+   ],
+   "en": [
+    "“Ask me” is now a chat with the squirrel. Tap it on Home and it tells you where your money goes, whether you will make it to the end of the month and what you will be charged this week, from your own data and offline."
+   ],
+   "ca": [
+    "«Pregunta'm» ara és una conversa amb l'esquirol. Toca'l a Inici i et diu en què se te'n van els diners, si arribes a final de mes i què et cobren aquesta setmana, amb les teves dades i sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la ardilla. BIEN: se abre una conversación con tres preguntas. MAL: sale la ayuda de antes o no pasa nada.",
+    "Toca «¿En qué se me va el dinero?». BIEN: sale una cifra con barras por meses, la misma que esa categoría en Gastos. MAL: no coincide.",
+    "Toca «¿Llego a fin de mes?». BIEN: lo que te queda y lo que puedes gastar al día son los de Inicio. MAL: dice otra cantidad.",
+    "Toca «¿Qué me cobran esta semana?». BIEN: salen los mismos recibos que en Plan, Recibos, para esos días. MAL: falta uno, sobra uno o cambia el importe.",
+    "Toca «Más ayuda». BIEN: siguen los temas de antes. MAL: no están o no se abren."
+   ],
+   "en": [
+    "On Home, tap the squirrel. RIGHT: a chat opens with three questions. WRONG: the old help appears or nothing happens.",
+    "Tap “Where is my money going?”. RIGHT: you see a figure with bars by month, the same as that category in Spending. WRONG: they don't match.",
+    "Tap “Will I make it to the end of the month?”. RIGHT: what you have left and what you can spend per day are the ones on Home. WRONG: it says a different amount.",
+    "Tap “What will I be charged this week?”. RIGHT: you see the same bills as in Plan, Bills, for those days. WRONG: one is missing, one is extra or an amount is different.",
+    "Tap “More help”. RIGHT: the earlier topics are still there. WRONG: they are missing or don't open."
+   ],
+   "ca": [
+    "A Inici, toca l'esquirol. BÉ: s'obre una conversa amb tres preguntes. MALAMENT: surt l'ajuda d'abans o no passa res.",
+    "Toca «En què se me'n van els diners?». BÉ: surt una xifra amb barres per mesos, la mateixa que aquella categoria a Despeses. MALAMENT: no coincideix.",
+    "Toca «Arribo a final de mes?». BÉ: el que et queda i el que pots gastar al dia són els d'Inici. MALAMENT: diu una altra quantitat.",
+    "Toca «Què em cobren aquesta setmana?». BÉ: surten els mateixos rebuts que a Pla, Rebuts, per a aquells dies. MALAMENT: en falta un, en sobra un o canvia l'import.",
+    "Toca «Més ajuda». BÉ: hi segueixen els temes d'abans. MALAMENT: no hi són o no s'obren."
+   ]
+  }
+ },
+ {
   "v": "4.26.350",
   "d": "2026-12-24",
   "t": {
