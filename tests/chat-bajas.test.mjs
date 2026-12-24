@@ -159,6 +159,9 @@ test("un cobro de madrugada es del día que era en España: el del día de marca
   assert.deepEqual(avisados("2026-09-25"),[]); assert.deepEqual(avisados("2026-09-26"),["noche"]);
   // Con el horario de invierno la medianoche cae una hora más tarde.
   assert.equal(c.cbDia({date:"2026-11-30T22:30:00Z"}),"2026-11-30"); assert.equal(c.cbDia({date:"2026-11-30T23:30:00Z"}),"2026-12-01");
+  // Sin zona, el día es el que dice. Lo que no es ese texto también tiene su día.
+  assert.equal(c.cbDia({date:"2026-09-25T23:30:00"}),"2026-09-25"); assert.equal(c.cbDia({date:"2026-09-25 23:30"}),"2026-09-25");
+  assert.equal(c.cbDia({date:Date.parse("2026-09-25T22:30:00Z")}),"2026-09-26");
 });
 test("no avisa un cargo de antes que entra tarde, ni el retenido que se confirma, ni uno que aún está retenido",()=>{
   assert.deepEqual(avisa(con(vigilada(),fila("Cine en casa","2026-09-25",13.99))),[]);
