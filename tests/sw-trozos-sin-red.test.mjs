@@ -112,7 +112,7 @@ test("lo que no es imprescindible, un 404 o la primera instalación no frenan", 
 const BOOT = lee("src/modules/12-boot.js").replace(/\r\n/g, "\n");
 const ENTERA = BOOT.slice(BOOT.indexOf("function mcVersionEntera("), BOOT.indexOf("\n}\n", BOOT.indexOf("function mcVersionEntera(")) + 3);
 const DE = "micartera-4.26.330-2026-12-24-ffed72100", pagina = (v) => `<script>CONFIG={APP_VERSION:"${v}"}</script>`;
-async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false } = {}) {
+async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false, antes = "" } = {}) {
   const b = banco(() => { throw new TypeError("sin red"); });
   for (const [u, v] of Object.entries(guardado)) await b.caja(nombre).put(u, new Response(pagina(v)));
   const r = { veces: 0, recargas: 0 }, plazos = [], href = O + "/" + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : []);
@@ -122,11 +122,12 @@ async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.33
   const c = vm.createContext({ _mcNative: nativa, CONFIG: { APP_VERSION: mi }, caches, navigator: { serviceWorker: { controller: manda ? {} : null } },
     location: { href, search: u.search, hash: u.hash, reload: () => { r.recargas++; } }, sessionStorage: { getItem: (k) => ss.get(k) ?? null, setItem: (k, v) => ss.set(k, v) },
     setTimeout: (f) => plazos.push(f), clearTimeout: (i) => { plazos[i - 1] = null; }, sigue: () => { r.veces++; } });
-  c.window = c;
-  vm.runInContext(ENTERA + "mcVersionEntera(sigue);", c);
+  c.window = c; c.URL = URL; c.URLSearchParams = URLSearchParams;
+  c.history = { state: null, replaceState: (_e, _t, a) => { const n = new URL(a, c.location.href); Object.assign(c.location, { href: n.href, search: n.search, hash: n.hash }); } };
+  vm.runInContext(antes + ENTERA + "mcVersionEntera(sigue);", c);
   await new Promise((s) => setTimeout(s, 40));
   if (cuelga) { assert.deepEqual(r, { veces: 0, recargas: 0 }); plazos.forEach((f) => f && f()); }
-  r.queda = plazos.filter(Boolean).length; if (r.recargas) r.abre = await b.abre("/" + ruta, "navigate");
+  r.hash = c.location.hash; r.queda = plazos.filter(Boolean).length; if (r.recargas) r.abre = await b.abre("/" + ruta, "navigate");
   return r;
 }
 for (const [ruta, guardado] of [["", { "./": "4.26.343", "./index.html": "4.26.330" }], ["index.html", { "./": "4.26.330", "./index.html": "4.26.343" }]])
@@ -149,3 +150,14 @@ for (const [caso, x] of Object.entries({
   const r = await arranca(x);
   assert.deepEqual([r.veces, r.recargas], [1, 0]);
 });
+
+/* Las dos piezas juntas: la nube borra el enlace de la dirección antes de que la página mire si lo hay. Con la función
+   de arriba suelta, «enlace de la nube» salía verde y el enlace se perdía (24/12/2026). */
+const NUBE = lee("src/modules/00-core.js").replace(/\r\n/g, "\n"), i0 = NUBE.indexOf("  function mcVueltaCorreo(auth){");
+const VUELTA = NUBE.slice(i0, NUBE.indexOf("\n  }\n", i0) + 5);
+for (const [ruta, veces] of [["#access_token=x&type=recovery", 1], ["#access_token=x&type=magiclink", 1], ["#error=access_denied&error_code=otp_expired", 1], ["", 0]])
+  test("tras leer la nube la dirección, " + (ruta || "sin enlace") + (veces ? ": arranca sin recargar" : ": repone la anterior"), async () => {
+    const r = await arranca({ ruta, antes: VUELTA + "mcVueltaCorreo({onAuthStateChange:function(){}});" });
+    assert.deepEqual([r.veces, r.recargas], [veces, 1 - veces]);
+    assert.equal(r.hash, "");
+  });
