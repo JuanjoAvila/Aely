@@ -4910,7 +4910,7 @@ Object.assign(LANG.ca,{
   tt_banco_5:"Cada tres mesos et demanarà renovar el permís.",
   tt_banco_eliges:"Tria el teu banc.",
   tt_banco_das:"Dona permís. És només per mirar.",
-  tt_banco_entran:"Ja són aquí: han entrat sols.",
+  tt_banco_entran:"Ja són aquí: han entrat soles.",
   tt_permiso:"Fuvy podrà veure els teus comptes. No pot moure els teus diners.",
   tt_dar:"Dona permís",
   tt_gasto_n:"Apunta una despesa",
