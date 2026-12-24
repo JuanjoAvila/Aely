@@ -502,8 +502,8 @@ function App(){
       });
     };
     load();
-    window.addEventListener("online",load);
-    return function(){ active=false; window.removeEventListener("online",load); };
+    window.addEventListener("online",load); window.addEventListener("mc-idioma",load);
+    return function(){ active=false; window.removeEventListener("online",load); window.removeEventListener("mc-idioma",load); };
   },[savedLang]);
   CURLANG = langPackReady(savedLang)?savedLang:"es";
   // `<html lang>` fijo en «es» hacía que el lector de pantalla leyera el inglés y el catalán con

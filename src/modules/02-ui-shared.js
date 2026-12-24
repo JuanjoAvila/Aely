@@ -359,7 +359,7 @@ function useSesionCerrada(dueno){
 }
 // Quien salió él mismo ya lo sabe. Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a sus textos.
 function useFranjaSesion(dueno){
-  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&t("ses_cerrada")!=="ses_cerrada";
+  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&bankTexto("ses_cerrada");
 }
 // Cuelga justo encima de la franja y la pisaba. Mientras está puesta espera, sin darse por visto.
 function GlobitoArdilla({dueno, onClick}){

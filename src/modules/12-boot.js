@@ -608,7 +608,16 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // botón "Actualizar": SOLO al pulsarlo activamos el SW nuevo y recargamos (control del
   // usuario, sin sorpresas). Si no pulsa, la versión nueva entra sola al siguiente arranque.
   var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false, _mcReg=null, _mcMirado=0, _mcHabiaControl=false;
-  function _mcSignalUpdate(w){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
+  function _mcSignalUpdate(w){
+    _mcWaiting=w;
+    /* A medias y ya está entero en su caché el paquete de ESTA página: entra sin botón y sin recargar, que lo que se ve
+       ya es suyo. Si lo que espera es otra versión más nueva, el botón de siempre. */
+    if(_mcMedias) caches.keys().then(function(ks){
+      if(ks.filter(function(k){ return k.indexOf("micartera-")===0; }).pop().indexOf("micartera-"+CONFIG.APP_VERSION+"-")===0) w.postMessage('skipWaiting');
+      else { mcEntera(true); _mcAvisa(); }
+    }).catch(_mcAvisa); else _mcAvisa();
+  }
+  function _mcAvisa(){ try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
     _mcUserInitiated=true;
@@ -622,6 +631,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // la PRIMERA instalación del SW (clients.claim) dispara controllerchange y recargaría sola
   // — el viejo bug "se abre y se recarga" (v3.20) que no queremos de vuelta.
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!_mcUserInitiated&&_mcMedias) _mcTextos();
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
   /* La ventana del PC se queda abierta semanas y el navegador solo mira si hay versión nueva al
@@ -662,6 +672,36 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
     }).catch(function(){});
   });
 }
+/* ACTUALIZACIÓN A MEDIAS (Chatin, 24/12/2026). Si el worker viejo pisó sus dos portadas y al nuevo no le dio tiempo a llegar
+   ni a guardar la de antes, no hay versión anterior que reponer: se ve la nueva con los trozos y los textos de la otra. Los
+   datos y apuntar van en la página; lo que falta no se ejecuta (`mcSuyo`) y esto dice qué hacer. El texto va aquí, que
+   los idiomas guardados son justo lo que falla. En cuanto hay red se completa solo, sin recargar lo que se está haciendo. */
+function mcAMedias(){
+  if(_mcMedias||!window.mcSello) return;
+  var b=_mcMedias=document.createElement("button");
+  b.className="update-pill mc-medias"; b.setAttribute("role","status");
+  b.textContent={es:"Falta terminar de actualizar. Conéctate y toca aquí",en:"Update not finished. Connect and tap here",ca:"Falta acabar d'actualitzar. Connecta't i toca aquí"}[peekSavedLang()];
+  b.onclick=_mcTermina; document.body.appendChild(b);
+}
+// Quita el aviso cuando el paquete que manda ya es el de esta página (o cuando hay otra versión esperando, con su botón).
+function mcEntera(ya){
+  var quita=function(){ if(_mcMedias) _mcMedias.remove(); _mcMedias=null; };
+  if(ya) return quita();
+  caches.keys().then(function(ks){
+    if(ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0].indexOf("micartera-"+CONFIG.APP_VERSION+"-")===0) quita();
+  }).catch(function(){});
+}
+function _mcTextos(){
+  LANG_ES_PARCIAL=true; _langPackLoads={}; ["en","ca"].forEach(function(l){ LANG[l]={}; });
+  window.dispatchEvent(new Event("mc-idioma"));
+}
+function _mcTermina(){
+  if(!_mcMedias||navigator.onLine===false) return;
+  navigator.serviceWorker.getRegistration().then(function(r){ return r&&r.update(); }).catch(function(){});
+}
+window.addEventListener("online",_mcTermina);
+document.addEventListener("visibilitychange",_mcTermina);
+setInterval(_mcTermina,60000);
 /* UNA PÁGINA NUEVA NO ARRANCA CON LOS TROZOS DE LA ANTERIOR (Chatin, 24/12/2026). El service worker que manda
    en un salto es el de la versión VIEJA, y el de la 4.26.330 guarda la página nueva nada más bajar: si la red cae ahí,
    al reabrir salía la nueva con las pantallas de la otra, y las que estrenaba decían «Sin conexión». Ese worker ya está

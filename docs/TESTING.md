@@ -2049,6 +2049,8 @@ mezcla. Lo hace con dos versiones en la subcarpeta `/Aely/`, como se publica. Ta
 portadas pisadas. `e2e/sw-red-cortada.spec.mjs`
 hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte. También corta la
 librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
+Y el caso sin anterior que reponer: abre con sus datos, avisa, no ejecuta trozos de la otra, apunta un gasto y se
+completa sin recargar. El sello de cada trozo, sin navegador, en `tests/puerta-trozo.test.mjs`.
 
 `e2e/dos-moviles-suscripciones.spec.mjs` (23/12/2026) comprueba que un móvil atrasado (4.26.334 y 4.26.330, sacadas de su
 commit) baja, guarda y vuelve a subir sin perderlo lo que apunta el calendario de suscripciones: `subsDentro` (qué es cada

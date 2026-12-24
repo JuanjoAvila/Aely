@@ -8075,7 +8075,7 @@ function bankIssuesOf(links, dbLinks){
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
    red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
-function bankTexto(k){ return t(k)!==k; }
+function bankTexto(k){ const x=t(k); return !!x&&x!==k; }
 function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
 /* Una ayuda, no un requisito: si no contesta en 3 s se sigue sin ella. Sin tope, una red que se queda
    callada no dejaba salir al banco ni enseñaba el fallo. */

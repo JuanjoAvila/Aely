@@ -34,6 +34,13 @@ async function servidor(de330 = false) {
       cuerpo = (ruta === "/sw.js" && !s.nueva ? SW330 : cuerpo.toString("utf8"))
         .replace(/const VERSION = "[^"]+";/, `const VERSION = "${v}-2026-12-24-abc123def";`).replace(/APP_VERSION: ?"[^"]*"/, `APP_VERSION: "${v}"`);
     }
+    // El sello de `stamp-version` en la nueva; la anterior, de antes del sello, con un texto de menos y un trozo que deja rastro.
+    if (de330 && s.nueva) {
+      if (ruta === "/index.html") cuerpo = cuerpo.replace(/<html([^>]*?)(?: data-mc="[^"]*")?>/, '<html$1 data-mc="9.99.999-x">');
+      else if (/^\/[\w-]+\.js$/.test(ruta) && ruta !== "/sw.js") cuerpo += "\n/*mc:9.99.999-x*/\n";
+      else if (ruta.startsWith("/i18n/")) cuerpo = JSON.stringify({ ...JSON.parse(cuerpo), _v: "mc:9.99.999-x" });
+    } else if (de330 && ruta === "/ardilla.js") cuerpo = "window.__trozoViejo=1;" + cuerpo;
+    else if (de330 && ruta.startsWith("/i18n/")) cuerpo = JSON.stringify({ ...JSON.parse(cuerpo), tab_cartera: undefined, _v: undefined });
     // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
     // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
     if ((s.nueva || de330) && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
@@ -166,6 +173,50 @@ for (const puertas of [["", "index.html"], ["index.html", ""]]) test("con el wor
     expect(await abierta(fin)).toBe("nueva");
     await conversorAbre(fin);
     expect(await fin.evaluate(() => caches.has("mc-antes"))).toBe(false);
+  } finally { await context.close(); await s.cierra(); }
+});
+
+/* Lo que queda: las dos portadas pisadas y del worker nuevo, nada. No hay anterior que reponer; se ve la nueva, con sus datos,
+   sin ejecutar nada de la otra, y se completa sola al volver la red (Chatin, 24/12/2026). */
+test("con las dos portadas pisadas y sin el worker nuevo: abre con sus datos, avisa, no ejecuta trozos de la otra y se completa sola", async ({ context }) => {
+  test.setTimeout(150_000);
+  const s = await servidor(true), aviso = (p) => p.locator(".mc-medias");
+  const gastos = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").filter((g) => Number(g.amount) === 73).length);
+  try {
+    let page = await primeraVez(context, s.url);
+    s.nueva = true; s.corta = (r) => r !== "/index.html";
+    for (const puerta of ["", "index.html"]) {
+      s.dadas = []; page = await cierraYabre(page, context, s.url + puerta);
+      await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+      await page.waitForTimeout(2000);
+    }
+    s.corta = () => true;
+    page = await cierraYabre(page, context, s.url + "index.html");
+    expect(await abierta(page)).toBe("nueva");
+    await expect(aviso(page)).toHaveText("Falta terminar de actualizar. Conéctate y toca aquí");
+    expect(await page.evaluate(() => window.__trozoViejo), "se ha ejecutado un trozo de la anterior").toBeUndefined();
+    expect(await page.evaluate(() => t("tab_cartera"))).toBe("");
+    expect(await page.evaluate(() => document.body.innerText.match(/\b[a-z0-9]+_[a-z0-9_]+\b/g)), "claves a la vista").toBeNull();
+    await page.locator(".botnav-fab").click();
+    await page.waitForTimeout(700);
+    for (const n of ["7", "3"]) await page.locator(".v4-keys button").filter({ hasText: new RegExp("^" + n + "$") }).first().click();
+    await page.locator(".v4-sheet .btn-primary").first().click();
+    await expect.poll(() => gastos(page), { timeout: 10_000 }).toBe(1);
+    page = await cierraYabre(page, context, s.url);
+    expect(await gastos(page)).toBe(1);
+    // Vuelve la red con la app abierta: se completa sin recargar lo que se está haciendo.
+    await page.evaluate(() => { window.__laMisma = 1; });
+    s.corta = () => false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(aviso(page)).toHaveCount(0, { timeout: 40_000 });
+    expect(await page.evaluate(() => [window.__laMisma, t("tab_cartera") !== ""])).toEqual([1, true]);
+    s.corta = () => true;
+    await conversorAbre(page);
+    page = await cierraYabre(page, context, s.url + "index.html");
+    expect(await abierta(page)).toBe("nueva");
+    await expect(aviso(page)).toHaveCount(0);
+    expect(await gastos(page)).toBe(1);
+    await conversorAbre(page);
   } finally { await context.close(); await s.cierra(); }
 });
 

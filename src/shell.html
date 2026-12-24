@@ -4204,7 +4204,18 @@ html:has(.aely-help-back) .askback{z-index:12001;}
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ seVe=true; if(lista) sale(true); }); }); });
   }).observe(document.body,{childList:true});
   // El motor de la voltereta y los gestos, sin parar nada: si no llega a tiempo, ella se va con la palabra.
-  var motor=document.createElement("script"); motor.src="ardilla.js"; document.head.appendChild(motor);
+  /* NINGÚN TROZO DE OTRA VERSIÓN SE EJECUTA (Chatin, 24/12/2026). Al salir de una versión, su service worker puede dar un
+     trozo suyo, o esta misma página en lugar del que no tiene, y los dos llegan como buenos. `stamp-version` pone el mismo
+     sello en la página y en cada trozo: se lee antes de ejecutarlo. Sin worker que mande (la APK) o sin sellar (desarrollo) no se mira. */
+  window.mcSello=navigator.serviceWorker&&navigator.serviceWorker.controller&&document.documentElement.dataset.mc;
+  window.mcSuyo=function(u,bien,mal){
+    if(!mcSello) return bien();
+    fetch(u).then(function(r){ return r.text(); }).then(function(x){
+      if(x.indexOf("mc:"+mcSello)<0){ if(window.mcAMedias) mcAMedias(); throw 0; }
+      bien();
+    }).catch(mal);
+  };
+  var motor=document.createElement("script"); motor.src="ardilla.js"; mcSuyo("ardilla.js",function(){ document.head.appendChild(motor); },function(){});
   // Cuatro vueltas de 100 ms y no una de 400: con el hilo ocupado por el bundle, una sola vencería antes de
   // que nadie avisara de que las imágenes ya habían llegado, y saldría la plana teniendo la buena.
   (function mira(){

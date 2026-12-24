@@ -26,7 +26,8 @@ function trozoCarga(src, nombre){
     // Otra dirección: a la misma, el navegador la pone a esperar detrás de la que no contesta.
     s.src=otra||T.camino.length?src+"?v="+Date.now():src;
     T.camino.push(s); T.n++;
-    document.head.appendChild(s);
+    // Si mientras se miraba su sello ya no hace falta (`fuera`), no se pone.
+    mcSuyo(s.src,function(){ if(s.onload) document.head.appendChild(s); },function(){ if(s.onerror) s.onerror(); });
   };
   /* EL PLAZO ES DE QUIEN ESPERA, no de la petición (Chatin, 23/12/2026). Una red colgada no contesta nunca, así que hace falta
      un límite; pero contado desde la precarga en reposo, tocar a los 7,9 s avisaba y cerraba a la décima. Cada uno tiene
@@ -48,9 +49,10 @@ function trozoCarga(src, nombre){
     const mira=function(bien){
       if(esta()) return fin();
       if(T.camino.length||pausa) return;
-      if(navigator.onLine===false||!(bien?quedan:otra)) return fin();
-      if(!bien){ otra=false; return pide(true); }
-      quedan--;
+      // Con la actualización a medias se insiste hasta el plazo: el paquete se está completando.
+      if(navigator.onLine===false||!(bien||_mcMedias?quedan:otra)) return fin();
+      if(!bien&&otra){ otra=false; return pide(true); }
+      if(!_mcMedias) quedan--;
       pausa=setTimeout(function(){ pausa=0; if(!T.camino.length) pide(true); },700);
     };
     const tope=setTimeout(fin,8000);

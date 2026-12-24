@@ -111,7 +111,7 @@ function asistPide(text, ui){
     s.onload=ok;
     s.onerror=function(){ MC_ASIST.carga=null; s.remove(); ok(); };
     s.src="asistente.js";
-    document.head.appendChild(s);
+    mcSuyo(s.src,function(){ document.head.appendChild(s); },s.onerror);
   });
   return Promise.race([MC_ASIST.carga,new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
     return !!(MC_ASIST.api&&ui.vivo()&&MC_ASIST.api.responde(text,ui));

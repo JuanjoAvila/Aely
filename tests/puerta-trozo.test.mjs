@@ -10,6 +10,8 @@ import { test } from "node:test";
 
 const lee=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
 const PUERTA=lee("src/modules/15-import-hoja.js"), VIEJO="function PrivacidadHoja(){}";
+// El vigilante del sello, el de verdad (shell.html).
+const SUYO=lee("src/shell.html").match(/  window\.mcSuyo=function[\s\S]*?\n  \};\n/)[0];
 const MODULOS=fs.readdirSync(new URL("../src/modules",import.meta.url)).filter(f=>f.endsWith(".js")).map(f=>lee("src/modules/"+f)).join("\n");
 // Todas las pantallas que van aparte, sacadas del código: [fichero, componente].
 const PUERTAS=[...MODULOS.matchAll(/PuertaTrozo,\{\s*src:"([\w-]+\.js)",\s*comp:"(\w+)"/g)].map(m=>[m[1],m[2]])
@@ -19,7 +21,7 @@ const respira=async()=>{ for(let i=0;i<20;i++) await Promise.resolve(); };
 function movil({cache=null,red=true,cree=red,src="paneles.js"}){
   const NUEVO=lee("src/lazy/"+src);
   const M={ cache, red, src, NUEVO, cuelga:false, colgados:[], urls:[], pedidos:0, puestos:new Set(), avisos:[], cierres:0, plazos:new Map(), t:0 }; let id=0;
-  const c=vm.createContext({ navigator:{get onLine(){ return M.cree; }}, t:k=>k, console,
+  const c=vm.createContext({ navigator:{get onLine(){ return M.cree; }}, t:k=>k, console, _mcMedias:null,
     setTimeout:(f,ms)=>{ M.plazos.set(++id,{f,a:M.t+ms}); return id; }, clearTimeout:i=>M.plazos.delete(i),
     document:{ implementation:{createHTMLDocument:()=>({adoptNode:s=>{ s.remove(); s.fuera=true; }})},
       createElement:()=>{ const s={remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
@@ -33,7 +35,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js"}){
   let huecos=[], i=0;
   c.useState=v=>{ const k=i++, h=huecos; if(!(k in h)) h[k]=v; return [h[k],x=>{ h[k]=x; }]; };
   c.useEffect=f=>{ const k=i++; if(!(k in huecos)) huecos[k]=f()||(()=>{}); };
-  vm.runInContext(PUERTA,c); M.c=c;
+  vm.runInContext("var mcSello;"+SUYO+PUERTA,c); M.c=c;
   // Contesta por fin la petición colgada. Como el navegador: la que ya está en otro documento no se ejecuta ni avisa.
   M.llega=async s=>{ if(!s.fuera){ vm.runInContext(NUEVO,c); if(s.onload) s.onload(); } await respira(); };
   // Deja correr el reloj `ms` sin nada pintado, y programa cosas para el minuto que toque.
@@ -170,4 +172,25 @@ test("red colgada al dejarlos leídos en reposo (trozosCalienta): al tocar despu
   await respira(); M.cuelga=false;
   for(const x of ["ViajeCrearHoja","ViajeHoja"]) assert.equal(await M.abre(x),x);
   limpio(M); assert.deepEqual([M.pedidos,M.puestos.size],[2,1]);
+});
+
+/* La actualización a medias (Chatin, 24/12/2026): la página es de una versión y el service worker que manda da lo de la
+   anterior. El sello se lee antes de ejecutar. */
+const conSello=(texto)=>{
+  const M=movil({cache:texto,red:false}); M.medias=0;
+  vm.runInContext('mcSello="2.0-x"',M.c); M.c.mcAMedias=()=>{ M.medias++; M.c._mcMedias={}; };
+  M.c.fetch=async()=>new Response(M.cache);
+  return M;
+};
+for(const [que,texto] of [["de otra versión",lee("src/lazy/paneles.js")+"\n/*mc:1.0-x*/\n"],["de antes del sello",lee("src/lazy/paneles.js")],["que es la página",'<!doctype html><html data-mc="2.0-x">']])
+  test("con sello, un trozo "+que+" no se ejecuta: avisa, cierra y cuenta como actualización a medias",async()=>{
+    const M=conSello(texto);
+    assert.equal(await M.abre("PrivacidadHoja"),null); avisa(M);
+    assert.equal(M.pedidos,0,"no llega a la página"); assert.ok(M.medias>0); assert.equal(typeof M.c.PrivacidadHoja,"undefined");
+  });
+test("con sello, el trozo suyo abre; y si se completa mientras se espera, también",async()=>{
+  const suyo=lee("src/lazy/paneles.js")+"\n/*mc:2.0-x*/\n", M=conSello(suyo);
+  assert.equal(await M.abre("PrivacidadHoja"),"PrivacidadHoja"); limpio(M); assert.equal(M.medias,0);
+  const N=conSello(lee("src/lazy/paneles.js")); N.cree=true; N.a(3000,()=>{ N.cache=suyo; });
+  assert.equal(await N.abre("PrivacidadHoja"),"PrivacidadHoja"); limpio(N);
 });
