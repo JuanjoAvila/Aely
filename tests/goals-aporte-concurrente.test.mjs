@@ -1,12 +1,35 @@
 /* QUITAR UNA META MIENTRAS EL OTRO MÓVIL LE APORTA (24/12/2026). El aporte no toca la meta: es una marca en el gasto y viaja
    por su tabla, así que quien la borraba no lo veía y el gasto quedaba ligado a una meta que ya no existía: fuera de
    Gastos y sin sumar en ningún sitio. Con la sincronización REAL en varios móviles y datos ficticios. Con AELY_FUENTES=<carpeta de otra
-   versión> se mira esa versión. */
+   versión> se mira esa versión; con AELY_VIEJO=<carpeta>, el móvil sin actualizar de las mezclas es el de esa versión.
+   `node tests/goals-aporte-concurrente.test.mjs --mutante=<n>` rompe una regla a propósito: tiene que ponerse rojo. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
-const NUEVA = leeFuentes(process.env.AELY_FUENTES || undefined);
+const MUT = [
+  ["rec.state=goalSyncRescata(reconcileGemelosAutomaticos(rec.state,prev));", "rec.state=reconcileGemelosAutomaticos(rec.state,prev);"],
+  ["return q.r===(kept.revision||null)&&goalSyncEqual(q.g,g);", "return false;"],
+  ["return q.r===(kept.revision||null)&&goalSyncEqual(q.g,g);", "return goalSyncEqual(q.g,g);"],
+  ["return !!uso[g.id]||reservada.has(g.id);", "return !!uso[g.id];"],
+  ["return !!uso[g.id]||reservada.has(g.id);", "return true;"],
+  ["const vuelven=q.filter(function(x){ return metaTieneAportes(s,x.g.id)&&", "const vuelven=q.filter(function(x){ return "],
+  [",quitadas:meta&&meta.quitadas}", "}"],
+  ["x.r!==undefined&&!esta(prev,x.g.id)", "!esta(prev,x.g.id)"],
+];
+const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
+let mutado = nMut === "";
+const NUEVA = leeFuentes(process.env.AELY_FUENTES || undefined, (f, s) => {
+  if (nMut === "" || !s.includes(MUT[+nMut][0])) return s;
+  mutado = true; return s.replace(MUT[+nMut][0], () => MUT[+nMut][1]);
+});
+assert.ok(mutado, "el mutante no encuentra su línea");
+// Un móvil sin actualizar: ni apunta lo que quita ni lo devuelve.
+const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){", "return {goals:goals,mas:[]};"]];
+const VIEJA = process.env.AELY_VIEJO ? leeFuentes(process.env.AELY_VIEJO) : leeFuentes(undefined, (f, s) => {
+  if (f === "modules/00-core.js") for (const [a, b] of SIN) { assert.ok(s.includes(a)); s = s.replace(a, () => a + b); }
+  return s;
+});
 const META = { id: "g-viaje", name: "Viaje inventado", emoji: "🎯", target: 600, saved: 0, deadline: null, monthly: 50, color: "#5FD08A", createdAt: "2026-11-01T10:00:00.000Z", done: false, doneAt: null };
 const OTRA = Object.assign({}, META, { id: "g-otra", name: "Otra inventada", saved: 120 });
 const cargo = (n, importe, extra) => Object.assign({ id: uuid(n), user_id: DUENO, fecha: "2026-10-2" + n + "T10:00:00.000Z", importe, comercio: "Comercio inventado " + n, cat: "otros", source: "ob:sabadell#refref-" + n, no_card: false, nota: null, nota_edit: false }, extra);
@@ -58,6 +81,130 @@ for (const donde of NUEVA.ardilla ? ["Plan", "ardilla"] : ["Plan"]) {
     cuadra(sv, [a, b], [META.id, OTRA.id]);
   });
 }
+
+const conAporte = (m) => m.c.metaAhorrado(m.estado().goals.find((g) => g.id === META.id), m.estado());
+const edita = (m, p) => m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === META.id ? Object.assign({}, g, p) : g) }));
+const REGLA = { id: "r-viaje", goalId: META.id, kind: "fixed", value: 50, mensual: true };
+
+test("tres móviles: C, que no ha tocado nada, también acaba con la meta y el aporte", async () => {
+  const { sv, m: [a, b, c] } = await banco(3);
+  b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube();
+  await c.lee(); await b.subeMarcas(); await c.lee(); await b.lee();
+  await asienta(sv, [c, a, b]);
+  cuadra(sv, [a, b, c], [META.id, OTRA.id]); assert.equal(conAporte(c), 40);
+});
+test("el aporte de B espera sin red y A ya ha borrado, reabierto y leído: al volver la red, la meta vuelve", async () => {
+  let { sv, m: [a, b] } = await banco();
+  b.red.corta = true; b.aporta(uuid(1), META.id); await b.subeMarcas(); await b.sube();
+  a.borraEnPlan(META.id); await a.sube(); await asienta(sv, [a]);
+  a = await a.reinicia(); await asienta(sv, [a]); assert.deepEqual(ids(a), [OTRA.id]);
+  b = await b.reinicia();
+  await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]); assert.equal(conAporte(a), 40);
+});
+test("A borra sin red mientras B aporta y sube", async () => {
+  const { sv, m: [a, b] } = await banco();
+  a.red.corta = true; a.borraEnPlan(META.id); await a.sube();
+  b.aporta(uuid(1), META.id); await b.subeMarcas(); await b.sube();
+  a.red.corta = false;
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+});
+test("aporte retirado y meta borrada: no vuelve, tampoco tras reiniciar", async () => {
+  let { sv, m: [a, b] } = await banco();
+  b.aporta(uuid(1), META.id); await b.subeMarcas(); await asienta(sv, [a, b]);
+  b.aporta(uuid(1), null); await b.subeMarcas(); await asienta(sv, [b, a]);
+  assert.equal(a.borraEnPlan(META.id), null); await a.sube(); a = await a.reinicia();
+  await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [OTRA.id]); assert.deepEqual([...a.avisos, ...b.avisos].filter((x) => /^vuelve/.test(x)), []);
+});
+test("el gasto aportado se borró: la meta que se quita después no vuelve", async () => {
+  const { sv, m: [a, b] } = await banco();
+  b.aporta(uuid(1), META.id); await b.subeMarcas(); await asienta(sv, [a, b]);
+  b.set((s) => { const e = s.expenses.find((x) => x.id === uuid(1)); return Object.assign({}, s, { expenses: s.expenses.filter((x) => x !== e) }, b.c.lapidaPon(s, b.c.expenseDeletionKey(e))); });
+  await b.sube(); await asienta(sv, [a, b]);
+  assert.equal(a.borraEnPlan(META.id), null); await a.sube();
+  await asienta(sv, [a, b]); assert.deepEqual([ids(a), ids(b)], [[OTRA.id], [OTRA.id]]);
+});
+test("borrada sin aportes: no vuelve a ninguno, ni reiniciando", async () => {
+  let { sv, m: [a, b, c] } = await banco(3);
+  a.borraEnPlan(META.id); await a.sube();
+  a = await a.reinicia(); b = await b.reinicia();
+  await asienta(sv, [c, b, a]);
+  cuadra(sv, [a, b, c], [OTRA.id]);
+});
+for (const [que, p] of [["renombra", { name: "Otro nombre" }], ["cambia lo ahorrado de", { saved: 75 }]]) test("B " + que + " la meta que A quita: se queda con lo de B, como hasta ahora", async () => {
+  const { sv, m: [a, b] } = await banco();
+  edita(b, p); a.borraEnPlan(META.id); await a.sube(); await b.sube();
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  for (const [k, v] of Object.entries(p)) assert.equal(a.estado().goals.find((g) => g.id === META.id)[k], v);
+});
+for (const antes of ["A", "B"]) test("regla de reserva nueva en B para la meta que A quita (sube antes " + antes + "): se quedan las dos", async () => {
+  const { sv, m: [a, b] } = await banco();
+  b.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [copia(REGLA)] }) }));
+  a.borraEnPlan(META.id);
+  for (const m of antes === "A" ? [a, b] : [b, a]) await m.sube();
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  for (const m of [a, b]) assert.deepEqual(copia(m.estado().settings.reservaRules).map((r) => [r.id, r.goalId]), [[REGLA.id, META.id]]);
+  const libre = copia(a.estado().reservaLog).filter((x) => /^release/.test(x.id)); assert.deepEqual(libre, [], "nadie devuelve lo apartado");
+});
+for (const reabre of [false, true]) test("creada, subida sin recibir respuesta y borrada" + (reabre ? ", y app reabierta" : "") + ": sigue borrada", async () => {
+  let { sv, m: [a, b] } = await banco();
+  const G = Object.assign({}, META, { id: "g-nueva", name: "Recién creada" });
+  a.set((s) => Object.assign({}, s, { goals: s.goals.concat([copia(G)]) }));
+  a.red.pierde = true; await a.sube(); assert.ok(sv.fila.data.goals.some((g) => g.id === G.id), "la nube sí la guardó");
+  a.borraEnPlan(G.id); if (reabre) a = await a.reinicia();
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+});
+test("respuesta perdida, borrada y entre medias B le aporta o la edita: vuelve", async () => {
+  for (const como of ["aporta", "edita"]) {
+    const { sv, m: [a, b] } = await banco();
+    const G = Object.assign({}, META, { id: "g-nueva", name: "Recién creada" });
+    a.set((s) => Object.assign({}, s, { goals: s.goals.concat([copia(G)]) }));
+    a.red.pierde = true; await a.sube(); await b.lee();
+    if (como === "aporta") { b.aporta(uuid(2), G.id); await b.subeMarcas(); } else b.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === G.id ? Object.assign({}, g, { target: 900 }) : g) }));
+    await b.sube(); a.borraEnPlan(G.id);
+    await asienta(sv, [a, b]);
+    cuadra(sv, [a, b], [META.id, OTRA.id, G.id]);
+  }
+});
+test("B la devolvió y luego retiró el aporte: A no se la vuelve a borrar por su cuenta", async () => {
+  const { sv, m: [a, b] } = await banco();
+  b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube();
+  await b.subeMarcas(); await b.lee(); await b.sube(); assert.ok(sv.fila.data.goals.some((g) => g.id === META.id), "B la ha devuelto");
+  b.aporta(uuid(1), null); await b.subeMarcas(); await b.sube();
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+});
+test("quien la quitó se entera una vez de que ha vuelto; el otro, nada", async () => {
+  let { sv, m: [a, b] } = await banco();
+  b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube(); await b.subeMarcas(); await b.lee(); await b.sube();
+  await asienta(sv, [a, b]);
+  const avisos = a.avisos.slice(); a = await a.reinicia(); await asienta(sv, [a, b]);
+  assert.deepEqual([avisos, a.avisos, b.avisos].map((l) => l.filter((x) => /^vuelve/.test(x))), [["vuelve:" + META.id], [], []]);
+  assert.ok(!("quitadas" in sv.fila.data) && !("_goalSync" in sv.fila.data), "lo apuntado no sube");
+});
+for (const [quien, f] of [["quita es el que no está al día", [VIEJA, NUEVA]], ["aporta es el que no está al día", [NUEVA, VIEJA]]]) test("un móvil sin actualizar: el que " + quien, async () => {
+  const { sv, m: [a, b] } = await banco(2, f);
+  b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube(); await b.subeMarcas(); await b.lee(); await b.sube();
+  await asienta(sv, [a, b]);
+  cuadra(sv, [a, b], [META.id, OTRA.id]);
+  a.borraEnPlan(OTRA.id); await a.sube(); await asienta(sv, [b, a]);
+  cuadra(sv, [a, b], [META.id]);
+});
+test("abrir y volver sin novedades: ni otra lista de gastos, ni otro estado, ni nada que subir, aunque haya metas quitadas", async () => {
+  const { sv, m: [a, b] } = await banco();
+  b.aporta(uuid(1), META.id); await b.subeMarcas(); a.borraEnPlan(OTRA.id); await a.sube(); await asienta(sv, [a, b]);
+  for (const m of [a, b]) {
+    const s = m.estado(), subidas = sv.subidas, escritas = sv.escrituras; assert.equal(s._goalSync.quitadas.length, 1);
+    await m.gastos(); assert.equal(m.estado(), s, "leer la tabla no da otro estado");
+    await m.lee(); await m.sube();
+    assert.equal(m.estado().expenses, s.expenses, "la lista de gastos es la misma"); assert.deepEqual([sv.subidas, sv.escrituras], [subidas, escritas]);
+  }
+});
 
 test("control: aportar sin que nadie quite la meta llega a los dos móviles, y quitarla sin aportes la quita en los dos", async () => {
   const { sv, m: [a, b] } = await banco();
