@@ -47,6 +47,17 @@ t("el efectivo de TR por Open Banking sale en el resultado aunque su saldo lo po
   assert.equal(rows[1], ctx.tf("bank_upd_puente", { bank: "Trade Republic" }));
 });
 
+// 24/12/2026: «Inversiones de Trade Republic: sesión caducada» y, debajo, «✓ Trade Republic al día». Con la sesión
+// caducada ese saldo es el de la última vez: se dice de cuándo es.
+t("con la sesión de TR caducada no dice «al día»: dice de cuándo es el saldo", () => {
+  const antes = ctx.trAuthExpiredSaved;
+  ctx.trAuthExpiredSaved = () => true;
+  try {
+    const rows = filas(conPuente, [tr], [], [], [{ id: "x", ent: "trade_republic" }]);
+    assert.ok(rows[0].startsWith(ctx.tf("bank_upd_puente_de", { bank: "Trade Republic", x: "" })) && rows[0].includes("1 movimiento nuevo"), rows[0]);
+  } finally { ctx.trAuthExpiredSaved = antes; }
+});
+
 t("dos bancos al día salen cada uno en su fila, no «2 bancos al día»", () => {
   const s = { accounts: [{ id: "sb", ent: "sabadell" }, { id: "cx", ent: "caixabank" }], investments: [], settings: {} };
   const cx = { aspsp: "CaixaBank", ok: true, accountPhases: 1, accounts: [{ uid: "c1", balanceOk: true, balances: bal(100) }] };

@@ -37,7 +37,8 @@ function trCard(x,bridge){
  assert.ok(start>=0&&end>start);
  if(helper>=0)vm.runInContext(src.slice(helper,start),x.c);
  let hook=0;const marks=[],effects=[];
- Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,localStorage:{setItem:()=>{}}});
+ Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,trAuthExpiredSaved:()=>false,localStorage:{setItem:()=>{}}});
+ Object.assign(x.c.window,{addEventListener(){},removeEventListener(){}}); // la ficha escucha si la sesión caduca con ella abierta
  vm.runInContext(src.slice(start,end)+"return {doSync,doLogin,doVerify};}\nglobalThis.card=TRSync({state:{investments:[]}});",x.c);
  return {card:x.c.card,marks,effects};
 }

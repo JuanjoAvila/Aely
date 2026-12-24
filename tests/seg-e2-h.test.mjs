@@ -44,7 +44,7 @@ async function sw(url, mode = "navigate") {
   const puestas = [];
   let handler = null;
   const cache = { put: async (k) => { puestas.push(typeof k === "string" ? k : k.url); } };
-  const self = { addEventListener: (n, fn) => { if (n === "fetch") handler = fn; }, location: { origin: "https://app.test" }, skipWaiting() {} };
+  const self = { addEventListener: (n, fn) => { if (n === "fetch") handler = fn; }, location: { origin: "https://app.test", href: "https://app.test/sw.js" }, skipWaiting() {} };
   const ctx = vm.createContext({
     self, URL, Response, console, location: self.location,
     caches: { open: async () => cache, match: async () => undefined, keys: async () => [], delete: async () => true },
