@@ -29,7 +29,8 @@ function ensayos() {
     document: { hidden: false, getElementById: () => null, addEventListener: (t, f) => { (oyen[t] = oyen[t] || []).push(f); }, documentElement: { classList: clases }, body: nodo(), createElement: nodo },
     Date: { now: () => env.ahora }, requestAnimationFrame: (f) => { env.cola.push({ f, en: env.ahora + 16 }); },
     ReactDOM: { createRoot: () => ({ render: (el) => env.hechos.push([el, env.ahora]), unmount() {} }), flushSync: (f) => f() },
-    setTimeout: (f, ms) => { env.cola.push({ f, en: env.ahora + ms }); },
+    setTimeout: (f, ms) => { const t = { f, en: env.ahora + ms }; env.cola.push(t); return t; },
+    clearTimeout: (t) => { env.cola = env.cola.filter((x) => x !== t); },
     mcScheduleIdle: (f) => f(), Math, console,
   });
   clases.contains = clases.has;
@@ -236,6 +237,61 @@ test("si no para de tocar, sale igual a los ocho segundos; con una pausa corta, 
     for (let t = 0; t < 10000 && !e.sale.length; t += cada) { await e.va(cada); e.toca(); }
     assert.equal(e.sale.length, 1, "se quedó sin salir");
     assert.ok(e.sale[0][1] - desde >= 4000 && e.sale[0][1] - desde <= tope, `salió a los ${e.sale[0][1] - desde} ms`);
+  }
+});
+
+test("lo que llega justo al vaciarse la cola tampoco sale pegado a lo anterior", async () => {
+  const e = await abre(), sale = [];
+  e.posa(); e.toca();
+  const mete = (q) => e.c.mcEnCalma(() => sale.push([q, e.ahora]));
+  mete("a"); while (!sale.length) await e.va(10);
+  await e.va(20); mete("b"); mete("c"); mete("d");
+  await e.va(1000);
+  assert.deepEqual(sale.map((x) => x[0]), ["a", "b", "c", "d"], "una vez cada una y en su orden");
+  for (let i = 1; i < 4; i++) assert.ok(sale[i][1] - sale[i - 1][1] >= 50, "salieron pegadas");
+});
+
+/* La respuesta espera y mientras tanto entra otra cuenta con el mismo banco caducado: su aviso no se toca (Chatin, 25/12/2026). */
+test("volver de un banco no quita el aviso de la cuenta que entra mientras se espera", async () => {
+  const app = read("src/modules/11-app-main.js"), a = app.indexOf("  const limpiaCartelReconectado=function(){"), z = app.indexOf("\n  };", a) + 5;
+  assert.ok(a >= 0 && z > a, "no se encontró limpiaCartelReconectado");
+  const banco = [{ aspsp: "Banco Ejemplo", kind: "expired" }];
+  for (const [caso, sesion, dueno, quedan] of [["la misma", "A", "A", 0], ["otra cuenta", "B", "B", 1], ["otra cartera con la misma sesión", "A", "X", 1], ["fuera de sesión", null, undefined, 1]]) {
+    const e = await abre(); e.posa(); e.toca();
+    const c = e.c; c.sessionRef = { current: { user: { id: "A" } } }; c.stateRef = { current: { _historyOwner: "A", bankIssues: banco } };
+    c.set = (f) => { c.stateRef.current = f(c.stateRef.current); };
+    c.issuesTrasReconectar = () => []; c.cloud = { bankLinks: () => Promise.resolve([]).then((v) => c.mcEnTierra(v)) };
+    vm.runInContext(app.slice(a, z) + "\nlimpiaCartelReconectado();", c);
+    await e.va(100); assert.equal(c.stateRef.current.bankIssues.length, 1, "no esperó");
+    c.sessionRef.current = sesion ? { user: { id: sesion } } : null; c.stateRef.current = { _historyOwner: dueno, bankIssues: banco };
+    await e.va(2000); assert.equal(c.stateRef.current.bankIssues.length, quedan, caso);
+  }
+});
+
+test("Ajustes no pinta los bancos pedidos con la cuenta de antes", () => {
+  const src = read("src/modules/10-app-components.js");
+  const a = src.indexOf("    let vez=0;\n    const lee=function(e){"), z = src.indexOf("  },[uid]);", a);
+  assert.ok(a >= 0 && z > a, "no se encontró la lectura de bancos de Ajustes");
+  const pinta = [], pide = [];
+  const c = vm.createContext({ window: { addEventListener() {}, removeEventListener() {} }, set() {}, setBankLinks: (v) => pinta.push(v),
+    cloud: { bankLinks: () => ({ then: (f) => { pide.push(f); return { catch() {} }; } }) } });
+  const sale = vm.runInContext("(function(){" + src.slice(a, z) + "})()", c);
+  pide[0](["mía"]); assert.deepEqual(pinta, [["mía"]]);
+  sale(); pide[0](["de antes"]); assert.equal(pinta.length, 1);
+});
+
+test("la letra del principio aguanta un ajuste roto: siempre queda la clase de la carga", () => {
+  const html = read("src/shell.html"), a = html.indexOf("<script>try{var _k="), z = html.indexOf("</script>", a);
+  assert.ok(a >= 0 && z > a, "no se encontró el guion del principio");
+  for (const [guardado, quiere] of [[null, "mc-cargando text"], ["{", "mc-cargando text"], ["{}", "mc-cargando text"], ['{"settings":{"bigText":true}}', "mc-cargando bigtext"],
+    ['{"settings":{"textSize":"small"}}', "mc-cargando smalltext"], ['{"settings":{"textSize":"dos palabras"}}', "mc-cargando text"], ['{"settings":{"textSize":{"a":1}}}', "mc-cargando text"]]) {
+    const puestas = new Set();
+    // Como el navegador: con espacios lanza y no pone ninguna.
+    const classList = { add: (...v) => { if (v.some((x) => /\s/.test(x) || !x)) throw new Error("InvalidCharacterError"); v.forEach((x) => puestas.add(x)); }, toggle() {}, contains: () => false };
+    const c = vm.createContext({ localStorage: { getItem: (k) => (k === "micartera_v3" ? guardado : null) }, document: { documentElement: { classList, setAttribute() {} }, activeElement: null },
+      innerWidth: 400, innerHeight: 800, navigator: { userAgent: "Android", platform: "", maxTouchPoints: 5 }, matchMedia: () => ({ matches: false }), addEventListener() {} });
+    c.window = c; vm.runInContext(html.slice(a + 8, z), c);
+    assert.equal([...puestas].join(" "), quiere, String(guardado));
   }
 });
 

@@ -170,11 +170,13 @@ function mcEnTierra(v,acuse){
    Nada se queda sin hacer: a los 4 s le basta una pausa corta, a los 8 sale aunque siga tocando, y al esconder la app
    sale todo a la vez (Android puede cerrarla ahí, y con la bajada sin aplicar no se sube lo que acabe de apuntar). */
 const _mcCola=[];
-function mcEnCalma(fn){ if(_mcCola.push([fn,Date.now()])===1) _mcSale(); }
+let _mcReloj=0;   // uno solo: con dos, lo que llegaba al vaciarse la cola salía pegado a lo anterior
+function mcEnCalma(fn){ _mcCola.push([fn,Date.now()]); if(!_mcReloj) _mcSale(); }
 function _mcSale(){
+  clearTimeout(_mcReloj); _mcReloj=0;
   const x=_mcCola[0]; if(!x) return;
   const edad=Date.now()-x[1];
-  setTimeout(_mcSale,50);   // antes de hacer nada: si una falla, las de detrás salen igual
+  _mcReloj=setTimeout(_mcSale,50);   // antes de hacer nada: si una falla, las de detrás salen igual
   if(document.hidden||edad>8000||!mcMoviendo(edad<4000?900:450)){ _mcCola.shift(); x[0](); }
 }
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un

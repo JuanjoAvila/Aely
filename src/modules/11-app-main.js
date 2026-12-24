@@ -2183,10 +2183,13 @@ function App(){
   // al volver a primer plano (visibilitychange). Solo hace algo en la app nativa (natPlugin+consumeGoto).
   /* Al volver de autorizar un banco: quita YA el cartel de los que la nube marca activos, sin esperar
      al sync de todos (ver `issuesTrasReconectar`). Si falla la consulta, no pasa nada: el sync de
-     detrás lo arregla como antes. */
+     detrás lo arregla como antes. La respuesta puede esperar a que él pare (`mcEnCalma`): si mientras
+     entró otra cuenta, esos bancos no son los suyos y su aviso se queda (Chatin, 25/12/2026). */
   const limpiaCartelReconectado=function(){
+    const quien=function(){ return ((sessionRef.current||{}).user||{}).id; }, u=quien(), o=stateRef.current._historyOwner;
     Promise.resolve().then(function(){ return cloud.bankLinks(); }).then(function(db){
       set(function(s){
+        if(quien()!==u||(o&&s._historyOwner!==o)) return s;
         const nx=issuesTrasReconectar(s.bankIssues, db);
         return nx===s.bankIssues ? s : Object.assign({}, s, { bankIssues:nx });
       });
