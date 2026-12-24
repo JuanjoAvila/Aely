@@ -6,7 +6,7 @@
 
 ---
 name: feedback-beta-rapida-sin-lotes
-description: "19/10 el dueño se quejó de que las betas tardan cada vez más; beta = PR revisada sube sola, sin suite entera local"
+description: "Beta = cada cosa sola, solo con sus pruebas asociadas y el paquete de datos y dinero; suite entera 1 vez al día de noche (orden del dueño 11/10, 19/10 y 22/12)"
 metadata:
   node_type: memory
   type: feedback
@@ -23,3 +23,5 @@ metadata:
 3. Suite entera local solo antes de producción.
 4. APK nueva solo si hay cambio nativo; una beta web no espera a Gradle.
 Ver [[feedback-canal-beta-siempre]], [[feedback-menos-texto-mas-trabajo]].
+
+**22/12/2026 20:13, lo repite y lo amplía**: «implementar en beta a full sin pasar todos los tests solo los asociados a dicha funcionalidad […] y luego 1 vez al día por la noche […] ejecutarlos todos y si hay algún problema arreglarlo […] pasarán cuando subiera a prod (eso está clarísimo)». La puerta «sin verde no se publica» (43a12d06f, 04/12, regla A1) la puso el sistema, no él: no volver a ponerla. Regla entera y vigente: `<ruta-local>`. Ese día iban 192 tandas en la nube y los colores (15:49) y las temporadas (16:34) seguían sin salir a las 20:15 por ir en lote.

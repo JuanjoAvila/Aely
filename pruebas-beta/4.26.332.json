@@ -1,0 +1,30 @@
+{
+  "que": "Un dividendo que Trade Republic reinvierte se aparta entero cuando la persona lo dice, sin cruzarse con «No es este recibo»",
+  "e2e": [
+    "gastos-dividendo",
+    "gastos-traspaso-propio",
+    "dinero-ciclo",
+    "plan-reparto",
+    "ciclo-varios-sueldos",
+    "recibo-cargo-en-gastos",
+    "recibo-soltar"
+  ],
+  "node": [
+    "dividendo-reinvertido",
+    "traspaso-propio-derivado",
+    "recibos-tabla",
+    "recibo-apuntado-a-mano",
+    "fixed-payment-state",
+    "retirada-bancaria",
+    "dinero-ciclo",
+    "plan-reparto",
+    "plan-traspaso-tabla",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "i18n-keys",
+    "docs-frescura",
+    "fin19-r8-ficha-income",
+    "asistente-ordenes",
+    "invest-category"
+  ]
+}

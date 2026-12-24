@@ -146,7 +146,7 @@ function Despensa({state, set, agotado, hoy}){
     // Lo que se ve no puede parar lo que se guarda.
     try{ if(typeof mcDespensa==="function") mueve.current=mcDespensa(ard.current.closest(".v42-cycle-section"),{llega:c>=of.masC,de:-of.masC,a:c-of.masC,texto:despensaTexto}); }catch(e){}
     set(function(s){ return usarDespensa(s,o); });
-    setHecho({n:of.n,inicio:of.inicio,c:c,mas:of.masC,aviso:mueve.current?mueve.current.aviso:0});
+    setHecho({n:of.n,inicio:of.inicio,c:c,aviso:mueve.current?mueve.current.aviso:0});
   };
   const deshacer=function(){
     if(mueve.current) mueve.current.corta();
@@ -154,7 +154,8 @@ function Despensa({state, set, agotado, hoy}){
     set(function(s){ return deshacerDespensa(s,h); });
   };
   // Lo que de verdad quedó puesto, y no lo que se iba a poner: si entre medias llega un recibo, el aviso anunciaba de más.
-  const puesto=hecho?despensaMetido(state,hecho):0, da=hecho?despensaLibre(puesto,hecho.mas):0;
+  // Y `da`, con lo gastado AHORA: un gasto que entraba durante el aviso dejaba en pantalla la cifra de antes.
+  const puesto=hecho?despensaMetido(state,hecho):0, da=puesto>0?Math.min(puesto,planReparto(state,{}).libre):0;
   const libre=of?despensaLibre(of.c,of.masC):0;
   return React.createElement(React.Fragment,null,
     of&&React.createElement("div",{className:"desp-franja","data-testid":"despensa-franja"},

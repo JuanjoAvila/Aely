@@ -38,6 +38,8 @@ const MUT=[
   ["return despensa>0&&b>0?","return despensa>0?","03-tab-dash.js"],
   ["return c-mas;","return c;","despensa-oferta.js"],
   ["const puesto=hecho?despensaMetido(state,hecho):0;","const puesto=hecho?hecho.c:0;","despensa-oferta.js"],
+  ["Math.min(puesto,planReparto(state,{}).libre)","puesto","despensa-oferta.js"],
+  ["Math.min(puesto,planReparto(state,{}).libre)","planReparto(state,{}).libre","despensa-oferta.js"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 const mutar=nMut===""?null:t=>{ const [a,b]=MUT[+nMut]; assert.ok(t.includes(a),"el mutante "+nMut+" no encuentra su línea"); return t.split(a).join(b); };
@@ -425,20 +427,24 @@ caso("12. El aviso de después dice lo que de verdad quedó puesto",()=>{
   const f="despensa-oferta.js", dash=fs.readFileSync(new URL("../src/modules/03-tab-dash.js",import.meta.url),"utf8"); let src=fs.readFileSync(new URL("../src/lazy/"+f,import.meta.url),"utf8"); if(mutar&&mutar.modulo===f) src=mutar(src);
   const trozo=dash.slice(dash.indexOf("function despensaPartes("),dash.indexOf("function DespensaPuerta("))+src.slice(src.indexOf("function despensaTexto("));
   const RECIBO=x=>s=>Object.assign({},s,{fixed:[{id:"r9",name:"Seguro sintético",amount:x,day:25,freq:"mes",account:"sabadell"}]});
-  for(const [recibo,antes,dice] of [[0,true,"30"],[22,true,"8"],[45,true,null],[22,false,"8"],[45,false,null]]){
+  const GASTO=x=>s=>Object.assign({},s,{expenses:s.expenses.concat([mov("g9",6,x,{category:"super"})])});
+  // Los de `luego` entran durante el aviso: un gasto baja lo que queda; un ingreso no lo sube por encima de lo puesto.
+  for(const [recibo,antes,dice,gastado,luego,clave] of [[0,true,"30"],[22,true,"8"],[45,true,null],[22,false,"8"],[45,false,null],
+    [0,true,"10",900,20],[0,true,"15",910,5],[0,true,"30",910,25,"desp_tapado"],[0,true,"30",930,0,"desp_tapado"],[0,true,"30",900,-50]]){
     // Un React mínimo: lo que devuelve el componente, sin navegador.
-    let s=st(900), ranuras=[], i=0; const h=v=>{ const k=i++; if(!(k in ranuras)) ranuras[k]=v; return k; };
+    let s=st(gastado||900), ranuras=[], i=0; const h=v=>{ const k=i++; if(!(k in ranuras)) ranuras[k]=v; return k; };
     const dobles={React:{createElement:(t,p,...h)=>({t,p:p||{},h}),Fragment:"f"},ReactDOM:{createPortal:x=>x},document:{body:{}},useMemo:fn=>fn(),useState:v=>{ const k=h(v); return [ranuras[k],n=>{ ranuras[k]=n; }]; },
       useRef:v=>ranuras[h({current:v})],useEffect:()=>{},useLayoutEffect:()=>{},trozoCarga:()=>Promise.resolve(),t:k=>k==="desp_t"?"{x}":k,tf:(k,o)=>k+" "+o.x};
-    const Des=new Function(...Object.keys(dobles),"despensaOferta","despensaMetido","usarDespensa","deshacerDespensa","despensaLibre","RPT_DEPS_REPARTO","eur","cycleMoney","Date",trozo+";return Despensa;")(...Object.values(dobles),c.despensaOferta,c.despensaMetido,c.usarDespensa,c.deshacerDespensa,c.despensaLibre,()=>[],x=>String(x),x=>String(x),c.Date);
+    const Des=new Function(...Object.keys(dobles),"despensaOferta","despensaMetido","usarDespensa","deshacerDespensa","despensaLibre","planReparto","RPT_DEPS_REPARTO","eur","cycleMoney","Date",trozo+";return Despensa;")(...Object.values(dobles),c.despensaOferta,c.despensaMetido,c.usarDespensa,c.deshacerDespensa,c.despensaLibre,c.planReparto,()=>[],x=>String(x),x=>String(x),c.Date);
     const set=fn=>{ s=c.despensaAlDia(fn(s),c.Date.now()); }, pinta=()=>{ i=0; return Des({state:s,set,agotado:true,hoy:21}); };
     const nodos=(n,f)=>Array.isArray(n)?n.flatMap(x=>nodos(x,f)):n&&typeof n==="object"?(f(n)?[n]:[]).concat(nodos(n.h,f)):[], texto=n=>Array.isArray(n)?n.map(texto).join(""):n&&typeof n==="object"?texto(n.h):n==null||n===false?"":String(n);
     const boton=nodos(pinta(),n=>n.t==="button")[0];
     if(recibo&&antes) set(RECIBO(recibo));
     boton.p.onClick(); if(recibo&&!antes) set(RECIBO(recibo));
+    if(luego) set(GASTO(luego));
     ranuras[ranuras.findIndex(v=>v===false)]=true;
     const aviso=nodos(pinta(),n=>n.p["data-testid"]==="despensa-deshacer")[0], x=aviso?texto(aviso.h[0]):null;
-    assert.equal(x===null?null:x.replace(/[^0-9,.]/g,"").replace(/[,.]00$/,""),dice,"recibo "+recibo+(antes?" antes":" después")); assert.equal(metido(s),ct(+(dice||0)));
+    assert.equal(x===null?null:x.replace(/[^0-9,.]/g,"").replace(/[,.]00$/,""),dice,"recibo "+recibo+(antes?" antes":" después")); if(gastado){ assert.equal(x.split(" ")[0],clave||"desp_hecho",gastado+"+"+luego); assert.equal(metido(s),3000); } else assert.equal(metido(s),ct(+(dice||0)));
   }
 });
 if(fallos){ console.log("\n"+fallos+" en rojo"); process.exit(1); }

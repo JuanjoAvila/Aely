@@ -1,0 +1,5 @@
+{
+  "que": "Contar un problema desde Ajustes y la ficha de un movimiento: solo lo ve quien debe, no se pierde y sale una vez; la contraseña nueva corta avisa sin enviar",
+  "e2e": ["avisos", "nueva-contrasena", "gastos-concepto", "beta-panel-reopen"],
+  "node": ["avisos", "logs-privacidad", "auth-disposal-fit", "presupuesto-rendimiento", "relevant-tests", "i18n-keys", "docs-frescura"]
+}
