@@ -51,10 +51,12 @@ async function pierdeUnAporte(page) {
   await ficha(page).locator('[data-act="ficha-aportar"]').click();
   const hoja = page.locator(".v4-sheet").filter({ has: page.locator(".v4-apuntar-amt") });
   await padTeclea(hoja, "50");
-  // Lo del otro y el toque de aquí, en la misma tarea: si la app llega a leer en medio, son dos aportes seguidos y no se pierde ninguno.
+  // Lo del otro y el toque de aquí, en la misma tarea: si la app llega a leer en medio (le basta una subida suya que choque), son dos aportes seguidos y no se pierde ninguno.
   await otroMovil(page, "aporta", true);
   await expect(choque(page)).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => aqui(page)).toBe(150);
+  // «Aportar» cierra la ficha antes de abrir su hoja: la copia se busca volviendo a entrar.
+  await abreFicha(page);
 }
 
 test("el total puesto aquí y una reserva del otro móvil: el aviso lo cuenta y al tocarlo abre la meta", async ({ page }) => {
