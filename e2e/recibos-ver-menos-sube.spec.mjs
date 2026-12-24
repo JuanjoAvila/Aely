@@ -28,8 +28,12 @@ async function abreTusRecibos(page, nCuotas = 10) {
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
   await page.addInitScript(() => {
     window.__scrolls = []; window.__espia = false;
+    // `mcEnsayar` monta hojas en seco en un <div aria-hidden> suelto de <body>, sin pintarlas, y la de editar pone a 0 su
+    // propio scroll. Cae cuando la app encuentra un hueco: si tocaba aquí, parecía que se movía la página (24/12/2026).
+    const enSeco = (el) => { let h = el; while (h.parentNode && h.parentNode !== document.body) h = h.parentNode;
+      return h.parentNode === document.body && h.tagName === "DIV" && h.attributes.length === 1 && h.getAttribute("aria-hidden") === "true"; };
     const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
-    Object.defineProperty(Element.prototype, "scrollTop", { configurable: true, get() { return d.get.call(this); }, set(v) { if (window.__espia) window.__scrolls.push(v); d.set.call(this, v); } });
+    Object.defineProperty(Element.prototype, "scrollTop", { configurable: true, get() { return d.get.call(this); }, set(v) { if (window.__espia && !enSeco(this)) window.__scrolls.push(v); d.set.call(this, v); } });
   });
   await seedLoggedInDashboard(page, { __seedOnce: true, lastBackup: "2026-11-11", bankTx: [], debts: cuotas(nCuotas), flows: [], oneoffs: [], expenses: [], settings, fixed: trece,
     accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 3000 }] });
