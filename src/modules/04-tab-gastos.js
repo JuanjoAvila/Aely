@@ -787,7 +787,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       /* Elegir Inversión en la lista de categorías mueve esa fila y nada más (23/12/2026): si ese día entró lo mismo, ni se
          lleva la entrada ni compra participaciones. Antes la app lo daba por dividendo aunque fuera el pago de un recibo. */
       const enEspera=div.espera.get(exId)===true;   // de un «sí» con la otra fila sin bajar: tampoco compra
-      const gemela=aInv&&!junta&&(enEspera||s.expenses.some(function(e){ return e&&e.id!==ex.id&&sinComercioReal(e.obName!=null?e.obName:e.merchant)&&dividendoCasan(e,fila); }));
+      const iguales=s.expenses.some(function(e){ return e&&e.id!==ex.id&&sinComercioReal(e.obName!=null?e.obName:e.merchant)&&dividendoCasan(e,fila); }), gemela=aInv&&!junta&&(enEspera||iguales);
       let twinId=null;
       if(aInv&&!junta&&!gemela){
         // La que ya es de una pareja no se le quita.
@@ -854,10 +854,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const sinNombre=ex.category==="inversion"&&!casada&&sinComercioReal(ex.obName!=null?ex.obName:ex.merchant);
       if((sinNombre?newCat!=="inversion":ex.category==="traspaso"||traspasoPropioDerivado(ex,s))&&newCat!=="traspaso"&&(esFilaDeBanco(ex)||nominaDicha(s,ex))) Object.assign(fuera,traspasoNoEsMio(s,ex,Date.now()));
       // Lo dicho del dividendo queda con su hora, para que mande sobre lo que otro móvil dijera antes. Inversión elegida a
-      // mano también se apunta (`mano`), o el otro móvil la tomaría por la que movía sola la versión anterior.
+      // mano también se apunta (`mano`), o el otro móvil la tomaría por la que movía sola la versión anterior; y cualquier otra,
+      // con su nombre, o el que no llegó a verla se quedaría con la suya (24/12/2026).
       const nombrada=dividendoNombrada(s,fila), conQuien=casada||(div.mano.has(exId)?null:dividendoPosible(fila,s)||div.pareja.get(exId)||null);
-      const dice=junta?"si":aInv?(fila.category!=="inversion"&&!div.medio.has(exId)&&!enEspera&&(nombrada||gemela)?"mano":null):nombrada||conQuien?"no":null;
-      if(dice) Object.assign(fuera,dividendoDice(Object.assign({},s,fuera,{expenses:s.expenses}),junta?[fila,junta]:dice==="no"&&conQuien&&!div.mano.has(String(conQuien.id))?[fila,conQuien]:[fila],dice));
+      const dice=junta?"si":aInv?(fila.category!=="inversion"&&!div.medio.has(exId)&&!enEspera&&(nombrada||gemela)?"mano":null):nombrada||conQuien||iguales?(fila.amount<0?"-":"+")+newCat:null;
+      if(dice) Object.assign(fuera,dividendoDice(Object.assign({},s,fuera,{expenses:s.expenses}),junta?[fila,junta]:!aInv&&conQuien&&!div.mano.has(String(conQuien.id))&&!div.elige.has(String(conQuien.id))?[fila,conQuien]:[fila],dice));
       // «Esto no es la cuota»: lápida para que `marcarCuotasDeDeuda` no la vuelva a meter (4.21.0).
       if((ex.debtId||ex.category==="deudas") && newCat!=="deudas"){
         Object.assign(fuera,cuotaFuera(s,ex));
