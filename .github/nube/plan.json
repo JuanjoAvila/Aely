@@ -1,0 +1,13 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/recibos-apertura-ligera.spec.mjs e2e/apuntar-ficha-apertura-ligera.spec.mjs"
+ ],
+ "maquinas": [
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d x4 n9 m15 igual",
+  "vacia solounit trozo=1/4",
+  "vacia solounit trozo=2/4",
+  "vacia solounit trozo=3/4",
+  "vacia solounit trozo=4/4"
+ ]
+}
