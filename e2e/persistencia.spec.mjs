@@ -28,8 +28,11 @@ for(const empty of [false,true])test(`INC1710R REAL dirty pending survives ${emp
   await page.getByRole('button',{name:/Accesibilidad/}).first().click();
   // Hold ONLY newly scheduled persistence callbacks. No sleep or retry can make the
   // edit durable: this test requires App's actual pagehide flush before the new boot.
-  await page.evaluate(()=>{const schedule=window.setTimeout;window._incHeldPersist=0;window.setTimeout=function(fn,ms,...args){if(ms===400){window._incHeldPersist++;return schedule(fn,60000,...args);}return schedule(fn,ms,...args);};});
-  await page.getByRole('button',{name:/Reducir animaciones/}).click();
+  // Con la máquina cargada no se retenía nada (Actions, 23/12/2026), por dos vías. Un guardado de antes seguía en marcha
+  // y se llevaba el cambio: se vacía aquí. Y con la sección aún desplegándose la fila bajaba 15 px entre el mousedown y
+  // el mouseup y el clic caía en el fondo: se pulsa desde la página.
+  await page.evaluate(()=>{const schedule=window.setTimeout;window._incHeldPersist=0;window.setTimeout=function(fn,ms,...args){if(ms===400){window._incHeldPersist++;return schedule(fn,60000,...args);}return schedule(fn,ms,...args);};window.dispatchEvent(new Event('pagehide'));});
+  await page.getByRole('button',{name:/Reducir animaciones/}).evaluate(b=>b.click());
   const pending=await page.evaluate(()=>({held:window._incHeldPersist,saved:JSON.parse(localStorage.getItem('micartera_v3')).settings.reduceMotion}));
   expect(pending.held).toBeGreaterThan(0);expect(pending.saved).not.toBe(true);
   await page.getByRole('button',{name:empty?/Probar con la app vacía/:/Banco de pruebas/}).click();
