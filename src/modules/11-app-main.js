@@ -460,8 +460,9 @@ function App(){
   const toastTimer=useRef(0);
   /* Un aviso con cifras puede llegar como función: se vuelve a formatear en cada pintado y el ojo
      esconde también la cifra del que ya está en pantalla (auditoría de la 222, P2-13). */
-  const showToast=(m)=>{ setToast(typeof m==="function"?{f:m}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
+  // `aviso` es uno que no se puede perder: dura más, `toca` dice qué abre, y `visto` solo se llama si acabó en pantalla sin que otro lo pisara.
+  const showToast=(m,aviso)=>{ setToast(typeof m==="function"?{f:m,toca:aviso&&aviso.toca}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; if(aviso&&document.visibilityState!=="hidden") aviso.visto(); setToast(null); }, aviso ? 8000 : String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
     // Telemetría: TODO error que ve el usuario en pantalla viaja a app_events. Antes solo se
     // subían los crashes/errores no capturados — los fallos "domados" (✕/⚠ en un toast, como el
     // permission denied del ingest) eran invisibles para el admin (bug 2026-07-11).
@@ -645,6 +646,19 @@ function App(){
     const antes=metasAntes.current; metasAntes.current=state;
     goalSyncVueltas(antes,state).forEach(function(g){ showToast(tf("gl_vuelve",{name:g.name})); });
   },[state.goals,state._goalSync]);
+  /* Los avisos de un total que no quedó como se puso (`goalAvisosPaso`). Se apuntan aquí y se enseñan en el pintado siguiente, de uno en
+     uno y cuando no hay otro toast: así el «ha vuelto» y el del choque, que salen en este mismo commit, van antes. */
+  const [avisosMetas,setAvisosMetas]=useState(0), avisosAntes=useRef(null);
+  useEffect(function(){
+    const antes=avisosAntes.current; avisosAntes.current=state;
+    if(!state._goalSync||state._goalSync.owner!==(uid&&cloud.datosUid?cloud.datosUid(session):uid)) return;
+    if(goalAvisosTras(antes,state,flushPersist)) setAvisosMetas(function(n){ return n+1; });
+  },[state.goals,state.metasQuitadas,state.reservaLog,state._goalSync,uid]);
+  useEffect(function(){
+    const mira=function(){ if(document.visibilityState!=="hidden") setAvisosMetas(function(n){ return n+1; }); };
+    document.addEventListener("visibilitychange",mira);
+    return function(){ document.removeEventListener("visibilitychange",mira); };
+  },[]);
   /* Las reglas mensuales de Metas se aplican al guardarlas; esto asienta el MES EN CURSO al abrir
      la app. Con nube, solo cuando termina bien ESE pull de estado, nunca con uno anterior: el
      estado gana entero por `_savedAt`, y una escritura automática sobre un estado local atrasado
@@ -5032,6 +5046,18 @@ function App(){
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
   });
+  // De los avisos de metas (`avisosMetas`), el que toca. Aquí abajo porque al tocarlo cambia de pestaña.
+  useEffect(function(){
+    if(toast||locked||document.visibilityState==="hidden"||!uid||!state._goalSync||state._goalSync.owner!==(cloud.datosUid?cloud.datosUid(session):uid)) return;
+    const owner=state._goalSync.owner, a=goalAvisosSiguiente(state);
+    if(!a) return;
+    const visto=function(){ goalAvisosVisto(owner,a); };
+    showToast(function(){ return goalAvisoTexto(a,stateRef.current); },{visto:visto,toca:function(){
+      visto(); clearTimeout(toastTimer.current); setToast(null); setDrawerOpen(false); setProfileOpen(false); setBanks(null);
+      const i=tabIds.indexOf("plan"); if(i<0) return;
+      setPlanGoto({id:"metas",ts:Date.now(),goalId:a.goalId}); goTabTop(i);
+    }});
+  },[avisosMetas,toast,locked,uid]);
   // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
   // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
   useEffect(function(){
@@ -5299,7 +5325,7 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
+    toast && React.createElement(toast.toca?"button":"div",{type:toast.toca?"button":undefined,className:"toast"+(toast.toca?" toast-toca":"")+(drawerOpen||profileOpen||banks?" toast-low":""),onClick:toast.toca||undefined},toast.f?toast.f():toast),
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),

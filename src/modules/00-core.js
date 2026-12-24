@@ -1771,7 +1771,7 @@ function mcRecargarSinVolcar(){
    Las DOS mitades: borrar solo la ligera dejaba `micartera_sandbox_exp` huérfana, y la siguiente
    entrada al banco de pruebas se encontraba los gastos de la sesión anterior mezclados con la
    copia nueva de la cartera real. */
-function mcResetSandbox(){ store.del(STATE_KEY_TEST+"_plan_conflicts");delete _mem[STATE_KEY_TEST+"_plan_conflicts"];if(planSyncStore.cache)delete planSyncStore.cache[STATE_KEY_TEST]; store.del(STATE_KEY_TEST); store.del(STATE_KEY_TEST+EXP_SUFFIX); store.del(STATE_KEY_TEST+"_balhist"); store.del(STATE_KEY_TEST+"_goal_conflicts"); delete _mem[STATE_KEY_TEST+"_goal_conflicts"]; if(goalSyncStore.cache)delete goalSyncStore.cache[STATE_KEY_TEST]; if(mcSaveRaw.balanceHistory) delete mcSaveRaw.balanceHistory[STATE_KEY_TEST]; try{ localStorage.removeItem("_mcSandboxVacio"); }catch(e){} }
+function mcResetSandbox(){ store.del(STATE_KEY_TEST+"_plan_conflicts");delete _mem[STATE_KEY_TEST+"_plan_conflicts"];if(planSyncStore.cache)delete planSyncStore.cache[STATE_KEY_TEST]; store.del(STATE_KEY_TEST); store.del(STATE_KEY_TEST+EXP_SUFFIX); store.del(STATE_KEY_TEST+"_balhist"); store.del(STATE_KEY_TEST+GOAL_AVISOS); store.del(STATE_KEY_TEST+"_goal_conflicts"); delete _mem[STATE_KEY_TEST+"_goal_conflicts"]; if(goalSyncStore.cache)delete goalSyncStore.cache[STATE_KEY_TEST]; if(mcSaveRaw.balanceHistory) delete mcSaveRaw.balanceHistory[STATE_KEY_TEST]; try{ localStorage.removeItem("_mcSandboxVacio"); }catch(e){} }
 
 /* ---------- ACUSE del cursor de bancos: LOCAL a este dispositivo (12/10/2026) ----------
    `bank-sync` no mueve su cursor al leer del banco: entrega en cada respuesta el que le tocaría
@@ -2160,6 +2160,7 @@ function mcOlvidaCuenta(de){
   if(!de||mcSandbox()) return;
   const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
   todos[de]={borrada:true}; store.set(key,todos);
+  goalAvisosGuarda(de,null);
   if(typeof brkOlvida==="function") brkOlvida(de);
   mcAvisosClaves(de).forEach(function(k){ localStorage.removeItem(k); });
 }
@@ -6920,7 +6921,8 @@ function goalSyncSnapshot(s){
     if(v==null || typeof v!=="object")return v;
     if(Array.isArray(v))return v.map(prune);
     const out={};Object.keys(v).forEach(function(k){
-      if(["expenses","bankTx","profile","_goalSync","_planSync","_stateSync","_balHistoryRevision"].indexOf(k)>=0 || /(?:history|histories|historico|historicos)$/i.test(k))return;
+      // Un campo sin valor no llega al disco: guardándolo aquí, la copia nunca cuadraba con la leída y el aviso no salía.
+      if(v[k]===undefined||["expenses","bankTx","profile","_goalSync","_planSync","_stateSync","_balHistoryRevision"].indexOf(k)>=0 || /(?:history|histories|historico|historicos)$/i.test(k))return;
       Object.defineProperty(out,k,{value:prune(v[k]),enumerable:true,writable:true,configurable:true});
     });return out;
   };
@@ -6931,11 +6933,13 @@ function goalSyncRecords(list){
   (Array.isArray(list)?list:[]).forEach(function(r){
     if(!r || !r.local) return;
     const v={code:r.code,local:goalSyncSnapshot(r.local)};
-    if(r.goalId) v.goalId=r.goalId; if(r.fields) v.fields=goalSyncCopy(r.fields); if(r.mano) v.mano=true; if(r.notified) v.notified=true;
+    if(r.goalId) v.goalId=r.goalId; if(r.fields) v.fields=goalSyncCopy(r.fields); if(r.mano) v.mano=true; if(r.duda) v.duda=true; if(r.copia) v.copia=goalSyncCopy(r.copia); if(r.notified) v.notified=true;
     const same=function(x){const a=Object.assign({},x),b=Object.assign({},v);delete a.notified;delete b.notified;return goalSyncEqual(a,b);};
     const i=out.findIndex(same);if(i<0) out.push(v);else if(v.notified) out[i].notified=true;
   });
-  return out.slice(-3);
+  // Los estados enteros pesan y bastan tres; una copia de dinero que se perdió no la puede sacar otra más nueva.
+  let sobran=out.filter(r=>!r.copia).length-3;
+  return out.filter(r=>r.copia||sobran--<=0);
 }
 function goalSyncStore(key,meta){
   const blocked=goalSyncStore.blocked||(goalSyncStore.blocked={});
@@ -6974,30 +6978,65 @@ function goalSyncActivate(key,owner){
      que el otro la está usando. Pasa a `metasQuitadas`, que viaja, y se sigue fusionando igual que las de la lista: si hay que
      devolverla está al día y no hace falta reconstruirla. Los móviles sin actualizar no ven esa lista, pero la conservan.
    - LO GUARDADO SON DOS COSAS: lo suyo y los asientos de las reservas. Compararlo entero perdía el asiento de un móvil cuando el otro
-     tocaba la cifra (50 € de menos). Cada parte se une por su lado y lo guardado se rehace con el registro que queda. */
+     tocaba la cifra (50 € de menos). Cada parte se une por su lado y lo guardado se rehace con el registro que queda.
+   - LO SUYO VA EN `marca`, con su signo: {m: "+" sumó o "=" fijó, s: lo suyo, id: una por escritura, de: la que había en la nube al
+     escribir, n: los aportes a mano aún sin confirmar, por: el asiento automático que la causó}. De `saved` solo no se puede sacar: está
+     recortado a 0. Unir no la rehace nunca y su hora no existe a propósito: dos relojes no deciden dinero. */
 function goalSyncAsentado(log,id){
   // Liberar una reserva no se lo quita a la meta: solo cuentan los asientos originales.
   return (log||[]).reduce((n,x)=>x&&x.goalId===id&&x.amount>0&&!x.releaseOf?n+(typeof x.aportado==="number"?x.aportado:x.amount):n,0);
 }
-// Cada móvil asienta el mes a su hora: el mismo asiento con otra fecha, o en otro sitio de la lista, no es un cambio.
+function goalSyncMarcaId(g){ return g&&g.marca&&g.marca.id||""; }
+// Vale si con los asientos de esa misma copia da lo que enseña. Si no, la tocó después un móvil que no la conoce.
+function goalSyncVale(g,asentado){ const m=g.marca; return !!m&&!!m.id&&typeof m.s==="number"&&goalSyncNum(Math.max(0,m.s+asentado))===goalSyncNum(g.saved); }
+function goalSyncSuyo(g,asentado){ return goalSyncVale(g,asentado)?g.marca.s:goalSyncNum((Number(g.saved)||0)-asentado); }
+/* ESCRIBIR LO SUYO: la meta `g` enseñando `saved`, con su marca. Es el único sitio que la pone. `modo` "+" suma; "=" fija. Se parte
+   de lo que se VE: con la cuenta por debajo de 0 enseña 0, y quien pone 50 tiene que ver 50. PURA: el id viene de fuera. */
+function goalSyncEscribe(s,g,saved,modo,id,por){
+  const base=s&&s._goalSync&&(s._goalSync.base||[]).concat(s._goalSync.apartadas||[]).find(x=>x&&x.id===g.id), de=goalSyncMarcaId(base), antes=g.marca, viva=antes&&antes.id&&antes.id!==de?antes:null;
+  const m={m:modo,s:goalSyncNum(saved-goalSyncAsentado(s&&s.reservaLog,g.id)),id:id};
+  if(de) m.de=de;
+  // Varios aportes sin red son varios: si se pierden, se ofrecen todos menos los que sí llegaron.
+  const n=(modo==="+"||por)&&viva&&viva.n||[];
+  if(modo==="+") m.n=n.concat([[id,goalSyncNum(saved-(g.saved||0))]]); else if(n.length) m.n=n;
+  if(por){ m.por=por; if(viva&&(!viva.por||viva.mano)) m.mano=true; }
+  return Object.assign({},g,{saved:saved,marca:m});
+}
+/* La meta `g` justo antes de recibir el asiento `idAsiento` creado AQUÍ. Si enseñaba 0 debiendo, parte de 0; el id sale del asiento para
+   que dos móviles que asientan el mismo mes hagan la misma escritura. Leerlo de la nube nunca pasa por aquí. */
+function goalSyncAntesDeAsentar(s,g,idAsiento){
+  const a=goalSyncAsentado(s.reservaLog,g.id);
+  return goalSyncSuyo(g,a)+a<0?goalSyncEscribe(s,g,0,"=","s"+idAsiento,idAsiento):g;
+}
+/* ¿La escritura `r` de la nube se hizo habiendo leído la `l` de aquí? "si", "no" o "?" si no se puede saber: entre las dos hubo otras que
+   este móvil no vio. `b`, la confirmada. */
+function goalSyncVino(l,r,b){
+  const idL=l.id, idR=r&&r.id||"", deR=r&&r.de||"";
+  if(idR===idL||deR===idL) return "si";
+  return idR===b||deR===(l.de||"")?"no":"?";
+}
+// Cada móvil asienta el mes a su hora: el mismo asiento con otra fecha, o en otro sitio de la lista, no es un cambio. Ni qué marca vio.
 function goalSyncSinFecha(r){
   const pon=l=>l.slice().sort((a,b)=>String(a&&a.id)<String(b&&b.id)?-1:String(a&&a.id)>String(b&&b.id)?1:0);
-  return {rules:pon(r.rules||[]),log:pon((r.log||[]).map(x=>{ if(!x||!x.id) return x; const y=Object.assign({},x); delete y.date; return y; }))};
+  return {rules:pon(r.rules||[]),log:pon((r.log||[]).map(x=>{ if(!x||!x.id) return x; const y=Object.assign({},x); delete y.date; delete y.vio; return y; }))};
 }
-// Lo guardado no se compara aquí. Que esté cumplida tampoco, porque sale de ello; menos en Libertad, donde no depende de lo apartado.
+// Lo guardado y su marca no se comparan aquí. Que esté cumplida tampoco, porque sale de ello; menos en Libertad, donde no depende de lo apartado.
 function goalSyncCampos(){
   const claves=new Set();
-  Array.from(arguments).forEach(g=>Object.keys(g||{}).forEach(k=>{ if(k!=="saved"&&(g.kind==="libertad"||k!=="done"&&k!=="doneAt")) claves.add(k); }));
+  Array.from(arguments).forEach(g=>Object.keys(g||{}).forEach(k=>{ if(k!=="saved"&&k!=="marca"&&(g.kind==="libertad"||k!=="done"&&k!=="doneAt")) claves.add(k); }));
   return [...claves];
 }
 function goalSyncMismo(a,b,k){
-  const hay=o=>Object.prototype.hasOwnProperty.call(o,k);
-  return hay(a)===hay(b)&&goalSyncEqual(a[k],b[k]);
+  // Aportar sin elegir banco deja `fromBank` sin valor, y el disco y la nube lo quitan: no es un cambio.
+  const v=o=>Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
+  return goalSyncEqual(v(a),v(b));
 }
 function goalSyncNum(v){ return +(Number(v)||0).toFixed(2); }
+// Cambiar la marca ES escribir lo suyo, aunque la cifra quede igual.
+function goalSyncTotal(x,b,a,ab){ return goalSyncMarcaId(x)!==goalSyncMarcaId(b)||goalSyncSuyo(x,a)!==goalSyncSuyo(b,ab); }
 // ¿Ha escrito alguien en `x` desde `b`? Un asiento sube lo guardado, pero no es escribir. `a` y `ab`, lo asentado en cada una.
 function goalSyncEscrita(x,b,a,ab){
-  return goalSyncNum((x.saved||0)-a)!==goalSyncNum((b.saved||0)-ab)||goalSyncCampos(x,b).some(k=>!goalSyncMismo(x,b,k));
+  return goalSyncTotal(x,b,a,ab)||goalSyncCampos(x,b).some(k=>!goalSyncMismo(x,b,k));
 }
 // La meta `g` con `saved` guardado. Cumplida la dice quien ya enseñaba esa cifra; si no la enseñaba nadie, la regla de su tipo.
 function goalSyncConGuardado(g,saved,lados){
@@ -7034,14 +7073,11 @@ function mergeGoalsThreeWay(base,local,remote,c){
   new Set([...r.keys(),...l.keys(),...b.keys()]).forEach(function(id){
     const old=b.get(id); let left=l.get(id),right=r.get(id),g,q,suyo;
     if(old && !left) left={g:old.g,q:true,falta:true};
-    if(old && !right){
-      // Apartada y fuera de la nube: la sacó el tope. Vuelve si este móvil la había devuelto o le ha aportado.
-      if(old.q && left.q && !aporte(id)) return;
-      // De la lista solo desaparece sin rastro si la quitó un móvil sin actualizar.
-      right=old.q&&!left.q?null:{g:old.g,q:true,falta:true};
-    }
+    // De las dos listas solo desaparece si la quitó un móvil sin actualizar: vale lo confirmado, apartado.
+    if(old && !right) right={g:old.g,q:true,falta:true};
     const al=left?goalSyncAsentado(left.falta?B.log:L.log,id):0, ar=right?goalSyncAsentado(right.falta?B.log:R.log,id):0, af=goalSyncAsentado(log,id), lados=[right,left].filter(Boolean).map(x=>x.g);
-    const enUno=(x,a)=>{ g=Object.assign({},x.g); q=!!x.q; suyo=(x.g.saved||0)-a; };
+    const enUno=(x,a)=>{ g=Object.assign({},x.g); q=!!x.q; suyo=goalSyncSuyo(x.g,a); }, idB=goalSyncMarcaId(old&&old.g), fields=[];
+    let choca=null,distinto=false;
     if(!right) enUno(left,al);
     else if(!left || c.choque) enUno(right,ar);
     else if(!old){
@@ -7049,28 +7085,55 @@ function mergeGoalsThreeWay(base,local,remote,c){
       else if(right.q && !left.q) enUno(left,al);
       else{
         enUno(right,ar);
-        if(!(left.q&&q)) conflicts.push({code:"goals_field_conflict",goalId:id,local:goalSyncCopy(left.g),mano:true});
+        // Con marca, si se pierde lo suyo lo dice ella (abajo); aquí solo los demás campos.
+        distinto=!goalSyncMarcaId(left.g)||goalSyncCampos(left.g,right.g).some(k=>!goalSyncMismo(left.g,right.g,k));
       }
     } else {
-      const ab=goalSyncAsentado(B.log,id),fields=[]; g={};
+      const ab=goalSyncAsentado(B.log,id); g={};
       goalSyncCampos(right.g,left.g,old.g).forEach(function(k){
         let source=right.g;
         if(goalSyncMismo(right.g,old.g,k)) source=left.g;
         else if(!goalSyncMismo(left.g,old.g,k) && !goalSyncMismo(left.g,right.g,k)) fields.push(k);
         if(Object.prototype.hasOwnProperty.call(source,k)) Object.defineProperty(g,k,{value:source[k],enumerable:true,writable:true,configurable:true});
       });
-      const sl=(left.g.saved||0)-al, sr=(right.g.saved||0)-ar, sb=(old.g.saved||0)-ab, igual=(x,y)=>goalSyncNum(x)===goalSyncNum(y);
-      // Los dos enseñan el mismo total: alguien escribió el que el otro ya tenía. Sumarle otra vez el asiento lo contaría dos veces.
-      if(igual(left.g.saved,right.g.saved)) suyo=(left.g.saved||0)-af;
-      else{ suyo=igual(sr,sb)?sl:sr; if(!igual(sl,sb) && !igual(sr,sb) && !igual(sl,sr)) fields.push("saved"); }
+      // Lo suyo: quien lo escribió. Fijar un total vale sobre los asientos que se conocían; los de después suman siempre.
+      const lw=goalSyncTotal(left.g,old.g,al,ab), rw=goalSyncTotal(right.g,old.g,ar,ab), sl=goalSyncSuyo(left.g,al), sr=goalSyncSuyo(right.g,ar), w=rw?right.g:left.g;
+      suyo=rw?sr:sl; if(w.marca) g.marca=w.marca;
+      if(lw && rw && sl!==sr && !goalSyncMarcaId(left.g)) fields.push("saved");
+      /* Lo escribió un móvil sin marca y los dos enseñan el mismo total con asientos distintos: no se sabe si ya los contaba. Sumarlos
+         otra vez sería inventar dinero: se queda ese total, se avisa y se guarda copia. */
+      if(lw!==rw && al!==ar && sl!==sr && goalSyncNum(left.g.saved)===goalSyncNum(right.g.saved) && !goalSyncVale(w,rw?ar:al)){
+        suyo=goalSyncNum((left.g.saved||0)-af); g.marca={m:"?",s:suyo,id:"?"+idB}; if(idB) g.marca.de=idB; choca={total:goalSyncNum(sl+af),queda:goalSyncNum(left.g.saved)};
+      }
+      // Apartada en lo confirmado y de vuelta con otra cifra que no firma nadie: también es de un móvil sin actualizar.
+      if(old.q && !right.q && rw && !goalSyncVale(right.g,ar)) choca={total:goalSyncNum(left.g.saved),queda:goalSyncNum(right.g.saved)};
       const lu=goalSyncEscrita(left.g,old.g,al,ab)||nuevo(L,R,id), ru=goalSyncEscrita(right.g,old.g,ar,ab)||nuevo(R,L,id);
       q=old.q?!!(left.q&&right.q):left.q&&right.q?true:left.q?!ru:right.q?!lu:false;
-      if(fields.length && !(left.q&&q)) conflicts.push({code:"goals_field_conflict",goalId:id,fields:fields,local:goalSyncCopy(left.g),mano:true});
     }
+    /* Lo escrito a mano aquí y sin confirmar que no queda. Con quien lo cambió después de leerlo no se ha perdido nada; si no lo leyó, copia
+       de lo que se puso y de sus aportes (los que sí llegaron no se ofrecen); y si no se puede saber, solo se dice que ha cambiado. */
+    const lm=left&&!left.falta&&left.g.marca, vino=lm&&lm.id&&lm.id!==idB&&(!lm.por||lm.mano)&&goalSyncMarcaId(g)!==lm.id?goalSyncVino(lm,g.marca,idB):"si";
+    // Lo mismo puesto en los dos no ha perdido nada; el mismo total con un aporte de menos, sí.
+    const n=vino==="no"?(lm.n||[]).filter(x=>x[0]!==goalSyncMarcaId(g)&&!((g.marca||{}).n||[]).some(y=>y[0]===x[0])):[], queda=goalSyncNum(Math.max(0,suyo+af));
+    if(vino!=="si"&&(n.length||goalSyncNum(left.g.saved)!==queda)){
+      if(old) fields.push("saved");
+      choca={id:lm.id,total:goalSyncNum(left.g.saved),queda:queda};
+      if(n.length) choca.n=n;
+    }
+    if((fields.length||choca||distinto) && !(left.q&&q)){
+      const c1={code:"goals_field_conflict",goalId:id,local:goalSyncCopy(left.g)};
+      if(old) c1.fields=fields;
+      if(choca) c1.copia=goalSyncCopy(choca);
+      if(vino==="?"&&fields.length<2&&!distinto) c1.duda=true; else c1.mano=true;
+      conflicts.push(c1);
+    }
+    // En las dos listas y con otra cifra (solo la deja un móvil sin actualizar): manda la de siempre y de la otra queda copia.
+    const doble=(de("r").apartadas||[]).find(x=>x&&x.id===id);
+    if(right&&!right.q&&doble&&goalSyncNum(doble.saved)!==goalSyncNum(right.g.saved)) conflicts.push({code:"goals_dos_listas",goalId:id,local:goalSyncCopy(doble),mano:true,copia:{total:goalSyncNum(doble.saved),queda:goalSyncNum(right.g.saved)}});
     if(q && aporte(id)) q=false;
     (q?apartadas:goals).push(goalSyncCopy(goalSyncConGuardado(g,Math.max(0,goalSyncNum(suyo+af)),lados)));
   });
-  return {goals:goals,apartadas:apartadas.slice(-20),conflicts:conflicts};
+  return {goals:goals,apartadas:apartadas,conflicts:conflicts};
 }
 // Con aportes a la vista no se quita: devuelve el mismo estado. `mias` recuerda qué quitó ESTE móvil, para decírselo si vuelve. PURA.
 function goalSyncQuita(s,id){
@@ -7079,8 +7142,8 @@ function goalSyncQuita(s,id){
   const goals=s.goals.filter(x=>x.id!==id);
   // Sin nada confirmado con la nube no se une (se elige un estado entero): apartarla no serviría a nadie.
   if(!meta) return Object.assign({},s,{goals:goals});
-  return Object.assign({},s,{goals:goals,metasQuitadas:(s.metasQuitadas||[]).filter(x=>x.id!==id).concat(g).slice(-20),
-    _goalSync:Object.assign({},meta,{mias:(meta.mias||[]).filter(x=>x!==id).concat(id).slice(-20)})});
+  return Object.assign({},s,{goals:goals,metasQuitadas:(s.metasQuitadas||[]).filter(x=>x.id!==id).concat(g),
+    _goalSync:Object.assign({},meta,{mias:(meta.mias||[]).filter(x=>x!==id).concat(id)})});
 }
 // Tras una lectura BUENA de la tabla de gastos: vuelve lo apartado que tiene un aporte vivo. Sin nada que devolver, el mismo estado.
 function goalSyncDevuelve(s){
@@ -7114,9 +7177,128 @@ function goalSyncPierde(l,b,r,quedan){
     const q=l.goals.indexOf(g)<0, enB=b.goals.concat(b.apartadas).find(x=>x.id===g.id), queda=quedan.goals.find(x=>x.id===g.id), final=queda||quedan.apartadas.find(x=>x.id===g.id);
     if(q) return !!queda&&b.apartadas.indexOf(enB)<0;
     if(!enB) return !!final&&goalSyncEscrita(g,final,goalSyncAsentado(l.reservas.log,g.id),goalSyncAsentado(r.reservas.log,g.id));
-    const suyo=(x,o)=>goalSyncNum((x.saved||0)-goalSyncAsentado(o.reservas.log,g.id));
-    return !final||suyo(g,l)!==suyo(enB,b)&&suyo(g,l)!==suyo(final,r)&&goalSyncNum(g.saved)!==goalSyncNum(final.saved)||goalSyncCampos(g,enB).some(k=>!goalSyncMismo(g,enB,k)&&!goalSyncMismo(g,final,k));
+    const suyo=(x,o)=>goalSyncSuyo(x,goalSyncAsentado(o.reservas.log,g.id)), m=g.marca, auto=m&&(m.por&&!m.mano||final&&goalSyncVino(m,final.marca,"")==="si");
+    return !final||!auto&&suyo(g,l)!==suyo(enB,b)&&suyo(g,l)!==suyo(final,r)&&goalSyncNum(g.saved)!==goalSyncNum(final.saved)||goalSyncCampos(g,enB).some(k=>!goalSyncMismo(g,enB,k)&&!goalSyncMismo(g,final,k));
   });
+}
+/* AVISOS Y COPIAS DE LAS METAS, solo de este móvil y por titular. Fijar un total vale sobre los asientos que se conocían y los demás
+   suman, así que a quien puso 200 puede salirle 250: se le dice. Y lo escrito a mano que se perdió queda aquí para consultarlo o sumarlo.
+   Va fuera del estado porque el aviso no puede viajar (nada que unir ni que subir) y cerrar sesión no puede borrarlo.
+   {apuntes: {meta: el total puesto y los asientos que ya se conocían}, cola: por enseñar, copias, hechas: conflictos ya pasados aquí} */
+const GOAL_AVISOS="_goal_avisos";
+function goalAvisosLee(owner){ return Object.assign({apuntes:{},cola:[],copias:[],hechas:[]},(store.get(mcStateKey()+GOAL_AVISOS)||{})[owner]); }
+function goalAvisosGuarda(owner,v){
+  const key=mcStateKey()+GOAL_AVISOS,todos=store.get(key)||{};
+  if(v) todos[owner]=v; else delete todos[owner];
+  store.set(key,todos);
+}
+// Los asientos de una meta, con lo que valen: el mismo id con otra cifra no es otro asiento.
+function goalAvisosAsientos(log,id){
+  const out={};
+  (log||[]).forEach(x=>{ if(x&&x.id&&x.goalId===id&&x.amount>0&&!x.releaseOf) out[x.id]=[x.amount,typeof x.aportado==="number"?x.aportado:x.amount]; });
+  return out;
+}
+/* Un paso tras cada cambio de metas o reservas: `v`, lo apuntado; `prev`, el estado anterior (null al arrancar); `s`, el de ahora.
+   PURA, y sin novedades devuelve la misma `v`. */
+function goalAvisosPaso(v,prev,s){
+  const meta=s._goalSync, log=s.reservaLog||[], lista=(s.goals||[]).concat(s.metasQuitadas||[]), en=id=>lista.find(g=>g&&g.id===id);
+  const w={apuntes:Object.assign({},v.apuntes),cola:v.cola.slice(),copias:v.copias.slice(),hechas:v.hechas.slice()};
+  const encola=a=>{ if(!w.cola.some(x=>x.tipo===a.tipo&&x.goalId===a.goalId&&x.id===a.id)) w.cola.push(a); };
+  const guarda=(g,copia,extra)=>w.copias.push(Object.assign({goalId:g.id,name:g.name},copia,extra));
+  const antes=prev&&prev._goalSync&&prev._goalSync.conflicts||[], tocadas={};
+  let aMano=false;
+  (meta.conflicts||[]).forEach(c=>{
+    const k=c.goalId&&c.code+"|"+c.goalId+"|"+(c.copia&&c.copia.id||JSON.stringify(c.copia||c.local));
+    if(k?w.hechas.indexOf(k)>=0:!prev||antes.some(o=>goalSyncEqual(o,c))) return;
+    if(c.mano) aMano=true;
+    if(!k) return;
+    w.hechas.push(k); tocadas[c.goalId]=true;
+    if(c.duda) encola({tipo:"74",goalId:c.goalId,id:c.copia&&c.copia.id||k});
+    if(c.copia) guarda(c.local,c.copia,c.duda?{duda:true}:null);
+  });
+  const base=(meta.base||[]).concat(meta.apartadas||[]);
+  lista.forEach(g=>{
+    const m=g&&g.marca, id=goalSyncMarcaId(g), ap=g&&w.apuntes[g.id];
+    const cierra=()=>{ delete w.apuntes[g.id]; w.cola=w.cola.filter(x=>x.tipo!=="73"||x.goalId!==g.id); };
+    // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
+    if(id&&m.m!=="?"&&(!ap||ap.id!==id)&&id!==goalSyncMarcaId(base.find(x=>x&&x.id===g.id))){
+      cierra();
+      if(m.m==="="&&!m.por) w.apuntes[g.id]={id:id,de:m.de||"",total:g.saved,dicho:g.saved,sabe:goalAvisosAsientos(log,g.id)};
+      return;
+    }
+    if(!ap) return;
+    const queda=goalSyncNum(g.saved);
+    if(ap.id!==id||!goalSyncVale(g,goalSyncAsentado(log,g.id))){
+      // La cambió otro. Si el choque ya se cuenta, basta; si no, se dice lo que se sabe y nada más.
+      const vino=ap.id===id||!m?"?":goalSyncVino(ap,m,ap.de);
+      cierra();
+      if(tocadas[g.id]||vino==="si"||vino==="no"&&queda===goalSyncNum(ap.dicho)) return;
+      encola({tipo:vino==="no"?"70":"74",goalId:g.id,id:ap.id});
+      guarda(g,{id:ap.id,total:ap.dicho,queda:queda},vino==="no"?null:{duda:true});
+      return;
+    }
+    // Apartada no se enseña ni se da por sabido: si vuelve, se dice entonces.
+    if((s.goals||[]).indexOf(g)<0) return;
+    const hay=goalAvisosAsientos(log,g.id);
+    if(goalSyncEqual(hay,ap.sabe)) return;
+    const suyos={}; log.forEach(x=>{ if(x&&x.vio===ap.id) suyos[x.id]=true; });
+    const nuevos=Object.keys(hay).filter(k=>!ap.sabe[k]&&!suyos[k]), mas=goalSyncNum(nuevos.reduce((n,k)=>n+hay[k][1],0));
+    const otro=Object.keys(ap.sabe).some(k=>!goalSyncEqual(hay[k],ap.sabe[k]));
+    // Los de quien ya había leído el total no se cuentan, pero mueven la cifra de la que parte el aviso siguiente.
+    const desde=goalSyncNum(ap.dicho+Object.keys(hay).filter(k=>!ap.sabe[k]&&suyos[k]).reduce((n,k)=>n+hay[k][1],0));
+    const callado=!nuevos.length&&(!otro||tocadas[g.id]||aMano||queda===goalSyncNum(ap.dicho));
+    if(!callado){
+      const i=w.cola.findIndex(x=>x.tipo==="73"&&x.goalId===g.id), a=w.cola[i];
+      const y={tipo:"73",goalId:g.id,id:ap.id,desde:a?a.desde:desde,mas:goalSyncNum((a?a.mas:0)+mas),primera:a?a.primera:!ap.avisado&&desde===goalSyncNum(ap.total)};
+      if(otro||a&&(a.solo||desde!==goalSyncNum(ap.dicho))) y.solo=true;
+      if(a) w.cola[i]=y; else w.cola.push(y);
+    }
+    w.apuntes[g.id]=Object.assign({},ap,{sabe:hay,dicho:queda},callado?null:{avisado:true});
+  });
+  // Lo que ya está sumado (o llegó) no se vuelve a ofrecer, y de una meta que ya no existe no queda nada.
+  w.copias=w.copias.map(c=>{
+    const g=c.n&&en(c.goalId), esta=id=>goalSyncLleva(g,id), n=g&&c.n.filter(x=>!esta(x[0])&&!esta("r"+x[0]));
+    return !g||n.length===c.n.length?c:n.length?Object.assign({},c,{n:n}):null;
+  }).filter(c=>c&&en(c.goalId));
+  Object.keys(w.apuntes).forEach(id=>{ if(!en(id)) delete w.apuntes[id]; });
+  w.cola=w.cola.filter(a=>en(a.goalId));
+  // Para consultar bastan las últimas; las que tienen un aporte por sumar no se tiran nunca.
+  let sobran=w.copias.filter(c=>!c.n).length-10; w.copias=w.copias.filter(c=>c.n||sobran--<=0);
+  w.hechas=w.hechas.slice(-60);
+  return goalSyncEqual(w,v)?v:w;
+}
+// `guarda` lleva antes el estado al disco: con el apunte escrito y el estado no, tras una caída se avisaría de algo que nunca pasó.
+function goalAvisosTras(prev,s,guarda){
+  const owner=s._goalSync.owner,v=goalAvisosLee(owner),w=goalAvisosPaso(v,prev,s);
+  if(w===v) return false;
+  guarda(); goalAvisosGuarda(owner,w); return true;
+}
+// El primero que se puede enseñar: el de una meta apartada espera a que vuelva.
+function goalAvisosSiguiente(s){
+  const m=s._goalSync;
+  return m&&goalAvisosLee(m.owner).cola.find(a=>a.tipo!=="73"||(s.goals||[]).some(g=>g.id===a.goalId))||null;
+}
+// Visto es ESTE contenido: si mientras se enseñaba entró otro asiento, el aviso ya es otro y sale.
+function goalAvisosVisto(owner,a){
+  const v=goalAvisosLee(owner),cola=v.cola.filter(x=>!goalSyncEqual(x,a));
+  if(cola.length!==v.cola.length) goalAvisosGuarda(owner,Object.assign({},v,{cola:cola}));
+}
+function goalAvisoTexto(a,s){
+  if(a.tipo!=="73") return t(a.tipo==="70"?"gl_choque":"gl_otro_total");
+  const g=(s.goals||[]).find(x=>x.id===a.goalId)||{}, hay=goalSyncNum(g.saved), x=n=>Number.isInteger(n)?eur0(n):eur(n);
+  if(a.solo||goalSyncNum(a.desde+a.mas)!==hay) return tf("gl_hay",{name:g.name||"",z:x(hay)});
+  return tf(a.primera?"gl_entraron":"gl_entraron_mas",{x:x(a.desde),y:x(a.mas),z:x(hay)});
+}
+function goalSyncLleva(g,id){ return goalSyncMarcaId(g)===id||!!(g&&g.marca)&&(g.marca.n||[]).some(x=>x[0]===id); }
+// Sumar los aportes perdidos: el id sale del que se perdió, así que tocarlo dos veces los suma una. PURA.
+function goalCopiaSuma(s,id,n){
+  const goals=(s.goals||[]).map(g=>g.id!==id?g:n.reduce((x,y)=>goalSyncLleva(x,"r"+y[0])||goalSyncLleva(x,y[0])?x:goalSuma(s,x,y[1],"r"+y[0]),g));
+  return goals.every((g,i)=>g===s.goals[i])?s:Object.assign({},s,{goals:goals});
+}
+// La meta `g` con `amt` más puestos a mano. PURA: el id viene de fuera.
+function goalSuma(s,g,amt,id){
+  const saved=Math.max(0,(g.saved||0)+amt), done=saved>=g.target;
+  return Object.assign(goalSyncEscribe(s,g,saved,"+",id),{done:done,doneAt:done&&!g.doneAt?new Date().toISOString():g.doneAt});
 }
 function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
@@ -7136,16 +7318,17 @@ function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
     const lado=(goals,apartadas,reservas)=>({goals:goals||[],apartadas:apartadas||[],reservas:reservas});
     const b=lado(kept.base,kept.apartadas,baseReserves),l=lado(prev.goals,prev.metasQuitadas,localReserves),r=lado(remote.goals,remote.metasQuitadas,reserves);
     merged=mergeGoalsThreeWay(kept?kept.base:null,prev.goals,remote.goals,{b:b,l:l,r:r,choque:reject,aporte:aporte});
-    if(reject){ merged.conflicts=[{code:"goals_reserve_conflict",local:goalSyncSnapshot(prev)}]; if(goalSyncPierde(l,b,r,merged)) merged.conflicts[0].mano=true; }
+    if(reject){ merged.conflicts=[{code:"goals_reserve_conflict",local:goalSyncSnapshot(prev)}].concat(merged.conflicts.filter(x=>x.copia)); if(goalSyncPierde(l,b,r,merged)) merged.conflicts[0].mano=true; }
     usadas=!!(kept.apartadas||prev.metasQuitadas||remote.metasQuitadas||merged.apartadas.length);
   }
   const conflicts=kept?goalSyncRecords(kept.conflicts):[];
   merged.conflicts.forEach(function(c){ if(!conflicts.some(function(v){ return goalSyncEqual(v,c); })) conflicts.push(c); });
   const meta={owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(nube),keepLocalReserves:keepLocalReserves,cloudOnly:reject,conflicts:goalSyncRecords(conflicts)};
   if(remote.metasQuitadas) meta.apartadas=goalSyncCopy(remote.metasQuitadas);
-  const out={goals:merged.goals,_goalSync:kept?goalSyncConMias(meta,kept.mias,merged.goals):meta};
+  // Las mismas listas si no han cambiado: abrir sin novedades no puede estrenarlas.
+  const out={goals:goalSyncEqual(prev.goals,merged.goals)?prev.goals:merged.goals,_goalSync:kept?goalSyncConMias(meta,kept.mias,merged.goals):meta};
   // Una vez usada se escribe siempre, aunque quede vacía: sin la clave, un móvil sin actualizar devolvería la suya.
-  if(usadas) out.metasQuitadas=merged.apartadas;
+  if(usadas) out.metasQuitadas=goalSyncEqual(prev.metasQuitadas,merged.apartadas)?prev.metasQuitadas:merged.apartadas;
   return out;
 }
 function goalSyncAck(prev,owner,sent,expected,revision){

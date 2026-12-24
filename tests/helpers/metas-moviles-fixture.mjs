@@ -43,7 +43,7 @@ export function nube(estado, filas) {
   sv.pasa = (ms = 1000) => { sv.ahora += ms; };
   // Un móvil habla con el servidor por su propia red: `red.corta` la tumba y `red.pierde` guarda lo enviado y pierde la respuesta.
   sv.sdk = (red) => ({
-    auth: { getSession: async () => ({ data: { session: { user: { id: DUENO }, expires_at: sv.ahora / 1000 + 3600 } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+    auth: { getSession: async () => ({ data: { session: { user: { id: DUENO }, expires_at: (sv.ahora + red.desfase) / 1000 + 3600 } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
     rpc: async () => ({ data: null, error: null }),
     from(tabla) {
       if (tabla === "app_events") return { insert: async () => ({ error: null }) };
@@ -79,10 +79,11 @@ export function nube(estado, filas) {
   return sv;
 }
 
-export async function movil(sv, fuentes, disco = new Map()) {
-  const red = { corta: false, pierde: false }, avisos = [];
+// `desfase`: milisegundos que el reloj de ese móvil va adelantado (o, en negativo, atrasado).
+export async function movil(sv, fuentes, disco = new Map(), desfase = 0) {
+  const red = { corta: false, pierde: false, desfase }, avisos = [];
   const guarda = { getItem: (k) => disco.has(k) ? disco.get(k) : null, setItem: (k, v) => { disco.set(k, String(v)); }, removeItem: (k) => { disco.delete(k); } };
-  class Reloj extends Date { constructor(...a) { super(...(a.length ? a : [sv.ahora])); } static now() { return sv.ahora; } }
+  class Reloj extends Date { constructor(...a) { super(...(a.length ? a : [sv.ahora + red.desfase])); } static now() { return sv.ahora + red.desfase; } }
   const caja = createLogicSandbox({ localStorage: guarda, Date: Reloj, AbortController });
   caja.window.localStorage = guarda; caja.window.supabase = { createClient: () => sv.sdk(red) };
   const c = vm.createContext(caja);
@@ -97,6 +98,12 @@ export async function movil(sv, fuentes, disco = new Map()) {
   };
   const m = { c, red, avisos, disco, subir: false, sets: 0 };
   const avisa = vm.runInContext("(function(state,uid,session,showToast){" + bloque(fuentes.app, "const notifyGoalConflicts=function(") + ";notifyGoalConflicts();})", c);
+  // El efecto de los avisos de metas: solo si cambia algo de lo que mira, con el estado de la última vez.
+  let vistoPorAvisos = null;
+  const apunta = (ya) => {
+    const a = vistoPorAvisos; if (typeof c.goalAvisosTras !== "function" || a && ["goals", "metasQuitadas", "reservaLog", "_goalSync"].every((k) => a[k] === ya[k])) return;
+    vistoPorAvisos = ya; if (ya._goalSync && ya._goalSync.owner === DUENO) c.goalAvisosTras(a, ya, () => c.mcSaveRaw(clave, ya));
+  };
   // Lo que hace React entre dos estados: el commit de la lectura y apuntar si ese cambio hay que subirlo (efecto de subida de App).
   dep.setStateRaw = (f) => {
     const antes = dep.stateRef.current, ya = f(antes); if (ya === antes) return;
@@ -105,6 +112,7 @@ export async function movil(sv, fuentes, disco = new Map()) {
     if (!c.goalSyncMetadataOnly(antes, ya, k) || marca && marca.mezcla && antes[k] !== marca) m.subir = true;
     if (typeof c.goalSyncVueltas === "function") for (const g of c.goalSyncVueltas(antes, ya)) avisos.push("vuelve:" + g.id);
     avisa(ya, DUENO, dep.sessionRef.current, (x) => { avisos.push(x); });
+    apunta(ya);
     commitCloudFixture(fuentes.app, c, dep, ya);
   };
   const app = fuentes.app, a = app.indexOf("const set=useCallback((updater,edited=true)=>"), fin = app.indexOf("},[]);", a) + 6;
@@ -138,6 +146,17 @@ export async function movil(sv, fuentes, disco = new Map()) {
     await espera();
   };
   m.aporta = (id, meta) => m.set((s) => { const r = c.marcarAportacionMeta(s, id, meta); assert.ok(r, "se puede marcar"); return r.state; });
+  // Las cuatro escrituras de dinero de la app, tal cual: editar (fija), Aportar en Plan (suma), el reparto de un ingreso y crear.
+  m.edita = (id, campos) => m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => {
+    if (g.id !== id) return g;
+    const r = c.goalEditResult(g, Object.assign(c.goalEditDraft(g), campos), s); assert.ok(r.item, "se puede editar: " + r.error); return r.item;
+  }) }));
+  m.suma = (id, importe) => {
+    const g = m.estado().goals.find((x) => x.id === id); assert.ok(g, "la meta está en la lista"); sv.pasa();
+    vm.runInContext("(function(set,celebrate,showToast){" + bloque(fuentes.plan, "const addToGoal=function(") + ";return addToGoal;})", c)(api.set, () => {}, () => {})(g, importe, null);
+  };
+  m.reparte = (id, importe, clave) => { const date = new Date(sv.ahora).toISOString(); m.set((s) => c.applyReserva(s, { date, amount: 1000, merchant: "Ingreso inventado " + clave }, [{ ruleId: "r-x", goalId: id, name: "Reserva", amount: importe }], null)); };
+  m.crea = (id, campos) => m.set((s) => c.metaCrear(s, Object.assign(c.metaNueva(Object.assign({ name: "Meta " + id, target: 600 }, campos)), { id }), "r-" + id));
   m.borraEnPlan = (id) => {
     const g = m.estado().goals.find((x) => x.id === id); let dicho = null; sv.pasa();
     vm.runInContext("(function(state,set,showToast,setEditingGoal,askConfirm){" + bloque(fuentes.plan, "const delGoal=function(") + ";return delGoal;})", c)(
@@ -145,13 +164,22 @@ export async function movil(sv, fuentes, disco = new Map()) {
     return dicho;
   };
   m.deshaceArdilla = (g) => { if (!c.cmQuitaMeta(m.estado(), g)) return false; m.set((s) => c.cmQuitaMeta(s, g) || s); return true; };
+  // Los avisos que saldrían ahora, de uno en uno. `cae`: la app muere mientras se enseña el primero, sin darlo por visto.
+  m.mira = (cae) => {
+    const dichos = [];
+    for (let a; (a = c.goalAvisosSiguiente(m.estado()));) { dichos.push(c.goalAvisoTexto(a, m.estado())); if (cae) break; c.goalAvisosVisto(DUENO, a); }
+    return dichos.map((x) => x.replace(/\u00a0/g, " "));
+  };
+  m.copias = (id) => copia(c.goalAvisosLee(DUENO).copias.filter((x) => x.goalId === id));
+  m.recupera = (id, k) => m.set((s) => c.goalCopiaSuma(s, id, k.n));
   // Cerrar y volver a abrir: se guarda como la app y arranca otro proceso con ese disco.
   m.reinicia = async (otras = fuentes) => {
-    c.mcSaveRaw(clave, m.estado()); const n = await movil(sv, otras, disco);
+    c.mcSaveRaw(clave, m.estado()); const n = await movil(sv, otras, disco, red.desfase);
     n.subir = true; return n;
   };
   const guardado = c.mcLoadRaw(clave);
   dep.stateRef.current = guardado || { _historyOwner: DUENO, accounts: [], debts: [], investments: [], fixed: [], assets: [], oneoffs: [], flows: [], expenses: [], goals: [], bankTx: [], budget: 1000, settings: {}, _savedAt: 1 };
+  if (guardado) apunta(guardado);
   if (!guardado) { await m.lee({ freshLogin: true }); await m.sube(); }
   return m;
 }

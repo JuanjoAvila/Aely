@@ -53,18 +53,19 @@ const semilla = (goals = [meta("v", 150), meta("o", 120)], log = [asiento("e0", 
 const DICIEMBRE = Date.parse("2026-12-03T12:00:00Z"), REGLA = { id: "r-0", goalId: "v", kind: "fixed", value: 50, mensual: true, name: "Mensual" };
 const semillaMes = () => Object.assign(semilla(undefined, [asiento("mensual|r-0|2026-11", "v", { ruleId: "r-0", mensual: "2026-11" })]), { settings: { reservaRules: [copia(REGLA)] } });
 let serie = 0;
-const cambia = (m, id, p) => m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === id ? Object.assign({}, g, p) : g) }));
-const reserva = (m, id, mas) => { const n = "a" + (++serie); m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === id ? Object.assign({}, g, { saved: g.saved + 50 }) : g), reservaLog: s.reservaLog.concat(asiento(n, id, Object.assign({ incomeKey: n }, mas))) })); };
+// Lo guardado se escribe siempre con las funciones de la app, que son las que dejan la marca.
+const cambia = (m, id, p) => { const { saved, ...q } = p; if (saved !== undefined) m.edita(id, { saved: String(saved) }); if (Object.keys(q).length) m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === id ? Object.assign({}, g, q) : g) })); };
+const reserva = (m, id, importe = 50) => m.reparte(id, importe, ++serie);
 const OPS = {
   nada: () => {}, quita: (m, sv, id) => { m.borraEnPlan(id); assert.ok(!m.estado().goals.some((g) => g.id === id), "se puede quitar"); },
-  aporta: (m, sv, id) => m.aporta(uuid(1), id), p10: (m, sv, id) => cambia(m, id, { saved: 10 }), p80: (m, sv, id) => cambia(m, id, { saved: 80 }), p200: (m, sv, id) => cambia(m, id, { saved: 200 }),
+  aporta: (m, sv, id) => m.aporta(uuid(1), id), p10: (m, sv, id) => cambia(m, id, { saved: 10 }), p80: (m, sv, id) => cambia(m, id, { saved: 80 }), p200: (m, sv, id) => cambia(m, id, { saved: 200 }), mas50: (m, sv, id) => m.suma(id, 50),
   obj: (m, sv, id) => cambia(m, id, { target: 900 }), nombre: (m, sv, id) => cambia(m, id, { name: "Otro nombre" }), asi: (m, sv, id) => reserva(m, id), otra: (m) => reserva(m, "o"),
   // El asiento del mes lleva el mismo id en todos los móviles, pero cada uno lo pone a su hora: con la regla de `semillaMes`, el de diciembre.
   mes: (m, sv) => { if (sv.ahora < DICIEMBRE) sv.ahora = DICIEMBRE; m.set((s) => m.c.applyReservaMensual(s, sv.ahora)); },
 };
 const nubeDe = (sv, id = "v") => {
   const g = sv.fila.data.goals.find((x) => x.id === id); if (!g) return "no";
-  return g.saved + "/" + sv.fila.data.reservaLog.filter((x) => x.goalId === id && x.amount > 0 && !x.releaseOf).reduce((n, x) => n + x.aportado, 0);
+  return g.saved + "/" + sv.fila.data.reservaLog.filter((x) => x.goalId === id && x.amount > 0 && !x.releaseOf).reduce((n, x) => n + (x.aportado ?? x.amount), 0);
 };
 const ordena = (l) => copia(l || []).sort((a, b) => a.id < b.id ? -1 : 1);
 function iguales(sv, ms) {
@@ -98,7 +99,8 @@ const FILAS = [
   [15, "p10 quita", "", "", "AB", "no"], [16, "p10 quita", "aporta", "", "AB", "10/50"], [16, "p10 quita", "", "aporta", "AB", "10/50"], [17, "p10 quita", "obj", "", "AB", "10/50", { target: 900 }],
   [18, "p10 asi quita", "aporta", "", "AB", "60/100"], [19, "asi p10 quita", "aporta", "", "AB", "10/100"], [20, "p10 quita", "asi", "", "AB", "60/100"],
   [21, "p10 quita", "p80", "", "A", "10/50"], [21, "p10 quita", "p80", "", "B", "80/50"], [22, "quita", "p10 quita", "aporta", "AB", "10/50"],
-  [23, "asi", "p10", "", "AB", "60/100"], [24, "obj", "p80", "", "AB", "80/50", { target: 900 }], [25, "quita", "asi", "p10", "ABC", "60/100"], [26, "asi", "p200", "", "AB", "200/100"], [27, "quita", "mes", "", "AB", "200/100"],
+  [23, "asi", "p10", "", "AB", "60/100"], [24, "obj", "p80", "", "AB", "80/50", { target: 900 }], [25, "quita", "asi", "p10", "ABC", "60/100"], [26, "asi", "p200", "", "AB", "250/100"], [27, "quita", "mes", "", "AB", "200/100"],
+  [28, "asi", "mas50", "", "AB", "250/100"], [29.2, "asi quita", "p200", "", "AB", "250/100"], [29.3, "mas50", "mas50", "", "AB", "200/50"],
   [30, "otra", "asi quita", "", "A", "150/50"], [31, "p80 otra", "asi quita", "", "A", "80/50"], [31, "p80 otra", "asi p10", "", "A", "80/50"], [32, "quita otra", "asi", "", "A", "no"],
   [33, "quita otra", "asi p10", "", "A", "no"], [33, "quita otra", "asi p80", "", "A", "no"], [34, "quita otra", "asi p80 aporta", "", "A", "150/50"], [35, "p10 quita otra", "asi aporta", "", "A", "10/50"],
   [36, "asi quita", "otra aporta", "", "A", "200/100"], [37, "quita otra", "asi p10 quita", "aporta", "A", "150/50"],
@@ -121,7 +123,7 @@ for (const [n, a, b, c, primero, sale, campos] of FILAS) test("fila " + n + ": A
 });
 
 // Una meta «n» de 30 que crea A. `pierde`: la nube la guarda, pero a A no le llega la respuesta.
-const crea = (m, saved = 30) => m.set((s) => Object.assign({}, s, { goals: s.goals.concat(meta("n", saved)) }));
+const crea = (m, saved = 30) => m.crea("n", { saved });
 const pierde = async (T) => { crea(T.A); T.A.red.pierde = true; await T.A.sube(); };
 const NUEVAS = [
   [40, "creada sin red", async (T) => { crea(T.A); T.A.red.corta = true; await T.A.sube(); T.A.red.corta = false; }, "30/0", ["ABC", "BAC"]],
@@ -203,11 +205,19 @@ test("fila 62: una copia con apartadas es válida; con la lista rota, no", async
   const sana = copia(m.estado()), rota = Object.assign({}, sana, { metasQuitadas: ["v"] });
   assert.equal(JSON.stringify(m.c.validateBackupSnapshot(rota)) === JSON.stringify(m.c.validateBackupSnapshot(sana)), false);
 });
-test("fila 63: más de 20 apartadas: salen las primeras y ningún saldo de la lista cambia", async () => {
-  const sv = nube(semilla([meta("v", 150), meta("o", 120)].concat(Array.from({ length: 23 }, (_, i) => meta("x" + i, i + 1)))), GASTOS), T = await tres(sv);
-  for (let i = 0; i < 22; i++) OPS.quita(i % 2 ? T.A : T.B, sv, "x" + i);
-  const ms = await sincroniza(sv, T, "ABC"); await asienta(sv, ms);
-  assert.equal(sv.fila.data.metasQuitadas.length, 20); assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150", "x22:23"]); await quieto(sv, ms);
+for (const cuantas of [21, 50]) test("fila 63: con " + cuantas + " apartadas no sale ninguna, y la más antigua vuelve entera con su aporte", async () => {
+  const sv = nube(semilla([meta("v", 150), meta("o", 120)].concat(Array.from({ length: cuantas }, (_, i) => meta("x" + i, i + 1)))), GASTOS), T = await tres(sv);
+  // C la usa sin red antes de saber que se quitó: es la primera que salía con el tope de 20.
+  T.C.red.corta = true; OPS.aporta(T.C, sv, "x0");
+  for (let i = 0; i < cuantas; i++) OPS.quita(i % 2 ? T.A : T.B, sv, "x" + i);
+  const ms = await sincroniza(sv, { A: T.A, B: T.B }, "AB"); await asienta(sv, ms);
+  assert.deepEqual(sv.fila.data.metasQuitadas.map((g) => g.id + ":" + g.saved).sort(), Array.from({ length: cuantas }, (_, i) => "x" + i + ":" + (i + 1)).sort());
+  assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150"]);
+  T.C.red.corta = false; const todos = [T.C, T.A, T.B]; await asienta(sv, todos);
+  assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150", "x0:1"]); assert.equal(sv.fila.data.metasQuitadas.length, cuantas - 1);
+  // Abrir sin novedades no estrena ni la lista ni las metas.
+  const antes = todos.map((m) => m.estado()); await quieto(sv, todos);
+  todos.forEach((m, i) => { assert.equal(m.estado().metasQuitadas, antes[i].metasQuitadas); assert.equal(m.estado().goals, antes[i].goals); });
 });
 test("fila 65: en las dos listas manda la normal, y se borra de la otra", async () => {
   for (const o of ["ABC", "BAC"]) {
@@ -266,7 +276,7 @@ for (const [que, haz, dicho, delMes] of AVISOS) test("aviso " + que, async () =>
 // que todos digan lo mismo, que un aporte no pierda su meta y que lo suyo sea una cifra que alguien puso.
 const [semillaAzar, cuantas] = (process.env.AELY_MEZCLAS || "1/20").split("/").map(Number);
 const VIEJOS = (process.env.AELY_VIEJOS || "").split(",").filter(Boolean).map((d) => leeFuentes(d));
-const suyoDe = (s) => { const g = s.goals.find((x) => x.id === "v"); return g && +(g.saved - s.reservaLog.filter((x) => x.goalId === "v" && x.amount > 0 && !x.releaseOf).reduce((n, x) => n + x.aportado, 0)).toFixed(2); };
+const suyoDe = (s) => { const g = s.goals.find((x) => x.id === "v"); return g && +(g.saved - s.reservaLog.filter((x) => x.goalId === "v" && x.amount > 0 && !x.releaseOf).reduce((n, x) => n + (x.aportado ?? x.amount), 0)).toFixed(2); };
 for (let i = 0; i < cuantas; i++) test("mezcla " + (semillaAzar + i), async () => {
   let s = (semillaAzar + i) * 7919; const rnd = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor(s / 65536) % n; };
   const sv = nube(semillaMes(), GASTOS), T = { A: await movil(sv, F), B: await movil(sv, VIEJOS[0] || F), C: await movil(sv, VIEJOS[1] || VIEJOS[0] || F) }, pasos = [], puestas = new Set([100]);
