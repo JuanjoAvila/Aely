@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.353",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Lo que te ahorras, a una meta",
+   "en": "Turn what you save into a goal",
+   "ca": "El que t'estalvies, a una meta"
+  },
+  "items": {
+   "es": [
+    "Cuando dejas una suscripción, la ardilla te propone qué hacer con lo que te ahorras: crear una meta y elegir los meses con el dedo, o dejarlo guardado sin gastar.",
+    "Si te arrepientes de la meta, se deshace."
+   ],
+   "en": [
+    "When you drop a subscription, the squirrel suggests what to do with what you save: create a goal and pick the months with your finger, or keep it unspent.",
+    "Changed your mind about the goal? You can undo it."
+   ],
+   "ca": [
+    "Quan deixes una subscripció, l'esquirol et proposa què fer amb el que t'estalvies: crear una meta i triar els mesos amb el dit, o deixar-ho guardat sense gastar.",
+    "Si et penedeixes de la meta, es desfà."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la ardilla, «¿En qué se me va el dinero?», mira las que han subido, marca una, «Quitar» y «Listo». BIEN: propone qué hacer con lo que te ahorras. MAL: no propone nada.",
+    "Elige «A una meta» y pasa el dedo por los meses. BIEN: el total es lo que ahorras al mes por esos meses, al céntimo. MAL: no cuadra o cambia de pestaña.",
+    "Crea la meta y mírala en Plan. BIEN: hay una sola, con esa cuota y ese total. MAL: hay dos, o con otra cifra.",
+    "Toca «Deshacer». BIEN: la meta desaparece y lo demás sigue igual. MAL: se queda, o cambia otra cosa.",
+    "Repite con «A la despensa» si la ofrece. BIEN: dice cuánto gastarás de menos y tu límite no cambia. MAL: cambia alguna cifra de Inicio."
+   ],
+   "en": [
+    "On Home, tap the squirrel, “Where is my money going?”, see the ones that went up, tick one, “Drop” and “Done”. RIGHT: it suggests what to do with what you save. WRONG: it suggests nothing.",
+    "Choose “Towards a goal” and slide your finger over the months. RIGHT: the total is what you save a month times those months, to the cent. WRONG: it doesn't add up or the tab changes.",
+    "Create the goal and look at it in Plan. RIGHT: there is only one, with that monthly amount and that total. WRONG: there are two, or another figure.",
+    "Tap “Undo”. RIGHT: the goal goes away and everything else stays the same. WRONG: it stays, or something else changes.",
+    "Do it again with “To the stash” if it is offered. RIGHT: it says how much less you will spend and your limit doesn't change. WRONG: a figure on Home changes."
+   ],
+   "ca": [
+    "A Inici, toca l'esquirol, «En què se me'n van els diners?», mira les que han pujat, marca'n una, «Treure» i «Fet». BÉ: proposa què fer amb el que t'estalvies. MALAMENT: no proposa res.",
+    "Tria «A una meta» i passa el dit pels mesos. BÉ: el total és el que estalvies al mes per aquells mesos, al cèntim. MALAMENT: no quadra o canvia de pestanya.",
+    "Crea la meta i mira-la a Pla. BÉ: n'hi ha una de sola, amb aquella quota i aquell total. MALAMENT: n'hi ha dues, o amb una altra xifra.",
+    "Toca «Desfer». BÉ: la meta desapareix i la resta continua igual. MALAMENT: s'hi queda, o canvia una altra cosa.",
+    "Repeteix-ho amb «Al rebost» si l'ofereix. BÉ: diu quant gastaràs de menys i el teu límit no canvia. MALAMENT: canvia alguna xifra d'Inici."
+   ]
+  }
+ },
+ {
   "v": "4.26.352",
   "d": "2026-12-24",
   "t": {

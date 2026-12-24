@@ -951,6 +951,11 @@ chat: `App` (11) lo pide solo si hay algo vigilado y, con cuenta, después de le
 día) y `subsAvisado` (la huella de los cargos ya avisados). Van separadas: en la misma fila, quitar la vigilancia en un móvil
 mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
 
+**Qué hacer con lo ahorrado: `chat-mover.js`** (24/12/2026), detrás de las hojas de baja y en el mismo `public/chat-bajas.js`.
+Solo escribe una cosa, una meta, y con las funciones de Plan (`metaNueva` y `metaCrear`, en 09), para que las dos puertas guarden
+lo mismo y un doble toque no cree dos. «Deshacer» la quita por su `id`, y solo si sigue como nació: con dinero, un cambio o una
+reserva encima se queda. «A la despensa» no guarda nada: la despensa se calcula con las cuentas y subir el límite sería gastarlo.
+
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en

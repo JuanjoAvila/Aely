@@ -1,3 +1,17 @@
+## [4.26.353] — 2026-12-24 · Candidata de beta: lo que se ahorra al dejar una suscripción, a una meta o a la despensa
+
+- **Por qué**: marcar una baja decía cuánto se ahorra y ahí se acababa. Ahora la ardilla pregunta qué hacer con ese dinero: apartarlo en una meta, dejarlo sin gastar o nada.
+- **La meta se crea como en Plan**: `metaNueva` y `metaCrear` salen de «Nueva meta» (`09-tab-debts-goals.js`) y las usan los dos sitios. Cuota y total, en céntimos; nada se guarda hasta el botón, y un doble toque crea una.
+- **«Deshacer»** quita esa meta por su `id`, y solo si sigue como nació. Si ya tiene dinero, un cambio o una reserva, se queda y lo dice. Con otra cartera delante no se crea ni se deshace nada.
+- **«A la despensa» no escribe nada**: la despensa se calcula con las cuentas, y subir el límite era lo contrario de guardar. Sin límite puesto no se ofrece.
+- **«N en vigilancia»**: los iconos van juntos; con más de tres, dos y «+n».
+- **Hoja aparte**: `chat-mover.js` va dentro de `public/chat-bajas.js`, que ya estaba en la lista de `public/sw.js`. Entran en ella los dos dibujos nuevos, `ardilla-guarda.webp` y `bellota.webp`, para que salgan también sin red.
+- **Peso**: la descarga principal queda en 640.600 B con gzip y 2.257.335 B minificada. Los topes no se tocan.
+- **Límite conocido**: si en otro móvil se apunta un gasto a esa meta y aquí se deshace antes de que llegue, la meta se quita y el gasto queda sin ella.
+- **Pruebas**: `chat-mover` (Node y navegador), nuevas; `chat-bajas`, ampliada.
+- **Descriptores de beta**: el cierre de lectores no suma nada sobre la 4.26.352: los lectores de lo nuevo ya venían con la pieza (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.352] — 2026-12-24 · Candidata de beta: la ardilla dice qué suscripciones han subido y ayuda a quitarlas
 
 - **Por qué**: saber en qué se va el dinero no basta si luego no se puede hacer nada. La respuesta a «¿En qué se me va el dinero?» lleva ahora a las suscripciones que han subido, a su página de baja y a vigilar si vuelven a cobrar.
