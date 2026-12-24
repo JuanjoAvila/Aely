@@ -2147,7 +2147,8 @@ vigilado sobreviva a juntar dos móviles, a la copia y a cambiar de móvil) y `e
 el aviso una sola vez, los puntos de las barras y la letra «Enorme» a 360 px).
 Primera apertura y tutoriales (24/12/2026): `e2e/app-vacia.spec.mjs` mira que las cinco pantallas quepan enteras en un móvil de 360x640 y
 en un iPad, y que el tope elegido sea el que queda; `e2e/tutoriales.spec.mjs`, que los guiados se hagan tocando lo que señalan y que al
-acabar no haya cambiado ningún dato ni se haya llamado al banco. Quien empiece de cero en un spec usa `e2e/helpers/bienvenida.mjs`.
+acabar no haya cambiado ningún dato ni se haya llamado al banco; en los de práctica, `vigila` compara además el estado entero y lo que
+sube, pulsando los botones por debajo de la capa. Quien empiece de cero en un spec usa `e2e/helpers/bienvenida.mjs`.
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la

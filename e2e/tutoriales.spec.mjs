@@ -9,9 +9,26 @@ const boc = (page) => page.locator(".tt .boc");
 // Mientras ella cambia de sitio, los toques no pasan de paso: se espera a que llegue, como quien lee.
 const sigue = async (page) => { await page.waitForTimeout(1200); await boc(page).getByRole("button", { name: /^(Siguiente|Listo)$/ }).click(); };
 const tarjeta = (page, id) => page.locator('.tt [data-tu="' + id + '"]');
-// Lo que no puede cambiar: el estado sin sus sellos de hora, y los gastos.
-const datos = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); delete s._savedAt; delete s.lastSync;
-  return JSON.stringify([s.accounts, s.budget, s.fixed, s.debts, s.goals, s.settings, localStorage.getItem("micartera_v3_exp")]); });
+// Lo que no puede cambiar: el estado entero (solo se quitan los sellos de hora y de sincronía) y los gastos.
+const datos = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); for (const k of ["_savedAt", "lastSync", "lastBackup", "_stateSync", "_goalSync", "_planSync"]) delete s[k];
+  return JSON.stringify([s, localStorage.getItem("micartera_v3_exp")]); });
+const aro = async (page) => { await page.waitForTimeout(1200); const a = await page.locator(".tt .aro").first().boundingBox(); return [a.x + a.width / 2, a.y + a.height / 2]; };
+// Un lector de pantalla puede pulsar el botón por debajo de la guía: con la nube puesta, ni guarda ni sube.
+async function vigila(page) {
+  const nube = () => page.evaluate(() => JSON.stringify([window.__e2eCloudRows.expenses || [], window.__e2eStateWrites || 0]));
+  expect(await page.evaluate(() => cloud.enabled()), "con la nube puesta").toBe(true);
+  // La app recién abierta sube lo suyo y hace la copia del día: se empieza a contar cuando ha terminado.
+  await expect.poll(() => page.evaluate(() => !!JSON.parse(localStorage.getItem("micartera_v3")).lastBackup), { timeout: 20_000 }).toBe(true);
+  await expect(async () => { const a = await nube(); await page.waitForTimeout(1500); expect(await nube()).toBe(a); }).toPass({ timeout: 20_000 });
+  const antes = await datos(page), subido = await nube(), subidas = [];
+  page.on("request", (r) => { if (r.method() !== "GET") subidas.push(r.method() + " " + r.url()); });
+  return async () => {
+    await page.waitForTimeout(800);
+    expect(await datos(page), "no guarda").toBe(antes);
+    expect(await nube(), "ni sube").toBe(subido);
+    expect(subidas, "ni pide nada al servidor").toEqual([]);
+  };
+}
 async function seccion(page) {
   await seedLoggedInDashboard(page);
   await page.goto("/");
@@ -77,6 +94,165 @@ test("Apunta un gasto: rellena la hoja de verdad delante de ti y no lo guarda, t
   await expect(hoja).toHaveCount(0);
   await expect(tarjeta(page, "gasto")).toContainText("Hecho", { timeout: 10_000 });
   expect(await datos(page)).toBe(antes);
+});
+
+test("Cada gasto en su sitio: categoría y límite se practican con gastos inventados, y nada cambia", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page);
+  await tarjeta(page, "sitio").click();
+  await expect(boc(page)).toContainText("Toca un gasto");
+  await page.mouse.click(...await aro(page));
+  await expect(boc(page)).toContainText("Elige su categoría");
+  await page.waitForTimeout(1200);
+  const ficha = page.locator('.tt [data-c="cat"]');
+  await ficha.locator(".v4-ficha-done").evaluate((b) => b.click()); // sin elegir, no sigue
+  await expect(boc(page)).toContainText("Elige su categoría");
+  await ficha.locator('[data-testid$="-super"]').click({ force: true });
+  await expect(ficha.locator('[data-testid$="-super"]')).toHaveAttribute("aria-pressed", "true");
+  await ficha.locator(".v4-ficha-done").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("Fuvy la recuerda");
+  await igual();
+  await sigue(page);
+  await page.mouse.click(...await aro(page));
+  // Con el dedo puesto, como en la app: el límite se abre sin soltar.
+  await expect(boc(page)).toContainText("Mantén pulsado");
+  await page.mouse.move(...await aro(page));
+  await page.mouse.down();
+  await expect(boc(page)).toContainText("Elige cuánto", { timeout: 3_000 });
+  await page.mouse.up();
+  await page.waitForTimeout(1200);
+  const limite = page.locator('.tt [data-c="limite"]');
+  await limite.locator(".chip").nth(1).click({ force: true });
+  await limite.locator(".tt-ok").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("ya tiene su límite");
+  await expect(page.locator('.tt .gx-cat[data-cat="super"]')).toContainText("200");
+  await igual();
+  await sigue(page);
+  await expect(tarjeta(page, "sitio")).toContainText("Hecho", { timeout: 10_000 });
+  await igual();
+});
+
+test("Tu presupuesto y la despensa: el límite y «Usarlos» se practican, y ni el presupuesto ni la despensa cambian", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page), tarjetaMes = page.locator(".tt .tt-mes .desp"), hoja = page.locator('.tt [data-c="presu"]');
+  await tarjeta(page, "despensa").click();
+  await expect(boc(page)).toContainText("pon tu presupuesto");
+  await page.mouse.click(...await aro(page));
+  await expect(boc(page)).toContainText("toca Guardar");
+  await page.waitForTimeout(1200);
+  await hoja.locator('[data-d="50"]').click({ force: true });
+  await expect(hoja.locator(".v4-ob-stepper")).toContainText("950");
+  await hoja.locator(".v4-cta").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("cuánto toca al día");
+  await expect(tarjetaMes).toContainText("950");
+  await igual();
+  await sigue(page);
+  await expect(boc(page)).toContainText("Si llegas al límite");
+  await expect(tarjetaMes.locator(".desp-t")).toContainText("120");
+  await sigue(page);
+  await expect(boc(page)).toContainText("Toca Usarlos");
+  await page.waitForTimeout(1200);
+  await tarjetaMes.locator(".desp-franja .btn").evaluate((b) => b.click());
+  await expect(tarjetaMes.locator(".desp-franja")).toHaveCount(0);
+  await expect(tarjetaMes.locator(".v42-cycle-amount")).toContainText("120");
+  await expect(tarjeta(page, "despensa")).toContainText("Hecho", { timeout: 10_000 });
+  await igual();
+});
+
+test("Tus suscripciones: se marca la que va con el móvil en el calendario de prueba, y ningún recibo cambia", async ({ page }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), prueba = page.locator(".tt .tt-subs"), hoja = page.locator('.tt [data-c="incluye"]');
+  await tarjeta(page, "subs").click();
+  await expect(boc(page)).toContainText("Aquí están todas", { timeout: 10_000 });
+  const cifra = await prueba.locator(".gx-status").textContent();
+  expect(cifra).toContain("por pagar en");
+  await sigue(page);
+  await expect(boc(page)).toContainText("Esto pagas al mes");
+  await sigue(page);
+  await expect(boc(page)).toContainText("te incluye alguna");
+  await expect(prueba.locator(".cs-va")).toHaveCount(0);
+  await page.mouse.click(...await aro(page));
+  await expect(boc(page)).toContainText("Marca Prime Video");
+  await page.waitForTimeout(1200);
+  await hoja.locator(".cs-btn.p").evaluate((b) => b.click()); // sin marcar ninguna, no sigue
+  await expect(boc(page)).toContainText("Marca Prime Video");
+  await hoja.getByRole("button", { name: "Prime Video" }).click({ force: true });
+  await expect(hoja.getByRole("button", { name: "Prime Video" })).toHaveAttribute("aria-pressed", "true");
+  await hoja.locator(".cs-btn.p").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("no se cuenta dos veces");
+  await expect(prueba.locator(".cs-fila").filter({ hasText: "Prime Video" })).toContainText("va con Móvil e internet");
+  await expect(prueba.getByTestId("sub-pregunta")).toHaveCount(0);
+  await igual();
+  // Con la guía puesta, tampoco se abre la ficha de verdad de una suscripción pulsándola por debajo.
+  await page.waitForTimeout(1200);
+  await prueba.locator(".cs-fila").nth(1).evaluate((b) => b.click());
+  await expect(tarjeta(page, "subs")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(page.locator('[data-sheet="sub-ficha"]')).toHaveCount(0);
+  await igual();
+  expect(errores).toEqual([]);
+});
+
+// La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
+for (const [width, height] of [[412, 755], [360, 640]]) test(`en ${width}x${height} la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width, height });
+  await seccion(page);
+  const mal = [], vistos = {};
+  for (const id of ["banco", "sitio", "despensa", "subs"]) {
+    await tarjeta(page, id).click();
+    vistos[id] = 0;
+    for (let i = 0, dicho = ""; i < 12; i++) {
+      await page.waitForFunction((v) => !document.querySelector(".tt.guia") || (document.querySelector(".tt .boc.on .boc-t") || { textContent: v }).textContent !== v, dicho, { timeout: 15_000 });
+      if (!await page.locator(".tt.guia").count()) break;
+      await page.waitForTimeout(1200);
+      const r = await page.evaluate(() => {
+        const caja = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; };
+        // Lo señalado es el hueco entre las tapas del foco: la de arriba y la de abajo.
+        const cab = document.querySelector(".tt .pag.on .gx-head");
+        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on"), alto: innerHeight, barra: caja(".tt .pag.on .botnav"), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"),
+          cab: cab && getComputedStyle(cab).position === "sticky" ? caja(".tt .pag.on .gx-head") : null };
+      });
+      dicho = r.dicho;
+      if (r.barra) {
+        vistos[id]++;
+        const { barra, luz, globo, cab } = r, di = (x) => mal.push(`${id} ${i}: ${x} ${JSON.stringify({ barra, luz, globo, cab })}`);
+        if (Math.abs(barra.f - r.alto) > 1) di("la barra no toca abajo");
+        // Con una hoja delante, lo señalado es la hoja. La luz lleva unos píxeles de aire alrededor: por eso los 10 de la cabecera.
+        if (!r.hoja) {
+          if (luz.f > barra.y + 1) di("bajo la barra");
+          if (cab && (luz.y + luz.f) / 2 > cab.f && luz.y < cab.f - 10) di("bajo la cabecera");
+          if (luz.y < 0) di("fuera por arriba");
+          if (globo.y < luz.f && globo.f > luz.y) di("bajo el globo");
+        }
+      }
+      await page.locator(".tt .sig").click();
+    }
+    await expect(tarjeta(page, id)).toContainText("Hecho", { timeout: 10_000 });
+    await page.waitForTimeout(1500);
+  }
+  expect(mal).toEqual([]);
+  // Si un día dejan de llevar barra, esto no puede quedarse en verde sin mirar nada.
+  expect(Object.keys(vistos).filter((id) => !vistos[id])).toEqual([]);
+});
+
+test("en inglés, el café de ejemplo se clasifica solo en bares", async ({ page }) => {
+  await seedLoggedInDashboard(page, { settings: { lang: "en" } });
+  await page.goto("/");
+  await page.waitForFunction(() => !document.getElementById("mc-load") && CURLANG === "en" && t("tt_g_dia") === "Day to day", null, { timeout: 30_000 });
+  expect(await page.evaluate(() => autoCategory(t("tt_cafe")))).toBe("bares");
+});
+
+test("llevar la vista a una hoja guardada abajo no sube la capa ni asoma Inicio", async ({ page }) => {
+  await seccion(page);
+  const sitio = await page.evaluate(() => {
+    const capa = document.querySelector(".tt"), hoja = document.querySelector('.tt [data-c="elige"] .sube');
+    hoja.style.visibility = "visible"; hoja.tabIndex = -1;
+    hoja.scrollIntoView({ block: "end" }); hoja.focus();
+    return [capa.scrollTop, capa.scrollLeft];
+  });
+  expect(sitio).toEqual([0, 0]);
 });
 
 test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
