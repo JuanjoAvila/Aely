@@ -5,6 +5,7 @@
  * no obliga a esperar una animación que el usuario ha pedido quitar. */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosCifra, gastosEstado, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
+import { ES_INLINE } from "../scripts/i18n-bundle.mjs";
 
 /* Gastos v5 (20/10/2026): la tarjeta resumen se fue. Su cifra es `gastos-cifra`, el «quedan X» es
    el margen de la línea (`gastos-estado`: «X € por debajo/encima»), el desglose gastos/ingresos del
@@ -571,7 +572,8 @@ test("en otra moneda la cuenta también suma lo que propone",async({page})=>{
   await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText("Sueldos 2.615 − recibos 797 − deudas 373 $");
 });
 
-// Recién actualizada, la app puede abrir con los idiomas de la versión de antes: sin sus textos no se propone nada, y ninguna clave sale en pantalla.
+// Recién actualizada, la app puede abrir con los idiomas de la versión de antes, y ninguna clave sale en pantalla. Si la página trae
+// dentro estos textos (`ES_INLINE`), la propuesta se lee entera en castellano; si no los trae, no se propone nada.
 for(const lang of ["es","en","ca"]) test(`con los idiomas de antes la hoja no enseña claves (${lang})`,async({page})=>{
   await page.route("**/i18n/*.json",async function(r){
     const x=await r.fetch(), d=await x.json();
@@ -582,6 +584,11 @@ for(const lang of ["es","en","ca"]) test(`con los idiomas de antes la hoja no en
   await page.locator(".v4-budget").click();
   const sheet=page.locator(".v4-budget-sheet");
   await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("900 €");
-  await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
+  if(ES_INLINE.includes("v4_budget_usar")){
+    await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveText(/^Usar [\d.,]+ €$/);
+    // «ahorro» es un texto de siempre: ese sí está en los idiomas guardados, y sale en el del usuario.
+    const [mil,ahorro]={es:["2.100","ahorro"],en:["2,100","savings"],ca:["2.100","estalvi"]}[lang];
+    await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText(`Sueldos ${mil} − recibos 640 − deudas 300 − ${ahorro} 420 €`);
+  }else await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
   await expect(sheet).not.toContainText("v4_");
 });

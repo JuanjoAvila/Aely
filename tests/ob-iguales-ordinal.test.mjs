@@ -674,7 +674,7 @@ t("borrar a mano un apunte del banco (el bloque REAL de Gastos) deja rastro «si
   // Desde el 13/10/2026 la lápida la pone `lapidaPon` (con su hora si esa clave se levantó antes).
   const m = gastosSrc.match(/const next=Object\.assign\(\{\},s,\{\s*expenses:\(s\.expenses\|\|\[\]\)\.filter\(function\(x\)\{ return x\.id!==e\.id&&\(!paired\|\|x\.id!==paired\.id\); \}\)\s*\},lapidaPon\(s,key\)\);[\s\S]*?return next;/);
   assert.ok(m, "no se encuentra el bloque de borrar en 04-tab-gastos");
-  const borra = new Function("bankDeletionLink", "s", "e", "key", "lapidaPon", "pushGemelos", "paired", "keyOfE", "porBorrar", "borradosPendPon", "media", m[0]).bind(null,c.bankDeletionLink);
+  const borra = new Function("bankDeletionLink", "s", "e", "key", "lapidaPon", "pushGemelos", "paired", "keyOfE", "porBorrar", "borradosPendPon", m[0]).bind(null,c.bankDeletionLink);
   const s = estado();
   const x = sync(s, [ob(-2, 7)])[0];
   // Sin nube no hay borrado que subir: `porBorrar` vacío (desde el 19/12/2026 el bloque lo apunta en borradosPend).
