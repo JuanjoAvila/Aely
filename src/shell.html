@@ -3540,6 +3540,9 @@
   .rpt-bar i{display:block;height:100%;background:var(--mint);border-radius:3px;transition:width .45s var(--ease);}
   .rpt-btn{min-height:48px;padding:8px 12px;border-radius:14px;text-align:center;font-size:15px;font-weight:800;background:var(--mint);color:var(--on-mint);border:0;cursor:pointer;transition:transform .12s var(--ease),opacity .2s;}
   .rpt-btn:active{transform:scale(.98);}
+  .rpt-copia{margin-top:14px;}
+  .rpt-copia-b{display:flex;gap:8px;margin-top:10px;}
+  .rpt-copia-b>*{flex:1;min-height:48px;}
   .rpt-btn:disabled{opacity:.45;cursor:default;}
   /* Editar y Eliminar: texto, en una línea centrada bajo la acción principal; Eliminar solo se distingue por el color. */
   .rpt-sf-2{display:flex;justify-content:center;gap:28px;}
@@ -3979,6 +3982,7 @@
   /* Centrado con los dos bordes y `fit-content`, no con left:50%: así el aviso solo podía usar la mitad
      de la pantalla y una frase larga (el del informe del mes) salía en una columna estrecha (D-05). */
   .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;box-sizing:border-box;text-align:center;bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastsube .3s ease;}
+  .toast.toast-toca{font-family:inherit;cursor:pointer;}
   .toast.toast-low{bottom:calc(24px + var(--safe-bottom));}
   .offline-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:rgba(226,160,95,.16);border:1px solid rgba(226,160,95,.5);color:#E2A05F;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;z-index:210;white-space:nowrap;box-shadow:var(--shadow);}
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}
