@@ -161,7 +161,7 @@ async function avisosTanda(){
       return todo;
     }
     const va=a.ok?a.va:null, id=va?va.id:a.id;
-    const m=va?{id:id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined,intento:undefined});
+    const m=va?{id:id,tipo:"respuesta",re:a.id,va:va.si,arreglo:va.v,banco:va.banco,at:va.at,ver:va.ver}:Object.assign({},a,{ok:undefined,va:undefined,intento:undefined});
     vistos[id]=1;
     let salio, reloj, vencido=false, marcado=false, sale;
     const corte=typeof AbortController==="function"?new AbortController():null;
@@ -188,19 +188,27 @@ async function avisosTanda(){
     window.dispatchEvent(new Event("mc-avisos"));
   }
 }
-/* Lo ya arreglado baja en su fichero, como las novedades: [{id, v}]. Sin red o mal formado, no hay arreglos. */
+/* Lo que se contesta baja en su fichero, como las novedades: [{id, v}] para lo arreglado y [{id, e}] para las demás
+   respuestas. La app publicada antes de las respuestas solo lee las que traen `v`, así que ve las otras como «Enviado». */
 function avisosResueltos(){
   return fetch(releaseNotesUrl().replace("release-notes.json","avisos-resueltos.json"),{credentials:"same-origin"})
     .then(function(r){ return r.ok?r.json():[]; })
-    .then(function(x){ return Array.isArray(x)?x.filter(function(r){ return r&&typeof r.id==="string"&&/^\d+\.\d+\.\d+$/.test(r.v); }):[]; })
+    .then(function(x){ return Array.isArray(x)?x.filter(function(r){ return r&&typeof r.id==="string"&&(typeof r.e==="string"||/^\d+\.\d+\.\d+$/.test(r.v)); }):[]; })
     .catch(function(){ return []; });
 }
 /* Versión que lo arregla, o null. Solo cuenta la que ya lleva puesta: antes no puede comprobarlo. */
 function avisoArreglo(a, res, ver){
-  return res.reduce(function(v,r){ return r.id===a.id&&!mcIsNewer(r.v,mcVerBase(ver))&&(!v||mcIsNewer(r.v,v))?r.v:v; },null);
+  return res.reduce(function(v,r){ return r.id===a.id&&r.v&&!mcIsNewer(r.v,mcVerBase(ver))&&(!v||mcIsNewer(r.v,v))?r.v:v; },null);
+}
+/* Las frases son las aprobadas, tal cual: la app no redacta otras. */
+const AVISO_FRASES={dato:"av_r_dato",sabido:"av_r_sabido",ayuda:"av_r_ayuda",apuntada:"av_r_apuntada",no:"av_r_no",banco:"av_r_banco",borrar:"av_r_borrar",fuera:"av_r_fuera"};
+// Manda la última. Una que esta versión no conoce (servidor más nuevo) deja el aviso en «Enviado».
+function avisoRespuesta(a, res){
+  const e=res.reduce(function(x,r){ return r.id===a.id&&typeof r.e==="string"?r.e:x; },null);
+  return Object.prototype.hasOwnProperty.call(AVISO_FRASES,e)?e:null;
 }
 // Un «no» vuelve a preguntar cuando sale un arreglo posterior; un «sí» queda cerrado.
-function avisoPregunta(a, v){ return !!(a.ok&&v&&(!a.va||(!a.va.si&&mcIsNewer(v,a.va.v)))); }
+function avisoPregunta(a, v){ return !!(a.ok&&v&&(!a.va||a.va.banco||(!a.va.si&&mcIsNewer(v,a.va.v)))); }
 /* Del diagnóstico de «Paga un recibo» sale solo el porqué, contado: su texto entero lleva nombre, importe y referencia de
    todos los recibos del mes, y quien avisa habla de un movimiento. El motivo va tras la última flecha, sin su paréntesis. */
 function avisoDiag(state, exp){
@@ -218,7 +226,7 @@ function avisoMov(state, exp){
   try{ diag=avisoDiag(state,exp); }catch(e){}   // un diagnóstico roto no puede impedir contar el fallo
   return {mov:{id:exp.id,date:exp.date,merchant:exp.merchant,amount:exp.amount,income:!!exp.income,category:exp.category,sub:exp.sub,bank:expenseBankOf(exp)},diag:diag};
 }
-function AvisosHoja({exp, state, showToast, onClose}){
+function AvisosHoja({exp, state, set, showToast, onClose, onSalir}){
   useBackClose(true, onClose);
   const de=mcAvisosDe();
   const [tipo,setTipo]=useState(null);
@@ -252,9 +260,32 @@ function AvisosHoja({exp, state, showToast, onClose}){
     candado.current=true; setYendo(true); setTipo(null); setTxt("");
     avisosVacia().then(function(ok){ candado.current=false; setYendo(false); showToast(t(ok?"av_sent":"av_saved")); });
   };
-  const responde=function(a,v,si){
+  /* Mis bancos, Ajustes y la ayuda se abren por debajo de esta hoja y de la ficha: primero se cierra todo, y no
+     se abre nada hasta que History ha terminado de volver. */
+  const sal=function(abre){
+    onClose(); if(onSalir) onSalir();
+    let n=0;
+    setTimeout(function espera(){ if(_mcIgnorePop&&++n<20) return setTimeout(espera,20); abre(); }, onSalir?450:60);
+  };
+  const abre=function(nombre,detail){ window.dispatchEvent(new CustomEvent(nombre,{detail:detail})); };
+  const botones={
+    ayuda:["ayuda",t("av_abrir_ayuda"),function(){
+      abre("mc-open-help",helpOpenDetail(state,null,set&&function(ok){
+        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); });
+      }));
+    }],
+    banco:["bancos",t("bp_title"),function(){ abre("mc-open-banks",{focus:null}); }],
+    borrar:["ajustes",t("av_ir_ajustes"),function(){ abre("mc-open-settings"); setTimeout(function(){ abre("mc-settings-grupo","account"); },80); }]
+  };
+  const boton=function(id,texto,onClick){
+    return React.createElement("button",{key:id,type:"button",className:"v4-chip","data-testid":"aviso-"+id,onClick:onClick},texto);
+  };
+  // Los nombres de banco son los de sus cuentas; con la cartera de otra persona delante no salen de aquí.
+  const bancos=propia?Array.from(new Set(widgetBankAccounts(state).map(function(c){ return c.ent; }))):[];
+  const nombreBanco=function(e){ return e==="otro"?t("av_otro"):entOf(e).label; };
+  const responde=function(a,campos){
     if(mcAvisosDe()!==de) return;
-    if(!avisoPon(de,a.id,{va:{id:avisoId(),si:si,v:v,at:new Date().toISOString(),ver:CONFIG.APP_VERSION,intento:AVISO_LIBRE}})) showToast(t("av_full"));
+    if(!avisoPon(de,a.id,{va:Object.assign({id:avisoId(),at:new Date().toISOString(),ver:CONFIG.APP_VERSION,intento:AVISO_LIBRE},campos)})) showToast(t("av_full"));
     pinta(); avisosVacia();
   };
   const para=function(e){ e.stopPropagation(); };   // los gestos del portal suben a la pestaña o al cajón
@@ -272,17 +303,22 @@ function AvisosHoja({exp, state, showToast, onClose}){
       React.createElement("div",{style:{fontWeight:700,fontSize:13,marginBottom:6}}, t("av_mine")),
       lista.map(function(a){
         const v=avisoArreglo(a,res,CONFIG.APP_VERSION), pregunta=avisoPregunta(a,v), n=tipos.find(function(x){ return x[0]===a.tipo; });
+        const r=a.ok&&!v?avisoRespuesta(a,res):null, dicho=r==="dato"&&a.va&&a.va.banco;
         return React.createElement("div",{key:a.id,"data-testid":"aviso-fila",style:{padding:"10px 0",borderTop:"1px solid var(--line)",fontSize:13,lineHeight:1.5}},
           React.createElement("div",{style:{display:"flex",justifyContent:"space-between",gap:10}},
             React.createElement("span",{style:{fontWeight:700}}, n?n[1]:a.tipo),
             React.createElement("span",{style:{color:"var(--muted)",flex:"0 0 auto"}}, new Date(a.at).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"}))),
           a.texto&&React.createElement("div",{style:{overflowWrap:"anywhere"}}, a.texto),
-          React.createElement("div",{"data-testid":"aviso-estado",style:{color:a.ok&&v?"var(--mint)":"var(--muted)"}},
-            !a.ok?t("av_st_wait"):!v?t("av_st_sent"):tf("av_st_fixed",{v:v})+(pregunta||!a.va?"":" · "+t(a.va.si?"av_va":"av_no_va"))),
+          React.createElement("div",{"data-testid":"aviso-estado",style:{color:a.ok&&v?"var(--mint)":r?"var(--text)":"var(--muted)"}},
+            !a.ok?t("av_st_wait"):r?t(AVISO_FRASES[r])+(dicho?" · "+nombreBanco(dicho):""):!v?t("av_st_sent"):tf("av_st_fixed",{v:v})+(pregunta||!a.va?"":" · "+t(a.va.si?"av_va":"av_no_va"))),
           pregunta&&React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginTop:6}},
             React.createElement("span",{style:{flex:1,fontWeight:700}}, t("av_ask")),
-            React.createElement("button",{type:"button",className:"v4-chip","data-testid":"aviso-si",onClick:function(){ responde(a,v,true); }}, t("av_yes")),
-            React.createElement("button",{type:"button",className:"v4-chip","data-testid":"aviso-no",onClick:function(){ responde(a,v,false); }}, t("av_no"))));
+            React.createElement("button",{type:"button",className:"v4-chip","data-testid":"aviso-si",onClick:function(){ responde(a,{si:true,v:v}); }}, t("av_yes")),
+            React.createElement("button",{type:"button",className:"v4-chip","data-testid":"aviso-no",onClick:function(){ responde(a,{si:false,v:v}); }}, t("av_no"))),
+          r==="dato"&&!dicho&&React.createElement("div",{className:"v4-chips wrap",style:{marginTop:6}},
+            bancos.concat("otro").map(function(e){ return boton(e==="otro"?"otro":"banco-"+e,nombreBanco(e),function(){ responde(a,{banco:e}); }); })),
+          Object.prototype.hasOwnProperty.call(botones,r)&&React.createElement("div",{className:"v4-chips wrap",style:{marginTop:6}},
+            boton(botones[r][0],botones[r][1],function(){ sal(botones[r][2]); })));
       }))
   ));
 }
