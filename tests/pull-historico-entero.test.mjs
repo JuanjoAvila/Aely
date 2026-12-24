@@ -40,7 +40,7 @@ function client(table,{cap=1000,before=()=>{},response,session=()=>({user:{id:"s
   }};
   const ini=core.indexOf("async function mcPullExpensesPaged(");
   const end=core.indexOf("\n})();",ini)+7;
-  const ctx=vm.createContext({window:{supabase:{createClient:()=>sb}},store:{set(){}},CONFIG:{SUPABASE_URL:"test",SUPABASE_ANON_KEY:"test"},t:key=>key});
+  const ctx=vm.createContext({window:{supabase:{createClient:()=>sb}},CONFIG:{SUPABASE_URL:"test",SUPABASE_ANON_KEY:"test"},t:key=>key});
   vm.runInContext(core.slice(ini,end)+"\nglobalThis.client=cloud;",ctx);
   return {pull:proof=>ctx.client.pullExpenses(proof),queries};
 }
