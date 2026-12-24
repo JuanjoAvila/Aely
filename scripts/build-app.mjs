@@ -140,6 +140,11 @@ const calendario = ["calendario-logica.js", "calendario-hoja.js", "calendario-su
 fs.writeFileSync(path.join(root, "public", "calendario-subs.js"), calendario);
 console.log(`  · public/calendario-subs.js (${(calendario.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
+/* Los logos de Suscripciones, Gastos y Recibos: los trazos y la tabla de qué nombre es de quién. Se piden en reposo (marcasCarga, 02-ui-shared). */
+const marcas = ["marcas-trazos.js", "marcas.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "marcas.js"), marcas);
+console.log(`  · public/marcas.js (${(marcas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
 if (!shell.includes(MARK)) {
