@@ -3,7 +3,8 @@
  * «Al moverme por la app se ralentiza justo al principio y al pasar unos segundos ya va bien». Aquí se fija
  * que el trabajo que nadie ha pedido no caiga en ese rato, y que quitarlo no cambie ningún dato:
  *   · los ensayos en seco de las hojas esperan a que quien está tocando pare de verdad, y nunca van con el
- *     dedo puesto; sin nadie tocando se hacen como siempre. */
+ *     dedo puesto; sin nadie tocando se hacen como siempre;
+ *   · empezar a deslizar no mide la página si no hay un scroll recién hecho que frenar. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -97,4 +98,20 @@ test("con el dedo puesto o una hoja abierta no se ensaya por mucho que dure", ()
   assert.deepEqual(e.hechos, [], "ensayó con una hoja abierta encima");
   e.clases.delete("sheet-open"); e.pasa(2000);
   assert.equal(e.hechos.length, 1);
+});
+
+test("deslizar entre pestañas solo mide la página si acaba de moverse, y frena lo mismo que antes", () => {
+  const src = read("src/modules/11-app-main.js");
+  const a = src.indexOf("const freezeShell="), z = src.indexOf("\n  };", a);
+  assert.ok(a >= 0 && z > a, "no se encontró freezeShell");
+  const desliza = ({ hace, alto, arriba }) => {
+    let medidas = 0;
+    const pag = { clientHeight: 700, scrollTop: arriba, dataset: {}, style: {}, get scrollHeight() { medidas++; return alto; } };
+    const c = vm.createContext({ appShellRef: { current: { classList: new Set() } }, trackRef: { current: { children: [pag] } }, tabRef: { current: 0 }, lastScrollAt: { current: 50000 - hace }, Date: { now: () => 50000 } });
+    vm.runInContext(src.slice(a, z) + "\n};freezeShell(true,'tab')", c);
+    return [medidas > 0, pag.style.overflow === "hidden", pag.dataset.mcLockY];
+  };
+  assert.deepEqual(desliza({ hace: 5000, alto: 3000, arriba: 900 }), [false, false, undefined], "midió la página sin nada que frenar");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900 }), [true, true, "900"], "con la inercia viva tiene que frenarla");
+  assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 2300 }), [true, false, undefined], "abajo del todo no se pone el candado");
 });
