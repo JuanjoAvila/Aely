@@ -78,7 +78,7 @@ function useUpdates(){
   // Acciones (la pill/el toast las pinta App; aquí solo la lógica).
   const applyUpdate=function(showToast){
     if(otaReady){
-      if(window.__mcApplyOta){ window.__mcApplyOta(); return; }
+      if(window.__mcApplyOta){ window.__mcApplyOta(showToast); return; }
       if(showToast) showToast(t("upd_downloading"));   // pending sin bundle listo aún
       return;
     }

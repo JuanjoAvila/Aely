@@ -458,6 +458,7 @@ const steps = [
   ["myinvestor-keepalive", ["node", "tests/myinvestor-keepalive.test.mjs"]],
   ["myinvestor-user-initiated", ["node", "tests/myinvestor-user-initiated.test.mjs"]],
   ["brokers-sesiones", ["node", "tests/brokers-sesiones.test.mjs"]],
+  ["relogin-cortado", ["node", "tests/relogin-cortado.test.mjs"]],
   ["degiro-login", ["node", "tests/degiro-login.test.mjs"]],
   ["brokers-sin-fichero", ["node", "tests/brokers-sin-fichero.test.mjs"]],
   ["cartel-reconectar", ["node", "tests/cartel-reconectar.test.mjs"]],
