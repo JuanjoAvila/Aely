@@ -1,5 +1,99 @@
 [
  {
+  "v": "4.26.353",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Lo que te ahorras, a una meta",
+   "en": "Turn what you save into a goal",
+   "ca": "El que t'estalvies, a una meta"
+  },
+  "items": {
+   "es": [
+    "Cuando dejas una suscripción, la ardilla te propone qué hacer con lo que te ahorras: crear una meta y elegir los meses con el dedo, o dejarlo guardado sin gastar.",
+    "Si te arrepientes de la meta, se deshace."
+   ],
+   "en": [
+    "When you drop a subscription, the squirrel suggests what to do with what you save: create a goal and pick the months with your finger, or keep it unspent.",
+    "Changed your mind about the goal? You can undo it."
+   ],
+   "ca": [
+    "Quan deixes una subscripció, l'esquirol et proposa què fer amb el que t'estalvies: crear una meta i triar els mesos amb el dit, o deixar-ho guardat sense gastar.",
+    "Si et penedeixes de la meta, es desfà."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la ardilla, «¿En qué se me va el dinero?», mira las que han subido, marca una, «Quitar» y «Listo». BIEN: propone qué hacer con lo que te ahorras. MAL: no propone nada.",
+    "Elige «A una meta» y pasa el dedo por los meses. BIEN: el total es lo que ahorras al mes por esos meses, al céntimo. MAL: no cuadra o cambia de pestaña.",
+    "Crea la meta y mírala en Plan. BIEN: hay una sola, con esa cuota y ese total. MAL: hay dos, o con otra cifra.",
+    "Toca «Deshacer». BIEN: la meta desaparece y lo demás sigue igual. MAL: se queda, o cambia otra cosa.",
+    "Repite con «A la despensa» si la ofrece. BIEN: dice cuánto gastarás de menos y tu límite no cambia. MAL: cambia alguna cifra de Inicio."
+   ],
+   "en": [
+    "On Home, tap the squirrel, “Where is my money going?”, see the ones that went up, tick one, “Drop” and “Done”. RIGHT: it suggests what to do with what you save. WRONG: it suggests nothing.",
+    "Choose “Towards a goal” and slide your finger over the months. RIGHT: the total is what you save a month times those months, to the cent. WRONG: it doesn't add up or the tab changes.",
+    "Create the goal and look at it in Plan. RIGHT: there is only one, with that monthly amount and that total. WRONG: there are two, or another figure.",
+    "Tap “Undo”. RIGHT: the goal goes away and everything else stays the same. WRONG: it stays, or something else changes.",
+    "Do it again with “To the stash” if it is offered. RIGHT: it says how much less you will spend and your limit doesn't change. WRONG: a figure on Home changes."
+   ],
+   "ca": [
+    "A Inici, toca l'esquirol, «En què se me'n van els diners?», mira les que han pujat, marca'n una, «Treure» i «Fet». BÉ: proposa què fer amb el que t'estalvies. MALAMENT: no proposa res.",
+    "Tria «A una meta» i passa el dit pels mesos. BÉ: el total és el que estalvies al mes per aquells mesos, al cèntim. MALAMENT: no quadra o canvia de pestanya.",
+    "Crea la meta i mira-la a Pla. BÉ: n'hi ha una de sola, amb aquella quota i aquell total. MALAMENT: n'hi ha dues, o amb una altra xifra.",
+    "Toca «Desfer». BÉ: la meta desapareix i la resta continua igual. MALAMENT: s'hi queda, o canvia una altra cosa.",
+    "Repeteix-ho amb «Al rebost» si l'ofereix. BÉ: diu quant gastaràs de menys i el teu límit no canvia. MALAMENT: canvia alguna xifra d'Inici."
+   ]
+  }
+ },
+ {
+  "v": "4.26.352",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Qué suscripciones han subido",
+   "en": "Which subscriptions went up",
+   "ca": "Quines subscripcions han pujat"
+  },
+  "items": {
+   "es": [
+    "Pregúntale a la ardilla «¿En qué se me va el dinero?» y te enseña qué suscripciones han subido y cuánto más pagas al mes. Marca las que te sobren y te lleva a la página de baja de las más conocidas.",
+    "Si quieres, vigila las que des de baja y te avisa cuando vea un cobro parecido."
+   ],
+   "en": [
+    "Ask the squirrel “Where is my money going?” and it shows which subscriptions went up and how much more you pay a month. Tick the ones you don't need and it takes you to the cancellation page of the best-known ones.",
+    "If you like, it keeps an eye on the ones you cancel and lets you know when it sees a similar charge."
+   ],
+   "ca": [
+    "Pregunta a l'esquirol «En què se me'n van els diners?» i t'ensenya quines subscripcions han pujat i quant més pagues al mes. Marca les que et sobrin i et porta a la pàgina de baixa de les més conegudes.",
+    "Si vols, vigila les que donis de baixa i t'avisa quan vegi un cobrament semblant."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la ardilla y «¿En qué se me va el dinero?». BIEN: si alguna suscripción ha subido, sale un botón para verlas. MAL: ha subido una y no sale.",
+    "Toca ese botón. BIEN: cada una dice de cuánto a cuánto y desde qué mes, como sus cobros en Gastos. MAL: un importe o un mes no es ese.",
+    "Marca una y sigue. BIEN: dice lo que ahorras al mes y sale su página de baja, o que se da de baja en su web. MAL: abre otra página.",
+    "Deja puesto el aviso, toca «Listo» y luego «Ver lo que vigilo». BIEN: está en la lista y se puede quitar. MAL: no aparece o no se quita.",
+    "Mira lo que te queda en Inicio antes y después de marcarla. BIEN: es la misma cifra. MAL: cambia."
+   ],
+   "en": [
+    "On Home, tap the squirrel and “Where is my money going?”. RIGHT: if a subscription went up, there is a button to see them. WRONG: one went up and there is no button.",
+    "Tap that button. RIGHT: each one says from how much to how much and since which month, like its charges in Spending. WRONG: an amount or a month is different.",
+    "Tick one and carry on. RIGHT: it says what you save a month and shows its cancellation page, or that you cancel it on their website. WRONG: it opens another page.",
+    "Leave the alert on, tap “Done” and then “See what I'm watching”. RIGHT: it is on the list and you can remove it. WRONG: it isn't there or can't be removed.",
+    "Look at what you have left on Home before and after ticking it. RIGHT: it is the same figure. WRONG: it changes."
+   ],
+   "ca": [
+    "A Inici, toca l'esquirol i «En què se me'n van els diners?». BÉ: si alguna subscripció ha pujat, surt un botó per veure-les. MALAMENT: n'ha pujat una i no surt.",
+    "Toca aquell botó. BÉ: cadascuna diu de quant a quant i des de quin mes, com els seus cobraments a Despeses. MALAMENT: un import o un mes no és aquell.",
+    "Marca'n una i continua. BÉ: diu el que estalvies al mes i surt la seva pàgina de baixa, o que es dona de baixa al seu web. MALAMENT: obre una altra pàgina.",
+    "Deixa posat l'avís, toca «Fet» i després «Veure el que vigilo». BÉ: és a la llista i es pot treure. MALAMENT: no hi surt o no es treu.",
+    "Mira el que et queda a Inici abans i després de marcar-la. BÉ: és la mateixa xifra. MALAMENT: canvia."
+   ]
+  }
+ },
+ {
   "v": "4.26.351",
   "d": "2026-12-24",
   "t": {

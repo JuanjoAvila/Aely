@@ -1,3 +1,31 @@
+## [4.26.353] — 2026-12-24 · Candidata de beta: lo que se ahorra al dejar una suscripción, a una meta o a la despensa
+
+- **Por qué**: marcar una baja decía cuánto se ahorra y ahí se acababa. Ahora la ardilla pregunta qué hacer con ese dinero: apartarlo en una meta, dejarlo sin gastar o nada.
+- **La meta se crea como en Plan**: `metaNueva` y `metaCrear` salen de «Nueva meta» (`09-tab-debts-goals.js`) y las usan los dos sitios. Cuota y total, en céntimos; nada se guarda hasta el botón, y un doble toque crea una.
+- **«Deshacer»** quita esa meta por su `id`, y solo si sigue como nació. Si ya tiene dinero, un cambio o una reserva, se queda y lo dice. Con otra cartera delante no se crea ni se deshace nada.
+- **«A la despensa» no escribe nada**: la despensa se calcula con las cuentas, y subir el límite era lo contrario de guardar. Sin límite puesto no se ofrece.
+- **«N en vigilancia»**: los iconos van juntos; con más de tres, dos y «+n».
+- **Hoja aparte**: `chat-mover.js` va dentro de `public/chat-bajas.js`, que ya estaba en la lista de `public/sw.js`. Entran en ella los dos dibujos nuevos, `ardilla-guarda.webp` y `bellota.webp`, para que salgan también sin red.
+- **Peso**: la descarga principal queda en 640.600 B con gzip y 2.257.335 B minificada. Los topes no se tocan.
+- **Límite conocido**: si en otro móvil se apunta un gasto a esa meta y aquí se deshace antes de que llegue, la meta se quita y el gasto queda sin ella.
+- **Pruebas**: `chat-mover` (Node y navegador), nuevas; `chat-bajas`, ampliada.
+- **Descriptores de beta**: el cierre de lectores no suma nada sobre la 4.26.352: los lectores de lo nuevo ya venían con la pieza (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.352] — 2026-12-24 · Candidata de beta: la ardilla dice qué suscripciones han subido y ayuda a quitarlas
+
+- **Por qué**: saber en qué se va el dinero no basta si luego no se puede hacer nada. La respuesta a «¿En qué se me va el dinero?» lleva ahora a las suscripciones que han subido, a su página de baja y a vigilar si vuelven a cobrar.
+- **Qué es una subida** (`src/lazy/chat-bajas.js`): dos precios fijos, al céntimo, cada uno en dos periodos distintos (en una anual, uno y un año entre los dos). Una prorrata, un cobro doble, una devolución o un cambio de moneda no lo son. Los cobros son los del calendario de suscripciones; de un recibo compartido cuenta su parte.
+- **Páginas de baja**: catorce servicios, con la página de ayuda oficial de cada uno apuntada al lado. Del resto se dice que se da de baja en su web, sin enlace.
+- **El aviso** solo afirma que han vuelto a cobrar si cuadran nombre e importe; si no, dice «mira este cobro». Un cobro de madrugada es del día que era en España (`diaMadrid`).
+- **Datos nuevos en el estado**: `subsVigila` (qué se vigila y desde cuándo) y `subsAvisado` (los cargos ya avisados), dos listas con `id` que `fusionarEstado3` une fila a fila, también en un móvil con la 4.26.351. No se cuentan en ninguna cifra. Sin migración ni cambio en el servidor.
+- **Límites conocidos**: dos móviles sin red pueden avisar una vez cada uno, y restaurar una copia de antes del aviso lo repite.
+- **Hoja aparte**: `public/chat-bajas.js` se pide al hacer la pregunta o, con algo vigilado, tres segundos después de abrir. Si no llega, la respuesta sale como antes. Entra en la lista de `public/sw.js`.
+- **Peso**: la descarga principal queda en 640.478 B con gzip y 2.257.032 B minificada. El tope del minificado sube de 2204 a 2208 KiB, casi todo por los textos en tres idiomas; el de gzip no se toca. Vuelve a 2188 con la rama de peso, y hasta entonces nada con este tope va a producción.
+- **Pruebas**: `chat-bajas` (Node y navegador), nuevas.
+- **Descriptores de beta**: el cierre de lectores no suma nada sobre la 4.26.351: los lectores de lo nuevo ya venían con la pieza (`cierre-registro`, 0 huecos).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.351] — 2026-12-24 · Candidata de beta: «Pregúntame» es una conversación con la ardilla
 
 - **Por qué**: «Pregúntame» era una lista de temas de ayuda, y lo que se quiere saber es de dinero propio. Al tocar la ardilla se abre una conversación con tres preguntas; los temas siguen en «Más ayuda».

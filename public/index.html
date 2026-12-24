@@ -12400,6 +12400,14 @@ function peekSavedLang(){
 
 
 
+// Chat de la ardilla: «Ver cuáles han subido», la baja y el aviso si vuelven a cobrar (src/lazy/chat-bajas*.js).
+
+
+
+// Chat de la ardilla: qué hacer con lo que se ahorra (src/lazy/chat-mover.js).
+
+
+
 // Gastos v5, tanda 5: hoja de Filtros definitiva (SPEC §7) y adiós a «Actualizar gastos».
 
 
@@ -37128,6 +37136,18 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
   if(una&&una.value!==v) return editReservaRule(s,una,{name:una.name||"",kind:"fixed",value:v,goalId:goalId});
   return s;
 }
+/* Una meta nueva y cómo entra en el estado. La usan «Nueva meta» y el chat de la ardilla: las dos tienen que dar la misma. PURAS.
+   Con el mismo `g` dos veces entra una (doble toque), y con `ruleId` su reserva nace en la MISMA escritura: necesita que la meta exista
+   y no esté cumplida. */
+function metaNueva(f){
+  const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
+  return {id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+}
+function metaCrear(s,g,ruleId){
+  if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;
+  const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])});
+  return ruleId&&g.monthly>0&&!g.done?metaReservaSync(n,g.id,true,g.monthly,ruleId):n;
+}
 function metaTieneRegla(state,goalId){ return ((state.settings&&state.settings.reservaRules)||[]).some(function(r){ return r&&r.goalId===goalId; }); }
 function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
   const [form,setForm]=useState(function(){ return Object.assign(goalEditDraft(goal),{restarPres:metaTieneRegla(state,goal.id)&&reservaMetaActiva(state,goal.id)}); });
@@ -37699,11 +37719,8 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     sentRef.current=true;
     const sv=parseFloat(String(form.saved).replace(',','.'))||0;
     const mo=parseFloat(String(form.monthly).replace(',','.'))||0;
-    const done=sv>=tg;
-    const rid=uid();
-    const g={id:uid(),name:form.name||t("gl_newdefault"),emoji:form.emoji||"🎯",target:tg,saved:sv,deadline:form.deadline||null,monthly:mo>0?mo:null,color:"#5FD08A",createdAt:new Date().toISOString(),done:done,doneAt:done?new Date().toISOString():null};
-    // Con el interruptor puesto, la regla nace en la MISMA escritura que la meta (necesita que exista y no esté cumplida).
-    set(function(s){ const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])}); return form.restarPres===true&&mo>0&&!done?metaReservaSync(n,g.id,true,mo,rid):n; });
+    const g=metaNueva({name:form.name,emoji:form.emoji,target:tg,saved:sv,deadline:form.deadline,monthly:mo}), rid=form.restarPres===true?uid():null;
+    set(function(s){ return metaCrear(s,g,rid); });
     closeAdd();
   };
   // Aportar a una meta: hoja propia con teclado numérico in-app (como el + de gastos) y elección
@@ -41097,7 +41114,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="421b542c23022479d4678b7a768c816caf5a1fd1373f2c274f85abe901ccd68b";
+var _rnSha="6fbacd0aa6017a61e9fbff56422f073a6618c03ae2cd2a4dc7e6c002ccb7fc37";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -52809,6 +52826,20 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
+  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
+     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
+  useEffect(function(){
+    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
+    let vivo=true;
+    const tm=setTimeout(function(){
+      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
+        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
+        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
+        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
+      }).catch(function(){});
+    },3000);
+    return function(){ vivo=false; clearTimeout(tm); };
+  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
     const g=gamifOf(vista, totals, budgetStreak);
