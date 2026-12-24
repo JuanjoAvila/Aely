@@ -714,8 +714,6 @@ export const E2E_MAP = [
   ...["src/modules/19-compartir-datos.js", "src/lazy/compartir-datos.js", "src/modules/15-import-hoja.js", "public/sw.js"].map((file) => ({ file, specs: ["e2e/diseno-240-plan-ajustes.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   // La red se corta a mitad de una actualización (23/12/2026): el index nuevo no entra sin sus trozos.
   { file: "public/sw.js", specs: ["e2e/sw-red-cortada.spec.mjs", "e2e/web-version-nueva.spec.mjs"] },
-  // El enlace del correo lo lee 00-core y lo respeta 12-boot: suelta, cada pieza sale verde (24/12).
-  { file: "src/modules/00-core.js", specs: ["e2e/sw-red-cortada.spec.mjs"] },
   // Conversor de monedas (i307): también va aparte; `compartir-perezoso` lo abre sin red y `divisas-sin-cambio` hace cuentas.
   { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
   // Importar el histórico del banco (recorte-312): también va aparte; `compartir-perezoso` lo abre sin red y sin copia.
@@ -1005,7 +1003,7 @@ export const E2E_MAP = [
     "e2e/ajustes-entrar.spec.mjs",
   ] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/ajustes-entrar.spec.mjs"] },
-  { file: "src/modules/12-boot.js", specs: ["e2e/sw-red-cortada.spec.mjs", "e2e/web-version-nueva.spec.mjs", "e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
+  { file: "src/modules/12-boot.js", specs: ["e2e/web-version-nueva.spec.mjs", "e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
   { file: "src/modules/13-hogar.js", specs: ["e2e/cartera-orden-hogar.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: [ "e2e/fin31-cartera-moneda.spec.mjs", "e2e/ux16-ajustador.spec.mjs", "e2e/ux16-round9-haptics.spec.mjs",
     "e2e/plan-ola-web.spec.mjs",

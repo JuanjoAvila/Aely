@@ -440,7 +440,6 @@ const steps = [
   ["ingresos-como-recibos", ["node", "tests/ingresos-como-recibos.test.mjs"]],
   ["traspasos-tedeben-230", ["node", "tests/traspasos-tedeben-230.test.mjs"]],
   ["traspaso-nombre-234", ["node", "tests/traspaso-nombre-234.test.mjs"]],
-  ["traspaso-guardado-transferencia", ["node", "--test", "tests/traspaso-guardado-transferencia.test.mjs"]],
   ["enlace-otro-banco-231", ["node", "tests/enlace-otro-banco-231.test.mjs"]],
   ["cifras-por-idioma", ["node", "tests/cifras-por-idioma.test.mjs"]],
   ["rol-cuenta-sin-salto", ["node", "tests/rol-cuenta-sin-salto.test.mjs"]],

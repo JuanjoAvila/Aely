@@ -167,7 +167,7 @@ for (const [lang, texto, rec, solo] of [["es", "2 recibos · 1 deuda", "2 recibo
   }
 }
 
-test("portada: tres en «Por revisar», «Todos ›» abre la gestión y «Por pagar» en dos líneas", async ({ page }) => {
+test("portada: tres en «Para revisar», «Todos ›» abre la gestión y «Por pagar» en dos líneas", async ({ page }) => {
   const recibos = await abre(page, { width: 360, height: 780 });
   const review = recibos.getByTestId("plan-review");
   // Cuatro sin cargo y la luz, que cobró distinto con otro nombre (P1-11).

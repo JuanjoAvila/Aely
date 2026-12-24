@@ -49,11 +49,11 @@ const intacto = async (page, par, cats) => {
 
 test("★ el dividendo de céntimos cuenta hasta que él lo dice, se ve lo que es y «No es un dividendo» lo devuelve", async ({ page }) => {
   const suelta = await abre(page, CENTIMOS);
-  await expect.poll(() => desglose(page)).toBe("entran 912,77 € − salen 13,67 €");
+  await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
   await suelta.click();
   const ficha = page.locator(".v4-exp-sheet");
   await ficha.getByTestId("exp-dividendo-si").click();
-  await expect.poll(() => desglose(page)).toBe("entran 912,30 € − salen 13,20 €");
+  await expect.poll(() => desglose(page)).toBe("entra 912,30 € − sale 13,20 €");
   await enteroEnTitulo(suelta.locator(".nm-title"));
   await expect(suelta.locator(".nm-sub")).not.toContainText("Dividendo");
   await expect(gastosRoot(page).locator(`.gx-gris-it[data-gris-id="${CENTIMOS[1].id}"] .gx-gris-it-nm`)).toHaveText("Dividendo reinvertido");
@@ -64,20 +64,20 @@ test("★ el dividendo de céntimos cuenta hasta que él lo dice, se ve lo que e
   expect(await no.evaluate((el) => parseFloat(getComputedStyle(el).marginBottom))).toBeGreaterThanOrEqual(12);
   await no.click();
   await expect(page.locator(".toast")).toHaveText(/^Vuelve a contar en .*Ingreso/);
-  await expect.poll(() => desglose(page)).toBe("entran 912,77 € − salen 13,67 €");
+  await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
   await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(1);   // el mismo botón es la única vuelta atrás
   await intacto(page, CENTIMOS, ["ingreso", "otros"]);
 });
 
 test("★ de más de un euro cuenta hasta que él dice que es un dividendo", async ({ page }) => {
   const suelta = await abre(page, DUDA);
-  await expect.poll(() => desglose(page)).toBe("entran 919,61 € − salen 20,51 €");
+  await expect.poll(() => desglose(page)).toBe("entra 919,61 € − sale 20,51 €");
   await expect(suelta.locator(".nm-title")).toHaveText("Movimiento");
   await suelta.click();
   const ficha = page.locator(".v4-exp-sheet"), si = ficha.getByTestId("exp-dividendo-si");
   await expect(ficha.getByTestId("exp-traspaso-no")).toHaveCount(0);
   await si.click();
-  await expect.poll(() => desglose(page)).toBe("entran 912,30 € − salen 13,20 €");
+  await expect.poll(() => desglose(page)).toBe("entra 912,30 € − sale 13,20 €");
   await enteroEnTitulo(suelta.locator(".nm-title"));
   await expect(si).toHaveCount(0);
   await expect(ficha.getByTestId("exp-traspaso-no")).toBeVisible();
@@ -91,7 +91,7 @@ test("★ elegir Inversión en la lista de categorías mueve solo esa fila y no 
   await expect(ficha.getByTestId("exp-dividendo-si")).toBeVisible();
   await ficha.locator('[data-testid$="-cat-more"], [data-testid$="-cat-elegida"]').first().click();
   await page.locator('.v4-ficha-cat-sheet [data-testid="expense-all-cat-inversion"]').click();
-  await expect.poll(() => desglose(page)).toBe("entran 919,61 € − salen 13,20 €");
+  await expect.poll(() => desglose(page)).toBe("entra 919,61 € − sale 13,20 €");
   await expect(ficha.getByTestId("exp-traspaso-derivado")).toHaveCount(0);
   await expect(suelta.locator(".nm-title")).toHaveText("Movimiento");
   await intacto(page, DUDA, ["ingreso", "inversion"]);
@@ -104,7 +104,7 @@ for (const [caso, deleted] of [["", []], [", ni al borrar una igual de otro banc
   const [entra, sale] = CENTIMOS, otra = fila(6, "trade_republic", 21, -0.47, "Movimiento", "ingreso"), par = [otra, sale];
   const si = "traspasoNo|dividendo|" + JSON.stringify([entra, sale].map((f) => [f.id, JSON.stringify([f.ent, f.date.slice(0, 10), f.amount, f.merchant])]).concat("si"));
   const suelta = await abre(page, par, { deleted, reciboNo: [si], reciboNoAt: { [si]: now.getTime() - 3600000 } }), ficha = page.locator(".v4-exp-sheet");
-  await expect.poll(() => desglose(page)).toBe("entran 912,77 € − salen 13,67 €");
+  await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
   for (const f of [suelta, gastosRoot(page).locator(`button.v4-mov[data-expense-id="${sale.id}"]`)]) {
     await f.click();
     await expect(ficha.locator('[data-testid$="-cat-more"], [data-testid$="-cat-elegida"]').first()).toBeVisible();

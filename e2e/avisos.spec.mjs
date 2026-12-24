@@ -123,7 +123,7 @@ const FRASES = {
     borrar: "You can delete your account and data in Settings.", fuera: "Here we only handle app problems and ideas.", otro: "Other", abrir: "Open help", bancos: "My banks", ajustes: "Go to Settings", menu: "Report a problem" },
   ca: { env: "Enviat", dato: "Ens falta una dada. Amb quin banc et passa?", sabido: "Ja ho sabem: ens ho ha explicat més gent.", arreglado: "Arreglat a la versió 4.0.0",
     ayuda: "Això està explicat a l'ajuda.", apuntada: "Apuntada. Si la demana més gent, l'estudiarem.", no: "De moment no la farem.", banco: "Ara mateix el teu banc no respon. Prova-ho més tard.",
-    borrar: "Pots esborrar el teu compte i les teves dades des d'Ajustos.", fuera: "Aquí només mirem errors i idees de l'app.", otro: "Altre", abrir: "Obre l'ajuda", bancos: "Els meus bancs", ajustes: "Ves a Ajustos", menu: "Explica un problema" },
+    borrar: "Pots esborrar el teu compte i les teves dades des d'Ajustos.", fuera: "Aquí només mirem errors i idees de l'app.", otro: "Altre", abrir: "Obre l'ajuda", bancos: "Els meus bancs", ajustes: "Ves a Ajustos", menu: "Explicar un problema" },
 };
 const CASOS = [["01", null], ["02", "dato"], ["2b", "dato"], ["03", "sabido"], ["04", "arreglado"], ["4b", "arreglado"], ["05", "ayuda"], ["06", "apuntada"], ["07", "no"], ["08", "banco"], ["09", "borrar"], ["10", "fuera"], ["99", "del-futuro"]];
 const RESUELTOS = CASOS.filter(([, e]) => e).map(([n, e]) => (e === "arreglado" ? { id: "av-" + n, v: "4.0.0" } : { id: "av-" + n, e }));

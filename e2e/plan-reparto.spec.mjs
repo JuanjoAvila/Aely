@@ -145,7 +145,7 @@ test("Deudas: puertas de siempre — editar, amortizar, poner día y archivadas 
   await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
   const deudas = page.locator('[data-seg="deudas"]');
   // Deuda sin día: la fila lo dice y la ficha deja ponerlo.
-  await expect(deudas.locator('[data-debt-id="d3"]')).toContainText("Sin día de cargo");
+  await expect(deudas.locator('[data-debt-id="d3"]')).toContainText("Falta el día");
   await deudas.locator('[data-debt-id="d3"]').click();
   const ficha = page.getByTestId("plan-deuda-ficha");
   await ficha.locator('[data-act="ficha-poner-dia"]').click();
@@ -206,7 +206,7 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
   await expect(hoja.locator('.cas-row[data-k="deu"] .cas-sub')).toHaveText("1 deuda");
   await hoja.locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
-  await expect(det).toContainText("Sin aportación");
+  await expect(det).toContainText("Sin aportación configurada");
   await expect(det.getByTestId("rpt-aho-sugerencia")).toContainText(/52,00/);
   await expect(det).toContainText("Fondo indexado");
 });
@@ -228,5 +228,5 @@ test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", 
   await hoja.locator(".rpt-sx").click();
   await expect(hoja).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText(/entran 1\.500,00.*salen 3,20/);
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText(/entra 1\.500,00.*sale 3,20/);
 });

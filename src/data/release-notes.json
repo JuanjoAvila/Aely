@@ -1,55 +1,5 @@
 [
  {
-  "v": "4.26.353",
-  "d": "2026-12-24",
-  "t": {
-   "es": "Textos más claros",
-   "en": "Clearer wording",
-   "ca": "Textos més clars"
-  },
-  "items": {
-   "es": [
-    "Plan, Gastos, Deudas y Metas dicen lo mismo con menos palabras, y cada cosa se llama igual en todas las pantallas.",
-    "Si algo no se ha podido guardar, el aviso lo dice y te propone volver a intentarlo.",
-    "Si te quedas sin conexión justo cuando la app se actualiza, sigue funcionando con la versión que tenías."
-   ],
-   "en": [
-    "Plan, Spending, Debts and Goals say the same in fewer words, and each thing has the same name on every screen.",
-    "If something may not have been saved, the message says so and suggests trying again.",
-    "If you lose your connection just as the app updates, it keeps working with the version you had."
-   ],
-   "ca": [
-    "Pla, Despeses, Deutes i Metes diuen el mateix amb menys paraules, i cada cosa es diu igual a totes les pantalles.",
-    "Si alguna cosa no s'ha pogut desar, l'avís ho diu i et proposa tornar-ho a provar.",
-    "Si et quedes sense connexió just quan l'app s'actualitza, continua funcionant amb la versió que tenies."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Plan, entra en Recibos y lee la pantalla. BIEN: las frases se entienden a la primera y las cifras son las de siempre. MAL: una frase cortada, rara o con otra cifra.",
-    "Toca un recibo ya pagado. BIEN: dice «Unido» y el cargo que lo pagó. MAL: dice «Enlazado» o no dice nada.",
-    "En Plan, abre Deudas y toca una para editarla, sin guardar. BIEN: el botón de quitarla dice «Borrar». MAL: se sale del botón o dice «Eliminar».",
-    "En Gastos, abre la ficha de un gasto y lee sus opciones. BIEN: ningún texto se corta ni se monta con otro. MAL: algo no se lee entero.",
-    "Actualiza la app, ponla en modo avión y ábrela otra vez. BIEN: Inicio, Gastos, Plan y Cartera se abren. MAL: alguna dice «Sin conexión» o no se abre."
-   ],
-   "en": [
-    "In Plan, open Bills and read the screen. RIGHT: the sentences are clear at first read and the figures are the usual ones. WRONG: a sentence is cut, odd or has another figure.",
-    "Tap a bill that is already paid. RIGHT: it says which charge paid it. WRONG: it says nothing.",
-    "In Plan, open Debts and tap one to edit it, without saving. RIGHT: the button to remove it says “Delete”. WRONG: the text doesn't fit the button.",
-    "In Spending, open an expense and read its options. RIGHT: no text is cut or overlaps another. WRONG: something can't be read in full.",
-    "Update the app, turn on airplane mode and open it again. RIGHT: Home, Spending, Plan and Portfolio open. WRONG: one says “No connection” or doesn't open."
-   ],
-   "ca": [
-    "A Pla, entra a Rebuts i llegeix la pantalla. BÉ: les frases s'entenen a la primera i les xifres són les de sempre. MALAMENT: una frase tallada, estranya o amb una altra xifra.",
-    "Toca un rebut ja pagat. BÉ: diu «Unit» i el càrrec que el va pagar. MALAMENT: diu «Enllaçat» o no diu res.",
-    "A Pla, obre Deutes i toca'n un per editar-lo, sense desar. BÉ: el botó de treure'l diu «Esborra». MALAMENT: el text surt del botó.",
-    "A Despeses, obre la fitxa d'una despesa i llegeix les opcions. BÉ: cap text es talla ni es munta amb un altre. MALAMENT: alguna cosa no es llegeix sencera.",
-    "Actualitza l'app, posa-la en mode avió i torna-la a obrir. BÉ: Inici, Despeses, Pla i Cartera s'obren. MALAMENT: alguna diu «Sense connexió» o no s'obre."
-   ]
-  }
- },
- {
   "v": "4.26.352",
   "d": "2026-12-24",
   "t": {
