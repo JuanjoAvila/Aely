@@ -865,7 +865,7 @@ function reciboNoPon(s,claves,vetar,ahora){
    (revisión de la 231). */
 /* Tampoco caducan «no es un traspaso mío» (`traspasoNo|…`) ni las parejas de dividendo, que empiezan igual: si cayeran,
    una pareja volvería sola y la otra se quedaría sin contar. */
-function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0; }
+function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0||k.indexOf("pagoDec|")===0; }
 function reciboNoTope(no,at){
   var claves=Object.keys(at);
   if(claves.length>RECIBO_NO_MAX) claves.sort(function(a,b){ return (reciboNoEsAlias(b)-reciboNoEsAlias(a))||(at[b]-at[a]); }).slice(RECIBO_NO_MAX).forEach(function(k){ delete at[k]; });

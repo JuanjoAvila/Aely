@@ -256,6 +256,52 @@ function pagoPropuestaViva(state, tipo, gid, e, destino){
   if(vjCents(ahora.amount)!==vjCents(e.amount)) return null;
   return ahora;
 }
+/* ARREGLO 6 DEL PR #375 (NO de Chatin sobre 79fa3b09): registro de decisión por cargo.
+   Cada confirmación de un cargo como pago (en una deuda o en un viaje) deja en `reciboNo` un asiento duradero
+   `pagoDec|[cargo, confirmación, tipo, destino, céntimos]`, con la identidad de ESA confirmación, el destino y lo
+   que bajó. Viaja y se une con `reciboNo` (clave a clave, por hora), así que un «Deshacer» lo retira en todos los
+   móviles. Al juntar dos móviles, `pagoDecisionesConcilia` mira cada cargo: si sus asientos vivos apuntan a
+   destinos distintos, se queda uno, el de clave menor (mismo ganador en los dos móviles y en cualquier orden), y
+   los demás se deshacen: se devuelve a esa deuda lo que bajó o se quita ese pago del viaje. El asiento perdedor
+   se retira con `reciboNoPon`, que lo fecha después de lo que constaba, para que no vuelva del otro móvil.
+   Una deuda confirmada por un móvil con versión anterior solo tiene `deudaPagoOk|cargo`, sin asiento: cuenta como
+   decisión de deuda de destino desconocido y, si choca con un viaje, gana la deuda (no se sabe cuánto bajó ni de
+   qué deuda). Un pago de viaje sin asiento (versión anterior) cuenta como decisión de ese viaje. */
+const PAGO_DEC="pagoDec|";
+function pagoDecClave(bankId,conf,tipo,dest,cent){ return PAGO_DEC+JSON.stringify([String(bankId),String(conf),tipo,String(dest),cent]); }
+function pagoDecLee(k){
+  const s=String(k||""); if(s.indexOf(PAGO_DEC)!==0) return null;
+  try{ const a=JSON.parse(s.slice(PAGO_DEC.length)); return Array.isArray(a)&&a.length===5?{k:s,b:String(a[0]),c:String(a[1]),t:a[2],d:String(a[3]),n:Number(a[4])||0}:null; }catch(e){ return null; }
+}
+function pagoDecDe(state,bankId){
+  return (state&&state.reciboNo||[]).map(pagoDecLee).filter(function(x){ return x&&x.b===String(bankId); });
+}
+function pagoConfNueva(){ return Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6); }
+function pagoDecPon(state,bankId,conf,tipo,dest,cent){
+  return Object.assign({},state,reciboNoPon(state,[pagoDecClave(bankId,conf,tipo,dest,cent)],true,Date.now()));
+}
+/* La confirmación que dejó este cambio: el asiento que está en `despues` y no en `antes`. */
+function pagoDecNuevaEntre(antes,despues,bankId){
+  const prev={}; (antes&&antes.reciboNo||[]).forEach(function(k){ prev[String(k)]=1; });
+  return pagoDecDe(despues,bankId).find(function(x){ return !prev[x.k]; })||null;
+}
+/* Devuelve `cent` céntimos a la deuda y recalcula si sigue liquidada y su plazo con el saldo que queda. */
+function deudaDevuelve(x,cent,antes){
+  let nd=Object.assign({},x,{value:+((Number(x.value)||0)+cent/100).toFixed(2)});
+  if(antes){
+    if("balloon" in antes&&!("balloon" in nd)) nd.balloon=antes.balloon;
+    if("restoDe" in antes&&!("restoDe" in nd)) nd.restoDe=antes.restoDe;
+  }
+  if(nd.settledAt&&debtBalance(nd)>0.005){
+    delete nd.settledAt;
+    if(antes&&antes.months!=null&&!antes.settledAt) nd.months=antes.months;
+    else if(nd.months!=null){
+      const paid=debtCuotasDesdeAncla(nd), am=debtAmort(nd);
+      if(paid<nd.months&&Math.round(am*100)>0){ const rem=debtBalance(nd), n=cuotasQueQuedan(rem-(nd.balloon||0),am); nd.months=paid+(n>0?n:(nd.balloon>0?1:0)); }
+    }
+  }
+  return nd;
+}
 function deudaAplicarPropuesta(state, e, debtId){
   if(!state||!e||!e.id||!debtId) return state;
   if(pagoYaContado(state,e.id)) return state;
@@ -269,7 +315,8 @@ function deudaAplicarPropuesta(state, e, debtId){
   const upd=deudaAmortizada(d, bal, amt);
   if(upd===d) return state;
   const debts=(state.debts||[]).map(function(x){ return x.id===debtId?upd:x; });
-  return Object.assign({},state,{debts:debts},reciboNoPon(state,[DEUDA_PAGO_OK+"|"+e.id],true));
+  const marcado=Object.assign({},state,{debts:debts},reciboNoPon(state,[DEUDA_PAGO_OK+"|"+e.id],true));
+  return pagoDecPon(marcado,e.id,pagoConfNueva(),"d",debtId,Math.round(amt*100));
 }
 function deudaDescartarPropuesta(state, bankId){
   if(!state||!bankId) return state;
@@ -288,12 +335,18 @@ function deudaPagoDeshacerDe(antes, despues, debtId, bankId){
   const a=(antes.debts||[]).find(function(x){ return x&&x.id===debtId; });
   const b=(despues.debts||[]).find(function(x){ return x&&x.id===debtId; });
   if(!a||!b||a===b) return null;
-  return {debtId:debtId, bankId:bankId, antes:pagoCopia(a), despues:pagoCopia(b)};
+  const dec=pagoDecNuevaEntre(antes,despues,bankId);
+  return {debtId:debtId, bankId:bankId, antes:pagoCopia(a), despues:pagoCopia(b), conf:dec?dec.c:null};
 }
 function deudaDeshacerPago(state, u){
   if(!state||!u||!u.debtId||!u.bankId||!u.antes||!u.despues) return state;
   const ok=DEUDA_PAGO_OK+"|"+u.bankId;
   if(!(state.reciboNo||[]).some(function(k){ return String(k)===ok; })) return state;
+  const decs=pagoDecDe(state,u.bankId).filter(function(x){ return x.t==="d"&&x.d===String(u.debtId); });
+  /* El token vale solo para SU confirmación: si el cargo se deshizo y se volvió a aceptar, el asiento de ahora
+     es otro y un «Deshacer» viejo no toca nada. Sin asiento (confirmado por una versión anterior), como antes. */
+  if(u.conf){ if(!decs.some(function(x){ return x.c===String(u.conf); })) return state; }
+  else if(decs.length) return state;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===u.debtId; });
   let debts=state.debts;
   if(d){
@@ -302,28 +355,93 @@ function deudaDeshacerPago(state, u){
     else{
       const devuelto=+(Number(u.antes.value)-Number(u.despues.value)).toFixed(2);
       nd=Object.assign({},d,{value:+((Number(d.value)||0)+(devuelto>0?devuelto:0)).toFixed(2)});
-      if(nd.settledAt&&nd.settledAt===u.despues.settledAt&&!u.antes.settledAt) delete nd.settledAt;
-      if(u.antes.months!=null&&nd.months===u.despues.months) nd.months=u.antes.months;
+      /* Fallo 1: si después otra amortización liquidó la deuda, settledAt es de esa otra y se quedaba con saldo.
+         Se recalcula con el saldo que queda, y el plazo también si la liquidación lo había dejado en lo pagado. */
+      if(nd.settledAt&&!u.antes.settledAt&&debtBalance(nd)>0.005){
+        delete nd.settledAt;
+        if(nd.months!=null){
+          const paid=debtCuotasDesdeAncla(nd), am=debtAmort(nd);
+          if(Math.round(am*100)>0){ const n=cuotasQueQuedan(debtBalance(nd)-(nd.balloon||0),am); nd.months=paid+(n>0?n:(nd.balloon>0?1:0)); }
+          else if(u.antes.months!=null) nd.months=u.antes.months;
+        }
+      }else if(u.antes.months!=null&&nd.months===u.despues.months) nd.months=u.antes.months;
       if("balloon" in u.antes&&!("balloon" in nd)&&!("balloon" in u.despues)) nd.balloon=u.antes.balloon;
       if("restoDe" in u.antes&&!("restoDe" in nd)&&!("restoDe" in u.despues)) nd.restoDe=u.antes.restoDe;
     }
     debts=state.debts.map(function(x){ return x===d?nd:x; });
   }
-  return Object.assign({},state,{debts:debts},reciboNoPon(state,[ok],false));
+  const fuera=[ok].concat(decs.map(function(x){ return x.k; }));
+  return Object.assign({},state,{debts:debts},reciboNoPon(state,fuera,false,Date.now()));
 }
 function viajePagoDeshacerDe(despues, gid, bankId){
   const g=((despues&&despues.shared)||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
   const p=g&&(g.viaje.pagos||[]).find(function(x){ return x&&x.bankId===bankId; });
-  return p?{gid:gid, bankId:bankId, pagoId:p.id}:null;
+  if(!p) return null;
+  const dec=pagoDecDe(despues,bankId).find(function(x){ return x.t==="v"&&x.d===String(gid); });
+  return {gid:gid, bankId:bankId, pagoId:p.id, conf:dec?dec.c:null};
 }
 function viajeDeshacerPago(state, u){
   if(!state||!u||!u.gid||!u.pagoId) return state;
   const g=(state.shared||[]).find(function(x){ return x&&x.id===u.gid&&x.viaje; });
   if(!g||!(g.viaje.pagos||[]).some(function(p){ return p&&p.id===u.pagoId; })) return state;
-  return Object.assign({},state,{shared:state.shared.map(function(x){
+  const fuera=u.bankId?pagoDecDe(state,u.bankId).filter(function(x){ return x.t==="v"&&x.d===String(u.gid); }):[];
+  if(u.conf&&fuera.length&&!fuera.some(function(x){ return x.c===String(u.conf); })) return state;
+  const sinPago=Object.assign({},state,{shared:state.shared.map(function(x){
     return x!==g?x:Object.assign({},x,{viaje:Object.assign({},x.viaje,{pagos:x.viaje.pagos.filter(function(p){ return !(p&&p.id===u.pagoId); })})});
   })});
+  return fuera.length?Object.assign({},sinPago,reciboNoPon(sinPago,fuera.map(function(x){ return x.k; }),false,Date.now())):sinPago;
 }
+/* Junta las decisiones de cada cargo después de sincronizar (11-app-main, tras reciboNoUnion).
+   Por cargo: asientos vivos (un asiento de deuda sin su deudaPagoOk, o de viaje sin su pago, ya se deshizo y se
+   retira) más las decisiones sin asiento de móviles anteriores. Si hay dos destinos o más, gana el de clave menor
+   ("d|" de una deuda anterior, luego "d|<deuda>", luego "v|<viaje>"), igual en los dos móviles y en cualquier orden,
+   y los otros se deshacen. */
+function pagoDecisionesConcilia(state){
+  if(!state) return state;
+  const asientos=(state.reciboNo||[]).map(pagoDecLee).filter(Boolean);
+  const marcasOk={};
+  (state.reciboNo||[]).forEach(function(k){ const s=String(k); if(s.indexOf(DEUDA_PAGO_OK+"|")===0) marcasOk[s.slice(DEUDA_PAGO_OK.length+1)]=1; });
+  const pagosViaje={};
+  (state.shared||[]).forEach(function(g){ const v=g&&g.viaje; if(v) (v.pagos||[]).forEach(function(p){ if(p&&p.bankId){ const l=pagosViaje[p.bankId]=pagosViaje[p.bankId]||[]; if(l.indexOf(String(g.id))<0) l.push(String(g.id)); } }); });
+  if(!asientos.length&&!Object.keys(marcasOk).length) return state;
+  const cargos={};
+  asientos.forEach(function(x){ cargos[x.b]=1; });
+  Object.keys(marcasOk).forEach(function(b){ if(pagosViaje[b]) cargos[b]=1; });
+  let out=state; const quitar=[];
+  Object.keys(cargos).forEach(function(b){
+    const v=[];
+    asientos.filter(function(x){ return x.b===b; }).forEach(function(x){
+      if(x.t==="d"&&!marcasOk[b]){ quitar.push(x.k); return; }
+      if(x.t==="v"&&(pagosViaje[b]||[]).indexOf(x.d)<0){ quitar.push(x.k); return; }
+      v.push(x);
+    });
+    const todas=v.slice();
+    if(marcasOk[b]&&!v.some(function(x){ return x.t==="d"; })) todas.push({t:"d",d:"",imp:true});
+    (pagosViaje[b]||[]).forEach(function(gid){ if(!v.some(function(x){ return x.t==="v"&&x.d===gid; })) todas.push({t:"v",d:gid,imp:true}); });
+    const clave=function(x){ return x.t+"|"+(x.imp&&x.t==="d"?"":x.d); };
+    const ds=todas.map(clave).filter(function(k,i,a){ return a.indexOf(k)===i; }).sort();
+    if(ds.length<2) return;
+    const gana=ds[0];
+    todas.forEach(function(x){
+      if(clave(x)===gana) return;
+      if(x.t==="v"){
+        out=Object.assign({},out,{shared:(out.shared||[]).map(function(g){
+          if(!g||!g.viaje||String(g.id)!==x.d) return g;
+          return Object.assign({},g,{viaje:Object.assign({},g.viaje,{pagos:(g.viaje.pagos||[]).filter(function(p){ return !(p&&String(p.bankId)===b); })})});
+        })});
+        if(!x.imp) quitar.push(x.k);
+      }else if(!x.imp){
+        out=Object.assign({},out,{debts:(out.debts||[]).map(function(d){ return d&&String(d.id)===x.d?deudaDevuelve(d,x.n):d; })});
+        quitar.push(x.k);
+      }
+    });
+    const quedaDeuda=ds.indexOf(gana)===0&&gana.indexOf("d|")===0;
+    if(!quedaDeuda&&marcasOk[b]) quitar.push(DEUDA_PAGO_OK+"|"+b);
+  });
+  if(quitar.length) out=Object.assign({},out,reciboNoPon(out,quitar.filter(function(k,i){ return quitar.indexOf(k)===i; }),false,Date.now()));
+  return out;
+}
+
 /* El aviso de abajo con «Deshacer», el mismo en Deudas y en Viaje. */
 function PagoDeshacerAviso({aviso, onDeshacer}){
   if(!aviso) return null;
@@ -362,7 +480,8 @@ function viajeAplicarPago(state, gid, e, aQuien){
   const g=(state.shared||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
   if(!g) return state;
   const pago={id:uid(), de:g.viaje.yo||g.people[0], a:aQuien, amount:+(vjCents(e.amount)/100).toFixed(2), bankId:e.id, date:e.date};
-  return Object.assign({},state,{shared:state.shared.map(function(x){
+  const conPago=Object.assign({},state,{shared:state.shared.map(function(x){
     return x!==g?x:Object.assign({},x,{viaje:Object.assign({},x.viaje,{pagos:(x.viaje.pagos||[]).concat([pago])})});
   })});
+  return pagoDecPon(conPago,e.id,pagoConfNueva(),"v",gid,vjCents(e.amount));
 }

@@ -346,6 +346,7 @@ function sincroniza(local, nube, du){
   Object.assign(out,plan);
   if(est.fusion) est.fusion.claves.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(est.fusion.estado,k)) out[k]=est.fusion.estado[k]; else delete out[k]; });
   if(local.reciboNo||nube.reciboNo) Object.assign(out,c.reciboNoUnion(local,nube));
+  if(typeof c.pagoDecisionesConcilia==="function") out=c.pagoDecisionesConcilia(out);
   return {out, conflictosPlan:(plan._planSync&&plan._planSync.conflicts)||[], conflictosEstado:(est._stateSync&&est._stateSync.conflictos)||[]};
 }
 const sellos=s=>Object.assign({},s,{_planSync:{owner:"u",base:{fixed:[],debts:JSON.parse(JSON.stringify(s.debts||[]))}},_stateSync:{owner:"u",base:JSON.parse(JSON.stringify(c.estadoSyncBase(s)))}});
@@ -367,10 +368,10 @@ test("dos móviles sin red confirman el mismo cargo y luego sincronizan",()=>{
   B=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_marta"),{_savedAt:3000});
   r=sincroniza(A,B,"u");
   console.log("  dos móviles, deudas distintas →", JSON.stringify(saldos(r.out)), "reciboNo:", JSON.stringify(r.out.reciboNo), "conflictos:", r.conflictosPlan.length);
-  /* LÍMITE CONOCIDO: cada deuda es una fila distinta y la fusión de deudas las mezcla por fila, así que las dos
-     bajadas sobreviven. La marca deudaPagoOk| llega una vez, pero no dice qué deuda lo confirmó ni cuánto bajó.
-     Se deja constancia de lo que pasa hoy (0 y 0); no se garantiza que baje una sola vez. */
-  same(saldos(r.out),{d_ana:0,d_marta:0});
+  /* Hasta el arreglo 6 era un LÍMITE CONOCIDO: las dos bajadas sobrevivían (0 y 0). Con el registro de decisión
+     por cargo, al juntar se queda una sola deuda, la misma en los dos órdenes, y la otra recupera lo que bajó. */
+  same(saldos(r.out),{d_ana:0,d_marta:30});
+  same(saldos(sincroniza(B,A,"u").out),{d_ana:0,d_marta:30});
   // Y un móvil en Deudas y el otro en el Viaje: la deuda baja y el pago del viaje se queda.
   const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
   const base2=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30)],shared:[g],reciboNo:[],expenses:[cargo],fixed:[]});
@@ -596,6 +597,121 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[],reciboNo:[],expenses:[cargo]};
     assert.equal(c.deudaPropuestas(st).length,0);
     assert.equal(c.deudaAplicarPropuesta(st,cargo,"d_ana"),st);
+  });
+}
+
+
+/* ARREGLO 6 DEL PR #375 (NO de Chatin sobre 79fa3b09). Tres fallos, con datos inventados:
+   1) deshacer la primera amortización después de que otra liquidara la deuda la dejaba con saldo pero con settledAt;
+   2) un «Deshacer» viejo deshacía una confirmación posterior del mismo cargo;
+   3) dos móviles sin red, el mismo cargo aceptado en una deuda en uno y en el viaje en el otro: al juntarse contaba dos veces. */
+{
+  const copia6=x=>JSON.parse(JSON.stringify(x));
+  const saldo=(st,id)=>c.debtBalance(st.debts.find(d=>d.id===id));
+  const pagos=st=>(st.shared.find(g=>g.id==="g1").viaje.pagos||[]);
+  const dSt=()=>({accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[],reciboNo:[],expenses:[mov("b1","2026-11-12T10:00:00+01:00",30,"Bizum a Ana")]});
+
+  test("fallo 1: deshacer la primera amortización tras liquidar con otra deja la deuda viva (sin settledAt) con su saldo",()=>{
+    const s=dSt();
+    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d1");
+    const u1=c.deudaPagoDeshacerDe(s,uno,"d1","b1");
+    assert.equal(saldo(uno,"d1"),70);
+    const dos=Object.assign({},uno,{debts:[c.deudaAmortizada(uno.debts[0],70,70)]});
+    assert.ok(dos.debts[0].settledAt);
+    const des=c.deudaDeshacerPago(dos,u1);
+    assert.equal(saldo(des,"d1"),30);
+    assert.ok(!des.debts[0].settledAt, "sigue settledAt de la segunda amortización: "+JSON.stringify(des.debts[0]));
+    assert.equal(c.deudaPropuestas(des).length,1);
+  });
+  test("fallo 1: con plazo, deshacer tras liquidar deja el plazo acorde al saldo que queda",()=>{
+    const s=dSt(); s.debts=[{id:"d1",name:"Ana",value:1000,original:1200,monthly:100,months:12,asOf:YM,startDay:"2026-11-10",account:"banco_a"}];
+    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d1");
+    const u1=c.deudaPagoDeshacerDe(s,uno,"d1","b1");
+    const b=saldo(uno,"d1");
+    const dos=Object.assign({},uno,{debts:[c.deudaAmortizada(uno.debts[0],b,b)]});
+    assert.ok(dos.debts[0].settledAt);
+    const des=c.deudaDeshacerPago(dos,u1);
+    // La segunda amortización pagó los 870 que quedaban: al devolver los 30 del cargo, quedan 30.
+    assert.ok(!des.debts[0].settledAt);
+    assert.equal(saldo(des,"d1"),30);
+    // Quedan 30 de una cuota de 100: el plazo es lo ya pagado más una cuota.
+    assert.equal(des.debts[0].months,c.debtCuotasDesdeAncla(des.debts[0])+1,"plazo "+des.debts[0].months);
+  });
+
+  test("fallo 2: un «Deshacer» viejo no deshace la confirmación nueva del mismo cargo en Deudas",()=>{
+    const s=dSt();
+    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d1");
+    const u1=c.deudaPagoDeshacerDe(s,uno,"d1","b1");
+    const des=c.deudaDeshacerPago(uno,u1);
+    assert.equal(saldo(des,"d1"),100);
+    const dos=c.deudaAplicarPropuesta(des,des.expenses[0],"d1");
+    const u2=c.deudaPagoDeshacerDe(des,dos,"d1","b1");
+    assert.equal(saldo(dos,"d1"),70);
+    const viejo=c.deudaDeshacerPago(dos,u1);
+    assert.equal(saldo(viejo,"d1"),70, "el Deshacer viejo devolvió la deuda a "+saldo(viejo,"d1"));
+    assert.ok((viejo.reciboNo||[]).includes("deudaPagoOk|b1"), "el Deshacer viejo borró la marca nueva");
+    const nuevo=c.deudaDeshacerPago(viejo,u2);
+    assert.equal(saldo(nuevo,"d1"),100);
+    assert.ok(!(nuevo.reciboNo||[]).includes("deudaPagoOk|b1"));
+  });
+  test("fallo 2: en Viaje, un «Deshacer» viejo no quita el pago de la confirmación nueva del mismo cargo",()=>{
+    const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); g.id="g1";
+    const s={shared:[g],reciboNo:[],expenses:[mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")]};
+    const uno=c.viajeAplicarPago(s,"g1",s.expenses[0],"Ana");
+    const u1=c.viajePagoDeshacerDe(uno,"g1","b1");
+    const des=c.viajeDeshacerPago(uno,u1);
+    const dos=c.viajeAplicarPago(des,"g1",des.expenses[0],"Ana");
+    const u2=c.viajePagoDeshacerDe(dos,"g1","b1");
+    assert.equal(pagos(dos).length,1);
+    assert.equal(pagos(c.viajeDeshacerPago(dos,u1)).length,1);
+    assert.equal(pagos(c.viajeDeshacerPago(dos,u2)).length,0);
+  });
+
+  // Caso 3: A acepta b1 en la deuda d1, B en el viaje g1. Sincronizar = la secuencia de syncFromCloud.
+  const g3=()=>{ const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); g.id="g1"; return g; };
+  const base3=()=>sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[g3()],reciboNo:[],expenses:[mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")],fixed:[]});
+  const resumen=st=>({deuda:saldo(st,"d1"),pagosViaje:pagos(st).length});
+  const unaVez=st=>{ const r=resumen(st); return (r.deuda===70&&r.pagosViaje===0)||(r.deuda===100&&r.pagosViaje===1); };
+  for(const orden of ["A<-B","B<-A"]){
+    test("fallo 3: dos móviles, deuda en A y viaje en B, orden "+orden+": el cargo cuenta una sola vez y los dos acaban igual",()=>{
+      const base=base3();
+      const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),base.expenses[0],"d1"),{_savedAt:2000});
+      const B=Object.assign(c.viajeAplicarPago(copia6(base),"g1",base.expenses[0],"Ana"),{_savedAt:3000});
+      const rAB=sincroniza(A,B,"u").out, rBA=sincroniza(B,A,"u").out;
+      const r=orden==="A<-B"?rAB:rBA;
+      console.log("  "+orden+" →", JSON.stringify(resumen(r)));
+      assert.ok(unaVez(r), "contado dos veces o ninguna: "+JSON.stringify(resumen(r)));
+      assert.deepEqual(resumen(rAB),resumen(rBA));
+      const otra=sincroniza(r,orden==="A<-B"?B:A,"u").out;
+      assert.deepEqual(resumen(otra),resumen(r));
+      const aFin=sincroniza(A,r,"u").out, bFin=sincroniza(B,r,"u").out;
+      assert.deepEqual(resumen(aFin),resumen(r));
+      assert.deepEqual(resumen(bFin),resumen(r));
+    });
+  }
+  for(const quien of ["A","B"]){
+    test("fallo 3: "+quien+" deshace mientras el otro sigue sin red; luego se juntan en los dos órdenes y queda la decisión del otro",()=>{
+      const base=base3();
+      let A=Object.assign(c.deudaAplicarPropuesta(copia6(base),base.expenses[0],"d1"),{_savedAt:2000});
+      let B=Object.assign(c.viajeAplicarPago(copia6(base),"g1",base.expenses[0],"Ana"),{_savedAt:3000});
+      if(quien==="A") A=Object.assign(c.deudaDeshacerPago(A,c.deudaPagoDeshacerDe(base,A,"d1","b1")),{_savedAt:2500});
+      else B=Object.assign(c.viajeDeshacerPago(B,c.viajePagoDeshacerDe(B,"g1","b1")),{_savedAt:3500});
+      const rAB=sincroniza(A,B,"u").out, rBA=sincroniza(B,A,"u").out;
+      console.log("  deshace "+quien+" → A<-B", JSON.stringify(resumen(rAB)), "B<-A", JSON.stringify(resumen(rBA)));
+      const esperado=quien==="A"?{deuda:100,pagosViaje:1}:{deuda:70,pagosViaje:0};
+      assert.deepEqual(resumen(rAB),esperado);
+      assert.deepEqual(resumen(rBA),esperado);
+    });
+  }
+  test("fallo 3: dos móviles, deudas distintas para el mismo cargo: baja una sola, la misma en los dos órdenes",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Movimiento");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30),deuda("d_marta","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d_ana"),{_savedAt:2000});
+    const B=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d_marta"),{_savedAt:3000});
+    const s1=saldos(sincroniza(A,B,"u").out), s2=saldos(sincroniza(B,A,"u").out);
+    console.log("  deudas distintas →", JSON.stringify(s1), JSON.stringify(s2));
+    assert.deepEqual(s1,s2);
+    assert.equal(Object.values(s1).filter(v=>v===0).length,1);
   });
 }
 
