@@ -46,6 +46,13 @@ async function stored(page){
   return page.evaluate(()=>{window.dispatchEvent(new Event("pagehide"));const s=mcLoadRaw(mcStateKey());
     return {assets:s.assets,accounts:s.accounts,investments:s.investments,debts:s.debts,expenses:s.expenses};});
 }
+// Cada hoja cerrada devuelve su entrada de historial con un atrás que no es instantáneo. Si pilla la recarga
+// empezada, Chromium la cancela (net::ERR_ABORTED, 24/12/2026; 34 de 40 forzándolo). Igual que en FIN28 y PD2.
+async function recarga(page){
+  await expect.poll(()=>page.evaluate(()=>({pila:_mcBackStack.length,pendiente:_mcIgnorePop||_mcBackScheduled,propia:!!(history.state&&history.state.mcBack)})))
+    .toEqual({pila:0,pendiente:false,propia:false});
+  await page.reload();
+}
 for(const lang of ["es","en","ca"]){
   test(`Bienes completo: alta vacía, validación, edición y borrado (${lang})`,async({page})=>{
     const l=labels[lang];
@@ -80,7 +87,7 @@ for(const lang of ["es","en","ca"]){
     expect(after.assets[0]).toMatchObject({name:"Vehículo sintético",kind:"coche",value:1200.25});
     expect({...after,assets:[]}).toEqual(before);
     await expect.poll(async()=>Number((await page.locator(".cartera-hero-amt").textContent()).replace(/\D/g,""))).toBe(120025);
-    await page.reload();
+    await recarga(page);
     await expect(page.locator(".botnav")).toBeVisible();
     await dismissNews(page);
     await page.locator('.botnav-tab[data-tour="cartera"]').click();
@@ -103,7 +110,7 @@ for(const lang of ["es","en","ca"]){
     await expect(page.getByRole("button",{name:l.add,exact:true})).toBeVisible();
     // Sin el último bien la cartera queda vacía: la cifra deja sitio a la primera cuenta (diseño 15/11/2026).
     await expect(page.locator(".page-scroll-host .v4-card-hero [data-testid='hero-first-acc']")).toBeVisible();
-    await page.reload();
+    await recarga(page);
     expect(await stored(page)).toEqual(before);
   });
 }

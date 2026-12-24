@@ -81,6 +81,9 @@ test("Viaje › crear uno nuevo desde Compartido", async ({ page }) => {
   await f.locator('[data-vj="name"]').fill("Roma");
   // Fechas con el calendario de la app (#754): hoy de ida y, en la vuelta que se abre sola, el día siguiente.
   await f.locator('[data-vj="desde"]').click();
+  // El calendario entra moviéndose .3 s: el toque empezaba en «Hoy» y se soltaba sobre el día 28, que
+  // acababa de llegar a ese sitio, y se perdía (1 de 120 pasadas, 24/12/2026). Se toca ya quieto.
+  await f.getByTestId("mc-cal").evaluate((e) => Promise.all(e.closest(".ae-fold").getAnimations().map((a) => a.finished.catch(() => {}))));
   await f.getByTestId("mc-cal").getByRole("button", { name: /^(Hoy|Today|Avui)$/ }).click();
   await expect(f.locator('[data-vj="hasta"]')).toHaveAttribute("aria-expanded", "true");
   await f.locator('[data-vj="con"]').fill("Ana, Leo");
