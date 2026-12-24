@@ -41201,7 +41201,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="6f2e6abae92b1b9727751bed219d8a47306874df40e8e4eefe5fa654f30b85ef";
+var _rnSha="2b33bcdd6154116e654e3cb4671fffc76d4dde5a0d8e6d9219c62a95d1e46991";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -47604,8 +47604,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
              y «↻ Sincronizar bancos» escritos, el título se partía en dos líneas en su móvil. Llevan
              su `aria-label`, así que no se pierde el nombre para quien lo necesite. */
           iconos:React.createElement(React.Fragment,null,
-            // Sync a demanda: el auto-sync al abrir la app se retiró (los bancos veían «bot» y
-            // caducaban la conexión cada dos por tres — feedback 2026-07-18).
+            // A mano. Al entrar, la app ya los lee sola con tope: 6 h entre lecturas y 3 al día (`bankAutoToca`);
+            // leerlos en cada apertura hacía que el banco viera un bot y caducara la conexión (18/7).
             state.hasBankLink && onBankSync && React.createElement("button",{type:"button",
               className:"v4-ic-mini"+(bankBusy?" girando":""),disabled:bankBusy,onClick:doBankSync,
               title:bankBusy?t("bp_syncing"):t("v4_sync_banks"),"aria-label":t("v4_sync_banks")},

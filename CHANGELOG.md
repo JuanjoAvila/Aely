@@ -1,6 +1,12 @@
+## [4.26.358] — 2026-12-25 · Candidata de beta: el aviso rojo de Trade Republic
+
+- **«Al día» y en rojo a la vez**: cuando el banco tardaba y no daba el saldo de Trade Republic, pero el puente del bróker sí, el resumen decía que estaba al día y que el saldo era el de antes. `filasSinAvisoTr` quita el aviso solo si lo que se pinta es lo que guardó esa pulsación: `huellaTr` ata titular, cuenta, valor, fecha de lectura y sello. Con otra cuenta, otro titular, otra lectura o un saldo tocado a mano, el aviso se queda.
+- **Pruebas**: ampliadas `sync-manual-un-aviso` y `tr-efectivo-total` (con y sin efectivo del bróker).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.357] — 2026-12-25 · Candidata de beta: menos trabajo en cada gesto
 
-- **Por qué**: en un móvil de 120 Hz, los primeros 10 s daban unos 10 saltos por segundo al moverse, y asentada, 2. No eran parones largos: eran muchos trozos de 8 a 34 ms, casi todos con el dedo puesto.
+- **Primeros 10 s** (por qué): en un móvil de 120 Hz, los primeros 10 s daban unos 10 saltos por segundo al moverse, y asentada, 2. No eran parones largos: eran muchos trozos de 8 a 34 ms, casi todos con el dedo puesto.
 - **Cambiar de pestaña**: Ajustes, cerrado, se pintaba tres veces, y la cifra del widget (`monthBudgetStats`) se rehacía cuatro. Ahora Ajustes no se pinta y la cifra solo se rehace si cambian sus datos.
 - **Deslizar**: `freezeShell` ya no mide la página si no se ha rodado hace poco.
 - **Al abrir**: los ensayos en seco de las hojas esperan a que pasen 2,5 s sin tocar y van de uno en uno; Metas y Deudas se montan en reposo; y aplicar la lectura de la nube no repite claves, lápidas ni nombres que ya venían preparados.

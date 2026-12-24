@@ -1,5 +1,37 @@
 [
  {
+  "v": "4.26.358",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Trade Republic: sin avisos rojos de más",
+   "en": "Trade Republic: no more needless red warnings",
+   "ca": "Trade Republic: sense avisos vermells de més"
+  },
+  "items": {
+   "es": [
+    "Si al sincronizar el banco no da el saldo de Trade Republic pero su conexión de inversiones sí, ya no sale el aviso rojo."
+   ],
+   "en": [
+    "When syncing, if the bank does not return your Trade Republic balance but its investments connection does, the red warning no longer appears."
+   ],
+   "ca": [
+    "En sincronitzar, si el banc no dona el saldo de Trade Republic però la seva connexió d'inversions sí, ja no surt l'avís vermell."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Sincroniza con Trade Republic conectado y mira el resumen. BIEN: si dice que está al día, no hay un aviso rojo de su saldo. MAL: salen las dos cosas a la vez, o el saldo no es el de su app."
+   ],
+   "en": [
+    "Sync with Trade Republic connected and check the summary. RIGHT: if it says it is up to date, there is no red warning about its balance. WRONG: both appear at once, or the balance does not match its app."
+   ],
+   "ca": [
+    "Sincronitza amb Trade Republic connectat i mira el resum. BÉ: si diu que està al dia, no hi ha cap avís vermell del seu saldo. MALAMENT: surten les dues coses alhora, o el saldo no és el de la seva app."
+   ]
+  }
+ },
+ {
   "v": "4.26.357",
   "d": "2026-12-25",
   "t": {
