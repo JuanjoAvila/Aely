@@ -1,0 +1,6 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/primer-dia.spec.mjs e2e/plan-expense-links.spec.mjs e2e/fin28-manual-link-warning.spec.mjs e2e/botnav-indicador.spec.mjs e2e/bancos-descarga-incompleta.spec.mjs e2e/backclose-handover.spec.mjs e2e/deudas-lo-descuento.spec.mjs e2e/cartera-ficha-cuenta.spec.mjs e2e/sync-resumen.spec.mjs e2e/plan-reparto.spec.mjs e2e/recibos-sin-parpadeo.spec.mjs e2e/plan-altas-hoja.spec.mjs e2e/bancos-sync-al-entrar.spec.mjs e2e/deudas-guardar-feedback.spec.mjs e2e/recibo-anual-mes.spec.mjs e2e/app-vacia.spec.mjs e2e/presupuesto-sin-ahorro.spec.mjs e2e/apariencia-temas.spec.mjs e2e/auth-disposal.spec.mjs e2e/bancos-sin-cuentas.spec.mjs e2e/cartera-parte-mia.spec.mjs e2e/cloud-historico-completo.spec.mjs e2e/deuda-escalera-enorme.spec.mjs e2e/edicion-moderna.spec.mjs e2e/gastos-fila.spec.mjs e2e/gastos-suelta-filas.spec.mjs e2e/indicador-arco.spec.mjs e2e/inicio-tocar-abre.spec.mjs e2e/patrimonio-otros-sitios.spec.mjs e2e/profile-anim.spec.mjs e2e/recibo-vuelve-su-dia.spec.mjs e2e/recibos-ya-pagados-banco.spec.mjs e2e/textos-claros.spec.mjs e2e/ux16-round2-haptics.spec.mjs"
+ ]
+}
