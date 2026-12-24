@@ -31,6 +31,15 @@ await test("lo que ya está bien en la nube, lo que no está y lo de otro id no 
   es(que(s,[fila(mia,T)]),NADA); es(que(s,[]),NADA);
   es(que(s,[fila(gasto(12,{id:"44444444-4444-4444-8444-444444444444"}),T-60000)]),NADA);
 });
+await test("si otro gasto ya ocupa el sitio de la corrección, ni borrado ni alta: la nube se queda como estaba",()=>{
+  const s=edita(con(viejo),viejo,mia,T), otra=(mas)=>Object.assign(fila(gasto(15,{id:"44444444-4444-4444-8444-444444444444"}),T+1000),mas);
+  const z=(e)=>e.date.replace(".000Z","+00:00");
+  for(const v of [fila(viejo,T-60000),fila(suya,T-60000)]){
+    es(que(s,[v,otra()]),NADA); es(que(s,[otra({fecha:z(mia),importe:"15.00"}),v]),NADA);
+    // Con otra hora, otro comercio u otro dueño no choca: la corrección sube como siempre.
+    for(const m of [{fecha:"2026-12-20T09:00:01.000Z"},{comercio:"Bar"},{user_id:"u2"}]) assert.equal(que(s,[v,otra(m)]).cambia.length+que(s,[v,otra(m)]).gana.length,1);
+  }
+});
 await test("si la fila es más nueva que la lápida (la volvió a poner otro móvil) o la lápida no tiene hora, no se toca",()=>{
   const s=edita(con(viejo),viejo,mia,T);
   es(que(s,[fila(viejo,T+60000)]),NADA);
@@ -128,12 +137,12 @@ const corrige=(s,id,importe,dia)=>{ const orig=s.expenses.find(e=>e.id===id), or
 const alta=(tabla,e,ms)=>{ const f=Object.assign(fila(e,ms||T),{source:c.expenseSourceForCloud(e)});
   if(!tabla.some(r=>r.id===f.id||Date.parse(r.fecha)===Date.parse(f.fecha)&&r.importe===f.importe&&r.comercio===f.comercio)) tabla.push(f); };
 const sube=tabla=>p=>{ const i=tabla.findIndex(r=>r.id===p.fila.id); if(i>=0) tabla.splice(i,1); alta(tabla,p.buena); };
-const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti","lecturaVale","gastosNuevosDeLectura"];
+const NOMBRES=["expenseDeletedSet","expensesFromRows","expenseFromRow","expenseIsTombstoned","keyOfExpense","isExpenseUuid","expenseRenameKey","expenseKnownIdentity","obOrdinalOf","mcLocalEsDeDatos","versionesDeGasto","aplicaVersiones","expenseIdentityScopes","expenseMergeKey","keepCategoryChoices","mergeExpensesFromCloud","fusionarGemelos","quitaPublicidadNoti"];
 // `subeVersion`: null es sin red. Devuelve el estado como queda en el móvil.
 function lee(s,tabla,subeVersion){
   s=Object.assign({_historyOwner:"u1"},s); const ses={user:{id:"u1"}}, rows=JSON.parse(JSON.stringify(tabla)), altas=[];
   const x=Object.assign({stateRef:{get current(){ return s; }},set:f=>{ s=f(s); },rows,readProof:{valid:true,userId:"u1"},readOwner:"u1",readDu:"u1",sessionRef:{current:ses},readSession:ses,
-    readStartedAt:T+60000,cloudGemelos:[],preparada:null,cloud:{},ps:1,wS:{current:1},unaSubida:()=>()=>{},subeVersion:subeVersion||(()=>{}),subirGastosEnLotes:l=>altas.push(...l)});
+    readStartedAt:T+60000,cloudGemelos:[],cloud:{},ps:1,wS:{current:1},unaSubida:()=>()=>{},subeVersion:subeVersion||(()=>{}),subirGastosEnLotes:l=>altas.push(...l)});
   new Function(...NOMBRES,...Object.keys(x),main.slice(p0,p1)+"\nreturn base; },false);")(...NOMBRES.map(n=>c[n]),...Object.values(x));
   altas.forEach(e=>alta(tabla,e)); return s; }
 const ids=s=>s.expenses.filter(e=>!c.expenseIsTombstoned(e,c.expenseDeletedSet(s))).map(e=>e.id.slice(-1)+":"+e.amount+"@"+String(e.date).slice(8,10)).sort();
