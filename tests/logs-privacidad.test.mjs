@@ -18,7 +18,7 @@ const error=()=>Object.assign(new Error("EB 503 "+sensitive),{code:"23505",stack
 function client(){
   const rows=[],captures=[],logs=[];let options;
   const db={auth:{getSession:async()=>({data:{session:{user:{id:"synthetic-user",email:markers[1]}}}})},from:()=>({insert:async row=>{rows.push(row);return {};}})};
-  const c=vm.createContext({CONFIG:{SENTRY_DSN:"synthetic",APP_VERSION:"4.26.52",SUPABASE_URL:"synthetic",SUPABASE_ANON_KEY:"synthetic"},window:{supabase:{createClient:()=>db}},console:{error:(...a)=>logs.push(a)},Sentry:{init:o=>{options=o;},captureException:(...a)=>captures.push(a)},React:{Component:class{}},mcSandbox:()=>false,store:{get:()=>null,set(){},del(){}}});
+  const c=vm.createContext({CONFIG:{SENTRY_DSN:"synthetic",APP_VERSION:"4.26.52",SUPABASE_URL:"synthetic",SUPABASE_ANON_KEY:"synthetic"},window:{supabase:{createClient:()=>db}},console:{error:(...a)=>logs.push(a)},Sentry:{init:o=>{options=o;},captureException:(...a)=>captures.push(a)},React:{Component:class{}},mcSandbox:()=>false});
   vm.runInContext(core.slice(core.indexOf("var _mcSentryReady"),core.indexOf("/* ---------- Categorías")),c);
   // Los helpers de privacidad se insertan junto al transporte, no se prueban copias del código.
   if(core.includes("function mcLogCode"))vm.runInContext(core.slice(core.indexOf("function mcLogCode"),core.indexOf("var _mcSentryReady")),c);
