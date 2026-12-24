@@ -4437,25 +4437,33 @@ function detectSubscriptions(expenses){
     };
     grupos.forEach(function(gr){
       const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
-      // Una compra suelta del mismo comercio con otro importe (dentro del 10 %) no debe romper
-      // ni contaminar una serie de importe repetido: primero probamos sin los importes únicos;
-      // si el grupo entero tampoco cuadra (p. ej. dos compras sueltas iguales o dos suscripciones
-      // cercanas en precio), probamos cada importe exacto por separado (24/12/2026).
+      // Primero probamos el grupo entero, como siempre: así las series con variación de céntimos
+      // (divisa) o subidas seguidas no cambian. Solo si el grupo entero no cuadra —o si un único
+      // importe suelto ha degradado una serie bimestral limpia (`cada === 2`) a mensual con huecos—
+      // quitamos los importes únicos; si tampoco cuadra (p. ej. dos suscripciones cercanas en
+      // precio o dos compras sueltas iguales), probamos cada importe exacto por separado (24/12/2026).
+      const m=mide(rows);
       const porCent=new Map();
       rows.forEach(function(x){
         const c=Math.round(x.amount*100), l=porCent.get(c);
         if(l) l.push(x); else porCent.set(c,[x]);
       });
+      if(m){
+        if(porCent.size>1 && m.r.cada===1 && m.r.slots-m.ms.length>=2){
+          const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
+          if(rep.length===rows.length-1){
+            const mr=mide(rep);
+            if(mr && mr.r.cada===2){ anota(mr); return; }
+          }
+        }
+        anota(m); return;
+      }
       if(porCent.size>1){
         const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
         if(rep.length && rep.length<rows.length){
           const mr=mide(rep);
           if(mr){ anota(mr); return; }
         }
-      }
-      const m=mide(rows);
-      if(m){ anota(m); return; }
-      if(porCent.size>1){
         porCent.forEach(function(sub){
           const ms=mide(sub);
           if(ms) anota(ms);

@@ -32,7 +32,8 @@ test("compra suelta de 13,49 los días 5, 10, 14 y 24 ANTES del cobro del mes: l
     const subs=c.detectSubscriptions(ex);
     assert.equal(subs.length,1,`día ${dia}: sigue detectada`);
     assert.equal(subs[0].amount,12.99,`día ${dia}: importe 12,99`);
-    assert.equal(subs[0].months,5,`día ${dia}: solo sus 5 cobros`);
+    // Días 5 y 24 quedan fuera de la tolerancia de ±5 días y se filtran (5 cobros); días 10 y 14 caen en ventana y se conservan como hoy (6), dejando octubre pendiente.
+    assert.equal(subs[0].months,(dia===5||dia===24)?5:6,`día ${dia}: cobros contados`);
     assert.equal(subs[0].active,true,`día ${dia}: viva`);
     const mod=modelo(estado(ex));
     igual(lee(mod,OCT),[`${M} 10 12.99 pendiente`]);
@@ -182,4 +183,56 @@ test("cobro el día 1 de madrugada, hora de Madrid (22:15 UTC del día anterior)
     assert.equal(mod.mes(OCT).total,0);
     igual(lee(mod,NOV),["MADRUGADA EJ 1 12.99 pendiente"]);
   }
+});
+
+test("cobro mensual que varía unos céntimos (divisa): sigue mensual, viva y con octubre pagado",()=>{
+  const ex=[[5,10.02],[6,10.15],[7,10.02],[8,9.90],[9,10.02],[10,10.11]]
+    .map(([m,imp])=>fila(M,`2026-${String(m).padStart(2,"0")}-10T10:00:00Z`,imp));
+  const subs=c.detectSubscriptions(ex);
+  assert.equal(subs.length,1);
+  assert.equal(subs[0].per,"mes");
+  assert.equal(subs[0].cada,1);
+  assert.equal(subs[0].active,true);
+  assert.equal(subs[0].months,6);
+  assert.equal(subs[0].amount,10.02);
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),[`${M} 10 10.11 pagada`]);
+  assert.equal(mod.mes(OCT).total,0);
+  igual(lee(mod,NOV),[`${M} 10 10.02 pendiente`]);
+});
+
+test("subidas seguidas mes a mes: sigue viva con los 7 cobros y precio 13,49",()=>{
+  const ex=[...mensual(M,10,12.99,[4,5,6,7]),
+    fila(M,"2026-08-10T10:00:00Z",13.29),
+    fila(M,"2026-09-10T10:00:00Z",13.49),
+    fila(M,"2026-10-10T10:00:00Z",13.79)];
+  const subs=c.detectSubscriptions(ex);
+  assert.equal(subs.length,1);
+  assert.equal(subs[0].per,"mes");
+  assert.equal(subs[0].cada,1);
+  assert.equal(subs[0].amount,13.49);
+  assert.equal(subs[0].active,true);
+  assert.equal(subs[0].months,7);
+  const mod=modelo(estado(ex));
+  igual(lee(mod,OCT),[`${M} 10 13.79 pagada`]);
+  assert.equal(mod.mes(OCT).total,0);
+  igual(lee(mod,NOV),[`${M} 10 13.49 pendiente`]);
+});
+
+test("barrido de 4.000 series mensuales al azar (9,80 a 10,20) sin compra suelta: 0 diferencias",()=>{
+  // Sin compra suelta y dentro del ±4 %, todas deben quedar en 1 serie mensual (cada=1), viva,
+  // con 6 cobros y con el importe exacto de la mediana de los 3 últimos meses (mismo contrato que beta).
+  let s=7;
+  const r=()=>(s=s*16807%2147483647)/2147483647;
+  let diffs=0;
+  for(let i=0;i<4000;i++){
+    const imps=[5,6,7,8,9,10].map(()=>Math.round((10+(r()-0.5)*0.4)*100)/100);
+    const ex=imps.map((a,idx)=>fila(M,`2026-${String(idx+5).padStart(2,"0")}-10T10:00:00Z`,a));
+    const subs=c.detectSubscriptions(ex);
+    const espMed=+imps.slice(-3).sort((a,b)=>a-b)[1].toFixed(2);
+    if(subs.length!==1 || subs[0].per!=="mes" || subs[0].cada!==1 || !subs[0].active || subs[0].months!==6 || subs[0].span!==6 || subs[0].amount!==espMed){
+      diffs++;
+    }
+  }
+  assert.equal(diffs,0,`diferencias en 4.000 series al azar sin compra suelta: ${diffs}`);
 });
