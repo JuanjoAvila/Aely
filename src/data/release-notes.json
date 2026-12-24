@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.348",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Los cobros del día 1, en su mes",
+   "en": "Charges on the 1st, in the right month",
+   "ca": "Els cobraments del dia 1, al seu mes"
+  },
+  "items": {
+   "es": [
+    "Un cobro hecho de madrugada el día 1 ya cuenta en ese mes en Suscripciones, en Recibos y en el Plan. Antes podía salir en el mes anterior.",
+    "El mes anterior deja de enseñar ese cobro dos veces y el nuevo ya no lo pide otra vez."
+   ],
+   "en": [
+    "A charge made in the small hours of the 1st now counts in that month in Subscriptions, in Bills and in the Plan. It could show up in the previous month before.",
+    "The previous month no longer shows that charge twice, and the new one no longer asks for it again."
+   ],
+   "ca": [
+    "Un cobrament fet de matinada el dia 1 ja compta en aquell mes a Subscripcions, a Rebuts i al Pla. Abans podia sortir al mes anterior.",
+    "El mes anterior deixa d'ensenyar aquest cobrament dues vegades i el nou ja no el torna a demanar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, busca una que se cobre el día 1 y pasa por los últimos meses. BIEN: un cobro en cada mes, el día 1. MAL: un mes con dos y el siguiente sin ninguno.",
+    "En Plan → Recibos, mira un recibo del día 1 que el banco ya cobró este mes. BIEN: está en «Ya pagados». MAL: sigue pendiente.",
+    "Compara el total de Recibos y el de Suscripciones del mes con lo que cobró el banco. BIEN: cuadran. MAL: falta o sobra un cobro.",
+    "Abre un recibo que enlazaste a mano. BIEN: sigue enlazado al mismo cargo. MAL: se ha soltado o pide confirmarlo otra vez."
+   ],
+   "en": [
+    "In Spending → Subscriptions, find one charged on the 1st and go through the last few months. RIGHT: one charge in each month, on the 1st. WRONG: one month has two and the next has none.",
+    "In Plan → Bills, look at a bill due on the 1st that the bank has already charged this month. RIGHT: it is under “Already paid”. WRONG: it is still pending.",
+    "Compare the month's total in Bills and in Subscriptions with what the bank charged. RIGHT: they match. WRONG: a charge is missing or extra.",
+    "Open a bill you linked yourself. RIGHT: it is still linked to the same charge. WRONG: it has come loose or asks you to confirm it again."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, busca'n una que es cobri el dia 1 i passa pels últims mesos. BÉ: un cobrament a cada mes, el dia 1. MALAMENT: un mes amb dos i el següent sense cap.",
+    "A Pla → Rebuts, mira un rebut del dia 1 que el banc ja ha cobrat aquest mes. BÉ: és a «Ja pagats». MALAMENT: continua pendent.",
+    "Compara el total de Rebuts i el de Subscripcions del mes amb el que ha cobrat el banc. BÉ: quadren. MALAMENT: hi falta o hi sobra un cobrament.",
+    "Obre un rebut que vas enllaçar a mà. BÉ: continua enllaçat al mateix càrrec. MALAMENT: s'ha deixat anar o demana confirmar-lo una altra vegada."
+   ]
+  }
+ },
+ {
   "v": "4.26.347",
   "d": "2026-12-24",
   "t": {
