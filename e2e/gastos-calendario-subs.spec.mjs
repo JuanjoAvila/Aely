@@ -615,8 +615,8 @@ const partidas = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
 const cortados = (loc) => loc.evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
 /** Textos de una fila o de la cabecera de una ficha que se montan uno sobre otro o se salen. */
 const montados = (loc) => loc.evaluateAll((l) => l.flatMap((e) => {
-  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".cs-ic,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
-    if (x.matches(".cs-ic,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
+  const caja = e.getBoundingClientRect(), c = [...e.querySelectorAll(".ico-de,.cs-nm,h1,.cs-tx>.cs-me,.cs-am b,.cs-am .cs-me")].filter((x) => x.textContent).map((x) => {
+    if (x.matches(".ico-de,.cs-nm")) return [x.textContent, x.getBoundingClientRect()];
     const r = document.createRange(); r.selectNodeContents(x); return [x.textContent, r.getBoundingClientRect()];
   });
   return c.flatMap(([a, p], i) => (p.right > caja.right + 1 || p.left < caja.left - 1 ? [a + " se sale"] : []).concat(c.slice(i + 1)
