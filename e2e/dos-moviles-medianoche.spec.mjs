@@ -14,7 +14,7 @@ import {execFileSync} from "node:child_process";
  * con la legible; el saldo acabó bien en las 144 pasadas, contando las 72 de la 4.26.320, que lo cumplió en
  * todas. Que esto salga verde no dice nada de la 4.26.310.
  * Arnés: copia del de e2e/dos-moviles-relojes.spec.mjs. */
-const PUBLICADAS={'4.26.320':'cd70f032d5b3bfbb3b0bab576793e63ddc97cf73'};
+const PUBLICADAS={'4.26.320':'cd70f032d5b3bfbb3b0bab576793e63ddc97cf73','4.26.330':'ffed721008921b69897b0c7c2fe115302f948a81'};
 const REPO=new URL('..',import.meta.url);
 const viejos=new Map();
 function deLaVieja(version,ruta){
@@ -37,9 +37,9 @@ function seed(ahora,historico){return {fx:1,budget:500,monthStartNet:3000,
  investments:[],assets:[],debts:[],fixed:[],flows:[],oneoffs:[],aportaciones:[],goals:[],shared:[],expenses:[],history:[],catOverrides:{},obAccounts:[],obLabels:{},verNotes:[],
  settings:{autoPrices:false,theme:'green',lang:'es',reservaRules:[]},onboarded:true,tourSeen:true,setupHint:false,_dataVer:6,_savedAt:ahora-600000,lastBackup:ahora,trAnchor:new Date(ahora).toISOString().slice(0,7),accountBalanceHistory:{'acc:x':historico},reservaLog:[],_historyOwner:owner};}
 
-async function dosMoviles(browser,baseURL,info,{ahora,historico,desfase,vieja,version}){
+async function dosMoviles(browser,baseURL,info,{ahora,historico,desfase,vieja,version,semilla,gastos=[]}){
  const reloj=ahora-Date.now();
- const nube={row:{user_id:owner,data:seed(ahora,historico),updated_at:new Date(ahora-600000).toISOString()}};
+ const nube={row:{user_id:owner,data:{...seed(ahora,historico),...semilla},updated_at:new Date(ahora-600000).toISOString()},gastos:copy(gastos)};
  const requests=[],errors=[],contexts=[];
  async function answer(route,actor){const req=route.request(),url=new URL(req.url()),method=req.method(),table=url.pathname.split('/').at(-1),body=req.postData()?req.postDataJSON():null;
   const entry={actor,table,method,select:url.searchParams.get('select'),at:Date.now()};requests.push(entry);
@@ -51,6 +51,11 @@ async function dosMoviles(browser,baseURL,info,{ahora,historico,desfase,vieja,ve
     if(row&&url.searchParams.get('user_id')==='eq.'+row.user_id&&url.searchParams.get('updated_at')==='eq.'+row.updated_at){entry.cambia=Object.keys({...row.data,...body.data}).filter(k=>JSON.stringify(row.data[k])!==JSON.stringify(body.data[k]));nube.row=copy(body);data=[{updated_at:body.updated_at}];entry.ok=true;}
     else entry.conflict=true;
    }else throw Error('Unexpected app_state method '+method);
+  }
+  if(table==='expenses'){const antes=(url.searchParams.get('id')||'').replace(/^lt\./,'');
+   if(method==='GET')data=copy(nube.gastos.filter(r=>!antes||r.id<antes).sort((a,b)=>a.id<b.id?1:-1));
+   else if(method==='POST')for(const r of [].concat(body)){if(!nube.gastos.some(g=>g.id===r.id))nube.gastos.push(copy(r));}
+   else throw Error('Unexpected expenses method '+method);
   }
   entry.status=status;
   await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
@@ -66,14 +71,15 @@ async function dosMoviles(browser,baseURL,info,{ahora,historico,desfase,vieja,ve
     return answer(route,actor);}
    if(url.hostname.endsWith('.supabase.co')&&url.pathname.startsWith('/functions/v1/'))return route.fulfill({status:200,contentType:'application/json',body:'{}'});
    return route.abort();});
+  // La fila de la cartera sube sin los gastos (van en su tabla): el segundo móvil también tiene los suyos.
   await ctx.addInitScript(({local,owner,PEEK_MS,PEEK_TEST_MS})=>{let lib,session={access_token:'synthetic-only',expires_at:4102444800,user:{id:owner}};
    Object.defineProperty(window,'supabase',{configurable:true,get:()=>lib,set:value=>{if(!value?.createClient){lib=value;return;}lib={...value,createClient:(url,key)=>{const c=value.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});c.auth.getSession=async()=>({data:{session},error:null});c.auth.onAuthStateChange=()=>({data:{subscription:{unsubscribe(){}}}});return c;}};}});
    if(!localStorage.getItem('__dosMovilesSeed')){localStorage.setItem('micartera_v3',JSON.stringify(local));localStorage.setItem('__dosMovilesSeed','1');}
    localStorage.setItem('_seenVersion','dev');['dash','metas','gastos','fijos','inv'].forEach(k=>localStorage.setItem('_coach_'+k,'1'));
    const timeout=window.setTimeout.bind(window);window.setTimeout=(fn,delay,...args)=>timeout(fn,delay===PEEK_MS?PEEK_TEST_MS:delay,...args);
-  },{local:copy(nube.row.data),owner,PEEK_MS,PEEK_TEST_MS});
+  },{local:{...copy(nube.row.data),expenses:copy(semilla&&semilla.expenses||[])},owner,PEEK_MS,PEEK_TEST_MS});
   // El reloj de este móvil: la hora fijada, que corre, más su desfase.
-  await ctx.addInitScript(off=>{const D=Date;function F(...a){if(!new.target)return new D(D.now()+off).toString();return a.length===0?new D(D.now()+off):new D(...a);}F.prototype=D.prototype;F.now=()=>D.now()+off;F.parse=D.parse;F.UTC=D.UTC;window.Date=F;},reloj+(desfase[actor]||0));
+  await ctx.addInitScript(off=>{off+=Number(localStorage.getItem('__salto')||0);const D=Date;function F(...a){if(!new.target)return new D(D.now()+off).toString();return a.length===0?new D(D.now()+off):new D(...a);}F.prototype=D.prototype;F.now=()=>D.now()+off;F.parse=D.parse;F.UTC=D.UTC;window.Date=F;window.__salta=ms=>{off+=ms;localStorage.setItem('__salto',String(Number(localStorage.getItem('__salto')||0)+ms));};},reloj+(desfase[actor]||0));
   const page=await ctx.newPage();page.on('pageerror',e=>errors.push(actor+': '+e.message));
   await page.goto(baseURL+'/');
   await expect(page.locator('.botnav')).toBeVisible({timeout:20_000});
@@ -165,4 +171,57 @@ for(const caso of [
 ])test('medianoche entre los dos móviles: '+caso.nombre,async({browser,baseURL},info)=>{
  test.setTimeout(150_000);
  await medianoche(browser,baseURL,info,caso);
+});
+
+/* EL CIERRE DEL MES CON LOS DOS ABIERTOS (23/12/2026). La app cierra el mes ya abierta, no solo al arrancar: con
+ * dos móviles puede cerrarlo primero cualquiera, los dos a la vez, o uno cuando el otro ya subió el suyo. El neto
+ * de noviembre (300 de gasto en la diaria y 50 de luz en la de recibos) tiene que restarse UNA vez. */
+const CIERRE={
+ accounts:[{id:'x',name:'Cuenta X',ent:'revolut',value:5000,role:'diario',spendFrom:true},{id:'r',name:'Cuenta R',ent:'sabadell',value:2000,role:'fijos'}],
+ fixed:[{id:'luz',name:'Luz sintética',amount:50,freq:'mes',day:10,account:'sabadell',cat:'luz'}],
+ expenses:[{id:'44444444-4444-4444-8444-000000000001',date:'2026-11-20T12:00:00',amount:300,category:'super',merchant:'Tienda',ent:'revolut',source:'manual'}],
+ settings:{autoPrices:false,theme:'green',lang:'es',reservaRules:[],expenseBanks:['revolut']},_netoUnaCuenta:true,_dynBalAnchored:true};
+const fila=(n,fecha,importe)=>({id:'44444444-4444-4444-8444-00000000000'+n,user_id:owner,fecha,importe,comercio:'Tienda',cat:'super',source:'manual:revolut',no_card:false});
+const visible=(page,si)=>page.evaluate(v=>{
+ Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>v?'visible':'hidden'});Object.defineProperty(document,'hidden',{configurable:true,get:()=>!v});
+ document.dispatchEvent(new Event('visibilitychange'));},si);
+// Pasa la medianoche con la app escondida y vuelve ya en diciembre.
+const cruza=async page=>{await visible(page,false);await page.evaluate(ms=>window.__salta(ms),20*MIN);await visible(page,true);};
+const recarga=async page=>{await page.evaluate(ms=>window.__salta(ms),20*MIN);await page.reload();await page.waitForFunction(()=>!document.getElementById('mc-load'),null,{timeout:30_000});};
+const PASOS={
+ 'primero A y luego B':async(h,m)=>{await cruza(m.A);await m.A.waitForTimeout(6000);await cruza(m.B);},
+ 'primero B y luego A':async(h,m)=>{await cruza(m.B);await m.B.waitForTimeout(6000);await cruza(m.A);},
+ 'los dos a la vez':async(h,m)=>{await Promise.all([cruza(m.A),cruza(m.B)]);},
+ 'A lo cierra y B, aún en noviembre, corrige una cuenta':async(h,m)=>{
+  await cruza(m.A);await m.A.waitForTimeout(6000);await h.corregirSaldo(m.B,'r',['1','9','0','0']);await m.B.waitForTimeout(6000);await cruza(m.B);},
+ // El servidor apunta una compra del día 30 con los dos escondidos: hay que leerla ANTES de cerrar noviembre, o
+ // esos 200 no se restan nunca.
+ 'llega una compra de noviembre con los dos escondidos':async(h,m)=>{
+  await visible(m.A,false);await visible(m.B,false);h.nube.gastos.push(fila(2,'2026-11-30T20:00:00',200));
+  await cruza(m.A);await m.A.waitForTimeout(6000);await cruza(m.B);},
+ 'llega una compra de noviembre con los dos escondidos y luego arrancan':async(h,m)=>{
+  await PASOS['llega una compra de noviembre con los dos escondidos'](h,m);await m.B.waitForTimeout(6000);await recarga(m.A);await recarga(m.B);},
+ // Una publicada antes de esto solo cierra al arrancar.
+ 'A ya cerró al arrancar con la publicada y vuelve B':async(h,m)=>{await recarga(m.A);await m.A.waitForTimeout(6000);await cruza(m.B);},
+ 'B lo cierra y A sigue abierta con la publicada; luego arranca':async(h,m)=>{await cruza(m.B);await m.B.waitForTimeout(6000);await cruza(m.A);await m.A.waitForTimeout(6000);await recarga(m.A);},
+};
+for(const [nombre,paso] of Object.entries(PASOS))test('cierre del mes entre los dos móviles: '+nombre,async({browser,baseURL},info)=>{
+ test.setTimeout(150_000);
+ const vieja=nombre.includes('la publicada')?'A':undefined,version=vieja&&'4.26.330',recibos=nombre.includes('corrige')?1900:1950;
+ const h=await dosMoviles(browser,baseURL,info,{ahora:Date.parse(CORTES.mes.medianoche)-10*MIN,desfase:{},historico:[{day:'2026-11-29',value:4700}],vieja,version,semilla:CIERRE,gastos:[fila(1,'2026-11-20T12:00:00',300)]});
+ try{
+  const m={A:await h.movil('A'),B:await h.movil('B')};
+  for(const x of ['A','B'])await m[x].locator('.botnav-tab[data-tour="cartera"]').click();
+  await m.A.waitForTimeout(4000);
+  expect([await h.saldo(m.A,'x'),await h.saldo(m.B,'x')]).toEqual([5000,5000]);
+  await paso(h,m);
+  await m.A.waitForTimeout(8000);
+  const subidas=()=>h.requests.filter(r=>r.table==='app_state'&&r.ok).length,n=subidas();
+  await m.A.waitForTimeout(6000);
+  expect(subidas()-n,'subidas sin que nadie toque nada').toBe(0);
+  const diaria=nombre.includes('compra')?4500:4700,bien={mes:'2026-12',x:diaria,r:recibos},de=s=>({mes:s.trAnchor,x:s.accounts.find(a=>a.id==='x').value,r:s.accounts.find(a=>a.id==='r').value});
+  expect({A:de(await m.A.evaluate(()=>loadState())),B:de(await m.B.evaluate(()=>loadState())),nube:de(h.nube.row.data)}).toEqual({A:bien,B:bien,nube:bien});
+  for(const x of ['A','B'].filter(x=>x!==vieja))expect((await h.cierres(m[x])).at(-1),'histórico de '+x).toEqual(['2026-12-01',diaria]);
+  expect(h.errors).toEqual([]);
+ }finally{await h.cerrar();}
 });

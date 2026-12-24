@@ -101,7 +101,9 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
   // La medianoche de Madrid entre los dos relojes (22/12/2026): quién apunta el cierre (02 y 07), cómo se
   // mezcla (00) y qué cuenta como cambio al subir (11).
-  ...["00-core", "02-ui-shared", "07-tab-patri-fijos", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-medianoche.spec.mjs"] })),
+  // El cierre del mes con la app abierta (23/12/2026) lo hace 01 (`cierraMesVivo`) y lo mezcla 00.
+  ...["00-core", "01-i18n", "02-ui-shared", "07-tab-patri-fijos", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-medianoche.spec.mjs"] })),
+  ...["00-core", "01-i18n", "07-tab-patri-fijos", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/cruce-de-mes.spec.mjs"] })),
   // Lo que guarda el calendario de suscripciones con un móvil sin actualizar (23/12/2026): cómo se mezcla (00) y cómo sube (11).
   ...["00-core", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-suscripciones.spec.mjs"] })),
   // Pasar a Traspaso una fila del banco cuya categoría se deduce del comercio (#937, iPhone de su madre):
@@ -782,6 +784,8 @@ export const E2E_MAP = [
   // «Abrir en Cartera ›» de la fila gris de Inversiones: el destino (`goInversiones`) y su marca en Cartera.
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
+  // Marcar a mano una compra como Inversión: la regla está en 08, la ficha en 04 y la cifra se lee en Cartera.
+  ...["04-tab-gastos", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/inversion-a-mano.spec.mjs"] })),
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
   // Fecha de Apuntar y de las copias con una sola mayúscula, y «Pregúntame» con la cifra de Inicio: se mira lo pintado.
   ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/10-app-components.js", "src/modules/14-v4-screens.js",
