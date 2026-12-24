@@ -400,12 +400,25 @@ window._mcSignalOtaPending=function(version){
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
 };
 
+/* La recarga cortaba la vuelta a entrar en MyInvestor a medio camino y tocaba hacerla a mano (24/12/2026).
+   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta o que falla. */
+function mcTrasRelogin(){
+  var p=typeof _miRelogin!=="undefined"&&_miRelogin;
+  return p?Promise.race([p.catch(function(){}),new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
+}
+
 window._mcSignalOtaReady=function(id, version, opts){
   if(!id||!version) return;
   var silent=opts&&opts.silent;
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   window._mcOtaReady={id:id, version:version};
-  window.__mcApplyOta=function(){ try{ if(up) up.set({id:id}); }catch(e){} };
+  var yendo=false;   // tocar otra vez durante la espera no la pone dos veces
+  window.__mcApplyOta=function(toast){
+    if(yendo) return;
+    yendo=true;
+    if(toast&&typeof _miRelogin!=="undefined"&&_miRelogin) toast(tf("st_up_applying",{v:version}));
+    mcTrasRelogin().then(function(){ yendo=false; if(up) return up.set({id:id}); }).catch(function(){});
+  };
   try{ localStorage.setItem("_otaPending", version); }catch(e){}
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
   var lastN=null; try{ lastN=localStorage.getItem("_otaNotifVer"); }catch(e){}
@@ -441,7 +454,7 @@ window._mcDownloadOta=function(up, v, opts){
     .then(function(b){
       if(manual){
         try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
-        return up.set({id:b.id}).then(function(){ return true; });
+        return mcTrasRelogin().then(function(){ return up.set({id:b.id}); }).then(function(){ return true; });
       }
       return up.next({id:b.id}).then(function(){
         window._mcSignalOtaReady(b.id, v.version, {silent:false});
@@ -474,14 +487,14 @@ window._mcCheckOtaUpdates=function(opts){
       var pend=null; try{ pend=localStorage.getItem("_otaPending"); }catch(e){}
       if(pend===v.version){
         if(window._mcOtaReady&&window._mcOtaReady.id){
-          if(manual&&window.__mcApplyOta) window.__mcApplyOta();
+          if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
           return true;
         }
         if(up.getNext){
           return up.getNext().then(function(next){
             if(next&&next.id){
               window._mcSignalOtaReady(next.id, v.version, {silent:!manual});
-              if(manual&&window.__mcApplyOta) window.__mcApplyOta();
+              if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
               return true;
             }
             return window._mcDownloadOta(up, v, opts);
