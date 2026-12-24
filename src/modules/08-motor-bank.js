@@ -4316,29 +4316,6 @@ function trMonthlyImportPlan(s,add,txs,now){
   });
   return {rows:changed.size?rows:add,changed:changed};
 }
-/* LO QUE TRAE EL BANCO TAMBIÉN PUEDE SER OTRA IGUAL (23/12/2026). Una fila que ya cambió de cuenta y, después, otra
-   compra igual en una de las que tuvo: si el banco no da su referencia no se sabe cuál es, y al entrar suelta se
-   fundía con la siguiente igual (se veían dos compras de tres). Ante la duda el cambio se deshace ANTES de
-   importar, y se decide como si no se hubiera hecho. Ella misma no cuenta como otra: es su referencia o, sin
-   referencia, una sola en la cuenta en la que está. */
-function separaConElBanco(s, txs, links){
-  const cambiada=function(e){ return e&&e.obAccAntes; };
-  if(!(txs||[]).length||!(s.expenses||[]).some(cambiada)) return s;
-  // La pendiente que se contabiliza con otra referencia sigue siendo ella.
-  const movidas=obReconcilePending(s.expenses,txs,links).expenses.filter(cambiada);
-  const importes=new Set(movidas.map(function(e){ return e.amount; })), sola={}, otras=[];
-  txs.forEach(function(tx){
-    if(!tx||!importes.has(tx.amount)) return;
-    const f={date:String(tx.date),amount:tx.amount,merchant:tx.merchant||(tx.amount<0?"Ingreso":"Compra"),source:"ob",ent:tx.ent,obAcc:tx.acc}, k=keyOfExpenseLegacy(f);
-    const ella=movidas.find(function(e){
-      if(expenseBankOf(e)!==tx.ent||!clavesDeIgual(e).includes(k)) return false;
-      return tx.id?tx.id===e.extId||tx.id===e.obPendingRef:(!tx.acc||String(tx.acc)===String(e.obAcc))&&!sola[e.id];
-    });
-    if(ella){ if(!tx.id) sola[ella.id]=1; } else otras.push(f);
-  });
-  const rows=separaIguales(s.expenses,otras);
-  return rows===s.expenses?s:Object.assign({},s,{expenses:rows});
-}
 function importObExpenses(s, txs, links){
   if(!txs || !txs.length) return null;
   // El enriquecido de después no puede gastar otra vez el BOOK que ya cubrió un PDNG
@@ -4346,7 +4323,6 @@ function importObExpenses(s, txs, links){
   const response=obPendingResponses.get(txs);if(response)response.expenseIds=new Set((s.expenses||[]).map(function(e){return e&&e.id;}));
   const settled=obReconcilePending(s.expenses||[],txs,links), coveredPending=obCoveredPending(txs);
   if(settled.expenses!==s.expenses)s=Object.assign({},s,{expenses:settled.expenses});
-  s=separaConElBanco(s,txs,links);
   const ents=expenseBankEnts(s);
   const allow={}; ents.forEach(function(e){ allow[e]=1; });
   const daily=(s.accounts||[]).find(function(a){ return accDaily(a); });
@@ -5256,70 +5232,21 @@ function cuotaAliasKey(e){
   return k ? ent+"|"+k : null;
 }
 const CUOTA_ALIAS_DIAS=15;
-/* LA CUOTA PUESTA A MANO VIAJA (23/12/2026). En una fila del banco la marca va en `source`; la del aviso del
-   móvil y la apuntada a mano no la pueden llevar ahí, así que el otro aparato no se enteraba y hacía otras
-   cuentas. Va en el estado, `state.cuotaMano` = {id del gasto: deuda}, y `fusionarEstado3` la junta fila a fila.
-   POR ID y no por `keyOfExpense`: dos avisos iguales comparten clave, y enlazar uno marcaba también el otro.
-   Quitada queda {no: clave}: `cuotaNo` es una lista entera y, si dos aparatos quitan a la vez, pierde una.
-   SIN TOPE, a propósito: cada entrada es un toque suyo, y un tope tiraría el enlace más antiguo sin decirlo. */
-function cuotaManoVal(s, e){
-  const m=s&&s.cuotaMano, id=String(e&&e.id||"");
-  return m&&id&&Object.prototype.hasOwnProperty.call(m,id)&&m[id]||null;
-}
-const cuotaManoNo=function(v){ return !!v&&typeof v==="object"; };
-/* ¿La quitó él? Un aparato sin actualizar solo deja `cuotaNo`, que es por clave: vale si esa clave no la puso
-   ya la quitada de otra fila igual. */
-function cuotaManoFuera(s, e){
-  const v=cuotaManoVal(s,e); if(!v||cuotaManoNo(v)) return !!v;
-  const k=keyOfExpense(e);
-  return (s.cuotaNo||[]).indexOf(k)>=0&&!Object.keys(s.cuotaMano).some(function(id){ const x=s.cuotaMano[id]; return cuotaManoNo(x)&&x.no===k; });
-}
-// → la deuda que él eligió para esa fila, o null.
-function cuotaManoDe(s, e){
-  const id=e&&e.amount>0&&!e.possibleDup?cuotaManoVal(s,e):null;
-  return id&&!cuotaManoFuera(s,e)&&(s.debts||[]).some(function(d){ return d&&d.id===id; })?id:null;
-}
-const cuotaViajaEnFila=function(e){ return expenseSourceForCloud(e).indexOf("~deuda.")>=0; };
-/* Y quitarla también llega: sin esto, el aparato que la recibió se la quedaba para siempre. La categoría la
-   trae la nube en la lectura siguiente, que ya no encuentra una cuota que proteger. */
-function cuotaManoQuita(s){
-  let out=s.expenses||[];
-  if(s.cuotaMano) out.forEach(function(e,i){
-    if(!e||!e.debtId||!e.debtManual||e.cuotaPend||cuotaViajaEnFila(e)||!cuotaManoFuera(s,e)) return;
-    if(out===s.expenses) out=out.slice();
-    const y=Object.assign({}, e); delete y.debtId; delete y.debtManual; out[i]=y;
-  });
-  return out===s.expenses||!s.expenses?s:Object.assign({}, s, { expenses:out });
-}
-/* «Esto no es la cuota», dicho en la ficha. → lo que cambia del estado. */
-function cuotaFuera(s, e){
-  const k=keyOfExpense(e), no=s.cuotaNo||[], out={};
-  if(no.indexOf(k)<0) out.cuotaNo=no.concat([k]).slice(-200);
-  if(cuotaManoVal(s,e)||(e.debtManual&&!cuotaViajaEnFila(e))){ out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[String(e.id)]={no:k}; }
-  return out;
-}
 function cuotasDeDeudaPorMarcar(s){
   const todas=((s&&s.debts)||[]).filter(function(d){ return d && d.id; });
   // La última cuota se reconoce aunque ya haya dejado el saldo a 0 (revisión de dinero 234, H-A2).
   const debts=todas.filter(function(d){ return debtCuotaReciente(d); });
   const alias=(s&&s.cuotaAlias)||{};
   const hayAlias=Object.keys(alias).length>0;
-  const out=[], tomado=new Set();
-  const exps=(s&&s.expenses)||[];
-  // Lo que él puso a mano en otro aparato, lo primero: ocupa su cuota y no compite con lo que se deduce.
-  if(s&&s.cuotaMano) exps.forEach(function(e){
-    const id=cuotaManoDe(s,e);
-    if(id&&(e.debtId!==id||!e.debtManual)){ tomado.add(e); out.push({ e:e, debtId:id, mano:true }); }
-  });
-  if(!debts.length && !hayAlias) return out;
+  if(!debts.length && !hayAlias) return [];
   const desde=cuotaDesdeMs();
   const no={}; ((s&&s.cuotaNo)||[]).forEach(function(k){ no[k]=1; });
-  const aMano=new Map(out.map(function(a){ return [a.e,a.debtId]; }));
-  const usada=cuotasUsadas(todas, aMano.size?exps.map(function(e){ return aMano.has(e)?Object.assign({},e,{category:DEUDA_CAT.id,debtId:aMano.get(e),debtManual:true}):e; }):exps);
+  const exps=(s&&s.expenses)||[];
+  const usada=cuotasUsadas(todas, exps);
   const cands=[], sueltos=[];
   exps.forEach(function(e){
     // Una aportación a meta ya tiene dueño: el motor no la reclama como cuota (una marca por gasto).
-    if(!e || tomado.has(e) || e.debtId || cuotaManoNo(cuotaManoVal(s,e)) || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
+    if(!e || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
     // A mano, solo si ya está en «Deudas» (se re-deduce la deuda tras reinstalar).
     if(isManualExpenseSource(e.source) && e.category!=="deudas") return;
     // Un traspaso o una inversión no casa SOLO con una cuota… salvo que él ya enseñó ese comercio
@@ -5343,6 +5270,7 @@ function cuotasDeDeudaPorMarcar(s){
     }
   });
   cands.sort(function(a,b){ return a.score-b.score; });
+  const out=[], tomado=new Set();
   cands.forEach(function(c){
     if(usada[c.key] || tomado.has(c.e)) return;
     usada[c.key]=1; tomado.add(c.e);
@@ -5369,24 +5297,19 @@ function expenseSourceActionSnapshot(s,id){
   if(!e)return null;
   // Un NO remoto sólo añade protección; el resto del movimiento y sus vínculos sí invalidan el acuse tardío.
   const row=Object.assign({},e);delete row.ownTransferRejected;
-  // Ni que el banco corrija la cuenta mientras se guarda: es la misma fila y la nube ya ha guardado lo que él dijo.
-  delete row.obAcc;delete row.obAccAntes;
-  // Con la cuenta puede venir otro día: se compara con el que tenía.
-  const dia=(e.obAccAntes||[]).find(function(a){ return a[2]; });if(dia)row.date=dia[2];
   const debts=(s.debts||[]).map(function(d){const x=Object.assign({},d);delete x.debtLinkRevision;return x;});
   return JSON.stringify([s._historyOwner||null,row,debts,s.fixed,s.oneoffs,s.cuotaNo,s.cuotaAlias]);
 }
 /* Aplica la pasada. Puro: devuelve `{state, marcadas}` (las filas YA marcadas, para subirlas) o
    null si no hay nada que marcar — así el efecto que la llama no entra en bucle. */
-function marcarCuotasDeDeuda(s0){
-  const s=s0?cuotaManoQuita(s0):s0, asig=cuotasDeDeudaPorMarcar(s);
-  if(!asig.length) return s===s0?null:{ state:s, marcadas:[] };
-  const por=new Map(), mano=new Set(); asig.forEach(function(a){ por.set(a.e, a.debtId); if(a.mano) mano.add(a.e); });
+function marcarCuotasDeDeuda(s){
+  const asig=cuotasDeDeudaPorMarcar(s);
+  if(!asig.length) return null;
+  const por=new Map(); asig.forEach(function(a){ por.set(a.e, a.debtId); });
   const marcadas=[];
   const expenses=(s.expenses||[]).map(function(e){
     if(!por.has(e)) return e;
     const n=Object.assign({}, e, { category:DEUDA_CAT.id, debtId:por.get(e) });
-    if(mano.has(e)){ n.debtManual=true; delete n.reciboId; delete n.goalId; delete n.metaPend; }   // como `marcarCuotaAMano`
     marcadas.push(n);
     return n;
   });
@@ -5415,7 +5338,6 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if((s.cuotaNo||[]).indexOf(k)>=0) out.cuotaNo=(s.cuotaNo||[]).filter(function(x){ return x!==k; });
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
-  if(!cuotaViajaEnFila(e)||cuotaManoVal(s,orig)){ out.cuotaMano=Object.assign({}, s.cuotaMano||{}); out.cuotaMano[String(orig.id)]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
 /* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
@@ -7480,7 +7402,7 @@ function findCashbackTwin(expenses, gasto){
    va a un fondo. Mismo cálculo de "comprar participaciones" que ya usaba `reconcileTR` (01-i18n.js)
    para su simulación a ciegas, ahora con el importe REAL del banco en vez de estimado. Se llama
    desde `runBankSync` (11-app-main.js, auto al reconocer el aporte mensual exacto) y desde `setCat`
-   (04-tab-gastos.js, cuando el usuario marca a mano el aporte del plan: `esAporteDelPlan`). Función
+   (04-tab-gastos.js, cuando el usuario marca a mano un round-up/cashback como Inversión). Función
    PURA — no muta `state`. `reverseInvestBuy` deshace exactamente lo que compró esta (con los MISMOS
    `shares`/`cInv` que devolvió, no recalculados, para no descuadrar si el cambio USD se movió entre medias).*/
 function applyInvestBuy(state, ent, amountEur){
@@ -7515,116 +7437,6 @@ function reverseInvestBuy(state, invId, shares, cInv, amountEur){
   const investments=(state.investments||[]).map(function(i){ return i.id===invId?newInv:i; });
   const trRewardsTotal=Math.max(0,+(((state.trRewardsTotal||0)-(amountEur||0))).toFixed(2));
   return Object.assign({},state,{investments:investments, trRewardsTotal:trRewardsTotal});
-}
-
-/* MARCAR A MANO NO COMPRA EL FONDO DEL PLAN (23/12/2026). Elegir Inversión en cualquier cargo de la cuenta sumaba su
-   importe al fondo del plan de ahorro: 50 € de otra acción aparecían como 50 € y media participación del fondo. De un
-   cargo no se sabe qué valor compró, así que solo suma el del plan: su banco y su importe, uno al mes.
-   Lo que se suma queda apuntado en la propia posición (`compras[id de la fila]`). Viaja con ella entre móviles, y por
-   eso el libro y las cifras siempre dicen lo mismo: la fila guarda `invest*`, pero solo en el móvil que la marcó. */
-function fondoDelPlan(state, e){
-  const acc=(state.accounts||[]).find(function(a){ return a.ent===e.ent && a.rewardInv; });
-  if(!acc || !(e.amount>0) || !(acc.monthlyInvest>0) || Math.abs(e.amount-acc.monthlyInvest)>=0.01) return null;
-  const inv=(state.investments||[]).find(function(i){ return i.id===acc.rewardInv; });
-  return inv?{ acc:acc, inv:inv, ym:madridYmdParts(dateMs(e.date)).ym }:null;
-}
-// Última vez que la posición se escribió con cifras de fuera: el bróker, un fichero o, con `mano`, él mismo. → ms
-function posicionLeidaMs(state, inv, mano){
-  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
-  const src=String(inv.src||""), api=src.indexOf("api:")===0?(state.brokerApi||{})[src.slice(4)]:null;
-  return Math.max(ms(inv.brokerAt), ms(inv.fileAt), ms(api&&api.at), mano?ms(inv.manualUpdatedAt):0,
-    inv.ent==="trade_republic"?ms(state.lastTrSync):inv.ent==="myinvestor"?ms(state.lastMiSync):0);
-}
-/* La nube puede quedarse con la fila del otro móvil, con otro id: la compra se reconoce por banco, cuenta y referencia, o
-   por la que el cargo tenía cuando estaba pendiente. Por mes e importe, no: si la suya se borró, otra compra igual de ese
-   mes se llevaba el dinero de la primera (23/12/2026). Lo que falte por saber deja `refs` vacío, y no casa con nada. */
-function huellaDeCompra(e){
-  const cuenta=esFilaDeBanco(e)?expenseKnownIdentity(e):"";
-  return { eur:Math.abs(e.amount), ym:madridYmdParts(dateMs(e.date)).ym, dia:diaCivilDe(e),
-    refs:cuenta?[e.extId,e.obPendingRef].filter(Boolean).map(function(ref){ return obReferenceKey(cuenta,ref,e.amount); }):[] };
-}
-// El banco puede mover el día al asentarlo, pero no meses. → claves del libro de `inv`
-function comprasDelCargo(inv, e){
-  const libro=inv.compras||{};
-  if(libro[e.id]) return [e.id];
-  const h=huellaDeCompra(e);
-  if(!h.refs.length) return [];
-  return Object.keys(libro).filter(function(k){ const x=libro[k]; return Math.abs(x.eur-h.eur)<0.01 && Math.abs(x.dia-h.dia)<=10 && x.refs.some(function(ref){ return h.refs.indexOf(ref)>=0; }); });
-}
-/* ¿Compra esta fila al marcarla? Solo el plan, y solo si no está ya sumado: por el cierre de mes que lo estimó, por otra
-   fila igual de ese mes, o porque el bróker leyó la posición después del cargo (la regla de `aplicarRecompensasTR`). */
-function esAporteDelPlan(state, e){
-  const f=fondoDelPlan(state,e);
-  if(!f) return false;
-  const c=Math.round(e.amount*100), libro=f.inv.compras||{}, del=expenseDeletedSet(state), est=f.acc.trCierreEstimado;
-  if(comprasDelCargo(f.inv,e).length || (est && est.ym>=f.ym)) return false;
-  if(Object.keys(libro).some(function(k){ const x=libro[k]; return !x.v && x.ym===f.ym && Math.round(x.eur*100)===c; })) return false;
-  if((state.expenses||[]).some(function(x){
-    return x && x.id!==e.id && x.category==="inversion" && x.ent===e.ent && Math.round(x.amount*100)===c &&
-      madridYmdParts(dateMs(x.date)).ym===f.ym && !expenseIsTombstoned(x,del);
-  })) return false;
-  return posicionLeidaMs(state,f.inv)<dateMs(e.date);
-}
-/* Cómo estaba la posición al sumar. Si al quitarla no cuadra, alguien la reescribió entre medias (el bróker, un fichero,
-   una edición, una venta) y restar la estropearía. De Trade Republic hay sello de cada lectura; de los demás no siempre,
-   y ahí cuentan también las participaciones y el coste. */
-function selloDePosicion(state, inv){
-  return [posicionLeidaMs(state,inv,true), inv.src||"", inv.fileGone?1:0, state.soldCash||0]
-    .concat(inv.ent==="trade_republic"?[]:[inv.shares||0, inv.cost||0]).join("|");
-}
-/* Apunta (o borra, sin `que`) lo de una fila en el libro de su posición. Pasados 24 se olvidan los más viejos, pero solo de
-   meses que el bróker ya leyó: sin esa lectura, olvidar una compra deja sin devolverla y dejaría sumarla otra vez. */
-function ponCompra(state, invId, id, que){
-  return Object.assign({},state,{investments:(state.investments||[]).map(function(i){
-    if(i.id!==invId) return i;
-    const libro=Object.assign({},i.compras); delete libro[id];
-    if(que) libro[id]=que;
-    const leida=posicionLeidaMs(state,i), mes=leida?madridYmdParts(leida).ym:"";
-    Object.keys(libro).slice(0,-24).forEach(function(k){ if(libro[k].ym<mes) delete libro[k]; });
-    const n=Object.assign({},i,{compras:libro});
-    if(!Object.keys(libro).length) delete n.compras;
-    return n;
-  })});
-}
-// Tras `applyInvestBuy`: `ib` es lo que devolvió y `state`, el que ya lleva la compra.
-function apuntaCompra(state, e, ib){
-  const inv=state.investments.find(function(i){ return i.id===ib.invId; });
-  return ponCompra(state, ib.invId, e.id, Object.assign(huellaDeCompra(e),{ sh:ib.shares, c:ib.cInv, sello:selloDePosicion(state,inv) }));
-}
-/* Sacar una fila de Inversión: devuelve lo que sumó, una vez y solo si consta que sigue ahí. En la duda no resta, y lo
-   deja dicho (`v`) para que volver a marcarla tampoco sume otra vez. */
-function quitaCompra(state, e){
-  const invs=state.investments||[], sigue=function(i,sh,c){ return (i.shares||0)+1e-6>=(sh||0) && (i.cost||0)+0.005>=(c||0); };
-  const duda=function(inv){ return ponCompra(state, inv.id, e.id, Object.assign(huellaDeCompra(e),{v:1})); };
-  const f=fondoDelPlan(state,e);
-  let inv=invs.find(function(i){ return i.compras && i.compras[e.id]; }), id=e.id;
-  if(!inv){
-    const suyas=[]; invs.forEach(function(i){ comprasDelCargo(i,e).forEach(function(k){ suyas.push({inv:i,k:k}); }); });
-    if(suyas.length){
-      inv=suyas[0].inv; id=suyas[0].k;
-      // Dos candidatas, u otra fila que también es ese cargo: no se sabe cuál devolver. Lo apuntado se queda, que ya impide volver a sumarla.
-      if(suyas.length>1 || (state.expenses||[]).some(function(o){ return o && o.id!==e.id && (o.id===id || Math.abs(o.amount-e.amount)<0.01 && comprasDelCargo(inv,o).indexOf(id)>=0); })) return state;
-    }
-  }
-  if(inv){
-    const x=inv.compras[id];
-    if(x.v) return state;
-    const s=ponCompra(state, inv.id, id, null);
-    if(x.sello===selloDePosicion(state,inv) && sigue(inv,x.sh,x.c)) return reverseInvestBuy(s, inv.id, x.sh, x.c, x.eur);
-    state=s;
-    return duda(inv);
-  }
-  if(e.investLibro) return state;   // se sumó con libro y ya no está: lo devolvió otro móvil, o no llegó a sumar
-  if(e.investInvId){
-    /* Sumada por una versión sin libro: no guardaba cuándo. Solo se devuelve si nadie ha escrito la posición desde antes
-       del día del cargo, que es lo único que demuestra que lo sumado sigue ahí. */
-    const vieja=invs.find(function(i){ return i.id===e.investInvId; });
-    if(!vieja) return state;
-    if(vieja.ent==="trade_republic" && !vieja.src && !vieja.fileGone && !(state.soldCash>0) && sigue(vieja,e.investShares,e.investCInv) &&
-      posicionLeidaMs(state,vieja,true)<dateMs(e.date)-12*3600e3) return reverseInvestBuy(state, e.investInvId, e.investShares, e.investCInv, e.investAmountEur);
-    return duda(vieja);
-  }
-  return f?duda(f.inv):state;   // la marcó otro móvil sin libro: no se sabe si sumó
 }
 
 /* ⚠ LA MISMA PREGUNTA PARA EL SYNC Y PARA EL HISTORICO (2026-09-12).
