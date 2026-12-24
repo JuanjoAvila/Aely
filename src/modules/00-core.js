@@ -3491,25 +3491,20 @@ function fechaConOrdinal(iso, ord){
 }
 /* Dos referencias distintas no pueden compartir ranura: además de fundirse al bajar la nube,
    chocarían con su índice único al subir. Se reutiliza el ordinal de TR, conservando las
-   ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026).
-   Con `aRatos` devuelve la cuenta sin hacer, para que `lecturaARatos` suelte el hilo cada pocas filas (24/12/2026):
-   es el mismo código de una vez o por ratos, así que da lo mismo. */
-function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
-  const tramos=function*(l,fn){ for(let i=0,n=l?l.length:0;i<n;i++){ fn(l[i],i); if(i%25===24) yield; } };
-  const cuenta=(function*(){
+   ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026). */
+function expenseBankIdOrdinals(list,reserved,identityScope){
   const identity=identityScope||expenseIdentityScopes(list),scope=function(e){return expenseReferenceScope(e,identity);};
   const groups=new Map(); let out=list;
   // Un pull anterior al asiento puede traer el mismo UUID aún pendiente: no puede restaurar
   // su referencia vieja ni reservar otra ranura para una fila que ya se contabilizó.
   const versions=new Map(),previousRefs=new Map();
-  yield* tramos(list,function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
-  yield* tramos(list,function(e,i){
+  (list||[]).forEach(function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
+  (list||[]).forEach(function(e,i){
     if(!e||!e.obPending||!esFilaDeBanco(e))return;
     const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
     if(v&&!v.obPending){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
-  // `out` puede pasar a ser una copia a media vuelta: se recorre la de antes, como hacía el `forEach`.
-  yield* tramos(out,function(e,i){
+  (out||[]).forEach(function(e,i){
     if(!e||!esFilaDeBanco(e)||!e.extId||!isFinite(dateMs(e.date)))return;
     const key=scope(e)+"|"+String(e.date).slice(0,10)+"|"+e.amount+"|"+(e.obName!=null?e.obName:e.merchant||"");
     let g=groups.get(key); if(!g){g={ids:new Map(),slots:new Set()};groups.set(key,g);}
@@ -3521,9 +3516,6 @@ function expenseBankIdOrdinals(list,reserved,identityScope,aRatos){
     out[i]=Object.assign({},e,{date:fechaConOrdinal(base,n),obOrd:n>1?n:undefined});
   });
   return out;
-  })();
-  if(aRatos) return cuenta;
-  let p; do p=cuenta.next(); while(!p.done); return p.value;
 }
 function keyOfExpense(e){
   const base=keyOfExpenseLegacy(e);
@@ -5871,40 +5863,22 @@ function mcCedeHilo(){
     document.addEventListener("visibilitychange",ya); setTimeout(ya,0);
   });
 }
-async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
+async function lecturaARatos(rows, estado, vigente, readStartedAt){
   const foto=estado(), reglas=USER_CAT_RULES, propias=USER_OVERRIDES;
   const vale=function(){ return vigente() && reglas===USER_CAT_RULES && propias===USER_OVERRIDES && mcMismoEstadoSinSellos(foto, estado()); };
-  // Si algo cambió a media lectura se empieza otra vez con lo de ahora: dejarlo para quien mezcla era hacerlo de un tirón.
-  const otra=function(){ return vigente()&&!(vez>1) ? lecturaARatos(rows, estado, vigente, readStartedAt, (vez||0)+1) : null; };
   if(!Array.isArray(foto.expenses)) return null;
   const l=expRowsAbre(rows, foto._historyOwner);
-  while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return otra(); }
+  while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return null; }
   const out=expRowsCierra(l), del=expenseDeletedSet(foto);
   _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
   const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del); });
-  await mcCedeHilo(); if(!vale()) return otra();
+  await mcCedeHilo(); if(!vale()) return null;
   const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
-  await mcCedeHilo(); if(!vale()) return otra();
+  await mcCedeHilo(); if(!vale()) return null;
   const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
-  /* Las claves con las que se casa cada fila son la mitad de la mezcla (200 de 390 ms con 6.000 gastos y el procesador a
-     un sexto: el tirón al volver a la app). El ámbito las recuerda: se calculan antes y por ratos, y no deciden nada.
-     Si `keepCategoryChoices` cambió una lista, la mezcla no acepta el de antes y lo repetía todo: va uno con las suyas. */
-  const suyo=kept.prev===foto.expenses&&kept.incoming===incoming?scope:expenseIdentityScopes(kept.prev, kept.incoming);
-  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length;
-  for(let i=0, fin=Date.now()+LECTURA_RATO_MS; i<filas.length; i++){
-    const e=filas[i], ref=e&&esFilaDeBanco(e)&&e.extId;
-    if(ref) expenseReferenceScope(e, suyo);
-    if(e&&(!ref||i<propiasN)) expenseMergeKey(e, suyo);
-    if(i%25===24&&Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
-  }
   // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
-  // Y casarlas, también por ratos: con 6.000 gastos y las claves hechas aún eran 55 ms seguidos a media velocidad (24/12/2026).
-  const mezcla=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, suyo, out, true);
-  let paso=mezcla.next();
-  for(let fin=Date.now()+LECTURA_RATO_MS; !paso.done; paso=mezcla.next())
-    if(Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
-  const merged=paso.value;
-  await mcCedeHilo(); if(!vale()) return otra();
+  const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, scope, out);
+  await mcCedeHilo();
   return { foto:foto, reglas:reglas, propias:propias, incoming:incoming, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
 }
 function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
@@ -6516,18 +6490,13 @@ function cuentasDeLaNube(rows,incoming,delSet,fusion,readStartedAt){
   });
   return out;
 }
-// Con `aRatos`, la cuenta sin hacer: como en `expenseBankIdOrdinals`.
-function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope,leidas,aRatos){
-  const tramos=function*(l,fn){ for(let i=0,n=l?l.length:0;i<n;i++){ fn(l[i],i); if(i%25===24) yield; } };
-  const cuenta=(function*(){
+function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identityScope,leidas){
   const antes=prevList; prevList=cuentasDeLaNube(separaIguales(prevList,incoming,delSet,leidas),incoming,delSet,true,readStartedAt);
-  yield;
   const ids=new Map(),unique=uniqueExpenseUuids(prevList,delSet,ids), deduped=unique!==antes;
   prevList=unique;
-  yield;
   const all=(prevList||[]).concat(incoming||[]),combined=preferBookedExpenses(all,delSet);
   const scope=identityScope&&!deduped&&combined===all&&identityScope.rows===prevList&&identityScope.other===incoming?identityScope:expenseIdentityScopes(combined);
-  const rows=yield* expenseBankIdOrdinals(combined,null,scope,true);
+  const rows=expenseBankIdOrdinals(combined,null,scope);
 
   const previousLength=(prevList||[]).length;
   const identitiesChanged=rows.some(function(e,i){return i<previousLength&&e!==prevList[i];});
@@ -6535,7 +6504,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   const byKey={}; const order=[]; const refs=new Map(); let zeroRemoved=false;
   const mergeKey=function(e){const id=expenseUuidIdentity(e,ids);if(id&&id.key!==undefined)return id.key;const ref=esFilaDeBanco(e)&&e.extId&&obReferenceKey(expenseReferenceScope(e,scope),e.extId,e.amount);let k=ref&&refs.get(ref);if(!k){k=expenseMergeKey(e,scope);if(ref)refs.set(ref,k);}if(id)id.key=k;return k;};
 
-  yield* tramos(prevList,function(e){
+  (prevList||[]).forEach(function(e){
     if(esFilaDeBanco(e)&&e.amount===0){zeroRemoved=true;return;}
     const k=mergeKey(e);
     if(!byKey[k]){ byKey[k]=e; order.push(k); }
@@ -6589,7 +6558,7 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
       merged=Object.assign({},merged,{date:inc.date,obOrd:inc.obOrd});
     if(merged!==loc){ byKey[k]=merged; changed=true; }
   };
-  yield* tramos(incoming,function(inc){
+  (incoming||[]).forEach(function(inc){
     if(esFilaDeBanco(inc)&&inc.amount===0)return;
     const k=mergeKey(inc);
     if(seen[k]){
@@ -6606,9 +6575,6 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   if(hayEspera) for(const k in espera) refresca(k,espera[k]);
   const list=order.map(function(k){ return byKey[k]; });
   return { list:list, changed:changed, nuevos:nuevos, sinMarca:sinMarca };
-  })();
-  if(aRatos) return cuenta;
-  let p; do p=cuenta.next(); while(!p.done); return p.value;
 }
 
 /* LA CATEGORÍA QUE ÉL ELIGIÓ NO LA DESHACE UN PULL (2026-10-02).
