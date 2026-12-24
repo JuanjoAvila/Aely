@@ -423,7 +423,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
           ?(multi?(bank?tf("vj_gen_multi_bank",{x:amtStr,bank:bank}):tf("vj_gen_multi",{x:amtStr}))
             :(bank?tf("vj_gen_q_bank",{x:amtStr,bank:bank,who:pr.a}):tf("vj_gen_q",{x:amtStr,who:pr.a})))
           :tf("vj_paid_to",{who:pr.a});
-        const d0=new Date(dateMs(pr.e.date)), fTxt=isFinite(d0)?d0.toLocaleDateString(loc(),{day:"numeric",month:"short"}):"";
+        const d0=new Date(dateMs(pr.e.date)), fTxt=isFinite(d0)?d0.toLocaleDateString(LOCALE[CURLANG]||"es-ES",{day:"numeric",month:"short"}):"";
         const meta=pr.generico?fTxt:[pr.e.merchant,fTxt].filter(Boolean).join(" · ");
         return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"deuda-pago"},
           React.createElement("div",{className:"vj-cobro-t"}, titulo),

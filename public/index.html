@@ -39326,7 +39326,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
           ?(multi?(bank?tf("vj_gen_multi_bank",{x:amtStr,bank:bank}):tf("vj_gen_multi",{x:amtStr}))
             :(bank?tf("vj_gen_q_bank",{x:amtStr,bank:bank,who:pr.a}):tf("vj_gen_q",{x:amtStr,who:pr.a})))
           :tf("vj_paid_to",{who:pr.a});
-        const d0=new Date(dateMs(pr.e.date)), fTxt=isFinite(d0)?d0.toLocaleDateString(loc(),{day:"numeric",month:"short"}):"";
+        const d0=new Date(dateMs(pr.e.date)), fTxt=isFinite(d0)?d0.toLocaleDateString(LOCALE[CURLANG]||"es-ES",{day:"numeric",month:"short"}):"";
         const meta=pr.generico?fTxt:[pr.e.merchant,fTxt].filter(Boolean).join(" · ");
         return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"deuda-pago"},
           React.createElement("div",{className:"vj-cobro-t"}, titulo),
@@ -41413,7 +41413,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="b706056168c31668dca63fa958f1ddb4201781207c5c8296ef2d30db80caa3a7";
+var _rnSha="9410e0f51d0b3703bfcbf9cd263883ee09db9c47879577a819cb94f4864e3387";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
