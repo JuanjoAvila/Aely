@@ -1203,8 +1203,6 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   // App vacía (la misma regla que Inicio y Cartera): Metas pinta su tarjeta y aquí no se repite el vacío de abajo.
   const vacia=goals.length===0&&mcSinNada(state)&&!(state.expenses||[]).length;
   return React.createElement("div",null,
-    // Los meses del gasto real, antes que la vista que los suma: así cada uno es un trozo aparte.
-    [0,1,2,3,4,5].map(function(i){ return React.createElement(GrmMes,{key:i,state:state,i:i}); }),
     React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,vacia:vacia,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
     goals.length===0 && !vacia && React.createElement("div",{className:"empty"},
@@ -1302,9 +1300,6 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
-// Cada lectura de la nube cambia los sellos del estado: con el memo solo por el objeto, abrir la app o volver a ella
-// rehacía los seis meses dos y tres veces (23/12/2026). Ver `mcMismoEstadoSinSellos`.
-let _gastoRealUltimo=null;
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -1351,59 +1346,38 @@ function grmMediana(xs){
   const a=xs.slice().sort(function(p,q){ return p-q; }), h=a.length>>1;
   return a.length%2?a[h]:Math.round((a[h-1]+a[h])/2);
 }
-function grmCuenta(state, nowMs){
+function gastoRealMedio(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
   // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
-  // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
-  // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
-  // Se miran también con el mismo estado: la app abierta de un día para otro no lo cambia.
-  const mesKey=inicioDeMesMs(nowMs), hoy=new Date().toDateString()+netWorthDay();
-  const vale=function(x){ return !!x&&x.mesKey===mesKey&&x.hoy===hoy&&x.reglas===USER_CAT_RULES; };
-  let u=state&&_gastoRealMemo.get(state);
-  if(vale(u)) return u;
-  u=_gastoRealUltimo;
-  if(!state||!vale(u)||!mcMismoEstadoSinSellos(u.s,state))
-    u={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,meses:mesesCerradosConDatos(state, nowMs, GRM_MESES),brutos:[],fuera:{},val:null};
-  if(state) _gastoRealMemo.set(state,_gastoRealUltimo=u);
-  return u;
-}
-// Lo caro de `gastoRealMedio`, mes a mes: lo gastado (en céntimos) y qué bancos se quedan fuera. Cada mes, una vez.
-function grmBruto(u, state, i){
-  const w=u.meses[i];
-  if(!w||u.brutos[i]!=null) return u.brutos[i];
-  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera=u.fuera;
-  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
-  exps.forEach(function(e,i){
-    const ms=e&&e.date?marcas[i]:NaN;
-    if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
-    /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
-       cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
-       «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
-       sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
-       se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
-    const ent=expenseBankOf(e);
-    if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
-      &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
-  });
-  return u.brutos[i]=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
-}
-/* No pinta nada: deja hecho un mes de `gastoRealMedio`. Los seis de golpe eran ~70 ms seguidos con la CPU de un móvil
-   (24/12/2026), dentro de una sola tarjeta, y React solo puede soltar el hilo entre un componente y el siguiente. */
-function GrmMes({state,i}){ grmBruto(grmCuenta(state,Date.now()),state,i); return null; }
-function gastoRealMedio(state, nowMs){
-  const u=grmCuenta(state, nowMs!=null?nowMs:Date.now()), meses=u.meses;
-  if(u.val) return u.val;
+  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
+  if(hit&&hit.mesKey===mesKey) return hit.val;
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
   /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») no cuenta dos veces
      (rev-metas-dinero H2): `closedMonthBudgetStats` ya lo deja fuera del gastado (bug 3, 21/12/2026,
      `repCuotasSinEnlazar`) y la cuota se suma aparte. Restarlo también aquí lo quitaba dos veces
      (740 de día a día en vez de 1.000). */
+  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
   const vacios=[];
   const filas=[];
-  meses.forEach(function(w,i){
-    const bruto=grmBruto(u,state,i);
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
+  meses.forEach(function(w){
+    const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
     const diario=bruto;
+    exps.forEach(function(e,i){
+      const ms=e&&e.date?marcas[i]:NaN;
+      if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
+         cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
+         «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
+         sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
+         se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
+      const ent=expenseBankOf(e);
+      if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
+        &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
+    });
     /* Un mes sin ningún gasto del día a día es un mes SIN DATOS (banco caído o desconectado), no un
        mes en que no se gastó: con él dentro, 1.000 €/mes salían 833 y el colchón se quedaba corto
        (rev-metas-dinero H3). No cuenta en el divisor y la ficha lo dice. */
@@ -1424,8 +1398,10 @@ function gastoRealMedio(state, nowMs){
   const n=filas.length;
   const suma=filas.reduce(function(a,f){ return a+(f.atipico?f.cuenta:f.c); },0);
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
-  return u.val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
-    vacios:vacios, bancosFuera:Object.keys(u.fuera).sort()};
+  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
+    vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
+  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  return val;
 }
 
 /* METAS CON TIPO (diseño de Metas, trozo 5): el colchón (`kind:"emergencia"`, `meses` 3|6) y la
@@ -1546,7 +1522,7 @@ function metaAportacionMes(state, nowMs){
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
       const k=recompensaDe(e);
-      if(k&&k!=="roundup"||dividendoReinvertido(e,state)) return;
+      if(k&&k!=="roundup") return;
       const c=Math.round((Number(e.amount)||0)*100);
       if(!c) return;
       // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco

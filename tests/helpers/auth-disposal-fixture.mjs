@@ -20,7 +20,7 @@ export function authWorld(parts,{enabled=true,offline=false}={}){
   cloud.session=()=>new Promise((resolve,reject)=>sessions.push({resolve,reject}));
   const env={stateRef:{current:{}},cloud,cloudPullRef:{current:null},cloudReadRef:{current:null},cloudUpdatedAtRef:{current:null},navigator:{onLine:!offline},sessionRef:{current:null},
     setTimeout(fn){const n=++seq;timers.set(n,fn);return n;},clearTimeout(n){timers.delete(n);},
-    mcBootReady(){trace.push({type:'boot'});},mcSesionVista(){},/* solo avisa a las pantallas: se prueba en sesion-cerrada */setSession(s){trace.push({type:'session',uid:s?.user?.id??null});},
+    mcBootReady(){trace.push({type:'boot'});},setSession(s){trace.push({type:'session',uid:s?.user?.id??null});},
     mcScheduleIdle(fn){idles.push(fn);},syncFromCloud(s,opts){trace.push({type:'sync',uid:s.user.id,opts:opts||null});},
     set(fn){if(fn===estadoSinIngestToken)return;/* sin settings en este estado sintético, quitar el token es un no-op sin rastro */const result=fn({bankTx:['synthetic']});trace.push({type:'state',bankTx:result.bankTx});},
     mcStateKey(){return 'synthetic';},goalSyncClear(){},planSyncClear(){},expenseRowMemoReset(){},obAbsorbedSignOut(){},
