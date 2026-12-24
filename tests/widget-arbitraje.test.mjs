@@ -216,12 +216,16 @@ public class WidgetSnapshotArbiterTest {
     ok(!WidgetPeriod.acceptApp(0,"ciclo",cobro,oct3));     // APK/web antigua: nunca un ciclo
     ok(WidgetPeriod.acceptApp(2,"ciclo",cobro,oct3));      // el ciclo cruza el día 1
     ok(!WidgetPeriod.acceptApp(2,"ciclo",oct3+day,oct3));  // un cobro futuro no vale
-    ok(!WidgetPeriod.acceptApp(2,"ciclo",cobro,cobro+46*day));
+    // El tope va por días de calendario (24/12/2026): con el cambio de hora de octubre por medio, 46 días
+    // justos de 24 h son las 23:00 del día 45, que aún cuenta. El 46 empieza una hora después.
+    long dia46=cobro+46*day+3600000L;
+    ok(WidgetPeriod.acceptApp(2,"ciclo",cobro,dia46-1));
+    ok(!WidgetPeriod.acceptApp(2,"ciclo",cobro,dia46));
     ok(WidgetPeriod.current(2,"ciclo",cobro,oct3)==cobro);
-    ok(WidgetPeriod.current(2,"ciclo",cobro,cobro+46*day)==WidgetPeriod.monthStart(cobro+46*day));
+    ok(WidgetPeriod.current(2,"ciclo",cobro,dia46)==WidgetPeriod.monthStart(dia46));
     ok(!WidgetPeriod.stale(2,"ciclo",cobro,oct3));         // cambiar de mes no caduca el ciclo
     ok(WidgetPeriod.stale(0,"",sep,oct3));                 // el mes natural sí
-    ok(WidgetPeriod.stale(2,"ciclo",cobro,cobro+46*day));
+    ok(WidgetPeriod.stale(2,"ciclo",cobro,dia46));
     // Un servidor de otra regla o ventana no pisa un widget v2.
     ok(WidgetPeriod.acceptServer(0,"",sep,0,"",sep,sep+10*day));
     ok(!WidgetPeriod.acceptServer(2,"ciclo",cobro,0,"",oct,oct3));

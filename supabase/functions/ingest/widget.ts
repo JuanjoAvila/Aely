@@ -49,6 +49,22 @@ function tomorrow(now: number): number {
   return lo;
 }
 
+/* El tope de Mi ciclo por días de calendario, como la app (`lastPaydayOf`) y `WidgetPeriod.cycleValid`:
+   el día 45 cuenta entero. Se comparan horas de reloj de Madrid, así el cambio de hora no suma ni
+   quita una; y no se redondea al día porque `start` son las 00:00 del móvil, que en Canarias son la 01:00. */
+const CICLO_MAX_DIAS = 45;
+const relojFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Europe/Madrid", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+});
+function relojMadrid(ms: number): number {
+  const p: Record<string, number> = {};
+  for (const x of relojFmt.formatToParts(new Date(ms))) p[x.type] = Number(x.value);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+function cicloCaducado(start: number, now: number): boolean {
+  return relojMadrid(now) - relojMadrid(start) >= (CICLO_MAX_DIAS + 1) * 86400000;
+}
+
 /* Por qué una respuesta salió sin foto, y qué alcance/ventana se comparó. El «Abre la app» del
    cobro del 27/11 no se pudo atribuir porque ingest no dejaba rastro de ello (diagnóstico 28/11).
    Solo etiquetas y los alcances crudos: `index.ts` los reduce a huella antes de apuntarlos. */
@@ -66,7 +82,7 @@ export function widgetStart(data: any, now: number, diag?: WidgetDiag): number |
   if (w.kind !== "ciclo") { d.motivo = "tipo-desconocido"; return null; }
   if (!data?.settings?.budgetCycle) { d.motivo = "ciclo-apagado"; return null; }
   if (!w.anchor) { d.motivo = "ciclo-sin-ancla"; return null; }
-  if (now - w.start > 45 * 86400000) { d.motivo = "ciclo-caducado"; return null; }
+  if (cicloCaducado(w.start, now)) { d.motivo = "ciclo-caducado"; return null; }
   return w.start;
 }
 

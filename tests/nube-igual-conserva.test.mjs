@@ -97,12 +97,13 @@ test("las pasadas que esperan a la nube se repiten en cada bajada aunque traiga 
 });
 /* VOLVER A LA APP (23/12/2026). Muchos `useMemo` leen la hora sin tenerla en sus deps y los refrescaba de rebote
    la lectura al volver. Conservar también ahí dejaba cifras del ciclo o del mes anterior; y mirar solo el día no
-   vale: el ciclo de nómina corta a 45 días a la hora exacta. El recálculo de aquí es el de verdad. */
+   vale: hay plazos que vencen a su hora. El ciclo de nómina vence a las 00:00 del día 46 (24/12/2026; antes, el 45 a
+   la hora del cobro). El recálculo de aquí es el de verdad. */
 // Lo que la mezcla estrena en cada lectura desde la segunda; cuentas o deudas iguales ya las conservaba `estadoSyncPull`.
 const MEZCLA=["expenses","goals","reservaLog","settings"];
 const nomina=()=>({...semilla(),expenses:[{id:"n",date:"2026-10-20T12:00:00",amount:-1800,category:"nomina",merchant:"Nómina sintética"}]});
 const ciclo=c=>{let deps=null,val=null;return st=>{if(!deps||deps[0]!==st.expenses||deps[1]!==st.settings){deps=[st.expenses,st.settings];val=c.lastPaydayOf(st.expenses);}return val;};};
-for(const [caso,ini,fin] of [["el mismo día, al vencer los 45 días a su hora","2026-12-04T09:00:00","2026-12-04T14:00:00"],["al día siguiente","2026-12-03T23:00:00","2026-12-05T08:00:00"]])
+for(const [caso,ini,fin] of [["a la medianoche en que pasan los 45 días","2026-12-04T14:00:00","2026-12-05T00:00:05"],["al día siguiente","2026-12-03T23:00:00","2026-12-05T08:00:00"]])
   test("★ volver con la nube igual da el ciclo de ahora: "+caso,async()=>{
     const reloj={ms:Date.parse(ini)},nube=nomina(),m=movil(conBase(nomina()),{data:nube,updated_at:"r1"},reloj),memo=ciclo(m.c);
     await m.sync();assert.ok(memo(m.estado()),"al abrir la nómina abre el ciclo");
@@ -123,9 +124,9 @@ test("una lectura que conserva no estrena la hora de lo pintado: la siguiente, p
   reloj.ms+=20000;antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),MEZCLA,"40 s desde lo pintado");
   reloj.ms+=5000;antes=m.estado();await m.sync();assert.deepEqual(rehechos(antes,m.estado()),[],"recién rehecho vuelve a conservar");
 });
-/* El medio minuto de conservar puede caer justo encima de una hora exacta: el mismo día, segundos antes y segundos después. */
+/* El medio minuto de conservar puede caer justo encima de un vencimiento: segundos antes y segundos después. */
 test("★ si la nómina cumple sus 45 días entre abrir y leer, la lectura rehace y el ciclo ya no la cuenta",async()=>{
-  const vence=Date.parse(nomina().expenses[0].date)+45*864e5,reloj={ms:vence-20000},m=movil(conBase(nomina()),{data:nomina(),updated_at:"r1"},reloj),memo=ciclo(m.c);
+  const vence=Date.parse("2026-12-05T00:00:00"),reloj={ms:vence-20000},m=movil(conBase(nomina()),{data:nomina(),updated_at:"r1"},reloj),memo=ciclo(m.c);
   await m.sync();assert.ok(memo(m.estado()),"todavía la cuenta");
   reloj.ms=vence+5000;await m.sync();
   assert.equal(m.c.lastPaydayOf(m.estado().expenses),null,"premisa: recién abierta no la contaría");assert.equal(memo(m.estado()),null);

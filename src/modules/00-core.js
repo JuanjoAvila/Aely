@@ -6825,14 +6825,15 @@ function goalSyncKeepEqual(prev,next){
   return ajustes===n?out:Object.assign({},out,{settings:ajustes});
 }
 /* Y solo si lo pintado es de HACE NADA, o sea la primera lectura tras abrir (30 s). Muchos `useMemo` leen la hora sin
-   tenerla en sus deps (el ciclo de nómina mira 45 días atrás a la hora exacta, el reparto mira el mes) y quien
+   tenerla en sus deps (el ciclo de nómina mira 45 días atrás, el reparto mira el mes) y quien
    los ponía al día en cada lectura de después era justo esa sustitución. Conservar también entonces dejaría cifras de
-   ayer; una señal de «día nuevo» no basta, porque el ciclo cambia sin cambiar el día. El día sí se mira: abrir
+   ayer; una señal de «día nuevo» no basta, porque hay plazos que vencen sin cambiar el día. El día sí se mira: abrir
    a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden).
-   Tampoco si en ese rato vence algo a su hora exacta: la nómina a los 45 días (`lastPaydayOf`), el sueldo a los 40 y 110
+   Tampoco si en ese rato vence algo a su hora exacta: el sueldo a los 40 y 110
    (`repSueldoHabitual`), la lectura de Trade Republic al día y a los 30 (`saldoLoMandaPuenteNativo`), una suscripción
    que deja de estar viva a los 21 días la semanal y a los 400 la anual (`detectSubscriptions`) o un apunte con hora de
-   dentro de un momento. Si se conserva justo ahí, lo vencido sigue contando hasta la próxima lectura. */
+   dentro de un momento. Si se conserva justo ahí, lo vencido sigue contando hasta la próxima lectura.
+   La nómina a los 45 días (`lastPaydayOf`) ya vence al cambiar el día, no a su hora; el 45 se queda por prudencia. */
 function nubePuedeConservar(calculado,ahora,s){
   if(!(ahora>=calculado&&ahora-calculado<30000)) return false;   // un reloj que retrocede tampoco vale
   const dia=function(ms){ return new Date(ms).toDateString()+netWorthDay(ms); };
