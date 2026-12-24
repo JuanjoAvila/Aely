@@ -1,0 +1,5 @@
+{
+  "que": "Una actualización cortada a mitad deja la versión anterior entera, y el arranque, el aviso de versión nueva y las pantallas aparte siguen igual",
+  "e2e": ["sw-red-cortada", "web-version-nueva", "compartir-perezoso", "splash"],
+  "node": ["sw-trozos-sin-red", "web-vieja-pwa", "updates", "ota-firma", "relevant-tests"]
+}

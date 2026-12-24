@@ -1,0 +1,28 @@
+{
+  "que": "Buscar una categoría escribiendo, también las de dentro; y renovar un banco sin llegar al final dice hasta cuándo funciona",
+  "e2e": [
+    "categorias-buscar",
+    "subcategorias-817",
+    "bancos-no-renovado"
+  ],
+  "node": [
+    "categorias-buscar",
+    "subcategorias-817",
+    "taxonomia-completa",
+    "bancos-no-renovado",
+    "bancos-otra-cartera",
+    "bank-connect-once",
+    "bank-callback-msg",
+    "bank-rate-client",
+    "ios-nativa",
+    "bank-renovar",
+    "bank-reconnect",
+    "presupuesto-rendimiento",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}

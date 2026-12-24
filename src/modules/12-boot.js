@@ -594,7 +594,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // recarga sola"). En su lugar, cuando hay una versión nueva ESPERANDO, avisamos con un
   // botón "Actualizar": SOLO al pulsarlo activamos el SW nuevo y recargamos (control del
   // usuario, sin sorpresas). Si no pulsa, la versión nueva entra sola al siguiente arranque.
-  var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false;
+  var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false, _mcReg=null, _mcMirado=0, _mcHabiaControl=false;
   function _mcSignalUpdate(w){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
@@ -611,13 +611,32 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
+  /* La ventana del PC se queda abierta semanas y el navegador solo mira si hay versión nueva al
+     cargar la página: seguía en la vieja sin enterarse (orden 82, 23/12/2026). Lo llama el tic de
+     useUpdates; dice si hay una esperando, y NUNCA recarga. El freno es de 29 min y no de 30 para
+     que el propio tic de 30 no se lo salte por unos milisegundos. */
+  window._mcCheckSwUpdate=function(){
+    if(!_mcReg) return false;
+    if(Math.abs(Date.now()-_mcMirado)>=29*60*1000){
+      _mcMirado=Date.now();
+      // Ventana abierta desde la primera visita: al cargar no había control, pero lo que llegue ya es versión nueva.
+      if(_mcReg.active){
+        _mcHabiaControl=true;
+        if(_mcReg.waiting&&_mcReg.waiting!==_mcWaiting) _mcSignalUpdate(_mcReg.waiting);
+      }
+      // Sin red no se gasta el turno: se vuelve a mirar en el siguiente tic, sin error ni aviso.
+      _mcReg.update().catch(function(){ _mcMirado=0; });
+    }
+    return !!(_mcWaiting&&_mcReg.waiting);
+  };
   window.addEventListener('load', function(){
     /* ¿Había SW controlando ANTES de registrar? Eso distingue actualización de primera instalación.
        Antes se miraba el controller vivo dentro de `statechange`, pero en WebKit (Safari/iPhone)
        el `installed` llega cuando el SW ya hizo `clients.claim()`, y la PRIMERA visita salía con
        «Nueva versión» falsa (5 de 6 arranques medidos; 2026-12-03, e2e-ios/sw-aviso-version). */
-    var _mcHabiaControl=!!navigator.serviceWorker.controller;
+    _mcHabiaControl=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(function(reg){
+      _mcReg=reg; _mcMirado=Date.now();   // registrar ya ha mirado
       if(reg.waiting && _mcHabiaControl) _mcSignalUpdate(reg.waiting);  // ya había una esperando
       reg.addEventListener('updatefound', function(){
         var nw=reg.installing; if(!nw) return;
@@ -642,7 +661,7 @@ function mcVersionEntera(sigue){
   var tope=0, listo=function(){ if(tope){ clearTimeout(tope); tope=0; sigue(); } };
   tope=setTimeout(listo,2000);
   try{
-    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash) return listo();
+    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash||window._mcEnlace) return listo();
     var de=function(r){ return r?r.clone().text().then(function(h){ return (h.match(/APP_VERSION: ?"([^"]+)"/)||[])[1]; }):Promise.resolve(); };
     caches.keys().then(function(ks){
       var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];

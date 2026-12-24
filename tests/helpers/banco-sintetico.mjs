@@ -146,7 +146,7 @@ export function baseDatos(rows, { user = "synthetic", failUpdate = null, trasLee
       hit.forEach((r) => Object.assign(r, patch));
       return { error: null, ...(returning ? { data: hit.map(r => ({ id: r.id })) } : {}) };
     }),
-    delete: () => consulta((hit) => { const data=hit.map(r=>({id:r.id}));hit.forEach((r) => rows.splice(rows.indexOf(r), 1)); return { data, error: null }; }),
+    delete: () => consulta((hit) => { const data=hit.map(r=>Object.assign({}, r));hit.forEach((r) => rows.splice(rows.indexOf(r), 1)); return { data, error: null }; }),
     upsert: async (row, { onConflict }) => {
       const cols = onConflict.split(",");
       const cur = rows.find((r) => cols.every((c) => r[c] === row[c]));
