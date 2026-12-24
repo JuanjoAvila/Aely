@@ -19,11 +19,7 @@ export const PESOS = {
   "i18n-bundle": 15, // eran 138: casi todo, el build sin cachés (12/12/2026)
   "ingest-deno": 120,
   "beta-veredictos": 102,
-  // Medidos en el run 51588314163: con 90 y sin apuntar, un trozo de la vía rápida pasó de 330 s y se cortó.
-  "auth-disposal-fit": 160,
-  "limite-sugerido": 87,
-  "pull-a-ratos": 31,
-  "plan-traspaso-tabla": 15,
+  "auth-disposal-fit": 90,
   "ci-reparto-e2e": 60,
   "inicio-v42": 54,
   "ob-iguales-ordinal": 26,

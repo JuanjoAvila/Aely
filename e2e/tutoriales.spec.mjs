@@ -1,0 +1,85 @@
+/* Ajustes → Tutoriales (24/12/2026). La guía lleva de la mano por la app, y lo que no puede pasar nunca es que lo que
+ * enseña se quede guardado: ni un gasto, ni un banco, ni una petición. */
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard } from "./fixtures.mjs";
+
+test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 }, serviceWorkers: "block", locale: "es-ES" });
+
+const boc = (page) => page.locator(".tt .boc");
+// Mientras ella cambia de sitio, los toques no pasan de paso: se espera a que llegue, como quien lee.
+const sigue = async (page) => { await page.waitForTimeout(1200); await boc(page).getByRole("button", { name: /^(Siguiente|Listo)$/ }).click(); };
+const tarjeta = (page, id) => page.locator('.tt [data-tu="' + id + '"]');
+// Lo que no puede cambiar: el estado sin sus sellos de hora, y los gastos.
+const datos = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); delete s._savedAt; delete s.lastSync;
+  return JSON.stringify([s.accounts, s.budget, s.fixed, s.debts, s.goals, s.settings, localStorage.getItem("micartera_v3_exp")]); });
+async function seccion(page) {
+  await seedLoggedInDashboard(page);
+  await page.goto("/");
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await expect(page.locator(".tt-hola")).toHaveCount(0); // a quien ya usa la app no le sale la primera apertura
+  await page.locator(".v4-avatar:visible").first().click();
+  await page.getByRole("button", { name: /Ajustes/ }).first().click();
+  await page.locator(".settings-push.open input").first().fill("tutoriales");
+  expect(await page.evaluate(() => performance.getEntriesByType("resource").some((r) => /tutoriales\.js/.test(r.name))), "no se baja hasta pedirlo").toBe(false);
+  await page.locator(".settings-push.open").getByText("Tutoriales", { exact: true }).click();
+  await expect(tarjeta(page, "banco")).toBeVisible();
+}
+
+test("Conecta tu banco: se hace tocando lo que señala y no conecta ni cambia nada", async ({ page }) => {
+  await seccion(page);
+  const antes = await datos(page), llamadas = [];
+  page.on("request", (r) => { if (/\/functions\/v1\//.test(r.url())) llamadas.push(r.url()); });
+  await tarjeta(page, "banco").click();
+  await expect(boc(page)).toContainText("entra con tu cuenta");
+  // Tocar lo señalado es seguir: el sitio lo dice su aro, no el botón de la hoja de prueba.
+  for (const dice of ["toca Conectar", "Elige tu banco", "Da permiso", "Toca la flecha", "han entrado solos"]) {
+    await page.waitForTimeout(900);
+    const a = await page.locator(".tt .aro").first().boundingBox();
+    await page.mouse.click(a.x + a.width / 2, a.y + a.height / 2);
+    await expect(boc(page)).toContainText(dice);
+  }
+  await sigue(page);
+  await expect(boc(page)).toContainText("renovar el permiso");
+  await sigue(page);
+  await expect(tarjeta(page, "banco")).toContainText("Hecho", { timeout: 10_000 });
+  expect(await datos(page)).toBe(antes);
+  expect(llamadas, "un tutorial no lee el banco").toEqual([]);
+});
+
+test("Apunta un gasto: rellena la hoja de verdad delante de ti y no lo guarda, tampoco si tocas Apuntar", async ({ page }) => {
+  await seccion(page);
+  const antes = await datos(page), hoja = page.locator(".v4-exp-sheet");
+  await tarjeta(page, "gasto").click();
+  await expect(boc(page)).toContainText("Toca el +");
+  await sigue(page);
+  await expect(hoja.locator(".v4-ficha-concept")).toHaveValue("Café", { timeout: 10_000 });
+  await expect(hoja.locator(".v4-ficha-amount")).toContainText("1,5");
+  await sigue(page);
+  await expect(boc(page)).toContainText("cómo pagaste");
+  await sigue(page);
+  await expect(boc(page)).toContainText("Elige la categoría");
+  await page.waitForTimeout(900);
+  const c = await hoja.locator(".v4-cta").boundingBox();
+  await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
+  await expect(hoja).toHaveCount(0);
+  await expect(tarjeta(page, "gasto")).toContainText("Hecho", { timeout: 10_000 });
+  expect(await datos(page)).toBe(antes);
+});
+
+test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
+  await seccion(page);
+  await tarjeta(page, "gasto").click();
+  await sigue(page);
+  await expect(page.locator(".v4-exp-sheet")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".v4-exp-sheet")).toHaveCount(0);
+  await expect(tarjeta(page, "gasto").locator(".hec")).toBeHidden();
+  await expect(page.locator(".tt .fic")).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.goBack(); // la hoja con los pasos, que queda abierta al dejarlo
+  await expect(page.locator(".tt .fic")).toBeHidden();
+  await page.waitForTimeout(600);
+  await page.goBack();
+  await expect(page.locator(".tt")).toHaveCount(0);
+  await expect(page.locator(".settings-push.open")).toBeVisible();
+});
