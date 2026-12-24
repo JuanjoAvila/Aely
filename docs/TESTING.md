@@ -2151,7 +2151,8 @@ acabar no haya cambiado ningún dato ni se haya llamado al banco. Quien empiece 
 
 Lo que se ahorra con una baja, a una meta o a la despensa: `tests/chat-mover.test.mjs` (cuota por meses al céntimo, doble toque y
 deshacer sin perder lo cambiado entre medias; `--mutante=<n>` tiene que ponerse roja) y `e2e/chat-mover.spec.mjs`, que llega por el
-chat y mira lo GUARDADO: nada antes del botón, una sola meta, y con otra cartera delante no se crea ni se deshace nada.
+chat y mira lo GUARDADO: nada antes del botón, una sola meta, con otra cartera delante no se crea ni se deshace nada, y «A la
+despensa» deja el estado, el límite y la despensa iguales antes y después.
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la

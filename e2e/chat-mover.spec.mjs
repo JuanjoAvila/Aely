@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, esperaNubeQuieta } from "./fixtures.mjs";
 
 /* LO QUE SE AHORRA, A UNA META O A LA DESPENSA (24/12/2026): se llega por el chat, como él. Se mira lo guardado y no lo pintado: nada antes
-   del botón, una sola meta con doble toque, y que deshacer deje lo de antes. Datos inventados; reloj de las fixtures: 26/9/2026. */
+   del botón, una sola meta con doble toque, que deshacer deje lo de antes, y que «A la despensa» no cambie ni un dato. Datos inventados; reloj de las fixtures: 26/9/2026. */
 
 const uuid = (n) => `550e8400-e29b-41d4-a716-4466554477${String(n).padStart(2, "0")}`;
 const cobro = (name, day, i, amount) => ({ id: uuid(day + i), date: `2026-${String(4 + i).padStart(2, "0")}-${String(day).padStart(2, "0")}T10:00:00Z`, amount, category: "suscripciones", merchant: name, source: "ob", ent: "trade_republic", status: "BOOK" });
@@ -14,15 +14,19 @@ const base = {
   accounts: [{ id: "tr", ent: "trade_republic", name: "Efectivo", value: 3000, role: "ambos", spendFrom: true }],
   expenses: [...serie("Netflix", 10, 13.99, 14.99), ...serie("Spotify", 20, 10.99, 11.99), ...serie("Gimnasio Roble", 2, 29.9, 32.5)],
 };
-// Entran 930 con 900 de límite: 30 guardados. Con el límite pasado en 1 €, caben los 14,99 de Netflix y quedan 13,99.
-const conDespensa = (gastado = 901) => ({ budget: 900, expenses: [...base.expenses,
-  { ...cobro("Nómina Empresa SL", 3, 5, -930), id: uuid(90), category: "ingreso" }, { ...cobro("Mercado Roble", 5, 5, gastado - 59.48), id: uuid(91), category: "super" }] });
+// Entran 930 con 900 de límite, ya pasado en 1 €: hay despensa, y es cuando más cerca está de cambiar algo.
+const conDespensa = { budget: 900, expenses: [...base.expenses,
+  { ...cobro("Nómina Empresa SL", 3, 5, -930), id: uuid(90), category: "ingreso" }, { ...cobro("Mercado Roble", 5, 5, 841.52), id: uuid(91), category: "super" }] };
 
 const plano = (s) => s.replace(/\u00a0/g, " ");
 const chat = (page) => page.locator(".ch-hoja");
 const boton = (page, name) => chat(page).getByRole("button", { name, exact: true });
 const metas = (page) => page.evaluate(() => (mcLoadRaw(mcStateKey()).goals || []).map((g) => [g.name, g.target, g.monthly, g.saved]));
-const despensa = (page) => page.evaluate(() => (mcLoadRaw(mcStateKey()).reservaLog || []).filter(esDespensa).reduce((a, x) => a + Math.round(-x.amount * 100), 0));
+// Todo lo guardado y lo que Inicio dice con ello, sin el sello de cuándo se guardó.
+const todo = (page) => page.evaluate(() => {
+  const s = MC_ASIST.st.current, limpio = (x) => JSON.stringify(x, (k, v) => (k === "_savedAt" ? undefined : v)), r = planReparto(s, { nowMs: Date.now() });
+  return { vivo: limpio(s), guardado: limpio(mcLoadRaw(mcStateKey())), quedan: dashboardBudgetStats(s).remaining, despensa: r.libre, sacado: r.despensa };
+});
 const final = (page) => page.getByTestId("cm-final");
 const V = ["Viaje", 900, 50, 120], DOCE = ["Mi meta", 179.88, 14.99, 0];
 // Netflix, ya vigilada, no se vuelve a ofrecer: la segunda vez se hace con otra.
@@ -180,36 +184,45 @@ test("la cartera cambia con la tarjeta delante: ni se crea ni se deshace en la o
   await page.waitForTimeout(400); expect(await metas(page)).toEqual([V, OTRA[1]]);
 });
 
-test("a la despensa: suma justo eso al límite, una vez, y deshacer lo devuelve", async ({ page }) => {
-  await abre(page, conDespensa()); await ofrece(page);
-  await boton(page, "A la despensa").click();
-  const tj = chat(page).locator(".ch-tarj").last();
-  await expect(tj).toContainText("Una vez, hasta que acabe el periodo");
-  expect(await cifra(page)).toBe("14,99€"); expect(await despensa(page)).toBe(0);
-  await boton(page, "Sumarlo a mi límite").evaluate((e) => { e.click(); e.click(); });
-  await expect(final(page).getByRole("heading")).toHaveText(/^13,99\s€ más para gastar/);
-  await expect.poll(() => despensa(page)).toBe(1499);
-  expect(await metas(page)).toEqual([V]);
-  await page.waitForTimeout(700); await page.getByTestId("cm-deshacer").click();
-  await expect.poll(() => despensa(page)).toBe(0);
-  // Entre la tarjeta y el toque se gasta más de lo que la despensa cubre: se dice y no se hace nada.
-  await boton(page, "A la despensa").click(); await expect(boton(page, "Sumarlo a mi límite")).toBeVisible();
-  await page.evaluate(() => MC_ASIST.set((s) => Object.assign({}, s, { expenses: s.expenses.map((e) => (e.amount < 0 ? Object.assign({}, e, { amount: -905 }) : e)) })));
-  await page.waitForTimeout(300); await boton(page, "Sumarlo a mi límite").click();
-  await expect(chat(page).locator(".ch-resp").last()).toContainText(/solo puedes usar 5,00\s€ de la despensa|No he cambiado nada/);
-  await page.waitForTimeout(300); expect(await despensa(page)).toBe(0); await expect(final(page)).toHaveCount(0);
-});
-
-for (const [caso, extra, dice] of [["con límite por gastar", conDespensa(500), "te queda"], ["sin nada guardado", {}, "No he cambiado nada"]])
-  test(`a la despensa ${caso}: se dice y no se hace nada`, async ({ page }) => {
-    await abre(page, extra); await ofrece(page); await boton(page, "A la despensa").click();
-    await expect(chat(page).locator(".ch-resp").last()).toContainText(dice);
-    await expect(boton(page, "Sumarlo a mi límite")).toHaveCount(0);
-    expect(await despensa(page)).toBe(0);
-    // «Nada, para vivir» tampoco guarda nada.
-    const antes = await metas(page); await boton(page, "Nada, para vivir").click();
-    await expect(chat(page).locator(".ch-resp").last()).toContainText(/14,99\s€/); expect(await metas(page)).toEqual(antes);
+for (const [caso, extra] of [["con dinero en la despensa", conDespensa], ["con límite por gastar", {}]])
+  test(`a la despensa ${caso}: se guarda y no cambia ni un dato`, async ({ page }) => {
+    const fallos = []; page.on("pageerror", (e) => fallos.push(String(e)));
+    await abre(page, extra); await ofrece(page);
+    // La baja recién marcada todavía sube a la nube, y al volver cambia el sello de lo guardado: la foto, con todo quieto.
+    await esperaNubeQuieta(page); const antes = await todo(page);
+    if (extra.budget) expect([antes.despensa, antes.quedan]).toEqual([2900, -1]);
+    await boton(page, "A la despensa").evaluate((e) => { e.click(); e.click(); });
+    await expect(final(page).getByRole("heading")).toHaveText(/^Hecho\. Gastarás 14,99\s€ menos al mes\.$/);
+    await expect(final(page)).toContainText("Se quedan en tu cuenta mientras no los gastes. Tu límite no cambia.");
+    await expect(final(page)).toContainText("Y vigilo una suscripción por ti.");
+    await expect(final(page).getByRole("button")).toHaveText(["Volver a Inicio"]);
+    await expect(page.locator(".cm-bell")).toHaveCount(5); await expect(page.locator(".cm-bell")).toHaveCount(0, { timeout: 8000 });
+    await expect(page.locator(".cm-lleno")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+    await expect(chat(page).locator(".ch-yo", { hasText: "A la despensa" })).toHaveCount(1);
+    expect(await todo(page)).toEqual(antes);
+    await page.getByTestId("cm-inicio").click(); await expect(chat(page)).toHaveCount(0);
+    await expect(page.locator('.botnav-tab[data-tour="inicio"]')).toHaveClass(/active/);
+    await page.waitForTimeout(1500);
+    // Nada ha cambiado: ni aviso ni nada que deshacer.
+    await expect(page.getByTestId("cm-aviso")).toHaveCount(0); await expect(page.getByTestId("cm-globo")).toHaveCount(0);
+    expect(await todo(page)).toEqual(antes); expect(fallos).toEqual([]);
   });
+
+test("«Nada, para vivir» no cambia nada; y sin límite puesto no hay despensa que ofrecer", async ({ page }) => {
+  await abre(page); await ofrece(page); await page.waitForTimeout(900);
+  await esperaNubeQuieta(page); const antes = await todo(page); await boton(page, "Nada, para vivir").click();
+  await expect(chat(page).locator(".ch-resp").last()).toContainText(/14,99\s€/); expect(await todo(page)).toEqual(antes);
+  await page.goBack(); await expect(chat(page)).toHaveCount(0);
+  await page.evaluate(() => MC_ASIST.set((s) => Object.assign({}, s, { budget: 0 })));
+  await ofrece(page, /Spotify/);
+  await expect(boton(page, "A una meta")).toBeVisible(); await expect(boton(page, "A la despensa")).toHaveCount(0);
+  // Y en el modo sencillo, sin metas tampoco, no queda nada que preguntar.
+  await page.goBack(); await expect(chat(page)).toHaveCount(0);
+  await page.evaluate(() => MC_ASIST.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { simpleMode: true }) })));
+  await ofrece(page, /Gimnasio/);
+  await expect(chat(page).locator(".ch-resp").last()).toContainText("1 en vigilancia");
+  await expect(boton(page, "Nada, para vivir")).toHaveCount(0); await expect(chat(page)).not.toContainText("¿Qué hacemos");
+});
 
 test("reducir movimiento: sin saltos y con el mismo final; con los importes ocultos no se ve ninguno", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -231,7 +244,7 @@ test("en el modo sencillo, sin metas a la vista, no ofrece crear una", async ({ 
 
 for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) test(`Enorme a 360 cabe entero: ${lang}, ${theme}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await abre(page, { ...conDespensa(), settings: { theme, lang, textSize: "huge" } });
+  await abre(page, { ...conDespensa, settings: { theme, lang, textSize: "huge" } });
   const di = (k) => page.evaluate((k) => t(k), k), foto = async (n) => { if (process.env.CM_FOTO) await page.screenshot({ path: `${process.env.CM_FOTO}/xl-${lang}-${theme}-${n}.png` }); };
   const cabe = async (sel) => {
     const mal = await page.locator(sel).last().evaluate((e) => {
@@ -242,11 +255,7 @@ for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) t
     expect(mal).toEqual([]); expect(await page.locator(sel).last().innerText()).not.toMatch(/cm_|\{|undefined|\*\*/);
   };
   await ofrece(page); await page.waitForTimeout(500); await foto(0); await cabe(".ch-log");
-  await boton(page, await di("cm_desp")).click(); await expect(boton(page, await di("cm_dusar"))).toBeVisible();
-  await page.waitForTimeout(500); await foto(1); await cabe(".ch-log");
   await boton(page, await di("cm_meta")).click(); await expect(boton(page, await di("cm_crear"))).toBeVisible();
-  // Una sola tarjeta con botón a la vez: el mismo dinero no se usa dos veces.
-  await expect(boton(page, await di("cm_dusar"))).toHaveCount(0);
   await page.waitForTimeout(900); await foto(2); await cabe(".ch-log");
   // El montón no tapa la cifra ni lo que se lee.
   expect(await chat(page).locator(".ch-tarj").last().evaluate((e) => {
@@ -260,4 +269,9 @@ for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) t
   expect(await globo.evaluate((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })).toBe(true);
   const av = page.getByTestId("cm-aviso"); await expect(av).toBeVisible();
   expect(await av.evaluate((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1; })).toBe(true);
+  // Y la despensa, con las dos que quedan: su tarjeta de vigilancia y su final.
+  await expect(av).toHaveCount(0, { timeout: 9000 });
+  await ofrece(page, /Spotify/); await page.waitForTimeout(500); await foto(5); await cabe(".ch-log");
+  await boton(page, await di("cm_desp")).click(); await expect(final(page)).toBeVisible(); await page.waitForTimeout(900);
+  await foto(6); await cabe('[data-testid="cm-final"]');
 });

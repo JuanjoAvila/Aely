@@ -8,6 +8,7 @@
     '.cb-l{margin:8px 0 12px;}'+
     '.cb-f{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 0;border-top:1px solid var(--line);text-align:left;transition:transform .15s cubic-bezier(.3,.9,.3,1);}'+
     '.cb-f:first-child{border-top:0;}.cb-f:active{transform:scale(.99);}'+
+    '.cb-mas{width:42px;height:42px;border-radius:11.5px;display:grid;place-items:center;font-size:14px;font-weight:750;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);}'+
     '.cb-n{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere;}'+
     '.cb-n span{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px;overflow-wrap:normal;}.cb-n b{color:var(--text);font-weight:750;white-space:nowrap;}'+
     '.cb-t{width:28px;height:28px;border-radius:9px;border:2px solid var(--muted);flex:none;display:grid;place-items:center;margin-right:2px;}'+
@@ -37,6 +38,8 @@
   // El mismo logo que en Suscripciones. Con su propio hook: si la tabla de marcas llega con la hoja abierta, se repinta solo el icono.
   function Icono(p){ useMarcas(); return h(IconoDe,p); }
   function icono(x){ return h(Icono,{nombre:x.nombre,cat:x.cat,size:42}); }
+  // Tres sitios como mucho: con más, el último dice cuántas faltan (el nombre de todas va al lado).
+  function iconos(l){ return l.length<4?l.map(icono):l.slice(0,2).map(icono).concat(h("span",{className:"cb-mas"},"+"+(l.length-2))); }
   function periodo(x){ return (x.per==="semana"?t("cb_p_semana"):x.cada===1?"":x.cada===12?t("cb_p_anio"):x.cada===2?t("cb_p_dos"):x.cada?tf("cb_p_cada",{n:num(x.cada)}):t("cb_p_vez"))+(x.parte?t("cb_p_parte"):""); }
   function cabeza(a,b){ return h("div",{className:"cb-h"},h("h2",{className:"serif"},a),h("p",null,b)); }
   function inter(si,fn,txt,id){ return h("button",{type:"button",className:"cb-v",role:"switch","aria-checked":si,onClick:fn,"data-testid":id},txt,h("i",{className:"cb-i","aria-hidden":true})); }
@@ -118,7 +121,7 @@
         var n=vig.length, q=n?vig:marcadas, nombres=lista(q.map(function(x){ return x.nombre; }));
         if(n) guarda(vig);
         (cierra||hoja.cierra)();
-        MC_CHAT.di(Object.assign({estado:t(n?"cb_yo":"cb_sin"),gesto:n?"contenta":"",tarjeta:{titulo:n?tf("cb_en",{n:n}):t("cb_sin"),nota:tf(n===0?"cb_c0":n===1?"cb_c1":"cb_cn",{x:nombres}),
+        MC_CHAT.di(Object.assign({estado:t(n?"cb_yo":"cb_sin"),gesto:n?"contenta":"",tarjeta:{iconos:n?iconos(vig):null,titulo:n?tf("cb_en",{n:n}):t("cb_sin"),nota:tf(n===0?"cb_c0":n===1?"cb_c1":"cb_cn",{x:nombres}),
           botones:n?[{texto:t("cb_vigilo"),fn:abreVigila}]:[]}},cmOfrece(cbSuma(marcadas,"mes"),n))); baja();
       }});
     },640);

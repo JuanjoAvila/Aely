@@ -5,10 +5,11 @@
    · di(respuesta): contesta en el hilo; con el chat cerrado no hace nada y devuelve false. respuesta = {yo, estado, frase, sigue, tarjeta, luego, botones, chips, gesto}.
      estado: la línea bajo «Pregúntame». frase: texto, o trozos con lo que va en negrita: ["Gastas ", {b:"26 €"}]. sigue: otra frase, en su bocadillo; luego: lo mismo, tras la tarjeta.
      yo: lo que ha elegido, en su burbuja. chips = [{texto, fn}]: qué contestar; mientras sea lo último dicho, salen en vez de las preguntas.
-   · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, pie, extra, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
+   · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, pie, extra, iconos, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
      barras = {vals, letras, sel, marcas, curso, al(i)}; con `curso` (el mes sin acabar, o -1) la cola se eriza con lo gastado; `al(i)` devuelve {lado, cifra, sub, bien, voz} del mes que toca el dedo.
      Con `hasta`, las de antes de la elegida van con ella; con `fijo`, ya no se elige. extra(i): un adorno de React dentro de la tarjeta.
      lista = [{dia, mes, nombre, sub, importe, aprox}], importes en euros (`aprox` pone «≈»; `mes` es la línea bajo el día). El que oculta los importes es el chat: no los formatees antes.
+     iconos: elementos de React, juntos a la izquierda, con el título grande y la nota al lado; así solo lleva `titulo`, `nota` y `botones`.
      nota: la letra pequeña del final. pie = {texto, ojo}: otra frase tras ella; con `ojo`, en su línea y resaltada.
    · botones = [{texto, fn, principal}]: al tocar, `fn()` puede devolver otra respuesta; si no, se repinta (pudo cambiar su tarjeta). Los de la tarjeta van dentro; los otros, debajo.
    · hoja(elemento, alto, escena): hoja encima con la ardilla asomada. `elemento`: uno de React o `function(cierra)` que lo devuelve; `alto`: tope en px.
@@ -79,6 +80,8 @@
     ".ch-lista{margin-top:10px;}.ch-cargo{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);}.ch-cargo:first-child{border-top:0;}"+
     ".ch-dt{width:44px;text-align:center;flex:none;}.ch-dt b{display:block;font:600 19px/1 'Fraunces',serif;}.ch-dt span{display:block;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted-2);font-weight:700;margin-top:3px;}"+
     ".ch-nm{flex:1;min-width:0;font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere;}.ch-nm span{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:2px;}.ch-am{font:550 17px 'Fraunces',serif;white-space:nowrap;}"+
+    ".ch-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;}.ch-aviso>div:last-child{flex:1 1 150px;min-width:0;overflow-wrap:anywhere;}.ch-aviso b{display:block;font-size:20px;font-weight:600;line-height:1.2;}.ch-aviso .ch-nota{margin-top:3px;}"+
+    ".ch-ics{display:flex;flex:none;}.ch-ics>span{padding:3px;margin:-3px;border-radius:16px;background:var(--sur);}.ch-ics>span+span{margin-left:-11px;}"+
     ".ch-btn{width:100%;min-height:50px;border-radius:14px;font-size:15px;}.ch-tarj .ch-btn{margin-top:14px;}"+
     ".ch-hoja>.aely-help-composer{flex-direction:row;align-items:flex-end;padding:10px 12px calc(10px + var(--safe-bottom));background:var(--bg-2);}.aely-help-back[data-help-kb=\"1\"] .ch-hoja>.aely-help-composer{padding-bottom:10px;}"+
     ".ch-hoja .aely-help-q{flex:1;width:auto;min-width:0;min-height:48px;height:48px;border-radius:14px;padding:12px 14px;line-height:22px;field-sizing:content;}@supports (field-sizing:content){.ch-hoja .aely-help-q{height:auto;}}"+
@@ -132,6 +135,10 @@
   }
   function Tarjeta(p){
     var c=p.c, b=c.barras, s=React.useState(b?(b.sel!=null?b.sel:b.vals.length-1):0), al=b&&b.al&&b.al(s[0]), d=al?Object.assign({},c,al):c;
+    if(c.iconos) return h("div",{className:"ch-tarj"},
+      h("div",{className:"ch-aviso"},h("div",{className:"ch-ics","aria-hidden":"true"},c.iconos.map(function(x,i){ return h("span",{key:i},x); })),
+        h("div",null,h("b",{className:"serif"},c.titulo),c.nota&&h("div",{className:"ch-nota"},c.nota))),
+      h(Botones,{lista:c.botones,toca:p.toca}));
     return h("div",{className:"ch-tarj"},
       h("div",{className:"ch-th"},h("b",null,c.titulo),d.lado&&h("span",null,d.lado)),
       d.cifra!==undefined&&h("div",{className:"ch-cifra"},cifra(d.cifra)),

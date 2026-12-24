@@ -1,6 +1,7 @@
 /* QUÉ HACER CON LO QUE SE AHORRA: «A una meta», «A la despensa» o nada. Va detrás de chat-bajas-hoja.js en el mismo fichero publicado.
-   Aquí no se mueve dinero de ningún banco: se crea una meta (`metaCrear`, la misma de Plan) o se suma a su límite algo que ya le sobra
-   (`usarDespensa`, la misma de Inicio). Nada se guarda hasta tocar el botón, y siempre se puede deshacer. Las cuentas, en céntimos. */
+   Aquí no se mueve dinero: lo único que se guarda es una meta (`metaCrear`, la misma de Plan), al tocar su botón, y se puede deshacer.
+   «A la despensa» es dejarlo sin gastar y no cambia ningún dato: la despensa sale de sus cuentas (planReparto), aquí no se le suma.
+   Las cuentas, en céntimos. */
 /* La meta que sale de apartar `v` céntimos durante `m` meses. Sin fecha límite: Plan ya dice en qué mes se llega con ese ritmo, y con
    ella diría «vas tarde» al primer mes sin apartar. */
 function cmMeta(v,m){ return metaNueva({target:v*m/100,monthly:v/100}); }
@@ -10,18 +11,6 @@ function cmQuitaMeta(s,g){
   if(!x) return s;
   if(["name","emoji","target","saved","deadline","monthly","done"].some(function(k){ return (x[k]||null)!==(g[k]||null); })||metaTieneAportes(s,g.id)||metaTieneRegla(s,g.id)) return null;
   return Object.assign({},s,{goals:s.goals.filter(function(o){ return o.id!==g.id; })});
-}
-/* Lo que la despensa deja sumar ahora: {o} para `usarDespensa` si caben los `v` céntimos enteros, o {no, x} con el porqué. A medias no:
-   lo que se confirma es lo que se hace. */
-function cmDespensa(s,v,ms){
-  var of=despensaOferta(s,ms);
-  if(of){
-    var o={n:of.n,inicio:of.inicio,c:v,ms:ms};
-    if(despensaMetido(usarDespensa(s,o),o)===v) return {o:o};
-  }
-  if(of) return {no:"cm_d_poco",x:of.c/100};
-  var r=planReparto(s,{nowMs:ms});
-  return {no:!r.sinPresupuesto&&r.presupuestoRaw>=0&&r.contra<r.presupuesto?"cm_d_limite":"cm_d_nada"};
 }
 (function(){
   var css=document.createElement("style");
@@ -36,7 +25,7 @@ function cmDespensa(s,v,ms){
     '.cm-ella{position:absolute;left:50%;margin-left:-10px;bottom:12px;width:156px;height:156px;}'+
     '.cm-tronco{position:absolute;left:50%;margin-left:max(-154px,calc(-50% - 8px));bottom:15px;width:92px;height:92px;transform-origin:50% 100%;}.cm-tronco svg{display:block;width:92px;height:92px;}'+
     '.cm-hueco{position:absolute;left:26px;top:31.5px;width:40px;height:37px;border-radius:50%;overflow:hidden;}.cm-lleno{position:absolute;inset:0;transform:translateY(38px);}.cm-lleno img{position:absolute;left:0;top:0;width:15px;height:21px;}'+
-    '.cm h2{font-size:24px;font-weight:560;line-height:1.25;margin:20px 0 0;text-wrap:balance;}.cm p{font-size:15px;font-weight:600;line-height:1.4;margin:4px 0 0;}.cm p+p{font-size:13.5px;font-weight:500;color:var(--muted);}'+
+    '.cm h2{font-size:24px;font-weight:560;line-height:1.25;margin:20px 0 0;text-wrap:balance;}.cm p{font-size:15px;font-weight:600;line-height:1.4;margin:4px 0 0;text-wrap:balance;}.cm p+p{font-size:13.5px;font-weight:500;color:var(--muted);}'+
     '.cm .btn{width:100%;min-height:50px;font-size:15px;margin:10px 0 0;}.cm p+.btn{margin-top:14px;}'+
     // El sitio y el pico del globito son los de Inicio; el texto cambia y con Enorme puede no caber en una línea.
     '.globito.cm-globo{max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;}.globito.cm-globo::before{display:none;}';
@@ -70,15 +59,16 @@ function cmDespensa(s,v,ms){
 
   /* El final: las bellotas saltan de la tarjeta al suelo y ella las guarda una a una en el tronco. Lo guardado ya está guardado cuando
      esto empieza: si se corta a medias no se pierde nada. */
-  function escena(raiz,ella,capa,n,vuelan){
-    var suelo=raiz.querySelector(".cm-escena"), tronco=raiz.querySelector(".cm-tronco"), lleno=raiz.querySelector(".cm-lleno"), monton=[].slice.call(document.querySelectorAll(".cm-monton")).pop();
+  function escena(raiz,ella,capa,n,delMonton){
+    // Sin montón (la despensa no tiene tarjeta) caen de arriba. El de una meta mirada antes sigue en el hilo y no es de estas.
+    var suelo=raiz.querySelector(".cm-escena"), tronco=raiz.querySelector(".cm-tronco"), lleno=raiz.querySelector(".cm-lleno"), monton=delMonton&&[].slice.call(document.querySelectorAll(".cm-monton")).pop();
     var vivo=function(){ return raiz.isConnected&&suelo.contains(ella.caja); }, pausa=function(ms){ return new Promise(function(ok){ setTimeout(ok,ms); }); };
     var llena=function(u,ms){
       var a=lleno.style.transform||"translateY(38px)", b="translateY("+(38-38*u).toFixed(1)+"px)";
       lleno.style.transform=b; if(ms&&lleno.animate) lleno.animate([{transform:a},{transform:b}],{duration:ms,easing:"ease-out"});
     };
     var acaba=function(){ if(vivo()){ ella.gesto("contenta"); if(!mcReduced()) ella.menea(); } };
-    if(!vuelan||mcReduced()||!lleno.animate){ llena(1,0); acaba(); return; }
+    if(mcReduced()||!lleno.animate){ llena(1,0); acaba(); return; }
     var R=capa.getBoundingClientRect(), z=R.width/capa.offsetWidth||1, S=suelo.getBoundingClientRect(), cx=suelo.offsetWidth/2, ex=(S.left-R.left)/z, ey=(S.top-R.top)/z;
     // Sube `p` por encima del punto más alto y cae; de `a` a `b` ([x, y, giro]) en 13 fotogramas.
     var salto=function(im,a,b,ms,delay,p,al){
@@ -124,19 +114,20 @@ function cmDespensa(s,v,ms){
         h("div",{className:"cm-ella"})),
       h("h2",{className:"serif"},p.titulo),h("p",{className:"num"},p.sub),p.vigila&&h("p",null,p.vigila),
       h("button",{type:"button",className:"btn btn-primary","data-testid":"cm-inicio",onClick:tras(p.inicio)},t("cm_inicio")),
-      h("button",{type:"button",className:"btn btn-ghost","data-testid":"cm-deshacer",onClick:tras(p.deshacer)},t("f_undo")));
+      p.deshacer&&h("button",{type:"button",className:"btn btn-ghost","data-testid":"cm-deshacer",onClick:tras(p.deshacer)},t("f_undo")));
   }
 
-  /* De vuelta en Inicio: su globito con lo hecho y, un momento después, el aviso con «Deshacer». Van en el DOM y no en React porque el
-     chat que los pide ya no está. */
+  /* De vuelta en Inicio. Si se creó algo (`d`), su globito con lo hecho y, un momento después, el aviso con «Deshacer». Van en el DOM y
+     no en React porque el chat que los pide ya no está. */
   var quitaAviso=null;
   function enInicio(d){
     if(quitaAviso) quitaAviso();
+    var tab=document.querySelector('.botnav-tab[data-tour="inicio"]');
+    if(tab&&!tab.classList.contains("active")) tab.click();
+    if(!d) return;
     var cosas=[], relojes=[], luego=function(fn,ms){ relojes.push(setTimeout(fn,ms)); };
     var fin=quitaAviso=function(){ relojes.forEach(clearTimeout); cosas.forEach(function(e){ e.remove(); }); window.removeEventListener("mc-open-help",fin); if(quitaAviso===fin) quitaAviso=null; };
     window.addEventListener("mc-open-help",fin);
-    var tab=document.querySelector('.botnav-tab[data-tour="inicio"]');
-    if(tab&&!tab.classList.contains("active")) tab.click();
     var pon=function(texto,boton){
       var e=document.createElement("div"), s=document.createElement("span"); e.className="v4-undo-toast"; e.setAttribute("role","status"); e.setAttribute("data-testid","cm-aviso");
       s.textContent=texto; e.appendChild(s);
@@ -153,20 +144,27 @@ function cmDespensa(s,v,ms){
   /* `x`, lo que se ahorra al mes en euros; `vig`, cuántas suscripciones se vigilan. Devuelve lo que se añade a la respuesta del chat, o
      nada si no hay dinero del que hablar. */
   window.cmOfrece=function(x,vig){
-    var v=Math.round(x*100), de=quien(), carta=null;
+    var v=Math.round(x*100), de=quien(), carta=null, guardado=false;
     if(!(v>0)) return {};
     var puede=function(){ return !!MC_CHAT.estado()&&quien()===de; };
     var guarda=function(fn){ MC_ASIST.set(function(s){ return quien()===de&&fn(s)||s; }); };
     var chips=function(sin){
-      // En el modo sencillo no hay metas a la vista: crear una sería dejarla donde no la va a encontrar.
-      var simple=((MC_CHAT.estado()||{}).settings||{}).simpleMode;
-      return [["meta",aMeta],["desp",aDespensa],["vivir",aVivir]].filter(function(c){ return c[0]!==sin&&!(simple&&c[0]==="meta"); })
+      // En el modo sencillo no hay metas a la vista: crear una sería dejarla donde no la va a encontrar. Y sin límite no hay despensa.
+      var s=MC_CHAT.estado()||{}, no={meta:(s.settings||{}).simpleMode,desp:!(s.budget>0)};
+      return [["meta",aMeta],["desp",aDespensa],["vivir",aVivir]].filter(function(c){ return c[0]!==sin&&!no[c[0]]; })
         .map(function(c){ return {texto:t("cm_"+c[0]),fn:c[1]}; });
     };
     // Una sola tarjeta con botón a la vez: es el mismo dinero, y la de antes no puede gastarlo otra vez.
     var ensena=function(tj){ if(carta) carta.botones=[]; carta=tj; return tj; };
     var noEs=function(){ if(carta) carta.botones=[]; return {estado:"",frase:t("cm_cuenta")}; };
-    /* Ya está guardado: la tarjeta pasa a «Deshacer» y sale el final. `quita` deshace y dice cómo ha ido: {ok, corto, frase}. */
+    // El final, con lo que se dice en `f`; `inicio` y `deshacer`, sus botones.
+    var final=function(f,inicio,deshacer){
+      MC_CHAT.hoja(function(cierra){
+        return h(Final,Object.assign({},f,{vigila:vig===1?t("cm_vig1"):vig>1?tf("cm_vign",{n:t("cb_nums").split("|")[vig-2]||vig}):null,
+          inicio:function(){ MC_CHAT.cierra(); enInicio(inicio); },deshacer:deshacer&&function(){ deshacer(cierra); }}));
+      },640,{en:".cm-ella",llega:function(ella,capa){ var e=ella.caja.closest(".cm"); if(e) escena(e,ella,capa,f.n,!!deshacer); }});
+    };
+    /* La meta ya está guardada: la tarjeta pasa a «Deshacer» y sale el final. `quita` deshace y dice cómo ha ido: {ok, corto, frase}. */
     var hecho=function(tj,r,f,quita){
       var ya=null, desde=Date.now();
       var deshace=function(){ if(ya) return ya; tj.botones=[]; ya=puede()?quita():{corto:t("cm_cuenta"),frase:t("cm_cuenta")}; return ya; };
@@ -174,11 +172,7 @@ function cmDespensa(s,v,ms){
       r.chips=null; tj.botones=[{texto:t("f_undo"),fn:function(){ if(Date.now()-desde>600) return enChat(); }}];
       if(tj.barras) tj.barras.fijo=true;
       MC_CHAT.repinta(t("cm_hecho"));
-      MC_CHAT.hoja(function(cierra){
-        return h(Final,Object.assign({},f,{vigila:vig===1?t("cm_vig1"):vig>1?tf("cm_vign",{n:t("cb_nums").split("|")[vig-2]||vig}):null,
-          inicio:function(){ MC_CHAT.cierra(); enInicio({titulo:f.titulo,globo:f.globo,deshace:deshace}); },
-          deshacer:function(){ var q=enChat(); cierra(); MC_CHAT.di(q); }}));
-      },640,{en:".cm-ella",llega:function(ella,capa){ var e=ella.caja.closest(".cm"); if(e) escena(e,ella,capa,f.n,f.vuelan); }});
+      final(f,{titulo:f.titulo,globo:f.globo,deshace:deshace},function(cierra){ var q=enChat(); cierra(); MC_CHAT.di(q); });
     };
 
     function aMeta(){
@@ -193,7 +187,7 @@ function cmDespensa(s,v,ms){
         hecha=true;
         var g=cmMeta(v,m);
         guarda(function(s){ return metaCrear(s,g); });
-        hecho(tj,r,{titulo:t("cm_creada"),sub:tf("cb_mes",{x:eur(v/100)})+". "+junta(v,m),n:m,vuelan:true,globo:tf("cm_globo",{x:eur(v/100)})},function(){
+        hecho(tj,r,{titulo:t("cm_creada"),sub:tf("cb_mes",{x:eur(v/100)})+". "+junta(v,m),n:m,globo:tf("cm_globo",{x:eur(v/100)})},function(){
           if(!cmQuitaMeta(MC_CHAT.estado(),g)) return {corto:t("cm_cambio"),frase:t("cm_cambio")};
           guarda(function(s){ return cmQuitaMeta(s,g); });
           return {ok:true,corto:t("cm_fuera"),frase:t("cm_fuera_m")};
@@ -201,32 +195,19 @@ function cmDespensa(s,v,ms){
       }}];
       return r;
     }
+    /* La despensa es lo que queda del ingreso al pasar del límite y se calcula al pintar: no se le puede apuntar nada, ni se promete que
+       crezca (con límite por gastar, no lo hace). Lo cierto es que deja de gastarse. */
     function aDespensa(){
-      if(typeof despensaOferta!=="function") return trozoCarga("despensa.js","mcDespensa").then(aDespensa);
+      if(guardado) return;
       if(!puede()) return noEs();
-      var no=function(d){ if(carta) carta.botones=[]; return {estado:t("cm_no"),frase:tf(d.no,{x:d.x!=null?eur(d.x):""})+" "+t("cm_igual"),chips:chips("desp")}; };
-      var d=cmDespensa(MC_CHAT.estado(),v,Date.now()), hecha=false;
-      if(d.no) return Object.assign(no(d),{yo:t("cm_desp")});
-      var tj={titulo:t("cm_dt"),cifra:v/100,sub:t("cm_dsub"),bien:true,nota:t("cm_dnota")};
-      var r={yo:t("cm_desp"),frase:t("cm_dfrase"),tarjeta:ensena(tj),chips:chips("desp")};
-      tj.botones=[{texto:t("cm_dusar"),principal:true,fn:function(){
-        if(hecha) return;
-        if(!puede()) return noEs();
-        // Entre la tarjeta y el toque pudo entrar un gasto o un recibo: se vuelve a mirar con lo de ahora.
-        var s0=MC_CHAT.estado(), q=cmDespensa(s0,v,Date.now()); if(q.no) return no(q);
-        hecha=true;
-        var o=q.o, libre=repCts(dashboardBudgetStats(usarDespensa(s0,o)).remaining);
-        guarda(function(s){ return usarDespensa(s,o); });
-        // Si ya se había pasado del límite, una parte se va en taparlo: lo que se dice es lo que le queda de verdad.
-        var dice=tf(libre>0?"desp_hecho":"desp_tapado",{x:eur((libre>0?Math.min(v,libre):v)/100)});
-        hecho(tj,r,{titulo:dice,sub:t("cm_dsub"),n:5,globo:dice},function(){
-          guarda(function(s){ return deshacerDespensa(s,o); });
-          return {ok:true,corto:t("cm_fuera"),frase:t("cm_fuera_d")};
-        });
-      }}];
-      return r;
+      guardado=true; if(carta) carta.botones=[];
+      var dice=tf("cm_menos",{x:eur(v/100)});
+      final({titulo:dice,sub:t("cm_queda"),n:5});
+      return {yo:t("cm_desp"),estado:t("cm_hecho"),frase:dice+" "+t("cm_queda")};
     }
     function aVivir(){ if(carta) carta.botones=[]; return {yo:t("cm_vivir"),estado:t("cm_hecho"),frase:negrita(tf("cm_vida",{x:eur(v/100)})),gesto:"contenta"}; }
-    return {luego:negrita(tf("cm_que",{x:eur(v/100)})),chips:chips()};
+    var hay=chips();
+    // Con «Nada, para vivir» sola no hay nada que elegir.
+    return hay.length>1?{luego:negrita(tf("cm_que",{x:eur(v/100)})),chips:hay}:{};
   };
 })();

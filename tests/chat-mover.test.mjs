@@ -1,5 +1,5 @@
-// Chat de la ardilla: lo que se ahorra, a una meta o a la despensa (24/12/2026). Aquí, lo que toca dinero: que la meta sea la misma que
-// crea Plan y exacta al céntimo, que la despensa no dé de más, y que deshacer deje lo de antes sin llevarse lo que cambió entre medias.
+// Chat de la ardilla: lo que se ahorra, a una meta (24/12/2026). Aquí, lo que toca dinero: que la meta sea la misma que
+// crea Plan y exacta al céntimo, y que deshacer deje lo de antes sin llevarse lo que cambió entre medias.
 // Datos inventados. `node tests/chat-mover.test.mjs --mutante=<n>` rompe una regla a propósito: tiene que ponerse rojo.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,7 +14,6 @@ const MUT=[
   ["||metaTieneAportes(s,g.id)||metaTieneRegla(s,g.id)",""],
   ['["name","emoji","target","saved","deadline","monthly","done"].some(','[].some('],
   ["{goals:s.goals.filter(function(o){ return o.id!==g.id; })}","{goals:[]}"],
-  ["===v) return {o:o};",">0) return {o:o};"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 let mutado=nMut==="";
@@ -25,13 +24,12 @@ const read=f=>{
 };
 const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>JSON.parse(read("src/build-order.json")).map(f=>read("src/modules/"+f)).join("\n")));
 // De chat-mover.js, las cuentas; lo que pinta va detrás, en su función, y lo mira el e2e.
-vm.runInContext(read("src/lazy/despensa-oferta.js"),c); vm.runInContext(read("src/lazy/chat-mover.js").split("\n(function(){")[0],c);
+vm.runInContext(read("src/lazy/chat-mover.js").split("\n(function(){")[0],c);
 assert.ok(mutado,"el mutante no encuentra su línea");
 const T=new Date(AHORA).getTime();
 c.Date=class extends Date { constructor(...a){ super(...(a.length?a:[T])); } static now(){ return T; } };
 const copia=x=>JSON.parse(JSON.stringify(x)), ct=x=>Math.round(x*100);
 const OTRA={id:"viaje",name:"Viaje",emoji:"✈️",target:900,saved:120,monthly:50,deadline:null,done:false};
-// Entran 930 € con 900 € de límite: hay 30 € en la despensa.
 const st=(gastado,p)=>base(Object.assign({goals:[OTRA],expenses:[mov("n1",3,-930,{merchant:"Nómina Empresa SL"}),mov("g1",5,gastado,{category:"super"})]},p));
 
 test("la meta: cuota por meses exacta al céntimo, y Plan dice esos mismos meses, sea cual sea el importe",()=>{
@@ -72,20 +70,4 @@ test("dos móviles: creada y deshecha aquí, se va del otro sin llevarse lo que 
   assert.deepEqual(une(s.goals,n.goals,s.goals),[["viaje",120],[g.id,0]]);
   assert.deepEqual(une(n.goals,c.cmQuitaMeta(n,g).goals,otro),[["viaje",300]]);
   assert.deepEqual(une(n.goals,otro,c.cmQuitaMeta(n,g).goals),[["viaje",300]]);
-});
-test("la despensa: si caben, se suman justo esos céntimos; deshacer lo deja como estaba y respeta lo de entre medias",()=>{
-  const s=st(910), d=c.cmDespensa(s,2598,T); assert.ok(d.o);
-  const u=c.usarDespensa(s,d.o), quedan=x=>ct(c.dashboardBudgetStats(x).remaining);
-  assert.equal(quedan(u)-quedan(s),2598); assert.equal(c.despensaMetido(u,d.o),2598);
-  assert.equal(c.usarDespensa(u,d.o),u,"el segundo toque no suma otra vez");
-  assert.deepEqual(copia({...u,reservaLog:0}),copia({...s,reservaLog:0}));
-  const otro={...u,goals:[]}, q=c.deshacerDespensa(otro,d.o);
-  assert.equal(quedan(q),quedan(s)); assert.equal(q.goals.length,0);
-});
-test("la despensa: si no caben enteros se dice por qué, y nunca se da una parte",()=>{
-  assert.deepEqual(copia(c.cmDespensa(st(910),3001,T)),{no:"cm_d_poco",x:30});
-  assert.ok(c.cmDespensa(st(910),3000,T).o);
-  assert.equal(c.cmDespensa(st(500),1000,T).no,"cm_d_limite");
-  assert.equal(c.cmDespensa(st(930,{budget:930}),1000,T).no,"cm_d_nada");
-  assert.equal(c.cmDespensa(st(910,{budget:0}),1000,T).no,"cm_d_nada");
 });
