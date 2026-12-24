@@ -1,0 +1,6 @@
+{"rojos":[],"verdes":[],"maquinas":["m1","m2","m3","m4"],"trabajos":{
+"m1":[["tests/goals-movil-viejo.test.mjs",[],{"AELY_TROZO":"0/3"}],["tests/goals-movil-viejo.test.mjs",[],{"AELY_TROZO":"1/3"}],["tests/goals-movil-viejo.test.mjs",[],{"AELY_TROZO":"2/3"}],["tests/goals-avisos.test.mjs"],["tests/goals-aporte-concurrente.test.mjs"],["tests/goals-tabla.test.mjs"]],
+"m2":[["tests/goals-movil-viejo.test.mjs",[],{"AELY_TROZO":"0/1"},[0,3]],["tests/goals-aporte-concurrente.test.mjs",[],{},[3,6]]],
+"m3":[["tests/goals-tabla.test.mjs",[],{},[0,7]]],
+"m4":[["tests/goals-tabla.test.mjs",[],{},[8,15]],["tests/goals-three-way.test.mjs"],["tests/goals-review-remates.test.mjs"],["tests/goals-review2-remates.test.mjs"],["tests/goals-review3-reserve-conflict.test.mjs"],["tests/i18n-keys.test.mjs"],["tests/relevant-tests.test.mjs"]]
+}}

@@ -756,6 +756,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
   // «Ver cuáles han subido»: las cuentas y sus hojas aparte, su puerta en el chat, el modelo del calendario y el aviso, que lo lanza 11.
   ...["src/lazy/chat-bajas.js", "src/lazy/chat-bajas-hoja.js", "src/lazy/chat-bajas-puerta.js", "src/lazy/calendario-logica.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/chat-bajas.spec.mjs"] })),
+  // Lo que se ahorra, a una meta o a la despensa: aparte. Crea la meta como Plan (09) y la despensa solo la cuenta: ahí no escribe nada.
+  ...["src/lazy/chat-mover.js", "src/lazy/chat.js", "src/lazy/chat-ardilla.js", "src/lazy/chat-bajas-hoja.js", "src/modules/01-i18n.js", "src/modules/09-tab-debts-goals.js", "src/modules/16-help-assistant.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/chat-mover.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
   ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
