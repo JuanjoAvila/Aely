@@ -80,6 +80,9 @@ for(const lang of Object.keys(settingsNames)) for(const method of ["ui","browser
     // Abrir y cerrar otra vez detecta una pila que aparenta estar vacía pero quedó desarmada.
     await page.locator(".v4-avatar").click();
     await expect(page.locator(".profile-pull.open")).toBeVisible();
+    // La app arma su entrada en un efecto, después de pintar: con la máquina cargada el atrás caía en esos 30 ms y
+    // salía a about:blank (4 de 180, y Actions en diciembre de 2026). Si no la arma nunca, cae aquí.
+    await expect.poll(()=>page.evaluate(()=>!!(history.state&&history.state.mcBack))).toBe(true);
     await page.goBack();
     await expect(page.locator(".profile-pull.open")).toHaveCount(0);
     await expect(page).toHaveURL(url);
