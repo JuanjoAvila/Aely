@@ -1,0 +1,33 @@
+{
+  "que": "la ardilla recibe a quien abre la app por primera vez y, en Ajustes, enseña a conectar el banco y a apuntar un gasto",
+  "e2e": [
+    "tutoriales",
+    "alta-perfil",
+    "alta-terminos",
+    "alta-revisa-correo",
+    "atras-y-bienvenida",
+    "app-vacia",
+    "primer-dia",
+    "otra-cuenta",
+    "nueva-contrasena",
+    "sin-sesion",
+    "ajustes-entrar",
+    "tour-tutorial",
+    "ardilla-motor",
+    "ardilla-novedades",
+    "ardilla-temporada",
+    "splash",
+    "modo-pruebas"
+  ],
+  "node": [
+    "sin-cuenta-textos",
+    "sw-trozos-sin-red",
+    "puerta-trozo",
+    "aely-logo-unico",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "ci-reparto-e2e",
+    "i18n-keys",
+    "docs-frescura"
+  ]
+}
