@@ -193,6 +193,8 @@ test("con la despensa usada, «¿Llego?» sigue siendo la tarjeta de Inicio", as
     expenses: [g("2026-11-03", -930, "ingreso", "Nómina Empresa SL"), g("2026-11-05", 910, "super")] }, { expenseBanks: ["caixabank"] }, "2026-11-21T12:00:00+01:00");
   await page.locator(".page-live").getByTestId("despensa-franja").locator(".btn").tap();
   await expect(page.getByTestId("despensa-deshacer")).toBeVisible({ timeout: 6000 });
+  // El aviso sale 170 ms antes de acabar el gesto: hasta entonces se ve la copia y la tarjeta de verdad, oculta, se lee vacía.
+  await expect.poll(() => page.evaluate(() => { const s = document.querySelector(".page-live .v42-cycle-section"); return !s.querySelector("[data-despensa]") && !s.querySelector(".desp").style.visibility; })).toBe(true);
   const inicio = page.locator(".page-live .v42-cycle-amount .num").first();
   await expect.poll(() => lee(inicio)).toBe(2000);
   const r = await pregunta(page, "llego");

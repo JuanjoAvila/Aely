@@ -218,7 +218,7 @@ caso("En enero se miran los seis últimos meses, no solo los del año",()=>{
   const s=base({expenses:anyo.concat([g("d1",12,4,120,"super"),mov("e1",5,30,{date:dia(5,1,2027),category:"super"})])}), q=ENE.chatCifras.gasto(s);
   assert.equal(q.yms[0],"2026-08"); assert.equal(q.yms[q.en],"2026-12"); assert.equal(ct(q.vals[q.en]),enGastos(s,"2026-12",q.id,ENE)); assert.equal(q.id,"super"); assert.equal(ct(q.sube),2000);
 });
-/* El cobro del día 1 a las 00:15 de España baja de la nube (`expenseFromRow`) con la fecha UTC del día anterior (4.26.348): el chat no
+/* El cobro del día 1 a las 00:15 de España baja de la nube (`expenseFromRow`) con la fecha UTC del día anterior (4.26.349): el chat no
    puede pedirlo otra vez ni ponerlo en el mes que no es. Con el móvil en Canarias, la última hora del mes aún es la víspera: Recibos
    lo sigue enseñando en el mes que viene (`hoy`=0) y el chat dice lo mismo que Recibos. */
 for(const tz of ["Europe/Madrid","Atlantic/Canary"]) for(const [cuando,ahora,noche,previos,y,m] of [
