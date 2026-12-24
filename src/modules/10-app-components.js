@@ -2390,11 +2390,12 @@ function Onboarding({set, cuenta, showToast}){
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
-    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
+    let otraVez=false;
+    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); otraVez=!!localStorage.getItem(BIENV_PEND); localStorage.removeItem(BIENV_PEND); }catch(e){}
     set(function(s){
       return Object.assign({},s,{
         budget:bud, monthStartNet:0, history:[0],
-        onboarded:true, setupHint:true, tourSeen:false,
+        onboarded:true, setupHint:true, tourSeen:otraVez&&!!s.tourSeen,   // el tour ya visto solo se respeta con la bienvenida a la segunda
         /* LETRA DE SALIDA «NORMAL» (valor `small`), Y SOLO EN INSTALACIONES NUEVAS (11/9, suyo: «pon la
            letra en pequeño para comenzar»; el 26/10 esa letra pasó a llamarse «Normal»). Se pone AQUÍ y
            no como defecto global: `textSizeOf` sigue cayendo en `normal` para que su padre y su pareja,
@@ -2408,7 +2409,9 @@ function Onboarding({set, cuenta, showToast}){
   // `key`: el catalán y el inglés pueden llegar con la bienvenida ya puesta, y lo suyo no se repinta solo.
   return React.createElement("div",{className:"v4-ob",style:{position:"fixed",inset:0,zIndex:90,background:"var(--bg)"}},
     React.createElement(PuertaTrozo,{key:CURLANG+t("tt_h0_t"),src:"tutoriales.js",comp:"BienvenidaArdilla",
-      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){ finish(700); }}}));
+      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){
+        finish(700); try{ localStorage.setItem(BIENV_PEND,"1"); }catch(e){}   // no llegó: a la próxima (`bienvenidaDebida`)
+      }}}));
 }
 
 /* ============================================================
