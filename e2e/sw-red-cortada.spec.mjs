@@ -1,0 +1,329 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { comprobarCsp, sellarCsp } from "../scripts/csp-sellar.mjs";
+import { nubeFalsa } from "./helpers/nube-falsa.mjs";
+
+/* La red se corta a mitad de una actualización (Chatin, 23/12/2026). El index nuevo se guardaba antes que
+   sus trozos: al reabrir sin red, la pantalla que va aparte no abría y en la versión anterior sí. Aquí se
+   pasa de una versión a otra con el service worker de verdad; en la nueva el conversor vive en otro fichero,
+   que es el que no llega. Servidor propio: `page.route` no ve lo que pide el worker al instalarse. */
+const NUEVA = "9.99.999-red-cortada", TROZO = "/conversor-nuevo.js";
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json",
+  ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
+
+// El worker que tienen los aparatos con la 4.26.330: guarda la portada nueva nada más bajar, sin mirar sus trozos.
+const SW330 = fs.readFileSync(path.resolve("tests/fixtures/sw-4.26.330.txt"), "utf8");
+
+/** Con `de330`, la versión anterior lleva ese worker, y cada una su número en la portada y en la caché, como publicadas. */
+async function servidor(de330 = false) {
+  const raiz = path.resolve("public"), s = { nueva: false, corta: () => false, dadas: [], cortadas: [] };
+  const sellada = !comprobarCsp(fs.readFileSync(path.join(raiz, "index.html"), "utf8")).length;
+  const srv = http.createServer((req, res) => {
+    let ruta = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (ruta.endsWith("/")) ruta += "index.html";
+    if (s.corta(ruta)) { s.cortadas.push(ruta); req.socket.destroy(); return; }
+    const f = path.join(raiz, s.nueva && ruta === TROZO ? "/conversor.js" : ruta);
+    if (!f.startsWith(raiz) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+    let cuerpo = fs.readFileSync(f);
+    if (s.nueva && (ruta === "/sw.js" || ruta === "/index.html")) cuerpo = cuerpo.toString("utf8")
+      .replace(/const VERSION = "[^"]+";/, `const VERSION = "${NUEVA}";`).replace(/(["'](?:\.\/)?)conversor\.js(["'])/g, "$1conversor-nuevo.js$2");
+    if (de330 && (ruta === "/sw.js" || ruta === "/index.html")) {
+      const v = s.nueva ? "9.99.999" : "1.0.1";
+      cuerpo = (ruta === "/sw.js" && !s.nueva ? SW330 : cuerpo.toString("utf8"))
+        .replace(/const VERSION = "[^"]+";/, `const VERSION = "${v}-2026-12-24-abc123def";`).replace(/APP_VERSION: ?"[^"]*"/, `APP_VERSION: "${v}"`);
+    }
+    // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
+    // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
+    if ((s.nueva || de330) && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
+    s.dadas.push(ruta);
+    res.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" });
+    res.end(cuerpo);
+  });
+  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+  s.url = `http://127.0.0.1:${srv.address().port}/`;
+  s.cierra = () => { srv.closeAllConnections(); return new Promise((ok) => srv.close(ok)); };
+  return s;
+}
+
+async function abre(context, url) {
+  const page = await context.newPage();
+  await seedLoggedInDashboard(page, { __seedOnce: true, settings: { lang: "es", autoPrices: false } });
+  await page.goto(url);
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await dismissNews(page);
+  await expect(page.locator(".botnav")).toBeVisible();
+  return page;
+}
+// Con `poll` y no con `waitForFunction`: ese da por buena la promesa de una función async sin mirar qué trae.
+const estadoSw = (page) => page.evaluate(async () => {
+  const r = await navigator.serviceWorker.getRegistration();
+  return r ? [r.installing, r.waiting, r.active].filter(Boolean).map((w) => w.state).join() : "";
+});
+async function primeraVez(context, url) {
+  const page = await abre(context, url);
+  await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+  expect(await page.evaluate(async () => !!(navigator.serviceWorker.controller && await caches.match("./conversor.js")))).toBe(true);
+  return page;
+}
+// El worker que esperaba toma el mando un instante después de cerrarse la última ventana, no en el acto.
+async function cierraYabre(page, context, url) {
+  await page.close(); await new Promise((ok) => setTimeout(ok, 2000));
+  return abre(context, url);
+}
+// Qué versión ha abierto: la nueva es la que pide el conversor por su nombre nuevo.
+const abierta = (page) => page.evaluate(() => (String(CurConverterPanel).includes("conversor-nuevo.js") ? "nueva" : "anterior"));
+async function conversorAbre(page) {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
+  const ajustes = page.locator(".settings-push.open");
+  await ajustes.locator("button.set-row").filter({ hasText: /Dinero/ }).first().click();
+  await ajustes.locator("button.set-row").filter({ hasText: /Conversor/ }).first().click();
+  await expect(page.getByRole("button", { name: "€ EUR", exact: true }).first()).toBeVisible({ timeout: 10_000 });
+}
+
+test("la red cae tras bajar la portada nueva: sin red abre la versión anterior, con su conversor", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    // La portada nueva llega y, desde ahí, ya no llega nada más: ni el worker nuevo ni sus trozos.
+    s.nueva = true; s.dadas = [];
+    s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    await page.reload();
+    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+    await page.waitForTimeout(2000);
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await conversorAbre(otra);
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+// Se entra por «./» desde el navegador y por «./index.html» desde la app instalada (`start_url`): cada una pisa una copia.
+for (const entrada of ["", "index.html"]) test("con el worker de la 4.26.330, la red cae tras bajar la portada nueva: sigue la anterior, y con red entra la nueva (./" + entrada + ")", async ({ context }) => {
+  test.setTimeout(120_000);
+  const s = await servidor(true), url = s.url + entrada;
+  try {
+    const page = await primeraVez(context, url);
+    s.nueva = true; s.dadas = [];
+    s.corta = (r) => r === "/sw.js" || s.dadas.includes("/index.html");
+    await page.reload();
+    await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+    await page.waitForTimeout(2000);
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, url);
+    expect(await abierta(otra)).toBe("anterior");
+    await conversorAbre(otra);
+    // Con red otra vez: primero la anterior mientras la nueva se instala entera, y a la siguiente la nueva, también sin red.
+    s.corta = () => false;
+    const conRed = await cierraYabre(otra, context, url);
+    expect(await abierta(conRed)).toBe("anterior");
+    await expect.poll(() => estadoSw(conRed), { timeout: 20_000 }).toBe("installed,activated");
+    s.corta = () => true;
+    const fin = await cierraYabre(conRed, context, url);
+    expect(await abierta(fin)).toBe("nueva");
+    await conversorAbre(fin);
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("la red cae mientras se instala la versión nueva: la anterior no se borra y su conversor abre", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    s.corta = (r) => r === TROZO;
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(TROZO);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await conversorAbre(otra);
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+const LIBRERIA = "/vendor/supabase.min.js";
+async function abreCompartido(page) {
+  await page.locator('[data-tour="cartera"]').click();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-shared")));
+}
+test("la red cae antes de la librería de la nube: sigue la anterior y Compartido abre sin red", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    s.corta = (r) => r === LIBRERIA;
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update().catch(() => {}); });
+    await expect.poll(() => s.cortadas, { timeout: 15_000 }).toContain(LIBRERIA);
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await abreCompartido(otra);
+    await expect(otra.getByText("🏠 Hogar y gastos compartidos").first()).toBeVisible({ timeout: 10_000 });
+    expect(await abierta(otra)).toBe("anterior");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("sin la librería de la nube, Compartido avisa en vez de no hacer nada", async ({ context }) => {
+  const s = await servidor();
+  try {
+    s.corta = (r) => r === LIBRERIA;
+    const page = await abre(context, s.url);
+    await abreCompartido(page);
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+  } finally { await context.close(); await s.cierra(); }
+});
+
+test("con red de principio a fin entra la nueva, y sin red su conversor también abre", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor();
+  try {
+    const page = await primeraVez(context, s.url);
+    s.nueva = true;
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+    await expect.poll(() => estadoSw(page), { timeout: 20_000 }).toBe("installed,activated");
+    s.corta = () => true;
+    const otra = await cierraYabre(page, context, s.url);
+    await conversorAbre(otra);
+    expect(await abierta(otra)).toBe("nueva");
+  } finally { await context.close(); await s.cierra(); }
+});
+
+/* El enlace del correo se perdía (24/12/2026): la nube quita la sesión de la dirección nada más leerla, la página nueva
+   no veía ya ningún enlace, reponía la versión anterior y recargaba. Basta la anterior abierta con la nueva ya bajada. */
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+for (const tipo of ["recovery", "magiclink"]) test("enlace del correo con la versión anterior abierta y la nueva bajada: no se pierde (" + tipo + ")", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor(true);
+  try {
+    const user = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "uno@example.test", app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T00:00:00Z" };
+    const exp = Math.floor(Date.now() / 1000) + 3600, pase = [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: user.id, aud: user.aud, role: user.role, email: user.email, exp }), "x"].join(".");
+    await context.route(/supabase\.co/, async (r) => {
+      await new Promise((ok) => setTimeout(ok, 300));
+      await r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json: new URL(r.request().url()).pathname === "/auth/v1/user" ? user : [] });
+    });
+    const vieja = await primeraVez(context, s.url);
+    s.nueva = true; s.dadas = [];
+    await vieja.reload();
+    await expect.poll(() => estadoSw(vieja), { timeout: 20_000 }).toBe("installed,activated");
+    const page = await context.newPage();
+    await page.goto(s.url + "#access_token=" + pase + "&expires_at=" + exp + "&expires_in=3600&refresh_token=inventado&token_type=bearer&type=" + tipo);
+    await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => { const k = Object.keys(localStorage).find((x) => /auth-token$/.test(x)); return k ? JSON.parse(localStorage.getItem(k)).user.email : ""; }), { timeout: 15_000 }).toBe(user.email);
+    expect(await abierta(page)).toBe("nueva");
+    expect(page.url()).not.toContain("access_token");
+    if (tipo === "recovery") await expect(page.getByText("Nueva contraseña", { exact: true })).toBeVisible();
+  } finally { await context.close(); await s.cierra(); }
+});
+
+/* La versión cambia EN MEDIO de recuperar la contraseña (Chatin, 24/12/2026): mientras la nube valida el enlace, o ya
+   validado y sin guardar. El aparato lleva la cuenta A con dinero y el enlace es de B. Tiene que acabar pidiendo la
+   contraseña de B y guardándola una sola vez, o diciendo que hace falta otro enlace; nunca callado ni tocando a A. */
+const A = { email: "a@example.invalid", clave: "clave-inventada-de-a" };
+const B = { id: "00000000-0000-4000-8000-0000000000b2", email: "b@example.invalid", clave: "clave-inventada-de-b" }, PUESTA = "contrasena-nueva-inventada";
+const cargada = (page) => page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+const hoja = (page) => page.getByTestId("auth-nueva");
+const roto = (page) => page.getByText("Este enlace no ha funcionado", { exact: true });
+async function altaDeA(page) { // por pantalla, con 80 € en efectivo: así la app los guarda y los sube como suyos
+  await page.locator(".v4-ob-link").nth(1).click();
+  await page.locator('input[type="email"]').fill(A.email); await page.locator('input[type="password"]').fill(A.clave);
+  await page.getByTestId("auth-accept").locator("input").check();
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+  await page.locator(".v4-ob-skip").click();
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  await page.getByRole("button", { name: "Entendido" }).first().click({ timeout: 1500 }).catch(() => {});
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  const raiz = page.locator(".page-scroll-host");
+  await raiz.getByTestId("cartera-mas").click(); await raiz.getByRole("button", { name: "+ Efectivo" }).click();
+  await page.locator(".tabsheet input").last().fill("80"); await page.locator(".tabsheet button").last().click();
+}
+async function apunta(page, cuando) { // qué portada y qué worker hay en cada apertura
+  const x = await page.evaluate(async () => ({ portada: CONFIG.APP_VERSION, cachés: (await caches.keys()).map((k) => k.replace(/^micartera-|-2026.*$/g, "")).join() }));
+  console.log("   " + cuando + ": portada " + x.portada + " · worker " + await estadoSw(page) + " · cachés " + x.cachés);
+  return x.portada;
+}
+// Solo se cuenta: si falla, el mensaje no enseña qué se quedó ni dónde estaba escrito.
+async function sinCredenciales(page, secretos) {
+  const { entries } = await (await page.context().newCDPSession(page)).send("Page.getNavigationHistory");
+  expect(entries.filter((e) => /access_token|refresh_token/.test(e.url) || secretos.some((x) => e.url.includes(x))).length, "en el historial").toBe(0);
+  const n = await page.evaluate(async (secretos) => {
+    const lleva = (x) => secretos.some((k) => String(x).includes(k)), o = { cachés: 0, disco: 0, miradas: 0 };
+    for (const k of await caches.keys()) { const c = await caches.open(k); for (const q of await c.keys()) { o.miradas++; if (lleva(q.url) || lleva(await (await c.match(q)).text())) o.cachés++; } }
+    for (const d of [localStorage, sessionStorage]) for (const k of Object.keys(d)) if (!/auth-token$/.test(k) && lleva(d.getItem(k))) o.disco++;
+    return o; }, secretos);
+  expect(n.miradas).toBeGreaterThan(5);
+  expect([n.cachés, n.disco], "en las cachés y en el disco, fuera de la sesión de la librería").toEqual([0, 0]);
+}
+
+for (const cuando of ["validando", "validado"]) for (const donde of ["otra ventana", "la misma ventana"])
+test("recuperar la contraseña de B con A dentro y la versión cambiando, enlace " + cuando + ", desde " + donde, async ({ context }) => {
+  test.setTimeout(150_000);
+  const s = await servidor(true);
+  let suelta = () => {};
+  try {
+    const nube = await nubeFalsa(context), guardados = []; let espera = null, validando = 0;
+    nube.usuarios.set(B.email, { ...B });
+    const deA = () => JSON.stringify((nube.tablas.app_state || []).filter((f) => f.user_id === nube.usuarios.get(A.email).id).map((f) => (f.data.accounts || []).map((c) => c.ent + ":" + c.value)));
+    await context.route("**/auth/v1/user", async (r) => {
+      const q = r.request();
+      if (q.method() === "PUT") guardados.push([JSON.parse(Buffer.from(q.headers().authorization.split(".")[1], "base64url").toString()).sub, q.postDataJSON().password === PUESTA]);
+      else if (q.method() === "GET") { validando++; if (espera) await espera; }
+      return r.fallback();
+    });
+    // A entra con la versión anterior, y la nueva se queda bajada y esperando.
+    const a = await context.newPage(); await a.goto(s.url); await cargada(a);
+    await expect.poll(() => estadoSw(a), { timeout: 20_000 }).toBe("activated");
+    await altaDeA(a);
+    await expect.poll(deA, { timeout: 20_000 }).toBe('[["efectivo:80"]]');
+    s.nueva = true; await a.reload(); await cargada(a);
+    await expect.poll(() => estadoSw(a), { timeout: 20_000 }).toBe("installed,activated");
+    await apunta(a, "A, con la nueva esperando");
+
+    if (cuando === "validando") espera = new Promise((ok) => { suelta = ok; });
+    const antes = validando, exp = Math.floor(Date.now() / 1000) + 3600;
+    const pase = [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: B.id, exp, role: "authenticated", email: B.email }), "firma-inventada"].join(".");
+    const b = await context.newPage();
+    await b.goto(s.url + "#access_token=" + pase + "&expires_at=" + exp + "&expires_in=3600&refresh_token=r-" + B.id + "&token_type=bearer&type=recovery");
+    if (cuando === "validando") await expect.poll(() => validando, { timeout: 15_000 }).toBeGreaterThan(antes);
+    else { await cargada(b); await expect(hoja(b)).toContainText(B.email, { timeout: 15_000 }); }
+    await apunta(b, "B, enlace " + cuando);
+
+    // El botón «Actualizar» de la app: el worker nuevo toma el mando y esa ventana se recarga.
+    const pulsa = donde === "otra ventana" ? a : b, vuelve = pulsa.waitForEvent("load", { timeout: 20_000 });
+    await expect.poll(() => pulsa.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r.waiting; })).toBe(true);
+    await pulsa.evaluate(() => { window.__mcApplyUpdate(); }); await vuelve;
+    await expect.poll(() => estadoSw(pulsa), { timeout: 20_000 }).toBe("activated");
+    suelta(); espera = null;
+    await cargada(b); await cargada(a);
+    expect(await apunta(b, "B, tras el cambio")).toBe("9.99.999");
+
+    await expect(hoja(b).or(roto(b)), "ni la contraseña de B ni un aviso: el enlace se ha perdido callado").toBeVisible({ timeout: 15_000 });
+    const pide = await hoja(b).count();
+    // Recargada a media validación, del enlace ya no queda nada: toca decirlo. En los demás casos sigue valiendo.
+    expect(pide).toBe(cuando === "validando" && donde === "la misma ventana" ? 0 : 1);
+    await expect(roto(a), "la otra ventana no lo dice").toHaveCount(0);
+    console.log("   acaba en: " + (pide ? "contraseña nueva" : "aviso de pedir otro enlace"));
+    if (pide) {
+      await expect(hoja(b)).toContainText(B.email);
+      await b.locator('input[autocomplete="new-password"]').fill(PUESTA);
+      await b.getByRole("button", { name: "Guardar contraseña" }).click();
+      await expect(hoja(b)).toHaveCount(0); await expect(hoja(a)).toHaveCount(0);
+    }
+    await b.waitForTimeout(4000);
+    expect(guardados, "un solo guardado, y de B").toEqual(pide ? [[B.id, true]] : []);
+    await b.reload(); await cargada(b); await b.waitForTimeout(3000);
+    expect(await apunta(b, "B, al reabrir")).toBe("9.99.999");
+    await expect(hoja(b), "no se vuelve a pedir").toHaveCount(0);
+    await expect(roto(b), "se dice una sola vez").toHaveCount(0);
+    expect(guardados.length).toBe(pide ? 1 : 0);
+    expect(deA(), "la nube de A sigue igual").toBe('[["efectivo:80"]]');
+    expect(nube.tablas.app_state.filter((f) => f.user_id === B.id && JSON.stringify(f.data.accounts || []).includes("efectivo")).length, "ni a B le llega lo de A").toBe(0);
+    await sinCredenciales(b, [pase, "r-" + B.id, PUESTA]); await sinCredenciales(a, [pase, "r-" + B.id, PUESTA]);
+  } finally { suelta(); await context.close(); await s.cierra(); }
+});

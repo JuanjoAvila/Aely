@@ -376,6 +376,7 @@ function errTxt(e,generica){
     :/email not confirmed/i.test(m)?"err_unconfirmed"
     :/signups? not allowed|signup_disabled|email signups are disabled|email_provider_disabled/i.test(m+" "+c)?"err_signup_off"
     :/rate limit|over_(email_send|request|sms_send)_rate_limit|only request this after|too many requests/i.test(m+" "+c)?"err_ratelimit"
+    :c==="same_password"?"err_samepass"
     :/captcha/i.test(m+" "+c)?"err_captcha"
     :/failed to fetch|network|load failed/i.test(m)||mcSinRed()?"err_offline"
     :generica||"err_generic";
@@ -738,11 +739,49 @@ function subRekey(s,old,next){
   const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
   return Object.assign({},s,{subcats:out});
 }
-function subName(id){ return t("sub_"+id); }
+/* El caché renueva los ficheros uno a uno: la página nueva puede abrir con los idiomas de la versión anterior, y
+   lo recién llegado salía crudo y no se encontraba. Hasta que llegan los suyos vale esto, en es, en y ca. */
+const CAT_ANTES={cat_sinonimos:["@bares:bar tapas canas cervezas;@salud:podologo podologa parafarmacia;cafe:cafe desayunos;farmacia:medicinas medicamentos pastillas",
+  "@bares:pub tapas beers;@salud:podiatrist parapharmacy;cafe:coffee breakfast;farmacia:medicines medication pills",
+  "@bares:bar tapes canyes cerveses;@salud:podoleg podologa parafarmacia;cafe:cafe esmorzars;farmacia:medicines medicaments pastilles"]};
+function catTexto(k){ const v=LANG[CURLANG],r=CAT_ANTES[k]; return v&&v[k]||r&&r[["es","en","ca"].indexOf(CURLANG)]||t(k); }
+function subName(id){ return catTexto("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 /* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
    Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
 function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
+
+/* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026, pedido por la familia: faltaban «medicinas» y «un café»,
+   y estaban, pero dentro de Salud y de Bares). Mira también las de dentro, por su nombre y por cómo las
+   llama la gente (`cat_sinonimos`, en el idioma de la app; «@» marca una principal). */
+const _sinCat={txt:null,m:null};
+function catSinonimos(){
+  const txt=catTexto("cat_sinonimos");
+  if(_sinCat.txt!==txt){
+    const m={};
+    txt.split(";").forEach(function(l){ const i=l.indexOf(":"); if(i>0) m[l.slice(0,i).trim()]=catKey(l.slice(i+1)); });
+    _sinCat.txt=txt; _sinCat.m=m;
+  }
+  return _sinCat.m;
+}
+const CAT_BUSCA_VACIAS={un:1,una:1,unos:1,unas:1,uns:1,unes:1,el:1,la:1,los:1,las:1,els:1,les:1,de:1,del:1,en:1,y:1,i:1,the:1,a:1,and:1,of:1,d:1,l:1};
+/* `ids` = las principales que ofrece quien pregunta. Devuelve [{cat, sub}] con lo que mejor casa delante:
+   el nombre antes que el sinónimo, y a igualdad la principal antes que la de dentro. */
+function buscaCategorias(q, ids){
+  const palabras=function(x){ return catKey(x).split(/[^a-z0-9]+/).filter(Boolean); };
+  const todas=palabras(q); if(!todas.length) return [];
+  const utiles=todas.filter(function(p){ return !CAT_BUSCA_VACIAS[p]; }), pide=utiles.length?utiles:todas;
+  const junto=pide.join(" "), sin=catSinonimos(), out=[];
+  const casa=function(ws){ return pide.every(function(p){ return ws.some(function(w){ return w.indexOf(p)===0; }); }); };
+  const mira=function(cat,sub){
+    const ws=palabras(sub?subName(sub):catName(cat)), nombre=ws.join(" ");
+    // Un trozo de en medio («mercado») solo cuenta con tres letras: con dos salía medio catálogo.
+    const r=nombre.indexOf(junto)===0?0:casa(ws)?1:casa(ws.concat(palabras(sin[sub||"@"+cat])))?2:junto.length>2&&nombre.indexOf(junto)>0?3:-1;
+    if(r>=0) out.push({cat:cat,sub:sub,r:r*2+(sub?1:0),i:out.length});
+  };
+  (ids||[]).forEach(function(id){ mira(id,null); subsOf(id).forEach(function(s){ mira(id,s); }); });
+  return out.sort(function(a,b){ return a.r-b.r||a.i-b.i; }).map(function(x){ return {cat:x.cat,sub:x.sub}; });
+}
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -2014,6 +2053,10 @@ function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDa
 let mcDatosSinSaber=null;
 // Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
 function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+// El dueño de los datos solo si está confirmado; con la duda, "".
+function mcDatosSeguro(me){ return me&&!mcDatosDudoso(me)?mcDataUidDe(me):""; }
+// Quién entra y de quién es la cartera, juntos, para comparar dos momentos. Sin saberlo, "".
+function mcDatosToque(me){ return me&&!mcDatosDudoso(me)?me+" "+mcDataUidDe(me):""; }
 /* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
    uno y el verificador encontraba otro: los gastos de la invitada mezclados y subidos a la tabla de X,
    el rescate por formato inválido y las claves que la fila de X no trae (quedaba el valor de ella).
@@ -2107,6 +2150,8 @@ function mcApartarSiAjeno(ref, set, u, du){
   expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
+  // Los bancos en pantalla también eran de la de antes: su «caduca en 4 días · Renovar» seguía puesto en la nueva.
+  if(!mcLocalEsDeDatos(antes,u,du)) try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed",{detail:"cartera"})); }catch(e){}
   return true;
 }
 /* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
@@ -2116,6 +2161,48 @@ function mcOlvidaCuenta(de){
   const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
   todos[de]={borrada:true}; store.set(key,todos);
   if(typeof brkOlvida==="function") brkOlvida(de);
+  mcAvisosClaves(de).forEach(function(k){ localStorage.removeItem(k); });
+}
+/* «Contar un problema» (orden 69). Lo ve solo el administrador y en beta: su familia también puede tener la
+   beta, así que el canal por sí solo no basta. `mcMiUid` es la sesión que pinta App; la seña de administrador
+   es la misma que guarda Ajustes para «Actividad», y al enviar la vuelve a preguntar la nube.
+   La cola va por persona y fuera del estado: no viaja con la cartera ni llega a quien la comparte. Cada aviso en su
+   clave: con una lista única, la pestaña que guardaba su lectura vieja borraba lo recién escrito en otra (23/12/2026). */
+const MC_AVISO="micartera_aviso:";
+let mcMiUid=null;
+function mcAvisosDe(){
+  if(!mcMiUid||mcSandbox()||mcChannel()!=="beta") return null;
+  try{ const x=JSON.parse(localStorage.getItem("_mcAdminProfile")); return x&&x.uid===mcMiUid&&x.isAdmin===true?mcMiUid:null; }catch(e){ return null; }
+}
+function mcAvisosClaves(de){
+  const r=[];
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.indexOf(MC_AVISO+de+":")===0) r.push(k); } }catch(e){}
+  return r;
+}
+// Del más nuevo al más viejo. Uno ilegible no tapa a los demás.
+function mcAvisosLee(de){
+  return mcAvisosClaves(de).map(function(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } })
+    .filter(function(a){ return a&&a.id; }).sort(function(a,b){ return a.at<b.at?1:a.at>b.at?-1:0; });
+}
+// `false` si no cabe: quien escribe tiene que saberlo, y `store` se lo tragaría.
+function mcAvisoGuarda(de,a){
+  try{ localStorage.setItem(MC_AVISO+de+":"+a.id,JSON.stringify(a)); return true; }catch(e){ return false; }
+}
+/* Lo que viaja, siempre JSON entero y dentro del tope de la tabla (16.000): cortar el texto ya serializado lo dejaba
+   ilegible. 2.000 caracteres ocupan como mucho 12.000 escapados, así que lo escrito cabe siempre; cae antes lo demás. */
+function mcAvisoDetalle(a){
+  const d=Object.assign({},a,{texto:a.texto?mcLogText(a.texto):undefined,
+    mov:a.mov?Object.assign({},a.mov,{merchant:mcLogText(a.mov.merchant).slice(0,200)}):undefined,
+    diag:a.diag?String(a.diag).split("\n").map(mcLogText).join("\n").slice(0,2000):undefined});
+  ["diag","mov"].forEach(function(k){ if(d[k]&&JSON.stringify(d).length>15900){ delete d[k]; d.corto=true; } });
+  return JSON.stringify(d);
+}
+function mcAvisoPendiente(a){ return !a.ok||!!(a.va&&!a.va.ok); }
+// Al arrancar y al volver la red: sin nada pendiente no se baja ni el trozo.
+function mcAvisosReintenta(){
+  const de=mcAvisosDe();
+  if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
+  mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -2137,14 +2224,17 @@ function mcDatosFiltro(q, session){
 // Va como `global.fetch` del cliente: así la cabecera llega a tablas, RPC y `functions.invoke`.
 // Los móviles con versión vieja no la mandan y la RLS les enseña solo lo suyo (sin mezclar).
 function mcDatosFetch(input, init){
+  let me=null;
   try{
-    const h=new Headers(init&&init.headers),me=mcJwtSub(h.get("Authorization")),du=mcDataUidDe(me);
+    const h=new Headers(init&&init.headers);me=mcJwtSub(h.get("Authorization"));const du=mcDataUidDe(me);
     // `prices` y `help-assistant` no llevan datos de nadie (cotizaciones; la pregunta y el cupo son de
     // la identidad) y con su CORS desplegado rechazan la cabecera: sin ella, y no dependen de
     // redesplegarlas para que la invitada tenga precios y ayuda (medio 4 de p2b, medio 2 de verif-p2b).
     const url=String(input&&input.url||input||"");
     if(me&&du!==me&&!/\/functions\/v1\/(?:prices|help-assistant)(?:[?#/]|$)/.test(url)){ h.set("x-aely-datos",du); init=Object.assign({},init,{headers:h}); }
   }catch(e){}
+  // Último punto antes de salir y sin más esperas: el permiso del banco, solo para la cartera en la que se tocó.
+  if(/\/functions\/v1\/bank-connect(?:[?#/]|$)/.test(String(input&&input.url||input||""))&&(!_bankToque||_bankToque!==mcDatosToque(me))) return Promise.reject(bankOtraCartera());
   return (typeof fetch==="function"?fetch:window.fetch)(input, init);
 }
 
@@ -2174,25 +2264,60 @@ function captchaToken(key){
   });
 }
 
+/* Vuelta de un enlace del correo. La librería avisa de «recuperar contraseña» UNA vez, en cuanto valida el
+   enlace, y con buena red eso pasa antes de que la app escuche: salía la bienvenida y nunca se pedía la
+   contraseña (23/12/2026). Se apunta de quién es (sin el token) hasta que la cambie o salga, así tampoco se
+   pierde al recargar. La librería ya ha leído la dirección cuando esto corre: el token se quita de la barra y
+   del historial sin esperar a la red. */
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
+  function mcVueltaCorreo(auth){
+    const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
+    // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
+    const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
+    // Si la ventana se recarga antes de que la nube conteste, del enlace ya no queda nada y se seguía dentro sin decirlo
+    // (24/12/2026). Queda esta marca, sin datos y solo en esta pestaña, para avisar una vez de que hay que pedir otro.
+    const marca=function(op){ try{ return sessionStorage[op]("mc_enlace_medias","1"); }catch(e){} }, quita=function(){ marca("removeItem"); };
+    let medias=!enlace&&!!marca("getItem");
+    // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+    if(enlace||medias) window._mcEnlace=true;
+    if(enlace){
+      marca("setItem");
+      // Al recargar, el navegador corta la petición y eso también llega aquí como respuesta: en el turno siguiente,
+      // que una página que se va ya no ejecuta, la marca solo se quita si la nube ha contestado.
+      const luego=function(){ setTimeout(quita,0); }; auth.initialize().then(luego,luego);
+      ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
+      history.replaceState(history.state,"",u.pathname+u.search);
+    }
+    auth.onAuthStateChange(function(ev,s){
+      if(ev==="PASSWORD_RECOVERY"&&s) store.set(K,s.user.id);
+      else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
+    });
+    return function(s,cb){
+      const avisa=medias; if(avisa){ medias=false; quita(); }
+      if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
+      else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
+      else if(avisa) cb(s,"ENLACE_ROTO");
+    };
+  }
   try {
     if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
       sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global:{ fetch:mcDatosFetch } });
+      try{ sb.mcVuelta=mcVueltaCorreo(sb.auth); }catch(e){}
     }
   } catch(e){ sb = null; }
   return {
     enabled(){ return !!sb; },
     async session(){ if(!sb) return null; const {data}=await sb.auth.getSession(); return data.session; },
-    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
+    onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); if(ev==="INITIAL_SESSION"&&sb.mcVuelta) sb.mcVuelta(s,cb); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
     async signIn(email){
       if(!sb) throw new Error("nube no disponible");
       const K=CONFIG.TURNSTILE_SITE_KEY;
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ if(sb) await sb.auth.signOut(); },
+    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -2279,10 +2404,12 @@ const cloud = (function(){
       }
       return rows;
     },
-    async addExpense(e){
+    // `owner` (opcional): de quién es el gasto. Si la sesión ya es de otro titular, no sale (null).
+    async addExpense(e, owner){
       if(!sb) return;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return;
+      if(owner&&mcDataUid(session)!==owner) return null;
       if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return null;
       // source lleva el banco embebido (ob:caixa…) para filtrar en Gastos tras reinstalación
       // sin columna nueva en Supabase (feedback 2026-07-16).
@@ -2705,11 +2832,15 @@ const cloud = (function(){
       return Array.isArray(data) ? data.length : 0;
     },
     // null = no ha salido (sin sesión, o la sesión ya es de otro titular que `owner`): no es un borrado hecho.
-    async deleteExpense(e, owner){
+    // `fila`: la fila leída de la tabla. Con ella solo se borra si sigue igual: la corregida conserva el id y,
+    // si otro móvil la cambió entre la lectura y el borrado, un DELETE por id se llevaría lo suyo.
+    async deleteExpense(e, owner, fila){
       if(!sb) return null;
       const {data:{session}}=await sb.auth.getSession();
       if(!session || owner&&mcDataUid(session)!==owner) return null;
-      const {error}=await expenseCloudEq(sb.from('expenses').delete(), mcDataUid(session), e);
+      let q=expenseCloudEq(sb.from('expenses').delete(), mcDataUid(session), e);
+      if(fila) q=q.eq("fecha",fila.fecha).eq("importe",fila.importe).eq("comercio",fila.comercio);
+      const {error}=await q;
       if(error) throw error;
     },
     // El acuse pertenece al objetivo leído, nunca a una referencia compartida con la superviviente.
@@ -2816,14 +2947,19 @@ const cloud = (function(){
       // platform:"app" → bank-callback devuelve la página puente micartera:// (vuelve a la APP,
       // no al navegador — bloqueante 3 del feedback pareja). En web, redirect normal con ?bank=.
       const native=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+      // Quien tocó, que es para quien sale el permiso: al contestar el servidor la sesión ya puede ser de otra persona.
+      const toque=_bankToque, u=toque.split(" ")[0];
       // `confirm:true` (SEG-02): el banco no queda activo al volver, sino cuando ESTA app lo confirma
       // con su sesión (`bankConfirm`). Un servidor que no conozca el campo lo ignora y vuelve con
       // el `ok` de siempre, que la app sigue aceptando.
       const confirm=native ? await bankPuenteConfirma() : true;
       const {data,error}=await sb.functions.invoke('bank-connect',{ body:{ aspsp_name:aspsp_name||"Banco de Sabadell", country:(country||"ES"), platform:(native?"app":"web"), confirm:confirm } });
-      if(error) throw error;
+      // supabase-js envuelve lo que lanza el `fetch`: el freno de `mcDatosFetch` llega dentro.
+      if(error) throw (error.context&&error.context.code==="cartera"?error.context:error);
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo conectar");
-      let u=""; try{ const s=(await sb.auth.getSession()).data.session; u=s?s.user.id:""; }catch(e){}
+      let quien=""; try{ const s=(await sb.auth.getSession()).data.session; quien=s?s.user.id:""; }catch(e){}
+      // Otra persona, u otra cartera: no se la manda al banco con un permiso que no es suyo.
+      if((quien&&quien!==u)||mcDatosToque(u)!==toque) throw bankOtraCartera();
       bankVueltaAbre(u, Date.now());
       return data;   // { ok, url }
     },
@@ -2928,9 +3064,12 @@ const cloud = (function(){
       return data||[];
     },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
-    async bankLinks(){
+    // `de` sale con quién las pide y de quién son, tomado al filtrar: la cartera puede cambiar mientras llegan.
+    async bankLinks(de){
       if(!sb) return [];
-      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
+      const ses=await this.session();
+      if(de){ de.u=ses&&ses.user&&ses.user.id||""; de.o=mcDatosSeguro(de.u); }
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),ses);
       if(error) throw error;
       return data||[];
     },
@@ -3120,6 +3259,35 @@ const cloud = (function(){
         platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
       });
       if(error) throw error;
+    },
+    /* «Contar un problema» (orden 69): kind 'aviso' en app_events, con su id propio en `message`. `true` si la fila está
+       (también la de un intento cuya respuesta se perdió); `false` si seguro que no entró: el freno de la tabla son 0 filas
+       SIN error; `null` si no toca. Si lanza después de `marca`, no se sabe. La tabla no tiene clave única, así que quien
+       impide repetir es `marca`: se llama pegada al insert, vuelve a mirar cuenta y cola, y deja apuntado el intento. */
+    async aviso(de,a,marca,corte){
+      if(!sb) throw new Error("sin nube");
+      const suya=async function(){ const {data:{session}}=await sb.auth.getSession(); return !!session&&session.user.id===de; };
+      if(!await suya()) throw new Error("otra sesión");
+      const yo=await sb.from('profiles').select('is_admin').maybeSingle();
+      if(yo.error) throw yo.error;
+      if(!yo.data||yo.data.is_admin!==true) throw new Error("solo administrador");
+      const ya=await sb.from('app_events').select('id,message').eq('user_id',de).eq('kind','aviso').eq('message',a.id).limit(1);
+      if(ya.error) throw ya.error;
+      if((ya.data||[]).some(function(f){ return f.message===a.id; })) return true;
+      if(!await suya()||!marca()) return null;
+      const q=sb.from('app_events').insert({
+        user_id:de,
+        email:null,
+        kind:'aviso',
+        message:a.id,
+        detail:mcAvisoDetalle(a),
+        app_version:CONFIG.APP_VERSION,
+        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
+      }).select('id');
+      const {data,error,status}=await (corte&&q.abortSignal?q.abortSignal(corte):q);
+      if(error&&status>=400&&status<500) return false;
+      if(error) throw error;
+      return !!(data&&data.length);
     },
     // Veredicto de una beta probada EN EL MÓVIL (2026-07-24): «esto lo he probado y va / esto
     // falla». Va a app_events (kind 'beta'), que ya existe con RLS solo-admin — cero infraestructura
@@ -3784,9 +3952,9 @@ async function obAbsorbedRetry(getState,getOwner,apply,offset){
 function _errCloudMsg(err){
   return mcLogCode(err);
 }
-function subirGasto(e, donde){
+function subirGasto(e, donde, owner){
   if(!cloud.enabled()) return Promise.resolve();
-  return cloud.addExpense(e).then(function(nueva){
+  return cloud.addExpense(e, owner).then(function(nueva){
     if(nueva===null)return; // denegado por confirmación: no es un duplicado que haya que retocar
     /* El alta ignora duplicados: si la fila ya estaba en la nube sin la marca de recibo (otro
        móvil la importó antes), allí seguiría como una compra y el widget contaría lo que la app
@@ -3804,8 +3972,8 @@ function subirGasto(e, donde){
    recibo siguen sueltos por `subirGasto`: son los únicos que, si la fila ya estaba, tienen que
    ponerle la marca (`setExpenseRecibo`).
    Un lote que falla por el SERVIDOR se repite fila a fila: el upsert es una sola sentencia y una fila
-   mala (el `23505` de una edición cuya fila vieja sigue en la nube) tumbaba las 500, en cada pull y
-   para siempre, porque la mala no sale nunca del repaso (rev. de la ronda E1: 700 de 1.199 subidos).
+   mala (el `23505` de una edición cuya fila vieja sigue en la nube) tumbaba las 500, en cada pull
+   (rev. de la ronda E1: 700 de 1.199 subidos). Esas ya las aparta antes `versionesDeGasto`.
    Sin red no: 500 peticiones fallando no ganan nada; se apunta una vez y lo reintenta el pull. */
 const GASTOS_POR_LOTE=500;
 function subirGastosEnLotes(list, donde){
@@ -3903,7 +4071,7 @@ const CLOUD_WRITES=[
   "decideOwnTransfer",
   "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
   "backupState","bankConnect","bankConfirm","bankDisconnect","myinvestorConnect","myinvestorStore",
-  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport",
+  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport","aviso",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
   "regenHouseholdCode","kickHouseholdMember",
   "createDataInvite","joinDataShare","leaveDataShare","kickDataMember",
@@ -3915,7 +4083,7 @@ const CLOUD_WRITES=[
    ni saldos, y cortarlas haría que la app pareciera rota en vez de recién instalada. */
 /* Las de la PERSONA y no de la cartera: siguen aunque no se sepa de quién son los datos. Unirse
    tiene que poder ir justo cuando no se sabe, y la telemetría o Hogar no escriben en la cartera. */
-const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport",
+const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport","aviso",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold","regenHouseholdCode",
   "kickHouseholdMember","createDataInvite","joinDataShare","leaveDataShare","kickDataMember"];
 const CLOUD_READS_QUE_LLENAN=[
@@ -4228,6 +4396,33 @@ function lapidasAlEditar(s, keyOrig, keyUpd, ahora){
   const pon=lapidaPon(s, keyOrig, ahora);
   return pon.deleted.indexOf(keyUpd)<0 ? pon : lapidaLevanta(Object.assign({}, s, pon), keyUpd, ahora);
 }
+/* DOS COMPRAS IGUALES CORREGIDAS AL MISMO DÍA O IMPORTE SIGUEN SIENDO DOS (23/12/2026). El día elegido va
+   sin hora y el índice único de la tabla no mira banco ni cuenta: la fila vieja ya se había borrado, el alta
+   de la corregida chocaba con la otra y se ignoraba, y el gasto faltaba en el otro móvil. Sale el primer
+   milisegundo libre. En lo del banco, además, el ordinal siguiente (`obOrd`) cuando la otra ocupa el
+   suyo; con la misma referencia es el mismo cargo y se queda como estaba. Un aviso del móvil no lleva
+   ordinal (viajaría como apunte del banco): si se funde con la otra, se deja también como estaba. */
+function ranuraLibre(list, orig, upd){
+  const dia=String(upd.date).slice(0,10), otras=(list||[]).filter(function(e){
+    return e&&e.id!==orig.id&&e.amount===upd.amount&&e.merchant===upd.merchant&&String(e.date).slice(0,10)===dia; });
+  if(!otras.length) return upd;
+  let out=upd;
+  if(!isManualExpenseSource(upd.source)){
+    const ocupada=function(x){
+      const scope=expenseIdentityScopes(otras.concat([x])), k=expenseMergeKey(x,scope), banco=expenseBankOf(x);
+      return otras.some(function(e){
+        const suyo=expenseBankOf(e);
+        return (esFilaDeBanco(e)?!(e.extId&&suyo===banco&&String(e.extId)===String(x.extId)):banco&&suyo&&suyo!==banco)&&expenseMergeKey(e,scope)===k;
+      });
+    };
+    if(!esFilaDeBanco(upd)){ if(ocupada(upd)) return upd; }
+    else while(ocupada(out)) out=Object.assign({},out,{obOrd:obOrdinalOf(out)+1});
+  }
+  const ms=dateMs(upd.date); let n=0;
+  if(!Number.isFinite(ms)) return out;
+  while(otras.some(function(e){ return dateMs(e.date)===ms+n; })) n++;
+  return n?Object.assign({},out,{date:new Date(ms+n).toISOString()}):out;
+}
 function lapidasAlRenombrar(s,orig,upd){
   if(!esFilaDeBanco(orig))return lapidasAlEditar(s,keyOfExpense(orig),keyOfExpense(upd));
   const before=expenseRenameKey(orig),after=expenseRenameKey(upd);
@@ -4239,9 +4434,10 @@ function lapidasAlRenombrar(s,orig,upd){
    en Actividad), el borrado se llevaba después la vieja y la nube se quedaba sin el gasto hasta
    el siguiente repaso. Si el borrado FALLA (sin red) el alta no se lanza —sería ese mismo
    `23505`, seguro—: la edición se queda en `cola.pend` y se reintenta con la siguiente edición
-   o al volver la conexión. Límite: la cola vive en memoria; si la app se cierra antes, la fila
-   vieja sigue en la nube y el repaso tras el pull dará `23505` con origen `backfill`.
-   `cola` = {pend:[{orig,upd}], fin:Promise}. */
+   o al volver la conexión. La cola vive en memoria y sin sesión no retiene nada: lo que se quede sin
+   subir lo arregla `versionesDeGasto` en la siguiente lectura. `owner` es de quién era la cartera al
+   editar: si entretanto entra otra cuenta en este móvil, la corrección no acaba en la suya.
+   `cola` = {pend:[{orig,upd,owner}], fin:Promise}. */
 // Fallo de transporte (sin conexión, fetch caído, sesión que no se pudo leer), no respuesta
 // del servidor. El cliente de Supabase devuelve el fetch caído como `{message:"TypeError: …"}`.
 /* RED VIVA. `navigator.onLine` y el evento `offline` mienten con VPN (Tailscale) en la WebView de
@@ -4321,14 +4517,88 @@ function subeEdicionesDeGasto(cola){
         if(quarantined)return paso(); // un rechazo persistente no retiene otras ediciones
       });
     }
-    return borrarGastoNube(p.orig, "gastos-editar").then(function(ok){
+    return borrarGastoNube(p.owner?Object.assign({},p.orig,{owner:p.owner}):p.orig, "gastos-editar").then(function(ok){
       if(!ok) return;
       cola.pend.shift();
-      return subirGasto(p.upd, "gastos-editar").then(paso);
+      return subirGasto(p.upd, "gastos-editar", p.owner).then(paso);
     });
   };
   cola.fin=cola.fin.then(paso);
   return cola.fin;
+}
+/* UN GASTO CORREGIDO CUYA CORRECCIÓN NO LLEGÓ A LA NUBE (22/12/2026). Pasa al corregir el importe o el día
+   con la sesión cerrada, o sin red si la app se cierra antes de que vuelva. Este móvil lo enseñaba bien,
+   pero la fila vieja seguía en la tabla con el mismo id: el alta de la corregida chocaba con ella en cada
+   lectura y, como la vieja tiene lápida, en otro móvil de la cuenta el gasto no salía.
+   Se compara lo local que falta en la tabla (`faltan`) con la fila (`rows`) de su mismo id:
+     · `cambia`: la de la nube está retirada aquí y la lápida es POSTERIOR a esa fila. Se cambia por la
+       corregida. Si la fila es más nueva que la lápida, la volvió a poner otro móvil y aún no ha llegado
+       su estado: no se toca. Sin hora no se sabe, y tampoco.
+     · Las dos siguen vivas (los dos móviles corrigieron lo mismo): salían DOS gastos. Queda uno, el de la
+       corrección más reciente: `gana` si es la de aquí, `pierde` si es la de la nube. Solo apuntes a mano
+       y solo por importe o día: un cambio de nombre no renueva `created_at` y se desharía el del otro.
+       Los relojes de dos móviles no van clavados y las lápidas unidas no dicen de quién son: por debajo
+       de unos segundos de diferencia manda la nube, que es la que ven todos.
+   → {cambia:[{fila,vieja,buena}], gana:[{fila,vieja,buena}], pierde:[e]} */
+const VERSION_MARGEN_MS=5000;
+function versionesDeGasto(s, faltan, rows){
+  const out={cambia:[],gana:[],pierde:[]};
+  const cand=(faltan||[]).filter(function(e){ return e&&isExpenseUuid(e.id); });
+  if(!cand.length) return out;
+  const porId=new Map(), ids=new Set(cand.map(function(e){ return e.id; }));
+  (rows||[]).forEach(function(r){ if(r&&ids.has(r.id)) porId.set(r.id,r); });
+  if(!porId.size) return out;
+  const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
+  cand.forEach(function(e){
+    const fila=porId.get(e.id), nacio=fila?Date.parse(fila.created_at):NaN;
+    if(!fila||fila.comercio==null||!Number.isFinite(nacio)) return;
+    const vieja=expenseFromRow(fila), par={fila:fila,vieja:vieja,buena:e};
+    if(keyOfExpense(vieja)===keyOfExpense(e)) return;
+    // Banco, cuenta o referencia conocidos y distintos: es otro cargo, aunque comparta id. No se borra.
+    if(esFilaDeBanco(e)&&esFilaDeBanco(vieja)&&["ent","obAcc","extId"].some(function(k){
+      return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
+    const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
+    if(claves.length){
+      if(claves.some(function(k){ return at[k]>nacio; })) out.cambia.push(par);
+      return;
+    }
+    // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
+    // la de aquí y la suya no se enseña: el gasto desaparecía.
+    if(expenseIsTombstoned(vieja,del)) return;
+    if(!isManualExpenseSource(e.source)||!isManualExpenseSource(vieja.source)) return;
+    const cifra=function(k){ return k.split("|").slice(0,2).join("|"); }, mia=cifra(keyOfExpense(e));
+    if(cifra(keyOfExpense(vieja))===mia) return;
+    let hora=0;
+    puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
+    if(!hora) return;
+    if(hora>nacio+VERSION_MARGEN_MS) out.gana.push(par); else out.pierde.push(e);
+  });
+  return out;
+}
+/* Lo mismo sobre el estado. La lápida de la que gana se levanta CON HORA aunque no conste: si el otro móvil
+   resolvió a la vez al revés, cada uno retiraba la del otro y el gasto desaparecía de los dos. Un
+   milisegundo por detrás de la retirada: en el empate exacto tampoco se pierde.
+   Con el mismo importe la vencida no se retira: por su id se funde con la que gana, y un móvil sin actualizar
+   (no adopta el día) se quedaría con la suya retirada, sin el gasto. */
+function aplicaVersiones(s, v, ahora){
+  if(!v.gana.length&&!v.pierde.length) return s;
+  const t0=ahora||Date.now(), fuera=new Set(v.pierde.map(keyOfExpense).concat(v.gana.map(function(p){ return keyOfExpense(p.vieja); })));
+  const expenses=(s.expenses||[]).filter(function(e){ return !fuera.has(keyOfExpense(e)); });
+  let next=expenses.length===(s.expenses||[]).length?s:Object.assign({},s,{expenses:expenses});
+  v.gana.forEach(function(p){
+    if(p.vieja.amount!==p.buena.amount) next=Object.assign({},next,lapidaPon(next,expenseDeletionKey(p.vieja),t0));
+    next=Object.assign({},next,lapidaLevanta(next,expenseDeletionKey(p.buena),t0+1));
+  });
+  return next;
+}
+// Primero fuera la fila vieja y después el alta: comparten id. Si falla, lo repite la siguiente lectura.
+function subeVersion(p, owner){
+  if(!cloud.enabled()) return Promise.resolve();
+  return cloud.deleteExpense(p.vieja, owner, p.fila).then(function(r){
+    if(r!==null) return subirGasto(p.buena, "gastos-editar", owner);
+  }).catch(function(err){
+    cloud.logEvent("error","deleteExpense gastos-editar: "+keyOfExpense(p.vieja), _errCloudMsg(err));
+  });
 }
 /* El nombre confirmado sigue en merchant; el borrador vive con el gasto, en la partición
    durable ya existente. Un ACK de otra intención no borra lo escrito después. */
@@ -4370,7 +4640,7 @@ function expenseRenameAck(s,orig,intent,ack){
     if(!e.notePending&&(e.noteEditAt||0)===(orig.noteEditAt||0)&&e.note===orig.note&&ack.nota_edit){after.note=ack.nota||undefined;after.noteEdited=true;}
     return after;
   });
-  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after)),before,after),before,after):s;
+  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after),nominaEdita(s,before,after)),before,after),before,after):s;
 }
 // → {deleted[, deletedAt]}. La lista local, tal cual, si la nube no aporta nada: la leen los `useMemo`.
 function lapidasUnion(local, nube){
@@ -4958,13 +5228,11 @@ function applyOwnTransferDecision(s,p,decision,at,ack){
 // La persona reconoce esta salida concreta; no inferirlo del nombre ni recategorizar historia.
 function withdrawalReceiptLink(state,e){
   if(!state||!e) return null;
-  const date=String(e.date||"").slice(0,10),ym=Number(date.slice(0,4))*12+Number(date.slice(5,7));
+  const date=diaMadrid(e.date),ym=Number(date.slice(0,4))*12+Number(date.slice(5,7));
   // Se mira el vínculo durable, aunque el feed local ya no lo acredite. B puede no tener feed;
   // deshacer por la puerta existente elimina esta misma prueba de los metadatos compartidos.
   return (state.fixed||[]).find(function(f){
-    const p=f.paymentProofs&&f.paymentProofs[ym];
-    return p&&p.kind==="expense"&&(p.key===fixedExpenseKey(e)||p.expenseId&&p.expenseId===e.id
-      ||p.identity===fixedPaymentIdentity(expenseBankOf(e),e));
+    return fixedPaymentClaveDe(f,ym,e)!=null;
   })||null;
 }
 function canRecognizeWithdrawal(e,state){
@@ -5030,7 +5298,7 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     // Solo un UPDATE confirmado permite deshacer el vínculo que llegó durante su envío.
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
-    const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
+    const ds=diaMadrid(current.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
     if(marcada&&typeof desmarcarCargoEnlazado==="function"){
       const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
@@ -5734,6 +6002,14 @@ function estadoSondeoEspera(fallos){
   const n=Math.max(0,Math.min(10,fallos|0));
   return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
 }
+/* REPETIR UNA SUBIDA QUE FALLÓ (23/12/2026). Nadie la repetía: sin red un momento, el límite nuevo se quedaba
+   en el móvil hasta el cambio siguiente y el widget en «—», porque descarta la foto de otro límite. Sin red se
+   insiste a los 5, 10, 20… s, con tope de 5 min. Un NO del servidor se repite tres veces y se deja: después
+   solo se prueba al volver a la app, y no antes de 5 s del anterior. */
+function subidaRechazada(e){ return !!(e&&(typeof e.code==="string"&&e.code||/^(ob|state)_/.test(e.message||""))); }
+function subidaEspera(fallos,rechazos){
+  return rechazos>3?5000:Math.min(STATE_PEEK_MAX_MS,5000*Math.pow(2,Math.max(0,Math.min(10,fallos-1))));
+}
 /* La puerta del sondeo, pura. Ante la duda NO se mira: lo de antes (bajar al arrancar y al chocar
    al subir) sigue funcionando sin él. Sin sesión, sin red, en pruebas, oculta, con una lectura en
    vuelo o sin una lectura válida de este titular (eso lo resuelve el camino de siempre), y con una
@@ -6005,7 +6281,20 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
   const checkDeleted=delSet&&(Object.keys(delSet).length>0||expenseConfirmedSets.has(delSet));
   const refresca=function(k,inc){
     if(checkDeleted&&expenseIsTombstoned(inc,delSet)&&!expenseIsTombstoned(byKey[k],delSet))return;
-    const loc=byKey[k], merged=refreshExpenseFromCloud(loc, inc, readStartedAt);
+    const loc=byKey[k]; let merged=refreshExpenseFromCloud(loc, inc, readStartedAt);
+    /* EL DÍA CAMBIADO EN EL OTRO MÓVIL (22/12/2026). La corregida baja con el mismo id e importe, así que
+       se funde con la de aquí, y se quedaba la fecha de aquí: al llegar la lápida de esa versión el gasto
+       no salía ni recargando, con la fila bien puesta en la nube. En lo del banco la fecha también se
+       mueve al contabilizarse: ahí solo se adopta si la versión de aquí ya está retirada, y no por ser el
+       repetido de otra: con otro día dejaría de casar con esa lápida y volvería a contar. */
+    if(inc.id===loc.id&&inc.date&&String(inc.date).slice(0,10)!==String(merged.date).slice(0,10)
+      &&(isManualExpenseSource(loc.source)||(checkDeleted&&!obAbsorptionMatches(merged,delSet)&&expenseIsTombstoned(merged,delSet)))){
+      merged=Object.assign({},merged,{date:inc.date});
+      if(inc.obOrd!==merged.obOrd){ if(inc.obOrd) merged.obOrd=inc.obOrd; else delete merged.obOrd; }
+    }
+    // El importe corregido llega por la referencia; sin su ordinal caía en la ranura de otra igual y se fundían.
+    else if(inc.id===loc.id&&merged.amount!==loc.amount&&inc.amount===merged.amount&&inc.obOrd&&inc.obOrd!==merged.obOrd)
+      merged=Object.assign({},merged,{date:inc.date,obOrd:inc.obOrd});
     if(merged!==loc){ byKey[k]=merged; changed=true; }
   };
   (incoming||[]).forEach(function(inc){
@@ -6039,6 +6328,8 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
        subida no esté CONFIRMADA. Sin confirmar, manda lo local y se reintenta con la identidad
        de la fila de la nube. Confirmada (`catAckAt`), cualquier lectura empezada después es la
        verdad, aunque diga la categoría vieja: es que la cambió en otro móvil.
+       También en lo apuntado a mano: ahí la lectura no pisa la categoría, pero sin esta marca la elegida
+       sin sesión o sin red no se volvía a subir nunca (23/12/2026).
      · una regla por comercio exacto + banco + con/sin tarjeta (`catRules`): un recibo domiciliado
        con el mismo nombre en otro banco no es el mismo sitio. La fila que este móvil ve por
        primera vez, con fecha POSTERIOR al instante en que lo enseñó, nace con lo aprendido.
@@ -6069,7 +6360,7 @@ function comercioAliasPon(alias,codigo,nombre){
   return out;
 }
 function catStaleAfter(e, newCat){
-  if(!e || e.category===newCat || isManualExpenseSource(e.source)) return e&&e.catStale;
+  if(!e || e.category===newCat) return e&&e.catStale;
   const prev=(e.catStale||[]).filter(function(c){ return c!==newCat; });
   return prev.indexOf(e.category)<0 ? prev.concat([e.category]) : prev;
 }
@@ -6216,51 +6507,6 @@ function validateBackupSnapshot(s){
   };
   if(!json(s,0)) return bad("json");
   return {ok:true};
-}
-function backupFieldValue(v){
-  if(v===undefined) return undefined;
-  const sorted=function(x){
-    if(Array.isArray(x)) return x.map(sorted);
-    if(x && typeof x==="object"){
-      const out=Object.create(null); Object.keys(x).sort().forEach(function(k){ out[k]=sorted(x[k]); }); return out;
-    }
-    return x;
-  };
-  return JSON.stringify(sorted(v));
-}
-function backupChangedFields(a,b,ignored){
-  const keys=Array.from(new Set(Object.keys(a||{}).concat(Object.keys(b||{})))).sort();
-  return keys.filter(function(k){ return (!ignored || ignored.indexOf(k)<0) && backupFieldValue(a&&a[k])!==backupFieldValue(b&&b[k]); });
-}
-function compareBackupExpenses(copy,current){
-  const list=[], byId=Object.create(null), counts={same:0,changed:0,copyOnly:0,currentOnly:0,legacy:0};
-  const currentCounts=Object.create(null);
-  (current||[]).forEach(function(e){ if(e && isExpenseUuid(e.id)){ currentCounts[e.id]=(currentCounts[e.id]||0)+1; byId[e.id]=e; } });
-  const matched=Object.create(null);
-  const add=function(status,a,b,fields){ counts[status]++; list.push({status:status,copy:a||null,current:b||null,fields:fields||[]}); };
-  (copy||[]).forEach(function(e){
-    // Un UUID duplicado en la cartera actual también es ambiguo: no escoger una fila a ciegas.
-    if(!isExpenseUuid(e.id) || currentCounts[e.id]>1){ add("legacy",e,null); return; }
-    const other=byId[e.id];
-    if(!other){ add("copyOnly",e,null); return; }
-    matched[e.id]=true;
-    const fields=backupChangedFields(e,other);
-    add(fields.length?"changed":"same",e,other,fields);
-  });
-  (current||[]).forEach(function(e){
-    if(!e) return;
-    if(!isExpenseUuid(e.id) || currentCounts[e.id]>1){ add("legacy",null,e); return; }
-    if(!matched[e.id]) add("currentOnly",null,e);
-  });
-  const sum=function(rows){
-    let n=0;
-    for(const e of rows||[]){
-      if(!e || typeof e.amount!=="number" || !Number.isFinite(e.amount)) return null;
-      n+=e.amount; if(!Number.isFinite(n)) return null;
-    }
-    return n;
-  };
-  return {list:list,counts:counts,copySum:sum(copy),currentSum:sum(current)};
 }
 
 /* El perfil guarda SOLO nombre y apodo. Antes se pedían nacionalidad, dirección, teléfono,
@@ -7001,14 +7247,37 @@ function bankConfirmToken(raw){
   const m=String(raw||"");
   return /^[A-Za-z0-9_-]{43}$/.test(m) ? m : "";
 }
-function bankConnectOnce(aspsp_name, country){
+/* El permiso sale para la cartera que se veía AL TOCAR (23/12/2026): mientras se leen las filas se podía
+   cambiar de cartera y el banco se conectaba en la otra. `me` lo da quien llama, en el mismo toque. */
+var _bankToque="";
+function bankOtraCartera(k){ const e=new Error("cartera"); e.code="cartera"; e.txt=k||"bank_error_cartera"; return e; }
+function bankOtraCarteraTxt(e){ return "⚠ "+t(bankTexto(e.txt)?e.txt:"bank_error"); }
+function bankConnectOnce(aspsp_name, country, me){
   if(_bankConnectBusy){
     const err=new Error("busy");
     err.code="busy";
     return Promise.reject(err);
   }
-  _bankConnectBusy=Promise.resolve(cloud.bankConnect(aspsp_name, country))
-    .finally(function(){ _bankConnectBusy=null; });
+  const toque=mcDatosToque(me);
+  if(!toque) return Promise.reject(bankOtraCartera("bx_e_datos_no_disponibles"));
+  _bankToque=toque;
+  // La foto de antes de salir: con ella se sabe luego si lo que se intentaba renovar sigue vivo.
+  let id="", antes=null;
+  _bankConnectBusy=bankFilasPronto()
+    .then(function(f){
+      if(mcDatosToque(me)!==toque||(f.u&&f.u!==me)) throw bankOtraCartera();
+      antes=bankRenuevaMarca();
+      id=bankRenuevaSale(f.r, aspsp_name, Date.now(), f.u, f.o);
+      return cloud.bankConnect(aspsp_name, country);
+    })
+    // Si falla sin haber salido, el error lleva su intento: de ese sí se sabe de qué banco es.
+    .then(function(d){ bankRenuevaFuera(id); return d; },function(e){
+      // No llegó a salir: no hubo intento. Solo si la marca sigue siendo la suya (cerrar sesión la quita).
+      if(e&&e.code==="cartera"){ const p=bankRenuevaMarca(); if(id&&p&&p.i===id) bankRenuevaPon(antes); }
+      else if(e) e.intento=id;
+      throw e;
+    })
+    .finally(function(){ _bankConnectBusy=null; _bankToque=""; });
   return _bankConnectBusy;
 }
 
