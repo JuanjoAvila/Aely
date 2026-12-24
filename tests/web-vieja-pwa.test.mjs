@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* La web con la ventana abierta se entera de que hay versión nueva (orden 82, 23/12/2026).
-   Ejecuta el bloque REAL del service worker de public/index.html con un registro de mentira.
+   Ejecuta el bloque REAL del service worker con un registro de mentira. Sale de src/ y no de public/index.html:
+   con la página sellada en el disco no quedan los comentarios que lo delimitan, y caía sin probar nada (24/12/2026).
    Lo que se ve en pantalla lo prueba e2e/web-version-nueva.spec.mjs. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -9,11 +10,11 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const html = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
-const desde = html.indexOf("if('serviceWorker' in navigator");
-const hasta = html.indexOf("/* PINTAR EL SPLASH ANTES DE MONTAR");
-assert.ok(desde > 0 && hasta > desde, "no se encontró el bloque del service worker en public/index.html");
-const bloque = html.slice(desde, hasta);
+const boot = fs.readFileSync(path.join(root, "src", "modules", "12-boot.js"), "utf8");
+const desde = boot.indexOf("if('serviceWorker' in navigator");
+const hasta = boot.indexOf("/* PINTAR EL SPLASH ANTES DE MONTAR");
+assert.ok(desde > 0 && hasta > desde, "no se encontró el bloque del service worker en src/modules/12-boot.js");
+const bloque = boot.slice(desde, hasta);
 const MIN = 60_000;
 
 async function ta(name, fn) {

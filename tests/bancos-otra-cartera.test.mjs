@@ -13,7 +13,10 @@ import vm from 'node:vm';
 import {extractPureLogicSource,createLogicSandbox} from '../scripts/load-pure-logic.mjs';
 
 const lee=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
-const SRC=extractPureLogicSource(lee('public/index.html')),LIB=lee('public/vendor/supabase.min.js');
+// De src/ y no de public/index.html: con la página sellada en el disco no hay marcas por donde cortar ni
+// nombres locales fijos (el minificado deja `uid` en `uid2`), y caía sin probar nada (24/12/2026).
+const APP=JSON.parse(lee('src/build-order.json')).map(f=>lee('src/modules/'+f)).join('\n');
+const SRC=extractPureLogicSource(lee('src/shell.html').replace('<!--MC_APP_SCRIPT-->',()=>APP)),LIB=lee('public/vendor/supabase.min.js');
 const YO='11111111-1111-4111-8111-111111111111',OTRA='22222222-2222-4222-8222-222222222222',AJENA='33333333-3333-4333-8333-333333333333';
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt=sub=>b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub,role:'authenticated',exp:4e9})+'.firma';
@@ -153,9 +156,8 @@ test('el aviso, corto y en los tres idiomas; con los textos de la versión anter
 });
 // Los dos sitios que piden el permiso lo toman en el mismo toque, sin esperas por medio, y avisan.
 test('los dos caminos dan la identidad al tocar y dicen lo que pasó',()=>{
-  const html=lee('public/index.html');
-  assert.match(html,/bankConnectOnce\(name, country\|\|"ES", uid\)/);
-  assert.match(html,/bankConnectOnce\(aspsp,"ES",sessionRef\.current\.user\.id\)/);
-  assert.equal(html.split('bankConnectOnce(').length-1,3,'la definición y los dos caminos');
-  assert.equal(html.split('e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }').length-1,2);
+  assert.match(APP,/bankConnectOnce\(name, country\|\|"ES", uid\)/);
+  assert.match(APP,/bankConnectOnce\(aspsp,"ES",sessionRef\.current\.user\.id\)/);
+  assert.equal(APP.split('bankConnectOnce(').length-1,3,'la definición y los dos caminos');
+  assert.equal(APP.split('e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }').length-1,2);
 });
