@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { PNG } from "pngjs";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
+import { delHtml } from "../scripts/ardilla.mjs";
 
 /* SPLASH DE ENTRADA — que exista NO es que se vea.
  *
@@ -384,6 +385,17 @@ test("el tope retira la cortina aunque la nube no conteste", async ({ page }) =>
   const visto = await page.evaluate(() => window.__alLevantar);
   expect(visto, "la cortina se levantó por el tope, no porque la nube contestara").toEqual({ nube: false, vencida: true });
   await expect(page.locator(".botnav")).toBeVisible();
+});
+
+test("la bienvenida lleva el mismo dibujo que la pantalla de carga", async ({ page }) => {
+  // El trazo solo está en `#mc-load`, y para cuando se ve la bienvenida ese nodo ya se ha borrado.
+  const carga = delHtml(await (await page.request.get("/index.html")).text());
+  await page.goto("/");
+  const dibujo = page.locator(".v4-ob-lockup-badge svg path");
+  await expect(dibujo).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 10_000 });
+  await expect(dibujo).toHaveAttribute("d", carga.d);
+  expect(Math.round((await dibujo.boundingBox()).height), "se pinta entera en su insignia").toBe(40);
 });
 
 /* SUS DOS CAPAS SON FICHEROS (22/12): pueden fallar, tardar o faltar en la copia sin conexión, y nada de eso puede

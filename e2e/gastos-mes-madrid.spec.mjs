@@ -36,7 +36,7 @@ async function check(page,ym,total,names,amounts){
    plegar y desplegar el desglose, que ya no se pliega (tanda 2: vive en su sección). */
 async function limiteIdaVuelta(page){
   await gastosSeccion(page,"cats");
-  for(const chip of [/^100 €$/,/Quitar límite|Remove limit|Treu el límit/]){
+  for(const chip of [/^100 €$/,/Quitar límite|Remove limit|Treure límit/]){
     await gastosPulsaLarga(page,gastosRoot(page).locator('.v4-gastos-cat').first());
     await page.locator(".chip",{hasText:chip}).click();
     await page.locator(".btn-primary",{hasText:/Guardar|Save|Desa/}).click();
