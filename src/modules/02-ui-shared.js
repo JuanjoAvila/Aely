@@ -475,10 +475,10 @@ function AvisoTrSordo({expenses}){
    mismo toque; si aún no está, se pide y, si no llega, se dice. */
 function shareMonthReport(state, tt, showToast, opt){
   trozoToque("informe.js","informeMes",function(yo,tarde){
-    /* Si hubo que esperar, lo de ahora: puede haberse apuntado algo. Salvo que haya cambiado el mes: el informe es del mes en
-       que se tocó, y va entero con la foto de ese momento. */
+    /* Si hubo que esperar, lo de ahora, con la despensa al día como en la pantalla: puede haberse apuntado algo. Salvo que haya
+       cambiado el mes: el informe es del mes en que se tocó, y va entero con la foto de ese momento. */
     const vivo=tarde&&budgetYmKey(yo.ms)===budgetYmKey()&&MC_ASIST.st;
-    informeMes(vivo?vivo.current:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
+    informeMes(vivo?MC_ASIST.vista:state, vivo?MC_ASIST.tt:tt, showToast, Object.assign({nowMs:yo.ms},opt,{toque:yo}));
   },function(){ if(showToast) showToast(t("err_offline")); });
 }
 /* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK

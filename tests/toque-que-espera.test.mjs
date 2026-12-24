@@ -19,6 +19,9 @@ function lee(f) {
 const partes = lee("src/shell.html").split("<!--MC_APP_SCRIPT-->");
 const PURA = extractPureLogicSource(partes[0] + JSON.parse(lee("src/build-order.json")).map((f) => lee("src/modules/" + f).replace(/\n?$/, "\n")).join("").trimEnd() + partes[1]);
 const AYUDA = lee("src/modules/16-help-assistant.js"), INFORME = lee("src/lazy/informe.js");
+// Lo que App deja a mano al pintarse, sacado de App: el estado con la despensa al día (`vista`) y sus líneas de MC_ASIST.
+const APP = lee("src/modules/11-app-main.js"), DESPENSA = lee("src/lazy/despensa-oferta.js");
+const VISTA = /const vista=useMemo\((function\(\)\{[\s\S]*?\n  \}),\[state,despVista\]\);/.exec(APP)[1], DEJA = APP.match(/^  (?:MC_ASIST\.\w+=\w+; ?)+$/gm).join("\n");
 const respira = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate); };
 const ms = (s) => Date.parse(s);
 
@@ -42,7 +45,7 @@ function movil(ahora, estado) {
       createElement: (q) => q === "canvas" ? { getContext: () => g, toBlob: (f) => M.blobs.push(f) } : base.document.createElement() } });
   c.window.addEventListener = (n, f) => { oyen[n] = f; }; c.window.removeEventListener = () => {};
   for (const n of ["HelpAssistant", "ChatArdilla"]) Object.defineProperty(c.window, n, { get: () => c[n] }); // en el navegador son el mismo objeto
-  vm.runInNewContext(PURA, c); vm.runInContext(AYUDA, c);
+  vm.runInNewContext(PURA, c); vm.runInContext(AYUDA, c); vm.runInContext(DESPENSA, c);
   vm.runInContext("informeMes=undefined; _mcBackStack=[]; trozosCalienta=function(){};", c);
   c.trozoCarga = (src) => new Promise((ok, no) => M.pedidas.push({ src, no, ok: () => {
     if (src === "informe.js") vm.runInContext(INFORME.replace("function informeMes(", "informeMes=function("), c); 
@@ -52,8 +55,10 @@ function movil(ahora, estado) {
   M.capa = (x) => vm.runInContext(x ? "_mcBackStack.push({})" : "_mcBackStack.pop()", c);
   M.atras = () => vm.runInContext("_mcBackStack", c);
   M.vuelve = async () => { await respira(); historial.back(); await new Promise((r) => setTimeout(r, 5)); };
-  M.vivo = { current: estado };
-  vm.runInContext("MC_ASIST", c).st = M.vivo; vm.runInContext("MC_ASIST", c).tt = { netWorth: 1000 };
+  // Cada estado nuevo repinta App, como en el móvil.
+  const app = vm.runInContext("(function(state,totals){ const despVista=despensaVista(state,null), vista=(" + VISTA + ")();\n" + DEJA + "\nreturn vista; })", c);
+  let guardado; M.vivo = { get current() { return guardado; }, set current(s) { guardado = s; M.vista = app(s, { netWorth: 1000 }); } };
+  M.vivo.current = estado; vm.runInContext("MC_ASIST", c).st = M.vivo;
   const pinta = (f, h) => { huecos = h; i = 0; return f(); }, hHoja = [], hEspera = [];
   M.ve = () => pinta(c.HelpHost, hHoja);
   M.espera = () => { const v = M.ve(); return v && v.que && v.que.name === "EsperaToque" ? pinta(v.que, hEspera) : null; };
@@ -61,7 +66,7 @@ function movil(ahora, estado) {
   M.hoja = () => { const v = M.ve(), p = v && v.p; return p && p.p && (!p.src || typeof c.HelpAssistant === "function") && v.que.name !== "EsperaToque" ? p.p : null; };
   M.ve(); M.espera();
   M.pregunta = () => oyen["mc-open-help"]({ detail: c.helpOpenDetail(M.vivo.current, { netWorth: 1000 }, null) });
-  M.informe = (opt) => c.shareMonthReport(M.vivo.current, { netWorth: 1000 }, (x) => M.avisos.push(x), opt);
+  M.informe = (opt) => c.shareMonthReport(M.vista, { netWorth: 1000 }, (x) => M.avisos.push(x), opt);
   M.llega = async () => { for (const p of M.pedidas.splice(0)) p.ok(); c.HelpAssistant = c.ChatArdilla = function () {}; await respira(); };
   // Solo uno de los ficheros: llega, o falla con la red caída.
   M.uno = (src) => { const n = M.pedidas.findIndex((p) => p.src === src); assert.ok(n >= 0, "se pide " + src); return M.pedidas.splice(n, 1)[0]; };
@@ -133,6 +138,18 @@ test("informe: y sigue restando las cuotas apartadas de diciembre, como si se hu
 });
 test("informe: el mismo mes, con lo apuntado mientras esperaba", async () => {
   const M = movil(DIA, estado()); M.informe(); M.vivo.current = estado([gasto("2026-12-15T11:00:00Z", 12)]); await M.llega(); assert.match(escrito(M), /12 €/);
+});
+test("informe: con la despensa por recalcular, el mismo límite y el mismo % que la pantalla aunque el fichero llegue tarde", async () => {
+  // Entran 930 € y el límite es 900: se añaden los 30 que sobran. Con un recibo nuevo de 10 solo sobran 20, y lo guardado sigue en 30.
+  const s = estado([{ ...gasto("2026-12-03T12:00:00Z", -930), merchant: "Nómina Empresa SL", category: "ingreso" }, gasto("2026-12-05T12:00:00Z", 900)]);
+  const barra = (M) => /presupuesto|\d %|\d%/.test(escrito(M)) && M.letras.filter((x) => /%/.test(x)).join();
+  const M = movil(DIA, s), o = M.c.despensaOferta(s, DIA); assert.equal(o && o.c, 3000);
+  const usada = M.c.usarDespensa(s, { n: o.n, inicio: o.inicio, c: o.c, ms: DIA });
+  const recibo = { ...usada, fixed: [{ id: "luz", name: "Recibo inventado", amount: 10, day: 28, freq: "mes", account: "sabadell" }] };
+  M.vivo.current = recibo; assert.notEqual(M.vista, recibo, "la pantalla enseña la despensa ya bajada");
+  assert.equal(M.c.monthBudgetStats(recibo).budget, 930); assert.equal(M.c.monthBudgetStats(M.vista).budget, 920);
+  M.informe(); await M.llega(); const tarde = barra(M); await M.blob(); M.letras.length = 0;
+  M.informe(); assert.ok(barra(M)); assert.equal(tarde, barra(M), "tarde y en el mismo toque");
 });
 test("informe: el mes cerrado de la tarjeta lleva sus fechas, también al otro lado de la medianoche", async () => {
   const nov = [gasto("2026-11-10T12:00:00Z", 40), ...DICIEMBRE], M = movil(NOCHE, estado(nov));
