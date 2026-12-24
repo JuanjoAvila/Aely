@@ -1,5 +1,5 @@
 {
-  "que": "entrar en Trade Republic y MyInvestor sin avisos falsos ni entradas cortadas",
+  "que": "entrar en Trade Republic y MyInvestor sin avisos falsos y el dividendo quieto",
   "e2e": [
     "tr-entrada-avisos",
     "tr-aprobar-vuelve",
@@ -19,7 +19,8 @@
     "brokers-selector",
     "brokers-sesion-chip",
     "broker-429",
-    "broker-api"
+    "broker-api",
+    "listas-render"
   ],
   "node": [
     "tr-login-v2",
@@ -38,6 +39,9 @@
     "relevant-tests",
     "ci-reparto-e2e",
     "i18n-keys",
+    "dividendo-vaiven",
+    "dividendo-reinvertido",
+    "noti-publicidad",
     "docs-frescura"
   ]
 }

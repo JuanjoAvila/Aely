@@ -4,7 +4,8 @@
 - **Trade Republic, cada respuesta con su intento**: cerrar la ficha no cancela, porque quien aprueba queda conectado de verdad; empezar otro intento o desconectar sí, y entonces lo que conteste el de antes no avisa, no conecta y no toca el nuevo.
 - **Trade Republic, la entrada**: el formulario, la ficha del banco y el aviso al salir dicen antes de conectar que llega una notificación de su app. El aviso para volver se deja puesto al irse a aprobar: dependía de una espera que Android puede congelar.
 - **MyInvestor y las actualizaciones**: aplicar una actualización recarga la página y, si la entrada silenciosa iba a medias, su resultado se perdía y pedía entrar a mano. Ahora la recarga la espera, con un tope de 20 s, y sigue también si falla. No hay entradas nuevas en el banco: el freno y el bloqueo son los de siempre.
-- **Pruebas**: `relogin-cortado` y `tr-entrada-avisos`, nuevas; ampliadas `tr-aprobar-vuelve`, `tr-login-v2` y `sync-manual-un-aviso`.
+- **El dividendo que iba y venía**: la versión estable pasa la salida a `inversion` en cada bajada y la beta la devolvía, unas 80 escrituras por ronda. `reconcileObDupes` recibe el estado previo y, si nada cambia, devuelve la misma lista. La categoría elegida a mano viaja dentro del «no» que ya se guardaba (`+ocio`), sin tocar el servidor, y gana también al «Otros» que deja la 4.26.353. Límite: con un móvil sin actualizar, la nube y el widget siguen en Inversión.
+- **Pruebas**: `relogin-cortado`, `tr-entrada-avisos` y `dividendo-vaiven`, nuevas; ampliadas `tr-aprobar-vuelve`, `tr-login-v2` y `sync-manual-un-aviso`.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.354] — 2026-12-24 · Candidata de beta: la ardilla recibe a quien llega y enseña dos cosas paso a paso
