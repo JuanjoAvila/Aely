@@ -10397,11 +10397,12 @@ function expenseFromRow(r){
    `tests/pull-sin-cambios.test.mjs`) o esa columna dejaría de refrescarse. */
 const EXPENSE_ROW_COLS=["id","fecha","comercio","importe","cat","source","ingest_event_id","no_card","nota","nota_edit","importe_orig","divisa","ob_name"];
 let _expRowMemo=new Map();
+let _expRowLista=null;   // lo que dejó convertido `lecturaARatos`, para la lectura que lo pidió
 // De quién es la memoria (dueño del histórico | modo pruebas). Al cambiar se olvida entera, y
 // también la hora de la última lectura: nunca se reutiliza un gasto de otra cuenta ni del banco
 // de pruebas, aunque hoy saliera igual (revisión independiente, 19/10/2026).
 let _expRowCtx=null;
-function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowCtx=null; mcSetLecturaNube(0); }
+function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowLista=null; _expRowCtx=null; mcSetLecturaNube(0); }
 function expenseRowMemoOk(h, r){
   for(let i=0;i<EXPENSE_ROW_COLS.length;i++){ if(!Object.is(h.r[i], r[EXPENSE_ROW_COLS[i]])) return false; }
   let n=0;
@@ -10410,20 +10411,106 @@ function expenseRowMemoOk(h, r){
   return n===0 && h.e.category===resolveCategory(r.cat, r.comercio || "");
 }
 function expensesFromRows(rows, owner){
+  const l=expRowsAbre(rows, owner), lista=_expRowLista;
+  if(lista){ _expRowLista=null; if(lista.rows===rows && lista.ctx===l.ctx && lista.reglas===USER_CAT_RULES && lista.propias===USER_OVERRIDES) return lista.out; }
+  expRowsTramo(l, Infinity);
+  return expRowsCierra(l);
+}
+function expRowsAbre(rows, owner){
   const ctx=String(owner||"")+"|"+(mcSandbox()?1:0);
   if(ctx!==_expRowCtx){ if(_expRowCtx!==null) expenseRowMemoReset(); _expRowCtx=ctx; }
-  const prev=_expRowMemo, next=new Map(), out=new Array(rows.length);
-  for(let i=0;i<rows.length;i++){
+  return { ctx:ctx, rows:rows, prev:_expRowMemo, next:new Map(), out:new Array(rows.length), i:0 };
+}
+// Convierte hasta acabar o hasta que se pase la hora `tope` (se mira cada 25 filas). ¿Ha acabado?
+function expRowsTramo(l, tope){
+  const rows=l.rows, out=l.out, next=l.next;
+  for(let i=l.i;i<rows.length;i++){
+    if(i%25===0 && i>l.i && Date.now()>=tope){ l.i=i; return false; }
     const r=rows[i];
-    const h=r && r.id!=null ? prev.get(r.id) : null;
+    const h=r && r.id!=null ? l.prev.get(r.id) : null;
     if(h && expenseRowMemoOk(h, r)){ out[i]=h.e; next.set(r.id, h); continue; }
     const e=expenseFromRow(r);
     out[i]=e;
     if(r && r.id!=null) next.set(r.id, { r:EXPENSE_ROW_COLS.map(function(c){ return r[c]; }), e:e, snap:Object.assign({}, e) });
   }
+  l.i=rows.length;
+  return true;
+}
+function expRowsCierra(l){
   // Solo lo de esta lectura: lo que ya no baja se olvida y la memoria no crece con el tiempo.
-  _expRowMemo=next;
-  return out;
+  _expRowMemo=l.next;
+  return l.out;
+}
+/* Los sellos de guardar y sincronizar no mueven ningún gasto, y cada lectura de la nube los cambia. Se declara lo que NO se
+   lee y no lo que se lee: un campo nuevo del estado cuenta como cambio, nunca deja una cuenta vieja (23/12/2026). */
+const MC_SELLOS={_savedAt:1,_stateSync:1,_goalSync:1,_planSync:1,lastSync:1};
+function mcMismoEstadoSinSellos(a, b){
+  if(a===b) return true;
+  for(const k in a) if(!MC_SELLOS[k]&&a[k]!==b[k]) return false;
+  for(const k in b) if(!MC_SELLOS[k]&&!(k in a)) return false;
+  return true;
+}
+/* LA LECTURA GRANDE SE PREPARA A RATOS (23/12/2026). Con años de histórico, convertir las filas y mezclarlas iba en una
+   sola tarea y congelaba la pantalla recién levantada la cortina (170 ms con el procesador a un cuarto; más en un móvil
+   justo). Aquí se hace lo mismo por trozos, soltando el hilo entre uno y otro, y sin tocar nada: ni estado ni nube.
+   Lo preparado vale solo si al acabar el estado y las reglas de categoría son los de la foto; si él ha tocado algo
+   entre medias, quien mezcla lo calcula todo con lo de ahora, como siempre. Con la app escondida no se cede: nadie mira
+   y el navegador frena los temporizadores. → lo preparado, o null. */
+const LECTURA_A_RATOS=400, LECTURA_RATO_MS=8;
+function lecturaGrande(rows){
+  return Array.isArray(rows) && rows.length>LECTURA_A_RATOS && typeof document!=="undefined" && document.visibilityState==="visible";
+}
+/* Si la app se esconde a media lectura, lo que queda va seguido: con el temporizador frenado esperaría a que él volviera.
+   También despierta el descanso ya empezado: escondida justo entonces, Android congela ese temporizador. */
+function mcCedeHilo(){
+  if(document.visibilityState!=="visible") return Promise.resolve();
+  return new Promise(function(sigue){
+    const ya=function(){ document.removeEventListener("visibilitychange",ya); sigue(); };
+    document.addEventListener("visibilitychange",ya); setTimeout(ya,0);
+  });
+}
+async function lecturaARatos(rows, estado, vigente, readStartedAt){
+  const foto=estado(), reglas=USER_CAT_RULES, propias=USER_OVERRIDES;
+  const vale=function(){ return vigente() && reglas===USER_CAT_RULES && propias===USER_OVERRIDES && mcMismoEstadoSinSellos(foto, estado()); };
+  if(!Array.isArray(foto.expenses)) return null;
+  const l=expRowsAbre(rows, foto._historyOwner);
+  while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return null; }
+  const out=expRowsCierra(l), del=expenseDeletedSet(foto);
+  _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
+  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del); });
+  await mcCedeHilo(); if(!vale()) return null;
+  const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
+  await mcCedeHilo(); if(!vale()) return null;
+  const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
+  // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
+  const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, scope, out);
+  await mcCedeHilo();
+  return { foto:foto, reglas:reglas, propias:propias, incoming:incoming, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
+}
+function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
+/* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */
+function gastosNuevosDeLectura(previousExpenses, incoming, identityScope){
+  // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
+  // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
+  // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
+  const prevIds=new Map();
+  previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
+  const missing=[];let count=0;
+  incoming.forEach(function(e){
+    const p=e&&prevIds.get(e.id);
+    if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
+      &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
+    missing.push(e);
+  });
+  identityScope.unmatched=missing;
+  if(missing.length){
+    // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
+    // acredita presencia; el resto del histórico no necesita esa clave compuesta.
+    const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
+    previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
+    missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+  }
+  return count;
 }
 
 /* La preferencia de estado no acredita una compra: exige la misma identidad y dinero.
@@ -11320,6 +11407,48 @@ function goalSyncEqual(a,b){
   return ak.length===bk.length && ak.every(function(k){ return Object.prototype.hasOwnProperty.call(b,k) && goalSyncEqual(a[k],b[k]); });
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
+/* LO QUE NO CAMBIA CONSERVA SU OBJETO (23/12/2026, «la primera vez que abres se laguea un montón»).
+   La primera lectura de la nube traía casi siempre lo mismo que ya había, pero en objetos nuevos: `useMemo`
+   compara por referencia, así que se rehacía la app entera justo al irse la ardilla. Aquí cada porción con el
+   contenido idéntico sigue siendo la de antes; el valor no cambia nunca, solo quién lo guarda. Las claves
+   privadas (`_goalSync`, `_planSync`…) se dejan: sus efectos SÍ tienen que enterarse de cada lectura. */
+function goalSyncKeepEqual(prev,next){
+  if(!prev||!next||prev===next) return next;
+  const hay=Object.prototype.hasOwnProperty;
+  const junta=function(a,b){
+    let out=b;
+    Object.keys(b).forEach(function(k){
+      if(k[0]==="_"||a[k]===b[k]||!hay.call(a,k)||!goalSyncEqual(a[k],b[k])) return;
+      if(out===b) out=Object.assign({},b);
+      out[k]=a[k];
+    });
+    return out;
+  };
+  const out=junta(prev,next),p=prev.settings,n=out.settings;
+  if(!p||!n||p===n) return out;
+  // Un ajuste distinto no puede arrastrar a los demás: Inicio y Plan miran cada ajuste por separado.
+  const ajustes=junta(p,n);
+  return ajustes===n?out:Object.assign({},out,{settings:ajustes});
+}
+/* Y solo si lo pintado es de HACE NADA, o sea la primera lectura tras abrir (30 s). Muchos `useMemo` leen la hora sin
+   tenerla en sus deps (el ciclo de nómina mira 45 días atrás a la hora exacta, el reparto mira el mes) y quien
+   los ponía al día en cada lectura de después era justo esa sustitución. Conservar también entonces dejaría cifras de
+   ayer; una señal de «día nuevo» no basta, porque el ciclo cambia sin cambiar el día. El día sí se mira: abrir
+   a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden).
+   Tampoco si en ese rato vence algo a su hora exacta: la nómina a los 45 días (`lastPaydayOf`), el sueldo a los 40 y 110
+   (`repSueldoHabitual`), la lectura de Trade Republic al día y a los 30 (`saldoLoMandaPuenteNativo`), una suscripción
+   que deja de estar viva a los 21 días la semanal y a los 400 la anual (`detectSubscriptions`) o un apunte con hora de
+   dentro de un momento. Si se conserva justo ahí, lo vencido sigue contando hasta la próxima lectura. */
+function nubePuedeConservar(calculado,ahora,s){
+  if(!(ahora>=calculado&&ahora-calculado<30000)) return false;   // un reloj que retrocede tampoco vale
+  const dia=function(ms){ return new Date(ms).toDateString()+netWorthDay(ms); };
+  if(dia(calculado)!==dia(ahora)) return false;
+  const vence=function(ms){ return [0,1,21,30,40,45,110,400].some(function(d){ const t=ms+d*86400000; return t>=calculado&&t<=ahora; }); };
+  const exps=s&&s.expenses||[], marcas=gastosMs(exps);
+  // `gastosMs` pone «ahora» a una fecha ilegible, y esa no vence: contarla dejaría sin conservar siempre.
+  return ![s&&s.lastTrCash,s&&s.lastTrSync].some(function(x){ return x&&vence(new Date(x).getTime()); })
+    &&!exps.some(function(e,i){ return vence(marcas[i])&&!!e&&!isNaN(_pdMs(String(e.date||"").trim())); });
+}
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
    Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
    aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se
@@ -15938,7 +16067,9 @@ function netWorthSeries(state, options){
       return;
     }
     const text=String(e.merchant||"").toLowerCase(),target=e.toBank||e.to||e.counterpartyBank,transfer=e.category==="traspaso";
-    const matches=!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
+    // Casi ningún gasto es traspaso ni «otros», y para los demás nada de esto decide: buscar en su texto el titular
+    // y cada bróker era la mitad del coste de rehacer la gráfica al volver a la app (23/12/2026).
+    const matches=(transfer||e.category==="otros")&&!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
       plansDe(day).filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
     const plan=!!invKnown&&(transfer||e.category==="otros")&&matches.some(p=>!flowBanks[p.ent]&&!owned[p.ent]&&p.amount>0);
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
@@ -15952,7 +16083,7 @@ function netWorthSeries(state, options){
       return !!flowBanks[ent]&&e.amount>0&&(byAmount[Math.abs(Math.round(e.amount*100))]||[]).some(function(b){
         return b.bank===ent&&b.expense.amount<0&&!b.ownTransfer&&Math.abs(b.civil-row.civil)<=3; });
     };
-    const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
+    const linked=plan||transfer&&!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
       return ((e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name)))&&!llegaA(i.ent);
     });
@@ -28911,9 +29042,16 @@ function fixedPaymentState(s,e,y,m,today,aMano){
    cobro que del anterior o el siguiente del mismo recibo, o un mensual se quedaría el del mes vecino.
    Hacia delante solo hasta hoy: lo que cobre el mes que viene se verá cuando llegue. → fila o null. */
 const RECIBO_VAR_DIAS=15, RECIBO_VAR_PCT=0.25;
+/* El barrido de palabras clave se recuerda por nombre: esto se pregunta por cada recibo y mes en cada pintado,
+   y al volver a la app era el sitio donde más tiempo se iba (23/12/2026). Las palabras son constantes. */
+const RECIBO_VAR_CAT=new Map();
 function fixedReciboVariable(e){
   var cats={agua:1,luz:1,gas:1};
-  return !!e&&(!!e.variable||!!cats[e.category]||!!cats[autoCategoryKw(recNorm(e.name))]);
+  if(!e) return false;
+  if(e.variable||cats[e.category]) return true;
+  var n=recNorm(e.name),v=RECIBO_VAR_CAT.get(n);
+  if(v===undefined){ if(RECIBO_VAR_CAT.size>500) RECIBO_VAR_CAT.clear(); v=!!cats[autoCategoryKw(n)]; RECIBO_VAR_CAT.set(n,v); }
+  return v;
 }
 function fixedPaymentFilasVar(s){
   var xs=s&&s.expenses; if(!Array.isArray(xs)) return new Map();
@@ -28978,6 +29116,18 @@ function gemeloBancoDeCuota(s,x){
       expenseBankOf(b)===expenseBankOf(x)&&Math.round(Number(b.amount)*100)===Math.round(Number(x.amount)*100);
   })||null;
 }
+// Los gastos de una deuda, en su orden. Se pregunta por cada deuda y mes varias veces en cada pintado, y cada vez se
+// recorría el histórico entero (23/12/2026). Se guarda por la lista: si cambia un gasto, la lista es otra.
+function debtFilas(s,id){
+  var xs=s&&s.expenses; if(!Array.isArray(xs)||!id) return [];
+  var cache=debtFilas.cache||(debtFilas.cache=new WeakMap()),por=cache.get(xs);
+  if(!por){
+    por=new Map();
+    xs.forEach(function(x){ if(!x||!x.debtId) return; var l=por.get(x.debtId); if(l) l.push(x); else por.set(x.debtId,[x]); });
+    cache.set(xs,por);
+  }
+  return por.get(id)||[];
+}
 /* Una cuota vinculada ya contabilizada puede adelantarse al vencimiento. El vínculo identifica
    la deuda; el cargo cercano identifica SU mes, también al cruzar el día 1. No reanclamos el
    saldo ni el principal: el banco ya incluye el pago (feedback 2/10/2026). */
@@ -29025,7 +29175,8 @@ function debtPaymentState(s,d,y,m,today){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
   };
-  var rows=(s.expenses||[]).filter(function(x){
+  var filas=debtFilas(s,d.id);
+  var rows=filas.filter(function(x){
     if(!base(x)) return false;
     /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
        175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
@@ -29057,7 +29208,7 @@ function debtPaymentState(s,d,y,m,today){
      se quedan cortas, cuentan como lo pagado hasta ahora. Una sola a mano junto a los trozos del banco
      sigue la regla de arriba: la eligió él para esa cuota. */
   var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
-  var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
+  var trozos=x&&!x.debtManual?[]:filas.filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(diaMadrid(r.date)));
     return !!p&&p.key===y+"-"+m;
@@ -32529,6 +32680,9 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
    `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
    entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
 const RECIBOS_SIN_MARCA=new WeakMap();
+/* El límite no decide qué cargo es de qué recibo, y va fuera de la clave: el gasto medio y el mes cerrado preguntan con
+   el límite de CADA mes (`closedMonthBudgetStats`) y tiraban la cuenta una vez por mes, ida y vuelta (23/12/2026). */
+const RECIBOS_SIN_MARCA_STATE=BUDGET_STATE.filter(function(k){ return k!=="budget"; });
 /* EL RECIBO QUE ÉL TAMBIÉN APUNTÓ A MANO ES UN SOLO PAGO (22/12/2026). Un alquiler de 500 apuntado con su nombre
    contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
    (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
@@ -32551,7 +32705,7 @@ function recibosSinMarcaDeMes(s, ym){
   // Los campos del estado se comparan sin montar otra lista: Gastos lo pregunta varias veces por fila y en «Todo» era un tercio de la espera (22/12/2026).
   const h=Math.floor(Date.now()/36e5), a=settingsDeps(s.settings,BUDGET_SETTINGS);
   let c=RECIBOS_SIN_MARCA.get(s.expenses);
-  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || BUDGET_STATE.some(function(k){ return s[k]!==c.s[k]; })){
+  if(!c || c.h!==h || c.r!==USER_CAT_RULES || a.some(function(v,i){ return v!==c.a[i]; }) || RECIBOS_SIN_MARCA_STATE.some(function(k){ return s[k]!==c.s[k]; })){
     c={h:h,r:USER_CAT_RULES,s:Object.assign({},s),a:a,meses:new Map(),estados:new Map(),memo:new Map(),filas:null};
     RECIBOS_SIN_MARCA.set(s.expenses,c);
   }
@@ -37691,6 +37845,9 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
+// Cada lectura de la nube cambia los sellos del estado: con el memo solo por el objeto, abrir la app o volver a ella
+// rehacía los seis meses dos y tres veces (23/12/2026). Ver `mcMismoEstadoSinSellos`.
+let _gastoRealUltimo=null;
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -37741,8 +37898,17 @@ function gastoRealMedio(state, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
-  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
-  if(hit&&hit.mesKey===mesKey) return hit.val;
+  // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
+  // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
+  // Se miran también con el mismo estado: la app abierta de un día para otro no lo cambia.
+  const mesKey=inicioDeMesMs(nowMs), hoy=new Date().toDateString()+netWorthDay();
+  const vale=function(x){ return !!x&&x.mesKey===mesKey&&x.hoy===hoy&&x.reglas===USER_CAT_RULES; };
+  const hit=state&&_gastoRealMemo.get(state), u=_gastoRealUltimo;
+  if(vale(hit)) return hit.val;
+  if(state&&vale(u)&&mcMismoEstadoSinSellos(u.s,state)){
+    _gastoRealMemo.set(state,u);
+    return u.val;
+  }
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
@@ -37791,7 +37957,10 @@ function gastoRealMedio(state, nowMs){
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
     vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
-  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  if(state){
+    _gastoRealUltimo={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,val:val};
+    _gastoRealMemo.set(state,_gastoRealUltimo);
+  }
   return val;
 }
 
@@ -40928,7 +41097,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="4c8ea65b837f6f943b4dd9cb3d3bf736f80e717047311c10a114e57a0410887b";
+var _rnSha="421b542c23022479d4678b7a768c816caf5a1fd1373f2c274f85abe901ccd68b";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48190,7 +48359,11 @@ function helpSnap(state, totals){
   // Una cuenta de ese banco sin leer entra en la previsión como cero: no se sabe cómo acaba el mes.
   var mainSinLeer=!!mainKey&&typeof cuentaSinLeer==="function"
     &&(state.accounts||[]).some(function(a){ return a&&a.ent===mainKey&&cuentaSinLeer(a); });
+  // Los recibos que faltan están cubiertos solo si se sabe el saldo de TODOS los bancos que los pagan y en ninguno falta (Plan, «¿Te llega?»).
+  var apartado=false;
+  try{ apartado=pendTot>0&&planRecibosBancos(totals,planChargesMonth(state,cm,cy,today),null).every(function(b){ return b.known&&b.min>=0; }); }catch(e5){}
   return {
+    apartado:apartado,
     budget:budAmt, spent:spent, remaining:rem,
     pendingCount:pendN, pendingTotal:pendTot,
     mainProjected:projected,
@@ -48200,6 +48373,12 @@ function helpSnap(state, totals){
     balanceCounts:balsCount,
     sinLeer:totals.sinLeer
   };
+}
+// Lo de AHORA, no lo del momento en que se abrió la hoja: con ella abierta puede entrar una lectura del banco y daba la cifra vieja.
+// `conLimite`: hay un límite puesto, aunque esté todo apartado y el que queda sea 0.
+function helpSnapAhora(snap){
+  const s=MC_ASIST.st&&MC_ASIST.st.current;
+  return s&&MC_ASIST.tt?Object.assign(helpSnap(s,MC_ASIST.tt),{conLimite:s.budget>0}):snap;
 }
 function helpOpenDetail(state, totals, onConsent){
   state=state||{};
@@ -48232,7 +48411,7 @@ function helpAnswerFromSnap(intent, snap, bank){
   if(intent==="budget_left"){
     var bud=snap.budget==null?0:Number(snap.budget);
     var rem=snap.remaining!=null?Number(snap.remaining):(bud-(snap.spent==null?0:Number(snap.spent)));
-    if(bud<=0) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    if(bud<=0&&!snap.conLimite) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
     // Decía «Te quedan NaN €» (auditoría, 13/12/2026).
     if(!isFinite(bud)||!isFinite(rem)) return {cue:"help_cue_budget_unknown",action:"expenses",vars:{x:"—"}};
     if(rem< -0.005) return {cue:"help_cue_budget_over",action:"expenses",vars:{x:Math.abs(rem),money:true}};
@@ -48318,7 +48497,7 @@ function asistPide(text, ui){
   }).catch(function(){ return false; });
 }
 
-function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked}){
+function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked,chat}){
   const [question,setQuestion]=useState("");
   const [asked,setAsked]=useState("");
   const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low, extra} */
@@ -48387,7 +48566,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     }
     var intent=helpLocalIntent(text);
     if(intent){
-      var built=helpAnswerFromSnap(intent, snap, helpLocalBank(text));
+      var built=helpAnswerFromSnap(intent, helpSnapAhora(snap), helpLocalBank(text));
       if(built){
         setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:false,intent:intent});
         return;
@@ -48440,7 +48619,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
       var intent=(result&&HELP_INTENTS.indexOf(result.intent)>=0)?result.intent:null;
       var bank=(result&&HELP_BANKS.indexOf(result.bank)>=0)?result.bank:helpLocalBank(asked);
       if(intent){
-        var built=helpAnswerFromSnap(intent, snap, bank);
+        var built=helpAnswerFromSnap(intent, helpSnapAhora(snap), bank);
         if(built){ setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:result.confidence==="low",intent:intent}); return; }
       }
       if(selected.length){
@@ -48477,6 +48656,42 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
      con Grande y Enorme subía de más (23/12/2026). */
   const sheetStyle=kbPad?{maxHeight:"calc(("+vvAlto+"px - var(--safe-top) - 8px) / var(--zoom,1))",marginBottom:"calc("+kbPad+"px / var(--zoom,1))"}:null;
 
+  const estadoIA=remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on"));
+  const respuesta=answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
+      // Solo con algo que proponer: encima de «No lo tengo claro» se contradecían.
+      answer.low && (answer.intent||answer.topicIds.length>0) && React.createElement("div",{className:"hint"}, t("help_maybe")),
+      React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
+      answer.extra||null,
+      ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
+        t(ctaLabel)),
+      answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
+        stepsOpen?t("help_steps_hide"):t("help_steps_show")),
+      stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
+        helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
+      answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
+        answer.topicIds.map(function(tid){
+          return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
+        })),
+      answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
+        HELP_TOPICS.slice(0,4).map(function(x){
+          return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
+        })),
+      online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
+      online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
+      consentOpen && React.createElement("div",{className:"aely-help-consent"},
+        React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
+        React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
+        React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
+          React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
+          React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
+    );
+  const temaDe=function(x){ const title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); };
+  /* El chat de la ardilla (src/lazy/chat.js) pone la hoja y el hilo; lo que se contesta aquí va dentro tal cual. */
+  if(chat) return React.createElement(window.ChatArdilla,{snap:snap,question:question,setQuestion:setQuestion,answer:answer,busy:busy,send:send,kb:kbPad,sheetStyle:sheetStyle,
+    sheetRef:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },sheetTouch:swipe.sheetTouch,requestClose:requestClose,respuesta:respuesta,estadoIA:estadoIA,avisoIA:remoteNotice&&t(remoteNotice),temas:HELP_TOPICS,
+    tema:function(x){ temaDe(x); setQuestion(""); },
+    corta:function(){ requestRef.current++; setBusy(false); setAnswer(null); setStepsOpen(false); setConsentOpen(false); setRemoteNotice(null); }});
+
   return React.createElement("div",{className:"v4-sheet-back aely-help-back",onClick:requestClose,"data-help-kb":kbPad?"1":"0"},
     React.createElement("div",Object.assign({className:"v4-sheet aely-help-sheet","data-sheet":"help",role:"dialog","aria-modal":"true","aria-labelledby":"help-title",style:sheetStyle,ref:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
@@ -48486,38 +48701,12 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         React.createElement("button",{type:"button",className:"aely-help-x","data-act":"back","aria-label":t("au_close"),onClick:requestClose},"✕")),
       React.createElement("div",{className:"aely-help-body v4-sheet-body"},
         React.createElement("p",{className:"hint aely-help-intro"}, t("help_intro")),
-        remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on")),
+        estadoIA,
         !answer && React.createElement("div",{className:"aely-help-topics"},
           HELP_TOPICS.map(function(x){
-            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ var title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); }}, t(x.title));
+            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ temaDe(x); }}, t(x.title));
           })),
-        answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
-          answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
-          React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
-          answer.extra||null,
-          ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
-            t(ctaLabel)),
-          answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
-            stepsOpen?t("help_steps_hide"):t("help_steps_show")),
-          stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
-            helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
-          answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-            answer.topicIds.map(function(tid){
-              return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
-            })),
-          answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-            HELP_TOPICS.slice(0,4).map(function(x){
-              return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
-            })),
-          online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
-          online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
-          consentOpen && React.createElement("div",{className:"aely-help-consent"},
-            React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
-            React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
-            React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
-              React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
-              React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
-        ),
+        respuesta,
         remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice))
       ),
       React.createElement("form",{className:"aely-help-composer",onSubmit:send},
@@ -48541,7 +48730,9 @@ function ArdillaBoton({onClick}){
     window.addEventListener("mc-ardilla",vive); // el motor va en su fichero y puede llegar después que el botón
     return function(){ window.removeEventListener("mc-ardilla",vive); if(fin) fin(); };
   },[]);
-  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick},
+  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick,
+    // El chat se pide al poner el dedo, no al arrancar: el arranque no paga lo que quizá no se abra.
+    onPointerDown:function(){ trozoCarga("chat.js","ChatArdilla").catch(function(){}); }},
     React.createElement("span",{className:"ard"}, React.createElement("span",{className:"ard-salto"},
       React.createElement("span",{className:"ard-hueco"}, React.createElement("span",{className:"ard-cola"}, React.createElement("span",{className:"ard-mece"},
         React.createElement("img",{alt:"",decoding:"sync",src:"ardilla-cola.webp"})))),
@@ -48553,11 +48744,16 @@ function HelpHost(){
   const [open,setOpen]=React.useState(false);
   const [ctx,setCtx]=React.useState({simple:false,hiddenTabs:[],hasCash:true,snap:{},helpAiOk:false,helpAiAsked:false,onConsent:null});
   const [online,setOnline]=React.useState(true);
-  const triggerRef=React.useRef(null);
+  const triggerRef=React.useRef(null), toqueRef=React.useRef(0), esperaRef=React.useRef(null);
   React.useEffect(function(){
     const onOpen=function(e){
       const d=(e&&e.detail)||{};
-      triggerRef.current=document.activeElement;
+      const sale=document.activeElement, toque=++toqueRef.current;
+      if(esperaRef.current) _mcBackDrop(esperaRef.current);
+      esperaRef.current=null;
+      const abre=function(){ triggerRef.current=sale; setOpen(true); };
+      const chat=function(){ return typeof window.ChatArdilla==="function"; };
+      const listo=function(){ setCtx(function(c){ return Object.assign({},c,{chat:chat()}); }); abre(); };
       setCtx({
         simple:!!d.simple,
         hiddenTabs:Array.isArray(d.hiddenTabs)?d.hiddenTabs:[],
@@ -48565,9 +48761,21 @@ function HelpHost(){
         snap:d.snap&&typeof d.snap==="object"?d.snap:{},
         helpAiOk:!!d.helpAiOk,
         helpAiAsked:!!d.helpAiAsked,
-        onConsent:typeof d.onConsent==="function"?d.onConsent:null
+        onConsent:typeof d.onConsent==="function"?d.onConsent:null,
+        chat:chat()
       });
-      setOpen(true);
+      if(chat()) return abre();
+      /* El chat viene en su fichero. Si no ha llegado se le espera poco, y si no llega se abre la hoja de siempre: nunca un toque
+         muerto. Solo abre si en ese rato no ha cambiado de pestaña, de pantalla ni de cartera (mismas condiciones que `trozoToque`). */
+      const aqui=function(){ const b=document.querySelector(".botnav-tab.active"); return [b&&b.getAttribute("data-tour"),mcStateKey(),_mcBackStack[_mcBackStack.length-1]].concat(uid?mcDataUidDe(mcMiUid)||"":[]); };
+      // «Atrás» mientras se espera es arrepentirse: gasta esta entrada y no abre. Sin ella salía de la app y la hoja se abría detrás.
+      const espera=esperaRef.current=_mcBackAdd(function(){ toqueRef.current++; });
+      const uid=mcDataUidDe(mcMiUid), antes=aqui();
+      Promise.race([trozoCarga("chat.js","ChatArdilla"),new Promise(function(ok){ setTimeout(ok,900); })]).catch(function(){}).then(function(){
+        const sigue=toque===toqueRef.current&&aqui().every(function(x,i){ return x===antes[i]; });
+        _mcBackDrop(espera);
+        if(sigue) listo();
+      });
     };
     const onNet=function(){ if(navigator.onLine!==false) setOnline(true); else redViva().then(function(ok){ setOnline(!!ok); }); };
     window.addEventListener("mc-open-help", onOpen);
@@ -48706,6 +48914,21 @@ function receiptEveProducer(state,totals,now){
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
+}
+/* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
+   las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
+   pestañas que nadie estaba mirando. La que se ve recibe su contenido en el acto, como siempre; las otras siguen con
+   el que tenían y React las rehace justo después, a trozos y dejando pasar el dedo y los frames. Al entrar en una
+   recibe el suyo de ahora aunque no hubiera terminado; solo la vecina que asoma al arrastrar puede ir un instante por
+   detrás. Mientras espera se queda con lo ÚLTIMO PINTADO y no con el valor diferido de React: saliendo de una pestaña
+   recién cambiada, ese es el de antes del cambio, y el gasto que él acababa de ver desaparecería un momento.
+   `de` es de quién es la cartera: al entrar otra persona no se espera nada, o al arrastrar asomaría el dinero de la
+   anterior. */
+function PaginaAparte({el,viva,de}){
+  const luego=useDeferredValue(el), puesto=useRef({el:el,de:de});
+  const sale=viva||luego===el||puesto.current.de!==de?el:puesto.current.el;
+  useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
+  return sale;
 }
 function App(){
   const [state,setStateRaw]=useState(loadState);
@@ -49066,6 +49289,9 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    // Solo la lectura que acaba de llegar recién abierta la app. Después de los gemelos, que pueden rehacer filas.
+    const lee=edited?null:next[cloudMergeKey.current];
+    if(lee&&lee!==prev[cloudMergeKey.current]&&lee.read.conserva) next=goalSyncKeepEqual(prev,next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -49168,6 +49394,8 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
+  // De cuándo son los cálculos en pantalla: al abrir, o la última lectura que los rehízo (`nubePuedeConservar`).
+  if(!cloudPullRef.calculado) cloudPullRef.calculado=Date.now();
   const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
@@ -49190,6 +49418,7 @@ function App(){
     }
     stateRef.current=state;
     cloudUpdatedAtRef.current=read.revision;cloudReadRef.current=read;
+    if(read.mezclaAt&&!read.conserva) cloudPullRef.calculado=read.mezclaAt;
     read.ready=true;read.valid=true;read.merging=false;read.commit(true);
   };
   useLayoutEffect(commitCloudRead,[state]);
@@ -49400,7 +49629,12 @@ function App(){
       return (needsGemelos?cloud.pullState():Promise.resolve(null)).then(function(pack){
       if(ps!==wS.current||sessionRef.current!==readSession) return {total:0,nuevos:0};
       const cloudGemelos=pack&&pack.data&&Array.isArray(pack.data.gemelos)?pack.data.gemelos:[];
+      let preparada=null;
       return cloud.pullExpenses(readProof).then(function(rows){
+        const vigente=function(){ return ps===wS.current&&sessionRef.current===readSession; };
+        if(!vigente()||!lecturaGrande(rows)) return rows;
+        return lecturaARatos(rows,function(){ return stateRef.current; },vigente,readStartedAt).then(function(l){ preparada=l; return rows; });
+      }).then(function(rows){
       // Si otra lectura empezó después, este resultado puede ser una foto anterior aunque
       // haya llegado el último. No mezclarlo con el estado ni reenviarlo al widget (FIN-05).
       if(sessionRef.current!==readSession)return {total:0,nuevos:0};
@@ -49470,27 +49704,13 @@ function App(){
          Para hacerlo bien hace falta decisión persistida con identidad fiable y un ACK — es el
          bloqueo de identidad de gastos, no un parche de esta ronda. */
       // "nuevo" = no lo teníamos en NINGÚN origen local (así, ya sincronizado → 0 → "Ya estás al día")
-      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);
-      // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
-      // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
-      // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
-      const prevIds=new Map();
-      previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
-      const missing=[];let count=0;
-      incoming.forEach(function(e){
-        const p=e&&prevIds.get(e.id);
-        if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
-          &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
-        missing.push(e);
-      });
-      identityScope.unmatched=missing;
-      if(missing.length){
-        // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
-        // acredita presencia; el resto del histórico no necesita esa clave compuesta.
-        const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
-        previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
-        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
-      }
+      const previousExpenses=stateRef.current.expenses||[];
+      // Lo preparado cuenta si acaba en las mismas filas: una versión retirada arriba lo descarta.
+      const lista=lecturaVale(preparada,stateRef.current)&&preparada.incoming.length===incoming.length
+        &&incoming.every(function(e,i){ return e===preparada.incoming[i]; })?preparada:null;
+      if(lista) incoming=lista.incoming;
+      const identityScope=lista?lista.scope:expenseIdentityScopes(previousExpenses,incoming);
+      const count=lista?lista.nuevos:gastosNuevosDeLectura(previousExpenses,incoming,identityScope);
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
         x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
@@ -49508,8 +49728,9 @@ function App(){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
         // por página ni cuando las filas recibidas son iguales a las que ya había.
-        const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
-        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
+        const hecha=lista&&lecturaVale(lista,prev)?lista:null;
+        const kept=hecha?hecha.kept:keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
+        const merged=hecha?hecha.merged:mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
         // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
@@ -49693,6 +49914,8 @@ function App(){
         read.baseData=cloudState;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
+        // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
+        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt,stateRef.current);
         // LAST-WRITE-WINS: si lo LOCAL es más reciente (p.ej. cambios hechos sin conexión),
         // NO lo pisamos con la nube vieja; solo unimos los gastos (aditivo). Si la nube es más
         // nueva o igual, adoptamos su estado. Los gastos SIEMPRE se mezclan (nunca se pierden).
@@ -49819,7 +50042,7 @@ function App(){
           const next=liberarReservasHuerfanas(accountKeysUnicas(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())));
           // Una lectura vieja no deshace el backup que este mismo titular ya terminó hoy.
           const backup=prev._historyOwner===u&&prev.lastBackup===new Date().toISOString().slice(0,10)?{lastBackup:prev.lastBackup}:null;
-          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read}});
+          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read,mezcla:true}});
         },false);
         // Evaluar (incluso repetir) el updater no acredita nada: esperamos el commit de React.
         return committed;
@@ -50551,7 +50774,11 @@ function App(){
      tomaba Y como estado nuevo: otro envío 1,2 s después, otro ACK con `_goalSync` nuevo, y las
      cuatro pestañas repintadas — Gastos con todas las filas que hubieras bajado. Un envío a la
      nube y un repintado entero por cada gesto, sin fin. */
+  /* Tras mezclar una lectura SIEMPRE se repasa si hay algo que subir, aunque la mezcla deje lo mismo que había:
+     lo apuntado sin red es justo eso, igual aquí y distinto en la nube (`goalSyncKeepEqual`, 23/12/2026). */
+  const marcaNube=state[cloudMergeKey.current], mezclada=!!(marcaNube&&marcaNube.mezcla&&(cloudEffectState.current||{})[cloudMergeKey.current]!==marcaNube);
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
+  if(mezclada) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
   /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
@@ -51051,7 +51278,8 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano]);
+  // La marca de la lectura: la pasada se repite con cada bajada aunque traiga lo mismo (`goalSyncKeepEqual`).
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano, state[cloudMergeKey.current]]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
@@ -51065,7 +51293,7 @@ function App(){
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
     if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
-  },[state.expenses, state.fixed, state.reciboNo]);
+  },[state.expenses, state.fixed, state.reciboNo,state[cloudMergeKey.current]]);
 
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado
@@ -51085,7 +51313,8 @@ function App(){
     const fin=function(){ recompensasVuelo.current=false; };
     syncFromCloud(sessionRef.current);
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){ fin(); if(ok) aplica(); },fin);
-  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas]);
+  // Sin la marca de la lectura, un aviso que esperaba a la sesión se quedaba sin sumar si la nube traía lo mismo.
+  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas,state[cloudMergeKey.current]]);
 
   const [showAuth,setShowAuth]=useState(false);
   const [recovery,setRecovery]=useState(false);
@@ -51988,6 +52217,9 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
+  // Las cifras de ahora para «Pregúntame» (`helpSnapAhora`). Va detrás de `budgetMonth` porque tres pruebas del dinero recortan y
+  // ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
+  MC_ASIST.tt=totals;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
@@ -53824,7 +54056,7 @@ function App(){
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
     return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
-      show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
+      show ? React.createElement(PaginaAparte,{el:id==="gastos"?contenidoGastos:contenidos[id],viva:i===tab,de:state._historyOwner}) : null
     );
   });
 

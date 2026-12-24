@@ -2,6 +2,7 @@
 // meta de Libertad. Oráculo a mano en céntimos; el reloj es el sábado 21/11/2026 (Madrid).
 // Cifras inventadas (el repo es público).
 import assert from "node:assert/strict";
+import vm from "node:vm";
 import {cargarMotor,base,mov,dia,AHORA} from "./helpers/plan-reparto-fixture.mjs";
 
 const c=cargarMotor();
@@ -111,4 +112,59 @@ t("el primer movimiento ignora la fecha vacía, nula, numérica o ilegible, como
   // Y el saldo del mes sigue leyendo cada fecha como `parseDate`.
   const viejo=e=>+c.parseDate(e.date);
   assert.deepEqual(Array.from(c.gastosMs(raras)),raras.map(viejo));
+});
+
+t("guardar o sincronizar no rehace los seis meses; lo demás sí, y siempre da lo que daría la cuenta entera", ()=>{
+  const veces=(fn)=>{ const real=c.monthBudgetStats; let n=0; c.monthBudgetStats=function(){ n++; return real.apply(this,arguments); }; try{ fn(); }finally{ c.monthBudgetStats=real; } return n; };
+  // Copia profunda: ningún memo la conoce, así que es la cuenta de siempre hecha entera.
+  const entera=s=>plano(c.gastoRealMedio(JSON.parse(JSON.stringify(s)),AHORA));
+  const budgetByMonth={"2026-05":700,"2026-06":0,"2026-08":950,"2026-10":1100};
+  let s=estado(seis,{budgetByMonth,_savedAt:1,_stateSync:{a:1},_goalSync:{g:1},_planSync:{p:1},lastSync:1});
+  const val=c.gastoRealMedio(s,AHORA); assert.equal(val.n,6);
+  ["_savedAt","_stateSync","_goalSync","_planSync","lastSync"].forEach(k=>{
+    s=Object.assign({},s,{[k]:{otro:k}});
+    let r; assert.equal(veces(()=>{ r=c.gastoRealMedio(s,AHORA); }),0,k+" rehace la cuenta"); assert.equal(r,val);
+  });
+  // Nadie de la cuenta lee los sellos: si algún día los lee, aquí revienta.
+  const trampa=JSON.parse(JSON.stringify(s));
+  ["_savedAt","_stateSync","_goalSync","_planSync","lastSync"].forEach(k=>Object.defineProperty(trampa,k,{enumerable:false,get(){ throw new Error("lee "+k); }}));
+  assert.deepEqual(plano(c.gastoRealMedio(trampa,AHORA)),plano(val));
+  const nuevo=en("otro",20,10,77.77,{category:"super"});
+  const cambios=[{expenses:seis.concat([nuevo])},{fixed:[Object.assign({},recibo,{amount:61})]},{debts:[Object.assign({},deudaPlazo,{monthly:130})]},{deleted:[]},{budgetByMonth:{"2026-07":10}},
+    {budget:1},{settings:{expenseBanks:["caixa"]}},{settings:{expenseBanks:["sabadell"]}},{reciboNo:{x:1}},{campoNuevoDeMañana:1},{debts:[]},{expenses:seis}];
+  cambios.forEach(x=>{ s=Object.assign({},s,x); let r;
+    assert.ok(veces(()=>{ r=c.gastoRealMedio(s,AHORA); })>0,"con "+Object.keys(x)[0]+" se queda la cuenta de antes"); assert.deepEqual(plano(r),entera(s),Object.keys(x)[0]); });
+  const sin=Object.assign({},s); delete sin.campoNuevoDeMañana;
+  assert.ok(veces(()=>c.gastoRealMedio(sin,AHORA))>0,"un campo que desaparece también la rehace");
+});
+
+// «Mi ciclo» y el reloj (23/12/2026): dos memos parecidos se quedaron con el periodo de antes al cambiar de día.
+t("al cambiar el día se rehace, el del móvil o solo el de Madrid, y Mi ciclo no deja un periodo viejo", ()=>{
+  const m=cargarMotor(), Antes=m.Date, tz=process.env.TZ;
+  const reloj=iso=>{ const T=Date.parse(iso); m.Date=class extends Date{constructor(...a){super(...(a.length?a:[T]));}static now(){return T;}}; return T; };
+  const veces=fn=>{ const real=m.monthBudgetStats; let n=0; m.monthBudgetStats=function(){ n++; return real.apply(this,arguments); }; try{ fn(); }finally{ m.monthBudgetStats=real; } return n; };
+  let i=0;
+  const mira=(s,iso,rehace,que)=>{ const T=reloj(iso), otro=Object.assign({},s,{_savedAt:++i}); let r;
+    const n=veces(()=>{ r=m.gastoRealMedio(otro,T); });
+    assert.equal(n>0,rehace,que); assert.deepEqual(plano(r),plano(m.gastoRealMedio(JSON.parse(JSON.stringify(otro)),T)),que);
+    m.gastoRealMedio(otro,T); // La copia de comparar ha sido la última: se deja otra vez el estado bueno.
+    m.gastoRealMedio(Object.assign({},s,{_savedAt:++i}),T); return r; };
+  try{
+    process.env.TZ="Atlantic/Canary";
+    const s=estado(seis,{settings:{expenseBanks:["sabadell"],budgetCycle:true}});
+    const nat=mira(s,"2026-11-21T22:50:00Z",true,"la primera");
+    mira(s,"2026-11-21T22:58:00Z",false,"el mismo día no se rehace");
+    mira(s,"2026-11-21T23:30:00Z",true,"en Canarias sigue siendo el 21, en Madrid ya es el 22");
+    mira(s,"2026-11-22T00:30:00Z",true,"cambia el día del móvil");
+    mira(s,"2026-12-01T09:00:00Z",true,"cambia el mes");
+    // La app abierta de un día para otro, o una regla recién enseñada, con el MISMO estado delante: también se rehace.
+    const quieta=Object.assign({},s), cuenta=(iso)=>{ const T=reloj(iso); return veces(()=>m.gastoRealMedio(quieta,T)); };
+    assert.ok(cuenta("2026-11-20T10:00:00Z")>0); assert.equal(cuenta("2026-11-20T18:00:00Z"),0,"el mismo día no");
+    assert.ok(cuenta("2026-11-21T10:00:00Z")>0,"otro día con el mismo estado");
+    m.__otras={"tienda rara|sabadell|1":{cat:"ocio",at:1}}; vm.runInContext("USER_CAT_RULES=__otras",m);
+    assert.ok(cuenta("2026-11-21T10:00:00Z")>0,"otras reglas con el mismo estado");
+    // Los meses son naturales y cerrados: con Mi ciclo o sin él, la misma cifra.
+    const T=reloj("2026-11-21T22:50:00Z");
+    assert.deepEqual(plano(nat),plano(m.gastoRealMedio(estado(seis),T)));
+  }finally{ m.Date=Antes; if(tz===undefined) delete process.env.TZ; else process.env.TZ=tz; }
 });
