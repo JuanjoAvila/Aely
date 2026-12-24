@@ -4750,6 +4750,36 @@ Object.assign(LANG.es,{
   tt_gasto_3:"Elige cómo pagaste: tarjeta, efectivo o Bizum.",
   tt_gasto_4:"Elige la categoría y toca <b>{x}</b>.",
   tt_gasto_fin:"¡Eso es! Era de prueba: no se ha guardado.",
+  tt_sitio_super:"Súper",
+  tt_sitio_n:"Cada gasto en su sitio",
+  tt_sitio_q:"Así sabes en qué se te va el dinero.",
+  tt_sitio_1:"Toca un gasto.",
+  tt_sitio_2:"Elige su categoría y toca <b>{x}</b>.",
+  tt_sitio_3:"La próxima vez, Fuvy la recuerda.",
+  tt_sitio_4:"Toca las barras y mantén pulsada una categoría para ponerle un límite.",
+  tt_sitio_manten:"Mantén pulsado <b>{x}</b>.",
+  tt_sitio_cuanto:"Elige cuánto y toca <b>{x}</b>.",
+  tt_sitio_ya:"Ya está: el súper ya tiene su límite.",
+  tt_desp_n:"Tu presupuesto y la despensa",
+  tt_desp_q:"Cuánto puedes gastar al día, y un colchón por si acaso.",
+  tt_desp_1:"Pon cuánto quieres gastar al mes.",
+  tt_desp_2:"Mira cuánto tienes libre y cuánto toca al día.",
+  tt_desp_3:"Si llegas al límite, te digo cuánto te he guardado.",
+  tt_desp_4:"Toca <b>{x}</b> y tendrás más para gastar.",
+  tt_desp_toca:"Toca <b>{x}</b> y pon tu presupuesto.",
+  tt_desp_pon:"Pon cuánto quieres gastar al mes y toca <b>{x}</b>.",
+  tt_movil:"Móvil e internet",
+  tt_subs_n:"Tus suscripciones",
+  tt_subs_q:"Cuáles tienes y cuánto te cuestan al mes.",
+  tt_subs_1:"En Gastos, toca el reloj: ahí están todas.",
+  tt_subs_2:"Mira cuánto pagas al mes.",
+  tt_subs_3:"¿Tu móvil te incluye alguna? Tócalo.",
+  tt_subs_4:"Marca cuál y toca <b>{x}</b>.",
+  tt_subs_5:"Ya no se cuenta dos veces.",
+  tt_subs_aqui:"Aquí están todas, en el día que se cobran.",
+  tt_subs_paga:"Esto pagas al mes. Solo suma lo que se cobra aparte.",
+  tt_subs_marca:"Marca {y} y toca <b>{x}</b>.",
+  tt_subs_ya:"Ya está: va con tu móvil y no se cuenta dos veces.",
   tt_super:"Súper",
   tt_cafe:"Café",
   tt_canas:"Cañas",
@@ -4835,8 +4865,38 @@ Object.assign(LANG.en,{
   tt_gasto_3:"Choose how you paid: card, cash or Bizum.",
   tt_gasto_4:"Pick the category and tap <b>{x}</b>.",
   tt_gasto_fin:"That's it! It was just practice: nothing was saved.",
+  tt_sitio_super:"Supermarket",
+  tt_sitio_n:"Every expense in its place",
+  tt_sitio_q:"So you know where your money goes.",
+  tt_sitio_1:"Tap an expense.",
+  tt_sitio_2:"Choose its category and tap <b>{x}</b>.",
+  tt_sitio_3:"Next time, Fuvy remembers it.",
+  tt_sitio_4:"Tap the bars, then press and hold a category to set a limit.",
+  tt_sitio_manten:"Press and hold <b>{x}</b>.",
+  tt_sitio_cuanto:"Choose how much and tap <b>{x}</b>.",
+  tt_sitio_ya:"All set: groceries now have a limit.",
+  tt_desp_n:"Your budget and the pantry",
+  tt_desp_q:"How much you can spend a day, and a cushion just in case.",
+  tt_desp_1:"Set how much you want to spend a month.",
+  tt_desp_2:"See how much you have left and how much that is per day.",
+  tt_desp_3:"If you hit your limit, I'll tell you how much I've saved you.",
+  tt_desp_4:"Tap <b>{x}</b> and you'll have more to spend.",
+  tt_desp_toca:"Tap <b>{x}</b> and set your budget.",
+  tt_desp_pon:"Set how much you want to spend a month and tap <b>{x}</b>.",
+  tt_movil:"Phone & internet",
+  tt_subs_n:"Your subscriptions",
+  tt_subs_q:"Which ones you have and what they cost a month.",
+  tt_subs_1:"In Spending, tap the clock: they're all there.",
+  tt_subs_2:"See how much you pay a month.",
+  tt_subs_3:"Does your phone plan include any? Tap it.",
+  tt_subs_4:"Choose which one and tap <b>{x}</b>.",
+  tt_subs_5:"It's no longer counted twice.",
+  tt_subs_aqui:"They're all here, on the day they're charged.",
+  tt_subs_paga:"This is what you pay a month. It only adds up what's charged separately.",
+  tt_subs_marca:"Choose {y} and tap <b>{x}</b>.",
+  tt_subs_ya:"All set: it comes with your phone plan and isn't counted twice.",
   tt_super:"Groceries",
-  tt_cafe:"Coffee",
+  tt_cafe:"Café",
   tt_canas:"Drinks",
   tt_abrigo:"Coat",
   tt_abono:"Bus pass",
@@ -4920,6 +4980,36 @@ Object.assign(LANG.ca,{
   tt_gasto_3:"Tria com has pagat: targeta, efectiu o Bizum.",
   tt_gasto_4:"Tria la categoria i toca <b>{x}</b>.",
   tt_gasto_fin:"Això és! Era de prova: no s'ha desat.",
+  tt_sitio_super:"Súper",
+  tt_sitio_n:"Cada despesa al seu lloc",
+  tt_sitio_q:"Així saps en què se te'n van els diners.",
+  tt_sitio_1:"Toca una despesa.",
+  tt_sitio_2:"Tria'n la categoria i toca <b>{x}</b>.",
+  tt_sitio_3:"La pròxima vegada, Fuvy la recorda.",
+  tt_sitio_4:"Toca les barres i mantén premuda una categoria per posar-li un límit.",
+  tt_sitio_manten:"Mantén premut <b>{x}</b>.",
+  tt_sitio_cuanto:"Tria quant i toca <b>{x}</b>.",
+  tt_sitio_ya:"Ja està: el súper ja té el seu límit.",
+  tt_desp_n:"El teu pressupost i el rebost",
+  tt_desp_q:"Quant pots gastar al dia, i un coixí per si de cas.",
+  tt_desp_1:"Posa quant vols gastar al mes.",
+  tt_desp_2:"Mira quant tens lliure i quant toca al dia.",
+  tt_desp_3:"Si arribes al límit, et dic quant t'he guardat.",
+  tt_desp_4:"Toca <b>{x}</b> i tindràs més per gastar.",
+  tt_desp_toca:"Toca <b>{x}</b> i posa el teu pressupost.",
+  tt_desp_pon:"Posa quant vols gastar al mes i toca <b>{x}</b>.",
+  tt_movil:"Mòbil i internet",
+  tt_subs_n:"Les teves subscripcions",
+  tt_subs_q:"Quines tens i quant et costen al mes.",
+  tt_subs_1:"A Despeses, toca el rellotge: hi són totes.",
+  tt_subs_2:"Mira quant pagues al mes.",
+  tt_subs_3:"El teu mòbil te n'inclou alguna? Toca'l.",
+  tt_subs_4:"Marca quina i toca <b>{x}</b>.",
+  tt_subs_5:"Ja no es compta dues vegades.",
+  tt_subs_aqui:"Aquí les tens totes, el dia que es cobren.",
+  tt_subs_paga:"Això pagues al mes. Només suma el que es cobra a part.",
+  tt_subs_marca:"Marca {y} i toca <b>{x}</b>.",
+  tt_subs_ya:"Ja està: va amb el teu mòbil i no es compta dues vegades.",
   tt_super:"Súper",
   tt_cafe:"Cafè",
   tt_canas:"Canyes",
@@ -5173,6 +5263,19 @@ Object.assign(LANG.ca,{g_rename_paused:"Potser el nom nou només és en aquest m
 Object.assign(LANG.es,{g_mov_reorden:"mantén pulsado para cambiar su orden en el día"});
 Object.assign(LANG.en,{g_mov_reorden:"press and hold to change its order within the day"});
 Object.assign(LANG.ca,{g_mov_reorden:"mantén premut per canviar-ne l'ordre dins del dia"});
+/* LA BIENVENIDA QUE NO LLEGÓ (24/12/2026). Si la primera vez su fichero no carga, se entra en la app igual y queda esta marca
+   en el móvil: al volver a abrirla sale la bienvenida, pero solo si sigue todo por estrenar. En cuanto hay algo hecho,
+   la marca se borra y no vuelve, aunque luego se vacíe la cartera. */
+const BIENV_PEND="_bienvPend";
+function bienvenidaDebida(s){
+  try{
+    if(!localStorage.getItem(BIENV_PEND)) return false;
+    const hay=function(k){ return !!(s[k]&&Object.keys(s[k]).length); };
+    const usada=!mcSinNada(s)||["expenses","fixed","goals","shared","flows","oneoffs","aportaciones","categoryBudgets"].some(hay)||s.budget!==700;
+    if(usada) localStorage.removeItem(BIENV_PEND);
+    return !usada;
+  }catch(e){ return false; }
+}
 function loadState(){
   const saved = mcLoadRaw(mcStateKey());
   if(saved && saved.accounts){
@@ -5190,6 +5293,7 @@ function loadState(){
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
     const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
+    if(bienvenidaDebida(s)) s.onboarded=false;
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
     return s;
