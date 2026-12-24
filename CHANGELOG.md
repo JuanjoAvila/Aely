@@ -1,3 +1,17 @@
+## [4.26.350] — 2026-12-24 · Candidata de beta: abrir la app, o volver a ella, ya no la deja parada
+
+- **La lectura de la nube se prepara a ratos** (`lecturaARatos`, `00-core`): con más de 400 filas y la app a la vista, convertir y mezclar va en ratos de 8 ms y no en una sola tarea. Solo prepara: al aplicar se comprueba con `lecturaVale` que el estado, las reglas y las filas siguen siendo los mismos; si no, se calcula entero con lo de ese momento, como antes.
+- **La mezcla recibe la lectura entera** (`leidas`, lo que trajo la 345), también a ratos. Sin ella, un cobro que el banco cambia de cuenta y que en la nueva queda tapado por el borrado de otro igual no volvía a la suya: desaparecía.
+- **Lo que no cambia conserva su objeto** (`goalSyncKeepEqual` con `nubePuedeConservar`) en la primera lectura, durante 30 segundos y si entre medias no vence nada a su hora. Los plazos que se miran son 0, 1, 21, 30, 40, 45, 110 y 400 días; el 21 y el 400 son los de una suscripción semanal y una anual que dejan de estar vivas.
+- **Escondida no espera**: `mcCedeHilo` despierta también con `visibilitychange`. Android congela los temporizadores al ocultar la app y la lectura se quedaba a medias hasta volver.
+- **Las pestañas que no se ven** (`PaginaAparte`) se repintan después y a trozos. Al cambiar de cuenta no esperan: con lo de otra persona delante, se pintan en el acto.
+- **Menos cuentas repetidas**: el gasto medio, los gastos de cada deuda, el recibo de importe variable y los recibos sin marca se calculan una vez, con el día y las reglas en su clave.
+- **Límite conocido**: si justo entre la mezcla y el pintado vence uno de esos plazos, la cifra se corrige en la siguiente lectura.
+- **Peso**: la descarga principal queda en 639.608 B con gzip y 2.254.309 B minificada; no se toca ningún tope.
+- **Pruebas**: `pull-a-ratos`, `nube-igual-conserva`, `deuda-filas` y `recibo-variable-memo` (Node) y `pestanas-aparte` y `volver-cifras-de-ahora` (navegador), nuevas; `otra-cuenta` suma el cambio de cuenta a medio arrastrar y con una ficha abierta.
+- **Descriptores de beta**: 141 tandas que ya leían gastos, deudas o la nube suman al final 704 dependencias (`lecturaARatos` y lo que alcanza, `goalSyncKeepEqual`, `debtFilas`, `RECIBO_VAR_CAT`; cierre de lectores) y dos reanclan la mezcla; sin alcance nuevo y nada se recorta.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.349] — 2026-12-24 · Candidata de beta: el cobro de la noche del día 1 cae en su mes
 
 - **Por qué**: la hora se guarda en UTC. Un cobro del 1/10 a las 00:15 en España es «2026-09-30T22:15Z», y al cortar el texto Suscripciones, Recibos y el Plan lo ponían en septiembre: dos cobros en un mes y el siguiente sin pagar. En el calendario de suscripciones pasaba desde la 4.26.340.
