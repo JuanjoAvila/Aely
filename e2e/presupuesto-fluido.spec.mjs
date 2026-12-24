@@ -586,7 +586,9 @@ for(const lang of ["es","en","ca"]) test(`con los idiomas de antes la hoja no en
   await expect(sheet.locator(".v4-ob-stepper .serif")).toHaveText("900 €");
   if(ES_INLINE.includes("v4_budget_usar")){
     await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveText(/^Usar [\d.,]+ €$/);
-    await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText(/^Sueldos [\d.,]+( − (recibos|deudas|ahorro) [\d.,]+)*( = [\d.,]+)? €$/);
+    // «ahorro» es un texto de siempre: ese sí está en los idiomas guardados, y sale en el del usuario.
+    const [mil,ahorro]={es:["2.100","ahorro"],en:["2,100","savings"],ca:["2.100","estalvi"]}[lang];
+    await expect(sheet.getByTestId("budget-sheet-sugerido-cuenta")).toHaveText(`Sueldos ${mil} − recibos 640 − deudas 300 − ${ahorro} 420 €`);
   }else await expect(sheet.getByTestId("budget-sheet-sugerido")).toHaveCount(0);
   await expect(sheet).not.toContainText("v4_");
 });
