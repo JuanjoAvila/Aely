@@ -62,6 +62,16 @@ test("Apunta un gasto: rellena la hoja de verdad delante de ti y no lo guarda, t
   await sigue(page);
   await expect(boc(page)).toContainText("Elige la categoría");
   await page.waitForTimeout(900);
+  // Un lector de pantalla puede pulsar el botón por debajo de la guía: con la nube puesta, ni guarda ni sube.
+  const nube = () => page.evaluate(() => JSON.stringify([window.__e2eCloudRows.expenses || [], window.__e2eStateWrites || 0]));
+  const subidas = [], subido = await nube();
+  page.on("request", (r) => { if (r.method() !== "GET") subidas.push(r.method() + " " + r.url()); });
+  expect(await page.evaluate(() => cloud.enabled()), "con la nube puesta").toBe(true);
+  await hoja.locator(".v4-cta").evaluate((b) => b.click());
+  await page.waitForTimeout(800);
+  expect(await datos(page), "el botón de la hoja de ensayo no guarda").toBe(antes);
+  expect(await nube(), "ni sube").toBe(subido);
+  expect(subidas, "ni pide nada al servidor").toEqual([]);
   const c = await hoja.locator(".v4-cta").boundingBox();
   await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
   await expect(hoja).toHaveCount(0);

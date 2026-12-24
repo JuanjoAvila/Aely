@@ -5462,6 +5462,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     });
   };
   const save=function(){
+    // En un ensayo (el tutorial la enseña con un gasto inventado) no se guarda ni se sube NADA, llame quien
+    // llame al botón: un lector de pantalla puede pulsarlo por debajo de la guía (24/12/2026).
+    if(ensayo) return;
     // El toque en «Listo» quita el foco y el botón vuelve a ser «Apuntar» bajo el mismo dedo: ese
     // mismo toque no puede acabar guardando.
     if(Date.now()-listoAt.current<500||guardadoRef.current) return;
