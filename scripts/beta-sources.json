@@ -32106,6 +32106,82 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseRowMemoReset"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseRowMemoOk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSetLecturaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowCtx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "EXPENSE_ROW_COLS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcLecturaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcLecturaNubeCbs"
       }
     ],
     "unidades": true
@@ -150926,6 +151002,70 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_SELLOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseRowMemoReset"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseRowMemoOk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSetLecturaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowCtx"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "EXPENSE_ROW_COLS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcLecturaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcLecturaNubeCbs"
       }
     ],
     "edge": [

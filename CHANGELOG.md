@@ -9,7 +9,7 @@
 - **Límite conocido**: si justo entre la mezcla y el pintado vence uno de esos plazos, la cifra se corrige en la siguiente lectura.
 - **Peso**: la descarga principal queda en 639.608 B con gzip y 2.254.309 B minificada; no se toca ningún tope.
 - **Pruebas**: `pull-a-ratos`, `nube-igual-conserva`, `deuda-filas` y `recibo-variable-memo` (Node) y `pestanas-aparte` y `volver-cifras-de-ahora` (navegador), nuevas; `otra-cuenta` suma el cambio de cuenta a medio arrastrar y con una ficha abierta.
-- **Descriptores de beta**: 141 tandas que ya leían gastos, deudas o la nube suman al final 704 dependencias (`lecturaARatos` y lo que alcanza, `goalSyncKeepEqual`, `debtFilas`, `RECIBO_VAR_CAT`; cierre de lectores) y dos reanclan la mezcla; sin alcance nuevo y nada se recorta.
+- **Descriptores de beta**: 141 tandas que ya leían gastos, deudas o la nube suman al final 739 dependencias (`lecturaARatos` y lo que alcanza, `goalSyncKeepEqual`, `debtFilas`, `RECIBO_VAR_CAT`; cierre de lectores) y dos reanclan la mezcla; sin alcance nuevo y nada se recorta.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.349] — 2026-12-24 · Candidata de beta: el cobro de la noche del día 1 cae en su mes
