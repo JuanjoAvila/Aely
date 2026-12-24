@@ -4,7 +4,7 @@
    o ninguna. El service worker lo precachea y el paquete de la app lo lleva dentro: abre sin red.
    La carga y la puerta son comunes a todo lo que va en src/lazy con pantalla propia (también
    «Compartir cartera» y el conversor de monedas, i307): un solo sitio con las trampas de abajo resueltas. */
-var _trozos={};   // fichero → { camino: sus etiquetas sin contestar, la primera delante; esperan: quién lo espera; n: pedidas }
+var _trozos={};   // fichero → { camino: sus etiquetas sin contestar, la primera delante; esperan: quién lo espera; n: pedidas; medias: llegó la de otra versión }
 function trozoCarga(src, nombre){
   const T=_trozos[src]||(_trozos[src]={camino:[],esperan:[],n:0});
   const esta=function(){ return typeof window[nombre]==="function"; };
@@ -16,6 +16,7 @@ function trozoCarga(src, nombre){
     const s=document.createElement("script");
     const llega=function(bien){ return function(){
       T.camino=T.camino.filter(function(x){ return x!==s; });
+      if(s.medias) T.medias=true;
       // Manda la primera que trae la pantalla. La que no la trae no deja su etiqueta: al reintentar quedaban dos.
       if(bien&&esta()) T.camino.splice(0).forEach(fuera); else s.remove();
       T.esperan.slice().forEach(function(f){ f(bien); });
@@ -26,8 +27,7 @@ function trozoCarga(src, nombre){
     // Otra dirección: a la misma, el navegador la pone a esperar detrás de la que no contesta.
     s.src=otra||T.camino.length?src+"?v="+Date.now():src;
     T.camino.push(s); T.n++;
-    // Si mientras se miraba su sello ya no hace falta (`fuera`), no se pone.
-    mcSuyo(s.src,function(){ if(s.onload) document.head.appendChild(s); },function(){ if(s.onerror) s.onerror(); });
+    mcPon(s);
   };
   /* EL PLAZO ES DE QUIEN ESPERA, no de la petición (Chatin, 23/12/2026). Una red colgada no contesta nunca, así que hace falta
      un límite; pero contado desde la precarga en reposo, tocar a los 7,9 s avisaba y cerraba a la décima. Cada uno tiene
@@ -39,7 +39,8 @@ function trozoCarga(src, nombre){
     const fin=function(){
       clearTimeout(tope); clearTimeout(medio); clearTimeout(pausa);
       T.esperan=T.esperan.filter(function(f){ return f!==mira; });
-      if(esta()) ok(); else mal(new Error(src));
+      if(esta()) return ok();
+      const e=new Error(src); e.medias=!!(T.medias||window.mcMedias); mal(e);
     };
     /* Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload salta igual; y un
        fichero con varias pantallas puede venir de la caché de antes de que naciera la que se pide (CopiasVisor con el
@@ -49,10 +50,9 @@ function trozoCarga(src, nombre){
     const mira=function(bien){
       if(esta()) return fin();
       if(T.camino.length||pausa) return;
-      // Con la actualización a medias se insiste hasta el plazo: el paquete se está completando.
-      if(navigator.onLine===false||!(bien||_mcMedias?quedan:otra)) return fin();
-      if(!bien&&otra){ otra=false; return pide(true); }
-      if(!_mcMedias) quedan--;
+      if(navigator.onLine===false||!(bien?quedan:otra)) return fin();
+      if(!bien){ otra=false; return pide(true); }
+      quedan--;
       pausa=setTimeout(function(){ pausa=0; if(!T.camino.length) pide(true); },700);
     };
     const tope=setTimeout(fin,8000);
@@ -77,7 +77,7 @@ function toqueSitio(){
   return [tab,_mcBackStack[_mcBackStack.length-1]];
 }
 /* `abre(yo, tarde)`: `tarde` es que hubo que esperar, y entonces lo del toque puede haberse quedado viejo.
-   `falla(yo)`: no llegó, y quien tocó sigue delante. `prepara(yo)`: antes de nada, para quien deba limpiar algo al acabar (`yo.fin`). */
+   `falla(yo, e)`: no llegó, y quien tocó sigue delante (`e.medias`, porque la actualización está a medias: `trozoFalta`). `prepara(yo)`: antes de nada, para quien deba limpiar algo al acabar (`yo.fin`). */
 function trozoToque(src, nombre, abre, falla, prepara){
   const de=toqueCartera(), en=toqueSitio();
   const yo={ms:Date.now(),abajo:!!en[1],
@@ -90,7 +90,7 @@ function trozoToque(src, nombre, abre, falla, prepara){
   if(typeof globalThis[nombre]==="function"){ if(_toquePinta) _toquePinta(); abre(yo,false); return; }
   yo.espera=true;
   if(_toquePinta) _toquePinta();
-  const acaba=function(f){ return function(){ const va=yo.sigue(); yo.espera=false; if(va) f(yo,true); if(!va||f===falla) yo.fin(); }; };
+  const acaba=function(f){ return function(x){ const va=yo.sigue(); yo.espera=false; if(va) f(yo,f===falla?x:true); if(!va||f===falla) yo.fin(); }; };
   trozoCarga(src,nombre).then(acaba(abre),acaba(falla));
 }
 /* Lo que se ve mientras tanto, con su Cancelar. No tapa nada: se puede seguir usando la app, y si se va a otra pantalla
@@ -115,16 +115,71 @@ function EsperaToque(){
     React.createElement("button",{type:"button",onClick:yo.fin},t("fj_cancel")));
 }
 function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
-// Pinta `comp` cuando su trozo está; si no llega, avisa y cierra (la hoja nunca se queda en blanco).
-function PuertaTrozo({src, comp, p}){
-  const [lista,setLista]=useState(typeof window[comp]==="function");
+/* ACTUALIZACIÓN INCOMPLETA (24/12/2026): la portada es de una versión y sus piezas no han llegado, o son de otra. La pantalla
+   que falta lo dice, en vez de salir vacía como si se hubieran borrado los datos, y no escribe nada. Los textos van aquí y no en
+   public/i18n: en ese estado los textos también pueden ser los de la otra versión. */
+const MEDIAS_TXT={
+  es:["Actualización incompleta","Vuelve a conectar para terminarla. Tus datos siguen guardados.","Reintentar","Cerrar","Sin conexión","Esta pantalla no se ha podido cargar. Tus datos siguen guardados."],
+  en:["Update incomplete","Reconnect to finish it. Your data is still saved.","Retry","Close","No connection","This screen couldn’t be loaded. Your data is still saved."],
+  ca:["Actualització incompleta","Torna a connectar per acabar-la. Les teves dades continuen desades.","Reintentar","Tancar","Sense connexió","Aquesta pantalla no s’ha pogut carregar. Les teves dades continuen desades."]};
+function mediasTxt(i){ return (MEDIAS_TXT[CURLANG]||MEDIAS_TXT.es)[i]; }
+// Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al volver a la app y cada minuto a la vista. → cómo parar.
+function trozoInsiste(f){
+  const ve=function(){ if(!document.hidden) f(); }, sw=navigator.serviceWorker, cada=setInterval(ve,60000);
+  window.addEventListener("online",ve); document.addEventListener("visibilitychange",ve);
+  if(sw) sw.addEventListener("controllerchange",ve);
+  return function(){
+    clearInterval(cada); window.removeEventListener("online",ve); document.removeEventListener("visibilitychange",ve);
+    if(sw) sw.removeEventListener("controllerchange",ve);
+  };
+}
+/* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión) o "" si aún no se sabe.
+   Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó. */
+function useTrozo(src, comp, pide, vez, falla){
+  const [e,setE]=useState(typeof window[comp]==="function"?"ok":""), [va,setVa]=useState(false), otra=useRef(null);
   useEffect(function(){
-    if(lista) return undefined;
-    let vivo=true;
-    const falla=function(){ if(!vivo) return; vivo=false; if(p.showToast) p.showToast(t("err_offline")); p.onClose(); };
-    trozoCarga(src,comp).then(function(){ if(vivo) setLista(true); },falla);
-    return function(){ vivo=false; };
-  },[]);
-  return lista?React.createElement(window[comp],p):null;
+    if(!pide||e==="ok") return undefined;
+    let vivo=true, yendo=false, medias=e==="medias", para=null;
+    const fin=function(){ vivo=false; if(para) para(); };
+    const intenta=otra.current=function(){
+      if(!vivo||yendo) return;
+      yendo=true;
+      trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(function(x){
+        yendo=false;
+        if(!vivo) return;
+        if(x==="ok"||(x==="falta"&&falla)) fin(); else if(!para) para=trozoInsiste(intenta);
+        if(x==="falta"&&falla) return falla();
+        setVa(false); setE(x);
+      });
+    };
+    intenta();
+    return fin;
+  },[pide,vez]);
+  // Con otra versión ya bajada y esperando, sus piezas no son las de esta página: lo que la completa es entrar en ella.
+  return [e, va, function(){ if(e==="medias"&&typeof _mcWaiting!=="undefined"&&_mcWaiting) return window.__mcApplyUpdate(); setVa(true); otra.current(); }];
+}
+function MediasHoja({va, otra, onClose}){
+  useBackClose(true,onClose);
+  return ReactDOM.createPortal(React.createElement("div",{className:"askback",onClick:onClose},
+    React.createElement("div",{className:"tabsheet",role:"dialog","aria-modal":"true","aria-label":mediasTxt(0),"data-testid":"trozo-medias",onClick:function(ev){ ev.stopPropagation(); }},
+      React.createElement("div",{className:"ts-title"},mediasTxt(0)),
+      React.createElement("div",{className:"ts-hint"},mediasTxt(1)),
+      React.createElement("div",{className:"ask-btns"},
+        React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:onClose},mediasTxt(3)),
+        React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2))))),document.body);
+}
+// Lo que se abre de un toque (`trozoToque`) y no ha llegado: dice por qué, y deja reintentar.
+function trozoFalta(e, otra){
+  const m=e&&e.medias;
+  askConfirm({title:m?mediasTxt(0):t("err_offline"),sub:m?mediasTxt(1):"",cancel:m?mediasTxt(3):t("au_close"),ok:m?mediasTxt(2):t("help_try_again")}).then(function(si){
+    if(!si) return;
+    if(m&&typeof _mcWaiting!=="undefined"&&_mcWaiting) window.__mcApplyUpdate(); else setTimeout(otra,0);
+  });
+}
+// Pinta `comp` cuando su trozo está. Sin red avisa y cierra; con la actualización a medias lo dice y se queda hasta completarse.
+function PuertaTrozo({src, comp, p}){
+  const [e,va,otra]=useTrozo(src,comp,true,0,function(){ if(p.showToast) p.showToast(t("err_offline")); p.onClose(); });
+  if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
+  return e==="ok"?React.createElement(window[comp],p):null;
 }
 function SheetImport(props){ return React.createElement(PuertaTrozo,{src:"import-hoja.js",comp:"HojaImport",p:props}); }

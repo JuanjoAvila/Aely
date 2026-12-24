@@ -1065,7 +1065,7 @@ const LANG_SIMPLE = {
 };
 const t = (k)=>{
   if(SIMPLEMODE){ const v=(LANG_SIMPLE[CURLANG]&&LANG_SIMPLE[CURLANG][k])!=null?LANG_SIMPLE[CURLANG][k]:LANG_SIMPLE.es[k]; if(v!=null) return v; }
-  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || (_mcMedias?"":k);
+  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || (_langViejo?"":k);
 };
 // textos con variables: tf("key",{name:"x"}) reemplaza {name} en la traducción
 function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"}").join(vals[v]); return s; }
@@ -1077,9 +1077,9 @@ function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"
    falla, se devuelve null y se monta igual: mejor claves crudas que la pantalla en blanco, y al
    volver la red App reintenta (11-app-main). Idempotente. */
 var LANG_ES_PARCIAL=false;
-/* La página es de una versión y lo guardado de otra (`mcAMedias`, 12-boot). Los textos viejos valen, que no se
-   ejecutan; el que no tengan sale en blanco y no con su clave, y el aviso cuenta por qué. */
-var _mcMedias=null;
+/* La página es de una versión y los textos guardados, de otra o ninguno (`_mcMedias`, 12-boot). Los viejos valen, que no se
+   ejecutan; el que no tengan sale en blanco y no con su clave. Al completarse la actualización se cambian (`langPackNuevos`). */
+var _langViejo=false;
 var _langPackLoads={};
 function langPackUrl(lang){
   try{
@@ -1103,16 +1103,23 @@ function loadLangPack(lang){
       if(!dict || typeof dict!=="object") throw new Error("i18n vacío");
       LANG[lang]=Object.assign(LANG[lang]||{}, dict);
       if(lang==="es") LANG_ES_PARCIAL=false;
-      if(window.mcSello){ if(dict._v!=="mc:"+mcSello) mcAMedias(); else if(_mcMedias) mcEntera(); }
+      _langViejo=!!window.mcSello&&dict._v!=="mc:"+mcSello;
       return lang;
     })
     .catch(function(e){
       _langPackLoads[lang]=null;
-      if(window.mcSello) mcAMedias();
+      if(window.mcSello) _langViejo=true;
       try{ console.warn("i18n", lang, mcLogCode(e)); }catch(err){}
       return null;
     });
   return _langPackLoads[lang];
+}
+// La versión acaba de completarse: los textos de la otra se cambian por los suyos y App repinta, sin recargar.
+function langPackNuevos(){
+  if(!_langViejo) return;
+  var ls=Object.keys(_langPackLoads);
+  _langPackLoads={};
+  Promise.all(ls.map(loadLangPack)).then(function(){ window.dispatchEvent(new Event("mc-idioma")); });
 }
 /* Promesa con el idioma ya usable, o null si no se pudo cargar (sin es, null aunque se pida
    en/ca: sin respaldo, cualquier clave que falte en ellos saldría cruda). */

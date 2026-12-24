@@ -10,32 +10,45 @@ import { test } from "node:test";
 
 const lee=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
 const PUERTA=lee("src/modules/15-import-hoja.js"), VIEJO="function PrivacidadHoja(){}";
-// El vigilante del sello, el de verdad (shell.html).
-const SUYO=lee("src/shell.html").match(/  window\.mcSuyo=function[\s\S]*?\n  \};\n/)[0];
+// Quien mira el sello antes de poner la etiqueta vive en la página, no en el bundle.
+const SHELL=lee("src/shell.html"), PON=SHELL.slice(SHELL.indexOf("window.mcSello="),SHELL.indexOf("/* EL SALTO DE LA ARDILLA. Va pegado"));
 const MODULOS=fs.readdirSync(new URL("../src/modules",import.meta.url)).filter(f=>f.endsWith(".js")).map(f=>lee("src/modules/"+f)).join("\n");
 // Todas las pantallas que van aparte, sacadas del código: [fichero, componente].
 const PUERTAS=[...MODULOS.matchAll(/PuertaTrozo,\{\s*src:"([\w-]+\.js)",\s*comp:"(\w+)"/g)].map(m=>[m[1],m[2]])
   .concat([...MODULOS.matchAll(/PuertaPanel\("(\w+)"\)/g)].map(m=>["paneles.js",m[1]]));
 const respira=async()=>{ for(let i=0;i<20;i++) await Promise.resolve(); };
 
-function movil({cache=null,red=true,cree=red,src="paneles.js"}){
-  const NUEVO=lee("src/lazy/"+src);
-  const M={ cache, red, src, NUEVO, cuelga:false, colgados:[], urls:[], pedidos:0, puestos:new Set(), avisos:[], cierres:0, plazos:new Map(), t:0 }; let id=0;
-  const c=vm.createContext({ navigator:{get onLine(){ return M.cree; }}, t:k=>k, console, _mcMedias:null,
+/** `sello`: la página va sellada y con service worker, así que cada fichero se lee antes de ejecutarlo. */
+function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"}){
+  const NUEVO=lee("src/lazy/"+src)+(sello?"\n/*mc:"+sello+"*/\n":"");
+  const M={ cache, red, src, NUEVO, cuelga:false, colgados:[], urls:[], pedidos:0, puestos:new Set(), avisos:[], cierres:0, plazos:new Map(), t:0, oyen:new Map(), suelta:new Set() }; let id=0;
+  const oye=(e,f)=>{ if(!M.oyen.has(e)) M.oyen.set(e,new Set()); M.oyen.get(e).add(f); }, calla=(e,f)=>M.oyen.get(e)?.delete(f);
+  const c=vm.createContext({ navigator:{get onLine(){ return M.cree; },serviceWorker:{controller:sello?{}:null,addEventListener:oye,removeEventListener:calla}}, t:k=>k, console, CURLANG:lang,
+    addEventListener:oye, removeEventListener:calla, setInterval:(f,ms)=>{ oye("cada"+ms,f); return f; }, clearInterval:f=>calla("cada60000",f),
+    TextDecoder, Uint8Array, crypto:globalThis.crypto, btoa, useBackClose(){},
+    // El service worker que manda: da lo suyo y baja lo nuevo por detrás; sin red ni copia, la portada con un 200.
+    fetch:async()=>{ M.leidos=(M.leidos||0)+1; const x=M.cache||(M.red?(M.falta?null:NUEVO):"<!doctype html>"); if(M.red&&!M.falta) setImmediate(()=>{ M.cache=NUEVO; });
+      return { ok:x!=null, status:x!=null?200:404, arrayBuffer:async()=>new TextEncoder().encode(x).buffer }; },
     setTimeout:(f,ms)=>{ M.plazos.set(++id,{f,a:M.t+ms}); return id; }, clearTimeout:i=>M.plazos.delete(i),
-    document:{ implementation:{createHTMLDocument:()=>({adoptNode:s=>{ s.remove(); s.fuera=true; }})},
-      createElement:()=>{ const s={remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
+    document:{ implementation:{createHTMLDocument:()=>({adoptNode:s=>{ s.remove(); s.fuera=true; s.ownerDocument=null; }})},
+      documentElement:{dataset:{mc:sello}}, addEventListener:oye, removeEventListener:calla, body:"body",
+      createElement:()=>{ const s={ownerDocument:c.document,remove(){ M.puestos.delete(s); }}; return s; },head:{appendChild:s=>{ M.pedidos++; M.urls.push(s.src); M.puestos.add(s);
       if(M.cuelga){ M.colgados.push(s); return; }
       // Como el worker de la web publicada (hasta PESO 3): contesta con lo que tiene y baja lo nuevo por detrás; sin red ni copia, index.html.
       const tenia=M.cache, sirve=tenia||(M.red?NUEVO:null);
       setImmediate(()=>{ if(sirve) vm.runInContext(sirve,c); s.onload(); if(M.red) M.cache=NUEVO; });
     }}},
-    React:{createElement:(comp,p)=>{ assert.equal(typeof comp,"function","se pinta algo que existe"); return comp.name; }} });
+    ReactDOM:{createPortal:x=>x},
+    React:{createElement:(comp,p,...h)=>{ if(typeof comp==="string") return {p,h}; assert.equal(typeof comp,"function","se pinta algo que existe"); M.props=p; return comp.name; }} });
   M.cree=cree; c.window=c;
   let huecos=[], i=0;
   c.useState=v=>{ const k=i++, h=huecos; if(!(k in h)) h[k]=v; return [h[k],x=>{ h[k]=x; }]; };
+  c.useRef=v=>{ const k=i++; return huecos[k]||(huecos[k]={current:v}); };
   c.useEffect=f=>{ const k=i++; if(!(k in huecos)) huecos[k]=f()||(()=>{}); };
-  vm.runInContext("var mcSello;"+SUYO+PUERTA,c); M.c=c;
+  vm.runInContext(PON+PUERTA,c); M.c=c;
+  M.avisa=e=>[...(M.oyen.get(e)||[])].forEach(f=>f());
+  // Lo que enseña ahora la pantalla que se dejó abierta.
+  M.mira=async()=>{ await M.pasa(3000); return M.pinta(); };
   // Contesta por fin la petición colgada. Como el navegador: la que ya está en otro documento no se ejecuta ni avisa.
   M.llega=async s=>{ if(!s.fuera){ vm.runInContext(NUEVO,c); if(s.onload) s.onload(); } await respira(); };
   // Deja correr el reloj `ms` sin nada pintado, y programa cosas para el minuto que toque.
@@ -46,13 +59,14 @@ function movil({cache=null,red=true,cree=red,src="paneles.js"}){
   // Abre una pantalla y deja correr el reloj hasta `ms`. → lo que queda pintado, o null.
   M.abre=async(comp,ms=9000)=>{
     huecos=[]; const mio=huecos, pinta=()=>{ huecos=mio; i=0; return c.PuertaTrozo({src,comp,p:{showToast:x=>M.avisos.push(x),onClose:()=>{ M.cierres++; }}}); };
-    let v=pinta();
+    M.pinta=pinta; let v=pinta();
     for(const fin=M.t+ms;M.t<=fin&&!v&&!M.cierres;M.t+=100){
       await new Promise(setImmediate); await respira();
       for(const [k,p] of [...M.plazos]) if(p.a<=M.t){ M.plazos.delete(k); p.f(); }
       await respira(); v=pinta();
     }
-    if(v) mio.forEach(x=>typeof x==="function"&&x());
+    // La de «actualización incompleta» se queda abierta: es la que tiene que completarse.
+    if(v&&v!=="MediasHoja") mio.forEach(x=>typeof x==="function"&&x());
     return v;
   };
   return M;
@@ -174,23 +188,42 @@ test("red colgada al dejarlos leídos en reposo (trozosCalienta): al tocar despu
   limpio(M); assert.deepEqual([M.pedidos,M.puestos.size],[2,1]);
 });
 
-/* La actualización a medias (Chatin, 24/12/2026): la página es de una versión y el service worker que manda da lo de la
-   anterior. El sello se lee antes de ejecutar. */
-const conSello=(texto)=>{
-  const M=movil({cache:texto,red:false}); M.medias=0;
-  vm.runInContext('mcSello="2.0-x"',M.c); M.c.mcAMedias=()=>{ M.medias++; M.c._mcMedias={}; };
-  M.c.fetch=async()=>new Response(M.cache);
-  return M;
-};
-for(const [que,texto] of [["de otra versión",lee("src/lazy/paneles.js")+"\n/*mc:1.0-x*/\n"],["de antes del sello",lee("src/lazy/paneles.js")],["que es la página",'<!doctype html><html data-mc="2.0-x">']])
-  test("con sello, un trozo "+que+" no se ejecuta: avisa, cierra y cuenta como actualización a medias",async()=>{
-    const M=conSello(texto);
-    assert.equal(await M.abre("PrivacidadHoja"),null); avisa(M);
-    assert.equal(M.pedidos,0,"no llega a la página"); assert.ok(M.medias>0); assert.equal(typeof M.c.PrivacidadHoja,"undefined");
-  });
-test("con sello, el trozo suyo abre; y si se completa mientras se espera, también",async()=>{
-  const suyo=lee("src/lazy/paneles.js")+"\n/*mc:2.0-x*/\n", M=conSello(suyo);
-  assert.equal(await M.abre("PrivacidadHoja"),"PrivacidadHoja"); limpio(M); assert.equal(M.medias,0);
-  const N=conSello(lee("src/lazy/paneles.js")); N.cree=true; N.a(3000,()=>{ N.cache=suyo; });
-  assert.equal(await N.abre("PrivacidadHoja"),"PrivacidadHoja"); limpio(N);
+/* ACTUALIZACIÓN A MEDIAS (24/12/2026): la portada es de una versión y lo guardado, de otra. */
+const textos=x=>typeof x==="string"?[x]:x&&x.h?x.h.flatMap(textos):[];
+const hoja=M=>textos(M.c.MediasHoja(M.props));
+test("una pieza de otra versión no se ejecuta: se dice en los tres idiomas y no se cierra sola",async()=>{
+  for(const [lang,dice] of [["es","Actualización incompleta"],["en","Update incomplete"],["ca","Actualització incompleta"]]){
+    // El componente existe en la vieja: sin mirar el sello se pintaría el de la otra versión.
+    const M=movil({cache:VIEJO,red:false,sello:"nueva",lang});
+    assert.equal(await M.abre("PrivacidadHoja"),"MediasHoja"); limpio(M);
+    assert.equal(M.pedidos,0,"ninguna etiqueta puesta"); assert.equal(typeof M.c.PrivacidadHoja,"undefined");
+    assert.equal(hoja(M)[0],dice); assert.equal(hoja(M).length,4);
+    assert.equal(M.cache,VIEJO,"la copia que había no se pierde");
+    M.props.onClose(); assert.equal(M.cierres,1,"se puede cerrar");
+  }
+});
+for(const que of ["online","visibilitychange","cada60000","controllerchange"]) test("a medias y abierta, se completa sola al volver la red ("+que+")",async()=>{
+  const M=movil({cache:VIEJO,red:false,sello:"nueva"});
+  assert.equal(await M.abre("PrivacidadHoja"),"MediasHoja");
+  M.avisa(que); assert.equal(await M.mira(),"MediasHoja","sin red sigue diciéndolo"); limpio(M);
+  M.red=M.cree=true; M.avisa(que);
+  assert.equal(await M.mira(),"PrivacidadHoja"); limpio(M);
+  assert.equal([...M.oyen.values()].reduce((n,x)=>n+x.size,0),0,"completa, ya no escucha nada");
+});
+test("a medias, «Reintentar» la completa; con otra versión esperando, entra en ella",async()=>{
+  const M=movil({cache:VIEJO,red:false,sello:"nueva"});
+  await M.abre("PrivacidadHoja"); M.red=M.cree=true; M.props.otra();
+  assert.equal(await M.mira(),"PrivacidadHoja"); limpio(M);
+  const N=movil({cache:VIEJO,red:false,sello:"nueva"}); let entra=0;
+  await N.abre("PrivacidadHoja"); N.c._mcWaiting={}; N.c.__mcApplyUpdate=()=>entra++; N.props.otra();
+  assert.equal(entra,1);
+});
+test("sellada: con lo suyo abre a la primera; un fichero que el servidor no tiene es incompleta; sin red y entera, sin conexión",async()=>{
+  const sello="nueva", bien=lee("src/lazy/paneles.js")+"\n/*mc:nueva*/\n";
+  const M=movil({cache:bien,red:false,sello}); assert.equal(await M.abre("PrivacidadHoja"),"PrivacidadHoja"); limpio(M);
+  assert.match([...M.puestos][0].integrity,/^sha256-.{44}$/,"solo se ejecuta el fichero que se ha leído");
+  const N=movil({sello}); N.falta=true; assert.equal(await N.abre("PrivacidadHoja"),"MediasHoja"); limpio(N);
+  const S=movil({red:false,sello}); assert.equal(await S.abre("PrivacidadHoja"),null); avisa(S);
+  // La misma respuesta, con el arranque sabiendo que el worker que manda es de otra versión.
+  const B=movil({red:false,sello}); B.c.mcMedias=true; assert.equal(await B.abre("PrivacidadHoja"),"MediasHoja"); limpio(B);
 });
