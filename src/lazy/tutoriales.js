@@ -166,7 +166,7 @@ function ttTutoriales(S,d,avisa){
   const E=React.createElement, app=s=>document.querySelector(s);
   const bancos=(f,ya)=>pinta($('[data-p="Bancos"]'),E(TtBancos,{f,ya,banco}));
   const ir=p=>{ pag=p;$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
-    if(p==="Gastos"){ $('[data-p="Gastos"]').scrollTop=0;pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
+    if(p==="Gastos"){ $(".tt-mov").scrollTop=0;pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
   const circulo=()=>[...document.querySelectorAll(".v4-avatar")].find(e=>{ const x=e.getBoundingClientRect();return x.width>0&&x.left>=0&&x.right<=innerWidth+1; });
   /* «Gastos» con lo que va cambiando: la categoría del súper y su límite */
   let supCat="otros", limite=0;
@@ -175,7 +175,7 @@ function ttTutoriales(S,d,avisa){
   const ponLim=n=>{ limite=n;pinta($('[data-c="limite"] .sube'),E(TtLimite,{x:n})); };
   /* «Inicio» de prueba: el límite que se elige y en qué punto va. Con la tarjeta siempre a la misma altura, la pantalla no salta entre pasos. */
   let presu=900;
-  const mes=f=>{ const p=$('[data-p="Mes"]');pinta($(".tt-mes0"),E(TtMes,{x:presu,f}));p.scrollTop=0;p.scrollTop=Math.max(0,donde($(".tt-mes .v42-cycle-section"))[1]-alto()*.2); };
+  const mes=f=>{ const p=$(".tt-mes0");pinta(p,E(TtMes,{x:presu,f}));p.scrollTop=0;p.scrollTop=Math.max(0,donde($(".tt-mes .v42-cycle-section"))[1]-alto()*.2); };
   const ponPresu=n=>{ presu=Math.min(3000,Math.max(100,n));pinta($('[data-c="presu"] .sube'),E(TtPresupuesto,{x:presu})); };
   /* «Usarlos»: la franja se va, la cifra cambia y se deja ver antes de acabar */
   const usa=async()=>{ if(!g.ocupa())return;const id=g.id(),vale=()=>id===g.id()&&S.viva(),f=$(".tt-mes .desp-franja");ella.toque();
@@ -183,10 +183,11 @@ function ttTutoriales(S,d,avisa){
     mes(2);g.marca($(".tt-mes .desp"),6,26);await espera(quieto?1600:2100);if(vale())g.avanza(); };
   /* Suscripciones: `inc`, la que has marcado. `ve()` y `k`: lo que se enseña y a qué altura de la pantalla acaba como mucho. */
   let inc="";
-  const subs=(ve,k)=>{ const p=$('[data-p="Gastos"]');pinta($(".tt-mov"),E(TtSubs,ttSubs(inc)));p.scrollTop=0;if(ve){ const e=ve();p.scrollTop=Math.max(0,donde(e)[1]+e.offsetHeight-k()); } };
+  const subs=(ve,k)=>{ const p=$(".tt-mov");pinta(p,E(TtSubs,ttSubs(inc)));p.scrollTop=0;if(ve){ const e=ve();p.scrollTop=Math.max(0,donde(e)[1]+e.offsetHeight-k()); } };
   const ponInc=n=>{ inc=n;pinta($('[data-c="incluye"] .sube'),E(TtIncluye,{si:n})); };
   const calen=()=>$(".tt-subs .cs-cal"), pregunta=()=>$('.tt-subs [data-testid="sub-pregunta"]'), incluida=()=>$(".tt-subs .cs-lista .cs-va").closest(".cs-fila"), media=()=>alto()*.52;
-  /* la barra de abajo, copiada tal cual y con la pestaña que toca encendida */
+  /* la barra de abajo, copiada tal cual y con la pestaña que toca encendida. Cuelga de la página, que no se desplaza: se desplaza
+     lo de dentro (`.tt-mov`, `.tt-mes0`). Dentro de lo que se mueve subía con ello y tapaba la fila señalada (24/12/2026). */
   const barraDe=(pagina,tour)=>{ const p=$('[data-p="'+pagina+'"]'),v=p.querySelector(".botnav"),n=app(".botnav:not(.tt .botnav)");if(v)v.remove();if(!n)return;const c=n.cloneNode(true),tabs=[...n.querySelectorAll(".botnav-tab")],i=tabs.findIndex(e=>e.dataset.tour===tour),de=tabs.findIndex(e=>e.classList.contains("active"));
     c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));c.classList.remove("botnav-hidden");c.querySelectorAll(".botnav-tab").forEach((e,k)=>{ e.classList.toggle("active",k===i);e.removeAttribute("aria-current"); });
     const ind=c.querySelector(".botnav-ind");if(ind&&i>=0&&de>=0)ind.style.translate=(donde_x(tabs[i])-donde_x(tabs[de]))+"px 0";p.append(c); };

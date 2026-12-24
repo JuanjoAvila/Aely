@@ -121,6 +121,7 @@ function ttEscena(raiz){
 // `clip` y no solo `hidden`: con `hidden`, el foco de un lector de pantalla en una hoja guardada abajo subía la capa y asomaba Inicio.
 const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:clip;color:var(--text);font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .tt .pag{position:absolute;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:contain;background:var(--bg);visibility:hidden;opacity:0;scrollbar-width:none}
+.tt :is(.tt-mov,.tt-mes0){position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 .tt .pag.on{visibility:visible;opacity:1;transition:opacity .22s var(--ease)}
 .tt .pag[data-p="Tut"]{padding:var(--safe-top) max(18px,50% - 262px) calc(26px + var(--safe-bottom))}
 .tt .pag[data-p="Tut"].on{animation:tt-entra .3s var(--ease)}

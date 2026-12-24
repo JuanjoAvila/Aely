@@ -194,6 +194,49 @@ test("Tus suscripciones: se marca la que va con el móvil en el calendario de pr
   expect(errores).toEqual([]);
 });
 
+// La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
+for (const [width, height] of [[412, 755], [360, 640]]) test(`en ${width}x${height} la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width, height });
+  await seccion(page);
+  const mal = [], vistos = {};
+  for (const id of ["banco", "sitio", "despensa", "subs"]) {
+    await tarjeta(page, id).click();
+    vistos[id] = 0;
+    for (let i = 0, dicho = ""; i < 12; i++) {
+      await page.waitForFunction((v) => !document.querySelector(".tt.guia") || (document.querySelector(".tt .boc.on .boc-t") || { textContent: v }).textContent !== v, dicho, { timeout: 15_000 });
+      if (!await page.locator(".tt.guia").count()) break;
+      await page.waitForTimeout(1200);
+      const r = await page.evaluate(() => {
+        const caja = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; };
+        // Lo señalado es el hueco entre las tapas del foco: la de arriba y la de abajo.
+        const cab = document.querySelector(".tt .pag.on .gx-head");
+        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on"), alto: innerHeight, barra: caja(".tt .pag.on .botnav"), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"),
+          cab: cab && getComputedStyle(cab).position === "sticky" ? caja(".tt .pag.on .gx-head") : null };
+      });
+      dicho = r.dicho;
+      if (r.barra) {
+        vistos[id]++;
+        const { barra, luz, globo, cab } = r, di = (x) => mal.push(`${id} ${i}: ${x} ${JSON.stringify({ barra, luz, globo, cab })}`);
+        if (Math.abs(barra.f - r.alto) > 1) di("la barra no toca abajo");
+        // Con una hoja delante, lo señalado es la hoja. La luz lleva unos píxeles de aire alrededor: por eso los 10 de la cabecera.
+        if (!r.hoja) {
+          if (luz.f > barra.y + 1) di("bajo la barra");
+          if (cab && (luz.y + luz.f) / 2 > cab.f && luz.y < cab.f - 10) di("bajo la cabecera");
+          if (luz.y < 0) di("fuera por arriba");
+          if (globo.y < luz.f && globo.f > luz.y) di("bajo el globo");
+        }
+      }
+      await page.locator(".tt .sig").click();
+    }
+    await expect(tarjeta(page, id)).toContainText("Hecho", { timeout: 10_000 });
+    await page.waitForTimeout(1500);
+  }
+  expect(mal).toEqual([]);
+  // Si un día dejan de llevar barra, esto no puede quedarse en verde sin mirar nada.
+  expect(Object.keys(vistos).filter((id) => !vistos[id])).toEqual([]);
+});
+
 test("en inglés, el café de ejemplo se clasifica solo en bares", async ({ page }) => {
   await seedLoggedInDashboard(page, { settings: { lang: "en" } });
   await page.goto("/");
