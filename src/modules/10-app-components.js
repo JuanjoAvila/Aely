@@ -445,7 +445,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      de su fila en la nube. Sin puente (web) TR no está conectado aquí, tenga o no posiciones. */
   useEffect(function(){
     const b=trBridge();
-    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
+    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(trAuthExpiredSaved()?"dead":(r&&r.connected?"ok":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });

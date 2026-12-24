@@ -14,7 +14,8 @@ function puente() {
     isNativePlatform: () => false,
     Plugins: {
       TradeRepublic: {
-        status: async () => ({ connected: window.__trVivo }),
+        // Como la APK: es una marca de «se conectó alguna vez» y sigue en true con la sesión muerta.
+        status: async () => ({ connected: true }),
         login: async () => ({ ok: true, api: "v2", flow: "push", processId: "e2e-v2", countdown: 120 }),
         verify: async () => { window.__trVivo = true; return { ok: true }; },
         sync: async () => {
