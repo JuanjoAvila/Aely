@@ -290,6 +290,9 @@ test("Inversiones v4: vacío accionable", async ({ page }) => {
   await add.getByRole("button",{name:/Cancelar|Cancel|Cancel·la/i}).click();
   await expect(page.locator('[data-inv-add-origin="empty"]')).toBeFocused();
   await page.locator('[data-inv-add-origin="empty"]').click();
+  // La app enfoca el nombre dos fotogramas después de abrir. Sin esperarlo, con la máquina cargada el foco volvía al
+  // nombre a mitad de escribir el valor, que se quedaba vacío y con él «Guardar» apagado (Actions, 22/12/2026).
+  await expect(add.locator('[data-field="inv-name"]')).toBeFocused();
   await add.locator('[data-field="inv-name"]').fill("Fondo de prueba");
   await add.locator('[data-field="inv-value"]').fill("1250,50");
   await add.locator('[data-field="inv-cost"]').fill("1000");
@@ -317,6 +320,7 @@ test("Inversiones v4: el alta global devuelve el foco al CTA nuevo al cancelar y
   await add.getByRole("button",{name:/Cancelar|Cancel|Cancel·la/i}).click();
   await expect(global).toBeFocused();
   await global.click();
+  await expect(add.locator('[data-field="inv-name"]')).toBeFocused(); // el mismo foco tardío que en el vacío
   await add.locator('[data-field="inv-name"]').fill("Alta global");
   await add.locator('[data-field="inv-value"]').fill("50");
   await add.getByRole("button",{name:/Guardar|Save|Desa/i}).click();
