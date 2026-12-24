@@ -1,0 +1,16 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/recibos-apertura-ligera.spec.mjs e2e/apuntar-ficha-apertura-ligera.spec.mjs"
+ ],
+ "maquinas": [
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d t=f1,f12 x4 n9 m17 corto arranque",
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d t=f1,f12 x4 n9 m17 corto arranque",
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d t=f1,f12 x4 n9 m17 corto arranque",
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d x4 n9 m17",
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d x4 n9 m17",
+  "grande b=01fe7b78d40215cda6cdbd9b7e098363ce84df9d x4 n9 m15 igual",
+  "vacia solounit unit=compras-identicas-ids,fin11-absorption-pending,fin15-book-preference,fin19-cross-bank-identity,fin19-r2-identity,fin19-r3-chain,fin19-r3-scope-cost,fin19-r4-pull-counter,fin19-r4-renamed-widget,fin19-r5-counter,fin19-r5-remote-rename,finance-core,ingest-native-phase1,ingest-native-slots,inicio-deuda-futura,inicio-v42,ob-iguales-ordinal,recibo-invariante,recibos-238-fijos-dobles,refund-polarity,widget-app-misma-fila,widget-inicio-paridad,pull-historico-entero,pull-sin-cambios,nube-igual-conserva,cuenta-corregida,dividendo-vaiven,categoria-manual-persistente,subida-ob,i18n-keys,security,relevant-tests,dia-madrid-sin-intl,apertura-fluida,gasto-real-medio,pull-a-ratos,presupuesto-rendimiento,cuotas-deudas,datos-delegados-cliente,dobles-conteos-282,fin04-commit,fin04-plan-three-way,fin10-absorption-scope,fin15-pendiente-contabilizada,goals-review-remates,goals-review2-remates,goals-three-way,hist-book-reference,ingreso-categoria,inversion-a-mano,merge-expenses-cloud,meta-aportacion,metas-pull-transport,nomina-reenviada,nueva-contrasena,own-transfer-confirm,recibos-bajas-y-union,retirada-bancaria,sesion-cerrada,tr-emparejado-nogo2,tr-emparejado-revision,versiones-gasto",
+  "vacia sinmin todo solounit"
+ ]
+}
