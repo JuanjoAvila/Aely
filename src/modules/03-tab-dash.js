@@ -526,12 +526,12 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           ajusta({helpAiOk:!!ok,helpAiAsked:true});
         })})); }catch(e){}
       }}),
-      globito && React.createElement(GlobitoArdilla,{dueno:state._historyOwner,onClick:function(){ ajusta({globito:true}); }}),
+      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
       React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
         onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),
     // Un banco caído deja el patrimonio de aquí desfasado: se dice aquí también (DIS-23).
-    React.createElement(AvisoBancoFranja,{issues:state.bankIssues,dueno:state._historyOwner}),
+    React.createElement(AvisoBancoFranja,{issues:state.bankIssues}),
 
     /* B4 — entre splash fuera y nube lista: siluetas, no ceros. Si se pintan detrás del splash
        nadie las ve (misma trampa que el count-up). prefers-reduced-motion: sin brillo (CSS). */
@@ -756,7 +756,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
             React.createElement("span",{className:"tx"}, t("v4_recent_first")),
             React.createElement("span",{className:"chev","aria-hidden":"true"}, "›"))
         : React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
-          recent.map(function(e){
+          recent.slice(1).map(function(e){
               const c=catOf(e.category); const pos=e.amount<0;
               // El cargo de un recibo se ve igual que en Gastos: atenuado y diciendo de cuál es.
               const recibo=reciboEtiqueta(state,e);

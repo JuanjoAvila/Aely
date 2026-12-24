@@ -31,6 +31,9 @@
     '.cs-nueva{min-height:44px;margin-left:auto;padding:0 4px;border:0;background:none;display:flex;align-items:center;gap:6px;color:var(--mint-hi);font:700 14px Manrope,sans-serif;text-align:left;cursor:pointer;}.cs-nueva svg{flex:none;}'+
     '.cs-solo{display:flex;justify-content:center;margin-top:8px;}.cs-solo .cs-nueva{margin:0;}'+
     '.cs-fila{width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:12px 16px;margin-bottom:6px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer;}'+
+    '.cs-ic{width:44px;height:44px;box-sizing:border-box;border-radius:22px;flex:none;display:grid;place-items:center;font-size:20px;}'+
+    // Lo que ya viene dentro de un recibo: aro a rayas, sin relleno y sin importe.
+    '.cs-ic.va{background:none!important;border:1.5px dashed;}'+
     /* El importe va al lado mientras la palabra más larga del nombre quepa entera; si no, baja él. Lo decide la letra pintada y no
        un ancho fijo: en Linux «Subscription» ocupa un pelo más y a 412 con Enorme se partía en la ficha (23/12/2026). */
     '.cs-tx{flex:1 1 min-content;min-width:0;max-width:calc(100% - 58px);display:flex;flex-direction:column;}.cs-cab .cs-tx{max-width:calc(100% - 66px);}'+
@@ -40,23 +43,25 @@
     '.cs-rev{color:var(--tan);font-weight:700;}'+
     '.cs-am{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;}'+
     ".cs-am b{font:600 19px/1.35 'Fraunces',Georgia,serif;white-space:nowrap;}"+
-    '.cs-va{display:grid;place-items:center;flex:none;border:1.5px dashed var(--muted);}.cs-pag>.ico-de,.cs-pag>.cs-va{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
+    '.cs-pag .cs-ic{opacity:.62;}.cs-pag .cs-nm,.cs-pag b{color:var(--muted);}'+
     /* Con letra Enorme en un móvil de 360 el importe dejaba al nombre 74 px (23/12/2026). Como en Recibos: el nombre ocupa todo el
        ancho y el importe baja. */
-    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila>.ico-de,.cs-estrecho .cs-fila>.cs-va{grid-row:1/3;}'+
+    '.cs-estrecho .cs-tx{max-width:none;}.cs-estrecho .cs-am{margin-left:0;}.cs-estrecho .cs-fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 12px;padding:12px;}.cs-estrecho .cs-fila .cs-ic{width:36px;height:36px;font-size:17px;grid-row:1/3;}'+
     '.cs-estrecho .cs-fila .cs-am{flex-direction:row-reverse;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;}.cs-estrecho .cs-fila .cs-am>*{white-space:nowrap;}'+
     '.cs-estrecho .cs-cab{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:14px;}.cs-estrecho .cs-cab .cs-am{grid-column:2;align-items:flex-start;margin-top:-8px;}'+
     '.cs-ok{color:var(--mint-hi);font-weight:700;}'+
+    '.cs-con{width:26px;height:26px;border-radius:13px;display:grid;place-items:center;font-size:14px;background:var(--surface-2);}'+
     ".cs-vacio{display:flex;flex-direction:column;align-items:center;gap:16px;padding:84px 20px;text-align:center;font:500 26px/1.2 'Fraunces',Georgia,serif;}"+
     '.cs-vacio div{width:76px;height:76px;border-radius:38px;display:grid;place-items:center;background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint-hi);}'+
     '.cs-ficha{display:flex;flex-direction:column;gap:14px;}'+
     '.cs-ficha h1{margin:0;font-size:20px;font-weight:700;line-height:1.35;outline:0;overflow-wrap:break-word;}'+
-    '.cs-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;}.cs-cab .cs-am b{font-size:24px;}'+
+    '.cs-cab{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;}.cs-cab .cs-ic{width:52px;height:52px;border-radius:26px;font-size:24px;}.cs-cab .cs-am b{font-size:24px;}'+
     '.cs-hist{background:var(--bg);border-radius:16px;padding:4px 0;}.cs-hist div{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;}.cs-hist b{font-weight:600;white-space:nowrap;padding-left:8px;}'+
     '.cs-lleva{display:flex;flex-direction:column;gap:10px;}.cs-lleva>.cs-me{padding-left:4px;}.cs-lleva.una{flex-direction:row;align-items:center;justify-content:space-between;}'+
     '.cs-pills{display:flex;flex-wrap:wrap;gap:8px;}'+
-    '.cs-pill{min-height:44px;padding:0 15px 0 9px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;align-items:center;gap:8px;font:600 15px Manrope,sans-serif;text-align:left;cursor:pointer;}'+
-    '.cs-pill.otra{padding-left:12px;border-style:dashed;border-color:var(--muted-2);background:none;}'+
+    '.cs-pill{min-height:44px;padding:0 15px 0 12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);color:inherit;display:flex;align-items:center;gap:8px;font:600 15px Manrope,sans-serif;text-align:left;cursor:pointer;}'+
+    '.cs-pill i{font-style:normal;font-size:17px;}'+
+    '.cs-pill.otra{border-style:dashed;border-color:var(--muted-2);background:none;}'+
     '.cs-pill.si{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--surface));}'+
     '.cs-mas{width:44px;height:44px;padding:0;border-radius:22px;display:grid;place-items:center;border:1.5px dashed var(--muted-2);background:none;color:inherit;cursor:pointer;}'+
     '.cs-pill,.cs-mas,.cs-que button{transition:transform .16s var(--ease);}.cs-pill:active,.cs-mas:active,.cs-que button:active{transform:scale(.95);}'+
@@ -70,7 +75,7 @@
     '.cs-btn{min-height:44px;width:100%;border:0;border-radius:16px;background:none;color:var(--muted);font:600 14px Manrope,sans-serif;cursor:pointer;}'+
     '.cs-btn:disabled{opacity:.45;cursor:default;}'+
     '.cs-btn.p{min-height:50px;background:var(--mint);color:var(--on-mint);font-weight:700;font-size:16px;}'+
-    '.cs-clave{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;padding:4px 0;}.cs-clave i{width:32px;height:32px;box-sizing:border-box;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:800;}'+
+    '.cs-clave{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:600;padding:4px 0;}.cs-clave i{width:32px;height:32px;box-sizing:border-box;border-radius:16px;display:grid;place-items:center;font-style:normal;font-weight:800;}'+
     '.cs-snack{position:fixed;left:50%;bottom:calc(80px + var(--safe-bottom));z-index:205;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 6px 0 18px;border-radius:24px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;transform:translate(-50%,0);animation:cs-sube .28s var(--ease);}'+
     '.cs-snack span{min-width:0;padding:8px 12px 8px 0;}'+
     // El verde fijo se lee sobre el blanco de los temas oscuros; en el claro el aviso es oscuro y va en menta clara.
@@ -90,7 +95,27 @@
   document.head.appendChild(estilo);
 
   var h=React.createElement, DIA=864e5;
-  // Lo que suele venir dentro de un recibo, por su nombre. Las cinco últimas, tras «Más».
+  /* Icono y color por el nombre (`recNorm`): la categoría es la misma para casi todas y un calendario entero de televisores
+     no dice nada. Lo que no se reconoce lleva el de su categoría. */
+  var PINTAS=[
+    [/\b(spotify|music|musica|deezer|tidal|soundcloud)\b/,"🎧","#9BD0E0"],
+    [/\b(dazn|deporte|esports|sport|sports|nba|futbol)\b/,"⚽","#8FD694"],
+    [/\b(playstation|psn|xbox|nintendo|game pass|steam|gaming|juegos)\b/,"🎮","#7B8CDE"],
+    [/\b(icloud|google one|google storage|dropbox|onedrive|nube|cloud|nuvol|drive|backup)\b/,"☁️","#7FB5E8"],
+    [/\b(prensa|premsa|news|diario|periodico|times|revista|substack)\b/,"📰","#6A9FD8"],
+    [/\b(audible|kindle|storytel|libros|nextory|scribd)\b/,"📚","#E6C36A"],
+    [/\b(gimnasio|gym|fitness|basic fit|mcfit|strava)\b/,"🏋️","#E8A26A"],
+    [/\b(youtube|youtubepremium|twitch|video|videos|filmin|prime video|primevideo|amazon prime|amznprime)\b/,"🎬","#C58BE8"],
+    [/\b(netflix|hbo|hbomax|disney|disneyplus|series|skyshowtime|apple tv|movistar plus)\b/,"📺","#E86F8F"]
+  ];
+  var vistas=new Map();
+  function pinta(q){
+    var k=q.nombre+"|"+q.cat, p=vistas.get(k); if(p) return p;
+    var n=recNorm(q.nombre), x=PINTAS.find(function(y){ return y[0].test(n); });
+    if(x) p={icon:x[1],color:x[2]}; else { var c=catOf(q.cat); p={icon:c.icon,color:c.color}; }
+    vistas.set(k,p); return p;
+  }
+  // Lo que suele venir dentro de un recibo, por su nombre y con el icono de siempre: sin logos. Las cinco últimas, tras «Más».
   var CONOCIDAS=["Prime Video","Netflix","HBO Max","Disney+","SkyShowtime","Apple TV","DAZN","Movistar Plus+","Spotify","YouTube Premium","Filmin"], DE_ENTRADA=6;
   // Escrita a mano («netflix», «NETFLIX ») es la de la lista, con su nombre bien puesto.
   function nombreDe(x){ x=String(x||"").replace(/\s+/g," ").trim().slice(0,40); return CONOCIDAS.find(function(n){ return recNorm(n)===recNorm(x); })||x; }
@@ -103,11 +128,6 @@
   }
   function alta(x){ return x.charAt(0).toUpperCase()+x.slice(1); }
   function mesNom(ym){ return monthLong(csAM(ym).m-1); }
-  // Lo que ya viene dentro de otro recibo va con su aro a rayas y el cuadro más pequeño dentro.
-  function icono(nombre,cat,z,va){
-    var i=h(IconoDe,{nombre:nombre,cat:cat,size:va?z-9:z});
-    return va?h("span",{className:"cs-va",style:{width:z,height:z,borderRadius:z*0.275}},i):i;
-  }
   function euros(n){ return n==null?"—":eur(n); }
   function cuando(q,ym,hoy){
     if(q.pag||!q.dia) return ""; var a=csAM(ym), n=Math.round((Date.UTC(a.y,a.m-1,q.dia)-Date.UTC(hoy.y,hoy.m-1,hoy.d))/DIA);
@@ -166,20 +186,20 @@
   }
 
   function Fila(p){
-    var q=p.q, rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—";
+    var q=p.q, s=pinta(q), rev=!q.pag&&pide(q.item), f=q.dia?fecha(p.ym,q.dia,{weekday:"long",day:"numeric"}):"—", con=q.con?pinta({nombre:q.con,cat:q.item.va.cat}):null;
     return h("button",{type:"button",className:"cs-fila"+(q.pag?" cs-pag":""),"data-key":q.key,"data-testid":"sub-fila",onClick:function(){ p.abre(q.item); }},
-      icono(q.nombre,q.cat,p.estrecho?36:44,q.dentro),
+      h("span",{className:"cs-ic"+(q.dentro?" va":""),"aria-hidden":true,style:{background:s.color+"22",borderColor:s.color}},s.icon),
       h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},q.nombre),
         h("span",{className:"cs-me"},q.sinRecibo?h("span",{className:"cs-rev"},t("cs_sinrecibo")):q.dentro?tf("cs_vacon",{x:q.con})
           :!rev?f:q.dos?h("span",{className:"cs-rev"},t("cs_dos")):h(React.Fragment,null,h("span",{className:"cs-rev"},t("cs_revisar"))," · "+f))),
-      h("span",{className:"cs-am"},q.dentro?q.con?h(IconoDe,{nombre:q.con,cat:q.item.va.cat,size:26}):h("span",{"aria-hidden":true},"—"):h("b",null,euros(q.imp)),
+      h("span",{className:"cs-am"},q.dentro?h("span",{className:"cs-con","aria-hidden":true},con?con.icon:"—"):h("b",null,euros(q.imp)),
         h("span",{className:"cs-me"+(q.pag&&!q.suelto?" cs-ok":"")},q.suelto?t("cs_aparte"):q.pag?"✓ "+t("cs_pagada"):cuando(q,p.ym,p.hoy))));
   }
 
   function Pregunta(p){
-    var f=p.f;
+    var f=p.f, s=pinta({nombre:f.name,cat:f.category||"telefonia"});
     return h("button",{type:"button",className:"cs-fila","data-testid":"sub-pregunta",onClick:p.abre},
-      h(IconoDe,{nombre:f.name,cat:f.category||"telefonia",size:p.estrecho?36:44}),
+      h("span",{className:"cs-ic","aria-hidden":true,style:{background:s.color+"22"}},s.icon),
       h("span",{className:"cs-tx"},h("span",{className:"cs-nm"},tf("cs_inc_q",{x:f.name})),
         h("span",{className:"cs-me"},h("span",{className:"cs-rev"},t("cs_revisar"))," · Prime Video, Netflix…")));
   }
@@ -201,10 +221,10 @@
     var cab=function(x){ return h("h1",{id:id,ref:tit,tabIndex:-1},x); };
     var cuerpo;
     if(f.modo==="info") cuerpo=[cab(t("cs_titulo")),h("div",{key:"l"},[
-        [h("i",{style:{borderRadius:16,background:"var(--mint)",color:"var(--on-mint)"}},p.m.hoy.d),t("cs_l_hoy")],[h("i",{style:{color:"var(--mint-hi)"}},"✓"),t("cs_l_pag")],
+        [h("i",{style:{background:"var(--mint)",color:"var(--on-mint)"}},p.m.hoy.d),t("cs_l_hoy")],[h("i",{style:{color:"var(--mint-hi)"}},"✓"),t("cs_l_pag")],
         [h("i",null,h("b",{style:{width:10,height:10,borderRadius:5,background:"var(--tan)"}})),t("cs_revisar")],[h("i",{style:{border:"1.5px dashed var(--muted)"}}),t("cs_l_dentro")]
       ].map(function(x,i){ return h("div",{key:i,className:"cs-clave"},x[0],x[1]); }))];
-    var pill=function(k,x,si,fn,cls){ return h("button",{key:k,type:"button",className:"cs-pill"+(si?" si":"")+(cls||""),"aria-pressed":si==null?undefined:si,onClick:fn},h(IconoDe,{nombre:x.nombre,cat:x.cat,size:26}),x.nombre); };
+    var pill=function(k,x,si,fn,cls){ return h("button",{key:k,type:"button",className:"cs-pill"+(si?" si":"")+(cls||""),"aria-pressed":si==null?undefined:si,onClick:fn},h("i",{"aria-hidden":true},pinta(x).icon),x.nombre); };
     // Recibos y suscripciones, cada grupo en su sitio.
     var sitios=function(es,fn){ return [false,true].map(function(sub){
       var l=f.donde.filter(function(o){ return !!o.sub===sub; });
@@ -221,13 +241,13 @@
         rx&&h("button",{key:"n",type:"button",className:"cs-btn","data-sub-accion":"ninguna",onClick:hace(function(){ return p.acciones.ninguna(rx); })},t("cs_ninguna"))];
     }
     else if(f.modo!=="info"){
-      var it=f.it, q=f.q, dentro=!!it.dentro, rec=dentro?it.va:it.dos?it.dos.va:null, dos=!!it.dos&&!dentro, act=p.acciones;
+      var it=f.it, s=pinta(it), q=f.q, dentro=!!it.dentro, rec=dentro?it.va:it.dos?it.dos.va:null, dos=!!it.dos&&!dentro, act=p.acciones;
       var dia=dentro&&it.recibo?dayIn(it.recibo):q&&q.dia, meta=dentro?(rec?tf("cs_vacon",{x:rec.nombre}):t("cs_sinrecibo")):frec(it);
       if(dia&&it.per!=="semana") meta+=" · "+tf("cs_dia",{d:dia});
       var otra=it.duda&&(it.duda.recibo||it.duda.item), otraNom=otra&&(otra.name||otra.nombre);
       var boton=function(k,txt,fn,cls){ return h("button",{key:k,type:"button",className:"cs-btn"+(cls||""),"data-sub-accion":k,onClick:hace(fn)},txt); };
       cuerpo=[
-        h("div",{key:"c",className:"cs-cab"},icono(it.nombre,it.cat,52,dentro),
+        h("div",{key:"c",className:"cs-cab"},h("span",{className:"cs-ic"+(dentro?" va":""),"aria-hidden":true,style:{background:s.color+"22",borderColor:s.color}},s.icon),
           h("div",{className:"cs-tx"},cab(it.nombre),h("span",{className:"cs-me"},meta)),
           !dentro&&h("span",{className:"cs-am"},h("b",null,euros(f.imp)))),
         it.vuelve&&h("div",{key:"v",className:"cs-dos"},h("span",{className:"cs-rev"},t("gv5_sub_vuelve"))),
@@ -299,7 +319,7 @@
     var f0=React.useState(null), ficha=f0[0], setFicha=f0[1];
     var s0=React.useState(null), snack=s0[0], setSnack=s0[1];
     var dicho=React.useRef(null), turno=React.useRef(0), hecho=React.useRef(0), mudo=React.useRef(false), trasQuitar=React.useRef(null);
-    var logos=useMarcas(), vacia=!m.items.length, estrecho=ancho>0&&ancho<280;
+    var vacia=!m.items.length, estrecho=ancho>0&&ancho<280;
     var min=React.useMemo(function(){ return m.items.reduce(function(a,it){ return it.filas.length?Math.min(a,csYmDe(String(it.filas[0].e.date))):a; },m.hoy.ym); },[m]), max=m.hoy.ym+12;
     var donde=React.useMemo(function(){ return m.donde(null); },[m]);
 
@@ -321,7 +341,7 @@
     React.useLayoutEffect(function(){
       if(vacia) return undefined;
       var capa=raiz.current.parentElement, vivo=true, o={cal:R.cal,quieta:R.quieta,anillas:R.anillas,hueco:R.hueco,ardilla:R.ardilla,aro:R.aro,
-        ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:function(q){ return iconoDe(q.nombre,q.cat); }, hoy:m.hoy, min:min, max:max,
+        ancho:function(){ return capa.clientWidth; }, zoom:gxZoom, cobros:function(k){ return mRef.current.mes(k).cobros; }, pinta:pinta, hoy:m.hoy, min:min, max:max,
         linea:linea, fuera:fuera, elige:setDia, posada:function(k){ turno.current++; setDia(null); setVista({k:k,dia:null}); }};
       // En tableta se desliza la sección; en el móvil, la página.
       R.suelo=Suelo(function(){ return R.lista; },raiz.current.closest(document.documentElement.classList.contains("mc-ancho")?".gx-secc":".page"));
@@ -343,7 +363,7 @@
       R.o.hoy=m.hoy; R.o.min=min; R.o.max=max; antes.current=m;
       if(otro||lim) a.fuentes(); else a.refresca();
       if(!a.volando()) linea(a.mes());
-    },[m,min,max,p.l10n,logos]);
+    },[m,min,max,p.l10n]);
     React.useLayoutEffect(function(){ if(R.lista) R.lista.classList.remove("fuera"); },[vista]);
     // Antes de que nadie mida la página con la lista nueva: medirla ya la recoloca.
     React.useInsertionEffect(function(){ if(R.suelo) R.suelo.aguanta(); },[vista,m]);
@@ -458,7 +478,7 @@
         var n=nombreDe(raw); if(!n) return;
         enFicha(function(f){ return CONOCIDAS.concat(f.propias).indexOf(n)>=0?{}:{propias:f.propias.concat(n)}; }); elige(n,true);
       }); }});
-    var preguntas=m.preguntas.map(function(f){ return h(Pregunta,{key:"p:"+f.id,f:f,estrecho:estrecho,abre:function(){ apunta(f); }}); });
+    var preguntas=m.preguntas.map(function(f){ return h(Pregunta,{key:"p:"+f.id,f:f,abre:function(){ apunta(f); }}); });
     var nueva=donde.length>0&&h("button",{type:"button",className:"cs-nueva",onClick:function(){ apunta(null); }},cruz(2.6),t("cs_anade"));
     var aviso=snack&&ReactDOM.createPortal(h("div",{className:"cs-snack",role:"status","data-testid":"sub-aviso"},h("span",null,snack.txt),
       h("button",{type:"button",onClick:function(){ setSnack(null); snack.deshacer(); }},t("f_undo"))),document.body);
@@ -498,7 +518,7 @@
       h("section",{className:"cs-lista",ref:refs.lista,"data-testid":"sub-lista"},h("div",{className:"cs-tit"},h("h2",null,titulo),nueva),
         // Se pregunta en el mes de hoy; mirando otro mes o un día, no.
         k===m.hoy.ym&&vista.dia==null&&preguntas,
-        l.map(function(q,i){ return h(Fila,{key:q.key+"-"+(q.dia||0)+"-"+i,q:q,ym:k,hoy:m.hoy,abre:abre,estrecho:estrecho}); })),
+        l.map(function(q,i){ return h(Fila,{key:q.key+"-"+(q.dia||0)+"-"+i,q:q,ym:k,hoy:m.hoy,abre:abre}); })),
       hoja,aviso);
   }
   window.calSubsModelo=csModelo;
