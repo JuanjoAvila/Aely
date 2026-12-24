@@ -130,6 +130,8 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;color:var(-
 .tt .tt-si .tt-logo{outline:3px solid var(--mint);outline-offset:2px}
 .tt .tt-hoja{padding:10px 18px calc(22px + var(--safe-bottom))}
 .tt .tt-hoja .sub-push-h h1{flex:1;font-size:20px}
+.tt .tt-hoja .v4-ficha-cat{text-align:center}
+.tt .tt-hoja .v4-ficha-concept{margin-bottom:14px}
 .tt .tt-per{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 0;text-align:center}
 .tt .tt-per h1{font-size:21px}
 .tt .tt-per p{color:var(--muted);font-size:15.5px;line-height:1.45;margin-bottom:8px}

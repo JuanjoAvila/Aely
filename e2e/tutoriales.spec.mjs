@@ -9,9 +9,26 @@ const boc = (page) => page.locator(".tt .boc");
 // Mientras ella cambia de sitio, los toques no pasan de paso: se espera a que llegue, como quien lee.
 const sigue = async (page) => { await page.waitForTimeout(1200); await boc(page).getByRole("button", { name: /^(Siguiente|Listo)$/ }).click(); };
 const tarjeta = (page, id) => page.locator('.tt [data-tu="' + id + '"]');
-// Lo que no puede cambiar: el estado sin sus sellos de hora, y los gastos.
-const datos = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); delete s._savedAt; delete s.lastSync;
-  return JSON.stringify([s.accounts, s.budget, s.fixed, s.debts, s.goals, s.settings, localStorage.getItem("micartera_v3_exp")]); });
+// Lo que no puede cambiar: el estado entero (solo se quitan los sellos de hora y de sincronía) y los gastos.
+const datos = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); for (const k of ["_savedAt", "lastSync", "lastBackup", "_stateSync", "_goalSync", "_planSync"]) delete s[k];
+  return JSON.stringify([s, localStorage.getItem("micartera_v3_exp")]); });
+const aro = async (page) => { await page.waitForTimeout(1200); const a = await page.locator(".tt .aro").first().boundingBox(); return [a.x + a.width / 2, a.y + a.height / 2]; };
+// Un lector de pantalla puede pulsar el botón por debajo de la guía: con la nube puesta, ni guarda ni sube.
+async function vigila(page) {
+  const nube = () => page.evaluate(() => JSON.stringify([window.__e2eCloudRows.expenses || [], window.__e2eStateWrites || 0]));
+  expect(await page.evaluate(() => cloud.enabled()), "con la nube puesta").toBe(true);
+  // La app recién abierta sube lo suyo y hace la copia del día: se empieza a contar cuando ha terminado.
+  await expect.poll(() => page.evaluate(() => !!JSON.parse(localStorage.getItem("micartera_v3")).lastBackup), { timeout: 20_000 }).toBe(true);
+  await expect(async () => { const a = await nube(); await page.waitForTimeout(1500); expect(await nube()).toBe(a); }).toPass({ timeout: 20_000 });
+  const antes = await datos(page), subido = await nube(), subidas = [];
+  page.on("request", (r) => { if (r.method() !== "GET") subidas.push(r.method() + " " + r.url()); });
+  return async () => {
+    await page.waitForTimeout(800);
+    expect(await datos(page), "no guarda").toBe(antes);
+    expect(await nube(), "ni sube").toBe(subido);
+    expect(subidas, "ni pide nada al servidor").toEqual([]);
+  };
+}
 async function seccion(page) {
   await seedLoggedInDashboard(page);
   await page.goto("/");
@@ -77,6 +94,42 @@ test("Apunta un gasto: rellena la hoja de verdad delante de ti y no lo guarda, t
   await expect(hoja).toHaveCount(0);
   await expect(tarjeta(page, "gasto")).toContainText("Hecho", { timeout: 10_000 });
   expect(await datos(page)).toBe(antes);
+});
+
+test("Cada gasto en su sitio: categoría y límite se practican con gastos inventados, y nada cambia", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page);
+  await tarjeta(page, "sitio").click();
+  await expect(boc(page)).toContainText("Toca un gasto");
+  await page.mouse.click(...await aro(page));
+  await expect(boc(page)).toContainText("Elige su categoría");
+  await page.waitForTimeout(1200);
+  const ficha = page.locator('.tt [data-c="cat"]');
+  await ficha.locator(".v4-ficha-done").evaluate((b) => b.click()); // sin elegir, no sigue
+  await expect(boc(page)).toContainText("Elige su categoría");
+  await ficha.locator('[data-testid$="-super"]').click({ force: true });
+  await expect(ficha.locator('[data-testid$="-super"]')).toHaveAttribute("aria-pressed", "true");
+  await ficha.locator(".v4-ficha-done").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("Fuvy la recuerda");
+  await igual();
+  await sigue(page);
+  await page.mouse.click(...await aro(page));
+  // Con el dedo puesto, como en la app: el límite se abre sin soltar.
+  await expect(boc(page)).toContainText("Mantén pulsado");
+  await page.mouse.move(...await aro(page));
+  await page.mouse.down();
+  await expect(boc(page)).toContainText("Elige cuánto", { timeout: 3_000 });
+  await page.mouse.up();
+  await page.waitForTimeout(1200);
+  const limite = page.locator('.tt [data-c="limite"]');
+  await limite.locator(".chip").nth(1).click({ force: true });
+  await limite.locator(".tt-ok").evaluate((b) => b.click());
+  await expect(boc(page)).toContainText("ya tiene su límite");
+  await expect(page.locator('.tt .gx-cat[data-cat="super"]')).toContainText("200");
+  await igual();
+  await sigue(page);
+  await expect(tarjeta(page, "sitio")).toContainText("Hecho", { timeout: 10_000 });
+  await igual();
 });
 
 test("a medias: Atrás para la guía y sigues en Tutoriales; otro Atrás vuelve a Ajustes", async ({ page }) => {
