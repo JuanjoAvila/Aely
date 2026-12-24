@@ -316,6 +316,7 @@ const steps = [
   ["recibo-sin-marca-cache", ["node", "tests/recibo-sin-marca-cache.test.mjs"]],
   ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
   ["despensa", ["node", "tests/despensa.test.mjs"]],
+  ["chat-ardilla", ["node", "tests/chat-ardilla.test.mjs"]],
   ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
   ["plan-cifras-255", ["node", "tests/plan-cifras-255.test.mjs"]],
   ["plan-fin-deuda", ["node", "tests/plan-fin-deuda.test.mjs"]],
