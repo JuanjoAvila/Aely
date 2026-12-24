@@ -649,6 +649,40 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
     }).catch(function(){});
   });
 }
+/* UNA PÁGINA NUEVA NO ARRANCA CON LOS TROZOS DE LA ANTERIOR (Chatin, 24/12/2026). El service worker que manda
+   en un salto es el de la versión VIEJA, y el de la 4.26.330 guarda la página nueva nada más bajar: si la red cae ahí,
+   al reabrir salía la nueva con las pantallas de la otra, y las que estrenaba decían «Sin conexión». Ese worker ya está
+   en los aparatos, así que lo mira la página, antes de montar nada: la caché que contesta es la primera, y su nombre
+   dice de qué versión es. Si es otra, se repone SU portada (se guardó dos veces, «./» y «./index.html», y solo se pisa la
+   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse.
+   Ante cualquier duda se arranca como siempre: sin copia entera, con un enlace de la nube o del banco en la dirección
+   (recargar podría gastarlo), si la caché no contesta en 2 s o si ya se volvió hace nada. */
+function mcVersionEntera(sigue){
+  var tope=0, listo=function(){ if(tope){ clearTimeout(tope); tope=0; sigue(); } };
+  tope=setTimeout(listo,2000);
+  try{
+    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash||window._mcEnlace) return listo();
+    var de=function(r){ return r?r.clone().text().then(function(h){ return (h.match(/APP_VERSION: ?"([^"]+)"/)||[])[1]; }):Promise.resolve(); };
+    caches.keys().then(function(ks){
+      var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
+      var ver=manda&&manda.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,"");
+      if(!ver||ver===CONFIG.APP_VERSION||Date.now()-(+sessionStorage.getItem("_mcVuelta")||0)<5000) return listo();
+      return caches.open(manda).then(function(c){
+        return Promise.all(["./","./index.html"].map(function(u){ return c.match(u); })).then(function(rs){
+          return Promise.all(rs.map(de)).then(function(vs){
+            var buena=rs[vs.indexOf(ver)];
+            if(!buena||!tope) return listo();
+            return c.put(location.href,buena).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
+              if(v!==ver||!tope) return listo();
+              sessionStorage.setItem("_mcVuelta",String(Date.now()));
+              clearTimeout(tope); tope=0; location.reload();
+            });
+          });
+        });
+      });
+    }).catch(listo);
+  }catch(e){ listo(); }
+}
 /* PINTAR EL SPLASH ANTES DE MONTAR LA APP. `render()` aquí mismo encadena con el parseo del
    bundle sin soltar el hilo, así que el navegador no llegaba a pintar NADA hasta tener el árbol
    de React entero: pantalla negra y splash invisible (vídeo del usuario, 2026-07-25). Dos rAF
@@ -674,6 +708,7 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
     if(typeof requestAnimationFrame!=="function"){ montar(); return; }
     requestAnimationFrame(function(){ requestAnimationFrame(montar); });
   };
+  mcVersionEntera(function(){
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";
   if(typeof ensureLangPack==="function"){
     // ready null = no llegó ni es (sin red y sin caché): se monta igual en es con lo que haya.
@@ -682,6 +717,7 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
       trasSplash();
     }, trasSplash);
   } else trasSplash();
+  });
 })();
 // Tras pintar Resumen: carga Sentry sin pelearse con el arranque (antes bloqueaba ~340 KB).
 mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
