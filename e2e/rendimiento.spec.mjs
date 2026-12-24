@@ -153,7 +153,7 @@ test("parseDate cachea: repetir el trabajo del histórico no cuesta lo mismo la 
    porque se reconvertía cada fila, se adivinaba otra vez cada categoría y el estado se rehacía
    entero solo por cambiar `lastSync`. Aquí no se cronometra nada: se cuenta el trabajo, que es lo
    que no depende de la máquina. Con la nube trayendo lo mismo, la vuelta tiene que leerla (la
-   prueba de lectura del widget y «Última sincronización» la necesitan) y no hacer nada más. */
+   prueba de lectura del widget y «Última actualización» la necesitan) y no hacer nada más. */
 test("volver a primer plano con la nube igual: ni filas reconvertidas, ni categorías, ni escrituras", async ({ page }) => {
   const exp = historico(3000).map((e, i) => (i % 4 === 0 ? { ...e, category: "otros" } : e));
   const rows = exp.map((e) => ({ id: e.id, fecha: e.date, importe: e.amount, comercio: e.merchant, cat: e.category, source: "manual", nota: e.note || null, nota_edit: false, no_card: false }));
