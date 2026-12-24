@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/plan-expense-links.spec.mjs --repeat-each=4", "e2e/fixtures-news.spec.mjs", "e2e/inicio-v42.spec.mjs:161"]}
