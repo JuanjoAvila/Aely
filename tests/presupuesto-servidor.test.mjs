@@ -437,8 +437,9 @@ t("un servidor SIN desplegar tampoco lo suma (por eso es sufijo y no prefijo)", 
 // banco trae además el abono (−X) y la retirada (+X) sin nombre; la retirada se quedaba en «Otros»
 // en la nube (el cliente solo la recategoriza en el pull) y el widget la sumaba como gasto. Casos
 // anonimizados del 2/12: el servidor tiene que dejarlas fuera igual que el cliente tras reconciliar.
+// En el mes de `ym`, el de Madrid: con el de la máquina, en UTC se ponía roja la última hora de cada mes (24/12/2026).
+const dia = (n, h) => ym + "-0" + n + "T" + String(h).padStart(2, "0") + ":00:00.000Z";
 t("saveback de TR: abono y retirada sin nombre no cuentan como gasto (cliente = servidor)", () => {
-  const hoy = new Date(), dia = (d, h) => new Date(hoy.getFullYear(), hoy.getMonth(), d, h).toISOString();
   const rows = [
     { id: "abono", fecha: dia(1, 10), importe: -7.41, comercio: "Movimiento", cat: "inversion", source: "ob:trade_republic" },
     { id: "retirada", fecha: dia(2, 11), importe: 7.41, comercio: "Movimiento", cat: "otros", source: "ob:trade_republic" },
@@ -464,7 +465,6 @@ t("saveback de TR: abono y retirada sin nombre no cuentan como gasto (cliente = 
 // Saveback entran DESPUÉS del aviso, por la sincronización del banco. Tras importar tiene que
 // pasar lo mismo que en el pull, y a la nube solo va lo que ya estaba (lo nuevo sube con su cat).
 t("saveback de TR: tras leer el banco también se reconcilia (runBankSync)", () => {
-  const hoy = new Date(), dia = (d, h) => new Date(hoy.getFullYear(), hoy.getMonth(), d, h).toISOString();
   const aviso = cli.expenseFromRow({ id: "aviso", fecha: dia(2, 16), importe: 7.41, comercio: "Saveback", cat: "inversion", source: "macrodroid" });
   const abono = cli.expenseFromRow({ id: "abono", fecha: dia(1, 10), importe: -7.41, comercio: "Movimiento", cat: "otros", source: "ob:trade_republic" });
   const retirada = cli.expenseFromRow({ id: "retirada", fecha: dia(2, 11), importe: 7.41, comercio: "Movimiento", cat: "otros", source: "ob:trade_republic" });

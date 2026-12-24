@@ -254,7 +254,9 @@ for (const nuevo of [false, true]) t("estreno: la nube trae dos sobres, 50 y 20,
    un gasto de 7 dejaba 36 en vez de 43. Lo lleva un solo sobre, el mismo que recibe lo que entra sin decir cuál
    y el mismo en los dos móviles, aunque tengan los sobres en otro orden. */
 const haceMeses = (n) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - n, 1, 12); };
-const gasta = (s, n, cuando) => Object.assign({}, s, { expenses: [{ id: "g" + n, amount: n, ent: "efectivo", source: "manual", category: "bares", date: (cuando || haceMeses(0)).toISOString() }].concat(s.expenses) });
+// Sin decir cuándo es de ahora, y no del día 1 del mes de la máquina: lo que se pinta va por el mes de Madrid, y en UTC se ponía
+// roja la última hora de cada mes (24/12/2026). El cierre sí mira el mes de la máquina (`reconcileTR`).
+const gasta = (s, n, cuando) => Object.assign({}, s, { expenses: [{ id: "g" + n, amount: n, ent: "efectivo", source: "manual", category: "bares", date: (cuando || new Date()).toISOString() }].concat(s.expenses) });
 const pintados = (s) => { const i = ctx.insumosSaldoGasto(s); return limpio(s.accounts.map((a) => a.id + ":" + ctx.saldoCuentaMostrada(a, i))).sort(); };
 const dos = () => conCuentas([sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
 const girado = (s) => Object.assign({}, s, { accounts: s.accounts.slice().reverse() });

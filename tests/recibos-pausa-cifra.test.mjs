@@ -108,8 +108,9 @@ test("P2-a: el simulador parte de `billsHeroTotal`, no de `totals.fijosMensual`"
 });
 
 /* Cuotas y «Lo descuento» (revisión 219). Las deudas se miran contra el reloj de verdad (`debtActive`
-   y el saldo leen hoy), así que estos casos usan el mes actual y no octubre de 2026. */
-const hoy=new Date(), HM=hoy.getMonth()+1, HY=hoy.getFullYear(), HYM=HY*12+HM, H0=HYM-1;
+   y el saldo leen hoy), así que estos casos usan el mes actual y no octubre de 2026. El de Madrid, como
+   la app: con el de la máquina, en UTC se ponía roja la última hora de cada mes (24/12/2026). */
+const [HY,HM]=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid"}).format(new Date()).split("-").map(Number), HYM=HY*12+HM, H0=HYM-1;
 // Oráculo de una deuda: mes a mes, la cuota mientras se cobra y, encima, lo que se le descuenta
 // de cada recibo que ese mes no está en pausa.
 const oraculoDeuda=(s,d,cuotas)=>{

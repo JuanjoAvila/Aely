@@ -11,7 +11,8 @@ const html=process.argv.includes("--baseline")?baseHTML():fs.readFileSync("publi
 const ctx=process.argv.includes("--baseline")?loadPureLogic(html):loadPureLogicFromFile();
 const plain=v=>JSON.parse(JSON.stringify(v));
 const cents=v=>Math.round(v*100);
-const month=new Date().getFullYear()*12+new Date().getMonth();
+// El mes de Madrid, que es el que mira la app: con el de la máquina, en UTC se ponía roja la última hora de cada mes (24/12/2026).
+const [esteAno,esteMes]=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid"}).format(new Date()).split("-").map(Number),month=esteAno*12+esteMes-1;
 const debts=[
   {id:"floating",name:"Sin plazo",value:11212.37,original:15000,monthly:197,asOf:month-4,account:"sabadell",unknown:{keep:true}},
   {id:"linear",name:"Con plazo",value:176714.8,original:180000,monthly:660.85,amort:450.15,months:309,asOf:month-40,day:1,apr:1.05},
