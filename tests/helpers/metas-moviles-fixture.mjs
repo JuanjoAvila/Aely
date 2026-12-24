@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { codeMask } from "../../scripts/beta-source-code.mjs";
 import { createLogicSandbox } from "../../scripts/load-pure-logic.mjs";
@@ -16,11 +17,20 @@ export const DUENO = "synthetic-owner";
 export const copia = (v) => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
 export const uuid = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
 
+/* La 330 y la 352, las que llevan los móviles sin actualizar: son su código de verdad, sacado del historial, porque imitarlas quitándole
+   piezas a esta ya dio por bueno lo que no era. */
+export const V330 = "commit:ffed721008921b69897b0c7c2fe115302f948a81", V352 = "commit:44f007d1073e6d9fe88bf85076bbe40351c7deb5";
+function deCommit(sha, f) {
+  // Sin las GIT_* heredadas: con ellas se leería el repositorio de quien lanza la prueba.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+  return execFileSync("git", ["show", sha + ":src/" + f], { cwd: RAIZ, env, encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true });
+}
 export function leeFuentes(dir = RAIZ, cambia = (f, s) => s) {
-  const lee = (f) => cambia(f, fs.readFileSync(path.join(dir, "src", f), "utf8").replace(/\r\n/g, "\n"));
-  const orden = JSON.parse(fs.readFileSync(path.join(dir, "src", "build-order.json"), "utf8"));
+  const crudo = (f) => dir.startsWith("commit:") ? deCommit(dir.slice(7), f) : fs.readFileSync(path.join(dir, "src", f), "utf8");
+  const lee = (f) => cambia(f, crudo(f).replace(/\r\n/g, "\n"));
+  const orden = JSON.parse(crudo("build-order.json"));
   // La ardilla puede no existir en la versión que se prueba: se le pone la de esta rama y, si tampoco la tiene, va sin ella.
-  const ard = [dir, RAIZ].map((d) => path.join(d, "src", "lazy", "chat-mover.js")).find((f) => fs.existsSync(f));
+  const ard = [dir, RAIZ].filter((d) => !d.startsWith("commit:")).map((d) => path.join(d, "src", "lazy", "chat-mover.js")).find((f) => fs.existsSync(f));
   return {
     logica: orden.slice(0, orden.indexOf("10-app-components.js")).map((f) => lee("modules/" + f)).join("\n"),
     app: lee("modules/11-app-main.js"), plan: lee("modules/09-tab-debts-goals.js"),

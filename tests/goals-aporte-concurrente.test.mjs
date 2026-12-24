@@ -5,29 +5,30 @@
    `node tests/goals-aporte-concurrente.test.mjs --mutante=<n>` rompe una regla a propósito: tiene que ponerse rojo. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DUENO, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
+import { DUENO, V330, V352, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
+// Cada una, con la prueba que la protege.
 const MUT = [
-  ["rec.state=goalSyncRescata(reconcileGemelosAutomaticos(rec.state,prev));", "rec.state=reconcileGemelosAutomaticos(rec.state,prev);"],
-  ["q.r===(kept.revision||null)&&goalSyncEqual(q.g,g)", "false"],
-  ["q.r===(kept.revision||null)&&goalSyncEqual(q.g,g)", "goalSyncEqual(q.g,g)"],
-  ["!!uso[g.id]||reservada.has(g.id)", "!!uso[g.id]"],
-  ["!!uso[g.id]||reservada.has(g.id)", "true"],
-  [".filter(q=>metaTieneAportes(s,q.g.id)&&", ".filter(q=>"],
-  [",quitadas:meta&&meta.quitadas}", "}"],
-  ["q.r!==undefined&&!goalSyncHay(prev", "!goalSyncHay(prev"],
-  ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", ""],
-  ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", "&&!esta(local,r)"],
-  ["map(g=>antes(g,suma(g)))", "map(g=>Object.assign(antes(g,suma(g)),{r:null}))"],
-  ["goalSyncCuadra(a.g,a.d,quedan.log)", "a.g"],
-  ["goalSyncCuadra(q.g,q.d,s.reservaLog)", "goalSyncCopy(q.g)"],
-  ["(n&&n.cloudOnly&&n.revision!==m.revision)", "false"],
-  ["(typeof x.aportado===\"number\"?x.aportado:x.amount)", "x.amount"],
-  ["done=saved>=g.target;", "done=!!g.done;"],
-  ["d:goalSyncAsentado(s.reservaLog,id),r:", "r:"],
-  ["map(g=>antes(g,suma(g)))", "map(g=>antes(g,0))"],
-  ["const b=reject&&", "const b=false&&"],
-  ["q=>Object.assign({},q,antes(q.g,q.d))", "q=>q"],
+  // 0 a 2 · lo apartado de la nube, de lo confirmado y de aquí. «A la quita y sube antes», «quien la borró tenía en ella una reserva…» y «sigue borrada».
+  ["r=lado(remote.goals,remote.metasQuitadas,reserves)", "r=lado(remote.goals,[],reserves)"],
+  ["const b=lado(kept.base,kept.apartadas,baseReserves)", "const b=lado(kept.base,[],baseReserves)"],
+  ["l=lado(prev.goals,prev.metasQuitadas,localReserves)", "l=lado(prev.goals,[],localReserves)"],
+  // 3 y 4 · la que falta en un lado vale lo confirmado, apartada. «un móvil sin actualizar» (la 330 y la 352 la borran sin apartarla).
+  ["if(old && !right) right={g:old.g,q:true,falta:true};", ""],
+  ["if(old && !left) left={g:old.g,q:true,falta:true};", ""],
+  // 5 y 6 · vuelve por un aporte, en la lectura del estado y en la de los gastos. «A la quita y sube antes» y «el aporte de B llega antes».
+  ["if(q && aporte(id)) q=false;", ""],
+  ["vuelven=l.length?l.filter(g=>metaTieneAportes(s,g.id)):l;", "vuelven=[];"],
+  // 7 · en la lectura del estado solo cuentan los aportes de aquí sin acuse. «aporte retirado y meta borrada».
+  ["(prev.expenses||[]).filter(e=>e.metaPend)", "(prev.expenses||[])"],
+  // 8 · lo guardado son los asientos que quedan. «vuelve sin los 50 de la reserva descartada».
+  ["goalSyncNum(suyo+af)", "goalSyncNum(suyo+al)"],
+  // 9 · cumplida sale de la cifra. «creada aquí y cumplida solo por una reserva que se descarta».
+  ["out.done=saved>=g.target&&(g.kind!==\"emergencia\"||g.target>0);", "out.done=!!g.done;"],
+  // 10 · una regla nueva es usarla. «regla de reserva nueva en B para la meta que A quita».
+  ["const nuevo=(X,Y,id)=>", "const nuevo=(X,Y,id)=>false&&"],
+  // 11 · quien la quitó se entera. «quien la quitó se entera una vez».
+  ["return m.mias.filter(", "return [].filter("],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -36,12 +37,7 @@ const NUEVA = leeFuentes(process.env.AELY_FUENTES || undefined, (f, s) => {
   mutado = true; return s.replace(MUT[+nMut][0], () => MUT[+nMut][1]);
 });
 assert.ok(mutado, "el mutante no encuentra su línea");
-// Un móvil sin actualizar: ni apunta lo que quita ni lo devuelve.
-const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,antes){", "return {goals:goals,mas:[]};"]];
-const VIEJA = process.env.AELY_VIEJO ? leeFuentes(process.env.AELY_VIEJO) : leeFuentes(undefined, (f, s) => {
-  if (f === "modules/00-core.js") for (const [a, b] of SIN) { assert.ok(s.includes(a)); s = s.replace(a, () => a + b); }
-  return s;
-});
+const VIEJAS = process.env.AELY_VIEJO ? [[process.env.AELY_VIEJO, process.env.AELY_VIEJO]] : [["330", V330], ["352", V352]];
 const META = { id: "g-viaje", name: "Viaje inventado", emoji: "🎯", target: 600, saved: 0, deadline: null, monthly: 50, color: "#5FD08A", createdAt: "2026-11-01T10:00:00.000Z", done: false, doneAt: null };
 const OTRA = Object.assign({}, META, { id: "g-otra", name: "Otra inventada", saved: 120 });
 const cargo = (n, importe, extra) => Object.assign({ id: uuid(n), user_id: DUENO, fecha: "2026-10-2" + n + "T10:00:00.000Z", importe, comercio: "Comercio inventado " + n, cat: "otros", source: "ob:sabadell#refref-" + n, no_card: false, nota: null, nota_edit: false }, extra);
@@ -199,23 +195,40 @@ test("quien la quitó se entera una vez de que ha vuelto; el otro, nada", async 
   assert.deepEqual([avisos, a.avisos, b.avisos].map((l) => l.filter((x) => /^vuelve/.test(x))), [["vuelve:" + META.id], [], []]);
   assert.ok(!("quitadas" in sv.fila.data) && !("_goalSync" in sv.fila.data), "lo apuntado no sube");
 });
-for (const [quien, f] of [["quita es el que no está al día", [VIEJA, NUEVA]], ["aporta es el que no está al día", [NUEVA, VIEJA]]]) test("un móvil sin actualizar: el que " + quien, async () => {
-  const { sv, m: [a, b] } = await banco(2, f);
+for (const [cual, dir] of VIEJAS) for (const quita of ["el de la " + cual, "el que está al día"]) test("un móvil en la " + cual + ": quita " + quita + " y aporta el otro", async () => {
+  const VIEJA = leeFuentes(dir), { sv, m: [a, b] } = await banco(2, quita === "el que está al día" ? [NUEVA, VIEJA] : [VIEJA, NUEVA]), nuevo = quita === "el que está al día" ? a : b, viejo = nuevo === a ? b : a;
+  const quitadas = () => copia((sv.fila.data.metasQuitadas || []).map((g) => g.id + ":" + g.saved)).sort();
   b.aporta(uuid(1), META.id); a.borraEnPlan(META.id); await a.sube(); await b.subeMarcas(); await b.lee(); await b.sube();
   await asienta(sv, [a, b]);
   cuadra(sv, [a, b], [META.id, OTRA.id]);
   a.borraEnPlan(OTRA.id); await a.sube(); await asienta(sv, [b, a]);
   cuadra(sv, [a, b], [META.id]);
+  // Viejo, nuevo y viejo otra vez, y al revés: la quitada no vuelve sola y la lista, que el viejo no conoce, llega entera a la nube.
+  for (const vuelta of [[viejo, nuevo, viejo], [nuevo, viejo, nuevo]]) for (const m of vuelta) {
+    edita(m, { name: "Nombre " + sv.ahora }); await m.sube(); await asienta(sv, vuelta.slice(0, 2)); cuadra(sv, [a, b], [META.id]);
+    assert.deepEqual(quitadas(), [OTRA.id + ":120"], "la apartada sigue en la nube con su cifra");
+  }
 });
 test("abrir y volver sin novedades: ni otra lista de gastos, ni otro estado, ni nada que subir, aunque haya metas quitadas", async () => {
   const { sv, m: [a, b] } = await banco();
   b.aporta(uuid(1), META.id); await b.subeMarcas(); a.borraEnPlan(OTRA.id); await a.sube(); await asienta(sv, [a, b]);
   for (const m of [a, b]) {
-    const s = m.estado(), subidas = sv.subidas, escritas = sv.escrituras; assert.equal(s._goalSync.quitadas.length, 1);
+    const s = m.estado(), subidas = sv.subidas, escritas = sv.escrituras; assert.deepEqual(copia(s.metasQuitadas), [copia(OTRA)], "la quitada está apartada, entera");
     await m.gastos(); assert.equal(m.estado(), s, "leer la tabla no da otro estado");
     await m.lee(); await m.sube();
     assert.equal(m.estado().expenses, s.expenses, "la lista de gastos es la misma"); assert.deepEqual([sv.subidas, sv.escrituras], [subidas, escritas]);
   }
+});
+
+test("devuelta la única apartada, la lista se queda vacía y no resucita; quien entra con otra cuenta no la hereda", async () => {
+  const { sv, m: [a, b] } = await banco();
+  a.borraEnPlan(META.id); await a.sube(); await asienta(sv, [b, a]); assert.deepEqual(copia(b.estado().metasQuitadas).map((g) => g.id), [META.id]);
+  const e = b.estado(), ajena = Object.assign({}, e, { _historyOwner: "otra-persona", _goalSync: Object.assign({}, e._goalSync, { owner: "otra-persona" }) });
+  const suya = b.c.goalSyncPull(ajena, Object.assign(semilla(), { goals: [copia(OTRA)] }), "tercera-persona", "r9", true);
+  assert.deepEqual([copia(suya.goals).map((g) => g.id), copia(suya.metasQuitadas || [])], [[OTRA.id], []]);
+  b.set((s) => Object.assign({}, s, { expenses: s.expenses.map((x) => x.id === uuid(1) ? Object.assign({}, x, { goalId: META.id, metaPend: true }) : x) }));
+  await b.subeMarcas(); await asienta(sv, [b, a]); cuadra(sv, [a, b], [META.id, OTRA.id]); assert.deepEqual(sv.fila.data.metasQuitadas, []);
+  a.borraEnPlan(OTRA.id); await a.sube(); await asienta(sv, [b, a]); cuadra(sv, [a, b], [META.id]);
 });
 
 // Reserva mensual de 50 como la pone la hoja de la meta: la regla, su asiento y los 50 sumados a lo guardado.
