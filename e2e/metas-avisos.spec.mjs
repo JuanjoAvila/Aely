@@ -13,8 +13,7 @@ const ficha = (page) => page.getByTestId("plan-meta-ficha");
 const copia = (page) => ficha(page).getByTestId("meta-copia");
 const aviso = (page) => page.locator(".toast.toast-toca");
 const aqui = (page) => page.evaluate(() => loadState().goals.find((g) => g.id === "v").saved);
-// El del choque lo cuenta un toast corriente: solo el de «entraron reservas» lleva a la meta al tocarlo.
-const choque = (page) => page.locator(".toast", { hasText: "Cambiaste metas o reservas en dos móviles a la vez" });
+const choque = (page) => page.locator(".toast.toast-toca", { hasText: "Cambiaste metas o reservas en dos móviles a la vez" });
 const nube = (page) => page.evaluate(() => window.__e2eCloudRows.app_state[0].data.goals.find((g) => g.id === "v").saved);
 
 async function arranca(page) {
@@ -37,22 +36,28 @@ async function abreFicha(page) {
   await page.locator('[data-goal-id="v"]').first().click();
   await expect(ficha(page)).toBeVisible();
 }
-// Lo que hace el otro móvil, ya subido: este aún no lo ha leído. Con `toca`, además se pulsa «Aportar» aquí.
-const otroMovil = (page, que, toca) => page.evaluate(([que, toca]) => {
+// Lo que hace el otro móvil, ya subido: este aún no lo ha leído. Con `toca`, además se pulsa «Aportar» aquí. «dos» son dos escrituras
+// suyas de las que solo se ve la segunda; «esconde» deja la app de aquí en segundo plano antes de que lea nada.
+const otroMovil = (page, que, toca, esconde) => page.evaluate(([que, toca, esconde]) => {
   const f = window.__e2eCloudRows.app_state[0], d = JSON.parse(JSON.stringify(f.data)), ahora = Date.now() + 1000, i = d.goals.findIndex((g) => g.id === "v");
-  if (que === "aporta") d.goals[i] = goalSuma(d, d.goals[i], 50, "otro-movil");
+  if (que === "aporta" || que === "dos") d.goals[i] = goalSuma(d, d.goals[i], 50, "otro-movil");
+  if (que === "dos") d.goals[i].marca.de = "otro-movil-antes";
   else { d.reservaLog = (d.reservaLog || []).concat([{ id: "e1", ruleId: "rx", goalId: "v", name: "Reserva", amount: 50, aportado: 50, date: new Date(ahora).toISOString(), incomeKey: "e1" }]); d.goals[i].saved += 50; }
   d._savedAt = ahora; window.__e2eCloudRows.app_state[0] = Object.assign({}, f, { data: d, updated_at: new Date(ahora).toISOString() }); window.__e2ePersistCloud();
   if (toca) document.querySelector(".v4-apuntar-amt").closest(".v4-sheet").querySelector(".v4-cta").click();
-}, [que, !!toca]);
+  if (esconde) Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+}, [que, !!toca, !!esconde]);
 // Los dos suman 50 a la vez: queda lo del otro y lo de aquí espera en la ficha.
-async function pierdeUnAporte(page) {
+async function aportaALaVez(page, que, esconde) {
   await abre(page); await abreFicha(page);
   await ficha(page).locator('[data-act="ficha-aportar"]').click();
   const hoja = page.locator(".v4-sheet").filter({ has: page.locator(".v4-apuntar-amt") });
   await padTeclea(hoja, "50");
   // Lo del otro y el toque de aquí, en la misma tarea: si la app llega a leer en medio (le basta una subida suya que choque), son dos aportes seguidos y no se pierde ninguno.
-  await otroMovil(page, "aporta", true);
+  await otroMovil(page, que, true, esconde);
+}
+async function pierdeUnAporte(page) {
+  await aportaALaVez(page, "aporta");
   await expect(choque(page)).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => aqui(page)).toBe(150);
   // «Aportar» cierra la ficha antes de abrir su hoja: la copia se busca volviendo a entrar.
@@ -100,4 +105,26 @@ test("un aporte perdido que no se quiere sumar: se quita, no toca la cifra y no 
   await esperaNubeQuieta(page); expect(await nube(page)).toBe(150);
   await page.reload(); await arranca(page); await abreFicha(page);
   await expect(copia(page)).toHaveCount(0); expect(await aqui(page)).toBe(150);
+});
+
+test("el otro móvil escribió dos veces: la copia dice cuánto se aportó aquí y no ofrece sumarlo", async ({ page }) => {
+  await aportaALaVez(page, "dos");
+  await expect(aviso(page)).toHaveText("El total se cambió después en otro móvil: revísalo.", { timeout: 20_000 });
+  await expect.poll(() => aqui(page)).toBe(150);
+  await esperaNubeQuieta(page); await page.reload(); await arranca(page); await abreFicha(page);
+  await expect(copia(page)).toContainText("Aportaste 50,00 € y otro móvil la cambió después");
+  await expect(copia(page).locator('[data-act="copia-sumar"]')).toHaveCount(0);
+  await copia(page).locator('[data-act="copia-quitar"]').click();
+  await expect(copia(page)).toHaveCount(0); expect(await aqui(page)).toBe(150);
+});
+
+test("el choque llega con la app en segundo plano: el aviso sale al volver, una sola vez", async ({ page }) => {
+  await aportaALaVez(page, "aporta", true);
+  await expect.poll(() => aqui(page), { timeout: 20_000 }).toBe(150);
+  await page.waitForTimeout(5000); await expect(choque(page)).toHaveCount(0);
+  await page.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event("visibilitychange")); });
+  await expect(choque(page)).toBeVisible({ timeout: 10_000 });
+  await expect(choque(page)).toHaveCount(0, { timeout: 15_000 });
+  await page.reload(); await arranca(page); await page.waitForTimeout(3000);
+  await expect(choque(page)).toHaveCount(0);
 });
