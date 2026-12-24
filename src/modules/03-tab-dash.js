@@ -318,7 +318,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     if(splashGone) return undefined;
     // Al posarse la ardilla, y las dos puertas a la vez: un solo repintado, con ella ya en su botón. Al irse la
     // cortina y una detrás de otra, Inicio se desmontaba y se volvía a montar en pleno vuelo (22/12).
-    const on=function(){ setSplashGone(true); if(window.__mcBootReady||window.__mcSplashTimedOut) setBootReady(true); };
+    // Y si para entonces él ya está deslizando, cuando pare: la cifra de Inicio es la buena desde el principio.
+    const on=function(){ mcEnCalma(function(){ setSplashGone(true); if(window.__mcBootReady||window.__mcSplashTimedOut) setBootReady(true); }); };
     window.addEventListener("mc-posada", on);
     // Se avisa una sola vez: si ya se posó entre el useState inicial y este effect, no vuelve a sonar.
     if(window.__mcVuelo===2) on();

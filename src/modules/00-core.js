@@ -155,12 +155,26 @@ function mcAlPosarse(fn){
   else window.addEventListener("mc-posada",fn,{once:true});
 }
 // Para la cadena de una promesa. Un fotograma después de posarse: a ella se la ve ya quieta en su botón antes
-// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano).
-function mcEnTierra(v){
-  if(window.__mcVuelo!==1) return v;
+// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano). Sin nada que esperar
+// devuelve `v` tal cual, no una promesa: quien la llama sin `v` sabe así si le toca esperar.
+function mcEnTierra(v,acuse){
+  if(window.__mcVuelo!==1) return acuse||!mcMoviendo(900)?v:new Promise(mcEnCalma).then(function(){ return v; });
   return new Promise(function(ok){ mcAlPosarse(function(){
-    requestAnimationFrame(function(){ setTimeout(ok,0,v); }); setTimeout(ok,250,v);
-  }); });
+    requestAnimationFrame(function(){ setTimeout(ok,0); }); setTimeout(ok,250);
+  }); }).then(function(){ return mcEnTierra(v,acuse); });
+}
+/* NI ENCIMA DE SU PRIMER GESTO (24/12/2026, en vídeo: desliza a 0,3 s de irse la carga y la pantalla le sigue 95 ms
+   tarde, con dos saltos de un tercio). Lo que esperaba a la ardilla caía justo entonces. Recién abierta la app, con el
+   dedo puesto o la pantalla aún moviéndose, espera a que pare y sale de uno en uno, con aire para pintar entre medias.
+   Nada se queda sin hacer: a los 4 s le basta una pausa corta, a los 8 sale aunque siga tocando, y al esconder la app
+   sale todo a la vez (Android puede cerrarla ahí, y con la bajada sin aplicar no se sube lo que acabe de apuntar). */
+const _mcCola=[];
+function mcEnCalma(fn){ if(_mcCola.push([fn,Date.now()])===1) _mcSale(); }
+function _mcSale(){
+  const x=_mcCola[0]; if(!x) return;
+  const edad=Date.now()-x[1];
+  setTimeout(_mcSale,50);   // antes de hacer nada: si una falla, las de detrás salen igual
+  if(document.hidden||edad>8000||!mcMoviendo(edad<4000?900:450)){ _mcCola.shift(); x[0](); }
 }
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
@@ -177,7 +191,8 @@ function _mcIdleBombea(){
     _mcIdleEnCurso=false;
     // El tope de 6 s puede abrir la cola con la carga aún puesta: lo que quede sigue al posarse la ardilla. En WebKit
     // se montaban Apuntar, Deudas y Metas con ella en el aire (22/12).
-    if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleBombea); return; }
+    const e=mcEnTierra();
+    if(e){ e.then(_mcIdleBombea); return; }
     var fn=_mcIdleCola.shift();
     // Un fallo de una tarea no puede atascar a las que vienen detrás; se relanza aparte para que
     // siga llegando al registro de errores como antes.
@@ -185,11 +200,7 @@ function _mcIdleBombea(){
     _mcIdleBombea();
   }, 60);
 }
-function _mcIdleAbre(){
-  if(_mcIdleAbierta) return;
-  if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleAbre); return; }
-  _mcIdleAbierta=true; _mcIdleBombea();
-}
+function _mcIdleAbre(){ _mcIdleAbierta=true; _mcIdleBombea(); }
 // Los relojes se arman con la PRIMERA tarea, no al cargar: así no hay temporizadores sueltos donde
 // nadie encola nada.
 function _mcIdleArma(){
@@ -212,10 +223,11 @@ function mcScheduleIdle(fn, timeoutMs, modo){
   timeoutMs=timeoutMs||2500;
   try{
     if(typeof requestIdleCallback==="function"){
-      // El hueco puede tocar (o vencer su plazo) en plena voltereta: entonces se pide otro al posarse.
+      // El hueco puede tocar (o vencer su plazo) en plena voltereta o con él deslizando: entonces se pide otro después.
       // La primera lectura de la nube no: se pide ya, y es su respuesta la que espera (`mcEnTierra`).
       requestIdleCallback(modo==="arranque"?fn:function(d){
-        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);
+        const e=mcEnTierra();
+        if(e) e.then(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);
       },{timeout:timeoutMs});
       return;
     }
@@ -4187,7 +4199,7 @@ const CLOUD_READS_QUE_LLENAN=[
   ["pullState","pullExpenses","pushState","bankLinks"].forEach(function(name){
     const real=cloud[name];
     if(typeof real!=="function") return;
-    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(mcEnTierra,function(e){
+    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(function(v){ return mcEnTierra(v,name==="pushState"); },function(e){
       return Promise.resolve(mcEnTierra()).then(function(){ throw e; });
     }); };
   });
