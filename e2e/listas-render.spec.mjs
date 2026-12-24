@@ -135,7 +135,7 @@ test("Plan › Recibos: dice si llega y no inventa el día de una cuota sin fech
   const hero=paginaActiva(page).locator(".v4-card-hero").first();
   // v6: la tarjeta suma la cuota (80) y la píldora dice si llega (500 − 80 = 420 ≥ 0).
   await expect(hero.locator(".serif.num")).toContainText("80");
-  await expect(hero.getByTestId("plan-llega")).toHaveText(/Te llega|You're covered|T'arriba/);
+  await expect(hero.getByTestId("plan-llega")).toHaveText(/Te llega|You're covered|En tens prou/);
   const cuota=paginaActiva(page).getByTestId("plan-due").locator(".v4-charge").filter({ hasText: "Préstamo sin fecha" });
   await expect(cuota.locator(".dt .d")).toHaveText("—");
   await expect(cuota).not.toContainText(/día 1|day 1|dia 1|hoy|mañana|today|tomorrow|avui|demà/i);
