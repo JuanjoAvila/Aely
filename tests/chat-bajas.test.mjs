@@ -187,6 +187,33 @@ test("la pasarela sola no dice qué comercio es",()=>{
   const l=serie("Movimiento",5,3,Array(7).fill(9.99)), it={key:"k",nombre:"Movimiento",per:"mes",cada:1,mkeys:["movimiento"],filas:l.map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}))};
   assert.equal(c.cbVigilancia(it,estado(l),AHORA).tiendas.length,0);
 });
+/* ---- La tabla (segundo repaso, 24/12) ----
+   Nombre vigilado x nombre del cargo x importe. Un nombre no basta nunca: quien cobra por otros se llama igual en todas sus compras,
+   y no hay lista que los tenga a todos. "si" = vuelve a cobrar; "duda" = mira este cobro; "" = callar. Todo contra 9,99. */
+test("tabla: nombre vigilado, nombre del cargo e importe",()=>{
+  const X=[9.99,11.49,49,2.99], N=(merchant,obName)=>({merchant,obName});
+  const SI=["si","duda","",""], IGUAL=["duda","","",""], NO=["","","",""], filas=[];
+  // El mismo nombre, sea tienda o quien cobra por otros.
+  ["Cine en casa","Google","Apple.com/bill","PayPal","GoCardless","Braintree","Square","Amazon","O2"].forEach(n=>filas.push([N(n),N(n),SI]));
+  // Coincide solo quien cobra: con otro importe se calla y con el mismo no se afirma.
+  ["PayPal","Google","Apple","Google Payment Ireland Limited","GoCardless","Amazon Payments Europe","Square","Braintree","Un cobrador nuevo"].forEach(p=>
+    filas.push([N("Juegos Club",p),N("Tienda de zapatos",p),IGUAL],[N("Juegos Club",p),N("Juegos Club",p),SI],[N("Juegos Club",p),N("Juegos Club"),SI]));
+  // El código, la sucursal o la forma jurídica de detrás no hacen otro comercio.
+  [["SPOTIFY P2A4B1","SPOTIFY P9Z7C3"],["SPOTIFY P2A4B1","Spotify"],["Spotify","SPOTIFY P9Z7C3"],["SPOTIFY*P2A4B1","Spotify AB Stockholm"],["Cine en casa 4521","Cine en casa 9932"],["Cine en casa","Cine en casa, S.L."]].forEach(([a,b])=>filas.push([N(a),N(b),SI]));
+  // Otro comercio que se parece, y nombres que no dicen nada.
+  [["Cine en casa","Cine del barrio"],["Google One","Google Play"],["Farmacia 0453","Farmacia 0999"],["O2","1Password"],["Bar Paco","Bar Pepe"]].forEach(([a,b])=>filas.push([N(a),N(b),NO]));
+  // Renombrado a mano: lo que manda el banco es lo único que coincide.
+  filas.push([N("Pelis","Cine en casa"),N("Cine en casa"),IGUAL],[N("Cine en casa"),N("Pelis","Cine en casa"),IGUAL],[N("Movimiento","Cine en casa"),N("Cine en casa"),SI]);
+  const mal=[];
+  filas.forEach(([v,g,debe])=>{
+    const l=serie(v.merchant,5,3,Array(7).fill(9.99),{obName:v.obName}), s=estado(l);
+    const it={key:"k",nombre:v.merchant,cat:"suscripciones",per:"mes",cada:1,mkeys:v.merchant==="Movimiento"?[]:[c.catKey(v.merchant)],filas:l.map(e=>({ms:c.dateMs(e.date),amount:e.amount,e}))};
+    const w=Object.assign({},s,{subsVigila:[c.cbVigilancia(it,s,AHORA)],subsAvisado:[]});
+    const sale=X.map(x=>c.cbNuevos(con(w,fila(g.merchant,"2026-10-05",x,{obName:g.obName}))).map(y=>y.como).join("+"));
+    if(sale.join()!==debe.join()) mal.push([v.merchant,v.obName,"<-",g.merchant,g.obName,"sale",sale.join("|"),"debe",debe.join("|")].join(" "));
+  });
+  assert.deepEqual(mal,[]);
+});
 test("meses irregulares y juntos: enero y febrero son dos cobros",()=>{
   assert.deepEqual(alMes(conRecibo({name:"Nube Pro",amount:13,freq:"mes",months:[1,2,7,9]},CADA3("Nube Pro",[["2026-01-05",10],["2026-02-05",10],["2026-07-05",13],["2026-09-05",13]]))),[[10,13,433,100,4]]);
 });
