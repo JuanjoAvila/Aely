@@ -13,6 +13,8 @@
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 - **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse. Pruebas: `sw-red-cortada` con el worker de la 4.26.330 y `sw-trozos-sin-red`.
 - **Cobro del día 1 de madrugada**: salía en el mes anterior en el calendario de suscripciones (desde la 4.26.340). Ahora cada cobro cae en su día de España.
+- **Dos dedos en Suscripciones** (`Suelo`): la escucha del fin del toque se gastaba con el primer dedo que se iba; si el otro seguía en el mismo sitio, la página se quedaba con el alto del mes largo hasta volver a tocar. Ahora se quita cuando de ese sitio se va el último, también si el sistema cancela el toque.
+- **Buscar «medicinas» en castellano**: con los idiomas sin bajar todavía no encontraba Farmacia; va en `cat_sinonimos`.
 - **Límite conocido, sin fecha de arreglo**: si una suscripción que no está en Recibos cambia de precio, aunque sea poco, ese mes sigue saliendo por pagar con el importe de antes. Con el segundo cobro igual ya sale el nuevo.
 
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
