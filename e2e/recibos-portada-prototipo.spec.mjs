@@ -144,7 +144,7 @@ for (const [n, lang, texto, total] of [
 
 /* Dos pagos de la misma deuda (la cuota y el pago final) son UNA deuda, en la cabecera y en la hoja de la «i»
    (dueño, 24/12/2026). Sin ningún recibo, solo «1 deuda». */
-for (const [lang, texto, solo] of [["es", "2 recibos · 1 deuda", "1 deuda"], ["en", "2 bills · 1 debt", "1 debt"], ["ca", "2 rebuts · 1 deute", "1 deute"]]) {
+for (const [lang, texto, rec, solo] of [["es", "2 recibos · 1 deuda", "2 recibos", "1 deuda"], ["en", "2 bills · 1 debt", "2 bills", "1 debt"], ["ca", "2 rebuts · 1 deute", "2 rebuts", "1 deute"]]) {
   for (const width of [412, 360]) {
     test("dos pagos de la misma deuda son una: cabecera y hoja (" + lang + ", " + width + " px)", async ({ page }) => {
       const estado = conCuotas(1, lang);
@@ -157,10 +157,12 @@ for (const [lang, texto, solo] of [["es", "2 recibos · 1 deuda", "1 deuda"], ["
       await expect(paid.locator('[data-recibo="debt_d1"]')).toBeVisible();
       await expect(paid.locator('[data-recibo="balloon_d1"]')).toBeVisible();
       await page.getByTestId("plan-reparto-chip").click();
-      const sub = page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="rec"] .cas-sub');
-      await expect(sub).toContainText(solo);
-      await expect(sub).not.toContainText(/cuota|instalment|quota/);
-      expect(await renglones(sub)).toBeLessThan(1.5);
+      // Cada fila de la hoja cuenta lo que suma su importe: Recibos sin deudas y Deudas en deudas, no en cuotas.
+      for (const [k, dice] of [["rec", rec], ["deu", solo]]) {
+        const sub = page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="' + k + '"] .cas-sub');
+        await expect(sub).toHaveText(dice);
+        expect(await renglones(sub)).toBeLessThan(1.5);
+      }
     });
   }
 }

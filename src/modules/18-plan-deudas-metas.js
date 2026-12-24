@@ -95,9 +95,9 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
         children),
       foot&&React.createElement("div",{className:"rpt-sf"},foot))),document.body);
 }
-/* «5 recibos · 2 deudas»: LA MISMA frase en esta hoja y en la cabecera de «Ya pagados». La lista lleva también las
-   cuotas cobradas, que aquí van en Deudas: sin decirlo parecían no cuadrar (bug 1, 21/12/2026). Se cuentan DEUDAS, no
-   pagos, y con la forma de «2 recibos» (dueño, 24/12/2026: el «+2 cuotas en Deudas» no se leía igual). */
+/* «5 recibos · 2 deudas» es la cabecera de «Ya pagados», cuyo importe lleva las dos cosas: sin decirlo la lista parecía
+   no cuadrar (bug 1, 21/12/2026). En la hoja cada fila cuenta solo lo que suma su importe: Recibos sin deudas y Deudas
+   en deudas DISTINTAS, pagadas o no (dos cuotas de la misma son una; dueño, 24/12/2026). */
 function rptRecibosTxt(nRec,nDeudas){
   const deu=nDeudas>0?rptPl(nDeudas,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:nDeudas})):"";
   if(deu&&!(nRec>0)) return deu;
@@ -107,8 +107,8 @@ const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{cl
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
   const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,r.nCuotasPag);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
+    if(k==="rec") return rptRecibosTxt(r.nRec,0);
+    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
     if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
     if(k==="aho") return t("rpt_plan_mensual");
     return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})

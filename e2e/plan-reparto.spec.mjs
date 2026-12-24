@@ -192,7 +192,7 @@ test("Mi ciclo: la línea y la hoja siguen cuadrando", async ({ page }) => {
   await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
 });
 
-// Bugs 1 y 2 del 21/12/2026: «Ya pagados» lleva también las cuotas cobradas (se dice en Recibos) y el
+// Bugs 1 y 2 del 21/12/2026: la cuota cobrada se cuenta en la fila Deudas, que es donde va su importe, y el
 // Ahorro sin ninguna aportación dice que no hay plan, en vez de un «0,00 €» con dinero ya invertido.
 test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo invertido", async ({ page }) => {
   const prestamoPronto = Object.assign({}, prestamo, { day: 5 });
@@ -202,8 +202,8 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(hoja).toBeVisible();
-  await expect(hoja.locator('.cas-row[data-k="rec"]')).toContainText("1 deuda");
-  await expect(hoja.locator('.cas-row[data-k="rec"]')).not.toContainText("cuota");
+  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-sub')).toHaveText("1 recibo");
+  await expect(hoja.locator('.cas-row[data-k="deu"] .cas-sub')).toHaveText("1 deuda");
   await hoja.locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
   await expect(det).toContainText("Sin aportación configurada");

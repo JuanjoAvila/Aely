@@ -34,7 +34,7 @@ test("H3: con la nómina retrasada, el recibo y la cuota que ya han caído cuent
   assert.equal(hueco("2026-11-26T11:00:00Z").rec,100000,"el mismo día ya cuenta");
   assert.deepEqual(rep(hueco("2026-11-28T11:00:00Z")),[1000,0,60,440]);
   const P=hueco("2026-11-28T11:00:00Z",{cuota:true});
-  assert.deepEqual(rep(P),[1000,190,60,250]); assert.equal(P.nDeu,2);
+  assert.deepEqual(rep(P),[1000,190,60,250]); assert.equal(P.nDeu,1,"dos cuotas de la misma deuda son 1 deuda");
   assert.equal(P.trozos.reduce((a,x)=>a+x.c,0),P.entra,"cada euro en un trozo");
 });
 
@@ -59,6 +59,6 @@ test("H3: sin cobrar cuenta como pendiente, y el límite baja una sola cuota",()
 test("H3: dos cuotas de la misma deuda en el ciclo son una sola línea en Deudas, con las dos sumadas",()=>{
   const P=hueco("2026-11-28T11:00:00Z",{cuota:true}), d=json(P.deudas); assert.equal(d.length,1);
   assert.deepEqual([d[0].id,d[0].c,d[0].una,d[0].pagadoC,d[0].faltaC,d[0].pagada],["d1",19000,9500,19000,0,true]);
-  assert.equal(P.nCuotasPag,1,"«N deudas» cuenta deudas, no pagos: dos cuotas cobradas de la misma son 1");
+  assert.equal(P.nDeu,1,"«N deudas» cuenta deudas, no pagos: dos cuotas cobradas de la misma son 1");
   const uno=json(hueco("2026-11-20T11:00:00Z",{cuota:true}).deudas); assert.deepEqual([uno.length,uno[0].c,uno[0].una],[1,9500,undefined]);
 });
