@@ -1,0 +1,2 @@
+// Cambio de prueba: nada de «hueco libre» con un dedo puesto o a menos de 600 ms de un gesto (tope 12 s).
+export default [["src/modules/00-core.js", "        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);", "        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); });\n        else if(timeoutMs>100&&mcGestoVivo()&&(fn.__esp=(fn.__esp||0)+1)<40) setTimeout(function(){ mcScheduleIdle(fn,timeoutMs); },300);\n        else fn(d);"]];
