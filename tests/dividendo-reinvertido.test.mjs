@@ -558,7 +558,7 @@ const MUTANTES=[
   [G,"&&(enEspera||s.expenses","&&(false||s.expenses"],
   [G,"&&!enEspera&&(nombrada","&&(nombrada"],
   [B,"if(entran.length||borrada){","if(false){"],
-    [B,"g.catAckAt==null&&String(g.date).slice(0,7)===madridYmdParts(Date.now()).ym)","g.catAckAt==null)"],
+    [B,"g.catAckAt==null&&diaMadrid(g.date).slice(0,7)===madridYmdParts(Date.now()).ym)","g.catAckAt==null)"],
   [B,"entran.some(function(e){ return e.category===\"ingreso\"&&esGemeloCashback(e,g); })","true"],
   [G,"(esAviso || isTarget&&gemela)","(esAviso)"],
   [G,"if(aInv&&!junta&&!gemela){","if(aInv&&!junta){"],
