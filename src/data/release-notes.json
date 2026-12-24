@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.355",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Entrar en Trade Republic y MyInvestor, más fácil",
+   "en": "Easier sign-in to Trade Republic and MyInvestor",
+   "ca": "Entrar a Trade Republic i MyInvestor, més fàcil"
+  },
+  "items": {
+   "es": [
+    "Entrar en Trade Republic es más claro: te avisa antes de que llegue la notificación y te deja un toque para volver.",
+    "Si falta reconectar algo de Trade Republic, dice si es la cuenta o las inversiones y te lleva allí.",
+    "Al actualizar, la app espera hasta 20 segundos a que termine una entrada en MyInvestor.",
+    "Un dividendo reinvertido conserva la categoría que elijas a mano en esta versión."
+   ],
+   "en": [
+    "Signing in to Trade Republic is clearer: it tells you before the notification arrives and leaves you one tap to come back.",
+    "If something from Trade Republic needs reconnecting, it says whether it's the account or the investments and takes you there.",
+    "When updating, the app waits up to 20 seconds for a MyInvestor sign-in to finish.",
+    "A reinvested dividend keeps the category you choose by hand in this version."
+   ],
+   "ca": [
+    "Entrar a Trade Republic és més clar: t'avisa abans que arribi la notificació i et deixa un toc per tornar.",
+    "Si cal reconnectar alguna cosa de Trade Republic, diu si és el compte o les inversions i t'hi porta.",
+    "En actualitzar, l'app espera fins a 20 segons que acabi una entrada a MyInvestor.",
+    "Un dividend reinvertit conserva la categoria que triïs a mà en aquesta versió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con las inversiones de Trade Republic caducadas, toca «Reconectar» y apruébalo en su app. BIEN: antes de conectar te dice que llegará un aviso, y al volver no sale «sesión caducada». MAL: sale justo después de entrar bien.",
+    "Actualiza la app mientras MyInvestor está entrando. BIEN: espera hasta 20 segundos y luego se actualiza. MAL: corta la entrada al momento o no se actualiza.",
+    "Mira en Gastos un dividendo reinvertido y vuelve al cabo de un rato. BIEN: sigue en la misma categoría. MAL: ha cambiado sola."
+   ],
+   "en": [
+    "With your Trade Republic investments expired, tap “Reconnect” and approve it in their app. RIGHT: before connecting it tells you a notification is coming, and when you return there is no “session expired”. WRONG: it shows right after signing in.",
+    "Update the app while MyInvestor is signing in. RIGHT: it waits up to 20 seconds and then updates. WRONG: it cuts the sign-in at once or does not update.",
+    "Look at a reinvested dividend in Spending and come back later. RIGHT: it keeps the same category. WRONG: it has changed by itself."
+   ],
+   "ca": [
+    "Amb les inversions de Trade Republic caducades, toca «Reconnecta» i aprova-ho a la seva app. BÉ: abans de connectar et diu que arribarà un avís, i en tornar no surt «sessió caducada». MALAMENT: surt just després d'entrar bé.",
+    "Actualitza l'app mentre MyInvestor està entrant. BÉ: espera fins a 20 segons i després s'actualitza. MALAMENT: talla l'entrada de seguida o no s'actualitza.",
+    "Mira a Despeses un dividend reinvertit i torna al cap d'una estona. BÉ: continua a la mateixa categoria. MALAMENT: ha canviat sola."
+   ]
+  }
+ },
+ {
   "v": "4.26.354",
   "d": "2026-12-24",
   "t": {
