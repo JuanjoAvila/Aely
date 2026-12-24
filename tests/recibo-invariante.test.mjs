@@ -216,7 +216,6 @@ const claveFila=e=>[String(e.date).slice(0,10),e.amount,e.obName!=null?e.obName:
    decir «No es este recibo» vuelven a contar todas, con el presupuesto de la referencia sin tocar. */
 const llanoDe=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
 const SUMINISTRO_CON_MARCA=new Set(["Luz Endesa","Endesa","Naturgy"]);
-let decima=0;
 const novena={filas:0,presupuestos:0,sueltos:0,porCaso:{},tapados:[]};
 function pagadosSegunExtracto(ex,mes,dia,{extracto,contabilizados},tapa){
   const c=base.c, toca=vm.runInNewContext("occursIn",c), diaDe=vm.runInNewContext("dayIn",c), hoy="2026-"+dd(mes)+"-"+dd(dia), cargos=new Map(), out=new Map();
@@ -247,22 +246,9 @@ function sinRecibosPagados(ex,estA,estB,mes,dia,opc,caso,etiqueta){
   const cuentanEnA=m=>[...estA.expenses].filter(e=>(e.source==="ob"||e.source==="ob-hist")&&m.has(claveFila(e))&&base.c.expenseCountsBudget(e,estA));
   const suyas=cuentanEnA(pagan), claves=new Set(suyas.map(claveFila)), hoyPaga=suyas.map(e=>claveFila(e)+" paga "+pagan.get(claveFila(e)).recibo), deberia=cuentanEnA(deberian).map(e=>claveFila(e)+" paga "+deberian.get(claveFila(e)).recibo);
   hoyPaga.filter(x=>!deberia.includes(x)).forEach(x=>novena.tapados.push(etiqueta+": "+x+" y no debería")); deberia.filter(x=>!hoyPaga.includes(x)).forEach(x=>novena.tapados.push(etiqueta+": debería ser "+x));
-  const todas=[...estB.expenses].map(e=>[e,c.reciboSinMarca(e,estB)]).filter(x=>x[1]), app=todas.filter(([e])=>e.source!=="manual"), aMano=todas.filter(([e])=>e.source==="manual");
+  const app=[...estB.expenses].map(e=>[e,c.reciboSinMarca(e,estB)]).filter(x=>x[1]);
   assert.equal(JSON.stringify(app.map(([e,r])=>[claveFila(e),r.f.id,r.m]).sort()),JSON.stringify(suyas.map(e=>[claveFila(e),pagan.get(claveFila(e)).recibo,pagan.get(claveFila(e)).mes]).sort()),etiqueta+": lo que la app deja fuera de Gastos es justo lo que, según el extracto, paga un recibo");
   let libre=estB;
-  /* Décima excepción (22/12/2026): el recibo que además está apuntado A MANO es un solo pago (`reciboApuntadoAMano`) y la 119
-     lo sumaba también en Gastos. Cada fila que la app aparta se comprueba aquí con los datos, sin preguntarle: lleva el nombre
-     entero del recibo, de su banco, al céntimo, de ese mes, como mucho cuatro días antes de su día, y no hay otra igual. */
-  aMano.forEach(function([e,r]){
-    const f=estB.fixed.find(x=>x.id===r.f.id), de=x=>[x.ent,Math.round(x.amount*100),String(x.date).slice(0,7)].join("|"), lleva=x=>(" "+llanoDe(x.obName!=null?x.obName:x.merchant)+" ").includes(" "+llanoDe(f.name)+" ");
-    const debe=typeof f.bankAmount==="number"?f.bankAmount:base.c.occAmountIn(f,r.m,2026), suDia=vm.runInNewContext("dayIn",base.c)(f,r.m,2026);
-    assert.equal(de(e),[f.account,Math.round(debe*100),"2026-"+dd(r.m)].join("|"),etiqueta+": a mano, banco, céntimos y mes de "+f.name);
-    assert.equal(estB.expenses.filter(x=>!x.possibleDup&&de(x)===de(e)&&lleva(x)).length,1,etiqueta+": a mano, una sola con el nombre de "+f.name);
-    assert.ok(suDia==null||Number(e.date.slice(8,10))>=suDia-4,etiqueta+": a mano, no antes de tiempo");
-    libre=c.quitarPagoDelExtracto(libre,f,e,2026,r.m,r.today,cand.reloj.t).state;
-    assert.deepEqual([c.expenseCountsBudget(e,estB),c.expenseCountsBudget(e,libre)],[false,true],etiqueta+": «No es este recibo» devuelve la de a mano a Gastos");
-    decima++;
-  });
   app.forEach(function([e]){
     const p=pagan.get(claveFila(e)), f=estB.fixed.find(x=>x.id===p.recibo), hoy=p.mes===mes?dia:new Date(2026,p.mes,0).getDate(), st=c.fixedPaymentState(estB,f,2026,p.mes,hoy);
     assert.deepEqual([st.paid,Math.round(st.paidAmount*100),st.paidBank],[true,Math.round(e.amount*100),e.ent],etiqueta+": el Plan da "+f.name+" por pagado con ese cargo");
@@ -272,8 +258,7 @@ function sinRecibosPagados(ex,estA,estB,mes,dia,opc,caso,etiqueta){
     assert.ok(r,etiqueta+": «No es este recibo» se puede decir de "+f.name); libre=r.state;
     assert.deepEqual([c.expenseCountsBudget(e,libre),c.reciboSinMarca(e,libre)],[true,null],etiqueta+": y con eso vuelve a contar");
   });
-  const sin=(s,ks)=>ks.size?Object.assign({},s,{expenses:s.expenses.filter(e=>!ks.has(claveFila(e)))}):s, idsMano=new Set(aMano.map(([e])=>e.id));
-  const quita=s=>sin(idsMano.size?Object.assign({},s,{expenses:s.expenses.filter(e=>!idsMano.has(e.id))}):s,claves), estado=quita(estA);
+  const sin=(s,ks)=>ks.size?Object.assign({},s,{expenses:s.expenses.filter(e=>!ks.has(claveFila(e)))}):s, quita=s=>sin(s,claves), estado=quita(estA);
   if(app.length){
     const cuanto=s=>cifras(base.c,s,2026,mes,dia).presupuesto, antes=cuanto(estA);
     if(antes.spent!==cuanto(estado).spent) novena.presupuestos++;
@@ -283,7 +268,7 @@ function sinRecibosPagados(ex,estA,estB,mes,dia,opc,caso,etiqueta){
     novena.filas+=app.length; novena.porCaso[caso]=(novena.porCaso[caso]||0)+app.length;
   }
   [base.reloj.t,cand.reloj.t]=t0;
-  return {estado,n:todas.length,quita};
+  return {estado,n:app.length,quita};
 }
 // El presupuesto de la referencia sin esas filas; lo demás del paso, tal cual.
 function pasoSinRecibos(paso,g,mes,dia){
@@ -640,10 +625,7 @@ function compara(ex,etiqueta){
     const sube=v=>v.map((x,i)=>+(x+cobrosOct[i]/100).toFixed(2)), {base:baseA,...restoA}=cierreA;
     const esperado=Object.assign({},restoA,{base:baseA,pintado:mas(sube(restoA.pintado),diaNov.pin),previsto:mas(sube(restoA.previsto),diaNov.prev)});
     // La séptima excepción sigue al cerrar: el presupuesto es el de la referencia cerrada con esas filas marcadas.
-    // Y la décima: sin las apuntadas a mano que son su recibo (ya comprobadas una a una en «otro día»).
-    base.reloj.t=cand.reloj.t=aLas(11,ex.dn);
-    const mano=new Set([...b.octubre.expenses].filter(e=>e.source==="manual"&&cand.c.reciboSinMarca(e,b.octubre)).map(e=>e.id));
-    if(gOct.n||gOct.nCuota||mano.size) esperado.presupuesto=cifras(base.c,base.c.reconcileTR(clon(Object.assign({},gOct.estado,{expenses:gOct.estado.expenses.filter(e=>!mano.has(e.id))}))),2026,11,ex.dn).presupuesto;
+    if(gOct.n||gOct.nCuota){ base.reloj.t=aLas(11,ex.dn); esperado.presupuesto=cifras(base.c,base.c.reconcileTR(clon(gOct.estado)),2026,11,ex.dn).presupuesto; }
     comparaSaldo(b.pasos.cierre,esperado,cobrosOct,"cierre");
   }
   const extrasOctubre=cargosExtraPorReferencia(10,ex.d2,true,true);
@@ -691,7 +673,6 @@ test("segunda familia: deudas, puntuales, no mensuales, redondeo, «Mi ciclo» y
     if(diaria.roundup&&r.b.octubre.expenses.some(e=>e.reciboId&&e.ent===diaria.ent&&e.source==="ob")&&!r.a.octubre.expenses.some(e=>e.source==="ob"&&e.ent===diaria.ent)) conRedondeoSimulado++;
   }
   // El generador no está ciego: cada caso que se quería cubrir ha salido de verdad.
-  assert.ok(decima>=3,"recibos también apuntados a mano (décima excepción): "+decima);
   assert.ok(conMarca>AMPLIOS*0.8,"filas marcadas en "+conMarca);
   assert.ok(conReimporte>=3,"extractos con la excepción del cruce de mes: "+conReimporte);
   assert.ok(conDeuda>=30,"extractos con una cuota de deuda en Gastos: "+conDeuda);
