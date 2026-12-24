@@ -346,7 +346,7 @@ test("con candado, «Novedades» no sale encima: espera a que se abra", async ({
 
 test("en la bienvenida no hay «Novedades»", async ({ page }) => {
   await arranca(page, { dentro: false });
-  await expect(page.locator(".tt-hola .h-tx h1")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".v4-ob-lockup-badge")).toBeVisible({ timeout: 30_000 });
   await posada(page);
   await page.waitForTimeout(1_000);
   await expect(novedades(page)).toHaveCount(0);
