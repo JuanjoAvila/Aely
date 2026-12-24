@@ -1339,7 +1339,9 @@ Queda un caso sin anterior que reponer: el worker viejo pisa sus dos portadas (�
 a bajar. Se ve la portada nueva con sus datos y se puede apuntar; `mcPon` (`shell.html`) lee el sello de cada trozo antes de
 ejecutarlo y el de otra versión cuenta como que falta. La pantalla que falta dice «Actualización incompleta», con
 «Reintentar» (`useTrozo`, `15-import-hoja.js`), y no guarda nada. Al volver la red se completa sola, sin recargar
-(`_mcMedias`, `12-boot.js`). Con la versión entera y sin red, el aviso sigue siendo «Sin conexión».
+(`_mcMedias`, `12-boot.js`): lo bajado se copia a la caché que contesta (`_mcLlena`), porque Chromium puede tardar 5 minutos en dejar
+entrar al worker nuevo si el viejo recibe una petición justo al pararse; por eso la orden espera a que no haya piezas en camino
+(`_mcEntra`). Con la versión entera y sin red, el aviso sigue siendo «Sin conexión».
 
 **Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
 abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al

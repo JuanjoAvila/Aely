@@ -20042,7 +20042,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      Si no llega, se dice en su sitio y en la cabecera: vacío y con una raya parecía que se habían borrado (24/12/2026). */
   const enSubs=secc==="subs";
   const [calEst,calVa,calOtra]=useTrozo("calendario-subs.js","CalendarioSubs",heavyOk,enSubs);
-  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:4):null;
+  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:calEst==="tarda"?6:4):null;
   const calModelo=useMemo(function(){ return heavyOk&&calOk?window.calSubsModelo(stateDef,subs):null; },
     [heavyOk,calOk,subs,lapidasDef,state.fixed,state.oneoffs,state.bankTx,state.reciboNo,state.reciboBorrado,state.accounts,state.debts,state.subsDismissed,state.subsBaja,state.subsDentro,madridDay]);
   // El calendario pone la cifra y el mes en la cabecera sin repintar Gastos entero, y la «i» abre su leyenda.
@@ -20732,8 +20732,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
       calFalta!=null && React.createElement("div",{className:"empty",role:"status","data-testid":"gastos-subs-falta"},
         React.createElement("div",{className:"ttl"},mediasTxt(calFalta)),
-        React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
-        React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
+        calFalta<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
+        calFalta<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
       calModelo && React.createElement(window.CalendarioSubs,{m:calModelo, state:state, set:set, activa:enSubs, lineaRef:subsLinea, infoRef:subsInfo, showToast:showToast, l10n:l10nKey})))),
     capa("movs", React.createElement(React.Fragment,null,
       !vacia && React.createElement("div",{className:"filters"},
@@ -38661,6 +38661,8 @@ function trozoCarga(src, nombre){
   return new Promise(function(ok,mal){
     let quedan=3, otra=T.esperan.length>0&&T.camino.length>0, pausa=0;
     const n=T.n, suma=otra;
+    // Si ya se sabe que falta, quien toca no espera a los reintentos: sale el aviso y se sigue pidiendo por detrás (`useTrozo`).
+    const sabido=!!(T.medias||window.mcMedias);
     const fin=function(){
       clearTimeout(tope); clearTimeout(medio); clearTimeout(pausa);
       T.esperan=T.esperan.filter(function(f){ return f!==mira; });
@@ -38675,12 +38677,12 @@ function trozoCarga(src, nombre){
     const mira=function(bien){
       if(esta()) return fin();
       if(T.camino.length||pausa) return;
-      if(navigator.onLine===false||!(bien?quedan:otra)) return fin();
+      if(sabido||navigator.onLine===false||!(bien?quedan:otra)) return fin();
       if(!bien){ otra=false; return pide(true); }
       quedan--;
       pausa=setTimeout(function(){ pausa=0; if(!T.camino.length) pide(true); },700);
     };
-    const tope=setTimeout(fin,8000);
+    const tope=setTimeout(fin,sabido?1500:8000);
     const medio=suma?setTimeout(function(){ if(otra&&T.camino.length&&T.n===n){ otra=false; pide(true); } },4000):0;
     T.esperan.push(mira);
     if(!suma) pide(false);
@@ -38695,39 +38697,44 @@ function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
    que falta lo dice, en vez de salir vacía como si se hubieran borrado los datos, y no escribe nada. Los textos van aquí y no en
    public/i18n: en ese estado los textos también pueden ser los de la otra versión. */
 const MEDIAS_TXT={
-  es:["Actualización incompleta","Vuelve a conectar para terminarla. Tus datos siguen guardados.","Reintentar","Cerrar","Sin conexión","Esta pantalla no se ha podido cargar. Tus datos siguen guardados."],
-  en:["Update incomplete","Reconnect to finish it. Your data is still saved.","Retry","Close","No connection","This screen couldn’t be loaded. Your data is still saved."],
-  ca:["Actualització incompleta","Torna a connectar per acabar-la. Les teves dades continuen desades.","Reintentar","Tancar","Sense connexió","Aquesta pantalla no s’ha pogut carregar. Les teves dades continuen desades."]};
+  es:["Actualización incompleta","Vuelve a conectar para terminarla. Tus datos siguen guardados.","Reintentar","Cerrar","Sin conexión","Esta pantalla no se ha podido cargar. Tus datos siguen guardados.","Abriendo…"],
+  en:["Update incomplete","Reconnect to finish it. Your data is still saved.","Retry","Close","No connection","This screen couldn’t be loaded. Your data is still saved.","Opening…"],
+  ca:["Actualització incompleta","Torna a connectar per acabar-la. Les teves dades continuen desades.","Reintentar","Tancar","Sense connexió","Aquesta pantalla no s’ha pogut carregar. Les teves dades continuen desades.","Obrint…"]};
 function mediasTxt(i){ return (MEDIAS_TXT[CURLANG]||MEDIAS_TXT.es)[i]; }
-// Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al volver a la app y cada minuto a la vista. → cómo parar.
+// Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al completarse las piezas (`_mcLlena`), al volver a la app y cada minuto a la vista. → cómo parar.
 function trozoInsiste(f){
   const ve=function(){ if(!document.hidden) f(); }, sw=navigator.serviceWorker, cada=setInterval(ve,60000);
-  window.addEventListener("online",ve); document.addEventListener("visibilitychange",ve);
+  window.addEventListener("online",ve); window.addEventListener("mc-trozos",ve); document.addEventListener("visibilitychange",ve);
   if(sw) sw.addEventListener("controllerchange",ve);
   return function(){
-    clearInterval(cada); window.removeEventListener("online",ve); document.removeEventListener("visibilitychange",ve);
+    clearInterval(cada); window.removeEventListener("online",ve); window.removeEventListener("mc-trozos",ve); document.removeEventListener("visibilitychange",ve);
     if(sw) sw.removeEventListener("controllerchange",ve);
   };
 }
-/* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión) o "" si aún no se sabe.
+/* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión), "tarda" (sigue en
+   camino, y a los 300 ms se dice: en blanco parecía vacía) o "" si aún no se sabe.
    Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó. */
 function useTrozo(src, comp, pide, vez, falla){
   const [e,setE]=useState(typeof window[comp]==="function"?"ok":""), [va,setVa]=useState(false), otra=useRef(null);
   useEffect(function(){
     if(!pide||e==="ok") return undefined;
-    let vivo=true, yendo=false, medias=e==="medias", para=null;
-    const fin=function(){ vivo=false; if(para) para(); };
-    const intenta=otra.current=function(){
+    let vivo=true, yendo=false, medias=e==="medias", para=null, quedan=3, luego=0;
+    const tarda=setTimeout(function(){ setE(function(x){ return x||"tarda"; }); },300);
+    const fin=function(){ vivo=false; clearTimeout(tarda); clearTimeout(luego); if(para) para(); };
+    const intenta=function(){
       if(!vivo||yendo) return;
       yendo=true;
       trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(function(x){
         yendo=false;
         if(!vivo) return;
-        if(x==="ok"||(x==="falta"&&falla)) fin(); else if(!para) para=trozoInsiste(intenta);
+        clearTimeout(tarda);
+        if(x==="ok"||(x==="falta"&&falla)) fin(); else if(!para) para=trozoInsiste(otra.current);
         if(x==="falta"&&falla) return falla();
+        if(x==="medias"&&quedan-->0) luego=setTimeout(intenta,700);
         setVa(false); setE(x);
       });
     };
+    otra.current=function(){ clearTimeout(luego); quedan=3; intenta(); };
     intenta();
     return fin;
   },[pide,vez]);
@@ -38744,10 +38751,12 @@ function MediasHoja({va, otra, onClose}){
         React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:onClose},mediasTxt(3)),
         React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2))))),document.body);
 }
+function AbriendoTrozo(){ return ReactDOM.createPortal(React.createElement("div",{className:"toast toast-low",role:"status","data-testid":"trozo-abriendo"},mediasTxt(6)),document.body); }
 // Pinta `comp` cuando su trozo está. Sin red avisa y cierra; con la actualización a medias lo dice y se queda hasta completarse.
 function PuertaTrozo({src, comp, p}){
   const [e,va,otra]=useTrozo(src,comp,true,0,function(){ if(p.showToast) p.showToast(t("err_offline")); p.onClose(); });
   if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
+  if(e==="tarda") return React.createElement(AbriendoTrozo);
   return e==="ok"?React.createElement(window[comp],p):null;
 }
 function SheetImport(props){ return React.createElement(PuertaTrozo,{src:"import-hoja.js",comp:"HojaImport",p:props}); }
@@ -40196,7 +40205,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="468742de279d50bba87db851995d38238e914f7e6b787becfdf20220e65d13cd";
+var _rnSha="92ea5e09def3d6002183003d3e290f8da4c260ac2862177ce9543e865789dd71";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -53770,7 +53779,34 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   function _mcSignalUpdate(w){
     var avisa=function(){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} };
     if(!window.mcMedias) return avisa();
-    _mcMedias().then(function(mia){ if(mia) w.postMessage('skipWaiting'); else avisa(); });
+    _mcMedias().then(function(mia){ if(!mia) return avisa(); return _mcLlena(w).then(function(){ _mcEntra(w,20); }); });
+  }
+  // La orden, cuando ninguna pantalla está pidiendo su pieza: esas peticiones son las que volvían a arrancar el viejo (ver `_mcLlena`).
+  function _mcEntra(w,n){
+    setTimeout(function(){
+      if(n&&Object.keys(_trozos).some(function(k){ return _trozos[k].camino.length||_trozos[k].esperan.length; })) return _mcEntra(w,n-1);
+      w.postMessage('skipWaiting');
+    },300);
+  }
+  /* COMPLETA SIN ESPERAR A QUE EL WORKER ENTRE (24/12/2026). Con la orden dada, Chromium para el viejo; si en ese instante le llega
+     una petición lo vuelve a arrancar, y el nuevo se queda esperando 5 minutos aunque se le repita (3 de 22 medidas desde la
+     4.26.330). Lo que ya bajó se pone también en la caché que contesta, solo si lleva el mismo sello que esta
+     página. No se borra nada, y si se corta a mitad cada pieza sigue diciendo de quién es: la siguiente apertura termina. */
+  var _mcLleno=null;
+  function _mcLlena(w){
+    if(_mcLleno===w) return Promise.resolve();
+    return caches.keys().then(function(ks){
+      ks=ks.filter(function(k){ return k.indexOf("micartera-")===0; });
+      if(ks.length<2) return false;
+      return Promise.all([caches.open(ks[0]),caches.open(ks[ks.length-1])]).then(function(cs){
+        return cs[1].match("./index.html").then(function(r){ return r?r.text():""; }).then(function(h){
+        if(h.indexOf('data-mc="'+mcSello+'"')<0) return false;
+        // También en las direcciones con `?v=` de un reintento: el worker viejo busca sin mirar la consulta y da la primera que encuentra.
+        return cs[1].keys().then(function(qs){ return Promise.all(qs.map(function(q){
+          return Promise.all([cs[1].match(q),cs[0].keys(q,{ignoreSearch:true})]).then(function(x){ return x[0]&&Promise.all([q].concat(x[1]).map(function(d){ return cs[0].put(d,x[0].clone()); })); });
+        })); }); });
+      }).then(function(x){ if(x!==false){ _mcLleno=w; window.dispatchEvent(new CustomEvent("mc-trozos")); } });
+    }).catch(function(){});
   }
   /* LA PÁGINA ES DE UNA VERSIÓN Y EL WORKER QUE MANDA, DE OTRA (24/12/2026): la actualización se cortó y no quedaba portada
      anterior que reponer (`mcVersionEntera`, más abajo). Se sigue con lo que hay y, en cuanto vuelve la red, se baja lo que
