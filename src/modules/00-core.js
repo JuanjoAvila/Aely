@@ -5876,6 +5876,15 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt){
   const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
   await mcCedeHilo(); if(!vale()) return null;
   const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
+  /* Las claves con las que se casa cada fila son la mitad de la mezcla (200 de 390 ms con 6.000 gastos y el procesador a
+     un sexto: el tirón al volver a la app). `scope` las recuerda, así que se calculan antes y por ratos; no deciden nada. */
+  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length;
+  for(let i=0, fin=Date.now()+LECTURA_RATO_MS; i<filas.length; i++){
+    const e=filas[i], ref=e&&esFilaDeBanco(e)&&e.extId;
+    if(ref) expenseReferenceScope(e, scope);
+    if(e&&(!ref||i<propiasN)) expenseMergeKey(e, scope);
+    if(i%25===24&&Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return null; fin=Date.now()+LECTURA_RATO_MS; }
+  }
   // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
   const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, scope, out);
   await mcCedeHilo();
