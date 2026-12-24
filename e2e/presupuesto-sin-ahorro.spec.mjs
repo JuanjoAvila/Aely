@@ -77,19 +77,19 @@ for (const [ancho, letra] of [[360, "big"], [360, "huge"], [412, "huge"]]) {
   });
 }
 
-/* Con dinero apartado y la despensa usada, la hoja enseñaba además dos frases con cifras. Fuera el 23/12/2026 (el dueño:
-   «una buena UI es cuanto menos texto»): título, la frase de siempre, la cifra y Guardar. La cuenta del límite (#1109)
-   sigue entera en Plan, en el detalle de Gastos. */
-test("con algo apartado para metas, la hoja no lleva notas y el Plan enseña la cuenta del límite (#1109)", async ({ page }) => {
+/* #1109 (20/12/2026): subió el presupuesto a 1.600 € y Inicio y Gastos seguían en «límite 1.310 €». No era un fallo
+   de guardado: 290 € del ciclo estaban apartados para una meta y bajan el límite a propósito, pero nada lo decía.
+   La hoja dice ahora lo apartado y el límite que queda, y el detalle de Gastos del Plan enseña la cuenta entera. */
+test("con algo apartado para metas, la hoja y el Plan dicen el límite que queda (#1109)", async ({ page }) => {
   await abre(page, { reservaLog: [{ id: "m1", date: "2026-09-10T10:00:00.000Z", name: "Viaje", amount: 290, goalId: "g1" }] });
   await expect(page.locator(".v4-budget").first()).toContainText("910");
   await page.locator(".v4-budget").first().click();
   const bs = page.locator(".v4-budget-sheet");
-  await expect(bs.locator("p")).toHaveCount(1);
-  await expect(bs.locator("p")).toHaveText("Solo el día a día: súper, bares, caprichos. Los recibos van aparte.");
-  await expect(bs).not.toContainText("290");
-  await foto(page, "presupuesto-sin-notas");
+  const nota = bs.getByTestId("budget-sheet-reserved");
+  await expect(nota).toContainText("290 €");
+  await expect(nota).toContainText("910 €");
   await bs.getByRole("button", { name: "+", exact: true }).click();
+  await expect(nota).toContainText("960 €");
   await bs.locator(".v4-cta").click();
   await expect(bs).toHaveCount(0);
   await expect.poll(() => guardado(page).then((g) => g.budget)).toBe(1250);
@@ -106,4 +106,11 @@ test("con algo apartado para metas, la hoja no lleva notas y el Plan enseña la 
   await expect(det.locator(".rpt-kv").nth(3)).toContainText("Límite para gastar");
   await expect(det.locator(".rpt-kv").nth(3)).toContainText("960");
   await foto(page, "presupuesto-apartado-plan");
+});
+
+test("sin nada apartado, la hoja no añade la nota y el Plan sigue con su «Presupuesto»", async ({ page }) => {
+  await abre(page);
+  await page.locator(".v4-budget").first().click();
+  await expect(page.locator(".v4-budget-sheet")).toContainText("Tu presupuesto del mes");
+  await expect(page.getByTestId("budget-sheet-reserved")).toHaveCount(0);
 });
