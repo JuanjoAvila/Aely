@@ -1611,10 +1611,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   /* EL CALENDARIO DE SUSCRIPCIONES (`src/lazy/calendario-*.js`, 23/12/2026) llega aparte y en reposo, para no pesar en el
      arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada. */
   const [calOk,setCalOk]=useState(typeof window.CalendarioSubs==="function");
-  const enSubs=secc==="subs";
+  const enSubs=secc==="subs", logos=useMarcas(!heavyOk);
   useEffect(function(){
     if(!heavyOk||calOk) return undefined;
-    let vivo=true; marcasCarga();
+    let vivo=true;
     trozoCarga("calendario-subs.js","CalendarioSubs").then(function(){ if(vivo) setCalOk(true); },function(){ if(vivo&&enSubs) showToast(t("err_offline")); });
     return function(){ vivo=false; };
   },[heavyOk,calOk,enSubs]);
@@ -2351,7 +2351,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
         q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
         openDetail:openDetail, reordenRefCb:reordenRefCb,
-        onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple, l10nKey:l10nKey, sentinelRefCb:sentinelRefCb}))),
+        onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple, l10nKey:l10nKey, logos:logos, sentinelRefCb:sentinelRefCb}))),
     /* Movimientos acaba en «Hasta aquí», sin pie: el último día ya no necesita una pantalla vacía
        debajo para llegar a la cabecera (lo resuelve la raya de `GastosCabecera` al final de la
        lista). Ese hueco, con el borde de la última tarjeta asomando bajo la cabecera, era el
@@ -2499,7 +2499,7 @@ function mcSinSeleccionHastaSoltar(){
    datos, los filtros o la tanda pintada: las callbacks van en `useCallback` y nada viaja como
    `Date`. Si añades una prop, que sea estable, o el memo queda de adorno. */
 const GastosLista=React.memo(function GastosLista({filtered, visible, state, cifra, mode, q, sel, bucketSel, bankSelIsDefault, preset, hayHistorico, vacia,
-    openDetail, reordenRefCb, onGoPlan, onGoInversiones, simple, l10nKey, sentinelRefCb}){
+    openDetail, reordenRefCb, onGoPlan, onGoInversiones, simple, l10nKey, logos, sentinelRefCb}){
   const shown=filtered.slice(0,visible);
   /* A `MovRow` NUNCA un `Date` ni otro objeto nuevo por render (2026-07-27): `parseDate` devuelve
      `new Date(ms)` en cada llamada y, cuando la fecha viajaba como prop, el `React.memo` fallaba
@@ -2610,7 +2610,7 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   React.createElement("span",{className:"gx-dia-t"},etiquetaDia(d)),
                   tot && React.createElement("span",{className:"gx-dia-tot num","data-testid":"gastos-dia-total"},tot)),
                 d.rows.map(function(g){
-                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, alias:comercioCodigo(g.e)?comercioVisto(g.e,state.merchantAlias):"", l:g.l, onOpen:openDetail, l10n:l10nKey,
+                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, alias:comercioCodigo(g.e)?comercioVisto(g.e,state.merchantAlias):"", l:g.l, onOpen:openDetail, l10n:l10nKey, logos:logos,
                     bucket:g.bucket,recibo:g.recibo,titulo:g.titulo,conBanco:variosBancos,reordenable:d.rows.length>1});
                 }),
                 d.gris.slice().sort(function(a,b){ return GX_GRIS[a.kind].ord-GX_GRIS[b.kind].ord; }).map(function(g){
@@ -3282,7 +3282,6 @@ function gxReorden(lista, op){
    `onOpen` tiene que ser ESTABLE (useCallback) o el memo no sirve de nada. */
 const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, titulo, conBanco, reordenable}){
   // `bucket` (string) lo pasa el padre: si se pasara `state` entero, el memo no acertaría nunca.
-  const c=catOf(e.category);
   const isIncome=e.amount<0;
   const bk=expenseBankOf(e);
   const pendingName=!!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant);
@@ -3318,7 +3317,8 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, ti
        en la baldosa, y debajo del nombre una línea gris «Categoría · Banco». Antes eran tres líneas
        con la categoría en color: cabían cinco filas por pantalla y el mismo gasto se veía distinto
        en cada pestaña. */
-    React.createElement("div",{className:"tile",style:{background:c.color+"22"}},c.icon),
+    /* Con el logo de la marca si es segura (orden 173). `logos` llega como prop solo para repintar la fila cuando llega la tabla. */
+    React.createElement(IconoDe,{nombre:nombre,cat:e.category,size:46}),
     React.createElement("div",{className:"nm"},
       // Renombrado en vuelo: la lista enseña ya el nombre nuevo, igual que la ficha, sin tocar
       // `merchant` (eso solo cambia con el ack del servidor). En cuarentena vuelve al guardado.
@@ -3927,7 +3927,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
             const income=k==="ingreso"; setEditExp(function(p){ return Object.assign({},p,{income:income}); }); saveEdit(exp,{income:income});
           },dateLabel:fmtIsoCorto(dateIso),onDate:function(){ setCalOpen(function(v){ return !v; }); setBankOpen(false); },
           amount:String(editExp.amount||"0"),amountEmpty:!editExp.amount,currency:"€",locked:auto,onLocked:lockedToast,focused:editaImporte&&!auto,
-          concept:editExp.merchant,onConcept:function(v){ setEditExp(function(p){ return Object.assign({},p,{merchant:v}); }); },onConceptBlur:closeSave,fxHint:fxHint,
+          icono:React.createElement(IconoDe,{nombre:editExp.merchant,cat:exp.category,size:30}),concept:editExp.merchant,onConcept:function(v){ setEditExp(function(p){ return Object.assign({},p,{merchant:v}); }); },onConceptBlur:closeSave,fxHint:fxHint,
           payRow:payRow,afterMeta:afterMeta,categoryItems:fichaCats,allCategoryItems:catList,category:exp.category,
           sub:subOf(exp,state),onSub:setSub?function(v){ setSub(exp,v); }:undefined,
           onCategory:function(id){ setCat(exp,id); },onAllCategories:function(){ setAllCatsOpen(true); },catsIngreso:true,adjustments:adjustments,

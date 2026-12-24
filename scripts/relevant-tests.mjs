@@ -750,6 +750,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
   // Los logos: la tabla y sus trazos van aparte; el componente, en 02.
   ...["src/lazy/marcas.js", "src/lazy/marcas-trazos.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-logos.spec.mjs", "e2e/gastos-calendario-subs.spec.mjs"] })),
+  // El icono de cada gasto y de cada recibo, y el nombre limpio: la tabla es la de los logos; se pinta en Gastos y en Plan.
+  ...["src/lazy/marcas.js", "src/lazy/marcas-trazos.js", "src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-recibos-iconos.spec.mjs"] })),
   // El cobro de la noche del día 1: baja de la nube con la fecha del mes anterior y tiene que caer en el suyo (`diaMadrid`, en 08).
   ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.

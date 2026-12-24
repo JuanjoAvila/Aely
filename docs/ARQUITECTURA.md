@@ -903,8 +903,10 @@ diálogos hermanos con nombre accesible, contención y restauración de foco y p
 el deslizamiento horizontal desde cualquier zona no interactiva; en Android 14+ consume el progreso
 predictivo del borde a través de `MiCartera.setEdgeBackEnabled`. Solo hay un callback mientras una
 de esas hijas está abierta y se devuelve Atrás a Capacitor si la web no confirma un receptor.
-Los pictogramas de los recibos salen de `billGlyph`, un mapa local por nombre/tipo; no cambian el
-banco del movimiento ni cargan una librería o servicio externo.
+El icono de cada gasto y de cada recibo sale de `IconoDe` (02): el logo si la marca es segura
+(`src/lazy/marcas.js`, aparte y sin llamar fuera), si no el icono de su categoría y en «Otros» sus
+iniciales. `reciboVisto` (14) lee además el nombre limpio de un recibo que sigue con el texto del
+banco: es solo para pintar; el dato, los emparejamientos y el buscador usan el nombre guardado.
 
 ## Pregúntame híbrido (4.26.3)
 
