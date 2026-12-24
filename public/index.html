@@ -52418,11 +52418,12 @@ function App(){
     query();
     return function(){ vivo=false; clearTimeout(tm); };
   },[]);
-  // La cifra del widget depende de los datos y del día, no de la pestaña: se rehace con ellos y cada minuto, no en cada gesto.
-  const budW=useMemo(function(){ return wV2?dashboardBudgetStats(vista):monthBudgetStats(vista,Date.now()); },[wV2,vista,USER_CAT_RULES,Math.floor(Date.now()/6e4)]);
+  // La cifra del widget se rehace con los datos y con su ventana, no en cada gesto. La ventana sí se mira siempre: la nómina
+  // caduca a los 45 días EXACTOS, a cualquier hora, y la cifra y el ancla tienen que salir de la misma mirada.
+  const wPer=budgetPeriodOf(vista,wV2?null:Date.now()), wDia=madridYmdParts(Date.now());
+  const budW=useMemo(function(){ return monthBudgetStats(vista,null,null,wV2&&"mes",wPer); },[wV2,vista,USER_CAT_RULES,wPer.startMs,wPer.todayEndMs,wPer.cycle&&wPer.cycle.inc,wDia.ym+wDia.d]);
   const trAccW=widgetBankOf(state);
-  const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
-  const wAnchor=wPay?keyOfExpense(wPay.inc):"";
+  const wAnchor=wPer.cycle?keyOfExpense(wPer.cycle.inc):"";
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).

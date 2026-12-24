@@ -351,6 +351,7 @@ const steps = [
   ["widget-unknown-journal", ["node", "tests/widget-unknown-journal.test.mjs"]],
   ["widget-notificacion-render", ["node", "tests/widget-notificacion-render.test.mjs"]],
   ["widget-inicio-paridad", ["node", "tests/widget-inicio-paridad.test.mjs"]],
+  ["widget-cifra-guardada", ["node", "--test", "tests/widget-cifra-guardada.test.mjs"]],
   ["widget-puente-ciclo", ["node", "tests/widget-puente-ciclo.test.mjs"]],
   ["ob-renombrar", ["node", "tests/ob-renombrar.test.mjs"]],
   ["expense-transfer-rename", ["node", "--test", "--test-concurrency=1", "tests/expense-transfer-rename.test.mjs"]],
