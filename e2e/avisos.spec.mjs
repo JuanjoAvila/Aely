@@ -112,3 +112,105 @@ for (const [quien, op] of [["la beta de un familiar", { admin: false, cache: nul
     await expect(page.getByTestId("exp-aviso")).toHaveCount(0);
     expect(await avisos(page)).toHaveLength(0);
   });
+
+/* Las respuestas aprobadas (orden 114), letra por letra, y a dónde lleva cada botón. */
+const FRASES = {
+  es: { env: "Enviado", dato: "Nos falta un dato. ¿Con qué banco te pasa?", sabido: "Ya lo sabemos: nos lo ha contado más gente.", arreglado: "Arreglado en la versión 4.0.0",
+    ayuda: "Esto está explicado en la ayuda.", apuntada: "Apuntada. Si la pide más gente, la estudiamos.", no: "Por ahora no la vamos a hacer.", banco: "Tu banco no responde ahora. Prueba más tarde.",
+    borrar: "Puedes borrar tu cuenta y tus datos desde Ajustes.", fuera: "Aquí solo vemos fallos e ideas de la app.", otro: "Otro", abrir: "Abrir la ayuda", bancos: "Mis bancos", ajustes: "Ir a Ajustes", menu: "Contar un problema" },
+  en: { env: "Sent", dato: "We need one detail. Which bank is it?", sabido: "We already know: others have told us too.", arreglado: "Fixed in version 4.0.0",
+    ayuda: "This is explained in the help section.", apuntada: "Noted. If more people ask for it, we'll look into it.", no: "We're not going to do it for now.", banco: "Your bank isn't responding right now. Try again later.",
+    borrar: "You can delete your account and data in Settings.", fuera: "Here we only handle app problems and ideas.", otro: "Other", abrir: "Open help", bancos: "My banks", ajustes: "Go to Settings", menu: "Report a problem" },
+  ca: { env: "Enviat", dato: "Ens falta una dada. Amb quin banc et passa?", sabido: "Ja ho sabem: ens ho ha explicat més gent.", arreglado: "Arreglat a la versió 4.0.0",
+    ayuda: "Això està explicat a l'ajuda.", apuntada: "Apuntada. Si la demana més gent, l'estudiarem.", no: "De moment no la farem.", banco: "Ara mateix el teu banc no respon. Prova-ho més tard.",
+    borrar: "Pots esborrar el teu compte i les teves dades des d'Ajustos.", fuera: "Aquí només mirem errors i idees de l'app.", otro: "Altre", abrir: "Obre l'ajuda", bancos: "Els meus bancs", ajustes: "Ves a Ajustos", menu: "Explicar un problema" },
+};
+const CASOS = [["01", null], ["02", "dato"], ["2b", "dato"], ["03", "sabido"], ["04", "arreglado"], ["4b", "arreglado"], ["05", "ayuda"], ["06", "apuntada"], ["07", "no"], ["08", "banco"], ["09", "borrar"], ["10", "fuera"], ["99", "del-futuro"]];
+const RESUELTOS = CASOS.filter(([, e]) => e).map(([n, e]) => (e === "arreglado" ? { id: "av-" + n, v: "4.0.0" } : { id: "av-" + n, e }));
+
+test.describe("respuestas aprobadas", () => {
+  test.use({ serviceWorkers: "block", viewport: { width: 393, height: 1900 } });
+  async function monta(page, lang, theme) {
+    await page.route("**/avisos-resueltos.json", (r) => r.fulfill({ json: RESUELTOS }));
+    await seedLoggedInDashboard(page, { settings: { lang, theme, autoPrices: false }, expenses: [GASTO], __cloudRows: { profiles: [{ is_admin: true }] },
+      accounts: [{ id: "sab", ent: "sabadell", name: "Cuenta", value: 1000, spendFrom: true }, { id: "cx", ent: "caixabank", name: "Otra", value: 500 }] });
+    await page.addInitScript((casos) => {
+      if (localStorage._e2eAvisos) return;
+      localStorage._e2eAvisos = "1"; localStorage._mcChannel = "beta";
+      localStorage._mcAdminProfile = JSON.stringify({ uid: "e2e-user", isAdmin: true });
+      casos.forEach(([n], i) => localStorage.setItem("micartera_aviso:e2e-user:av-" + n,
+        JSON.stringify({ id: "av-" + n, tipo: "otra", texto: "Caso " + n, at: new Date(Date.UTC(2026, 8, 25 - i)).toISOString(), ver: "3.0.0", ok: true })));
+    }, CASOS);
+  }
+  async function arranca(page) {
+    await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+    await page.waitForFunction(() => !document.getElementById("mc-load"));
+    await dismissNews(page);
+    await page.evaluate(() => { CONFIG.APP_VERSION = "4.1.0"; });
+  }
+  async function abreLista(page, f) {
+    await abreAjustes(page);
+    await page.locator(".settings-push.open .set-row", { hasText: f.menu }).click();
+    await expect(page.getByTestId("avisos")).toBeVisible();
+  }
+  const fila = (page, n) => page.getByTestId("aviso-fila").filter({ hasText: "Caso " + n });
+  const estado = (page, n) => fila(page, n).getByTestId("aviso-estado");
+  const respuestas = async (page) => (await avisos(page)).map((x) => JSON.parse(x.detail));
+  async function recarga(page, f) { await page.reload(); await arranca(page); await abreLista(page, f); }
+  // Lo abierto tiene que seguir ahí cuando History termina de volver.
+  async function abierto(page, donde) {
+    await expect(page.getByTestId("avisos")).toHaveCount(0);
+    await expect(page.locator(donde).first()).toBeVisible();
+    await page.waitForTimeout(900);
+    await expect(page.locator(donde).first()).toBeVisible();
+  }
+
+  for (const lang of ["es", "en", "ca"]) {
+    const f = FRASES[lang];
+    test("los diez estados y sus botones, en " + lang, async ({ page }, info) => {
+      const errores = []; page.on("pageerror", (e) => errores.push(e.message));
+      await monta(page, lang, "light");
+      await page.goto("/"); await arranca(page); await abreLista(page, f);
+      for (const [n, e] of CASOS) await expect(estado(page, n)).toHaveText(n === "01" || n === "99" ? f.env : f[e]);
+      for (const n of ["01", "03", "06", "07", "10", "99"]) await expect(fila(page, n).locator("button")).toHaveCount(0);
+      await expect(fila(page, "02").locator("button")).toHaveText(["Sabadell", "CaixaBank", f.otro]);
+      await expect(fila(page, "05").locator("button")).toHaveText([f.abrir]);
+      await expect(fila(page, "08").locator("button")).toHaveText([f.bancos]);
+      await expect(fila(page, "09").locator("button")).toHaveText([f.ajustes]);
+      await page.screenshot({ path: info.outputPath("claro-" + lang + ".png") });
+      await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+      await page.screenshot({ path: info.outputPath("oscuro-" + lang + ".png") });
+
+      await fila(page, "02").getByTestId("aviso-banco-caixabank").click();
+      await expect(estado(page, "02")).toHaveText(f.dato + " · CaixaBank");
+      await fila(page, "2b").getByTestId("aviso-otro").click();
+      await expect(estado(page, "2b")).toHaveText(f.dato + " · " + f.otro);
+      await expect(fila(page, "02").locator("button")).toHaveCount(0);
+      await fila(page, "04").getByTestId("aviso-si").click();
+      await fila(page, "4b").getByTestId("aviso-no").click();
+      await expect(fila(page, "04").locator("button")).toHaveCount(0);
+      await expect.poll(async () => (await respuestas(page)).map((d) => [d.re, d.banco ?? d.va]).sort()).toEqual([["av-02", "caixabank"], ["av-04", true], ["av-2b", "otro"], ["av-4b", false]]);
+
+      await fila(page, "05").getByTestId("aviso-ayuda").click();
+      await abierto(page, ".aely-help-sheet");
+      await recarga(page, f);
+      await fila(page, "08").getByTestId("aviso-bancos").click();
+      await abierto(page, ".v4-banks-push");
+      await recarga(page, f);
+      await fila(page, "09").getByTestId("aviso-ajustes").click();
+      await abierto(page, '.settings-push.open [data-grp="account"] .collapsible.open');
+      await expect(page.locator('.settings-push.open [data-grp="account"] > button')).toBeInViewport();
+      expect(errores).toEqual([]);
+    });
+  }
+
+  for (const [boton, donde] of [["aviso-ayuda", ".aely-help-sheet"], ["aviso-bancos", ".v4-banks-push"], ["aviso-ajustes", '.settings-push.open [data-grp="account"] .collapsible.open']])
+    test("desde la ficha del movimiento, " + boton + " cierra las dos hojas", async ({ page }) => {
+      await monta(page, "es", "dark");
+      await page.goto("/"); await arranca(page); await abreFicha(page);
+      await page.getByTestId("exp-aviso").click();
+      await page.getByTestId(boton).click();
+      await abierto(page, donde);
+      await expect(page.locator(".v4-exp-sheet")).toHaveCount(0);
+    });
+});

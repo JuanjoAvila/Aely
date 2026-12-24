@@ -1,0 +1,1 @@
+{"rojos":[],"verdes":["e2e/gastos-subs-hueco.spec.mjs --repeat-each=10 -g 360.de.ancho.12","e2e/gastos-subs-tiron.spec.mjs e2e/gastos-subs-hueco.spec.mjs --repeat-each=4","e2e/gastos-subs-logos.spec.mjs e2e/gastos-calendario-subs.spec.mjs"],"maquinas":["construye"]}

@@ -952,7 +952,9 @@ Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.j
 hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
 un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
-(`detectSubscriptions`) sigue en 01. `trozosCalienta` los deja leídos en reposo,
+(`detectSubscriptions`) sigue en 01. Y qué marca es cada nombre: `src/lazy/marcas.js` (la única tabla nombre → marca, nombre
+limpio y logo) y `marcas-trazos.js` (los trazos, que genera `npm run logos:inv`; los que no traen los paquetes, con su origen y licencia, en `scripts/marcas-cuadro.mjs`) → `public/marcas.js`. Quien lo pinta es
+`IconoDe` (02), con el icono de la categoría si no llega. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
@@ -965,6 +967,9 @@ Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, 
 `mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
 «Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
 `build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
+Las demás respuestas van en el mismo fichero como `[{id, e}]` (nunca `e` y `v` en la misma fila), con `e` de:
+`dato`, `sabido`, `ayuda`, `apuntada`, `no`, `banco`, `borrar`, `fuera`. Frases fijas y aprobadas, sin servidor:
+el arreglo gana a la respuesta, manda la última y una `e` desconocida (o una app anterior) enseña «Enviado».
 
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
