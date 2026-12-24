@@ -1086,7 +1086,7 @@ function fixedPaymentManualLinkWarnings(s,x,e,y,m,today){
     !isManualExpenseSource(x.source)&&["wallet","macrodroid"].indexOf(x.source)<0||
     !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentEvidence(fixedPaymentState(s,e,y,m,today))) return [];
   var bank=expenseBankOf(x),cents=Math.round(Number(x.amount)*100),warnings=[],seen=new Set(),now=madridYmdParts(Date.now()),cur=now.y*12+now.m;
-  var day=function(date){ var ds=String(date||"").slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(ds)?Date.parse(ds+"T00:00:00Z"):NaN; };
+  var day=function(date){ var ds=diaMadrid(date);return /^\d{4}-\d{2}-\d{2}$/.test(ds)?Date.parse(ds+"T00:00:00Z"):NaN; };
   (s.fixed||[]).forEach(function(f){
     if(f.id===e.id) return;
     // La ventana bancaria puede cruzar el mes; FIN27 conserva además el mes de su cargo.

@@ -11,6 +11,7 @@ import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const order=JSON.parse(read("src/build-order.json")), shell=read("src/shell.html");
 const reloj={ms:0};
+const ADELANTO=Number(/FLOW_ADELANTO *= *(\d+)/.exec(read("src/modules/08-motor-bank.js"))[1]);
 const carga=(cambios={})=>{
   const src=f=>{ let s=read(f); for(const [de,a] of cambios[f]||[]){ assert.equal(s.split(de).length,2,"el mutante no encuentra su línea: "+de); s=s.replace(de,()=>a); } return s; };
   const c=loadPureLogic(shell.replace("<!--MC_APP_SCRIPT-->",()=>order.map(f=>src("src/modules/"+f)).join("\n")));
@@ -56,6 +57,11 @@ function suite(c){
       caso(n+"lo que entra",()=>{
         const s=estado({flows:[{id:"nom",kind:"income",name:"Nómina",amount:2000,to:"revolut",day:d}],expenses:[Object.assign({},x,{amount:-2000,category:"ingreso",merchant:"EMPRESA SL"})]});
         const e=c.flowEstadoMes(s,s.flows[0],y,m,d); assert.equal(e.expense&&e.expense.id,"final"); assert.equal(e.day,d);
+      });
+      // Prevista el primer día cuya ventana de adelanto ya no asoma al mes anterior: solo se mira la lista de este mes.
+      if(d===1) caso(n+"lo que entra, adelantado",()=>{
+        const s=estado({flows:[{id:"nom",kind:"income",name:"Nómina",amount:2000,to:"revolut",day:1+ADELANTO}],expenses:[Object.assign({},x,{amount:-2000,category:"ingreso",merchant:"EMPRESA SL"})]});
+        const e=c.flowEstadoMes(s,s.flows[0],y,m,2); assert.equal(e.expense&&e.expense.id,"final");
       });
       caso(n+"cuota de una deuda",()=>{
         const s=estado({debts:[{id:"p",name:"Préstamo",monthly:10,day:d,balance:300,account:"revolut"}],expenses:[Object.assign({},x,{debtId:"p",category:"deudas"})]});
