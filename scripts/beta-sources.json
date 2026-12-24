@@ -2566,6 +2566,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -5113,6 +5129,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "native": [
@@ -7490,6 +7574,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "native": [
@@ -8758,6 +8910,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "native": [
@@ -10896,6 +11052,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "native": [
@@ -13273,6 +13445,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "native": [
@@ -13969,6 +14209,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ],
     "auditoria": {
@@ -16254,6 +16498,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -16318,6 +16578,25 @@
         "file": "src/modules/16-help-assistant.js",
         "from": "        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",
         "to": "function HelpHost(){"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "enabled"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CONFIG"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "store"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mem"
       }
     ]
   },
@@ -16905,6 +17184,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ]
   },
@@ -20586,6 +20869,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -22829,6 +23184,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -25191,6 +25614,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "native": [
@@ -26222,6 +26713,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ]
   },
@@ -28696,6 +29195,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -30165,6 +30680,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -30214,7 +30741,7 @@
       },
       {
         "file": "src/modules/11-app-main.js",
-        "from": "        const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);",
+        "from": "        const kept=hecha?hecha.kept:keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);",
         "to": "        return rec.state;"
       },
       {
@@ -31594,6 +32121,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ],
     "unidades": true
@@ -33004,6 +33535,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -35890,6 +36433,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "edge": [
@@ -36705,6 +37316,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ],
     "unidades": true
@@ -39185,6 +39800,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -41876,6 +42507,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -43062,6 +43709,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ]
   },
@@ -43797,6 +44452,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
       }
     ],
     "unidades": true
@@ -44597,6 +45260,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -46390,6 +47061,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -47114,6 +47797,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ]
   },
@@ -49419,6 +50106,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -51796,6 +52495,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "native": [
@@ -54157,6 +54924,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -56519,6 +57298,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "native": [
@@ -58875,6 +59722,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -61229,6 +62092,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "edge": [
@@ -64367,6 +65242,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "edge": [
@@ -66434,6 +67381,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -70234,6 +71193,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "edge": [
@@ -72526,6 +73557,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -74716,6 +75759,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -78175,6 +79230,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -79984,6 +81111,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -84103,6 +85238,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "edge": [
@@ -84780,6 +85987,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ],
     "edge": [
@@ -86555,6 +87766,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -89308,6 +90531,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -90117,6 +91356,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "edge": [
@@ -91702,6 +92949,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -93300,6 +94559,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -94886,6 +96157,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -96593,6 +97876,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -98441,6 +99736,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -99803,6 +101110,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -101539,6 +102854,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -103873,6 +105200,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -106760,6 +108099,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -108302,6 +109705,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -110148,6 +111563,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -112409,6 +113836,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -114205,6 +115644,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "native": [
@@ -116362,6 +117813,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -119352,6 +120815,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -121535,6 +123014,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -123335,6 +124826,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "native": [
@@ -125456,6 +126959,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -126477,6 +127992,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -128338,6 +129861,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -132133,6 +133668,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -136131,6 +137738,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -138785,6 +140464,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -140593,6 +142288,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "native": [
@@ -142460,6 +144167,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -144545,6 +146264,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -146303,6 +148034,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -146403,8 +148146,8 @@
       },
       {
         "file": "src/modules/11-app-main.js",
-        "from": "      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);",
-        "to": "        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);"
+        "from": "      const previousExpenses=stateRef.current.expenses||[];",
+        "to": "        const merged=hecha?hecha.merged:mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);"
       },
       {
         "file": "src/modules/11-app-main.js",
@@ -149170,6 +150913,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "edge": [
@@ -150771,6 +152546,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -152445,6 +154232,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "edge": [
@@ -154211,6 +156010,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -156969,6 +158780,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -160048,6 +161875,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -162743,6 +164586,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -165419,6 +167278,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -168121,6 +169996,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -170334,6 +172225,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -173013,6 +174968,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -175627,6 +177598,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaGrande"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaARatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastosNuevosDeLectura"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nubePuedeConservar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsAbre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsTramo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expRowsCierra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcCedeHilo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_A_RATOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "LECTURA_RATO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -178336,6 +180375,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -181133,6 +183188,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -181772,6 +183843,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -183013,6 +185092,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -186091,6 +188182,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -189145,6 +191252,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -191675,6 +193798,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -193880,6 +196019,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -196343,6 +198494,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -198423,6 +200590,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "edge": [
@@ -201154,6 +203333,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -203190,6 +205385,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -204777,6 +206988,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "native": [
@@ -205962,6 +208185,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -208254,6 +210489,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -209831,6 +212078,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -210776,6 +213035,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -213188,6 +215455,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -215834,6 +218113,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -218246,6 +220541,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -219135,6 +221442,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "native": [
@@ -221362,6 +223677,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -222795,6 +225122,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -225336,6 +227675,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -227889,6 +230244,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -229795,6 +232166,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -232361,6 +234744,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -233883,6 +236282,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -235898,6 +238309,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -238386,6 +240813,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -241015,6 +243458,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -243433,6 +245892,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -245863,6 +248334,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -249284,6 +251767,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -252729,6 +255228,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -256229,6 +258744,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -259431,6 +261962,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -262938,6 +265485,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -265481,6 +268044,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -268730,6 +271309,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -270755,6 +273350,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -273026,6 +275633,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -274746,6 +277365,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -276904,6 +279535,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -278610,6 +281253,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -280990,6 +283645,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -283111,6 +285778,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -284904,6 +287583,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
@@ -288470,6 +291161,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -289557,6 +292264,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_haySesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ],
     "unidades": true
@@ -290950,6 +293661,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
       }
     ],
     "unidades": true
@@ -293632,6 +296351,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -296015,6 +298750,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -298375,6 +301126,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -300858,6 +303625,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -303161,6 +305944,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
       }
     ],
     "unidades": true
@@ -305843,6 +308642,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMismoEstadoSinSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_SELLOS"
       }
     ],
     "unidades": true
@@ -307426,6 +310249,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "_diaMadridCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "debtFilas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_CAT"
       }
     ],
     "unidades": true
