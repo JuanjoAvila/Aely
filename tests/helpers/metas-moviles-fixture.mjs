@@ -1,0 +1,159 @@
+/* VARIOS MÓVILES DE UNA MISMA CARTERA, para las metas: `set`, `pushAppState`, `syncFromCloud`, `syncCloudExpenses` y `cloud`
+   son los REALES; aquí solo se inventa el servidor (la fila de `app_state` con su CAS y la tabla de gastos) y quién hace cada
+   cosa y cuándo. `fuentes` es la carpeta de otra versión: la misma prueba sirve para verla fallar en lo publicado y para
+   mezclar un móvil al día con otro sin actualizar. Datos ficticios. */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+import { codeMask } from "../../scripts/beta-source-code.mjs";
+import { createLogicSandbox } from "../../scripts/load-pure-logic.mjs";
+import { commitCloudFixture } from "./cloud-commit-fixture.mjs";
+
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+export const DUENO = "synthetic-owner";
+export const copia = (v) => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+export const uuid = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+
+export function leeFuentes(dir = RAIZ, cambia = (f, s) => s) {
+  const lee = (f) => cambia(f, fs.readFileSync(path.join(dir, "src", f), "utf8").replace(/\r\n/g, "\n"));
+  const orden = JSON.parse(fs.readFileSync(path.join(dir, "src", "build-order.json"), "utf8"));
+  // La ardilla puede no existir en la versión que se prueba: entonces se le pone la de esta rama.
+  const ard = fs.existsSync(path.join(dir, "src", "lazy", "chat-mover.js")) ? dir : RAIZ;
+  return {
+    logica: orden.slice(0, orden.indexOf("10-app-components.js")).map((f) => lee("modules/" + f)).join("\n"),
+    app: lee("modules/11-app-main.js"), plan: lee("modules/09-tab-debts-goals.js"),
+    ardilla: cambia("lazy/chat-mover.js", fs.readFileSync(path.join(ard, "src", "lazy", "chat-mover.js"), "utf8").replace(/\r\n/g, "\n")),
+  };
+}
+function bloque(s, desde) {
+  const m = codeMask(s), a = m.indexOf(desde); assert.ok(a >= 0, "no está: " + desde);
+  let b = m.indexOf("{", a) + 1, n = 1;
+  for (; n && b < m.length; b++) { if (m[b] === "{") n++; if (m[b] === "}") n--; }
+  assert.equal(n, 0); return s.slice(a, b);
+}
+function trozo(s, desde, hasta) { const a = s.indexOf(desde), z = s.indexOf(hasta, a); assert.ok(a >= 0 && z > a, "no está: " + desde); return s.slice(a, z); }
+
+export function nube(estado, filas) {
+  const sv = { ahora: Date.parse("2026-11-02T12:00:00Z"), fila: { user_id: DUENO, data: copia(estado), updated_at: "2026-11-02T11:00:00.000Z" }, gastos: copia(filas), subidas: 0, escrituras: 0 };
+  sv.pasa = (ms = 1000) => { sv.ahora += ms; };
+  // Un móvil habla con el servidor por su propia red: `red.corta` la tumba y `red.pierde` guarda lo enviado y pierde la respuesta.
+  sv.sdk = (red) => ({
+    auth: { getSession: async () => ({ data: { session: { user: { id: DUENO }, expires_at: sv.ahora / 1000 + 3600 } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+    rpc: async () => ({ data: null, error: null }),
+    from(tabla) {
+      if (tabla === "app_events") return { insert: async () => ({ error: null }) };
+      assert.ok(tabla === "app_state" || tabla === "expenses", "tabla " + tabla);
+      let op = "select", valor = null, lim = Infinity, orden = null; const donde = [];
+      const casa = (r) => donde.every(([o, k, v]) => o === "eq" ? r[k] === v : o === "in" ? v.includes(r[k]) : o === "lt" ? r[k] < v : r[k] >= v);
+      const hace = () => {
+        if (red.corta) throw new Error("sin red");
+        if (tabla === "app_state") {
+          if (op === "select") return sv.fila && casa(sv.fila) ? [copia(sv.fila)] : [];
+          if (op === "insert" ? sv.fila : !(sv.fila && casa(sv.fila))) { if (op === "insert") throw Object.assign(new Error("repetida"), { code: "23505" }); return []; }
+          sv.fila = copia(valor); sv.subidas++;
+          if (red.pierde) { red.pierde = false; throw new Error("respuesta perdida"); }
+          return [copia(sv.fila)];
+        }
+        if (op === "select") { let r = sv.gastos.filter(casa); if (orden) r = r.slice().sort((a, b) => (a[orden[0]] < b[orden[0]] ? -1 : 1) * (orden[1] ? 1 : -1)); return copia(r.slice(0, lim)); }
+        sv.escrituras++;
+        if (op === "update") { const r = sv.gastos.filter(casa); r.forEach((x) => Object.assign(x, copia(valor))); return copia(r); }
+        if (op === "delete") { const r = sv.gastos.filter(casa); sv.gastos = sv.gastos.filter((x) => !r.includes(x)); return copia(r); }
+        const altas = (Array.isArray(valor) ? valor : [valor]).filter((v) => !sv.gastos.some((x) => ["fecha", "importe", "comercio"].every((k) => x[k] === v[k])));
+        altas.forEach((v) => sv.gastos.push(Object.assign({ user_id: DUENO }, copia(v)))); return copia(altas);
+      };
+      const corre = async () => { try { return { data: hace(), error: null }; } catch (error) { return { data: null, error }; } };
+      const q = {
+        select: () => q, abortSignal: () => q, order: (k, o) => { orden = [k, !!(o && o.ascending)]; return q; }, limit: (n) => { lim = n; return q; },
+        maybeSingle: async () => { const r = await corre(); return { data: r.data && r.data[0] || null, error: r.error }; }, then: (a, b) => corre().then(a, b),
+      };
+      for (const o of ["update", "insert", "upsert", "delete"]) q[o] = (v) => { op = o; valor = copia(v); return q; };
+      for (const o of ["eq", "lt", "gte", "in"]) q[o] = (k, v) => { donde.push([o, k, v]); return q; };
+      return q;
+    },
+  });
+  return sv;
+}
+
+export async function movil(sv, fuentes, disco = new Map()) {
+  const red = { corta: false, pierde: false }, avisos = [];
+  const guarda = { getItem: (k) => disco.has(k) ? disco.get(k) : null, setItem: (k, v) => { disco.set(k, String(v)); }, removeItem: (k) => { disco.delete(k); } };
+  class Reloj extends Date { constructor(...a) { super(...(a.length ? a : [sv.ahora])); } static now() { return sv.ahora; } }
+  const caja = createLogicSandbox({ localStorage: guarda, Date: Reloj, AbortController });
+  caja.window.localStorage = guarda; caja.window.supabase = { createClient: () => sv.sdk(red) };
+  const c = vm.createContext(caja); vm.runInContext(fuentes.logica, c);
+  vm.runInContext(bloque(fuentes.ardilla, "function cmQuitaMeta("), c);
+  c.mcDatosRecordar(DUENO, DUENO);
+  const clave = "prueba_moviles", dep = {
+    cloudMergeKey: { current: Symbol("mezcla") }, cloudPullRef: { current: null }, cloudReadRef: { current: null }, obAbsorbedWriteBlocked: { current: false },
+    stateRef: { current: null }, sessionRef: { current: { user: { id: DUENO } } }, cloudUpdatedAtRef: { current: null }, pullOkRef: { current: null }, uid: DUENO,
+    bankJustConnected: { current: false }, useCallback: (f) => f, useRef: (v) => ({ current: v }), showToast: (x) => { avisos.push(x); }, mcBootReady() {}, retryObAbsorbedCloud: async () => {},
+  };
+  const m = { c, red, avisos, disco, subir: false, sets: 0 };
+  // Lo que hace React entre dos estados: el commit de la lectura y apuntar si ese cambio hay que subirlo (efecto de subida de App).
+  dep.setStateRaw = (f) => {
+    const antes = dep.stateRef.current, ya = f(antes); if (ya === antes) return;
+    m.sets++; dep.stateRef.current = ya;
+    const k = dep.cloudMergeKey.current, marca = ya[k];
+    if (!c.goalSyncMetadataOnly(antes, ya, k) || marca && marca.mezcla && antes[k] !== marca) m.subir = true;
+    if (typeof c.goalSyncVueltas === "function") for (const g of c.goalSyncVueltas(antes, ya)) avisos.push("vuelve:" + g.id);
+    commitCloudFixture(fuentes.app, c, dep, ya);
+  };
+  const app = fuentes.app, a = app.indexOf("const set=useCallback((updater,edited=true)=>"), fin = app.indexOf("},[]);", a) + 6;
+  assert.ok(a >= 0 && fin > a);
+  const nombres = Object.keys(dep), api = vm.runInContext("(function(" + nombres.join(",") + "){" + app.slice(a, fin) + trozo(app, "  const wR=useRef(false)", "\n") + "\n" +
+    bloque(app, "const reservaMensualAlDia=function(") + ";" + bloque(app, "const pushAppState=function(") + ";" + trozo(app, "  const syncCloudExpenses=function(){", "\n  /* ¿De quién son los datos?") + "\n" +
+    bloque(app, "const datosRef=useRef(") + ");" + bloque(app, "const datosPregunta=function(") + ";" + bloque(app, "const syncFromCloud=function(") +
+    ";return {set,push:pushAppState,lee:syncFromCloud,gastos:syncCloudExpenses};})", c)(...nombres.map((k) => dep[k]));
+  const espera = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0)); };
+  m.estado = () => dep.stateRef.current;
+  m.texto = (k) => vm.runInContext("t", c)(k);
+  m.set = (f) => { sv.pasa(); api.set(f); };
+  m.gastos = async () => { sv.pasa(); await api.gastos().catch(() => {}); await espera(); };
+  m.lee = async (o) => { sv.pasa(); await Promise.resolve(api.lee(dep.sessionRef.current, Object.assign({ datosVisto: true }, o))).catch(() => {}); await espera(); };
+  m.sube = async () => {
+    for (let i = 0; m.subir && i < 6; i++) {
+      m.subir = false; sv.pasa();
+      const r = await api.push(DUENO, dep.stateRef.current).catch(() => ({ fallo: true })); await espera();
+      if (r && r.fallo) { m.subir = true; return false; }
+      if (r && r.conflict) await m.lee();
+    }
+    assert.ok(!m.subir, "no se queda subiendo sin parar"); return true;
+  };
+  // Subir la marca de un gasto, como `subeMeta` en Gastos: solo el acuse deja de protegerla.
+  m.subeMarcas = async () => {
+    sv.pasa(); const cloud = vm.runInContext("cloud", c);
+    for (const e of (m.estado().expenses || []).filter((x) => x.metaPend)) {
+      const n = await cloud.setExpenseMeta(e).catch(() => 0);
+      if (n > 0) api.set((s) => { const l = c.ackMetaWrite(s.expenses, e, e.goalId || null); return l === s.expenses ? s : Object.assign({}, s, { expenses: l }); }, false);
+    }
+    await espera();
+  };
+  m.aporta = (id, meta) => m.set((s) => { const r = c.marcarAportacionMeta(s, id, meta); assert.ok(r, "se puede marcar"); return r.state; });
+  m.borraEnPlan = (id) => {
+    const g = m.estado().goals.find((x) => x.id === id); let dicho = null; sv.pasa();
+    vm.runInContext("(function(state,set,showToast,setEditingGoal,askConfirm){" + bloque(fuentes.plan, "const delGoal=function(") + ";return delGoal;})", c)(
+      m.estado(), api.set, (x) => { dicho = x; }, () => {}, () => ({ then: (f) => f(true) }))(g);
+    return dicho;
+  };
+  m.deshaceArdilla = (g) => { if (!c.cmQuitaMeta(m.estado(), g)) return false; m.set((s) => c.cmQuitaMeta(s, g) || s); return true; };
+  // Cerrar y volver a abrir: se guarda como la app y arranca otro proceso con ese disco.
+  m.reinicia = async (otras = fuentes) => {
+    c.mcSaveRaw(clave, m.estado()); const n = await movil(sv, otras, disco);
+    n.subir = true; return n;
+  };
+  const guardado = c.mcLoadRaw(clave);
+  dep.stateRef.current = guardado || { _historyOwner: DUENO, accounts: [], debts: [], investments: [], fixed: [], assets: [], oneoffs: [], flows: [], expenses: [], goals: [], bankTx: [], budget: 1000, settings: {}, _savedAt: 1 };
+  if (!guardado) { await m.lee({ freshLogin: true }); await m.sube(); }
+  return m;
+}
+// Todos abren la app por turnos hasta que nadie tiene nada que subir. Devuelve cuántas vueltas han hecho falta.
+export async function asienta(sv, moviles, max = 5) {
+  for (let v = 1; v <= max; v++) {
+    const antes = sv.subidas + sv.escrituras;
+    for (const m of moviles) { await m.lee(); await m.subeMarcas(); await m.sube(); }
+    if (sv.subidas + sv.escrituras === antes) return v;
+  }
+  assert.fail("los móviles no se quedan quietos en " + max + " vueltas");
+}
