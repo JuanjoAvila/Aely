@@ -7895,6 +7895,15 @@ function listaAvisosSync(list){
   });
   return out;
 }
+/* Trade Republic tiene dos entradas, la cuenta y las inversiones. Un «Trade Republic: sesión caducada»
+   a secas, recién conectada la otra, parecía que entrar no había servido (24/12/2026): cada aviso
+   dice cuál es y lleva su botón. Devuelve de cuál habla el aviso: "inv", "bk" o "". */
+function trQueFalta(m){
+  const s=String(m||"");
+  return s.indexOf(t("v4_tr_inv_exp"))>=0 ? "inv" : (s.indexOf(t("v4_tr_bk_exp"))>=0 ? "bk" : "");
+}
+// Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
+function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
 function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
 /* Banco y bróker se leen a la vez: si el banco contesta antes, la fila de Trade Republic trae la fecha
@@ -7938,6 +7947,7 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     const ws=(warnings||[]).filter(function(w){ return w && (w.ent===(b.ent||b.name)); });
     const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
     const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
+    if(kind==="expired" && b.ent==="trade_republic"){ out.push(t("v4_tr_bk_exp")); return; }
     if(kind){
       out.push("⚠ "+tf(bankCorto(is)?"bk_issue_corto":kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
       return;
