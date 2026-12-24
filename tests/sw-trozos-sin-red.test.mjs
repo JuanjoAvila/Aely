@@ -218,7 +218,7 @@ const DE = "micartera-4.26.330-2026-12-24-ffed72100", pagina = (v) => `<script>C
 async function arranca({ guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false, antes = "" } = {}) {
   const b = banco(() => { throw new TypeError("sin red"); });
   for (const [u, v] of Object.entries(guardado)) await b.caja(nombre).put(u, new Response(pagina(v)));
-  const r = { veces: 0, recargas: 0 }, plazos = [], href = O + "/" + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : []);
+  const r = { veces: 0, recargas: 0 }, plazos = [], href = O + BASE + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : []);
   const caches = { keys: async () => (cuelga ? new Promise(() => {}) : [...b.cajas.keys()]),
     open: async (n) => ({ put: b.caja(n).put, match: async (k) => { const v = b.cajas.get(n).get(abs(k)); return v && new Response(v.texto); } }),
     match: async (k) => { for (const m of b.cajas.values()) for (const [q, v] of m) if (q.split("?")[0] === abs(k).split("?")[0]) return new Response(v.texto); } };
