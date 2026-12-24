@@ -15,12 +15,12 @@ const MUT = [
   // R2, los campos: filas 23, 26 y 24.
   ["const sl=(left.g.saved||0)-al, sr=(right.g.saved||0)-ar, sb=(old.g.saved||0)-ab", "const sl=(left.g.saved||0), sr=(right.g.saved||0), sb=(old.g.saved||0)"],
   ["if(igual(left.g.saved,right.g.saved)) suyo", "if(false) suyo"],
-  ["if(goalSyncMismo(right.g,old.g,k)) source=left.g;", ""],
+  ["if(goalSyncMismo(right.g,old.g,k)) source=left.g;", "if(false) source=left.g;"],
   // R3, apartada: filas 5 y 6, 27, y 63 (el tope).
   ["left.q?!ru:right.q?!lu:false", "left.q||right.q"],
   ["const nuevo=(X,Y,id)=>", "const nuevo=(X,Y,id)=>false&&"],
   ["if(old.q && left.q && !aporte(id)) return;", ""],
-  // R4, el choque: filas 31 y 33, y 34.
+  // R4, el choque: filas 31 y 33, y la 34 en la misma lectura.
   ["else if(!left || c.choque) enUno(right,ar);", "else if(!left) enUno(right,ar);"],
   ["if(q && aporte(id)) q=false;", ""],
   // R5, da igual el orden: filas 13 y 14, el mismo asiento con otra hora.
@@ -162,6 +162,13 @@ test("fila 3: aporta y lo retira antes de que haya vuelto: sigue quitada", async
   OPS.aporta(T.B, sv, "v"); await T.B.subeMarcas(); OPS.quita(T.A, sv, "v"); await T.A.sube(); sv.gastos = copia(GASTOS);
   const ms = await sincroniza(sv, T, "BAC"); assert.equal(nubeDe(sv), "no"); await quieto(sv, ms);
 });
+test("fila 34: con un aporte sin subir vuelve en la misma lectura, sin esperar a la de los gastos", async () => {
+  for (const choque of [false, true]) {
+    const sv = nube(semilla(), GASTOS), T = await tres(sv); OPS.quita(T.A, sv, "v"); if (choque) { OPS.otra(T.A); OPS.asi(T.B, sv, "v"); } await T.A.sube();
+    OPS.aporta(T.B, sv, "v"); const r = T.B.c.goalSyncPull(T.B.estado(), sv.fila.data, DUENO, sv.fila.updated_at, false);
+    assert.deepEqual(copia(r.goals).map((g) => g.id + ":" + g.saved).sort(), ["o:" + (choque ? 170 : 120), "v:150"]); assert.deepEqual(copia(r.metasQuitadas), []);
+  }
+});
 test("fila 38 y 64: la quita un móvil sin actualizar", async () => {
   for (const o of ["ABC", "BAC"]) for (const aporta of [true, false]) for (const choque of [false, true]) {
     const sv = nube(semilla(), GASTOS), T = await tres(sv);
@@ -244,7 +251,7 @@ const AVISOS = [
   ["71: la quitó y vuelve por un aporte", (T, sv) => { OPS.quita(T.A, sv, "v"); OPS.aporta(T.B, sv, "v"); }, "71"],
   ["71: la quitó y vuelve porque el otro la escribió", (T, sv) => { OPS.quita(T.A, sv, "v"); OPS.p80(T.B, sv, "v"); }, "71"],
   ["71: fila 27, vuelve por el asiento automático", (T, sv) => { OPS.quita(T.A, sv, "v"); OPS.mes(T.B, sv); }, "71", true],
-  ["72: solo pierde el asiento automático", (T, sv) => { OPS.mes(T.A, sv); OPS.otra(T.B); }, "", true],
+  ["72: solo pierde el asiento automático", async (T, sv) => { OPS.otra(T.B); await T.B.sube(); OPS.mes(T.A, sv); await T.A.lee(); }, "", true],
   ["72: los dos escriben lo mismo", (T) => { cambia(T.A, "v", { name: "Igual", saved: 80 }); cambia(T.B, "v", { name: "Igual", saved: 80 }); }, ""],
   ["72: el resultado es el que ya tenía", (T, sv) => { OPS.p10(T.A, sv, "v"); OPS.quita(T.A, sv, "v"); OPS.p80(T.B, sv, "v"); OPS.quita(T.B, sv, "v"); }, ""],
 ];
