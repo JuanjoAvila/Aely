@@ -236,3 +236,48 @@ test("barrido de 4.000 series mensuales al azar (9,80 a 10,20) sin compra suelta
   }
   assert.equal(diffs,0,`diferencias en 4.000 series al azar sin compra suelta: ${diffs}`);
 });
+
+test("falsos positivos: compras sueltas con precios que se repiten y días al azar, como mucho 2 de más que beta por cada 1.500",()=>{
+  // Mismo barrido y mismo azar que la sonda de revisión: 3 categorías × 4 juegos de precios × 4, 7 y 12
+  // compras, 1.500 intentos cada combinación, días entre abril y octubre. Como el test no puede leer
+  // beta con git, se guarda en qué intentos beta (29d24ed) ya sacaba una suscripción viva (distancias
+  // entre ellos, en orden). Solo datos inventados.
+  const betaViva=new Set();
+  { let p=0; for(const d of "271,17,30,74,159,4,24,67,30,22,7,40,33,18,13,16,20,7,40,271,2,36,3,68,49,51,37,29,3292,49,40,11,4,2,30,46,140,40,12,62,52,107,240,5,14,299,1,3267,26,175,13,24,43,11,79,3,112,17,53,6,28,7,23,20,88,42,23,29,2,8,164,31,5,1,16,82,172,3082,1,63,71,131,38,14,57,82,56,77,23,39,45,23,111,70,65,53,9,21,236,1,15,6,72,56,27,3007,20,78,108,58,96,64,15,16,79,6,5,36,4,42,65,71,32,31,62,175,28,7,3,27,25,170,6,103,22,3044,65,40,233,51,225,32,70,11,35,13,143,59,1,19,16,19,40,36,103,27,64,3216,33,75,76,74,43,60,141,10,99,1,23,11,12,4,9,152,31,67,19,21,83,18,52,66,8,56,18,126,204,3,2969,3,7,24,8,28,76,11,10,99,80,3,22,104,12,17,94,78,47,116,42,190,33,24,84,102,3116,15,56,9,44,64,1,20,27,5,121,37,55,91,9,1,114,105,260,24,175,24,5,2,168,5,28,3111,46,105,16,17,2,30,16,66,26,22,36,119,34,22,38,65,28,102,46,108,46,22,72,83,4,93,46,7,24,42,3042,5,29,22,6,75,4,20,64,2,13,15,68,189,148,23,52,8,18,35,69,53,22,8,207,20,21,27,212,36,3030,59,74,11,2,64,32,92,13,37,78,252,77,44,25,28,53,183,95,40,17,81".split(",")){ p+=+d; betaViva.add(p); } }
+  let s=7;
+  const r=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<4000;i++){ for(let m=0;m<6;m++) Math.round((10+(r()-0.5)*0.4)*100)/100; }   // el barrido de divisa va antes en la sonda
+  let idx=0; const peor=[];
+  for(const cat of ["restaurantes","compras","suscripciones"]) for(const pre of [[1.2,1.3],[1.2,1.25,1.3],[9.9,10.5,10],[20,21,19.5,20.5]]) for(const nn of [4,7,12]){
+    let mas=0;
+    for(let i=0;i<1500;i++,idx++){
+      const ex=[];
+      for(let k=0;k<nn;k++) ex.push(fila("CAFE EJEMPLO",`2026-${String(4+Math.floor(r()*7)).padStart(2,"0")}-${String(1+Math.floor(r()*28)).padStart(2,"0")}T10:00:00Z`,pre[Math.floor(r()*pre.length)],{category:cat}));
+      const vivas=c.detectSubscriptions(ex).filter(x=>x.active).length;
+      if(vivas>(betaViva.has(idx)?1:0)) mas++;
+    }
+    peor.push([`${cat} ${JSON.stringify(pre)} ${nn} compras`,mas]);
+  }
+  const mal=peor.filter(([,mas])=>mas>2);
+  assert.equal(mal.length,0,`más de 2 falsas de más que beta por 1.500: ${mal.map(x=>x.join(": ")).join("; ")}`);
+});
+
+test("rescate solo con serie de verdad: mensual desde 4 cobros, bimestral desde 4, y días parecidos",()=>{
+  // Una serie de 4 cobros o más con una compra suelta se sigue rescatando; con solo 3 cobros mensuales
+  // o bimestrales no se rescata, porque 3 cobros al azar cuadran demasiado a menudo.
+  const suelta=(merchant,fecha,imp)=>fila(merchant,fecha,imp);
+  const cuatro=[...mensual(M,10,12.99,[6,7,8,9]), suelta(M,"2026-10-24T14:00:00Z",13.49)];
+  let subs=c.detectSubscriptions(cuatro);
+  assert.equal(subs.length,1); assert.equal(subs[0].amount,12.99); assert.equal(subs[0].months,4);
+  const tres=[...mensual(M,10,12.99,[7,8,9]), suelta(M,"2026-10-24T14:00:00Z",13.49)];
+  assert.equal(c.detectSubscriptions(tres).length,0);
+  const bimTres=[...mensual("CLUB BIMESTRAL EJ",10,12.99,[5,7,9]), suelta("CLUB BIMESTRAL EJ","2026-09-24T14:00:00Z",13.49)];
+  assert.equal(c.detectSubscriptions(bimTres).length,0);
+  // Días que bailan más de 3: no es una serie de verdad para el rescate.
+  const baila=[fila(M,"2026-06-10T10:00:00Z",12.99), fila(M,"2026-07-14T10:00:00Z",12.99), fila(M,"2026-08-06T10:00:00Z",12.99), fila(M,"2026-09-10T10:00:00Z",12.99), suelta(M,"2026-09-25T14:00:00Z",13.49)];
+  assert.equal(c.detectSubscriptions(baila).filter(x=>x.months>=4 && x.amount===12.99).length,0);
+  // Compras sueltas del ejemplo de la revisión: ninguna suscripción.
+  const cafe=[["04-24",1.2],["05-04",1.3],["05-08",1.2],["05-18",1.25],["07-18",1.25],["08-20",1.2],["10-14",1.25]]
+    .map(([d,a])=>fila("CAFE EJEMPLO",`2026-${d}T10:00:00Z`,a,{category:"restaurantes"}));
+  assert.equal(c.detectSubscriptions(cafe).length,0);
+});
