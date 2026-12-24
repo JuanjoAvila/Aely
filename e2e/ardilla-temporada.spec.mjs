@@ -142,7 +142,9 @@ for (const [season, theme] of [["navidad", "green"], ["halloween", "green"], ["n
 for (const [como, season] of [["con «Ninguna»", "none"], ["sin haber elegido temporada", null], ["en la bienvenida", undefined]]) {
   test(`${como} no lleva nada ni se descarga ningún dibujo`, async ({ page }) => {
     const pide = [];
-    page.on("request", (r) => { if (/ardilla-(?!cuerpo|cola|guarda)/.test(r.url())) pide.push(r.url()); });
+    // En la bienvenida ella se mueve: pide sus gestos, que son su cuerpo de siempre. Un dibujo de temporada, en ninguna.
+    const suyo = season === undefined ? /ardilla-(?!cuerpo|cola|pelo|piensa|guarda|mira)/ : /ardilla-(?!cuerpo|cola)/;
+    page.on("request", (r) => { if (suyo.test(r.url())) pide.push(r.url()); });
     if (season !== undefined) await siembra(page, season);
     await apunta(page);
     await page.goto("/");
