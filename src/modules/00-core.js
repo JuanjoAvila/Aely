@@ -2249,7 +2249,7 @@ function mcSesionCerrada(dueno){
    lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
 function mcSesTxt(k){
   const v=t(k);
-  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
+  return v&&v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
 }
 // Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
 function mcPideEntrar(showToast){
