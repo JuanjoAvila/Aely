@@ -7938,7 +7938,10 @@ function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=864
 function filasConPuenteLeido(rows){
   const tr="Trade Republic", vieja=tf("bank_upd_puente_de",{bank:tr,x:""});
   if(rows.indexOf(tf("v4_sync_broker_ok",{b:tr}))<0 || rows.indexOf("⚠ "+tf("v4_sync_broker_sin_efectivo",{b:tr}))>=0) return rows;
+  const sinSaldo="⚠ "+tf("bank_read_balance",{bank:tr});
   return rows.map(function(m){
+    // El banco tardó en dar el saldo, pero el que se ve lo acaba de leer el puente: el aviso rojo sobraba (24/12/2026).
+    if(m===sinSaldo && rows.trEfectivo) return tf("bank_upd_puente",{bank:tr});
     if(m.indexOf(vieja)!==0) return m;
     const movs=m.indexOf(" · ");
     return tf("bank_upd_puente",{bank:tr})+(movs<0?"":m.slice(movs));

@@ -122,7 +122,7 @@ t("el botón Actualizar ya no lanza bancos y brókers con un toast cada uno", ()
 // Banco y bróker se leen a la vez, y aquí el banco contesta antes de que el puente traiga el efectivo.
 const pulsa = async (delBanco, delBroker) => {
   let rows;
-  const lee = (filas, ms) => ({ collect }) => new Promise((ok) => setTimeout(() => { collect.push(...filas); ok(); }, ms));
+  const lee = (filas, ms) => ({ collect }) => new Promise((ok) => setTimeout(() => { collect.push(...filas); if (filas.trEfectivo) collect.trEfectivo = true; ok(); }, ms));
   await new Function("runBankSync", "runBrokerSync", "setSyncReport", "listaAvisosSync", "filasConPuenteLeido",
     src.slice(src.indexOf("const sincronizarAMano="), src.indexOf("const runBrokerSync=")) + "return sincronizarAMano();")(
     lee(delBanco, 0), lee(delBroker, 20), (r) => { rows = Array.from(r); }, ctx.listaAvisosSync, ctx.filasConPuenteLeido);
@@ -135,6 +135,17 @@ const casos = [
   ["ha leído, pero sin efectivo", await pulsa([vieja], [leido, sinEfectivo]), [vieja, leido, sinEfectivo]],
   ["no ha leído", await pulsa([vieja], ["📈 MyInvestor al día"]), [vieja, "📈 MyInvestor al día"]],
 ];
+/* EL BANCO NO DA EL SALDO Y EL PUENTE SÍ (24/12/2026, captura con la 355): «Trade Republic al día» y, debajo, en rojo,
+   «no se ha podido actualizar algún saldo». El que se ve es el del puente, recién leído. */
+const rojo = (bank) => "⚠ " + ctx.tf("bank_read_balance", { bank }), conEfectivo = Object.assign([leido], { trEfectivo: true });
+const cortado = "⚠ " + ctx.tf("bank_read_partial", { bank: TR });
+casos.push(
+  ["el banco no da el saldo y el puente trae el efectivo", await pulsa([rojo(TR), "✓ Sabadell"], conEfectivo), [ctx.tf("bank_upd_puente", { bank: TR }), "✓ Sabadell", leido]],
+  ["el puente lee, pero no consta su efectivo", await pulsa([rojo(TR)], [leido]), [rojo(TR), leido]],
+  ["el puente no trae efectivo", await pulsa([rojo(TR)], [leido, sinEfectivo]), [rojo(TR), leido, sinEfectivo]],
+  ["el puente no ha leído", await pulsa([rojo(TR)], ["📈 MyInvestor al día"]), [rojo(TR), "📈 MyInvestor al día"]],
+  ["el saldo que falta es de otro banco", await pulsa([rojo("Sabadell")], conEfectivo), [rojo("Sabadell"), leido]],
+  ["los movimientos de TR se cortaron: ese aviso no es del saldo", await pulsa([cortado], conEfectivo), [cortado, leido]]);
 t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fecha de antes", () => {
   for (const [que, da, espera] of casos) assert.deepEqual(da, espera, que);
 });
