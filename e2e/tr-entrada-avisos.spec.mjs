@@ -55,7 +55,7 @@ test("inversiones: la fila caducada dice de cuándo es el dato y el formulario a
   await abre(page, true);
   await misBancos(page);
   const fila = page.locator('.v4-banks-push .bk-row[data-broker="trade_republic"]');
-  await expect(fila).toContainText("sesión caducada");
+  await expect(fila).toContainText("Sesión caducada");
   await expect(fila).toContainText("hace 2 h");
   await fila.click();
   const tr = page.locator('.bk-ficha [data-broker-flow="trade_republic"]');
