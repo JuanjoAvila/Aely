@@ -5890,11 +5890,13 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
      un sexto: el tirón al volver a la app). El ámbito las recuerda: se calculan antes y por ratos, y no deciden nada.
      Si `keepCategoryChoices` cambió una lista, la mezcla no acepta el de antes y lo repetía todo: va uno con las suyas. */
   const suyo=kept.prev===foto.expenses&&kept.incoming===incoming?scope:expenseIdentityScopes(kept.prev, kept.incoming);
-  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length;
+  const filas=kept.prev.concat(kept.incoming), propiasN=kept.prev.length, tabla={};
   for(let i=0, fin=Date.now()+LECTURA_RATO_MS; i<filas.length; i++){
     const e=filas[i], ref=e&&esFilaDeBanco(e)&&e.extId;
     if(ref) expenseReferenceScope(e, suyo);
     if(e&&(!ref||i<propiasN)) expenseMergeKey(e, suyo);
+    // Qué hay ya en la tabla, con la clave de la propia fila: la del ámbito puede ser prestada de la local.
+    if(i>=propiasN) tabla[keyOfExpense(e)]=e.id;
     if(i%25===24&&Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
   }
   // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
@@ -5905,7 +5907,7 @@ async function lecturaARatos(rows, estado, vigente, readStartedAt, vez){
     if(Date.now()>=fin){ await mcCedeHilo(); if(!vale()) return otra(); fin=Date.now()+LECTURA_RATO_MS; }
   const merged=paso.value;
   await mcCedeHilo(); if(!vale()) return otra();
-  return { foto:foto, reglas:reglas, propias:propias, incoming:incoming, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
+  return { foto:foto, reglas:reglas, propias:propias, leidas:out, incoming:incoming, tabla:tabla, clave:suyo.key, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
 }
 function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
 /* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */

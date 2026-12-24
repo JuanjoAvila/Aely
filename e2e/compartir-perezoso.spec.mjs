@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { readFileSync } from "node:fs";
+
+const VERSION = /APP_VERSION:\s*"([^"]+)"/.exec(readFileSync(new URL("../public/index.html", import.meta.url), "utf8"))[1];
 
 /* i307 (20/12/2026): «Compartir cartera» y el conversor de monedas salen del index a
    public/compartir-datos.js y public/conversor.js (puerta común `PuertaTrozo`, 15-import-hoja).
@@ -208,7 +211,8 @@ test.describe("con la red colgada", () => {
   ]) for (const llega of [true, false]) test(`precarga en reposo sin contestar, ${nombre}: ${llega ? "se toca a los 7 s, llega a los 8,1 y abre" : "colgada de verdad, abre con un reintento"}`, async ({ page }) => {
     const errores = [], pedidas = []; let t0 = 0;
     page.on("pageerror", (e) => errores.push(e.message));
-    await page.addInitScript(() => { localStorage.setItem("_mcChannel", "beta"); });
+    // Con la apertura de esta versión ya apuntada: el apuntador de la beta (e2e/beta-tirones) pide panel-beta.js antes que la precarga.
+    await page.addInitScript((v) => { localStorage.setItem("_mcChannel", "beta"); localStorage.setItem("_mcTironesV", v); }, VERSION);
     await seedLoggedInDashboard(page, { settings: { lang: "es", autoPrices: false }, shared: [VIAJE] });
     await page.route(new RegExp("/" + fichero.replace(".", "\\.")), (r) => { pedidas.push(r); if (pedidas.length > 1) return r.continue(); t0 = Date.now(); });
     await page.goto("/");
