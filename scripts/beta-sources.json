@@ -108267,6 +108267,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_SELLOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lecturaVale"
       }
     ],
     "unidades": true

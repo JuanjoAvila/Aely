@@ -736,7 +736,10 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/tutoriales.spec.mjs"] },
   { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
-  { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs", "e2e/beta-tirones.spec.mjs"] },
+  { file: "src/modules/12-boot.js", specs: ["e2e/beta-tirones.spec.mjs"] },
+  // Lo que App no debe rehacer en cada gesto (24/12): Ajustes cerrado y la cifra del widget.
+  ...["src/modules/11-app-main.js", "src/modules/10-app-components.js"].map((file) => ({ file, specs: ["e2e/gesto-ligero.spec.mjs"] })),
   // La pantalla del viaje y su alta (23/12): aparte; las cuentas siguen en 19-viaje.js.
   { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
