@@ -4584,7 +4584,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
      de Inicio iban a saltos, y si la hoja le tapaba el botón no llegaba ni a volar. `mcAlPosarse` espera a esto. */
   function posada(){
     if(window.__mcVuelo===2) return; window.__mcVuelo=2;
-    try{ window.dispatchEvent(new Event("mc-posada")); }catch(e){}
+    try{ dispatchEvent(new Event("mc-suelo")); }catch(e){}
   }
   function quitar(){
     if(fuera) return; fuera=true;
