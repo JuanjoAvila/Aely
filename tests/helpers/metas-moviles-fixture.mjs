@@ -27,8 +27,11 @@ export function leeFuentes(dir = RAIZ, cambia = (f, s) => s) {
     ardilla: ard ? cambia("lazy/chat-mover.js", fs.readFileSync(ard, "utf8").replace(/\r\n/g, "\n")) : null,
   };
 }
+// Son ficheros grandes y cada móvil saca de ellos varios trozos: la máscara se hace una vez.
+const mascaras = new Map(), compilada = new WeakMap();
+const mascara = (s) => { if (!mascaras.has(s)) mascaras.set(s, codeMask(s)); return mascaras.get(s); };
 function bloque(s, desde) {
-  const m = codeMask(s), a = m.indexOf(desde); assert.ok(a >= 0, "no está: " + desde);
+  const m = mascara(s), a = m.indexOf(desde); assert.ok(a >= 0, "no está: " + desde);
   let b = m.indexOf("{", a) + 1, n = 1;
   for (; n && b < m.length; b++) { if (m[b] === "{") n++; if (m[b] === "}") n--; }
   assert.equal(n, 0); return s.slice(a, b);
@@ -82,7 +85,9 @@ export async function movil(sv, fuentes, disco = new Map()) {
   class Reloj extends Date { constructor(...a) { super(...(a.length ? a : [sv.ahora])); } static now() { return sv.ahora; } }
   const caja = createLogicSandbox({ localStorage: guarda, Date: Reloj, AbortController });
   caja.window.localStorage = guarda; caja.window.supabase = { createClient: () => sv.sdk(red) };
-  const c = vm.createContext(caja); vm.runInContext(fuentes.logica, c);
+  const c = vm.createContext(caja);
+  if (!compilada.has(fuentes)) compilada.set(fuentes, new vm.Script(fuentes.logica));
+  compilada.get(fuentes).runInContext(c);
   if (fuentes.ardilla) vm.runInContext(bloque(fuentes.ardilla, "function cmQuitaMeta("), c);
   c.mcDatosRecordar(DUENO, DUENO);
   const clave = "prueba_moviles", dep = {
@@ -91,6 +96,7 @@ export async function movil(sv, fuentes, disco = new Map()) {
     bankJustConnected: { current: false }, useCallback: (f) => f, useRef: (v) => ({ current: v }), showToast: (x) => { avisos.push(x); }, mcBootReady() {}, retryObAbsorbedCloud: async () => {},
   };
   const m = { c, red, avisos, disco, subir: false, sets: 0 };
+  const avisa = vm.runInContext("(function(state,uid,session,showToast){" + bloque(fuentes.app, "const notifyGoalConflicts=function(") + ";notifyGoalConflicts();})", c);
   // Lo que hace React entre dos estados: el commit de la lectura y apuntar si ese cambio hay que subirlo (efecto de subida de App).
   dep.setStateRaw = (f) => {
     const antes = dep.stateRef.current, ya = f(antes); if (ya === antes) return;
@@ -98,6 +104,7 @@ export async function movil(sv, fuentes, disco = new Map()) {
     const k = dep.cloudMergeKey.current, marca = ya[k];
     if (!c.goalSyncMetadataOnly(antes, ya, k) || marca && marca.mezcla && antes[k] !== marca) m.subir = true;
     if (typeof c.goalSyncVueltas === "function") for (const g of c.goalSyncVueltas(antes, ya)) avisos.push("vuelve:" + g.id);
+    avisa(ya, DUENO, dep.sessionRef.current, (x) => { avisos.push(x); });
     commitCloudFixture(fuentes.app, c, dep, ya);
   };
   const app = fuentes.app, a = app.indexOf("const set=useCallback((updater,edited=true)=>"), fin = app.indexOf("},[]);", a) + 6;
