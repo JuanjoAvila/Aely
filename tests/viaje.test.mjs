@@ -281,5 +281,130 @@ test("un movimiento confirmado como pago en Plan → Deudas ya no se propone com
   same(c.viajePropuestas(st,g).pagos.map(x=>x.e.id),["otro"]);
 });
 
+/* ARREGLO 2 DEL PR #375 (revisión de Claude): un cargo confirmado no se descuenta dos veces. */
+const YM=new Date().getFullYear()*12+new Date().getMonth();
+const deuda=(id,name,v)=>({id,name,value:v,original:v,monthly:v,asOf:YM,startDay:"2026-11-10",account:"banco_a"});
+const mov=(id,date,amount,merchant,o)=>Object.assign({id,date,amount,merchant,category:"otros",ent:"Banco Demo",source:"ob"},o||{});
+const saldos=st=>Object.fromEntries(st.debts.map(d=>[d.id,c.debtBalance(d)]));
+// Lo que hace la pantalla al tocar «Sí, es eso» en Viaje (src/lazy/viaje.js, `pago`).
+const viajePagoPantalla=(state,g,pr,aQuien)=>Object.assign({},state,{shared:state.shared.map(x=>x.id!==g.id?x:Object.assign({},x,{viaje:Object.assign({},x.viaje,{pagos:(x.viaje.pagos||[]).concat([{id:"p_"+Math.random().toString(36).slice(2),de:x.viaje.yo,a:aQuien,amount:+(c.vjCents(pr.e.amount)/100).toFixed(2),bankId:pr.e.id,date:pr.e.date}])})}))});
+const viajePago=(state,g,pr,aQuien)=>typeof c.viajeAplicarPago==="function"?c.viajeAplicarPago(state,g.id,pr.e,aQuien):viajePagoPantalla(state,g,pr,aQuien);
+const pagosDe=st=>st.shared[0].viaje.pagos;
+
+test("doble toque en Deudas: el mismo cargo de 30 sobre una deuda de 100 la deja en 70, no en 40",()=>{
+  const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Movimiento");
+  const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[],reciboNo:[],expenses:[cargo]};
+  const uno=c.deudaAplicarPropuesta(st,cargo,"d_ana");
+  assert.equal(c.debtBalance(uno.debts[0]),70);
+  const dos=c.deudaAplicarPropuesta(uno,cargo,"d_ana");
+  assert.equal(c.debtBalance(dos.debts[0]),70);
+  assert.equal(dos,uno);
+});
+
+test("una deuda y luego otra: el mismo cargo no se descuenta en las dos",()=>{
+  const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Movimiento");
+  const st={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100),deuda("d_marta","Marta",100)],shared:[],reciboNo:[],expenses:[cargo]};
+  const uno=c.deudaAplicarPropuesta(st,cargo,"d_ana");
+  const dos=c.deudaAplicarPropuesta(uno,cargo,"d_marta");
+  same(saldos(dos),{d_ana:70,d_marta:100});
+  // Y un cargo ya registrado como pago del viaje tampoco baja una deuda.
+  const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
+  g.viaje.pagos.push({id:"p1",de:"Yo",a:"Ana",amount:30,bankId:"bz1",date:cargo.date});
+  const stV=Object.assign({},st,{shared:[g]});
+  assert.equal(c.deudaAplicarPropuesta(stV,cargo,"d_ana"),stV);
+});
+
+test("doble toque en Viaje: el mismo cargo se apunta como pago una sola vez",()=>{
+  const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); // debes 30 a Ana
+  const cargo=mov("bz2","2026-11-20T10:00:00+01:00",30,"Bizum a Ana");
+  const st={shared:[g],reciboNo:[],expenses:[cargo]};
+  const pr=c.viajePropuestas(st,g).pagos[0];
+  assert.equal(pr.e.id,"bz2");
+  const uno=viajePago(st,g,pr,"Ana");
+  assert.equal(pagosDe(uno).length,1);
+  assert.equal(c.viajeSaldos(uno.shared[0]).pagar,0);
+  const dos=viajePago(uno,uno.shared[0],pr,"Ana");
+  assert.equal(pagosDe(dos).length,1);
+  assert.equal(dos,uno);
+  // Un cargo ya confirmado en Deudas tampoco se apunta como pago del viaje.
+  const enDeuda=Object.assign({},st,{reciboNo:["deudaPagoOk|bz2"]});
+  assert.equal(viajePago(enDeuda,g,pr,"Ana"),enDeuda);
+});
+
+// Sincronización entre dos móviles: la misma secuencia que `syncFromCloud` (11-app-main.js) para
+// deudas (planSyncPull), el resto del estado (estadoSyncPull → fusionarEstado3, donde va `shared`)
+// y reciboNo (reciboNoUnion).
+function sincroniza(local, nube, du){
+  const plan=c.planSyncPull(Object.assign({},local),nube,du,"r1",false,(local._savedAt||0)>(nube._savedAt||0));
+  const est=c.estadoSyncPull(local,nube,du,"r1",true,(local._savedAt||0)>(nube._savedAt||0));
+  let out=Object.assign({},local,nube);
+  Object.assign(out,plan);
+  if(est.fusion) est.fusion.claves.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(est.fusion.estado,k)) out[k]=est.fusion.estado[k]; else delete out[k]; });
+  if(local.reciboNo||nube.reciboNo) Object.assign(out,c.reciboNoUnion(local,nube));
+  return {out, conflictosPlan:(plan._planSync&&plan._planSync.conflicts)||[], conflictosEstado:(est._stateSync&&est._stateSync.conflictos)||[]};
+}
+const sellos=s=>Object.assign({},s,{_planSync:{owner:"u",base:{fixed:[],debts:JSON.parse(JSON.stringify(s.debts||[]))}},_stateSync:{owner:"u",base:JSON.parse(JSON.stringify(c.estadoSyncBase(s)))}});
+const copia=s=>JSON.parse(JSON.stringify(s));
+
+test("dos móviles sin red confirman el mismo cargo y luego sincronizan",()=>{
+  const cargo=mov("bz1","2026-11-12T10:00:00+01:00",30,"Movimiento");
+  const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100),deuda("d_marta","Marta",100)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+  // A: la misma deuda en los dos móviles.
+  let A=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_ana"),{_savedAt:2000});
+  let B=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_ana"),{_savedAt:3000});
+  let r=sincroniza(A,B,"u");
+  console.log("  dos móviles, misma deuda →", JSON.stringify(saldos(r.out)), "conflictos:", r.conflictosPlan.length);
+  assert.equal(c.debtBalance(r.out.debts[0]),70);
+  // B: cada móvil una deuda distinta.
+  A=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_ana"),{_savedAt:2000});
+  B=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_marta"),{_savedAt:3000});
+  r=sincroniza(A,B,"u");
+  console.log("  dos móviles, deudas distintas →", JSON.stringify(saldos(r.out)), "reciboNo:", JSON.stringify(r.out.reciboNo), "conflictos:", r.conflictosPlan.length);
+  /* LÍMITE CONOCIDO: cada deuda es una fila distinta y la fusión de deudas las mezcla por fila, así que las dos
+     bajadas sobreviven. La marca deudaPagoOk| llega una vez, pero no dice qué deuda lo confirmó ni cuánto bajó.
+     Se deja constancia de lo que pasa hoy (70 y 70); no se garantiza que baje una sola vez. */
+  same(saldos(r.out),{d_ana:70,d_marta:70});
+  // Y un móvil en Deudas y el otro en el Viaje: la deuda baja y el pago del viaje se queda.
+  const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
+  const base2=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",100)],shared:[g],reciboNo:[],expenses:[cargo],fixed:[]});
+  A=Object.assign(c.deudaAplicarPropuesta(copia(base2),cargo,"d_ana"),{_savedAt:2000});
+  const prV={e:cargo};
+  B=Object.assign(viajePago(copia(base2),g,prV,"Ana"),{_savedAt:3000});
+  r=sincroniza(A,B,"u");
+  console.log("  un móvil en Deudas y otro en Viaje → deuda:", c.debtBalance(r.out.debts[0]), "pagos viaje:", pagosDe(r.out).length, "pendiente viaje:", c.viajeSaldos(r.out.shared[0]).pagar);
+});
+
+test("dos móviles sin red confirman el mismo pago del viaje y luego sincronizan",()=>{
+  const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
+  const cargo=mov("bz2","2026-11-20T10:00:00+01:00",30,"Bizum a Ana");
+  const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[],shared:[g],reciboNo:[],expenses:[cargo],fixed:[]});
+  const pr=c.viajePropuestas(base,g).pagos[0];
+  const A=Object.assign(viajePago(copia(base),g,pr,"Ana"),{_savedAt:2000});
+  const B=Object.assign(viajePago(copia(base),g,pr,"Ana"),{_savedAt:3000});
+  const r=sincroniza(A,B,"u");
+  console.log("  dos móviles, mismo pago del viaje → pagos:", pagosDe(r.out).length, "pendiente:", c.viajeSaldos(r.out.shared[0]).pagar, "conflictos:", JSON.stringify(r.conflictosEstado));
+  assert.equal(pagosDe(r.out).length,1);
+  assert.equal(c.viajeSaldos(r.out.shared[0]).pagar,0);
+});
+
+test("Bizum enviado que llega solo por el banco uno o dos días después, con el nombre de la persona y sin él",()=>{
+  // Viaje del 14 al 17/11: debes 30 a Ana. El Bizum sale el 19 y el banco lo trae el 20 o el 21.
+  const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
+  const st={shared:[g],reciboNo:[],expenses:[
+    mov("con_nombre_1d","2026-11-20T09:00:00+01:00",30,"Bizum a Ana"),
+    mov("con_nombre_2d","2026-11-21T09:00:00+01:00",30,"Bizum enviado a Ana"),
+    mov("sin_nombre_1d","2026-11-20T10:00:00+01:00",30,"Bizum enviado"),
+    mov("sin_nombre_2d","2026-11-21T10:00:00+01:00",30,"Transferencia inmediata"),
+  ]};
+  same(c.viajePropuestas(st,g).pagos.map(x=>[x.e.id,x.a,x.generico]),[
+    ["con_nombre_1d","Ana",false],["sin_nombre_1d","Ana",true],["con_nombre_2d","Ana",false],["sin_nombre_2d","Ana",true],
+  ]);
+  // Deudas: deuda de 30 con Ana desde el 10/11; mismos movimientos.
+  const sd={debts:[deuda("d_ana","Ana",30)],shared:[],reciboNo:[],expenses:st.expenses};
+  same(c.deudaPropuestas(sd).map(x=>[x.e.id,x.debtId,x.generico]),[
+    ["con_nombre_1d","d_ana",false],["sin_nombre_1d","d_ana",true],["con_nombre_2d","d_ana",false],["sin_nombre_2d","d_ana",true],
+  ]);
+});
+
 console.log(`\n${total} ok, ${fallos} fallos`);
 if(fallos) process.exit(1);

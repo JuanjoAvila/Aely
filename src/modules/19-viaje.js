@@ -211,8 +211,20 @@ function deudaPropuestas(state){
   });
   return out.sort(function(a,b){ return dateMs(a.e.date)-dateMs(b.e.date); });
 }
+/* ¿Este movimiento ya está contado como pago? Lo está si se confirmó en Deudas (`deudaPagoOk|`) o si ya es
+   un pago de algún viaje (cobro o pago con su `bankId`). Un doble toque antes de que se repinte la pantalla,
+   o confirmarlo primero en una deuda y luego en otra, no puede descontarlo dos veces (revisión del PR #375). */
+function pagoYaContado(state, bankId){
+  if(!state||!bankId) return false;
+  const ok=DEUDA_PAGO_OK+"|"+bankId;
+  if((state.reciboNo||[]).some(function(k){ return String(k)===ok; })) return true;
+  return (state.shared||[]).some(function(g){
+    const v=g&&g.viaje; return !!v&&(v.pagos||[]).some(function(p){ return !!p&&p.bankId===bankId; });
+  });
+}
 function deudaAplicarPropuesta(state, e, debtId){
   if(!state||!e||!e.id||!debtId) return state;
+  if(pagoYaContado(state,e.id)) return state;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
   if(!d) return state;
   const bal=debtBalance(d), amt=Math.min(+(vjCents(e.amount)/100).toFixed(2), bal);
@@ -244,3 +256,17 @@ function vjRango(v){
 // La pantalla y el alta van aparte (src/lazy/viaje.js): solo las abre quien tiene un viaje. Aquí quedan las cuentas.
 function ViajeView(props){ return React.createElement(PuertaTrozo,{src:"viaje.js",comp:"ViajeHoja",p:Object.assign({onClose:props.onBack},props)}); }
 function ViajeCrear(props){ return React.createElement(PuertaTrozo,{src:"viaje.js",comp:"ViajeCrearHoja",p:Object.assign({onClose:props.onCancel},props)}); }
+
+/* Confirmar en el viaje un movimiento del banco como pago tuyo a `aQuien`. Si ese movimiento ya está contado
+   (en `pagos` de algún viaje o confirmado en Deudas), el estado vuelve sin tocar: un doble toque no lo apunta
+   dos veces. Lo usa `pago` en src/lazy/viaje.js. */
+function viajeAplicarPago(state, gid, e, aQuien){
+  if(!state||!gid||!e||!e.id||!aQuien) return state;
+  if(pagoYaContado(state,e.id)) return state;
+  const g=(state.shared||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
+  if(!g) return state;
+  const pago={id:uid(), de:g.viaje.yo||g.people[0], a:aQuien, amount:+(vjCents(e.amount)/100).toFixed(2), bankId:e.id, date:e.date};
+  return Object.assign({},state,{shared:state.shared.map(function(x){
+    return x!==g?x:Object.assign({},x,{viaje:Object.assign({},x.viaje,{pagos:(x.viaje.pagos||[]).concat([pago])})});
+  })});
+}
