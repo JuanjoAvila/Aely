@@ -5029,7 +5029,7 @@ function mcSesionRow(kind, ev){
   const out={schema:1, outcome:ev.outcome, at:new Date(t).toISOString()};
   const h=Number(ev.http);
   out.http=Number.isInteger(h)&&h>=100&&h<=599?h:null;
-  if(ev.trigger==="pre10h"||ev.trigger==="expired"||ev.trigger==="manual") out.trigger=ev.trigger;
+  if(ev.trigger==="pre10h"||ev.trigger==="expired"||ev.trigger==="cut"||ev.trigger==="manual") out.trigger=ev.trigger;
   const age=Number(ev.ageMin);
   if(ev.ageMin!=null&&Number.isInteger(age)&&age>=0&&age<=525600) out.ageMin=age;
   return {kind:kind, message:ev.message, detail:JSON.stringify(out)};
@@ -24393,6 +24393,9 @@ function miParseLogin(st, j){
    captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
 const MI_RELOGIN_AT_MS=9*3600e3;
 const MI_RELOGIN_GAP_MS=10*60e3;
+/* Recargar la página no para la llamada nativa de un intento cortado (20 s para conectar y 20 para leer,
+   MiCredsPlugin): el reintento espera a que se haya muerto, que dos entradas a la vez las castiga el banco. */
+const MI_RELOGIN_CUT_MS=45e3;
 /* DE QUIÉN ES CADA SESIÓN DE BRÓKER (13/12/2026). La sesión de TR y DEGIRO, la clave de MyInvestor y sus
    marcas viven en el móvil, no en la cuenta: al salir y entrar con OTRA cuenta, la segunda veía el TR de
    la primera «conectado», con su teléfono, y podía bajarse sus posiciones. No se cierra ni se borra nada:
@@ -24480,14 +24483,19 @@ function brkPuente(k, real){
 function miCredsBridge(){
   try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?brkPuente("mi",p):null; }catch(e){ return null; }
 }
-// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
+// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry, retry}
 function miReloginPlan(o){
   if(!o||!o.optIn) return "off";
   if(o.block) return "blocked";
   const due=o.status==="expired"||(o.status==="active"&&o.loginAt>0&&o.now-o.loginAt>=MI_RELOGIN_AT_MS);
   if(!due) return "wait";
   if(o.nextAt&&o.now<o.nextAt) return "backoff";
-  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS) return "backoff";
+  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS){
+    /* Un resultado malo deja espera o bloqueo y uno bueno borra las marcas: llegar aquí es un intento SIN
+       resultado, cortado por la recarga de una versión nueva o por el sistema (24/12/2026: 4 de las 11
+       veces acababa entrando a mano). Se repite una vez, y solo si el servidor la da por caducada. */
+    return o.retry&&o.status==="expired"?"retry":"backoff";
+  }
   return "relogin";
 }
 // Resultado del intento → qué hacer. `block` = parar hasta que entre a mano; `retryMs` = esperar.
@@ -24505,16 +24513,27 @@ function miReloginOutcome(r, fails){
 function miRelState(){
   const g=function(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
   return { loginAt:Number(g("_miLoginAt"))||0, block:g("_miReloginBlock"), nextAt:Number(g("_miReloginNext"))||0,
-    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0 };
+    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0, retry:!g("_miReloginCut") };
 }
 // Login bueno (a mano o solo): empieza el reloj de las 10 h y se olvida cualquier bloqueo.
 function miMarkLogin(){
-  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginCut","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
 }
 function miLogRelogin(message, outcome, extra){
   try{ const p=cloud.logSesion&&cloud.logSesion("mi_relogin",[Object.assign({message:message, outcome:outcome, t:Date.now()},extra||{})]); if(p&&p.catch) p.catch(function(){}); }catch(e){}
 }
 function miDeviceIdSaved(){ try{ return localStorage.getItem("_miDeviceId")||""; }catch(e){ return ""; } }
+/* El reintento de un intento cortado: null = adelante. Se mira otra vez el servidor porque el corte pudo caer
+   con la sesión ya guardada, y se retira si mientras tanto alguien entró a mano. La marca de gastado va ANTES
+   de entrar: si también se corta, no hay un tercero. */
+function miRetryCut(st, de){
+  return new Promise(function(r){ setTimeout(r,Math.max(0,st.lastTry+MI_RELOGIN_CUT_MS-Date.now())); }).then(function(){ return cloud.myinvestorStatus(); }).then(function(r){
+    const x=miRelState();
+    if(!r||r.status!=="expired"||brkCuenta()!==de||x.lastTry!==st.lastTry||!x.retry) return {ok:!!r&&r.status==="active"};
+    localStorage.setItem("_miReloginCut","1");
+    return null;
+  });
+}
 let _miRelogin=null;
 function miSilentRelogin(status){
   if(_miRelogin) return _miRelogin;
@@ -24522,14 +24541,16 @@ function miSilentRelogin(status){
   if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
   const done=function(x){ _miRelogin=null; return x; };
   const de=brkCuenta();
-  _miRelogin=Promise.resolve(creds.status()).then(function(s){
+  let cut=false;
+  const go=function(s){
     const st=miRelState(), now=Date.now();
-    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
-    if(plan!=="relogin") return {ok:false, plan:plan};
+    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry, retry:st.retry});
+    if(plan==="retry") return miRetryCut(st,de).then(function(x){ cut=true; return x||go(s); });
+    if(plan!=="relogin"&&!(cut&&plan==="backoff")) return {ok:false, plan:plan};
     const dev=miDeviceIdSaved();
     if(!dev) return {ok:false, plan:"off"};
     try{ localStorage.setItem("_miReloginTry",String(now)); }catch(e){}
-    const info={trigger:status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
+    const info={trigger:cut?"cut":status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
     return Promise.resolve(creds.login({deviceId:dev, app:MI_APP_HDR})).then(function(res){
       if(res&&res.error==="no_creds") return {noCreds:true};
       return miParseLogin(res?res.status:0, res?res.data:null);
@@ -24557,7 +24578,8 @@ function miSilentRelogin(status){
       miLogRelogin("mi_relogin",oc.outcome,info);
       return {ok:false};
     });
-  }).then(done,function(){ return done({ok:false}); });
+  };
+  _miRelogin=Promise.resolve(creds.status()).then(go).then(done,function(){ return done({ok:false}); });
   return _miRelogin;
 }
 /* Vigilante con la app ABIERTA (al volver al frente y cada 10 min): sube el registro de TR y, si
@@ -24571,7 +24593,7 @@ function brokerSesionWatch(){
     trKeepaliveDrain(); dgKeepaliveDrain();
     if(!miCredsBridge()||!cloud.enabled()) return;
     const st=miRelState();
-    if(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry})!=="relogin") return;
+    if(!/^re/.test(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry, retry:st.retry}))) return;
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){
       if(r&&(r.status==="active"||r.status==="expired")) return miSilentRelogin(r.status);
     }).catch(function(){});
@@ -24669,11 +24691,13 @@ function MyInvestorSync({state, set, onConn, showToast}){
         if(r&&r.status==="expired"){
           // Con la clave guardada (opt-in) se vuelve a entrar solo antes de enseñar «caducada».
           miSilentRelogin("expired").then(function(x){
-            if(x&&x.ok){ setStep("connected"); return; }
+            // El reintento puede tardar: si ya entró a mano y está repasando lo leído, no se le quita de delante.
+            const dentro=function(p){ return p==="preview"?p:"connected"; };
+            if(x&&x.ok){ setStep(dentro); return; }
             setRelBlock(miRelState().block);
             setExpired(true);
             cloud.myinvestorSync(false).then(function(res){
-              if(res&&res.ok){ setExpired(false); setStep("connected"); }
+              if(res&&res.ok){ setExpired(false); setStep(dentro); }
             }).catch(function(){});
           });
           return;
@@ -24724,6 +24748,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
   };
   const doConnect=function(){
     if(!cid.trim()||!pass) return; setBusy(true); setErr("");
+    try{ localStorage.setItem("_miReloginCut","1"); }catch(e){}   // ya entra a mano: el reintento se retira
     const http=miNativeHttp();
     if(http){
       // Reintenta el login del móvil; si sale captcha y hay site key, lo resuelve en la WebView y
@@ -24817,7 +24842,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginCut","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
@@ -25032,10 +25057,11 @@ function trLogStartupStatus(r){
    atiende Play Store abriendo la app instalada. Solo con el puente de la APK: en web no hay TR. */
 const TR_LAUNCH_URL="market://launch?id=de.traderepublic.app";
 function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic); }catch(e){ return false; } }
-// Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
-function trNotifyApproved(){
+// Con Fuvy detrás nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque. Los dos comparten
+// etiqueta, así que «conectado» sustituye a «cuando apruebes».
+function trNotifyApproved(k){
   const nat=natPlugin();
-  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t(k), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();
@@ -25060,10 +25086,16 @@ function TRSync({state, set, totals}){
   // Espera del aviso de TR: un objeto que dura lo que la tarjeta (useState sin setter, detrás del
   // resto para no mover su orden). Lo leen los oyentes de primer plano y la cadena de verify, que
   // viven más que un render. `deadline` = cuenta atrás que da TR al login (120 s).
-  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, live:true, verify:null})[0];
+  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, avisado:false, live:true, verify:null})[0];
   useEffect(function(){
     if(!bridge||!bridge.status) return;
-    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r); if(r&&r.connected) setConnected(true); }).catch(function(){});
+    Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r);
+      // `connected` del puente es «se conectó alguna vez» y solo lo borra Desconectar: con la sesión caducada, el formulario.
+      if(r&&r.connected&&!trAuthExpiredSaved()) setConnected(true); }).catch(function(){});
+    // Y si caduca con la ficha ya abierta (volver de conectar el banco lee TR detrás), también el formulario.
+    const h=function(e){ if(e&&e.detail&&e.detail.connected===false&&trAuthExpiredSaved()) setConnected(false); };
+    window.addEventListener("mc-tr-status",h);
+    return function(){ window.removeEventListener("mc-tr-status",h); };
   },[]);
   // La tarjeta pinta una línea traducida; soporte recibe la operación y enums cerrados del `diag`.
   const fail=function(e,origin,code){ setBusy(false); setErr(true); setErrKey(trErrKey(e));
@@ -25084,7 +25116,9 @@ function TRSync({state, set, totals}){
       if(r&&r.authExpired && !r.softFail && !r.wafBlocked){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
-        setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
+        setConnected(false); markTrAuthExpired(); setStep("idle");
+        // Recién aprobado, «tu sesión caducó» no es verdad para quien acaba de entrar: que lo repita.
+        if(opts.recien){ setErr(true); setErrKey("tr_err"); } else setExpired(true);
         trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
@@ -25103,10 +25137,20 @@ function TRSync({state, set, totals}){
       setMap(m); setPositions(r.positions); setCash(r.cash!=null?r.cash:null); setStep("preview");
     },function(e){ fail(e,"tr_card_sync","sync_rejected"); }).catch(function(e){ fail(e,"tr_card_sync","client_error"); });
   };
+  /* Volver a Fuvy (24/12): el aviso de «conectado» sale cuando la espera ve la aprobación, y Android puede
+     congelar esa espera en cuanto Fuvy queda detrás, así que a veces no salía nunca. Por eso el camino de
+     vuelta se deja puesto al irse, mientras aún se puede. Uno por intento. */
+  const dejaVuelta=function(){ if(wait.hidden&&wait.pr&&!wait.avisado){ wait.avisado=true; trNotifyApproved("tr_notif_va"); } };
+  /* De qué intento es cada respuesta (24/12). Cerrar la ficha no cancela: si se aprueba, se está conectado y se
+     dice. Empezar otro o desconectar sí: lo que conteste el de antes ya no toca nada. Va en la función y no en
+     `wait` porque al cerrar y volver a abrir la ficha es otra tarjeta. */
+  const nuevoIntento=function(){ wait.pr=null; return TRSync.intento=(TRSync.intento||0)+1; };
   const doLogin=function(){
     if(!phone.trim()||!pin.trim()) return;
-    setBusy(true); setErr(false); setErrKey("");
+    const n=nuevoIntento();
+    setBusy(true); setErr(false); setErrKey(""); wait.avisado=false;
     Promise.resolve().then(function(){ return bridge.login(Object.assign({phone:normPhone(phone),pin:pin.trim()},TR_V2_CLIENT)); }).then(function(r){
+      if(n!==TRSync.intento) return;
       setBusy(false);
       if(!r||!r.ok){ fail(r,"tr_card_login","login_failed"); return; }
       try{ localStorage.setItem("mc_tr_phone", normPhone(phone)); }catch(e){}
@@ -25118,7 +25162,7 @@ function TRSync({state, set, totals}){
         wait.deadline=Date.now()+cd*1000;
         doVerify({processId:r.processId||null,flow:f,api:a});
       }
-    }).catch(function(e){ fail(e,"tr_card_login","login_failed"); });
+    }).catch(function(e){ if(n===TRSync.intento) fail(e,"tr_card_login","login_failed"); });
   };
   // `now` llega solo desde doLogin: el estado de React aún no tiene el processId recién creado.
   const doVerify=function(now){
@@ -25126,11 +25170,13 @@ function TRSync({state, set, totals}){
     const push=pr.flow==="push", w=wait;
     if(!push&&code.trim().length<4) return;
     // Una sola espera a la vez: si vuelve a primer plano con una en vuelo, se repite al acabar.
-    if(push){ w.pr=pr; if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
+    if(push){ w.pr=pr; dejaVuelta(); if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
     setBusy(true); setErr(false); setErrKey("");
-    const t0=Date.now();
+    const t0=Date.now(), n=TRSync.intento;
+    // Respuesta de un intento ya sustituido: solo deja paso a la espera del nuevo.
+    const viejo=function(){ if(push) w.busy=false; if(n===TRSync.intento) return false; if(w.pr&&w.live&&!w.busy) wait.verify(w.pr); return true; };
     Promise.resolve().then(function(){ return bridge.verify(Object.assign({processId:pr.processId,code:push?"":code.trim(),flow:pr.flow,api:pr.api},TR_V2_CLIENT)); }).then(function(r){
-      if(push) w.busy=false;
+      if(viejo()) return;
       // El sondeo nativo corta a los 75 s y TR da 120: se encadena hasta su cuenta atrás. El
       // «timeout» de seguridad del puente cuenta igual, porque salta si Android congeló Aely
       // mientras se aprobaba en TR, no porque TR haya dicho que no. Entre vueltas, al menos 2 s:
@@ -25148,10 +25194,12 @@ function TRSync({state, set, totals}){
         if(push&&Date.now()>=w.deadline){ setBusy(false); setErr(true); setErrKey("tr_push_expired"); setStep("idle"); trLogFailure("tr_card_verify","verify_failed",r&&r.diag); return; }
         fail(r,"tr_card_verify","verify_failed"); return;
       }
-      if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
+      if(push){ w.pr=null; if(w.hidden) trNotifyApproved("tr_notif_ok"); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
-      setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync();
-    }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
+      markTrConnected({ack:true});
+      if(!w.live) return;   // ficha cerrada: no hay dónde enseñar la lectura; la trae el siguiente «Actualizar»
+      setConnected(true); setExpired(false); setCode(""); doSync({recien:true});
+    }).catch(function(e){ if(viejo()) return; if(push) w.pr=null; fail(e,"tr_card_verify","verify_failed"); });
   };
   wait.verify=doVerify;
   // Volver de TR con el gesto atrás tiene que bastar: al recuperar el primer plano se comprueba
@@ -25160,6 +25208,7 @@ function TRSync({state, set, totals}){
     const w=wait; w.live=true;
     const onState=function(vis){
       w.hidden=!vis;
+      if(!vis) dejaVuelta();
       if(!vis||!w.pr) return;
       if(w.busy){ w.again=true; return; }
       wait.verify(w.pr);
@@ -25208,7 +25257,7 @@ function TRSync({state, set, totals}){
   const disconnect=function(){
     if(bridge&&bridge.logout){ Promise.resolve(bridge.logout()).catch(function(){}); }
     try{ localStorage.removeItem("mc_tr_phone"); localStorage.removeItem("_trAuthExpired"); }catch(e){}
-    wait.pr=null;
+    nuevoIntento();
     setConnected(false); trSignalStatus(false); setStep("idle"); setPositions(null); setPhone(""); setPin("");
   };
   const inpStyle={marginTop:8};
@@ -25222,7 +25271,9 @@ function TRSync({state, set, totals}){
         !connected && step!=="code" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0,marginBottom:10}},t("tr_expired_re")),
           React.createElement("input",{className:"af-in",style:inpStyle,type:"tel",inputMode:"tel",placeholder:t("tr_phone_ph"),value:phone,onChange:function(e){ setPhone(e.target.value); }}),
-          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); }}),
+          React.createElement("input",{className:"af-in",style:inpStyle,type:"password",inputMode:"numeric",placeholder:t("tr_pin_ph"),value:pin,onChange:function(e){ setPin(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter"&&!busy) doLogin(); }}),
+          // Antes de conectar: el aviso de TR llega en cuanto se manda, y quien no lo espera se pierde (24/12).
+          React.createElement("div",{className:"hint tr-va",style:{marginTop:10}},t("tr_va")),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!phone.trim()||!pin.trim(),onClick:doLogin}, busy?t("tr_connecting"):t("tr_connect"))
         ),
         step==="code" && flow==="push" && React.createElement(React.Fragment,null,
@@ -35528,6 +35579,15 @@ function listaAvisosSync(list){
   });
   return out;
 }
+/* Trade Republic tiene dos entradas, la cuenta y las inversiones. Un «Trade Republic: sesión caducada»
+   a secas, recién conectada la otra, parecía que entrar no había servido (24/12/2026): cada aviso
+   dice cuál es y lleva su botón. Devuelve de cuál habla el aviso: "inv", "bk" o "". */
+function trQueFalta(m){
+  const s=String(m||"");
+  return s.indexOf(t("v4_tr_inv_exp"))>=0 ? "inv" : (s.indexOf(t("v4_tr_bk_exp"))>=0 ? "bk" : "");
+}
+// Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
+function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
 function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
 /* Banco y bróker se leen a la vez: si el banco contesta antes, la fila de Trade Republic trae la fecha
@@ -35571,6 +35631,7 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     const ws=(warnings||[]).filter(function(w){ return w && (w.ent===(b.ent||b.name)); });
     const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
     const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
+    if(kind==="expired" && b.ent==="trade_republic"){ out.push(t("v4_tr_bk_exp")); return; }
     if(kind){
       out.push("⚠ "+tf(bankCorto(is)?"bk_issue_corto":kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
       return;
@@ -35589,7 +35650,9 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
     if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){
       const at=horaSaldoDeBanco(s,{aspsp_name:b.name});
-      out.push(conMovs(lecturaVieja(at) ? tf("bank_upd_puente_de",{bank:label, x:bkHace(at)}) : tf("bank_upd_puente",{bank:label}), b.ent));
+      // Con las inversiones caducadas ese saldo no se ha podido leer ahora: «al día» contradecía al aviso de al lado (24/12/2026).
+      const cad=b.ent==="trade_republic"&&typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved();
+      out.push(conMovs(cad||lecturaVieja(at) ? tf("bank_upd_puente_de",{bank:label, x:bkHace(at)}) : tf("bank_upd_puente",{bank:label}), b.ent));
       return;
     }
     // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
@@ -39798,7 +39861,7 @@ function useUpdates(){
   // Acciones (la pill/el toast las pinta App; aquí solo la lógica).
   const applyUpdate=function(showToast){
     if(otaReady){
-      if(window.__mcApplyOta){ window.__mcApplyOta(); return; }
+      if(window.__mcApplyOta){ window.__mcApplyOta(showToast); return; }
       if(showToast) showToast(t("upd_downloading"));   // pending sin bundle listo aún
       return;
     }
@@ -40019,7 +40082,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
 /* IMPORTAR HISTÓRICO vía Open Banking (~90 días PSD2). Cargos + ingresos; por fila eliges
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
-function SyncReportSheet({items,onClose}){
+function SyncReportSheet({items,onClose,onTr}){
   const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
   return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
@@ -40027,10 +40090,11 @@ function SyncReportSheet({items,onClose}){
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
-        const warn=/^[⚠✕✗]/.test(msg);
+        const warn=/^[⚠✕✗]/.test(msg), falta=onTr&&trQueFalta(msg);
         return React.createElement("div",{key:i,className:"sync-report-row",style:{display:"flex",gap:10,alignItems:"flex-start",padding:"11px 12px",marginBottom:8,borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--surface)",color:"var(--text)",fontSize:13,lineHeight:1.45}},
           React.createElement("span",{style:{color:warn?"var(--coral)":"var(--mint)",fontWeight:900,flex:"0 0 auto"}},warn?"!":"✓"),
-          React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
+          React.createElement("span",{style:{flex:1,minWidth:0}},msg.replace(/^[⚠✕✗✓]\s*/,"")),
+          falta && React.createElement("button",{type:"button",className:"bk-renew",style:{alignSelf:"center"},onClick:function(){ swipe.close(); onTr(falta); }},t("bs_cta"))
         );
       })),
       React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
@@ -40062,7 +40126,7 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
    desde Cartera ya no hay Ajustes debajo. `origen` es a dónde vuelve; `accion` llega cuando se
    vuelve de autorizar un banco. Lo que se hizo aquí dentro viaja en `onClose(accion)`, y solo
    entonces la pantalla de origen resalta la fila y avisa: un atrás sin cambios vuelve callado. */
-function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
+function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, focusVez, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
   const [vis,setVis]=useState(false);
@@ -40112,7 +40176,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const el=focusRef.current; if(!el || !el.scrollIntoView) return;
     const tm=setTimeout(function(){ try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }, 220);
     return function(){ clearTimeout(tm); };
-  },[focusAspsp,links]);
+  },[focusAspsp,focusVez,links]);
   /* Atrás va por pasos: primero baja la hoja del selector y después sale la pantalla. Mientras
      la hoja está arriba, el borde no arrastra la página de debajo (`on` = sin hoja). */
   const pk=useSheetSwipe(picking, function(){ setPicking(false); setOtro(false); setQ(""); });
@@ -40164,7 +40228,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      de su fila en la nube. Sin puente (web) TR no está conectado aquí, tenga o no posiciones. */
   useEffect(function(){
     const b=trBridge();
-    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
+    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(trAuthExpiredSaved()?"dead":(r&&r.connected?"ok":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
@@ -40200,7 +40264,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ pideEntrar(); return; }
-    setBusy(name); showToast(t("bank_connecting"));
+    setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
@@ -40470,6 +40534,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
         /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
            que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
+        (roto||st.soon||st.pending) && ent==="trade_republic" && React.createElement("div",{className:"hint tr-va",style:{margin:"0 0 10px"}}, t("tr_bk_va")),
         (roto||st.soon||st.pending) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, t(st.noAcct?"bp_retry_link":(st.pending?"bank_reconnect":"mb_renew_long"))),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
@@ -40530,7 +40595,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         const abre=function(){ setFicha("br:"+k); };
         const nPos=its.length===1?t("v4_inv_position"):tf("iv_positions",{n:its.length});
         const linea=k==="revolut" ? t("mb_rev_csv")
-          : s==="dead" ? React.createElement("span",{className:"bad"}, t("mb_st_ses"))
+          : s==="dead" ? React.createElement(React.Fragment,null, React.createElement("span",{className:"bad"}, t("mb_st_ses")), at?trozo(bkHace(at)):null)
           : s==="off" ? React.createElement("span",{className:"warn"}, t("mb_st_off"))
           : s==="ok" ? (at?React.createElement("span",{className:"nw"}, bkHace(at)):null) : null;
         return React.createElement("div",{key:k,"data-broker":k,
@@ -41053,7 +41118,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="7ebf91e9a01b7cf38fa0b518398bdfae44c3b6e779f29f247d961b25f70a2b8b";
+var _rnSha="f7998a3e1e6be4fdcf742a1c3b070b1acce73ff44cd92e487b490da6eb2416da";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -49211,7 +49276,7 @@ function App(){
   /* Un aviso con cifras puede llegar como función: se vuelve a formatear en cada pintado y el ojo
      esconde también la cifra del que ya está en pantalla (auditoría de la 222, P2-13). */
   const showToast=(m)=>{ setToast(typeof m==="function"?{f:m}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
+    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, typeof m==="string"&&trQueFalta(m) ? 8000 : String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);   // con botón, tiempo para tocarlo
     // Telemetría: TODO error que ve el usuario en pantalla viaja a app_events. Antes solo se
     // subían los crashes/errores no capturados — los fallos "domados" (✕/⚠ en un toast, como el
     // permission denied del ingest) eran invisibles para el admin (bug 2026-07-11).
@@ -50014,9 +50079,11 @@ function App(){
   /* Al sincronizar A MANO se lanzan a la vez bancos y brókers y cada uno tenía su toast: ganaba el
      último en acabar y el otro no se veía nunca («si actualizo… no me dice nada», 12/9). Con
      `opts.collect` cada uno deja su aviso en la lista y `sincronizarAMano` enseña UNO solo. */
-  // El último aviso de fallo de la lectura en curso: al cerrar Conexiones tras renovar, gana a «✓ renovado».
+  /* El último aviso de fallo de la lectura del BANCO: al cerrar Conexiones tras renovarlo, gana a
+     «✓ renovado». Los de los brókers no cuentan (`brk`): quedaba guardado el «sesión caducada» de una
+     sincronización anterior y salía justo después de entrar bien en Trade Republic (24/12/2026). */
   const avisoSync=useRef(null);
-  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠") avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
+  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠"&&!(opts&&opts.brk)) avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
   const runBankSync=function(opts){
     opts=opts||{};
     if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
@@ -50373,6 +50440,8 @@ function App(){
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
     }catch(e){}
+    // TR corta la sesión a menudo: con Fuvy delante ya lo dice la pantalla, con su botón. Otro aviso encima es insistir.
+    if(document.visibilityState==="visible") return;
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
@@ -50421,7 +50490,7 @@ function App(){
     });
   };
   const runBrokerSync=function(opts){
-    opts=opts||{};
+    opts=Object.assign({brk:true},opts);
     if(brokerSyncing.current) return Promise.resolve({b:1,n:0});
     brokerSyncing.current=true;
     const jobs=[];
@@ -50461,7 +50530,9 @@ function App(){
           if(!opts.manual || !hadPhone || !bridge.sync) return;
           return syncTr();
         }
-        signalTrAlive({manual:opts.manual});
+        // `connected` es «se conectó alguna vez»: con la caducidad ya sabida, abrir Fuvy la borraba y TR volvía a
+        // salir «al día» (24/12). Solo la quita una lectura que salga bien.
+        if(!(typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())) signalTrAlive({manual:opts.manual});
         if(!opts.manual || !bridge.sync) return;   // sync TR solo a demanda
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
@@ -50524,7 +50595,7 @@ function App(){
       brokerSyncing.current=false;
       if(opts.manual){
         if(expiredB.length){
-          expiredB.forEach(function(bank){ avisaSync(opts, tf("v4_sync_broker_exp",{b:bank})); });
+          expiredB.forEach(function(bank){ avisaSync(opts, bank==="Trade Republic"?t("v4_tr_inv_exp"):tf("v4_sync_broker_exp",{b:bank})); });
           // TR: deja Cartera delante para que el banner se vea (mismo patrón que OB).
           if(expiredB.indexOf("Trade Republic")>=0){
             const ci=tabOrderOf(stateRef.current).indexOf("cartera");
@@ -51332,7 +51403,7 @@ function App(){
   useEffect(function(){
     const h=function(e){
       const d=(e&&e.detail)||{};
-      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||""}); });
+      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||"",vez:Date.now()}); });
     };
     window.addEventListener("mc-open-banks",h);
     return function(){ window.removeEventListener("mc-open-banks",h); };
@@ -51347,7 +51418,7 @@ function App(){
     /* Si la lectura del banco tras renovar falló, gana su aviso: «✓ renovado» encima lo tapaba y
        quedaba solo el éxito (filtro de diseño R2, 19/11). Y la fila de Ajustes relee el estado,
        que si no seguía diciendo «pide renovar» justo después del aviso. */
-    showToast(avisoSync.current || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
+    showToast((ac.n&&avisoSync.current) || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
     let el=null;
     if(b.origen==="settings") el=drawerRef.current&&drawerRef.current.querySelector("[data-bank-grp] > .set-row");
@@ -51409,7 +51480,7 @@ function App(){
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    showToast(t("bank_connecting"));
+    showToast(bancoAbriendoTxt(aspsp));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -51417,6 +51488,13 @@ function App(){
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         falloBanco("⚠ "+t("bank_error"),e);
       });
+  };
+  // El botón del aviso de Trade Republic: directo a la entrada que falta, sin buscarla en Ajustes.
+  const conectaTr=function(cual){
+    setToast(null);
+    if(cual==="inv"){ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); return; }
+    const is=(stateRef.current.bankIssues||[]).find(function(i){ return i&&entFromAspsp(i.aspsp)==="trade_republic"; });
+    reconnectBank(is?is.aspsp:"Trade Republic");
   };
   useEffect(function(){
     // navigator.onLine / el evento offline MIENTEN con VPN (Tailscale) en la WebView de Android:
@@ -54037,11 +54115,12 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
+    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast,
+      !toast.f&&trQueFalta(toast) && React.createElement("button",{type:"button",className:"bk-renew",style:{display:"block",margin:"10px auto 0"},onClick:function(){ conectaTr(trQueFalta(toast)); }}, t("bs_cta"))),
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
-      focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
-    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
+      focusAspsp:banks.focus,focusVez:banks.vez,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
+    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
     React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
@@ -54491,12 +54570,25 @@ window._mcSignalOtaPending=function(version){
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
 };
 
+/* La recarga cortaba la vuelta a entrar en MyInvestor a medio camino y tocaba hacerla a mano (24/12/2026).
+   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta. */
+function mcTrasRelogin(){
+  var p=typeof _miRelogin!=="undefined"&&_miRelogin;
+  return p?Promise.race([p,new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
+}
+
 window._mcSignalOtaReady=function(id, version, opts){
   if(!id||!version) return;
   var silent=opts&&opts.silent;
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   window._mcOtaReady={id:id, version:version};
-  window.__mcApplyOta=function(){ try{ if(up) up.set({id:id}); }catch(e){} };
+  var yendo=false;   // tocar otra vez durante la espera no la pone dos veces
+  window.__mcApplyOta=function(toast){
+    if(yendo) return;
+    yendo=true;
+    if(toast&&typeof _miRelogin!=="undefined"&&_miRelogin) toast(tf("st_up_applying",{v:version}));
+    mcTrasRelogin().then(function(){ yendo=false; if(up) return up.set({id:id}); }).catch(function(){});
+  };
   try{ localStorage.setItem("_otaPending", version); }catch(e){}
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
   var lastN=null; try{ lastN=localStorage.getItem("_otaNotifVer"); }catch(e){}
@@ -54532,7 +54624,7 @@ window._mcDownloadOta=function(up, v, opts){
     .then(function(b){
       if(manual){
         try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
-        return up.set({id:b.id}).then(function(){ return true; });
+        return mcTrasRelogin().then(function(){ return up.set({id:b.id}); }).then(function(){ return true; });
       }
       return up.next({id:b.id}).then(function(){
         window._mcSignalOtaReady(b.id, v.version, {silent:false});
@@ -54565,14 +54657,14 @@ window._mcCheckOtaUpdates=function(opts){
       var pend=null; try{ pend=localStorage.getItem("_otaPending"); }catch(e){}
       if(pend===v.version){
         if(window._mcOtaReady&&window._mcOtaReady.id){
-          if(manual&&window.__mcApplyOta) window.__mcApplyOta();
+          if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
           return true;
         }
         if(up.getNext){
           return up.getNext().then(function(next){
             if(next&&next.id){
               window._mcSignalOtaReady(next.id, v.version, {silent:!manual});
-              if(manual&&window.__mcApplyOta) window.__mcApplyOta();
+              if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
               return true;
             }
             return window._mcDownloadOta(up, v, opts);
