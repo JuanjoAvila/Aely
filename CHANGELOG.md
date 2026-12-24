@@ -2,6 +2,7 @@
 
 - **«Al día» y en rojo a la vez**: cuando el banco tardaba y no daba el saldo de Trade Republic, pero el puente del bróker sí, el resumen decía que estaba al día y que el saldo era el de antes. `filasSinAvisoTr` quita el aviso solo si lo que se pinta es lo que guardó esa pulsación: `huellaTr` ata titular, cuenta, valor, fecha de lectura y sello. Con otra cuenta, otro titular, otra lectura o un saldo tocado a mano, el aviso se queda.
 - **Pruebas**: ampliadas `sync-manual-un-aviso` y `tr-efectivo-total` (con y sin efectivo del bróker).
+- **Peso**: el arreglo pasaba el tope por 512 bytes. No se sube: `minify-html.mjs` guarda los hooks de React en una referencia corta, como ya hacía con `React.Fragment`.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.357] — 2026-12-25 · Candidata de beta: menos trabajo en cada gesto
