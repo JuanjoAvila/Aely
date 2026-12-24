@@ -71,7 +71,7 @@ function repCuotaPropia(state, d, y, m, today){
 const _repSinEnlazarMemo=new WeakMap();
 function repCuotasSinEnlazar(state){
   const exps=(state&&state.expenses)||[];
-  const k=[state&&state.debts,state&&state.cuotaNo,state&&state.cuotaAlias,state&&state.cuotaMano];
+  const k=[state&&state.debts,state&&state.cuotaNo,state&&state.cuotaAlias];
   const hit=_repSinEnlazarMemo.get(exps);
   if(hit&&hit.k.every(function(x,i){ return x===k[i]; })) return hit.m;
   const m=new Map();
