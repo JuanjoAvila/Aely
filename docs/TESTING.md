@@ -1935,6 +1935,8 @@ Suscripciones, calendario (23/12/2026): `tests/calendario-subs.test.mjs` prueba 
 
 Logos de los cobros (24/12/2026): `tests/marcas-logos.test.mjs` prueba la tabla con nombres que engañan (una marca dentro de otra palabra, dos a la vez, pasarelas, palabras corrientes) y que cada logo tenga su trazo; `e2e/gastos-subs-logos.spec.mjs` mira en Suscripciones el logo, el icono o las iniciales de cada fila, la ficha, «Añadir una incluida» y el lienzo, y que sin la tabla la pantalla siga entera. `logos-inversiones --check` avisa si los trazos no son los de los paquetes.
 
+Iconos de gastos y recibos (24/12/2026): `tests/recibo-nombre-limpio.test.mjs` prueba cuándo un recibo se lee con el nombre de la marca (solo si sigue con el texto del banco) con el estado congelado, y que nada fuera de lo pintado lo use; `e2e/gastos-recibos-iconos.spec.mjs` mira el logo, el icono o las iniciales en la lista de Gastos, la ficha, Recibos, su ficha, Tus recibos y el modo sencillo, que buscar por el texto del banco siga encontrando el recibo, que lo guardado no cambie y que sin la tabla todo siga entero.
+
 
 
 ## Apuntes del mes siguiente
