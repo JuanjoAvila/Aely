@@ -49,9 +49,12 @@
      iPad mini en vertical no da para dos columnas). Aquí para que el primer pintado salga con su
      maqueta; la repasan `resize` (girar, pantalla partida) y `applyTextSize`. El teclado de Android
      encoge el alto sin tocar el ancho: ahí la clase no se quita, ni al girar mientras se escribe.
+     `mc-pc` (23/12/2026): esa misma maqueta en un ordenador, o sea con ratón y sin ser tableta (un iPad
+     con trackpad se presenta como Mac, pero con pantalla táctil). Le bastan 420 px de alto: en un
+     portátil a 150 % el navegador deja 585 y la app volvía a la columna de móvil.
      `mc-dvh-fijo`: el WebKit de iPadOS 26.3 y anteriores no multiplica `dvh` por el zoom de la letra y
      el de 26.4 sí. Se mide una sola vez, al estrenar la maqueta ancha (el móvil no lo paga), con una
-     caja a zoom 2 del alto de la pantalla: si el motor multiplica, 100dvh mide dentro el doble. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);var _se=_s&&_s.settings&&_s.settings.season;if(_se&&_se!=="none")document.documentElement.setAttribute("data-season",_se);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,on=w/z>=720&&innerHeight/z>=600;var f=document.activeElement,esc=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName),igual=w===mcAncho.w;mcAncho.w=w;if(!on&&!letra&&w/z>=720&&(igual||esc)&&h.classList.contains("mc-ancho"))return;mcAncho.z=z;h.classList.toggle("mc-ancho",on);if(on&&!mcAncho.dvh){var p=document.createElement("div"),d=document.createElement("div");p.style.cssText="position:fixed;inset:0;visibility:hidden;zoom:2";d.style.cssText="height:100dvh";p.appendChild(d);h.appendChild(p);if(p.offsetHeight){mcAncho.dvh=1;h.classList.toggle("mc-dvh-fijo",d.offsetHeight<p.offsetHeight*1.5);}p.remove();}}catch(e){}};var _st=_s&&_s.settings||{};mcAncho({small:.92,big:1.12,huge:1.26}[_st.textSize||(_st.bigText?"big":"")]||1);addEventListener("resize",function(){mcAncho();});document.documentElement.classList.add("mc-cargando");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
+     caja a zoom 2 del alto de la pantalla: si el motor multiplica, 100dvh mide dentro el doble. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);var _se=_s&&_s.settings&&_s.settings.season;if(_se&&_se!=="none")document.documentElement.setAttribute("data-season",_se);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,u=navigator,pc=matchMedia("(hover:hover) and (pointer:fine)").matches&&!/Android|iPhone|iPad/.test(u.userAgent)&&!(/Mac/.test(u.platform)&&u.maxTouchPoints>1),on=w/z>=720&&innerHeight/z>=(pc?420:600);var f=document.activeElement,esc=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName),igual=w===mcAncho.w;mcAncho.w=w;if(!on&&!letra&&w/z>=720&&(igual||esc)&&h.classList.contains("mc-ancho"))return;mcAncho.z=z;h.classList.toggle("mc-ancho",on);h.classList.toggle("mc-pc",on&&pc);if(on&&!mcAncho.dvh){var p=document.createElement("div"),d=document.createElement("div");p.style.cssText="position:fixed;inset:0;visibility:hidden;zoom:2";d.style.cssText="height:100dvh";p.appendChild(d);h.appendChild(p);if(p.offsetHeight){mcAncho.dvh=1;h.classList.toggle("mc-dvh-fijo",d.offsetHeight<p.offsetHeight*1.5);}p.remove();}}catch(e){}};var _st=_s&&_s.settings||{};mcAncho({small:.92,big:1.12,huge:1.26}[_st.textSize||(_st.bigText?"big":"")]||1);addEventListener("resize",function(){mcAncho();});document.documentElement.classList.add("mc-cargando");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
      Antes venía de cdn.jsdelivr.net con la etiqueta @2 flotante: una versión nueva con breaking change
      podía romper la app sin tocar nosotros nada. Si falla (offline), la app sigue con localStorage. --><!-- Sentry: NO bloquea el arranque (~340 KB). Se inyecta tras el primer pintado si hay DSN (12-boot). -->
 
@@ -1104,6 +1107,8 @@
     font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;}
   .v4-bank-strip-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .v4-bank-strip-cta{flex:0 0 auto;color:var(--tan);font-weight:800;}
+  /* En claro, `--tan` sobre el beige de la franja no llega a 3:1 y «Entrar» hay que leerlo. */
+  html[data-theme="light"] .v4-bank-strip-cta.ses{color:var(--mint-ink);}
   .v4-hero{text-align:center;padding:22px 0 8px;}
   .v4-net-current-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;}
   .v42-net{position:relative;}
@@ -3057,7 +3062,6 @@
   .profile-row:has(> .pr-chev){align-items:center;min-height:48px;}
   .profile-row .pr-chev{color:var(--muted);font-size:17px;line-height:1;flex:0 0 auto;}
   /* Sin scale/filter en shell (huecos negros + WebView). El dim es la capa aparte. */
-  .app-shell.profile-dim{pointer-events:none;}
   /* El avatar se aparta mientras la tarjeta del perfil sale de él: si se queda, se ven los dos
      a la vez y el truco («el avatar SE CONVIERTE en la pantalla») no se lee. Antes esto se
      interpolaba con --prof-p frame a frame; al quitar esa variable (4.9.0/4.9.1) la regla se
@@ -3819,7 +3823,11 @@
   .app-shell{flex:1;min-height:0;display:flex;flex-direction:column;transform-origin:center center;position:relative;}
   .app-shell .viewport{flex:1;min-height:0;}
   /* Push Ajustes: el panel cubre; NO transform/filter en el shell (feedback 2026-07-18). */
-  .app-shell.settings-dim{pointer-events:none;}
+  /* Lo de debajo no recibe toques porque esta capa los para. Antes era `pointer-events:none` en
+     `.app-shell`, que es HEREDADA: al abrir y al cerrar se recalculaba el estilo de las cuatro pestañas
+     enteras (unos 13 ms a x6, 22/12/2026) justo cuando arranca la animación. Así cambia una sola caja. */
+  .shell-tapa{position:fixed;inset:0;z-index:69;visibility:hidden;}
+  .app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
   /* gesture-freeze: no re-pinta el shell. profile-gesturing: bloquea scroll de .page
      (si Resumen scrollea a la vez que el pull-down → lag — feedback 2026-07-18). */
   .app-shell.gesture-freeze{pointer-events:none;}
@@ -3994,6 +4002,11 @@
      host y no en su caja, para que el scroll y los gestos lleguen a los bordes de la pantalla. */
   html.mc-ancho .page,html.mc-ancho .page.page-scroll-host{
     padding-left:max(28px,calc((100% - 1040px) / 2));padding-right:max(28px,calc((100% - 1040px) / 2));}
+  /* En un ordenador ese tope dejaba la app en el 54 % de una pantalla de 1.920 y en el 41 % de una de
+     2.560 (23/12/2026). Crece con la ventana desde 1.445 px y se para en 1440: cada columna queda en
+     unos 700 px, que aún se leen de un vistazo. */
+  html.mc-pc .page,html.mc-pc .page.page-scroll-host{
+    padding-left:max(28px,calc((100% - clamp(1040px,72%,1440px)) / 2));padding-right:max(28px,calc((100% - clamp(1040px,72%,1440px)) / 2));}
   html.mc-ancho .botnav-row{max-width:600px;margin:0 auto;}
   html.mc-ancho .v4-inicio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;}
   html.mc-ancho .v4-inicio>*{grid-column:1/-1;}
@@ -6798,6 +6811,59 @@ function mcAvisosReintenta(){
   if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
   mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
 }
+/* ¿SE HA CERRADO LA SESIÓN DE ESTE APARATO? (22/12/2026). Al cambiar la contraseña en otro móvil este se queda
+   fuera sin tocar nada, y «Mis bancos» decía «Aún no hay nada conectado»: parecía todo perdido. Se sabe así:
+     · Aquí hubo cuenta: la cartera local lleva dueño (y esa cuenta no se ha borrado).
+     · La sesión ya se ha leído y no hay ninguna.
+     · No queda sesión guardada. Sin cobertura, o mientras se renueva al abrir, la guardada sigue ahí:
+       eso NO es una sesión cerrada, y avisar entonces sería mentir. */
+let _haySesion=null;   // null = todavía no se ha leído
+/* «mc_sesion»: aquí hay una sesión que su dueño no ha cerrado. Inicio solo avisa si la marca sigue puesta cuando la
+   sesión ya no está. Es la señal de que la había y no la de que salió, porque quien salió con una versión anterior no
+   dejó ninguna y se le avisaría siempre. */
+let _saliendo=false;
+function mcSesionVista(hay){
+  if(hay&&!_saliendo) mcSesionMarca();   // al salir, el token puede renovarse a la vez: eso no es entrar
+  if(hay&&_haySesion) return;   // el «no hay» se repite: sin cobertura primero falla la renovación y la guardada se borra después
+  _haySesion=!!hay;
+  try{ window.dispatchEvent(new CustomEvent("mc-sesion")); }catch(e){}
+}
+function mcSesionGuardada(){
+  try{ for(let i=0;i<localStorage.length;i++) if(/^sb-.+-auth-token$/.test(localStorage.key(i))) return true; return false; }
+  catch(e){ return true; }   // sin poder mirar no se afirma nada
+}
+// De quién es una sesión guardada, sin pedírsela a la librería: null si no hay o no se lee.
+function mcSesionDe(k){ try{ return JSON.parse(localStorage.getItem(k)).user.id||null; }catch(e){ return null; } }
+/* Pone la marca si queda guardada la sesión de una cuenta que existe. La de una cuenta borrada se queda en el aparato
+   cuando la red se corta justo al salir: avisar al caducar sería hablarle de una cuenta que ya borró. */
+function mcSesionMarca(){
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i); if(!/^sb-.+-auth-token$/.test(k)) continue;
+      const ap=mcApartado(mcSesionDe(k));
+      if(!(ap&&ap.borrada)){ store.set("mc_sesion",1); return; }
+    }
+  }catch(e){}
+}
+// Antes de crear el cliente, que borra la guardada si ya no vale: así se avisa también a quien la pierde al abrir.
+mcSesionMarca();
+function mcSesionCerrada(dueno){
+  if(_haySesion!==false||!dueno||!cloud.enabled()||mcSandbox()||mcSesionGuardada()) return false;
+  const ap=mcApartado(dueno);
+  return !(ap&&ap.borrada);
+}
+/* Recién actualizada, la página puede ser nueva y los idiomas guardados los de antes, sin estos textos: hasta que
+   lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
+function mcSesTxt(k){
+  const v=t(k);
+  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
+}
+// Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
+function mcPideEntrar(showToast){
+  if(!cloud.enabled()){ showToast(t("err_cloud_off")); return; }
+  if(mcSesionGuardada()&&_haySesion!==true){ showToast(t("err_offline")); return; }
+  try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
+}
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
 // una variable global, para que otra sesión en el mismo móvil no herede la cabecera de la anterior.
@@ -6899,7 +6965,12 @@ const cloud = (function(){
       const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
-    async signOut(){ bankRenuevaCierra(); if(sb) await sb.auth.signOut(); },
+    // La marca se quita antes, que otra pestaña se entera en cuanto se cierra. Sin red no se cierra nada: vuelve a su sitio.
+    async signOut(){
+      _saliendo=true; store.del("mc_sesion"); bankRenuevaCierra();
+      try{ if(sb) await sb.auth.signOut(); }
+      finally{ _saliendo=false; mcSesionMarca(); }
+    },
     async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
     async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
     async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
@@ -7908,11 +7979,16 @@ const cloud = (function(){
     },
     async deleteAccount(password){
       if(!sb) throw new Error("nube no disponible");
-      const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password } });
+      // La petición sale con la sesión leída aquí, y así se sabe de quién es el OK aunque en otra pestaña entre otra cuenta.
+      const yo=await cloud.session(), de=yo&&yo.user.id;
+      const {data,error}=await sb.functions.invoke('delete-account',Object.assign({ body:{ password:password } }, yo?{ headers:{ Authorization:"Bearer "+yo.access_token } }:null));
       // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
       if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
-      await sb.auth.signOut();
+      mcOlvidaCuenta(de);   // antes de salir: si la salida falla, su sesión ya no vuelve a poner la marca
+      // Por aquí también se sale queriendo, y quita la marca. Pero si mientras tanto ha entrado otra cuenta, la sesión y la marca son suyas.
+      const queda=mcSesionDe(sb.auth.storageKey);
+      if(!queda||queda===de) await cloud.signOut();
       return data;
     },
     // ---- Hogar compartido (snapshots Fase 1) ----
@@ -14467,7 +14543,32 @@ function BrokerSesionAvisos({dead, state}){
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */
-function AvisoBancoFranja({issues}){
+// Se entera al momento de que la sesión se ha cerrado y de que se ha vuelto a entrar (`mcSesionVista`).
+function useSesionCerrada(dueno){
+  const [,mira]=useState(0);
+  useEffect(function(){
+    const h=function(){ mira(function(n){ return n+1; }); };
+    window.addEventListener("mc-sesion",h);
+    return function(){ window.removeEventListener("mc-sesion",h); };
+  },[]);
+  return mcSesionCerrada(dueno);
+}
+// Quien salió él mismo ya lo sabe. Con los idiomas de antes en la caché (ver `mcSesTxt`) la franja espera a sus textos.
+function useFranjaSesion(dueno){
+  return useSesionCerrada(dueno)&&!!store.get("mc_sesion")&&t("ses_cerrada")!=="ses_cerrada";
+}
+// Cuelga justo encima de la franja y la pisaba. Mientras está puesta espera, sin darse por visto.
+function GlobitoArdilla({dueno, onClick}){
+  if(useFranjaSesion(dueno)) return null;
+  return React.createElement("button",{className:"globito","aria-live":"polite",onClick:onClick}, t("help_globito"));
+}
+function AvisoBancoFranja({issues, dueno}){
+  // Sin sesión no se lee ningún banco: esto va antes que el fallo de uno.
+  const fuera=useFranjaSesion(dueno);
+  if(fuera) return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-sesion-cerrada",
+    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){} }},
+    React.createElement("span",{className:"v4-bank-strip-t"}, t("ses_cerrada")),
+    React.createElement("span",{className:"v4-bank-strip-cta ses"}, t("ses_entrar")+" ›"));
   if(!issues||!issues.length) return null;
   const uno=issues.length===1;
   return React.createElement("button",{type:"button",className:"v4-bank-strip rise","data-testid":"inicio-aviso-banco",
@@ -18313,12 +18414,12 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           ajusta({helpAiOk:!!ok,helpAiAsked:true});
         })})); }catch(e){}
       }}),
-      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
+      globito && React.createElement(GlobitoArdilla,{dueno:state._historyOwner,onClick:function(){ ajusta({globito:true}); }}),
       React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
         onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),
     // Un banco caído deja el patrimonio de aquí desfasado: se dice aquí también (DIS-23).
-    React.createElement(AvisoBancoFranja,{issues:state.bankIssues}),
+    React.createElement(AvisoBancoFranja,{issues:state.bankIssues,dueno:state._historyOwner}),
 
     /* B4 — entre splash fuera y nube lista: siluetas, no ceros. Si se pintan detrás del splash
        nadie las ve (misma trampa que el count-up). prefers-reduced-motion: sin brillo (CSS). */
@@ -18839,6 +18940,10 @@ const GX_BUSCA_DEDO={
   onTouchStart:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); },
   onTouchMove:function(e){ if(e.currentTarget.hasAttribute("data-noswipe")) e.stopPropagation(); }
 };
+/* Para las puertas que vienen a ver movimientos (Inicio, un aviso, la ayuda…): Gastos se queda en la
+   sección que se dejó, así que quien entra a por la lista lo pide. Por evento, como
+   `mc-open-expenses-bank`: una prop reconstruiría Gastos entero. Sin montar aún, ya nace en ella. */
+function gastosVeMovs(){ try{ window.dispatchEvent(new CustomEvent("mc-gastos-movs")); }catch(e){} }
 function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, forceAllTs, onGoPlan, onGoInversiones, onRefreshExpenses}){
   /* «Ver todo» desde una ficha puede llegar antes de que Gastos termine de montar. Conservamos
      ese destino solo durante la navegación: el estado inicial lo consume y el evento cubre el
@@ -18857,9 +18962,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     cycleEnabledPrev.current=cycleEnabled;
     setPreset(cycleEnabled?"cycle":"months");
   },[cycleEnabled]);
-  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: entrar en Gastos es
-     siempre venir a ver movimientos. El ref es para quien vive fuera del render (el observador
-     de la paginación, el tirón). */
+  /* Sección de Gastos v5 (SPEC §2.2): movs | cats | subs. No se guarda: abrir la app es venir a
+     ver movimientos. El ref es para quien vive fuera del render (el observador de la paginación,
+     el tirón). */
   const [secc,setSecc]=useState("movs");
   const seccRef=useRef(secc); seccRef.current=secc;
   /* EN TABLETA (`mc-ancho`) Movimientos está siempre a la derecha y la columna de la izquierda enseña
@@ -18883,24 +18988,27 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const cicloSelRef=useRef(cicloSel); cicloSelRef.current=cicloSel;
   const catFilRef=useRef(catFil); catFilRef.current=catFil;
   const mesSelRef=useRef(mesSel); mesSelRef.current=mesSel;
-  /* Al salir de Gastos vuelve a Movimientos, sin filtro de categoría y en el mes en curso: todas
-     las puertas de entrada (Inicio «Ver gastos», «Ver todo» de una cuenta, la notificación,
-     importar) vienen a ver movimientos, y quedarse en Categorías o filtrado haría que aterrizaran
-     en otra cosa. Se hace en un hueco libre y solo si sigue fuera: no puede costar un render en
-     mitad del gesto de cambiar de pestaña. */
+  /* Al salir de Gastos se sueltan el filtro de categoría y el mes elegido, pero la SECCIÓN se queda:
+     ir un momento a Plan desde el calendario y volver lo perdía (dueño, 23/12/2026). A Movimientos
+     lleva la puerta que viene a verlos (`gastosVeMovs`). Se hace en un hueco libre y solo si sigue
+     fuera: no puede costar un render en mitad del gesto de cambiar de pestaña. */
   useEffect(function(){
     let fuera=false;
     return mcOnGastosActive(function(active){
       fuera=!active;
-      if(active || seccRef.current==="movs" && !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
+      if(active || !catFilRef.current && !mesSelRef.current && cicloSelRef.current==null) return;
       mcScheduleIdle(function(){
         if(!fuera) return;
-        if(seccRef.current!=="movs") setSecc("movs");
         if(catFilRef.current) setCatFil(null);
         if(mesSelRef.current) setMesSel(null);
         if(cicloSelRef.current!=null) setCicloSel(null);
       }, 1500);
     });
+  },[]);
+  useEffect(function(){
+    const h=function(){ setSecc("movs"); setCatFil(null); setMesSel(null); setCicloSel(null); };
+    window.addEventListener("mc-gastos-movs",h);
+    return function(){ window.removeEventListener("mc-gastos-movs",h); };
   },[]);
   // Tras importar una hoja: salta a "Todo" — lo importado suele traer fechas fuera del mes en
   // curso, y "Este mes" las tapaba en silencio (feedback 2026-08-01).
@@ -22494,7 +22602,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     ),document.body);
   return React.createElement(React.Fragment,null,main,
     React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id,sub){ setCat(exp,id,false,sub); }}),
-    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
+    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); },onSalir:swipe.close}),document.body));
 }
 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
@@ -24370,7 +24478,7 @@ function miReloginNotify(){
   const nat=typeof natPlugin==="function"?natPlugin():null;
   if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:t("bk_mi_notif_title"), body:t("mi_relogin_verify"), gotoTarget:"banks|myinvestor", tag:"mi"})).catch(function(){}); }catch(e){} }
 }
-function MyInvestorSync({state, set, onConn}){
+function MyInvestorSync({state, set, onConn, showToast}){
   const [step,setStep]=useState("idle");     // idle | otp | connected | preview
   /* El DNI/NIE ya no se recuerda (SEG-19, 19/11/2026): en localStorage queda en claro y al alcance
      de cualquier script de la página. Reconectar tras una caducidad pide escribirlo otra vez; la
@@ -24431,10 +24539,18 @@ function MyInvestorSync({state, set, onConn}){
     try{ localStorage.setItem("_miDeviceId", String(id)); }catch(e){}
     devRef.current=String(id);
   };
+  // Se entra desde el botón de aquí dentro: al volver la sesión se mira otra vez, sin cerrar la ficha.
+  const [vez,setVez]=useState(0);
+  useEffect(function(){
+    const h=function(){ setVez(function(n){ return n+1; }); };
+    window.addEventListener("mc-sesion",h);
+    return function(){ window.removeEventListener("mc-sesion",h); };
+  },[]);
   useEffect(function(){
     if(!cloud.enabled()){ setNoSession(true); return; }
     cloud.session().then(function(se){
-      if(!se){ setNoSession(true); return; }
+      setNoSession(!se);
+      if(!se) return;
       cloud.myinvestorStatus().then(function(r){
         if(r&&r.device_id) adoptDeviceId(r.device_id);
         if(r&&r.status==="active"){ setStep("connected"); return; }
@@ -24454,7 +24570,7 @@ function MyInvestorSync({state, set, onConn}){
         }
       }).catch(function(){});
     }).catch(function(){ setNoSession(true); });
-  },[]);
+  },[vez]);
   // La fila de Mis bancos lleva el estado de la conexión (D1, 19/11): sin este aviso seguía
   // diciendo «Sin conectar» detrás de la hoja después de conectar aquí dentro.
   useEffect(function(){ if(step==="connected"&&onConn) onConn(true); },[step]);
@@ -24595,7 +24711,9 @@ function MyInvestorSync({state, set, onConn}){
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
-    ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_need_login"))
+    ? React.createElement(React.Fragment,null,
+        React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_need_login")),
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"mi-entrar",style:{marginTop:10},onClick:function(){ mcPideEntrar(showToast); }},mcSesTxt("ses_entrar")))
     : React.createElement(React.Fragment,null,
         step==="idle" && React.createElement(React.Fragment,null,
           expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(relBlock?"mi_relogin_verify":"mi_expired")),
@@ -38106,7 +38224,7 @@ function planReparto(state, o){
   /* `o.unMes`: solo los cargos de UN mes, para el límite sugerido. Con la nómina retrasada, o con el recibo del ciclo siguiente ya
      apuntado, de esta nómina salen dos alquileres; un límite mensual resta uno. */
   const unMes=o.unMes?repCargosDeUnMes(state,P,aMano):null;
-  let recC=0, recQ=0, nRec=0, nCuotasPag=0;
+  let recC=0, recQ=0, nRec=0;
   repMesesDeCargos(P).forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
@@ -38118,7 +38236,7 @@ function planReparto(state, o){
     });
   });
   /* ---- Deudas: tu parte de la cuota (banco + lo descontado de un recibo compartido) y el pago final, que es dinero que sale ---- */
-  let deuC=0, deuQ=0, nDeu=0; const deudas=[];
+  let deuC=0, deuQ=0; const deudas=[];
   repMesesDeCargos(P).forEach(function(mm){
     (state.debts||[]).forEach(function(d){
       if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
@@ -38127,7 +38245,6 @@ function planReparto(state, o){
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
-      nDeu++;
       /* Lo pagado y lo que falta, con la regla de Recibos (`cuotaFaltaDe`): a trozos falta lo que no ha salido aún
          del banco, y cobrada entera cuenta lo que cobró (660,90 por 660,85). Deudas leía solo «pagada sí/no» y con
          195 cobrados decía «0,00 pagados» (cuadre de la 4.26.273). Con «Lo descuento» manda la cuota: el cargo del
@@ -38138,7 +38255,6 @@ function planReparto(state, o){
          de 80 el reparto restaba 40 € que no han salido (bug 1, 21/12/2026). Con «Lo descuento», `pagadoC` ya es
          la cuota entera. */
       deuC+=pagada?pagadoC:todo;
-      if(pagada) nCuotasPag++;
       deuQ+=faltaC;
       const x={id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
         parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null};
@@ -38230,7 +38346,7 @@ function planReparto(state, o){
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
-    nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+    nRec:nRec,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:deudas.length,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
 }
 
 /* LO QUE SE COBRA UN MES CORRIENTE, en céntimos, o null si el histórico no permite saberlo: mejor no proponer un límite que
@@ -38579,19 +38695,20 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
         children),
       foot&&React.createElement("div",{className:"rpt-sf"},foot))),document.body);
 }
-/* «2 recibos · +1 cuota en Deudas»: LA MISMA frase en esta hoja y en la cabecera de «Ya pagados». La lista lleva también
-   las cuotas cobradas, que aquí van en Deudas: sin decirlo parecían no cuadrar (bug 1, 21/12/2026). Sin ningún recibo, el «+» no suma a nada y se quita. */
-function rptRecibosTxt(nRec,nCuotas){
-  const cuo=nCuotas>0?rptPl(nCuotas,t("rpt_mas_cuota_1"),tf("rpt_mas_cuotas",{n:nCuotas})):"";
-  if(cuo&&!(nRec>0)) return cuo.replace("+","");
-  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(cuo?" · "+cuo:"");
+/* «5 recibos · 2 deudas» es la cabecera de «Ya pagados», cuyo importe lleva las dos cosas: sin decirlo la lista parecía
+   no cuadrar (bug 1, 21/12/2026). En la hoja cada fila cuenta solo lo que suma su importe: Recibos sin deudas y Deudas
+   en deudas DISTINTAS, pagadas o no (dos cuotas de la misma son una; dueño, 24/12/2026). */
+function rptRecibosTxt(nRec,nDeudas){
+  const deu=nDeudas>0?rptPl(nDeudas,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:nDeudas})):"";
+  if(deu&&!(nRec>0)) return deu;
+  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
   const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,r.nCuotasPag);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
+    if(k==="rec") return rptRecibosTxt(r.nRec,0);
+    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
     if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
     if(k==="aho") return t("rpt_plan_mensual");
     return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
@@ -39836,13 +39953,17 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
   const linksVez=useRef(0);   // solo vale la última lectura: la de otra cartera puede llegar después
-  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } const n=++linksVez.current; cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
+  const fuera=useSesionCerrada(state&&state._historyOwner);
+  // Sin sesión la nube contesta «ninguno» y no es verdad: ni se pregunta ni se da por hecho que no hay bancos
+  // (apagaba `hasBankLink`). Con la sesión renovándose o sin cobertura, la lista está por saber.
+  // El turno sube ANTES de salir por cualquier lado: si no, lo pedido con la sesión de antes llega tarde y repinta sus bancos.
+  const loadLinks=function(){ const n=++linksVez.current; if(!cloud.enabled()){ setLinks([]); return; } if(!uid){ setLinks(mcSesionGuardada()?null:[]); return; } cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links",{detail:rows||[]})); }catch(e){}
     if((rows||[]).some(function(r){return r.status==='active'||r.status==='pending';})) set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     else if((rows||[]).length===0) set(function(s){ return s.hasBankLink?Object.assign({},s,{hasBankLink:false}):s; });   // sin bancos → dejar de llamar a bank-sync
   }).catch(function(){ if(n===linksVez.current) setLinks([]); }); };
-  useEffect(loadLinks,[uid]);
+  useEffect(loadLinks,[uid,fuera]);
   /* Y CADA VEZ QUE LA LISTA PUEDE HABER CAMBIADO (2026-09-12, suyo desde la app: «si conectas un
      banco… no te aparece hasta que no tires para atrás y vuelvas a entrar en la zona de bancos»).
      El `useEffect` de arriba corre UNA vez por `uid`: si esta pantalla ya estaba montada cuando
@@ -39855,11 +39976,13 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     return function(){ window.removeEventListener("mc-bank-links-changed", alRefrescar); };
   },[uid]);
   const loadAspsps=function(){ if(aspsps!==null||loadingA) return; setLoadingA(true); cloud.bankAspsps("ES").then(function(rows){ setAspsps(rows||[]); }).catch(function(e){ setAspsps([]); showToast(errTxt(e)); }).finally(function(){ setLoadingA(false); }); };
-  const openPicker=function(){ setPicking(true); loadAspsps(); };
+  // Sin sesión la hoja se abre igual: Trade Republic y DEGIRO van por el móvil. Solo entra quien toca algo de la nube.
+  const openPicker=function(){ setPicking(true); if(!fuera) loadAspsps(); };
+  const pideEntrar=function(){ if(picking) pk.close(); mcPideEntrar(showToast); };
   // Candado compartido con el banner de Cartera: dos toques no gastan el permiso dos veces
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
-    if(!cloud.enabled()||!uid){ showToast(t("bp_need_login")); return; }
+    if(!cloud.enabled()||!uid){ pideEntrar(); return; }
     setBusy(name); showToast(t("bank_connecting"));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
@@ -40046,7 +40169,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           loadingA && React.createElement("div",{className:"hint"}, t("bp_loading")),
           React.createElement("div",{className:"bk-grid","data-bk-grid":"bancos"},
             conocidos.map(function(a){ const e=entFromAspsp(a.name); return tileBtn(a.name,e,entOf(e).label,!!connected[(a.name||"").toLowerCase()],function(){ connect(a.name,a.country); },{"data-bk-tile":e}); }),
-            tileBtn("__otro",null,t("mb_other"),false,function(){ irOtro(true); },{"data-bk-tile":"otro"})),
+            tileBtn("__otro",null,t("mb_other"),false,function(){ if(fuera) pideEntrar(); else irOtro(true); },{"data-bk-tile":"otro"})),
           React.createElement("div",{className:"bk-sec"}, t("mb_sec_inv")),
           React.createElement("div",{className:"bk-grid","data-bk-grid":"inv"},
             [["trade_republic","Trade Republic"],["myinvestor","MyInvestor"]].map(function(b){
@@ -40056,6 +40179,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
                depende de su código ni deja botones muertos sin ella. */
             (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
+                if(fuera&&b[0]!=="degiro"){ pideEntrar(); return; }
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
               },{"data-bk-tile":b[0]}); }))),
         otro && React.createElement(React.Fragment,null,
@@ -40103,7 +40227,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
-        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
+        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
         fbk==="revolut" && React.createElement(BrokerImport,{state:state,set:set,fetchPrices:fetchPrices})
       )), document.body);
   })();
@@ -40142,13 +40266,17 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       React.createElement("button",{type:"button",className:"back","data-act":"back","aria-label":t("v4_back"),onClick:pg.close},"‹"),
       React.createElement("h1",null, t("bp_title")),
       React.createElement("button",{type:"button",className:"bk-add","data-act":"bk-conectar","aria-label":t("bp_add"),onClick:openPicker},"+")),
-    links===null && React.createElement("div",{className:"hint"}, "…"),
+    links===null && React.createElement("div",{className:"hint"}, !uid&&_haySesion===false?t("err_offline"):"…"),
     /* Arriba, una línea: cuándo se leyó por última vez y ↻. Sin tarjeta de estado: lo que va mal
        lo dice su propia fila (filtro de diseño 19/11). */
     masNuevo>0 && React.createElement("div",{className:"bk-upd"},
       React.createElement("span",null, bkHace(masNuevo)),
       React.createElement("button",{type:"button",className:"bk-rf","aria-label":t("mb_refresh_aria"),disabled:!!busy,onClick:refresh}, REFRESH_ICO())),
-    links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
+    fuera && React.createElement("div",{className:"bk-vacio","data-testid":"bk-sesion-cerrada"},
+      React.createElement("div",{className:"bk-vacio-t"}, mcSesTxt("ses_cerrada")),
+      React.createElement("div",{className:"hint",style:{marginBottom:16}}, mcSesTxt("ses_cerrada_bancos")),
+      React.createElement("button",{type:"button",className:"btn btn-primary","data-act":"bk-entrar",onClick:pideEntrar}, mcSesTxt("ses_entrar"))),
+    !fuera && links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
       React.createElement("div",{className:"bk-vacio-t"}, t("mb_vacio")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:openPicker}, t("mb_connect"))),
     activos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
@@ -40708,7 +40836,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="8b221703427eba932c1d0681ddf91a41c81e0928bf91510b4e602511843a13a3";
+var _rnSha="2ffd3e31be5ba6aa2298d70fd70ef00f051e13962984f8aa2c9aced4b2e05e15";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41168,6 +41296,21 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
   // recuerda el estado abierto entre sesiones — solo dentro de la sesión actual (grps en memoria).
   const isOpen=function(id){ const v=grps[id]; return v!=null ? v : false; };
   const toggleGrp=function(id){ const v=!isOpen(id); setGrps(function(g){ const n=Object.assign({},g); n[id]=v; return n; }); };
+  // «Ir a Ajustes» desde un aviso: deja abierta su sección y a la vista (solo se mueve el cajón, no la página).
+  useEffect(function(){
+    const h=function(e){
+      const id=e.detail;
+      setQ(""); setGrps(function(g){ const n=Object.assign({},g); n[id]=true; return n; });
+      setTimeout(function(){
+        const el=document.querySelector('.settings-push.open [data-grp="'+id+'"]'); if(!el) return;
+        let c=el.parentElement;
+        while(c&&!(c.scrollHeight>c.clientHeight&&/auto|scroll/.test(getComputedStyle(c).overflowY))) c=c.parentElement;
+        if(c) c.scrollTop+=el.getBoundingClientRect().top-c.getBoundingClientRect().top-72;
+      },360);
+    };
+    window.addEventListener("mc-settings-grupo",h);
+    return function(){ window.removeEventListener("mc-settings-grupo",h); };
+  },[]);
   let grpMatches=0;   // cuántos grupos pasan el filtro del buscador (para el «sin resultados»)
   const grp=function(id,icon,title,keywords,val){
     const kids=Array.prototype.slice.call(arguments,5);
@@ -41179,7 +41322,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
     // sentía «robótico» (feedback 2026-07-18). El contenido queda siempre montado (solo Ajustes,
     // coste asumible) y la altura transiciona suave en ambos sentidos.
     // Es una fila de la tarjeta de su `seccion`, no una tarjeta propia (DIS-40).
-    return React.createElement("div",{className:"set-sub"},
+    return React.createElement("div",{className:"set-sub","data-grp":id},
       React.createElement("button",{className:"set-row",onClick:function(){ toggleGrp(id); }},
         React.createElement("span",{className:"sr-ic"},setIco(id,icon)),
         React.createElement("span",{className:"sr-lb",style:{fontWeight:800}},title),
@@ -41227,7 +41370,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, tota
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
       (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
     avisoFila && React.createElement("div",{className:"set-card"},avisoFila),
-    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
+    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les
@@ -42744,7 +42887,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // (marcado a mano) cuenta lo previsto.
   const paidTotal=Math.round(paid.reduce(function(sum,x){ return sum+Math.abs(x.amount)+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0); },0)*100)/100;
   /* Cuántos son recibos y cuántas cuotas de Deudas, contado sobre lo mismo que suma `paidTotal`. El pago final va con la
-     cuota de su deuda: es una, como en la hoja del reparto (`nCuotasPag`). */
+     cuota de su deuda: es una, como en la fila Deudas de la hoja del reparto. */
   const deudas=new Set();
   paid.forEach(function(x){ if(x.kind==="debt"||x.kind==="balloon") deudas.add(x.id.slice(x.kind.length+1)); });
   const paidRec=paid.filter(function(x){ return x.kind!=="debt"&&x.kind!=="balloon"; }).length;
@@ -48356,7 +48499,7 @@ function HelpHost(){
         fab.click();
         return;
       }
-      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g) g.click(); return; }
+      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g){ React.startTransition(gastosVeMovs); g.click(); } return; }
       if(id==="accounts"){ var c=document.querySelector('.botnav-tab[data-tour="cartera"]'); if(c) c.click(); return; }
       if(id==="goals"||id==="debts"||id==="receipts"){
         var ptab=document.querySelector('.botnav-tab[data-tour="plan"]');
@@ -50233,7 +50376,7 @@ function App(){
       clearTimeout(tmr);
       if(!alive) return;
       if(sessionRef.current!==s)renewPull(s);
-      setSession(sessionRef.current=s);
+      setSession(sessionRef.current=s); mcSesionVista(!!s);
       if(!s){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
       if(s){if(!resumePull&&!cloudPullRef.current)mcScheduleIdle(()=>{ if(sessionRef.current===s&&!cloudPullRef.current){ if(alive) syncFromCloud(s); } },2500,"arranque");}else boot();
     }, ()=>{ clearTimeout(tmr); boot(); });
@@ -50245,7 +50388,7 @@ function App(){
       // cancela su espera de commit, que React puede descartar sin ejecutar sus efectos.
       if(prev!==s)renewPull(s);
       if(!s||login){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
-      setSession(sessionRef.current=s);
+      setSession(sessionRef.current=s); mcSesionVista(!!s);
       // Cerrar sesión rompe la asociación implícita del extracto local con el titular. El
       // próximo login no debe heredar sus apuntes, aunque no exista cartera en la nube.
       // Otra cuenta (o ninguna): ni gastos memorizados ni hora de lectura de la anterior.
@@ -50683,6 +50826,7 @@ function App(){
     }
     if(g==="gastos" || g.indexOf("exp|")===0){
       const gi=tabOrderOf(stateRef.current).indexOf("gastos");
+      gastosVeMovs();
       if(gi>=0) setTab(gi);
       if(g.indexOf("exp|")===0){
         const parts=g.split("|");
@@ -50906,6 +51050,18 @@ function App(){
     });
     return function(){ try{ Promise.resolve(h).then(function(x){ x&&x.remove&&x.remove(); }); }catch(e){} };
   },[]);
+  /* En un ordenador, Escape es el «atrás» del móvil: cierra la capa de arriba. Solo unas pocas hojas lo
+     atendían; Ajustes, el perfil, Apuntar o la ficha de un gasto no (23/12/2026). En `window` llega
+     después de esas hojas, que ya cortan o marcan la tecla, y aquí no se cierra otra más. */
+  useEffect(function(){
+    const tecla=function(e){
+      if(e.key!=="Escape"||e.defaultPrevented||e.repeat||e.isComposing) return;
+      if(!document.documentElement.classList.contains("mc-pc")||document.querySelector(".tour-wrap")) return;
+      if(_mcBackCloseNative()) e.preventDefault();
+    };
+    window.addEventListener("keydown",tecla);
+    return function(){ window.removeEventListener("keydown",tecla); };
+  },[]);
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.
@@ -51038,7 +51194,7 @@ function App(){
   // Banner «Reconectar {banco}» de Cartera: el ÚNICO toque que lanza la autorización.
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
-    if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
+    if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
     showToast(t("bank_connecting"));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
@@ -52424,6 +52580,13 @@ function App(){
     const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
     if(pg) pg.scrollTop=0;
   };
+  /* Entrar en Gastos a ver movimientos. En transición, para que el cambio de sección y el de pestaña
+     salgan en la misma pasada (ver `goTab`). Apuntar sin salir de Gastos no mueve de sección. */
+  const goGastosMovs=function(){
+    const i=tabIds.indexOf("gastos");
+    if(i>=0&&i!==tabRef.current) React.startTransition(gastosVeMovs);
+    goTabTop(i);
+  };
   /* ADÓNDE LLEVA «Abrir en Cartera ›» DE LA FILA GRIS DE INVERSIONES (Gastos v5, 25/10/2026).
      El destino vive SOLO aquí a propósito: cuando exista la pestaña de inversiones (petición
      del dueño, «ya le añadiremos que se redirija a una tab nueva»), se cambia esta función y
@@ -53461,7 +53624,7 @@ function App(){
       // (`focusExp`), que sin id casa por importe y comercio.
       onGoGastos:function(e){
         if(e&&e.id) setGotoExp({id:e.id,amount:Math.abs(Number(e.amount)||0),merchant:e.merchant||"",ts:Date.now()});
-        const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i);
+        goGastosMovs();
       },
       // `foco`: {reciboId} o {goalId} para abrir ese recibo o esa meta al llegar (ver PlanTab).
       onGoPlan:function(seg,foco){ if(seg) setPlanGoto(Object.assign({id:seg,ts:Date.now()},foco||null)); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); }});
@@ -53631,8 +53794,9 @@ function App(){
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
-      goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+      goGastos:goGastosMovs}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
+      goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
@@ -53646,6 +53810,8 @@ function App(){
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
+    // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
+    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
     React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
