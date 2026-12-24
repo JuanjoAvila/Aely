@@ -1190,7 +1190,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     if(metaTieneAportes(state, g.id)){ if(showToast) showToast(t("gl_delete_linked")); return; }
     askConfirm({title:tf("gl_delete_q",{name:g.name}),sub:t("gl_delete_sub"),ok:t("gl_delete"),danger:true}).then(function(yes){
       if(!yes) return;
-      set(function(s){ if(metaTieneAportes(s, g.id)) return s; return Object.assign({},s,{goals:(s.goals||[]).filter(function(x){return x.id!==g.id;})});}); setEditingGoal(null);
+      set(function(s){ return goalSyncQuita(s,g.id); }); setEditingGoal(null);
     });
   };
 

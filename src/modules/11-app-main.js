@@ -636,6 +636,11 @@ function App(){
   const bankSyncEnCurso=useRef(null);       // la promesa de esa lectura, para quien pulse a la vez
   // Promesa → true si el pull de arranque (estado + gastos) terminó bien. La espera `runBankSync`.
   const pullOkRef=useRef(null);
+  const metasAntes=useRef(state);
+  useEffect(function(){
+    const antes=metasAntes.current; metasAntes.current=state;
+    goalSyncVueltas(antes,state).forEach(function(g){ showToast(tf("gl_vuelve",{name:g.name})); });
+  },[state.goals,state._goalSync]);
   /* Las reglas mensuales de Metas se aplican al guardarlas; esto asienta el MES EN CURSO al abrir
      la app. Con nube, solo cuando termina bien ESE pull de estado, nunca con uno anterior: el
      estado gana entero por `_savedAt`, y una escritura automática sobre un estado local atrasado
@@ -882,7 +887,8 @@ function App(){
         const promo=quitaPublicidadNoti(base);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
+        // Aquí y no al bajar el estado: hasta leer la tabla no se sabe si el otro móvil aportó a una meta ya quitada.
+        rec.state=goalSyncRescata(reconcileGemelosAutomaticos(rec.state,prev));
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});

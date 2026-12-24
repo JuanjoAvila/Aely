@@ -40,7 +40,7 @@ const quitaEn = {
   ardilla: (m) => assert.equal(m.deshaceArdilla(copia(META)), true),
 };
 
-for (const donde of ["Plan", "ardilla"]) {
+for (const donde of NUEVA.ardilla ? ["Plan", "ardilla"] : ["Plan"]) {
   test(donde + ": A la quita y sube antes; B le había aportado sin que A lo viera", async () => {
     const { sv, m: [a, b] } = await banco();
     b.aporta(uuid(1), META.id);

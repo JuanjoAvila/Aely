@@ -2193,7 +2193,8 @@ Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elig
   f_meta_confirm_doble:"Si ya lo sumaste a la meta, no lo marques: contaría dos veces.", f_meta_confirm_ok:"Sí, es para la meta",
   f_meta_ok:"Aportación a «{name}»: ya no cuenta como gasto", f_meta_off:"Vuelve a contar como gasto",
   g_meta_de:"Meta: {name}", g_meta_borrada:"Meta borrada", gl_from_gastos:"{x} en gastos marcados",
-  gl_delete_linked:"Tiene gastos marcados. Quítales antes la marca en su ficha."});
+  gl_delete_linked:"Tiene gastos marcados. Quítales antes la marca en su ficha.",
+  gl_vuelve:"«{name}» sigue en tus metas: se ha usado desde otro móvil."});
 Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choose the goal: it won't count as spending and adds to your savings.",
   f_meta_quitar:"Not a contribution", f_meta_otra:"It already counts as an instalment or bill, so it can't go to a goal.",
   f_meta_ninguna:"You have no open goals. Create one in Plan → Goals.",
@@ -2201,7 +2202,8 @@ Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choos
   f_meta_confirm_doble:"If you already added it to the goal, don't mark it: it would count twice.", f_meta_confirm_ok:"Yes, it's for the goal",
   f_meta_ok:"Contribution to “{name}”: no longer counts as spending", f_meta_off:"Counts as spending again",
   g_meta_de:"Goal: {name}", g_meta_borrada:"Deleted goal", gl_from_gastos:"{x} in marked expenses",
-  gl_delete_linked:"It has marked expenses. Unmark them first in their details."});
+  gl_delete_linked:"It has marked expenses. Unmark them first in their details.",
+  gl_vuelve:"“{name}” is still in your goals: it was used from another phone."});
 Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"Tria la meta: no comptarà com a despesa i sumarà a l'estalviat.",
   f_meta_quitar:"No és una aportació", f_meta_otra:"Ja compta com a quota o rebut: no pot anar també a una meta.",
   f_meta_ninguna:"No tens metes obertes. Crea'n una a Pla → Metes.",
@@ -2209,7 +2211,8 @@ Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"
   f_meta_confirm_doble:"Si ja el vas sumar a la meta, no el marquis: comptaria dues vegades.", f_meta_confirm_ok:"Sí, és per a la meta",
   f_meta_ok:"Aportació a «{name}»: ja no compta com a despesa", f_meta_off:"Torna a comptar com a despesa",
   g_meta_de:"Meta: {name}", g_meta_borrada:"Meta esborrada", gl_from_gastos:"{x} en despeses marcades",
-  gl_delete_linked:"Té despeses marcades. Treu-los abans la marca a la seva fitxa."});
+  gl_delete_linked:"Té despeses marcades. Treu-los abans la marca a la seva fitxa.",
+  gl_vuelve:"«{name}» continua a les teves metes: s'ha fet servir des d'un altre mòbil."});
 // Fila gris de Inversiones en Gastos v5 (25/10/2026): aportaciones y compras a brókers, que ya no
 // cuentan en el gasto. El enlace lleva a Cartera hasta que exista la pestaña de inversiones.
 Object.assign(LANG.es,{gv5_cartera_open:"Abrir en Cartera", g_inv_dest:"Inversión: {name}"});

@@ -19,12 +19,12 @@ export const uuid = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "
 export function leeFuentes(dir = RAIZ, cambia = (f, s) => s) {
   const lee = (f) => cambia(f, fs.readFileSync(path.join(dir, "src", f), "utf8").replace(/\r\n/g, "\n"));
   const orden = JSON.parse(fs.readFileSync(path.join(dir, "src", "build-order.json"), "utf8"));
-  // La ardilla puede no existir en la versión que se prueba: entonces se le pone la de esta rama.
-  const ard = fs.existsSync(path.join(dir, "src", "lazy", "chat-mover.js")) ? dir : RAIZ;
+  // La ardilla puede no existir en la versión que se prueba: se le pone la de esta rama y, si tampoco la tiene, va sin ella.
+  const ard = [dir, RAIZ].map((d) => path.join(d, "src", "lazy", "chat-mover.js")).find((f) => fs.existsSync(f));
   return {
     logica: orden.slice(0, orden.indexOf("10-app-components.js")).map((f) => lee("modules/" + f)).join("\n"),
     app: lee("modules/11-app-main.js"), plan: lee("modules/09-tab-debts-goals.js"),
-    ardilla: cambia("lazy/chat-mover.js", fs.readFileSync(path.join(ard, "src", "lazy", "chat-mover.js"), "utf8").replace(/\r\n/g, "\n")),
+    ardilla: ard ? cambia("lazy/chat-mover.js", fs.readFileSync(ard, "utf8").replace(/\r\n/g, "\n")) : null,
   };
 }
 function bloque(s, desde) {
@@ -83,7 +83,7 @@ export async function movil(sv, fuentes, disco = new Map()) {
   const caja = createLogicSandbox({ localStorage: guarda, Date: Reloj, AbortController });
   caja.window.localStorage = guarda; caja.window.supabase = { createClient: () => sv.sdk(red) };
   const c = vm.createContext(caja); vm.runInContext(fuentes.logica, c);
-  vm.runInContext(bloque(fuentes.ardilla, "function cmQuitaMeta("), c);
+  if (fuentes.ardilla) vm.runInContext(bloque(fuentes.ardilla, "function cmQuitaMeta("), c);
   c.mcDatosRecordar(DUENO, DUENO);
   const clave = "prueba_moviles", dep = {
     cloudMergeKey: { current: Symbol("mezcla") }, cloudPullRef: { current: null }, cloudReadRef: { current: null }, obAbsorbedWriteBlocked: { current: false },

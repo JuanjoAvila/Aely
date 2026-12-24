@@ -7008,6 +7008,59 @@ function goalSyncReserveGoalConflict(base,local,conflicts){
   });
   return conflicts.some(function(c){return c.code==="goals_field_conflict" && touched.has(c.goalId);});
 }
+/* QUITAR UNA META QUE EL OTRO MÓVIL ESTÁ USANDO (24/12/2026). El aporte es una marca en el gasto y viaja por su tabla: no toca la
+   meta, así que la fusión la daba por borrada sin más y el gasto quedaba ligado a una meta que ya no existía, fuera del gasto y sin
+   sumar en ningún sitio. La copia de lo quitado se guarda aquí (`_goalSync.quitadas`, no sube) y vuelve si aparece un aporte.
+   `r` solo la lleva lo quitado A MANO en este móvil: la revisión de la nube que se conocía entonces. */
+function goalSyncQuitadas(meta,goals,mas){
+  const hay=new Set((goals||[]).map(function(g){ return g&&g.id; })), nuevas=new Set(mas.map(function(q){ return q.g.id; }));
+  const list=(meta.quitadas||[]).filter(function(q){ return !nuevas.has(q.g.id); }).concat(mas).filter(function(q){ return !hay.has(q.g.id); }).slice(-20);
+  const out=Object.assign({},meta); delete out.quitadas;
+  if(list.length) out.quitadas=list;
+  return out;
+}
+// Con aportes a la vista no se quita: devuelve el mismo estado. PURA.
+function goalSyncQuita(s,id){
+  const g=(s.goals||[]).find(function(x){ return x.id===id; }), meta=s._goalSync;
+  if(!g || metaTieneAportes(s,id)) return s;
+  const goals=s.goals.filter(function(x){ return x.id!==id; }), out=Object.assign({},s,{goals:goals});
+  if(meta) out._goalSync=goalSyncQuitadas(meta,goals,[{g:goalSyncCopy(g),r:meta.revision||null}]);
+  return out;
+}
+// Tras una lectura BUENA de la tabla de gastos: vuelve lo quitado que tiene un aporte vivo. Sin nada que devolver, el mismo estado.
+function goalSyncRescata(s){
+  const meta=s._goalSync, q=meta&&meta.quitadas;
+  if(!q) return s;
+  const vuelven=q.filter(function(x){ return metaTieneAportes(s,x.g.id)&&!(s.goals||[]).some(function(g){ return g.id===x.g.id; }); });
+  if(!vuelven.length) return s;
+  const goals=(s.goals||[]).concat(vuelven.map(function(x){ return goalSyncCopy(x.g); }));
+  return Object.assign({},s,{goals:goals,_goalSync:goalSyncQuitadas(meta,goals,[])});
+}
+// Lo que él quitó en este móvil y ha vuelto entre dos estados, para decírselo una vez.
+function goalSyncVueltas(prev,next){
+  const q=prev&&prev._goalSync&&prev._goalSync.quitadas;
+  if(!q || prev.goals===next.goals) return [];
+  const esta=function(s,id){ return (s.goals||[]).some(function(g){ return g.id===id; }); };
+  return q.filter(function(x){ return x.r!==undefined&&!esta(prev,x.g.id)&&esta(next,x.g.id); }).map(function(x){ return x.g; });
+}
+/* Las metas que deja la fusión, con dos repasos. Fuera las que él quitó y la nube devuelve IGUALES sin que nadie haya confirmado nada
+   desde entonces: es su propia subida, cuya respuesta se perdió. Con otra revisión ya confirmada, en cambio, es que alguien la
+   ha devuelto. Y dentro las que faltan pero están en uso: un aporte de aquí sin acuse, o una regla o un asiento nuevos. */
+function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){
+  if(!reject) goals=goals.filter(function(g){
+    return !(kept.quitadas||[]).some(function(q){ return q.r===(kept.revision||null)&&goalSyncEqual(q.g,g); });
+  });
+  const faltan=[], vistas=new Set(goals.map(function(g){ return g&&g.id; }));
+  (prev.goals||[]).concat(remote.goals||[]).forEach(function(g){ if(g&&g.id&&!vistas.has(g.id)){ vistas.add(g.id); faltan.push(g); } });
+  if(!faltan.length) return {goals:goals,mas:[]};
+  const uso=metaAportes(Object.assign({},prev,{expenses:(prev.expenses||[]).filter(function(e){ return e.metaPend; })})), reservada=new Set();
+  ["rules","log"].forEach(function(k){
+    const old=new Map((base[k]||[]).filter(Boolean).map(function(r){ return [r.id,r]; }));
+    (quedan[k]||[]).forEach(function(r){ if(r&&r.goalId&&(k==="rules"||r.amount>0)&&!goalSyncEqual(r,old.get(r.id))) reservada.add(r.goalId); });
+  });
+  const vuelve=function(g){ return !!uso[g.id]||reservada.has(g.id); }, ya=new Set((kept.quitadas||[]).map(function(q){ return q.g.id; }));
+  return {goals:goals.concat(faltan.filter(vuelve).map(goalSyncCopy)),mas:faltan.filter(function(g){ return !vuelve(g)&&!ya.has(g.id); }).map(function(g){ return {g:goalSyncCopy(g)}; })};
+}
 function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
   const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves?goalSyncReserves({settings:{reservaRules:kept.reserves.rules},reservaLog:kept.reserves.log}):reserves;
@@ -7026,12 +7079,13 @@ function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   } else merged=goalMerge;
   const conflicts=kept?goalSyncRecords(kept.conflicts):[];
   merged.conflicts.forEach(function(c){ if(!conflicts.some(function(v){ return goalSyncEqual(v,c); })) conflicts.push(c); });
-  return {goals:merged.goals,_goalSync:{owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts)}};
+  const uso=kept?goalSyncEnUso(prev,remote,kept,merged.goals,reject,baseReserves,keepLocalReserves&&!reject?localReserves:reserves):{goals:merged.goals,mas:[]};
+  return {goals:uso.goals,_goalSync:goalSyncQuitadas({owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts),quitadas:kept?kept.quitadas:null},uso.goals,uso.mas)};
 }
 function goalSyncAck(prev,owner,sent,expected,revision){
   const meta=prev._goalSync;
   if(meta && (meta.owner!==owner || meta.revision!==expected)) return prev;
-  return Object.assign({},prev,{_goalSync:{owner:owner,revision:revision,base:goalSyncCopy(sent.goals||[]),reserves:goalSyncCopy(goalSyncReserves(sent)),conflicts:meta?(meta.conflicts||[]):[]}});
+  return Object.assign({},prev,{_goalSync:goalSyncQuitadas({owner:owner,revision:revision,base:goalSyncCopy(sent.goals||[]),reserves:goalSyncCopy(goalSyncReserves(sent)),conflicts:meta?(meta.conflicts||[]):[],quitadas:meta&&meta.quitadas},prev.goals,[])});
 }
 const PLAN_EDIT_INTENT=Symbol("plan-edit-intent");
 function planSyncEditToken(s){return s&&s[PLAN_EDIT_INTENT];}
