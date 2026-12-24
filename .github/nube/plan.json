@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": [], "maquinas": ["m1", "m2", "m3", "m4"], "trabajos": {"m1": [["scripts/run-tests.mjs", ["--part=beta-sources", "--shard=5/8"]]], "m2": [["scripts/run-tests.mjs", ["--part=beta-sources", "--shard=6/8"]]], "m3": [["scripts/run-tests.mjs", ["--part=beta-sources", "--shard=7/8"]]], "m4": [["scripts/run-tests.mjs", ["--part=beta-sources", "--shard=8/8"]]]}}
