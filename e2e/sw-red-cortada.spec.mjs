@@ -191,3 +191,30 @@ test("con red de principio a fin entra la nueva, y sin red su conversor también
     expect(await abierta(otra)).toBe("nueva");
   } finally { await context.close(); await s.cierra(); }
 });
+
+/* El enlace del correo se perdía (24/12/2026): la nube quita la sesión de la dirección nada más leerla, la página nueva
+   no veía ya ningún enlace, reponía la versión anterior y recargaba. Basta la anterior abierta con la nueva ya bajada. */
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+for (const tipo of ["recovery", "magiclink"]) test("enlace del correo con la versión anterior abierta y la nueva bajada: no se pierde (" + tipo + ")", async ({ context }) => {
+  test.setTimeout(90_000);
+  const s = await servidor(true);
+  try {
+    const user = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "uno@example.test", app_metadata: {}, user_metadata: {}, created_at: "2026-12-01T00:00:00Z" };
+    const exp = Math.floor(Date.now() / 1000) + 3600, pase = [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: user.id, aud: user.aud, role: user.role, email: user.email, exp }), "x"].join(".");
+    await context.route(/supabase\.co/, async (r) => {
+      await new Promise((ok) => setTimeout(ok, 300));
+      await r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, json: new URL(r.request().url()).pathname === "/auth/v1/user" ? user : [] });
+    });
+    const vieja = await primeraVez(context, s.url);
+    s.nueva = true; s.dadas = [];
+    await vieja.reload();
+    await expect.poll(() => estadoSw(vieja), { timeout: 20_000 }).toBe("installed,activated");
+    const page = await context.newPage();
+    await page.goto(s.url + "#access_token=" + pase + "&expires_at=" + exp + "&expires_in=3600&refresh_token=inventado&token_type=bearer&type=" + tipo);
+    await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => { const k = Object.keys(localStorage).find((x) => /auth-token$/.test(x)); return k ? JSON.parse(localStorage.getItem(k)).user.email : ""; }), { timeout: 15_000 }).toBe(user.email);
+    expect(await abierta(page)).toBe("nueva");
+    expect(page.url()).not.toContain("access_token");
+    if (tipo === "recovery") await expect(page.getByText("Nueva contraseña", { exact: true })).toBeVisible();
+  } finally { await context.close(); await s.cierra(); }
+});
