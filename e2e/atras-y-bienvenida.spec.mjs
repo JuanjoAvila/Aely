@@ -94,6 +94,22 @@ test("Bienvenida: un solo botón principal, «Ya tengo cuenta» de 44 px y Atrá
   await expect(page.locator('.tt-hola .h-pro.on')).toHaveAttribute("data-e", "1");
 });
 
+// Se escribía dos veces: detrás de la pantalla de carga y al irse esta. El texto parpadeaba y el botón que ibas a tocar ya era otro (24/12/2026).
+test("Bienvenida: la primera pantalla se pinta una sola vez, y al irse la de carga solo entra la ardilla", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__pintados = [];
+    new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.matches && n.matches(".tt-hola .h-tx > h1, .tt-hola .h-bot > button")) window.__pintados.push(n.textContent); }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/");
+  await espera(page);
+  await page.waitForTimeout(1500);
+  const pintados = await page.evaluate(() => window.__pintados);
+  expect(pintados).toEqual([await page.locator(".tt-hola .h-tx h1").textContent(), await principal(page).textContent(), await yaTengo(page).textContent()]);
+  // Y ella ha entrado: está dentro de la pantalla, no esperando fuera.
+  const ella = await page.locator(".tt-hola .ella").boundingBox();
+  expect(ella.x + ella.width / 2).toBeLessThan(page.viewportSize().width);
+});
+
 test("Candado: «No puedo desbloquear» es un botón de 44 px, de 14 px y sin subrayado", async ({ page }) => {
   await seedLoggedInDashboard(page, { settings: { autoPrices: false, theme: "light" } });
   await page.addInitScript(() => { localStorage.setItem("bio_cred", JSON.stringify({ id: "x" })); });
