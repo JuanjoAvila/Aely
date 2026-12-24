@@ -3,7 +3,7 @@ import { datosDeuda } from "./plan-ficha-helpers.mjs";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
 /* Plan: remates de la auditoría de diseño del 15/11 (lote de menores).
-   - DIS-29: una cuota enlazada dice a QUÉ cargo («Enlazado al cargo del 1 oct») y no repite un
+   - DIS-29: una cuota enlazada dice a QUÉ cargo («Unido al cargo del 1 oct») y no repite un
      importe casi igual al de la derecha; el importe sigue en el aria-label.
    - DIS-30: las cuotas de Deudas llevan céntimos («660,85 €/mes», no «661 €/mes»).
    - DIS-27: sin emojis en el resumen ni en el icono de cada deuda (trazo SVG como la barra).
@@ -33,7 +33,7 @@ const segmento = (page, seg) => page.locator('.page-live .v4-screen > [data-seg=
 test("Recibos: la cuota enlazada dice el día del cargo y no repite su importe", async ({ page }) => {
   await abrePlan(page);
   const hipo = segmento(page, "recibos").getByTestId("plan-review").locator('[data-recibo="debt_hipo"]');
-  await expect(hipo).toContainText("Enlazado al cargo del 1 oct");
+  await expect(hipo).toContainText("Unido al cargo del 1 oct");
   await expect(hipo.locator(".nm")).not.toContainText("661,27");
   await expect(hipo).toHaveAttribute("aria-label", /661,27 €/);
 });
