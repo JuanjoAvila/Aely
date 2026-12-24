@@ -118,8 +118,8 @@
         var n=vig.length, q=n?vig:marcadas, nombres=lista(q.map(function(x){ return x.nombre; }));
         if(n) guarda(vig);
         (cierra||hoja.cierra)();
-        MC_CHAT.di({estado:t(n?"cb_yo":"cb_sin"),gesto:n?"contenta":"",tarjeta:{titulo:n?tf("cb_en",{n:n}):t("cb_sin"),nota:tf(n===0?"cb_c0":n===1?"cb_c1":"cb_cn",{x:nombres}),
-          botones:n?[{texto:t("cb_vigilo"),fn:abreVigila}]:[]}}); baja();
+        MC_CHAT.di(Object.assign({estado:t(n?"cb_yo":"cb_sin"),gesto:n?"contenta":"",tarjeta:{titulo:n?tf("cb_en",{n:n}):t("cb_sin"),nota:tf(n===0?"cb_c0":n===1?"cb_c1":"cb_cn",{x:nombres}),
+          botones:n?[{texto:t("cb_vigilo"),fn:abreVigila}]:[]}},cmOfrece(cbSuma(marcadas,"mes"),n))); baja();
       }});
     },640);
   }
