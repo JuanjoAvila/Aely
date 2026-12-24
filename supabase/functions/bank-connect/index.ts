@@ -2,15 +2,13 @@
 // Edge Function: bank-connect  (verify_jwt = true)
 // La llama la app (usuario logueado). Genera el enlace de login del banco
 // vía Enable Banking y guarda un enlace 'pending' con el `state` para casar
-// luego el callback. Si el enlace FUNCIONA (renovar), solo anota el `state` y su hora:
-// lo demás no cambia hasta tener el permiso nuevo. NO escribe en expenses ni en app_state.
+// luego el callback. NO escribe nada en expenses ni en app_state.
 // ============================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, ebFailure, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
 import { withCors } from "../_shared/cors.ts";
 import { uidDeDatos } from "../_shared/datos.ts";
-import { revocarSesionGuardada } from "../_shared/eb-revocar.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { readInput } from "../_shared/request_body.ts";
 
@@ -63,9 +61,10 @@ Deno.serve(withCors(async (req: Request) => {
       },
     });
 
-    const ahora = new Date().toISOString();
-    // Enlace nuevo o que ya no funciona: queda 'pending' hasta que vuelva el permiso.
-    const pendiente = {
+    // Guarda/actualiza el enlace 'pending' (service role salta RLS).
+    const { error } = await admin.from("bank_links").upsert({
+      user_id: datosUid,
+      aspsp_name,
       aspsp_country,
       state,
       // Marca de emisión: bank-callback rechaza los `state` viejos. El `state` viaja en la URL
@@ -73,43 +72,13 @@ Deno.serve(withCors(async (req: Request) => {
       // camino; sin caducidad seguiría valiendo meses después (migración 0019).
       // Es también lo que distingue una autorización de la anterior en el acuse de bank-sync
       // (`ackLinkKey`): al renovarse aquí, los acuses de antes de reconectar dejan de valer.
-      state_issued_at: ahora,
+      state_issued_at: new Date().toISOString(),
       status: "pending",
       valid_until: validUntil,
-      renov_issued_at: null,
-      renov: null,
-      updated_at: ahora,
-    };
-    /* RENOVAR NO TOCA LO QUE FUNCIONA (23/12). Antes se escribía 'pending' también sobre un enlace
-       activo: si el banco fallaba, o nadie confirmaba la vuelta, se paraban saldo y movimientos de
-       un permiso con semanas por delante. Con el enlace vivo solo se guardan el `state` y su hora
-       en `renov_issued_at`; `state_issued_at` no cambia, así que los acuses del móvil valen igual.
-       La vigencia no la decide la fecha: mientras bank-sync no lo marque caducado, se respeta.
-       La escritura exige la fila tal como se leyó; si otro móvil la cambió, se vuelve a mirar. */
-    let guardado = false;
-    for (let intento = 0; intento < 3 && !guardado; intento++) {
-      const { data: link, error: noLeido } = await admin.from("bank_links").select("*")
-        .eq("user_id", datosUid).eq("aspsp_name", aspsp_name).maybeSingle();
-      if (noLeido) break;
-      if (!link) {
-        // P3-09: el mensaje de PostgREST describe el esquema; al cliente, un código cerrado.
-        const { error } = await admin.from("bank_links").upsert({ user_id: datosUid, aspsp_name, ...pendiente }, { onConflict: "user_id,aspsp_name" });
-        if (error) break;
-        guardado = true;
-        break;
-      }
-      const vivo = link.status === "active" && !!link.session_id;
-      let save = admin.from("bank_links")
-        .update(vivo ? { state, renov_issued_at: ahora, renov: null, updated_at: ahora } : pendiente)
-        .eq("id", link.id).eq("status", link.status);
-      for (const c of ["state", "session_id", "state_issued_at"]) save = link[c] == null ? save.is(c, null) : save.eq(c, link[c]);
-      const { data: escrito, error } = await save.select("id");
-      if (error) break;
-      guardado = Array.isArray(escrito) && escrito.length === 1;
-      // Una renovación anterior sin confirmar ya no se puede activar: su permiso se cierra.
-      if (guardado && link.renov?.session_id) await revocarSesionGuardada(link.renov.session_id);
-    }
-    if (!guardado) return jsonResp({ ok: false, error: "error" }, 500);
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id,aspsp_name" });
+    // P3-09: el mensaje de PostgREST describe el esquema; al cliente, un código cerrado.
+    if (error) return jsonResp({ ok: false, error: "error" }, 500);
 
     return jsonResp({ ok: true, url: auth.url || auth.redirect_url });
   } catch (e) {

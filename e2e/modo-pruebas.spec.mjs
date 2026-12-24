@@ -151,8 +151,7 @@ for(const [lang,action] of [['es','activate'],['en','activate'],['ca','activate'
     // 42 con `bankConfirm` (ronda E2, SEG-02): activa de verdad un banco a medio conectar.
     // 43 con `logSesion` (brókers por login, 4.26.280): telemetría de sesiones del bróker; en pruebas tampoco sale.
     // 47 con las cuatro de la cartera compartida (dos correos, 4.26.286): invitar, unirse, salir y expulsar tampoco salen en pruebas.
-    // 48 con `aviso` («Contar un problema», 4.26.328): en pruebas no puede mandar nada de verdad.
-    expect(guarded.results).toHaveLength(48);expect(guarded.writers).toContain('bankConfirm');expect(guarded.writers).toContain('aviso');expect(guarded.writers).toContain('logSesion');expect(guarded.writers).toContain('regenHouseholdCode');expect(guarded.writers).toContain('kickHouseholdMember');expect(guarded.writers).toContain('renameExpense');expect(guarded.writers).toContain('setExpenseMeta');expect(guarded.writers).toContain('confirmTrMonthlyInvestment');expect(guarded.writers).toContain('decideOwnTransfer');expect(guarded.writers).toContain('setIncomeOwnTransfer');expect(new Set(guarded.writers).size).toBe(48);expect(guarded.results.every(r=>r===null)).toBe(true);
+    expect(guarded.results).toHaveLength(47);expect(guarded.writers).toContain('bankConfirm');expect(guarded.writers).toContain('logSesion');expect(guarded.writers).toContain('regenHouseholdCode');expect(guarded.writers).toContain('kickHouseholdMember');expect(guarded.writers).toContain('renameExpense');expect(guarded.writers).toContain('setExpenseMeta');expect(guarded.writers).toContain('confirmTrMonthlyInvestment');expect(guarded.writers).toContain('decideOwnTransfer');expect(guarded.writers).toContain('setIncomeOwnTransfer');expect(new Set(guarded.writers).size).toBe(47);expect(guarded.results.every(r=>r===null)).toBe(true);
     expect(guarded.marks).toEqual([{name:'mc_mode_change_reopen_required',detail:null}]);expect(guarded.realBudget).toBe(500);
     // The same browser reload, now allowed, stands in for closing/reopening this document.
     await page.evaluate(()=>{window._incCancelReload=false;});await page.reload();
@@ -242,7 +241,7 @@ for(const action of ['activate','empty','deactivate']) test(`INC171001 window fe
     expect(interval.flag).toBe(action!=='activate');
     const probe=await page.evaluate(async()=>{const results=[];for(const name of CLOUD_WRITES)results.push({name,result:await cloud[name]()});return results;});
     probes[0].allWriters=probe;
-    expect(probe).toHaveLength(48);expect(probe.map(p=>p.name)).toContain('bankConfirm');expect(probe.map(p=>p.name)).toContain('aviso');expect(probe.map(p=>p.name)).toContain('logSesion');expect(probe.map(p=>p.name)).toContain('regenHouseholdCode');expect(probe.map(p=>p.name)).toContain('kickHouseholdMember');expect(probe.map(p=>p.name)).toContain('renameExpense');expect(probe.map(p=>p.name)).toContain('brokerConnect');expect(probe.map(p=>p.name)).toContain('setExpenseMeta');expect(probe.map(p=>p.name)).toContain('confirmTrMonthlyInvestment');expect(probe.map(p=>p.name)).toContain('decideOwnTransfer');expect(probe.map(p=>p.name)).toContain('setIncomeOwnTransfer');expect(new Set(probe.map(p=>p.name)).size).toBe(48);
+    expect(probe).toHaveLength(47);expect(probe.map(p=>p.name)).toContain('bankConfirm');expect(probe.map(p=>p.name)).toContain('logSesion');expect(probe.map(p=>p.name)).toContain('regenHouseholdCode');expect(probe.map(p=>p.name)).toContain('kickHouseholdMember');expect(probe.map(p=>p.name)).toContain('renameExpense');expect(probe.map(p=>p.name)).toContain('brokerConnect');expect(probe.map(p=>p.name)).toContain('setExpenseMeta');expect(probe.map(p=>p.name)).toContain('confirmTrMonthlyInvestment');expect(probe.map(p=>p.name)).toContain('decideOwnTransfer');expect(probe.map(p=>p.name)).toContain('setIncomeOwnTransfer');expect(new Set(probe.map(p=>p.name)).size).toBe(47);
     expect(probe.every(p=>p.result===null)).toBe(true);
     await Promise.all([page.waitForEvent('load'),page.evaluate(()=>{window._incHoldAsk=false;window._incHeldBack();})]);
     await ready(2);
@@ -263,7 +262,7 @@ for(const action of ['activate','empty','deactivate']) test(`INC171001 window fe
       await page.evaluate(()=>cloud.pushState('e2e-user',slimForCloud(mcLoadRaw(mcStateKey())),null));
       expect((await snap()).events.filter(e=>e.kind==='write')).toHaveLength(n);
     }else if(action==='empty'){
-      expect(outcome.emptyPinned).toBe(true);expect(outcome.sandbox.budget).toBe(0);expect(outcome.sandbox.expenses).toEqual([]);await expect(page.locator('.tt-hola .h-tx h1')).toBeVisible();
+      expect(outcome.emptyPinned).toBe(true);expect(outcome.sandbox.budget).toBe(0);expect(outcome.sandbox.expenses).toEqual([]);await expect(page.locator('.v4-ob-title')).toBeVisible();
     }else{expect(outcome.pinned).toBe(false);expect(outcome.budget).toBe(500);await expect(page.locator('.sandbox-bar')).toHaveCount(0);}
     if(action!=='empty'){await open();await expect(page.getByRole('button',{name:/Banco de pruebas/})).toContainText(action==='activate'?'Banco de pruebas: DENTRO':'Banco de pruebas');await page.locator('.settings-push-h .back').click();await expect(page.locator('.settings-push.open')).toHaveCount(0);await open();}
     if(action==='activate'){
