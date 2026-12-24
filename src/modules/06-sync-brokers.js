@@ -109,6 +109,9 @@ function miParseLogin(st, j){
    captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
 const MI_RELOGIN_AT_MS=9*3600e3;
 const MI_RELOGIN_GAP_MS=10*60e3;
+/* Recargar la página no para la llamada nativa de un intento cortado (20 s para conectar y 20 para leer,
+   MiCredsPlugin): el reintento espera a que se haya muerto, que dos entradas a la vez las castiga el banco. */
+const MI_RELOGIN_CUT_MS=45e3;
 /* DE QUIÉN ES CADA SESIÓN DE BRÓKER (13/12/2026). La sesión de TR y DEGIRO, la clave de MyInvestor y sus
    marcas viven en el móvil, no en la cuenta: al salir y entrar con OTRA cuenta, la segunda veía el TR de
    la primera «conectado», con su teléfono, y podía bajarse sus posiciones. No se cierra ni se borra nada:
@@ -196,14 +199,19 @@ function brkPuente(k, real){
 function miCredsBridge(){
   try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?brkPuente("mi",p):null; }catch(e){ return null; }
 }
-// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
+// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry, retry}
 function miReloginPlan(o){
   if(!o||!o.optIn) return "off";
   if(o.block) return "blocked";
   const due=o.status==="expired"||(o.status==="active"&&o.loginAt>0&&o.now-o.loginAt>=MI_RELOGIN_AT_MS);
   if(!due) return "wait";
   if(o.nextAt&&o.now<o.nextAt) return "backoff";
-  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS) return "backoff";
+  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS){
+    /* Un resultado malo deja espera o bloqueo y uno bueno borra las marcas: llegar aquí es un intento SIN
+       resultado, cortado por la recarga de una versión nueva o por el sistema (24/12/2026: 4 de las 11
+       veces acababa entrando a mano). Se repite una vez, y solo si el servidor la da por caducada. */
+    return o.retry&&o.status==="expired"?"retry":"backoff";
+  }
   return "relogin";
 }
 // Resultado del intento → qué hacer. `block` = parar hasta que entre a mano; `retryMs` = esperar.
@@ -221,16 +229,27 @@ function miReloginOutcome(r, fails){
 function miRelState(){
   const g=function(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
   return { loginAt:Number(g("_miLoginAt"))||0, block:g("_miReloginBlock"), nextAt:Number(g("_miReloginNext"))||0,
-    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0 };
+    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0, retry:!g("_miReloginCut") };
 }
 // Login bueno (a mano o solo): empieza el reloj de las 10 h y se olvida cualquier bloqueo.
 function miMarkLogin(){
-  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginCut","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
 }
 function miLogRelogin(message, outcome, extra){
   try{ const p=cloud.logSesion&&cloud.logSesion("mi_relogin",[Object.assign({message:message, outcome:outcome, t:Date.now()},extra||{})]); if(p&&p.catch) p.catch(function(){}); }catch(e){}
 }
 function miDeviceIdSaved(){ try{ return localStorage.getItem("_miDeviceId")||""; }catch(e){ return ""; } }
+/* El reintento de un intento cortado: null = adelante. Se mira otra vez el servidor porque el corte pudo caer
+   con la sesión ya guardada, y se retira si mientras tanto alguien entró a mano. La marca de gastado va ANTES
+   de entrar: si también se corta, no hay un tercero. */
+function miRetryCut(st, de){
+  return new Promise(function(r){ setTimeout(r,Math.max(0,st.lastTry+MI_RELOGIN_CUT_MS-Date.now())); }).then(function(){ return cloud.myinvestorStatus(); }).then(function(r){
+    const x=miRelState();
+    if(!r||r.status!=="expired"||brkCuenta()!==de||x.lastTry!==st.lastTry||!x.retry) return {ok:!!r&&r.status==="active"};
+    localStorage.setItem("_miReloginCut","1");
+    return null;
+  });
+}
 let _miRelogin=null;
 function miSilentRelogin(status){
   if(_miRelogin) return _miRelogin;
@@ -238,14 +257,16 @@ function miSilentRelogin(status){
   if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
   const done=function(x){ _miRelogin=null; return x; };
   const de=brkCuenta();
-  _miRelogin=Promise.resolve(creds.status()).then(function(s){
+  let cut=false;
+  const go=function(s){
     const st=miRelState(), now=Date.now();
-    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
-    if(plan!=="relogin") return {ok:false, plan:plan};
+    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry, retry:st.retry});
+    if(plan==="retry") return miRetryCut(st,de).then(function(x){ cut=true; return x||go(s); });
+    if(plan!=="relogin"&&!(cut&&plan==="backoff")) return {ok:false, plan:plan};
     const dev=miDeviceIdSaved();
     if(!dev) return {ok:false, plan:"off"};
     try{ localStorage.setItem("_miReloginTry",String(now)); }catch(e){}
-    const info={trigger:status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
+    const info={trigger:cut?"cut":status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
     return Promise.resolve(creds.login({deviceId:dev, app:MI_APP_HDR})).then(function(res){
       if(res&&res.error==="no_creds") return {noCreds:true};
       return miParseLogin(res?res.status:0, res?res.data:null);
@@ -273,7 +294,8 @@ function miSilentRelogin(status){
       miLogRelogin("mi_relogin",oc.outcome,info);
       return {ok:false};
     });
-  }).then(done,function(){ return done({ok:false}); });
+  };
+  _miRelogin=Promise.resolve(creds.status()).then(go).then(done,function(){ return done({ok:false}); });
   return _miRelogin;
 }
 /* Vigilante con la app ABIERTA (al volver al frente y cada 10 min): sube el registro de TR y, si
@@ -287,7 +309,7 @@ function brokerSesionWatch(){
     trKeepaliveDrain(); dgKeepaliveDrain();
     if(!miCredsBridge()||!cloud.enabled()) return;
     const st=miRelState();
-    if(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry})!=="relogin") return;
+    if(!/^re/.test(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry, retry:st.retry}))) return;
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){
       if(r&&(r.status==="active"||r.status==="expired")) return miSilentRelogin(r.status);
     }).catch(function(){});
@@ -385,11 +407,13 @@ function MyInvestorSync({state, set, onConn, showToast}){
         if(r&&r.status==="expired"){
           // Con la clave guardada (opt-in) se vuelve a entrar solo antes de enseñar «caducada».
           miSilentRelogin("expired").then(function(x){
-            if(x&&x.ok){ setStep("connected"); return; }
+            // El reintento puede tardar: si ya entró a mano y está repasando lo leído, no se le quita de delante.
+            const dentro=function(p){ return p==="preview"?p:"connected"; };
+            if(x&&x.ok){ setStep(dentro); return; }
             setRelBlock(miRelState().block);
             setExpired(true);
             cloud.myinvestorSync(false).then(function(res){
-              if(res&&res.ok){ setExpired(false); setStep("connected"); }
+              if(res&&res.ok){ setExpired(false); setStep(dentro); }
             }).catch(function(){});
           });
           return;
@@ -440,6 +464,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
   };
   const doConnect=function(){
     if(!cid.trim()||!pass) return; setBusy(true); setErr("");
+    try{ localStorage.setItem("_miReloginCut","1"); }catch(e){}   // ya entra a mano: el reintento se retira
     const http=miNativeHttp();
     if(http){
       // Reintenta el login del móvil; si sale captcha y hay site key, lo resuelve en la WebView y
@@ -533,7 +558,7 @@ function MyInvestorSync({state, set, onConn, showToast}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginCut","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
