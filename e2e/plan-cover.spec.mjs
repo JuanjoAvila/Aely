@@ -388,6 +388,8 @@ test("Pregúntame abre Deudas en el segmented compacto", async ({ page }) => {
   await page.getByRole("button", { name: "Pregúntame" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Pregúntame" });
   await expect(dialog).toBeVisible();
+  // Los temas de ayuda van tras «Más ayuda» desde el chat de la ardilla.
+  await dialog.getByRole("button", { name: "Más ayuda", exact: true }).click();
   await dialog.getByRole("button", { name: "Préstamos y cuotas", exact: true }).click();
   await dialog.getByRole("button", { name: "Abrir Deudas", exact: true }).click();
   await expect(page.locator('.botnav-tab.active')).toHaveAttribute("data-tour", "plan");
