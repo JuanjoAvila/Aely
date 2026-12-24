@@ -104,7 +104,7 @@ for(const decision of ["mismo","distintos","ambiguo"]){
     const feed=links({...salary,date:"2026-10-16"},2200);
     await page.evaluate(feed=>{cloud.bankSync=()=>Promise.resolve({ok:true,links:feed});},feed);
     await page.locator('.botnav-tab[data-tour="cartera"]').click();
-    await page.getByRole("button",{name:/Sincronizar bancos/i}).click();
+    await page.getByRole("button",{name:/Actualizar bancos/i}).click();
     await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]").some(e=>e.extId==="salary"))).toBe(true);
     const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")).find(e=>e.extId==="salary"));
     expect(pending.possibleDup).toBe(true);
@@ -141,7 +141,7 @@ test("UX2909 remates: generico ambiguo con manuales sigue visible para revision"
   await dismissNews(page);
   await page.evaluate(feed=>{cloud.bankSync=()=>Promise.resolve({ok:true,links:feed});},links({...salary,ext_id:null,date:"2026-10-16",merchant:"Movimiento"},2200));
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  await page.getByRole("button",{name:/Sincronizar bancos/i}).click();
+  await page.getByRole("button",{name:/Actualizar bancos/i}).click();
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]").some(e=>e.source==="ob"&&e.merchant==="Movimiento"))).toBe(true);
   const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")).find(e=>e.source==="ob"&&e.merchant==="Movimiento"));
   expect(pending.possibleDup).toBe(true);

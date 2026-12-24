@@ -1,181 +1,5 @@
 [
  {
-  "v": "4.26.347",
-  "d": "2026-12-24",
-  "t": {
-   "es": "Respuestas a tus avisos y más sitio en el ordenador",
-   "en": "Replies to your reports and more room on a computer",
-   "ca": "Respostes als teus avisos i més lloc a l'ordinador"
-  },
-  "items": {
-   "es": [
-    "Cuando cuentas un problema, la respuesta llega a «Tus avisos» y trae el botón para seguir: elegir el banco, abrir la ayuda o ir a donde se arregla.",
-    "En el ordenador, la app aprovecha el ancho de la ventana, y la tecla Escape cierra lo que tengas abierto encima.",
-    "Ajustes y el perfil se abren y se cierran con más suavidad.",
-    "Si se cierra tu sesión, Inicio y Mis bancos te lo dicen y puedes entrar desde ahí mismo.",
-    "En «A dónde va tu sueldo», Recibos cuenta solo recibos y Deudas cuenta tus deudas."
-   ],
-   "en": [
-    "When you report a problem, the reply arrives in “Your reports” with the button you need next: choose the bank, open the help or go to where it's fixed.",
-    "On a computer, the app makes use of the width of the window, and the Escape key closes whatever is open on top.",
-    "Settings and your profile open and close more smoothly.",
-    "If you get signed out, Home and My banks tell you and you can sign in right there.",
-    "In “Where your pay goes”, Bills counts only bills and Debts counts your debts."
-   ],
-   "ca": [
-    "Quan expliques un problema, la resposta arriba a «Els teus avisos» amb el botó per continuar: triar el banc, obrir l'ajuda o anar on s'arregla.",
-    "A l'ordinador, l'app aprofita l'amplada de la finestra, i la tecla Escape tanca el que tinguis obert a sobre.",
-    "Ajustos i el perfil s'obren i es tanquen amb més suavitat.",
-    "Si es tanca la teva sessió, Inici i Els meus bancs t'ho diuen i pots entrar des d'allà mateix.",
-    "A «On va el teu sou», Rebuts compta només rebuts i Deutes compta els teus deutes."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En el ordenador, abre la app con la ventana grande y hazla más ancha y más estrecha. BIEN: el contenido crece y encoge con ella, centrado y sin nada cortado. MAL: se queda en una columna fina o algo se sale.",
-    "En el ordenador, abre Ajustes y pulsa Escape. Repite con el perfil, con Apuntar y con la ficha de un gasto. BIEN: se cierra solo lo de arriba. MAL: no pasa nada o se cierran dos cosas.",
-    "Abre y cierra Ajustes y el perfil varias veces seguidas y luego toca algo de la pantalla de debajo. BIEN: se mueve sin tirones y el toque responde. MAL: se atasca o la pantalla no responde.",
-    "En Plan, abre «A dónde va tu sueldo». BIEN: Recibos dice cuántos recibos y Deudas cuántas deudas, con los importes de siempre. MAL: habla de cuotas o cambia algún importe.",
-    "Cierra tu sesión desde el perfil, mira Mis bancos y vuelve a entrar. BIEN: ofrece entrar y al hacerlo vuelven tus bancos. MAL: dice que no tienes ninguno o no vuelven."
-   ],
-   "en": [
-    "On a computer, open the app in a large window and make it wider and narrower. RIGHT: the content grows and shrinks with it, centred and with nothing cut off. WRONG: it stays in a thin column or something spills out.",
-    "On a computer, open Settings and press Escape. Repeat with your profile, with Add and with an expense's details. RIGHT: only the top one closes. WRONG: nothing happens or two things close.",
-    "Open and close Settings and your profile several times in a row, then tap something on the screen underneath. RIGHT: it moves without stutters and the tap responds. WRONG: it gets stuck or the screen doesn't respond.",
-    "In Plan, open “Where your pay goes”. RIGHT: Bills says how many bills and Debts how many debts, with the same amounts as before. WRONG: it mentions instalments or an amount changes.",
-    "Sign out from your profile, look at My banks and sign in again. RIGHT: it offers to sign you in and then your banks come back. WRONG: it says you have none or they don't come back."
-   ],
-   "ca": [
-    "A l'ordinador, obre l'app amb la finestra gran i fes-la més ampla i més estreta. BÉ: el contingut creix i s'encongeix amb ella, centrat i sense res tallat. MALAMENT: es queda en una columna fina o alguna cosa se surt.",
-    "A l'ordinador, obre Ajustos i prem Escape. Repeteix-ho amb el perfil, amb Apuntar i amb la fitxa d'una despesa. BÉ: es tanca només el de sobre. MALAMENT: no passa res o es tanquen dues coses.",
-    "Obre i tanca Ajustos i el perfil diverses vegades seguides i després toca alguna cosa de la pantalla de sota. BÉ: es mou sense estrebades i el toc respon. MALAMENT: s'encalla o la pantalla no respon.",
-    "A Pla, obre «On va el teu sou». BÉ: Rebuts diu quants rebuts i Deutes quants deutes, amb els imports de sempre. MALAMENT: parla de quotes o canvia algun import.",
-    "Tanca la teva sessió des del perfil, mira Els meus bancs i torna a entrar. BÉ: ofereix entrar i en fer-ho tornen els teus bancs. MALAMENT: diu que no en tens cap o no tornen."
-   ]
-  }
- },
- {
-  "v": "4.26.346",
-  "d": "2026-12-24",
-  "t": {
-   "es": "Gastos se queda donde lo dejaste",
-   "en": "Spending stays where you left it",
-   "ca": "Despeses es queda on ho vas deixar"
-  },
-  "items": {
-   "es": [
-    "En Gastos, si estabas en el calendario de suscripciones o en Categorías y pasas un momento a otra pestaña, al volver sigues donde estabas."
-   ],
-   "en": [
-    "In Spending, if you were on the subscriptions calendar or in Categories and pop over to another tab, you come back to where you were."
-   ],
-   "ca": [
-    "A Despeses, si eres al calendari de subscripcions o a Categories i passes un moment a una altra pestanya, en tornar continues on eres."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Gastos → Suscripciones, pasa a otro mes del calendario. Ve a Plan o a Inicio, espera unos segundos y vuelve, tocando abajo o deslizando. BIEN: sigue el calendario, en ese mes. MAL: sale Movimientos u otro mes.",
-    "Con el calendario abierto en Gastos, ve a Inicio y toca «Ver todo». BIEN: se abre la lista de movimientos. MAL: sale el calendario."
-   ],
-   "en": [
-    "In Spending → Subscriptions, move to another month of the calendar. Go to Plan or Home, wait a few seconds and come back, tapping below or swiping. RIGHT: the calendar is still there, on that month. WRONG: you get Transactions or another month.",
-    "With the calendar open in Spending, go to Home and tap “See all”. RIGHT: the list of transactions opens. WRONG: you get the calendar."
-   ],
-   "ca": [
-    "A Despeses → Subscripcions, passa a un altre mes del calendari. Ves a Pla o a Inici, espera uns segons i torna, tocant a baix o lliscant. BÉ: continua el calendari, en aquell mes. MALAMENT: surt Moviments o un altre mes.",
-    "Amb el calendari obert a Despeses, ves a Inici i toca «Veure-ho tot». BÉ: s'obre la llista de moviments. MALAMENT: surt el calendari."
-   ]
-  }
- },
- {
-  "v": "4.26.345",
-  "d": "2026-12-24",
-  "t": {
-   "es": "Marcar una compra como Inversión no cambia tu fondo",
-   "en": "Marking a purchase as Investment doesn't change your fund",
-   "ca": "Marcar una compra com a Inversió no canvia el teu fons"
-  },
-  "items": {
-   "es": [
-    "Al poner a mano la categoría Inversión, solo suma a tu fondo el aporte periódico, una vez al mes. Cualquier otra compra cambia de categoría y nada más, y si le quitas la marca al aporte, se descuenta una sola vez.",
-    "Si el banco pasa un movimiento de una cuenta a otra, ya no aparece ni cuenta dos veces."
-   ],
-   "en": [
-    "When you set the Investment category yourself, only the recurring investment adds to your fund, once a month. Any other purchase just changes category, and if you unmark the recurring one, it is taken off only once.",
-    "If the bank moves a transaction from one account to another, it no longer shows or counts twice."
-   ],
-   "ca": [
-    "Quan poses a mà la categoria Inversió, només suma al teu fons l'aportació periòdica, un cop al mes. Qualsevol altra compra canvia de categoria i prou, i si treus la marca de l'aportació, es descompta un sol cop.",
-    "Si el banc passa un moviment d'un compte a un altre, ja no surt ni compta dues vegades."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Cartera → Tus inversiones, apunta las participaciones y el «Pusiste» de tu fondo. En Gastos, abre una compra de otra acción, ponle la categoría Inversión y vuelve a Cartera. BIEN: las dos cifras son las mismas. MAL: el fondo sube.",
-    "Quítale la categoría Inversión a esa misma compra. BIEN: el fondo sigue igual. MAL: baja.",
-    "En el cargo del aporte periódico de este mes, cambia la categoría a Otros y vuelve a ponerle Inversión. BIEN: el fondo acaba con la misma cifra que al empezar. MAL: acaba con el aporte sumado dos veces.",
-    "Actualiza tu banco como siempre y mira los últimos días en Gastos → Movimientos. BIEN: cada compra sale una vez y el total del mes cuadra con el banco. MAL: una compra que hiciste una vez sale dos."
-   ],
-   "en": [
-    "In Portfolio → Your investments, note your fund's shares and the “You put in” figure. In Spending, open a purchase of another stock, set its category to Investment and go back to Portfolio. RIGHT: both figures are the same. WRONG: the fund goes up.",
-    "Remove the Investment category from that same purchase. RIGHT: the fund stays the same. WRONG: it goes down.",
-    "On this month's recurring investment charge, change the category to Other and set it back to Investment. RIGHT: the fund ends on the figure it started with. WRONG: the investment ends up added twice.",
-    "Update your bank as usual and check the last few days in Spending → Transactions. RIGHT: each purchase shows once and the month's total matches the bank. WRONG: a purchase you made once shows twice."
-   ],
-   "ca": [
-    "A Cartera → Les teves inversions, apunta les participacions i el «Hi vas posar» del teu fons. A Despeses, obre una compra d'una altra acció, posa-li la categoria Inversió i torna a Cartera. BÉ: les dues xifres són les mateixes. MALAMENT: el fons puja.",
-    "Treu la categoria Inversió d'aquesta mateixa compra. BÉ: el fons continua igual. MALAMENT: baixa.",
-    "Al càrrec de l'aportació periòdica d'aquest mes, canvia la categoria a Altres i torna-hi a posar Inversió. BÉ: el fons acaba amb la mateixa xifra que al principi. MALAMENT: acaba amb l'aportació sumada dues vegades.",
-    "Actualitza el teu banc com sempre i mira els últims dies a Despeses → Moviments. BÉ: cada compra surt un cop i el total del mes quadra amb el banc. MALAMENT: una compra que vas fer un cop surt dues vegades."
-   ]
-  }
- },
- {
-  "v": "4.26.344",
-  "d": "2026-12-24",
-  "t": {
-   "es": "La despensa se queda como la dejas",
-   "en": "The pantry stays as you left it",
-   "ca": "El rebost es queda com el deixes"
-  },
-  "items": {
-   "es": [
-    "Lo que se añade al presupuesto desde la despensa ya no desaparece al abrir la app en otro aparato. Solo se quita al deshacerlo.",
-    "Una cuota enlazada a mano con su deuda se ve ahora también en los demás aparatos. Las enlazadas antes hay que volver a tocarlas una vez."
-   ],
-   "en": [
-    "What you add to the budget from the pantry no longer disappears when you open the app on another device. It only goes if you undo it.",
-    "An instalment linked by hand to its debt now shows on your other devices too. Ones linked earlier need to be tapped again once."
-   ],
-   "ca": [
-    "El que s'afegeix al pressupost des del rebost ja no desapareix en obrir l'app en un altre aparell. Només es treu en desfer-ho.",
-    "Una quota enllaçada a mà amb el seu deute ara també es veu als altres aparells. Les enllaçades abans s'han de tornar a tocar una vegada."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Con el presupuesto agotado, toca la tarjeta de la despensa en Inicio. Abre la app en otro aparato con esta misma versión, espera a que cargue y vuelve al primero. BIEN: sigue lo añadido y la tarjeta no vuelve a salir. MAL: ha bajado o vuelve a ofrecerse.",
-    "Toca «Deshacer» en el aviso y abre el otro aparato. BIEN: se ha quitado en los dos. MAL: vuelve solo.",
-    "En Gastos, enlaza un cargo con su deuda y abre el otro aparato. BIEN: sale enlazado también allí. MAL: allí sigue suelto."
-   ],
-   "en": [
-    "With the budget used up, tap the pantry card on Home. Open the app on another device with this same version, wait for it to load and go back to the first one. RIGHT: what you added is still there and the card doesn't come back. WRONG: it has dropped or is offered again.",
-    "Tap “Undo” in the notice and open the other device. RIGHT: it's gone on both. WRONG: it comes back by itself.",
-    "In Expenses, link a charge to its debt and open the other device. RIGHT: it's linked there too. WRONG: it's still loose there."
-   ],
-   "ca": [
-    "Amb el pressupost esgotat, toca la targeta del rebost a Inici. Obre l'app en un altre aparell amb aquesta mateixa versió, espera que carregui i torna al primer. BÉ: continua el que s'ha afegit i la targeta no torna a sortir. MALAMENT: ha baixat o es torna a oferir.",
-    "Toca «Desfer» a l'avís i obre l'altre aparell. BÉ: s'ha tret als dos. MALAMENT: torna sol.",
-    "A Despeses, enllaça un càrrec amb el seu deute i obre l'altre aparell. BÉ: també hi surt enllaçat. MALAMENT: allà continua solt."
-   ]
-  }
- },
- {
   "v": "4.26.343",
   "d": "2026-12-23",
   "t": {
@@ -710,15 +534,15 @@
   },
   "items": {
    "es": [
-    "Si usas Aely en dos móviles y los dos están abiertos al cambiar de mes, la nómina, los gastos y los recibos se cuentan una sola vez en tus saldos.",
+    "Si usas Fuvy en dos móviles y los dos están abiertos al cambiar de mes, la nómina, los gastos y los recibos se cuentan una sola vez en tus saldos.",
     "El histórico de saldos guarda bien cada día aunque un móvil cambie de fecha antes que el otro."
    ],
    "en": [
-    "If you use Aely on two phones and both are open when the month changes, your salary, expenses and bills are counted only once in your balances.",
+    "If you use Fuvy on two phones and both are open when the month changes, your salary, expenses and bills are counted only once in your balances.",
     "The balance history keeps every day in its place even if one phone changes date before the other."
    ],
    "ca": [
-    "Si fas servir Aely en dos mòbils i tots dos són oberts en canviar de mes, la nòmina, les despeses i els rebuts compten una sola vegada als teus saldos.",
+    "Si fas servir Fuvy en dos mòbils i tots dos són oberts en canviar de mes, la nòmina, les despeses i els rebuts compten una sola vegada als teus saldos.",
     "L’històric de saldos desa bé cada dia encara que un mòbil canviï de data abans que l’altre."
    ]
   },
@@ -885,13 +709,13 @@
   },
   "items": {
    "es": [
-    "Si usas Aely en el navegador y dejas la ventana abierta, ahora sale el aviso cuando hay una versión nueva. Se actualiza cuando lo tocas, nunca sola."
+    "Si usas Fuvy en el navegador y dejas la ventana abierta, ahora sale el aviso cuando hay una versión nueva. Se actualiza cuando lo tocas, nunca sola."
    ],
    "en": [
-    "If you use Aely in the browser and leave the window open, you now get a notice when there is a new version. It updates when you tap it, never on its own."
+    "If you use Fuvy in the browser and leave the window open, you now get a notice when there is a new version. It updates when you tap it, never on its own."
    ],
    "ca": [
-    "Si fas servir Aely al navegador i deixes la finestra oberta, ara surt l’avís quan hi ha una versió nova. S’actualitza quan el toques, mai sola."
+    "Si fas servir Fuvy al navegador i deixes la finestra oberta, ara surt l’avís quan hi ha una versió nova. S’actualitza quan el toques, mai sola."
    ]
   },
   "tandas": [],
@@ -917,15 +741,15 @@
   },
   "items": {
    "es": [
-    "Si usas Aely en dos móviles y los dos están abiertos al cambiar de mes, la nómina, los gastos y los recibos se cuentan una sola vez en tus saldos.",
+    "Si usas Fuvy en dos móviles y los dos están abiertos al cambiar de mes, la nómina, los gastos y los recibos se cuentan una sola vez en tus saldos.",
     "El histórico de saldos guarda bien cada día aunque un móvil cambie de fecha antes que el otro."
    ],
    "en": [
-    "If you use Aely on two phones and both are open when the month changes, your salary, expenses and bills are counted only once in your balances.",
+    "If you use Fuvy on two phones and both are open when the month changes, your salary, expenses and bills are counted only once in your balances.",
     "The balance history keeps every day in its place even if one phone changes date before the other."
    ],
    "ca": [
-    "Si fas servir Aely en dos mòbils i tots dos són oberts en canviar de mes, la nòmina, les despeses i els rebuts compten una sola vegada als teus saldos.",
+    "Si fas servir Fuvy en dos mòbils i tots dos són oberts en canviar de mes, la nòmina, les despeses i els rebuts compten una sola vegada als teus saldos.",
     "L’històric de saldos desa bé cada dia encara que un mòbil canviï de data abans que l’altre."
    ]
   },
@@ -1123,15 +947,15 @@
   "items": {
    "es": [
     "Un ingreso que llega del banco ya se puede abrir y cambiar de categoría.",
-    "Sin cuenta, la app ya no habla de la nube ni de gastos que llegan solos, y el aviso sobre las notificaciones explica qué se envía y cuándo."
+    "Sin cuenta, la app ya no habla de copias ni de gastos que llegan solos. El aviso sobre las notificaciones explica qué se envía y cuándo."
    ],
    "en": [
     "Income coming from the bank can now be opened and moved to another category.",
-    "Without an account, the app no longer talks about the cloud or expenses arriving on their own, and the note about notifications explains what is sent and when."
+    "Without an account, the app no longer mentions backups or expenses that arrive on their own. The note about notifications explains what is sent and when."
    ],
    "ca": [
     "Un ingrés que arriba del banc ja es pot obrir i canviar de categoria.",
-    "Sense compte, l’app ja no parla del núvol ni de despeses que arriben soles, i l’avís sobre les notificacions explica què s’envia i quan."
+    "Sense compte, l’app ja no parla de còpies ni de despeses que arriben soles. L’avís sobre les notificacions explica què s’envia i quan."
    ]
   },
   "tandas": [],
@@ -1413,7 +1237,7 @@
    "ca": [
     "Si el total d’Inici surt en negatiu, a sota es veu el compte: el que hi ha als comptes menys el que es deu. Des d’allà es pot afegir el pis o el cotxe.",
     "Si encara no ha arribat el saldo d’un banc, Inici, Cartera, Pla i la llar ho diuen en lloc de comptar-lo com a zero.",
-    "Toca el total d’Inici per tapar els imports i torna’l a tocar per veure’ls. L’ull és ara als ajustos, al costat del cercador.",
+    "Toca el total d’Inici per tapar els imports i torna’l a tocar per veure’ls. L’ull és ara a Configuració, al costat del cercador.",
     "El que has gastat és la mateixa xifra a Despeses i al Pla també quan entren diners en un altre banc o la nòmina es retarda. Una devolució d’Hisenda, un rebut retornat o una fiança ja no ho abaixen.",
     "A Els teus rebuts, el mes que acompanya el dia és el del càrrec.",
     "A Novetats, la ✕ per tancar és sempre a la vista."
@@ -1629,7 +1453,7 @@
     "The app starts a little lighter."
    ],
    "ca": [
-    "Ajustos > Compartir cartera i el Conversor de monedes s’obren igual que abans, també sense connexió.",
+    "Configuració > Compartir cartera i el Conversor de monedes s’obren igual que abans, també sense connexió.",
     "L’app arrenca una mica més lleugera."
    ]
   },
@@ -1793,17 +1617,17 @@
    "es": [
     "Si tienes varios sobres de efectivo, cada gasto en efectivo se resta una sola vez, de un solo sobre. Antes se restaba de todos, así que tu total puede subir.",
     "Lo que apuntas al estrenar una cuenta no se pierde, aunque la abras a la vez en otro móvil.",
-    "Los filtros de Gastos, aportar a una meta, la ficha de una cuenta, conectar un bróker y el aviso de sincronizar bajan con suavidad al cerrarlos."
+    "Los filtros de Gastos, aportar a una meta, la ficha de una cuenta, conectar un bróker y el aviso de actualizar bajan con suavidad al cerrarlos."
    ],
    "en": [
     "If you have several cash envelopes, each cash expense is taken off once, from a single envelope. Before, it was taken off all of them, so your total may go up.",
     "What you log when you start a new account is not lost, even if you open it on another phone at the same time.",
-    "The Spending filters, adding to a goal, an account’s details, connecting a broker and the sync notice now slide down smoothly when you close them."
+    "The Spending filters, adding to a goal, an account’s details, connecting a broker and the update notice now slide down smoothly when you close them."
    ],
    "ca": [
     "Si tens diversos sobres d’efectiu, cada despesa en efectiu es resta una sola vegada, d’un sol sobre. Abans es restava de tots, així que el teu total pot pujar.",
     "El que apuntes en estrenar un compte no es perd, encara que l’obris alhora en un altre mòbil.",
-    "Els filtres de Despeses, aportar a una meta, la fitxa d’un compte, connectar un bròker i l’avís de sincronitzar baixen amb suavitat en tancar-los."
+    "Els filtres de Despeses, aportar a una meta, la fitxa d’un compte, connectar un bròker i l’avís d’actualitzar baixen amb suavitat en tancar-los."
    ]
   },
   "tandas": [],
@@ -2244,7 +2068,7 @@
    "ca": [
     "L'app pesa menys en descarregar-se i continua obrint-se sense connexió en tots els idiomes.",
     "En crear un compte cal acceptar els termes i la política de privacitat, que es poden llegir sense sortir de l'app.",
-    "Si desactives l'enviament de dades d'ús a Ajustos, tampoc s'envien els informes d'errors."
+    "Si desactives l'enviament de dades d'ús a Configuració, tampoc s'envien els informes d'errors."
    ]
   },
   "tandas": []
@@ -2310,15 +2134,15 @@
   },
   "items": {
    "es": [
-    "En Ajustes puedes apagar el envío de diagnóstico y uso: apagado, no se envía nada.",
+    "En Ajustes puedes apagar el envío de datos de uso y de errores: apagado, no se envía nada.",
     "La política de privacidad explica mejor qué servicios intervienen y cuándo."
    ],
    "en": [
-    "In Settings you can turn off sending diagnostics and usage: when off, nothing is sent.",
+    "In Settings you can turn off sending usage and error data: when off, nothing is sent.",
     "The privacy policy explains more clearly which services are involved and when."
    ],
    "ca": [
-    "A Ajustos pots apagar l'enviament de diagnòstic i ús: apagat, no s'envia res.",
+    "A Configuració pots apagar l'enviament de dades d'ús i d'errors: apagat, no s'envia res.",
     "La política de privacitat explica millor quins serveis hi intervenen i quan."
    ]
   },
@@ -2408,7 +2232,7 @@
    "es": [
     "En Gastos > Categorías, «Todas las categorías» abre el catálogo entero con sus subcategorías; Feria entra en Ocio y Real-Debrid, AllDebrid o Crunchyroll van a Suscripciones.",
     "El recibo o la cuota del día 1 te avisa la víspera, el último día del mes, y no si el banco ya lo cargó; al tocar el aviso se abre ese recibo en Plan.",
-    "El aviso de presupuesto usa la misma cifra que ves en Inicio, y MyInvestor ya no avisa de caída sin comprobarlo antes con una sincronización.",
+    "El aviso de presupuesto usa la misma cifra que ves en Inicio, y MyInvestor ya no avisa de que está caído sin comprobarlo antes.",
     "Antes de abrir el acceso a notificaciones del móvil, la app te explica para qué sirve y te pide que lo aceptes.",
     "Al empezar, cada pantalla vacía te dice qué hacer con un solo toque, sin cifras a cero.",
     "Gastos sin movimientos enseña solo «Apuntar un gasto»; Deudas sin deudas, «Añadir deuda».",
@@ -2425,7 +2249,7 @@
    "en": [
     "In Spending > Categories, «All categories» opens the whole catalogue with its subcategories; Fair goes under Leisure and Real-Debrid, AllDebrid or Crunchyroll go to Subscriptions.",
     "A bill or instalment due on the 1st warns you the day before, on the last day of the month, and not if the bank already charged it; tapping the alert opens that bill in Plan.",
-    "The budget alert uses the same figure you see on Home, and MyInvestor no longer reports an outage without checking it first with a sync.",
+    "The budget alert uses the same figure you see on Home, and MyInvestor no longer reports an outage without checking it first.",
     "Before opening the phone's notification access, the app explains what it is for and asks you to accept.",
     "When you start, every empty screen tells you what to do in one tap, with no zero amounts.",
     "Spending with no activity shows just “Add an expense”; Debts with none, “Add debt”.",
@@ -2442,7 +2266,7 @@
    "ca": [
     "A Despeses > Categories, «Totes les categories» obre el catàleg sencer amb les seves subcategories; Fira entra a Oci i Real-Debrid, AllDebrid o Crunchyroll van a Subscripcions.",
     "El rebut o la quota del dia 1 t'avisa la vigília, l'últim dia del mes, i no si el banc ja l'ha carregat; en tocar l'avís s'obre aquest rebut a Pla.",
-    "L'avís de pressupost fa servir la mateixa xifra que veus a Inici, i MyInvestor ja no avisa de caiguda sense comprovar-ho abans amb una sincronització.",
+    "L'avís de pressupost fa servir la mateixa xifra que veus a Inici, i MyInvestor ja no avisa que està caigut sense comprovar-ho abans.",
     "Abans d'obrir l'accés a notificacions del mòbil, l'app t'explica per a què serveix i et demana que ho acceptis.",
     "En començar, cada pantalla buida et diu què fer amb un sol toc, sense xifres a zero.",
     "Despeses sense moviments mostra només «Apunta una despesa»; Deutes sense deutes, «Afegeix deute».",
@@ -2597,7 +2421,7 @@
     "Les compres programades de Trade Republic s’apunten soles com a inversió, sense duplicar el càrrec del banc.",
     "S’ha acabat l’avís de «Nova versió» que sortia en obrir l’app per primera vegada.",
     "A l’iPhone, l’app es pot instal·lar des de Safari i arrenca amb la seva pròpia pantalla d’inici.",
-    "A l’iPad, l’app es veu en una columna còmoda, arrenca amb la seva pantalla d’inici en vertical i en horitzontal, el gest d’Ajustos segueix el dit, la barra de baix hi cap sencera i la versió no tapa el títol.",
+    "A l’iPad, l’app es veu en una columna còmoda, arrenca amb la seva pantalla d’inici en vertical i en horitzontal, el gest de Configuració segueix el dit, la barra de baix hi cap sencera i la versió no tapa el títol.",
     "Si fas servir el mateix compte en dos mòbils, els canvis d’un apareixen a l’altre sense tancar l’app i ja no es trepitgen."
    ]
   },
@@ -2651,22 +2475,22 @@
    "es": [
     "En Mis bancos, un banco cuyo permiso está a punto de caducar ofrece «Renovar permiso», no solo «Quitar».",
     "En «¿Cuál es el cargo?» de un recibo, un cargo que el banco aún tiene pendiente se puede tocar para dar el recibo por pagado.",
-    "Al renovar el permiso de Trade Republic, al volver sale ya el saldo correcto, sin tener que sincronizar.",
-    "En Cartera, sincronizar desde la ficha de un banco actualiza solo ese banco, y los demás se siguen actualizando solos a su hora.",
+    "Al renovar el permiso de Trade Republic, al volver sale ya el saldo correcto, sin tener que actualizar.",
+    "En Cartera, actualizar desde la ficha de un banco cambia solo ese banco. Los demás se siguen actualizando solos a su hora.",
     "Los anuncios de Trade Republic que llegan como notificación («invita a tus amigos…») ya no se quedan apuntados como gasto."
    ],
    "en": [
     "In My banks, a bank whose consent is about to expire offers “Renew consent”, not just “Remove”.",
     "In a bill’s “Which charge is it?”, a charge the bank still has pending can be tapped to mark the bill as paid.",
-    "After renewing Trade Republic’s consent, the right balance shows up as soon as you come back, without syncing.",
-    "In Portfolio, syncing from a bank’s card updates only that bank, and the others keep updating on their own at their usual time.",
+    "After renewing Trade Republic’s consent, the right balance shows up as soon as you come back, without updating.",
+    "In Portfolio, updating from a bank’s details changes only that bank. The others keep updating on their own at their usual time.",
     "Trade Republic ads that arrive as notifications (“invite your friends…”) are no longer kept as an expense."
    ],
    "ca": [
     "A Els meus bancs, un banc amb el permís a punt de caducar ofereix «Renova el permís», no només «Treu».",
     "A «Quin és el càrrec?» d’un rebut, un càrrec que el banc encara té pendent es pot tocar per donar el rebut per pagat.",
-    "En renovar el permís de Trade Republic, en tornar ja surt el saldo correcte, sense haver de sincronitzar.",
-    "A Cartera, sincronitzar des de la fitxa d’un banc actualitza només aquest banc, i els altres es continuen actualitzant sols a la seva hora.",
+    "En renovar el permís de Trade Republic, en tornar ja surt el saldo correcte, sense haver d’actualitzar.",
+    "A Cartera, actualitzar des de la fitxa d’un banc canvia només aquest banc. Els altres es continuen actualitzant sols a la seva hora.",
     "Els anuncis de Trade Republic que arriben com a notificació («convida els teus amics…») ja no es queden apuntats com a despesa."
    ]
   },
@@ -2881,15 +2705,15 @@
   "items": {
    "es": [
     "Si el aviso de una cuota ya estaba apuntado, el cargo que trae después el banco se junta con él y la cuota ya no sale dos veces.",
-    "Si el móvil apaga el lector de notificaciones, Aely lo vuelve a encender solo; y si aun así no llegan los avisos de Trade Republic, Gastos lo dice y lleva a arreglarlo."
+    "Si el móvil apaga el lector de notificaciones, Fuvy lo vuelve a encender solo; y si aun así no llegan los avisos de Trade Republic, Gastos lo dice y lleva a arreglarlo."
    ],
    "en": [
     "If an installment's notification was already logged, the charge the bank sends later is merged with it and the installment no longer shows up twice.",
-    "If the phone switches off the notification reader, Aely turns it back on by itself; and if Trade Republic notifications still don't arrive, Spending says so and takes you to fix it."
+    "If the phone switches off the notification reader, Fuvy turns it back on by itself; and if Trade Republic notifications still don't arrive, Spending says so and takes you to fix it."
    ],
    "ca": [
     "Si l’avís d’una quota ja estava apuntat, el càrrec que porta després el banc s’hi ajunta i la quota ja no surt dues vegades.",
-    "Si el mòbil apaga el lector de notificacions, Aely el torna a engegar tot sol; i si tot i així no arriben els avisos de Trade Republic, Despeses ho diu i porta a arreglar-ho."
+    "Si el mòbil apaga el lector de notificacions, Fuvy el torna a engegar tot sol; i si tot i així no arriben els avisos de Trade Republic, Despeses ho diu i porta a arreglar-ho."
    ]
   },
   "tandas": []
@@ -2914,7 +2738,7 @@
     "Financial freedom shows how many months of your spending your portfolio already covers and how far the next step is."
    ],
    "ca": [
-    "El coixí i la llibertat financera ara són dues files com la resta de metes; tocant-ne una s’obren els seus ajustos.",
+    "El coixí i la llibertat financera ara són dues files com la resta de metes; tocant-ne una s’obre la seva configuració.",
     "El coixí pot comptar el saldo dels comptes que triïs, fins a l’objectiu: el que en passi no compta.",
     "La llibertat financera diu quants mesos de les teves despeses ja cobreix la teva cartera i quant falta per al pas següent."
    ]
@@ -2931,13 +2755,13 @@
   },
   "items": {
    "es": [
-    "El aviso de datos antiguos en Metas y Cartera ya tiene en cuenta la última sincronización con tus brókers."
+    "El aviso de datos antiguos en Metas y Cartera ya tiene en cuenta la última vez que se actualizaron tus brókers."
    ],
    "en": [
-    "The old-data notice in Goals and Portfolio now takes your latest broker sync into account."
+    "The old-data notice in Goals and Portfolio now takes into account the last time your brokers were updated."
    ],
    "ca": [
-    "L’avís de dades antigues a Metes i Cartera ja té en compte l’última sincronització amb els teus bròkers."
+    "L’avís de dades antigues a Metes i Cartera ja té en compte l’última vegada que es van actualitzar els teus bròkers."
    ]
   },
   "tandas": []
@@ -3684,21 +3508,21 @@
     "El «+» de arriba abre «Conectar», con tus bancos y brókers a un toque. Interactive Brokers y Kraken se conectan desde ahí.",
     "Una cuota o una nómina del día 31 vence el último día de los meses más cortos.",
     "«Te deben» reconoce el pago de un familiar con tus mismos apellidos y no cuenta dos veces el mismo Bizum avisado por dos sitios.",
-    "Si los bancos ya se están leyendo, «Sincronizar bancos» lo dice. Y la primera copia en la nube de un historial largo es mucho más rápida."
+    "Si los bancos ya se están actualizando, el botón lo dice. Y la primera copia de un historial largo es mucho más rápida."
    ],
    "en": [
     "«My banks» is renewed inside: each bank with its logo, its balance and when it was last read. Tap it to open its card, with how long the consent has left, «Renew» and «Remove».",
     "The «+» at the top opens «Connect», with your banks and brokers one tap away. Interactive Brokers and Kraken connect from there.",
     "A payment or salary due on the 31st now falls on the last day of shorter months.",
     "«Owed to you» recognises a payment from a relative with the same surnames as you, and no longer counts the same Bizum twice when it is notified from two places.",
-    "If your banks are already being read, «Sync banks» tells you. And the first cloud backup of a long history is much faster."
+    "If your banks are already updating, the button says so. And the first backup of a long history is much faster."
    ],
    "ca": [
     "«Els meus bancs» es renova per dins: cada banc amb el seu logo, el seu saldo i quan es va llegir. En tocar-lo s'obre la seva fitxa, amb el que li queda al permís, «Renova» i «Treu».",
     "El «+» de dalt obre «Connecta», amb els teus bancs i bròkers a un toc. Interactive Brokers i Kraken es connecten des d'allà.",
     "Una quota o una nòmina del dia 31 venç l'últim dia dels mesos més curts.",
     "«Et deuen» reconeix el pagament d'un familiar amb els teus mateixos cognoms i ja no compta dues vegades el mateix Bizum avisat per dos llocs.",
-    "Si els bancs ja s'estan llegint, «Sincronitza els bancs» ho diu. I la primera còpia al núvol d'un historial llarg és molt més ràpida."
+    "Si els bancs ja s'estan actualitzant, el botó ho diu. I la primera còpia d'un historial llarg és molt més ràpida."
    ]
   },
   "tandas": [
@@ -3946,7 +3770,7 @@
   },
   "items": {
    "es": [
-    "Al conectar Trade Republic hay un botón para abrir su app; cuando apruebas, Aely termina sola al volver y, si no vuelves, te avisa.",
+    "Al conectar Trade Republic hay un botón para abrir su app; cuando apruebas, Fuvy termina sola al volver y, si no vuelves, te avisa.",
     "En Inicio, los nombres largos de «Últimos movimientos» se leen enteros, cada cargo de «Para revisar» abre Recibos y los botones pequeños son más fáciles de tocar.",
     "DEGIRO e Interactive Brokers se pueden traer a Cartera con el fichero que descargas de su web: antes de aplicar ves qué entra, eliges qué se actualiza, y lo que ya vendiste deja de sumar.",
     "Conexiones se abre de un toque desde Ajustes y desde Cartera, entra y sale deslizando, y al cerrar vuelves a donde estabas. Si renuevas o conectas un banco, su fila se marca un momento.",
@@ -3954,7 +3778,7 @@
     "La página de privacidad está en castellano, inglés y catalán, y cuenta solo lo que la app hace de verdad."
    ],
    "en": [
-    "When you connect Trade Republic there is a button to open its app; once you approve, Aely finishes on its own when you come back and, if you don't, it lets you know.",
+    "When you connect Trade Republic there is a button to open its app; once you approve, Fuvy finishes on its own when you come back and, if you don't, it lets you know.",
     "On Home, long names in «Latest activity» show in full, each charge in «To review» opens Bills and small buttons are easier to tap.",
     "DEGIRO and Interactive Brokers can be brought into Portfolio with the file you download from their website: before applying you see what comes in, you choose what gets updated, and what you already sold stops counting.",
     "Connections opens in one tap from Settings and Portfolio, slides in and out, and closing takes you back to where you were. If you renew or connect a bank, its row lights up for a moment.",
@@ -3962,7 +3786,7 @@
     "The privacy page is in Spanish, English and Catalan, and only says what the app really does."
    ],
    "ca": [
-    "En connectar Trade Republic hi ha un botó per obrir la seva app; quan aproves, Aely acaba sola en tornar i, si no tornes, t'avisa.",
+    "En connectar Trade Republic hi ha un botó per obrir la seva app; quan aproves, Fuvy acaba sola en tornar i, si no tornes, t'avisa.",
     "A Inici, els noms llargs d'«Últims moviments» es llegeixen sencers, cada càrrec de «Per revisar» obre Rebuts i els botons petits són més fàcils de tocar.",
     "DEGIRO i Interactive Brokers es poden portar a Cartera amb el fitxer que descarregues del seu web: abans d'aplicar veus què entra, tries què s'actualitza, i el que ja has venut deixa de sumar.",
     "Connexions s’obre d’un toc des de Configuració i des de Cartera, entra i surt lliscant, i en tancar tornes on eres. Si renoves o connectes un banc, la seva fila es marca un moment.",
@@ -4029,19 +3853,19 @@
   },
   "items": {
    "es": [
-    "Al sincronizar, el saldo de cada cuenta cuadra con el de tu banco.",
+    "Al actualizar, el saldo de cada cuenta cuadra con el de tu banco.",
     "Un recibo que el banco cobra antes de su día ya no se resta dos veces.",
     "«¿Te llega?» lee el saldo de la cuenta en la que pagas los recibos.",
     "La vista que compartes en el Hogar ya no cuenta dos veces un banco en el que tienes dos cuentas."
    ],
    "en": [
-    "When you sync, each account's balance matches your bank's.",
+    "When you update, each account's balance matches your bank's.",
     "A bill the bank charges before its day is no longer taken off twice.",
     "«Will it cover?» reads the balance of the account you pay your bills from.",
     "The view you share in your household no longer counts twice a bank where you have two accounts."
    ],
    "ca": [
-    "En sincronitzar, el saldo de cada compte quadra amb el del teu banc.",
+    "En actualitzar, el saldo de cada compte quadra amb el del teu banc.",
     "Un rebut que el banc cobra abans del seu dia ja no es resta dues vegades.",
     "«T'arriba?» llegeix el saldo del compte on pagues els rebuts.",
     "La vista que comparteixes a la llar ja no compta dues vegades un banc on tens dos comptes."
@@ -4090,7 +3914,7 @@
     "Si tienes dos cuentas de recibos en el mismo banco, cada recibo se resta una sola vez del saldo.",
     "Deudas y Metas llevan arriba el mismo resumen que Recibos y menos textos de relleno; las deudas con la familia tienen un icono de persona.",
     "Ajustes estrena iconos en todas sus filas y la ayuda va junto al buscador; el Perfil va en filas y es más corto. Con la letra más grande ya no se corta nada en Deudas, Metas ni Ajustes.",
-    "Desde ahora, el redondeo de Trade Republic no se pierde al sincronizar entre móviles."
+    "Desde ahora, el redondeo de Trade Republic no se pierde al usar la app en varios móviles."
    ],
    "en": [
     "When you type the description in Add, the field stays in sight just above the keyboard and the sheet moves with it without jumps; a long description reads in full over two lines, and if you close the keyboard without tapping «Done», everything comes back.",
@@ -4098,7 +3922,7 @@
     "If you have two bill accounts at the same bank, each bill is taken off the balance only once.",
     "Debts and Goals show the same summary at the top as Bills, with less filler text; debts with family have a person icon.",
     "Settings has new icons on every row and help sits next to the search box; Profile is laid out in rows and is shorter. With bigger text nothing gets cut off in Debts, Goals or Settings.",
-    "From now on, the Trade Republic round-up is not lost when syncing between phones."
+    "From now on, the Trade Republic round-up is not lost when you use the app on several phones."
    ],
    "ca": [
     "En escriure el concepte a Apuntar, el camp queda a la vista just a sobre del teclat i el full l'acompanya sense salts; un concepte llarg es llegeix sencer en dues línies, i si tanques el teclat sense tocar «Fet», torna tot.",
@@ -4106,7 +3930,7 @@
     "Si tens dos comptes de rebuts al mateix banc, cada rebut es resta una sola vegada del saldo.",
     "Deutes i Metes porten a dalt el mateix resum que Rebuts i menys textos de farciment; els deutes amb la família tenen una icona de persona.",
     "Configuració estrena icones a totes les files i l'ajuda va al costat del cercador; el Perfil va en files i és més curt. Amb la lletra més gran ja no es talla res a Deutes, Metes ni Configuració.",
-    "A partir d'ara, l'arrodoniment de Trade Republic no es perd en sincronitzar entre mòbils."
+    "A partir d'ara, l'arrodoniment de Trade Republic no es perd en fer servir l'app en diversos mòbils."
    ]
   },
   "tandas": []
@@ -8498,15 +8322,15 @@
   },
   "items": {
    "es": [
-    "Si Google Wallet y Trade Republic avisan del mismo pago con nombres distintos, Aely conserva un solo gasto y muestra una sola confirmación.",
+    "Si Google Wallet y Trade Republic avisan del mismo pago con nombres distintos, Fuvy conserva un solo gasto y muestra una sola confirmación.",
     "Los dobles avisos ya no se presentan como «Posible repetido»; esa revisión se mantiene para movimientos bancarios que sí sean dudosos."
    ],
    "en": [
-    "If Google Wallet and Trade Republic report the same payment under different names, Aely keeps one expense and shows one confirmation.",
+    "If Google Wallet and Trade Republic report the same payment under different names, Fuvy keeps one expense and shows one confirmation.",
     "Duplicate alerts are no longer shown as “Possible duplicate”; that review remains for bank movements that are genuinely uncertain."
    ],
    "ca": [
-    "Si Google Wallet i Trade Republic avisen del mateix pagament amb noms diferents, Aely conserva una sola despesa i mostra una sola confirmació.",
+    "Si Google Wallet i Trade Republic avisen del mateix pagament amb noms diferents, Fuvy conserva una sola despesa i mostra una sola confirmació.",
     "Els avisos dobles ja no es presenten com a «Possible repetit»; aquesta revisió es manté per als moviments bancaris que sí que siguin dubtosos."
    ]
   },
@@ -8693,15 +8517,15 @@
   },
   "items": {
    "es": [
-    "Si Wallet y la tarjeta avisan de la misma compra casi a la vez con nombres distintos, Aely cuenta un solo gasto y no muestra dos confirmaciones.",
+    "Si Wallet y la tarjeta avisan de la misma compra casi a la vez con nombres distintos, Fuvy cuenta un solo gasto y no muestra dos confirmaciones.",
     "La segunda entrada se conserva como posible repetida para revisarla; nunca se borra una compra solo porque coincidan el importe y la hora."
    ],
    "en": [
-    "If Wallet and the card report the same purchase almost simultaneously under different names, Aely counts one expense and does not show two confirmations.",
+    "If Wallet and the card report the same purchase almost simultaneously under different names, Fuvy counts one expense and does not show two confirmations.",
     "The second entry is kept as a possible duplicate for review; a purchase is never deleted merely because its amount and time match."
    ],
    "ca": [
-    "Si Wallet i la targeta avisen de la mateixa compra gairebé alhora amb noms diferents, Aely compta una sola despesa i no mostra dues confirmacions.",
+    "Si Wallet i la targeta avisen de la mateixa compra gairebé alhora amb noms diferents, Fuvy compta una sola despesa i no mostra dues confirmacions.",
     "La segona entrada es conserva com a possible repetida per revisar-la; mai no s'esborra una compra només perquè coincideixin l'import i l'hora."
    ]
   },
@@ -9168,15 +8992,15 @@
   "items": {
    "es": [
     "En la portada de Cartera, cada posición muestra cuánto ha ganado o perdido en euros y en porcentaje, antes de abrir Ver todas.",
-    "Si falta el coste o el valor actual de una posición, Aely no inventa su rentabilidad."
+    "Si falta el coste o el valor actual de una posición, Fuvy no inventa su rentabilidad."
    ],
    "en": [
     "On the Portfolio overview, each position shows how much it has gained or lost in euros and as a percentage before you open See all.",
-    "If a position is missing its cost or current value, Aely does not invent its return."
+    "If a position is missing its cost or current value, Fuvy does not invent its return."
    ],
    "ca": [
     "A la portada de Cartera, cada posició mostra quant ha guanyat o perdut en euros i en percentatge, abans d'obrir Veure totes les inversions.",
-    "Si falta el cost o el valor actual d'una posició, Aely no n'inventa la rendibilitat."
+    "Si falta el cost o el valor actual d'una posició, Fuvy no n'inventa la rendibilitat."
    ]
   },
   "tandas": []
@@ -9366,17 +9190,17 @@
   "items": {
    "es": [
     "Al buscar movimientos antiguos, cada banco dispone de su propio tiempo de lectura: uno lento ya no deja al siguiente sin turno.",
-    "Una misma compra recibida desde Trade Republic y Wallet ya no se apunta dos veces; si existe una duda real, Aely la aparta del total para que puedas decidir.",
+    "Una misma compra recibida desde Trade Republic y Wallet ya no se apunta dos veces; si existe una duda real, Fuvy la aparta del total para que puedas decidir.",
     "Los avisos distinguen ahora entre un banco sin movimientos y una lectura incompleta, sin mostrar ni guardar datos privados en el diagnóstico."
    ],
    "en": [
     "When searching older transactions, each bank gets its own reading time, so a slow bank cannot deprive the next one of its turn.",
-    "The same purchase received from Trade Republic and Wallet is no longer recorded twice; when there is genuine doubt, Aely keeps it out of the total for you to decide.",
+    "The same purchase received from Trade Republic and Wallet is no longer recorded twice; when there is genuine doubt, Fuvy keeps it out of the total for you to decide.",
     "Messages now distinguish a bank with no transactions from an incomplete read, without showing or storing private data in diagnostics."
    ],
    "ca": [
     "En cercar moviments antics, cada banc disposa del seu propi temps de lectura: un banc lent ja no deixa el següent sense torn.",
-    "La mateixa compra rebuda des de Trade Republic i Wallet ja no s'apunta dues vegades; si hi ha un dubte real, Aely l'aparta del total perquè puguis decidir.",
+    "La mateixa compra rebuda des de Trade Republic i Wallet ja no s'apunta dues vegades; si hi ha un dubte real, Fuvy l'aparta del total perquè puguis decidir.",
     "Els avisos distingeixen ara entre un banc sense moviments i una lectura incompleta, sense mostrar ni desar dades privades al diagnòstic."
    ]
   },
@@ -9392,15 +9216,15 @@
   },
   "items": {
    "es": [
-    "Cuando todavía no hay recibos o inversiones, Aely explica qué falta y ofrece el botón adecuado para empezar.",
+    "Cuando todavía no hay recibos o inversiones, Fuvy explica qué falta y ofrece el botón adecuado para empezar.",
     "Reducir animaciones muestra las cifras finales directamente y evita también los indicadores que giran."
    ],
    "en": [
-    "When there are no bills or investments yet, Aely explains what is missing and offers the right button to get started.",
+    "When there are no bills or investments yet, Fuvy explains what is missing and offers the right button to get started.",
     "Reduce motion shows final figures immediately and also stops spinning indicators."
    ],
    "ca": [
-    "Quan encara no hi ha rebuts o inversions, Aely explica què falta i ofereix el botó adequat per començar.",
+    "Quan encara no hi ha rebuts o inversions, Fuvy explica què falta i ofereix el botó adequat per començar.",
     "Reduir animacions mostra les xifres finals directament i també atura els indicadors que giren."
    ]
   },
@@ -9437,9 +9261,9 @@
   "v": "4.26.3",
   "d": "16 sep 2026",
   "t": {
-   "es": "Pregúntame, ayuda clara dentro de Aely",
-   "en": "Ask me, clear help inside Aely",
-   "ca": "Pregunta'm, ajuda clara dins d'Aely"
+   "es": "Pregúntame, ayuda clara dentro de Fuvy",
+   "en": "Ask me, clear help inside Fuvy",
+   "ca": "Pregunta'm, ajuda clara dins de Fuvy"
   },
   "items": {
    "es": [
@@ -9594,15 +9418,15 @@
   "items": {
    "es": [
     "Al desplegar un bróker en Cartera, cada posición muestra cuánto ha ganado o perdido en euros y en porcentaje.",
-    "Si falta el coste o el valor actual, Aely deja la rentabilidad sin calcular en vez de inventar una cifra."
+    "Si falta el coste o el valor actual, Fuvy deja la rentabilidad sin calcular en vez de inventar una cifra."
    ],
    "en": [
     "When expanding a broker in Portfolio, each position shows how much it has gained or lost in euros and as a percentage.",
-    "If its cost or current value is missing, Aely leaves the return uncalculated instead of making up a figure."
+    "If its cost or current value is missing, Fuvy leaves the return uncalculated instead of making up a figure."
    ],
    "ca": [
     "En desplegar un bròquer a Cartera, cada posició mostra quant ha guanyat o perdut en euros i en percentatge.",
-    "Si falta el cost o el valor actual, Aely deixa la rendibilitat sense calcular en lloc d'inventar una xifra."
+    "Si falta el cost o el valor actual, Fuvy deixa la rendibilitat sense calcular en lloc d'inventar una xifra."
    ]
   },
   "tandas": []
@@ -9712,21 +9536,21 @@
    "es": [
     "La sincronización muestra un resumen ordenado por filas en vez de un aviso enorme encima de las cuentas.",
     "El histórico consulta solo los bancos elegidos, uno detrás de otro. Empieza con los bancos de gasto diario y permite añadir los demás antes de buscar.",
-    "Si un banco alcanza su límite temporal, Aely no vuelve a insistir durante seis horas ni pide reconectar. Una cuenta pendiente de actualizar ya no aparece como caducada.",
+    "Si un banco alcanza su límite temporal, Fuvy no vuelve a insistir durante seis horas ni pide reconectar. Una cuenta pendiente de actualizar ya no aparece como caducada.",
     "Las consultas automáticas por notificaciones quedan apagadas de entrada para reservar el cupo del banco a las acciones manuales.",
     "La ola de Android conserva su espacio aunque la pantalla se actualice, y la barra solo reaparece al subir de verdad."
    ],
    "en": [
     "Sync results are shown as a tidy list instead of a huge notice covering the accounts.",
     "History checks only the selected banks, one after another. It starts with daily-spending banks and lets you add others before searching.",
-    "If a bank reaches its temporary limit, Aely does not try again for six hours or ask you to reconnect. An account waiting for an update is no longer shown as expired.",
+    "If a bank reaches its temporary limit, Fuvy does not try again for six hours or ask you to reconnect. An account waiting for an update is no longer shown as expired.",
     "Automatic notification-triggered checks are off by default so the bank allowance is reserved for manual actions.",
     "Android's wave keeps its space when the screen updates, and the bar returns only after a real upward scroll."
    ],
    "ca": [
     "La sincronització mostra un resum ordenat per files en comptes d'un avís enorme damunt dels comptes.",
     "L'històric consulta només els bancs triats, un darrere l'altre. Comença amb els bancs de despesa diària i permet afegir-ne d'altres abans de cercar.",
-    "Si un banc arriba al límit temporal, Aely no hi torna a insistir durant sis hores ni demana reconnectar. Un compte pendent d'actualitzar ja no apareix com a caducat.",
+    "Si un banc arriba al límit temporal, Fuvy no hi torna a insistir durant sis hores ni demana reconnectar. Un compte pendent d'actualitzar ja no apareix com a caducat.",
     "Les consultes automàtiques per notificacions queden apagades d'entrada per reservar el límit del banc a les accions manuals.",
     "L'ona d'Android conserva el seu espai encara que la pantalla s'actualitzi, i la barra només reapareix en pujar de debò."
    ]
@@ -10067,21 +9891,21 @@
   "v": "4.18.22",
   "d": "11 sep 2026",
   "t": {
-   "es": "La app ahora se llama Aely",
-   "en": "The app is now called Aely",
-   "ca": "L'app ara es diu Aely"
+   "es": "La app ahora se llama Fuvy",
+   "en": "The app is now called Fuvy",
+   "ca": "L'app ara es diu Fuvy"
   },
   "items": {
    "es": [
-    "Mismo sitio, mismos datos, nombre nuevo: Aely. No hay que hacer nada — la app se actualiza sola y todo sigue donde estaba.",
+    "Mismo sitio, mismos datos, nombre nuevo: Fuvy. No hay que hacer nada — la app se actualiza sola y todo sigue donde estaba.",
     "También cambia el icono y el nombre que sale en los avisos."
    ],
    "en": [
-    "Same app, same data, new name: Aely. Nothing to do — it updates itself and everything stays where it was.",
+    "Same app, same data, new name: Fuvy. Nothing to do — it updates itself and everything stays where it was.",
     "The icon and the name shown in notifications change too."
    ],
    "ca": [
-    "Mateixa app, mateixes dades, nom nou: Aely. No cal fer res.",
+    "Mateixa app, mateixes dades, nom nou: Fuvy. No cal fer res.",
     "També canvien la icona i el nom dels avisos."
    ]
   },

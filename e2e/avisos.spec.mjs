@@ -54,7 +54,7 @@ test("desde Ajustes sin red: se guarda, sobrevive a recargar y al volver sale un
   await page.locator(".settings-push.open .set-row", { hasText: "Contar un problema" }).click();
   await page.getByTestId("aviso-idea").click();
   await page.getByTestId("aviso-enviar").click();
-  await expect(page.getByTestId("aviso-estado")).toHaveText("Pendiente de enviar");
+  await expect(page.getByTestId("aviso-estado")).toHaveText("Por enviar");
   expect(await avisos(page)).toHaveLength(0);
   await page.reload();
   await expect.poll(async () => (await avisos(page)).length, { timeout: 30_000 }).toBe(1);
@@ -73,7 +73,7 @@ test("dos pestañas: ninguna pisa el aviso de la otra y cada uno sale una sola v
   // Con el formulario ya abierto, la otra pestaña guarda el suyo.
   await otra.evaluate(() => mcAvisoGuarda("e2e-user", { id: "av-otra", tipo: "falta", texto: "", at: "2026-09-20T10:00:00Z", ver: "4.0.0" }));
   await page.getByTestId("aviso-enviar").click();
-  await expect(page.getByTestId("aviso-estado")).toHaveText(["Pendiente de enviar", "Pendiente de enviar"]);
+  await expect(page.getByTestId("aviso-estado")).toHaveText(["Por enviar", "Por enviar"]);
   await otra.evaluate(() => trozoCarga("paneles.js", "AvisosHoja"));
   for (const p of [page, otra]) await p.evaluate(() => { cloud.aviso = window.__avisoReal; });
   await expect.poll(async () => { await Promise.all([page, otra].map((p) => p.evaluate(() => avisosVacia()))); return page.evaluate(() => mcAvisosLee("e2e-user").some(mcAvisoPendiente)); }).toBe(false);
@@ -116,14 +116,14 @@ for (const [quien, op] of [["la beta de un familiar", { admin: false, cache: nul
 /* Las respuestas aprobadas (orden 114), letra por letra, y a dónde lleva cada botón. */
 const FRASES = {
   es: { env: "Enviado", dato: "Nos falta un dato. ¿Con qué banco te pasa?", sabido: "Ya lo sabemos: nos lo ha contado más gente.", arreglado: "Arreglado en la versión 4.0.0",
-    ayuda: "Esto está explicado en la ayuda.", apuntada: "Apuntada. Si la pide más gente, la estudiamos.", no: "Por ahora no la vamos a hacer.", banco: "Tu banco no responde ahora. Prueba más tarde.",
+    ayuda: "Esto está explicado en la ayuda.", apuntada: "Apuntada. Si la pide más gente, la estudiamos.", no: "Por ahora no la vamos a hacer.", banco: "Tu banco no responde ahora. Vuelve a intentarlo más tarde.",
     borrar: "Puedes borrar tu cuenta y tus datos desde Ajustes.", fuera: "Aquí solo vemos fallos e ideas de la app.", otro: "Otro", abrir: "Abrir la ayuda", bancos: "Mis bancos", ajustes: "Ir a Ajustes", menu: "Contar un problema" },
   en: { env: "Sent", dato: "We need one detail. Which bank is it?", sabido: "We already know: others have told us too.", arreglado: "Fixed in version 4.0.0",
     ayuda: "This is explained in the help section.", apuntada: "Noted. If more people ask for it, we'll look into it.", no: "We're not going to do it for now.", banco: "Your bank isn't responding right now. Try again later.",
     borrar: "You can delete your account and data in Settings.", fuera: "Here we only handle app problems and ideas.", otro: "Other", abrir: "Open help", bancos: "My banks", ajustes: "Go to Settings", menu: "Report a problem" },
   ca: { env: "Enviat", dato: "Ens falta una dada. Amb quin banc et passa?", sabido: "Ja ho sabem: ens ho ha explicat més gent.", arreglado: "Arreglat a la versió 4.0.0",
-    ayuda: "Això està explicat a l'ajuda.", apuntada: "Apuntada. Si la demana més gent, l'estudiarem.", no: "De moment no la farem.", banco: "Ara mateix el teu banc no respon. Prova-ho més tard.",
-    borrar: "Pots esborrar el teu compte i les teves dades des d'Ajustos.", fuera: "Aquí només mirem errors i idees de l'app.", otro: "Altre", abrir: "Obre l'ajuda", bancos: "Els meus bancs", ajustes: "Ves a Ajustos", menu: "Explicar un problema" },
+    ayuda: "Això està explicat a l'ajuda.", apuntada: "Apuntada. Si la demana més gent, l'estudiarem.", no: "De moment no la farem.", banco: "Ara mateix el teu banc no respon. Torna-ho a provar més tard.",
+    borrar: "Pots esborrar el teu compte i les teves dades des de Configuració.", fuera: "Aquí només mirem errors i idees de l'app.", otro: "Altre", abrir: "Obre l'ajuda", bancos: "Els meus bancs", ajustes: "Ves a Configuració", menu: "Explica un problema" },
 };
 const CASOS = [["01", null], ["02", "dato"], ["2b", "dato"], ["03", "sabido"], ["04", "arreglado"], ["4b", "arreglado"], ["05", "ayuda"], ["06", "apuntada"], ["07", "no"], ["08", "banco"], ["09", "borrar"], ["10", "fuera"], ["99", "del-futuro"]];
 const RESUELTOS = CASOS.filter(([, e]) => e).map(([n, e]) => (e === "arreglado" ? { id: "av-" + n, v: "4.0.0" } : { id: "av-" + n, e }));

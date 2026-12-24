@@ -44,7 +44,7 @@ test("poner 50 % en la conjunta: Liquidez y patrimonio de Inicio cuentan solo su
   await expect(ficha(page)).toBeVisible();
   await expect(ficha(page).getByTestId("ac-share-pct")).toHaveText("100 %");
   // Dos titulares en el nombre del banco y sin parte puesta: se sugiere en la ficha.
-  await expect(ficha(page)).toContainText("Parece una cuenta con dos titulares");
+  await expect(ficha(page)).toContainText("Parece una cuenta de dos.");
 
   // Lo que no es un número entre 0 y 100 no se guarda: avisa y se puede volver a intentar.
   await ficha(page).getByTestId("ac-share-edit").click();
@@ -61,7 +61,7 @@ test("poner 50 % en la conjunta: Liquidez y patrimonio de Inicio cuentan solo su
 
   await expect(ficha(page).getByTestId("ac-share-pct")).toHaveText("50 %");
   await expect(ficha(page)).toContainText(/En tu patrimonio cuentan 500,00/);
-  await expect(ficha(page)).not.toContainText("Parece una cuenta con dos titulares");
+  await expect(ficha(page)).not.toContainText("Parece una cuenta de dos.");
   // El saldo de hoy de la ficha sigue siendo lo que hay en el banco.
   await expect(ficha(page).locator(".v4-account-amount")).toContainText(/1\.?000,00/);
   await page.locator(".v4-sheet-back").click({ position: { x: 10, y: 10 } });
@@ -116,18 +116,18 @@ test("los movimientos viejos sin cuenta: él decide de qué cuenta son y se pued
   await ask.locator("input").fill("50");
   await ask.getByRole("button", { name: "Guardar" }).click();
   const bloque = ficha(page).getByTestId("ac-legacy");
-  await expect(bloque).toContainText("Revolut tiene 1 movimientos antiguos que no dicen de qué cuenta salieron. ¿Son todos de esta cuenta?");
+  await expect(bloque).toContainText("¿Este movimiento antiguo de Revolut es de esta cuenta?");
 
   // «Preguntar después» no guarda nada.
   await bloque.getByTestId("ac-legacy-btn").click();
-  await expect(ask).toContainText("Se aplica a los 1 a la vez, también a los más grandes.");
+  await expect(ask).toContainText("Solo cambia tu patrimonio y puedes deshacerlo aquí.");
   await ask.getByRole("button", { name: "Preguntar después" }).click();
   await expect(page.locator(".askback")).toHaveCount(0);
-  await expect(bloque).toContainText("¿Son todos de esta cuenta?");
+  await expect(bloque).toContainText("¿Este movimiento antiguo de Revolut es de esta cuenta?");
 
   await bloque.getByTestId("ac-legacy-btn").click();
   await ask.getByRole("button", { name: "Sí, son de esta cuenta" }).click();
-  await expect(bloque).toContainText("cuentan como de esta cuenta");
+  await expect(bloque).toContainText("Movimientos antiguos de Revolut: son de esta cuenta.");
   await expect(bloque.getByTestId("ac-legacy-btn")).toHaveText("Deshacer");
   await page.locator(".v4-sheet-back").click({ position: { x: 10, y: 10 } });
   await expect(ficha(page)).toHaveCount(0);
@@ -143,5 +143,5 @@ test("los movimientos viejos sin cuenta: él decide de qué cuenta son y se pued
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   await page.locator('button.v4-mov[data-ob-key="u-conjunta"]').click();
   await ficha(page).getByTestId("ac-legacy-btn").click();
-  await expect(ficha(page).getByTestId("ac-legacy")).toContainText("¿Son todos de esta cuenta?");
+  await expect(ficha(page).getByTestId("ac-legacy")).toContainText("¿Este movimiento antiguo de Revolut es de esta cuenta?");
 });

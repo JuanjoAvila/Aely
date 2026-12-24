@@ -78,7 +78,7 @@ test("al subir después el de materias primas, el coste del oro sale solo", asyn
   await expect(csv.getByText("0.063564 onzas")).toBeVisible();
   await expect(csv.locator(".rval").filter({ hasText: "250,00" })).toHaveCount(1);
   // Y se explica de dónde sale ese número, que el usuario no ha tecleado.
-  await expect(csv.getByText(/El coste sale de tu extracto de la cuenta en €/i)).toBeVisible();
+  await expect(csv.getByText(/Lo que pagaste sale de tu extracto en euros/i)).toBeVisible();
 });
 
 test("subir solo materias primas sigue funcionando, con el coste en «—»", async ({ page }) => {
@@ -88,7 +88,7 @@ test("subir solo materias primas sigue funcionando, con el coste en «—»", as
   await expect(csv.getByText("0.063564 onzas")).toBeVisible();
   await expect(csv.locator(".rval").filter({ hasText: "—" })).toHaveCount(1);
   // Sin la pata en €, se pide a mano en vez de inventar un coste (AGENTS §1).
-  await expect(csv.getByText(/este extracto solo trae ONZAS/i)).toBeVisible();
+  await expect(csv.getByText(/Aquí solo vienen las onzas/i)).toBeVisible();
 });
 
 test("un CSV que de verdad no se entiende sigue avisando", async ({ page }) => {

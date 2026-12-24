@@ -149,7 +149,7 @@ test('el aviso, corto y en los tres idiomas; con los textos de la versión anter
   assert.equal(new Set(dicho).size,3);for(const x of dicho){assert.ok(x.length<75,x);assert.ok(!/bank_/.test(x),x);}
   c.__id('es');assert.match(c.bankOtraCarteraTxt(c.bankOtraCartera('bx_e_datos_no_disponibles')),/de quién es la cartera/);
   for(const l of ['es','en','ca']) delete c.__L[l].bank_error_cartera;
-  assert.equal(c.bankOtraCarteraTxt(c.bankOtraCartera()),'⚠ No se pudo conectar el banco');
+  assert.equal(c.bankOtraCarteraTxt(c.bankOtraCartera()),'⚠ No se ha podido conectar el banco. Vuelve a intentarlo.');
 });
 // Los dos sitios que piden el permiso lo toman en el mismo toque, sin esperas por medio, y avisan.
 test('los dos caminos dan la identidad al tocar y dicen lo que pasó',()=>{

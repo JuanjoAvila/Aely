@@ -175,9 +175,9 @@ for(const [mode,key]of [["page_limit","bank_read_limited"],["row_limit","bank_re
     vm.runInContext("CURLANG="+JSON.stringify(lang),ctx);
     const text=ctx.tf(w.key,{bank:w.bank});
     assert.ok(text.includes("CaixaBank"));assert.ok(!text.includes("{bank}"));
-    const tokens=key==="bank_read_limited"?["Importar histórico","Import history","Importar històric"]:key==="bank_read_timeout"?["tardado demasiado","took too long","trigat massa"]:key==="bank_read_pending"?["movimientos antiguos","older transactions","moviments antics"]:["el banco o la conexión","the bank or connection","el banc o la connexió"];
+    const tokens=key==="bank_read_limited"?["Importar histórico","Import history","Importa l'històric"]:key==="bank_read_timeout"?["tardado demasiado","took too long","trigat massa"]:key==="bank_read_pending"?["movimientos antiguos","older transactions","moviments antics"]:["la lectura se ha cortado","the read was cut off","la lectura s'ha tallat"];
     assert.ok(text.includes(tokens[["es","en","ca"].indexOf(lang)]),text);
-    if(key==="bank_read_limited")assert.doesNotMatch(text,/Puedes volver|You can sync|Pots tornar/);
+    if(key==="bank_read_limited")assert.doesNotMatch(text,/Vuelve a|Update again|Torna a/);
   }
   vm.runInContext('CURLANG="es"',ctx);
 });

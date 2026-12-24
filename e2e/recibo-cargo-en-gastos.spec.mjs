@@ -143,7 +143,7 @@ for (const lang of ["es", "en", "ca"]) {
 test("Plan: el recibo cobrado sale en «Ya pagado» tras actualizar", async ({ page }) => {
   await abre(page, "es");
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  await page.getByRole("button", { name: /Sincronizar bancos/i }).click();
+  await page.getByRole("button", { name: /Actualizar bancos/i }).click();
   await expect.poll(() => page.evaluate(() => (mcLoadRaw(mcStateKey()).bankTx || []).length)).toBe(3);
   await cierraInforme(page);
   await mirrorExpensesToCloud(page, owner);

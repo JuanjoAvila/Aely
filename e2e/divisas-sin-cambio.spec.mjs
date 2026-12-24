@@ -16,7 +16,7 @@ async function start(page,overrides={}){
 async function portfolio(page){ await page.locator('.botnav-tab[data-tour="cartera"]').click(); }
 async function investments(page){
   await portfolio(page);
-  await page.getByRole("button",{name:/Ver todas tus inversiones|See all your investments|Veure totes les inversions/}).click();
+  await page.getByRole("button",{name:/Ver todas tus inversiones|See all your investments|Mostra totes les inversions/}).click();
   return page.locator("[data-inv-screen]");
 }
 // En inglés las cifras van en formato inglés («1,000.50 €»): la misma cifra, con los separadores cambiados.

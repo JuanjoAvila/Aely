@@ -17,7 +17,7 @@ test("la sincronización mixta se explica por filas y nunca vuelve al toast giga
   await expect(page.locator(".botnav")).toBeVisible({timeout:15_000});
   await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  await page.getByRole("button",{name:/Sincronizar bancos/i}).click();
+  await page.getByRole("button",{name:/Actualizar bancos/i}).click();
 
   const report=page.locator(".sync-report");
   await expect(report).toBeVisible({timeout:15_000});
@@ -36,7 +36,7 @@ const brokerCases=[
   {id:"estado TR falla",tr:"status-error",mi:"ok",ok:["MyInvestor"],soft:"Trade Republic"},
   {id:"estado MyInvestor falla",tr:"ok",mi:"status-error",ok:["Trade Republic"],soft:"MyInvestor"},
 ];
-const brokerWords={es:{button:/Sincronizar bancos/i,ok:"al día",soft:"no respondió",expired:"sesión caducada"},en:{button:/Sync banks/i,ok:"up to date",soft:"didn't answer",expired:"session expired"},ca:{button:/Sincronitza els bancs/i,ok:"al dia",soft:"no ha respost",expired:"sessió caducada"}};
+const brokerWords={es:{button:/Actualizar bancos/i,ok:"al día",soft:"no ha respondido",expired:"sesión caducada"},en:{button:/Update banks/i,ok:"up to date",soft:"didn't answer",expired:"session expired"},ca:{button:/Actualitza els bancs/i,ok:"al dia",soft:"no ha respost",expired:"sessió caducada"}};
 for(const lang of ["es","en","ca"])for(const c of brokerCases){
   test("Actualizar brókers: "+c.id+" ("+lang+")",async({page})=>{
     const w=brokerWords[lang];

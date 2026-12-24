@@ -13,7 +13,7 @@ test("★ ?bank=error con msg inventado: toast genérico, el texto NO aparece", 
   // Antes de dismissNews: el toast solo vive ~2–4 s.
   const toast = page.locator(".toast");
   await expect(toast).toBeVisible({ timeout: 5_000 });
-  await expect(toast).toContainText(/No se pudo conectar el banco|Couldn't connect the bank|No s'ha pogut connectar el banc/i);
+  await expect(toast).toContainText(/No se ha podido conectar el banco\. Vuelve a intentarlo\.|Couldn't connect the bank\. Try again\.|No s'ha pogut connectar el banc\. Torna-ho a provar\./i);
   await expect(toast).not.toContainText("URGENT");
   await expect(toast).not.toContainText("900-FAKE");
   await expect(toast).not.toContainText("bloqueada");
@@ -129,7 +129,7 @@ test("★ un token que no salió de este móvil no llega al servidor", async ({ 
 test("si el servidor rechaza el token, no hay «Banco conectado» ni lectura, y se puede reintentar", async ({ page }) => {
   await marca(page);
   await abre(page, "/?bank=confirm&t=" + TOKEN, { "bank-confirm": { data: { ok: false, error: "state" }, error: null } });
-  await expect(page.locator(".toast")).toContainText(/No se pudo conectar el banco/, { timeout: 5_000 });
+  await expect(page.locator(".toast")).toContainText(/No se ha podido conectar el banco\. Vuelve a intentarlo\./, { timeout: 5_000 });
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.__avisos.join("|"))).not.toMatch(/Banco conectado/);
   expect(await invocadas(page, "bank-confirm")).toHaveLength(1);
@@ -142,7 +142,7 @@ test("★ un corte de red al canjear (FunctionsFetchError) se reintenta una vez 
   const corte = { data: null, error: { name: "FunctionsFetchError", message: "Failed to send a request to the Edge Function" } };
   await abre(page, "/?bank=confirm&t=" + TOKEN, { "bank-confirm": corte });
   await expect.poll(() => invocadas(page, "bank-confirm").then((r) => r.length), { timeout: 8_000 }).toBe(2);
-  await expect(page.locator(".toast")).toContainText(/No se pudo conectar el banco/, { timeout: 5_000 });
+  await expect(page.locator(".toast")).toContainText(/No se ha podido conectar el banco\. Vuelve a intentarlo\./, { timeout: 5_000 });
   expect(await invocadas(page, "bank-sync")).toHaveLength(0);
 });
 

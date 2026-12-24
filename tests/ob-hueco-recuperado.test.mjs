@@ -172,7 +172,7 @@ t("los textos del tramo no prometen lo que el banco no entrega", () => {
   const i18n = fs.readFileSync(new URL("../src/modules/01-i18n.js", import.meta.url), "utf8");
   const caps = [...i18n.matchAll(/bank_gap_cap:"([^"]+)"/g)];
   assert.equal(caps.length, 3, "es, en y ca");
-  const partes = [/solo entrega los últimos 90 días; lo anterior no está disponible por esta vía/, /only provides the last 90 days; anything older is not available this way/, /només lliura els últims 90 dies; l'anterior no està disponible per aquesta via/];
+  const partes = [/más de 90 días sin actualizar\. El banco solo envía los últimos 90\./, /more than 90 days without updating\. The bank only sends the last 90\./, /més de 90 dies sense actualitzar\. El banc només envia els últims 90\./];
   for (let i = 0; i < 3; i++) {
     const cap = caps[i][1];
     assert.match(cap, /^\{bank\}: /);

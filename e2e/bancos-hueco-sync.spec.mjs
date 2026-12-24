@@ -60,15 +60,15 @@ test("el sync a demanda recupera el hueco, no duplica y dice sin diálogo lo que
   expect(await syncCalls(page)).toHaveLength(0);
 
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  await page.getByRole("button", { name: /Sincronizar bancos/i }).click();
+  await page.getByRole("button", { name: /Actualizar bancos/i }).click();
 
   const report = page.locator(".sync-report");
   await expect(report).toBeVisible({ timeout: 15_000 });
   const cap = report.locator(".sync-report-row", { hasText: "más de 90 días" });
   await expect(cap).toHaveCount(1);
   await expect(cap).toContainText("CaixaBank");
-  await expect(cap).toContainText("solo entrega los últimos 90 días");
-  await expect(cap).toContainText("no está disponible por esta vía");
+  await expect(cap).toContainText("El banco solo envía los últimos 90");
+  await expect(cap).toContainText("más de 90 días sin actualizar");
   await expect(report).not.toContainText("Importar histórico");
   // El tramo pendiente no afirma que se haya cortado la lectura que acaba de terminar.
   const more = report.locator(".sync-report-row", { hasText: "quedan movimientos antiguos" });
@@ -93,7 +93,7 @@ test("el sync a demanda recupera el hueco, no duplica y dice sin diálogo lo que
 test("«Saldo actualizado» pinta la hora en que se leyó el saldo, no el cursor del extracto", async ({ page }) => {
   await abre(page);
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  await page.getByRole("button", { name: /Sincronizar bancos/i }).click();
+  await page.getByRole("button", { name: /Actualizar bancos/i }).click();
   await expect(page.locator(".sync-report")).toBeVisible({ timeout: 15_000 });
   await page.locator(".sync-report-back").click({ position: { x: 5, y: 5 } });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
@@ -128,5 +128,5 @@ test("un sync que no has pedido tú no enseña avisos del tramo", async ({ page 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").length)).toBe(3);
   await expect(page.locator(".askback")).toHaveCount(0);
   await expect(page.locator(".sync-report")).toHaveCount(0);
-  await expect(page.getByText(/más de 90 días|la descarga está incompleta|quedan movimientos antiguos/)).toHaveCount(0);
+  await expect(page.getByText(/más de 90 días|pueden faltar movimientos|quedan movimientos antiguos/)).toHaveCount(0);
 });

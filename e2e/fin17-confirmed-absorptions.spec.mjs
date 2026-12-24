@@ -13,7 +13,7 @@ for(const own of [true,false])test('FIN17 registro confirmado tras poda/reapertu
  const rows=page.locator('.v4-gastos-list-body button.v4-mov').filter({hasText:merchant});await expect(rows).toHaveCount(own?1:2);
  await page.reload();await dismissNews(page);await page.locator('.botnav-tab[data-tour="gastos"]').click();await expect(rows).toHaveCount(own?1:2);
 });
-for(const [lang,message,kind] of [['es','Hay movimientos pendientes de revisar','owner'],['en','Some transactions need review','owner'],['ca','Hi ha moviments pendents de revisar','owner'],['es','Hay movimientos pendientes de revisar','full']])test('FIN17 H2 '+kind+' conserva640 y avisa en '+lang,async({page})=>{
+for(const [lang,message,kind] of [['es','Hay movimientos por revisar','owner'],['en','There are transactions to review','owner'],['ca','Hi ha moviments per revisar','owner'],['es','Hay movimientos por revisar','full']])test('FIN17 H2 '+kind+' conserva640 y avisa en '+lang,async({page})=>{
  await installFixtureClock(page);await seedLoggedInDashboard(page,{...base,settings:{lang,autoPrices:false,expenseBanks:['caixabank']},expenses:[]});
  await page.goto('/');await dismissNews(page);await expect(page.locator('.botnav')).toBeVisible();
  const amount=await page.evaluate(({b,kept,entry,kind})=>{

@@ -36,7 +36,7 @@ async function abreCartera(page, accounts, mas) {
 const parte = (page, nombre) => page.locator(".v4-legend-btn", { hasText: nombre });
 const fila = (page, ent) => page.locator('[data-account-id="c-' + ent + '"]');
 async function saldos(page, liquidez, porBanco) {
-  await expect(parte(page, "Liquidez")).toHaveText("Liquidez " + liquidez);
+  await expect(parte(page, "Cuentas")).toHaveText("Liquidez " + liquidez);
   for (const [ent, saldo] of Object.entries(porBanco)) {
     await expect(fila(page, ent).locator(".am")).toHaveText(saldo);
     // El lector de pantalla oye lo mismo que se ve.
@@ -48,11 +48,11 @@ test("Cartera, un banco sin leer: la cifra lleva debajo de qué banco falta, y s
   await abreCartera(page, UNO);
   await expect(cifra(page)).toHaveText("9.250,50 €");
   await expect(falta(page)).toHaveText("Falta el saldo de Sabadell.");
-  await parte(page, "Liquidez").click();
+  await parte(page, "Cuentas").click();
   await expect(cifra(page)).toHaveText("8.000,00 €");
   await expect(falta(page)).toHaveCount(0);
   // La liquidez con otra parte: la suma vuelve a llevar ese hueco.
-  await parte(page, "Liquidez").click();
+  await parte(page, "Cuentas").click();
   await parte(page, "Inversiones").click();
   await expect(cifra(page)).toHaveText("9.250,50 €");
   await expect(falta(page)).toHaveText("Falta el saldo de Sabadell.");
@@ -62,7 +62,7 @@ test("Cartera, los dos sin leer: «—», aunque haya bienes", async ({ page }) 
   await abreCartera(page, DOS);
   await expect(cifra(page)).toHaveText("—");
   await expect(falta(page)).toHaveText("Falta el saldo de Sabadell y CaixaBank.");
-  await parte(page, "Liquidez").click();
+  await parte(page, "Cuentas").click();
   await expect(cifra(page)).toHaveText("8.000,00 €");
   await expect(falta(page)).toHaveCount(0);
 });
@@ -110,7 +110,7 @@ test("Cartera, los dos sin leer: «—» en las filas y en la leyenda, también 
   await abreCartera(page, DOS);
   await saldos(page, "—", { sabadell: "—", caixabank: "—" });
   await expect(parte(page, "Bienes")).toHaveText("Bienes 8.000 €");
-  await parte(page, "Liquidez").click();
+  await parte(page, "Cuentas").click();
   await expect(cifra(page)).toHaveText("8.000,00 €");
   await saldos(page, "—", { sabadell: "—", caixabank: "—" });
 });
@@ -241,13 +241,13 @@ for (const [caso, accounts, respuesta] of [
 }
 
 /* ---------- Plan y la ficha de la cuenta ---------- */
-/* Sin leer, el banco partía de 0 €: Plan decía «Falta 300 €» y la ficha «a fin de mes: −300 €», ninguno de los
+/* Sin leer, el banco partía de 0 €: Plan decía «Faltan 300 €» y la ficha «a fin de mes: −300 €», ninguno de los
    dos sabido. Y con ese banco por leer tampoco vale «Te llega» por lo que haya en los demás. */
 const MOVIL = { id: "movil", name: "Móvil inventado", amount: 100, freq: "mensual", day: 20, account: "caixabank", category: "movil" };
 for (const [caso, accounts, fixed, pildora, sabadell] of [
   ["el banco del recibo sin leer: no dice cuánto falta", UNO, [LUZ], "¿Te llega?—", "—"],
   ["el otro banco llega y este no se sabe: no dice que te llega", UNO, [LUZ, MOVIL], "¿Te llega?—", "—"],
-  ["el otro banco no llega: lo que falta en él sí se sabe", [muda("sabadell"), leida("caixabank", 50)], [LUZ, MOVIL], "¿Te llega?Falta 50 €", "—"],
+  ["el otro banco no llega: lo que falta en él sí se sabe", [muda("sabadell"), leida("caixabank", 50)], [LUZ, MOVIL], "¿Te llega?Faltan 50 €", "—"],
   ["sin leer otro que no paga recibos: lo de siempre", [leida("sabadell", 5000), muda("caixabank")], [LUZ], "¿Te llega?✓ Te llega", "4.700,00 €"],
   ["todo leído: lo de siempre", TODO, [LUZ, MOVIL], "¿Te llega?✓ Te llega", "4.700,00 €"],
 ]) {
@@ -268,7 +268,7 @@ for (const [caso, accounts, fixed, pildora, sabadell] of [
 /* El modo sencillo abre Plan con una frase sobre el banco que peor va: sin leer, ese banco no puede ser «se queda corto». */
 for (const [caso, accounts, fixed, estado, dice] of [
   ["el banco del recibo sin leer: solo lo que queda por pagar", UNO, [LUZ], "unknown", /^300\s€Te quedan 300\s€ de recibos\./],
-  ["otro banco que no llega: habla de él, que sí se sabe", [muda("sabadell"), leida("caixabank", 50)], [LUZ, MOVIL], "bad", /^Este mes se queda corto400\s€100\s€ de recibos salen de CaixaBank: .*-50\s€/],
+  ["otro banco que no llega: habla de él, que sí se sabe", [muda("sabadell"), leida("caixabank", 50)], [LUZ, MOVIL], "bad", /^Este mes se queda corto400\s€Recibos que salen de CaixaBank: 100\s€\. .*-50\s€/],
   ["todo leído: lo de siempre", TODO, [LUZ], "ok", /300\s€/],
 ]) {
   test("Plan en modo sencillo, " + caso, async ({ page }) => {

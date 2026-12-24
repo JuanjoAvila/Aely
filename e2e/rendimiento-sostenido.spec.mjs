@@ -172,7 +172,7 @@ async function cycle(page,cdp) {
       landings.push("bancos/back");
       await markAction(page,"bank-sync");
       await page.evaluate(()=>{
-        const btn=[...document.querySelectorAll('.page-scroll-host button')].find(b=>/Sincronizar bancos/i.test(b.getAttribute("aria-label")||b.textContent));
+        const btn=[...document.querySelectorAll('.page-scroll-host button')].find(b=>/Actualizar bancos/i.test(b.getAttribute("aria-label")||b.textContent));
         if(!btn)throw new Error("Sync explícito ausente");btn.click();
       });await delay(1200);
       if(await page.evaluate(()=>!document.querySelector(".sync-report")))throw new Error("Sync doble no aterrizó: "+JSON.stringify(await page.evaluate(()=>({cloud:window.__lag.cloud,toast:document.querySelector(".toast")?.textContent}))));

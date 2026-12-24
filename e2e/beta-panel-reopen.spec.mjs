@@ -71,7 +71,7 @@ async function seedActiveReopenChecklist(page, count) {
 async function openReopenChecklist(page) {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
   // El listener beta vive en Ajustes: esperar su pantalla conserva la puerta real.
-  await expect(page.getByRole("heading", { name: /Ajustes|Settings|Ajustos/i })).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole("heading", { name: /Ajustes|Settings|Configuració/i })).toBeVisible({ timeout: 8_000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-beta-review")));
   const panel = page.locator(".beta-review");
   await expect(panel).toBeVisible({ timeout: 8_000 });

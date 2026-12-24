@@ -41,7 +41,7 @@ async function abrirCartera(page) {
 
 const fila = (page, nombre) => page.locator(".v4-card-list button.v4-mov").filter({ hasText: nombre }).first();
 const ficha = (page) => page.locator(".v4-sheet");
-const OPCION = /Para inversiones|For investing|Per a inversions/i;
+const OPCION = /Para inversiones|For investments|Per a inversions/i;
 const guardado = (page) => page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem("micartera_v3") || "{}");
   return { accounts: (s.accounts || []).map((a) => ({ id: a.id, role: a.role, spendFrom: !!a.spendFrom, value: a.value, invierte: a.invierte === true })),

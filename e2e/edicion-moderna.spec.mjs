@@ -17,7 +17,7 @@ async function arranca(page, seed) {
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
   await dismissNews(page);
-  const ajustes = page.locator(".settings-push.open").filter({ has: page.getByRole("heading", { name: /Ajustes|Settings|Ajustos/i }) });
+  const ajustes = page.locator(".settings-push.open").filter({ has: page.getByRole("heading", { name: /Ajustes|Settings|Configuració/i }) });
   if (await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
 }
 // Arrastre horizontal con el dedo (pointer): de la mitad de la fila hacia `dx`.

@@ -13,7 +13,7 @@ test("onboarding o dashboard visible", async ({ page }) => {
      —de «Tu dinero, por fin claro» a «Bienvenido/a» con el brief de Aely, 10/9— y cada vez que
      cambia este smoke se pone rojo sin que haya nada roto. El saludo es lo estable: mientras haya
      una pantalla de bienvenida, ahí estará. O la barra inferior, si ya pasó el onboarding. */
-  const onboarding = page.getByText(/Bienvenido\/a|Welcome|Benvingut\/da/i);
+  const onboarding = page.getByText(/Te damos la bienvenida|Welcome|Et donem la benvinguda/i);
   const dash = page.locator(".botnav");
   await expect(onboarding.or(dash)).toBeVisible({ timeout: 15_000 });
 });
