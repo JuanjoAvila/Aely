@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 
 async function openVersion(page, version, seenVersion, paused = false) {
   const now = new Date("2026-09-15T12:00:00Z");
@@ -8,9 +9,10 @@ async function openVersion(page, version, seenVersion, paused = false) {
   await seedLoggedInDashboard(page, { __seenVersion: seenVersion });
   // Se sella la respuesta que recibe el navegador, sin cambiar la app ni los ficheros generados.
   await page.route("**/", async route => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(/APP_VERSION:\s*"[^"]*"/, "APP_VERSION: " + JSON.stringify(version));
-    await route.fulfill({ response, body });
+    const response = await route.fetch(), html = await response.text();
+    const body = html.replace(/APP_VERSION:\s*"[^"]*"/, "APP_VERSION: " + JSON.stringify(version));
+    // Contra la página tal como se publica, el script retocado ya no está en su CSP y la app no arranca: se vuelve a sellar.
+    await route.fulfill({ response, body: /'sha256-/.test(html) ? sellarCsp(body).html : body });
   });
   await page.addInitScript(() => {
     window.__newsWasMounted = false;

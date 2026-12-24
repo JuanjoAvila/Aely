@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, FIXTURE_NOW, estadoHeredado, esperaNubeQuieta, ponValorBien } from "./fixtures.mjs";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 export const states=[
   {id:"over",spent:1001,text:"Te has pasado 1 €",tone:"mint"},
   {id:"start",spent:900,text:"Ciclo recién empezado",tone:"mint",day:3},
@@ -166,7 +167,9 @@ for(const reduced of [false,true]) test("dedo consulta y suelta "+reduced,async(
     // Con espacios o sin ellos: la página que se publica va minificada y ahí el texto literal no aparecía.
     const marker=/function Dashboard\(\{\s*state,\s*totals,\s*set,\s*onOpenSettings,\s*onOpenProfile,\s*onGoGastos,\s*onGoPlan,\s*showToast\s*\}\)\s*\{/;
     expect(html.split(marker)).toHaveLength(2);
-    await route.fulfill({response,body:html.replace(marker,firma=>firma+"window.__v42DashboardRenders=(window.__v42DashboardRenders||0)+1;window.__v42DashboardChanges=(window.__v42DashboardChanges||[]).concat([window.__v42PreviousState?Object.keys(state).filter(function(k){return state[k]!==window.__v42PreviousState[k];}):['mount']]);window.__v42PreviousState=state;")});
+    const body=html.replace(marker,firma=>firma+"window.__v42DashboardRenders=(window.__v42DashboardRenders||0)+1;window.__v42DashboardChanges=(window.__v42DashboardChanges||[]).concat([window.__v42PreviousState?Object.keys(state).filter(function(k){return state[k]!==window.__v42PreviousState[k];}):['mount']]);window.__v42PreviousState=state;");
+    // Tal como se publica, la página lleva su CSP sellada: retocada sin volver a sellarla, la app no arranca.
+    await route.fulfill({response,body:/'sha256-/.test(html)?sellarCsp(body).html:body});
   });
   await page.emulateMedia({reducedMotion:reduced?"reduce":"no-preference"});await open(page);
   await page.waitForFunction(()=>window.__mcBootReady===true);await page.waitForTimeout(2200);await esperaNubeQuieta(page);

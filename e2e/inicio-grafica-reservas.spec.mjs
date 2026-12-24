@@ -1,5 +1,6 @@
 import { test, expect, devices } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "./fixtures.mjs";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 
 test.use({ viewport:{width:412,height:915},timezoneId:"Europe/Madrid",serviceWorkers:"block" });
 test.describe.configure({retries:0});
@@ -22,9 +23,13 @@ async function abrir(page,mode,prior=false,lang="es"){
   if(mode==="transfer-pair")state.expenses.push({id:"own-in",date:"2026-10-04T23:59:00+02:00",amount:-300.07,merchant:"Entrada sintética",category:"otros",ent:"caixabank"});
   if(prior) await page.route(/http:\/\/127\.0\.0\.1:\d+\/$/,async route=>{
     const response=await route.fetch(),html=await response.text();
-    const old=confirmed?html.replace('(e.withdrawalConfirmedAt||m.atm)','m.atm'):transfer?html.replace('if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push','if(!transit&&!row.ownTransfer&&e.category==="traspaso"&&!linked) return;\n    if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push'):html.replace('if(!hasCash) daily[day]=(daily[day]||0)-row.cents;', 'if(false) daily[day]=(daily[day]||0)-row.cents;');
+    // Con el código legible y con el de la página tal como se publica, que va minificado: «if(!c) x» es ahí «c||x», y «if(c) x; else y», «c?x:y».
+    const old=confirmed?html.replace('(e.withdrawalConfirmedAt||m.atm)','m.atm')
+      :transfer?html.replace(/(?:if\()?transit\|\|e\.category==="inversion"\|\|\(?e\.category==="traspaso"&&linked(?:\)\) |\?)contribs\.push/,antes=>'if(!transit&&!row.ownTransfer&&e.category==="traspaso"&&!linked) return;'+antes)
+      :html.replace(/if\(!hasCash\) (?=daily\[day\]=)|hasCash\|\|(?=\(daily\[day\]=)/,antes=>antes.startsWith("if")?"if(false) ":"true||");
     expect(old).not.toBe(html);
-    await route.fulfill({response,body:old});
+    // Esa página lleva además su CSP sellada: retocada sin volver a sellarla, la app no arranca.
+    await route.fulfill({response,body:/'sha256-/.test(html)?sellarCsp(old).html:old});
   });
   // Como installFixtureClock: Date parte del día financiero y sigue avanzando. Fijarlo
   // del todo deja el splash y el importe animado a cero; los temporizadores quedan nativos.
