@@ -3,6 +3,7 @@
 // Cifras inventadas (el repo es público).
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import fs from "node:fs";
 import {cargarMotor,base,mov,dia,AHORA} from "./helpers/plan-reparto-fixture.mjs";
 
 const c=cargarMotor();
@@ -167,4 +168,33 @@ t("al cambiar el día se rehace, el del móvil o solo el de Madrid, y Mi ciclo n
     const T=reloj("2026-11-21T22:50:00Z");
     assert.deepEqual(plano(nat),plano(m.gastoRealMedio(estado(seis),T)));
   }finally{ m.Date=Antes; if(tz===undefined) delete process.env.TZ; else process.env.TZ=tz; }
+});
+
+// Abrir la app (24/12/2026): los seis meses de golpe eran un trozo de ~70 ms dentro de la vista de Metas. `GrmMes` hace uno
+// por componente, que es donde React puede soltar el hilo, y la vista ya no calcula ninguno. La cifra, la misma.
+t("mes a mes: cada GrmMes hace uno, la vista ninguno y la cifra no cambia", ()=>{
+  const m=cargarMotor(), T=Date.now(); let n=0;
+  m.__cuenta=()=>{ n++; }; vm.runInContext("const __cm=closedMonthBudgetStats; closedMonthBudgetStats=function(){ __cuenta(); return __cm.apply(null,arguments); }",m);
+  const veces=f=>{ n=0; f(); return n; };
+  // Movimientos en los seis meses cerrados antes de HOY, con un banco que no es de gasto diario.
+  const exps=[], hoy=new Date(T);
+  for(let k=0;k<=7;k++) for(const [d,a,x] of [[4,300,{category:"super"}],[9,70+k,{category:"ocio"}],[12,40,{category:"super",account:"bbva"}]]){
+    const f=new Date(hoy.getFullYear(),hoy.getMonth()-k,d,12);
+    exps.push(Object.assign(mov("k"+k+"_"+d,d,a,x),{date:f.getFullYear()+"-"+String(f.getMonth()+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}));
+  }
+  const s=estado(exps,{settings:{expenseBanks:["sabadell"]}}), igual=JSON.parse(JSON.stringify(s));
+  for(let i=0;i<6;i++) assert.equal(veces(()=>assert.equal(m.GrmMes({state:s,i}),null)),1,"el mes "+i);
+  let r; assert.equal(veces(()=>{ r=m.gastoRealMedio(s); }),0,"la vista se lo encuentra hecho");
+  assert.equal(r.n,6); assert.equal(veces(()=>m.GrmMes({state:s,i:0})),0,"y no se repite");
+  let entero; assert.equal(veces(()=>{ entero=m.gastoRealMedio(igual); }),6,"premisa: de una vez son seis");
+  assert.deepEqual(plano(r),plano(entero));
+  assert.equal(m.GrmMes({state:base(),i:5}),null,"sin meses, nada");
+});
+t("los segmentos de Plan se montan a trozos, y los meses van delante de la vista que los suma", ()=>{
+  const lee=f=>fs.readFileSync(new URL("../src/modules/"+f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
+  const plan=lee("14-v4-screens.js"), a=plan.indexOf("const [segMounted,setSegMounted]"), z=plan.indexOf("},[simple]);",a);
+  const hueco=plan.slice(plan.indexOf("if(simple) return;",a),z);
+  assert.equal((hueco.match(/setSegMounted\(/g)||[]).length,1); assert.match(hueco,/startTransition\(function\(\)\{ setSegMounted\(/);
+  const g=lee("09-tab-debts-goals.js"), i=g.indexOf("createElement(GrmMes,"), v=g.indexOf("createElement(RptMetasVista,");
+  assert.ok(i>0&&v>i,"los meses, antes que la vista");
 });
