@@ -291,9 +291,14 @@
       var x=Math.min(1,(ts-t0)/Math.min(560,260+(y0-tope)*.6));
       caja.scrollTop=y0-(y0-tope)*x*x*(3-2*x); if(x===1) suelta();
     };
-    // El fin del toque se escucha en lo tocado: si es una fila que se va con el cambio, a la página ya no le llega.
-    var fin=function(e){ if(!e.touches.length) toca=false; };
-    var pone=function(e){ toca=true; ["touchend","touchcancel"].forEach(function(k){ e.target.addEventListener(k,fin,{once:true,passive:true}); }); };
+    // El fin del toque se escucha en lo tocado: si es una fila que se va con el cambio, a la página ya no le llega. Y hasta que
+    // de ahí se vaya el último dedo: con dos, la escucha se gastaba con el primero y la página no bajaba nunca (24/12/2026).
+    var tocan=[], fines=["touchend","touchcancel"];
+    var fin=function(e){
+      var o=e.currentTarget; if(e.target!==o||e.targetTouches.length) return;
+      fines.forEach(function(k){ o.removeEventListener(k,fin); }); tocan=tocan.filter(function(x){ return x!==o; }); toca=tocan.length>0;
+    };
+    var pone=function(e){ var o=e.target; toca=true; if(tocan.indexOf(o)<0){ tocan.push(o); fines.forEach(function(k){ o.addEventListener(k,fin,{passive:true}); }); } };
     var rueda=function(){ y0=null; };
     caja.addEventListener("touchstart",pone,{passive:true}); caja.addEventListener("wheel",rueda,{passive:true});
     return {
