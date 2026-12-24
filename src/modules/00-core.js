@@ -7045,7 +7045,7 @@ function goalSyncVueltas(prev,next){
    desde entonces: es su propia subida, cuya respuesta se perdió. Con otra revisión ya confirmada, en cambio, es que alguien la
    ha devuelto. Y dentro las que faltan pero están en uso: un aporte de aquí sin acuse, o una regla o un asiento nuevos. Lo reservado
    solo cuenta si no lo tiene igual quien la quitó: borrar una meta no quita su regla, y con la suya propia volvía sola. */
-function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){
+function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,antes){
   const ya=kept.quitadas||[], hay=new Set(), reservada=new Set(), local=goalSyncReserves(prev), nube=goalSyncReserves(remote);
   if(!reject) goals=goals.filter(g=>!ya.some(q=>q.r===(kept.revision||null)&&goalSyncEqual(q.g,g)));
   goals.forEach(g=>hay.add(g&&g.id));
@@ -7057,7 +7057,7 @@ function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){
     (quedan[k]||[]).forEach(r=>{ if(r&&r.goalId&&(k==="rules"||r.amount>0)&&!esta(base,r)&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)) reservada.add(r.goalId); });
   });
   const vuelve=g=>!!uso[g.id]||reservada.has(g.id), suma=g=>goalSyncAsentado((goalSyncHay(prev,g.id)?local:nube).log,g.id);
-  return {goals:goals.concat(faltan.filter(vuelve).map(g=>goalSyncCuadra(g,suma(g),quedan.log))),mas:faltan.filter(g=>!vuelve(g)&&!ya.some(q=>q.g.id===g.id)).map(g=>({g:goalSyncCopy(g),d:suma(g)}))};
+  return {goals:goals.concat(faltan.filter(vuelve).map(g=>{ const a=antes(g,suma(g)); return goalSyncCuadra(a.g,a.d,quedan.log); })),mas:faltan.filter(g=>!vuelve(g)&&!ya.some(q=>q.g.id===g.id)).map(g=>antes(g,suma(g)))};
 }
 // Lo que las reservas llevan aportado a una meta. Liberar una reserva no se lo quita: solo cuentan los asientos originales.
 function goalSyncAsentado(log,id){
@@ -7089,8 +7089,11 @@ function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   } else merged=goalMerge;
   const conflicts=kept?goalSyncRecords(kept.conflicts):[];
   merged.conflicts.forEach(function(c){ if(!conflicts.some(function(v){ return goalSyncEqual(v,c); })) conflicts.push(c); });
-  const uso=kept?goalSyncEnUso(prev,remote,kept,merged.goals,reject,baseReserves,keepLocalReserves&&!reject?localReserves:reserves):{goals:merged.goals,mas:[]};
-  return {goals:uso.goals,_goalSync:goalSyncQuitadas({owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts),quitadas:kept&&kept.quitadas},uso.goals,uso.mas)};
+  // Un choque de reservas descarta lo de aquí, también una edición a mano: la meta que falte vuelve como se confirmó por última vez.
+  // Mezclar esa edición con los asientos de la nube daba una cifra que no puso nadie (24/12/2026).
+  const antes=(g,d)=>{ const b=reject&&(kept.base||[]).find(x=>x&&x.id===g.id); return {g:goalSyncCopy(b||g),d:b?goalSyncAsentado(baseReserves.log,g.id):d}; };
+  const uso=kept?goalSyncEnUso(prev,remote,kept,merged.goals,reject,baseReserves,keepLocalReserves&&!reject?localReserves:reserves,antes):{goals:merged.goals,mas:[]};
+  return {goals:uso.goals,_goalSync:goalSyncQuitadas({owner:owner,revision:revision||null,base:goalSyncCopy(remote.goals||[]),reserves:goalSyncCopy(reserves),keepLocalReserves:keepLocalReserves && !reject,cloudOnly:reject,conflicts:goalSyncRecords(conflicts),quitadas:kept&&(kept.quitadas||[]).map(q=>Object.assign({},q,antes(q.g,q.d)))},uso.goals,uso.mas)};
 }
 function goalSyncAck(prev,owner,sent,expected,revision){
   const meta=prev._goalSync;

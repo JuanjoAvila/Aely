@@ -18,14 +18,16 @@ const MUT = [
   ["q.r!==undefined&&!goalSyncHay(prev", "!goalSyncHay(prev"],
   ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", ""],
   ["&&!esta(goalSyncHay(prev,r.goalId)?nube:local,r)", "&&!esta(local,r)"],
-  ["({g:goalSyncCopy(g),d:suma(g)})", "({g:goalSyncCopy(g),d:suma(g),r:null})"],
-  ["goalSyncCuadra(g,suma(g),quedan.log)", "goalSyncCopy(g)"],
+  ["map(g=>antes(g,suma(g)))", "map(g=>Object.assign(antes(g,suma(g)),{r:null}))"],
+  ["goalSyncCuadra(a.g,a.d,quedan.log)", "a.g"],
   ["goalSyncCuadra(q.g,q.d,s.reservaLog)", "goalSyncCopy(q.g)"],
   ["(n&&n.cloudOnly&&n.revision!==m.revision)", "false"],
   ["(typeof x.aportado===\"number\"?x.aportado:x.amount)", "x.amount"],
   ["done=saved>=g.target;", "done=!!g.done;"],
   ["d:goalSyncAsentado(s.reservaLog,id),r:", "r:"],
-  ["d:suma(g)}))", "d:0}))"],
+  ["map(g=>antes(g,suma(g)))", "map(g=>antes(g,0))"],
+  ["const b=reject&&", "const b=false&&"],
+  ["q=>Object.assign({},q,antes(q.g,q.d))", "q=>q"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -35,7 +37,7 @@ const NUEVA = leeFuentes(process.env.AELY_FUENTES || undefined, (f, s) => {
 });
 assert.ok(mutado, "el mutante no encuentra su línea");
 // Un móvil sin actualizar: ni apunta lo que quita ni lo devuelve.
-const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan){", "return {goals:goals,mas:[]};"]];
+const SIN = [["function goalSyncQuitadas(meta,goals,mas){", "meta=Object.assign({},meta); delete meta.quitadas; return meta;"], ["function goalSyncEnUso(prev,remote,kept,goals,reject,base,quedan,antes){", "return {goals:goals,mas:[]};"]];
 const VIEJA = process.env.AELY_VIEJO ? leeFuentes(process.env.AELY_VIEJO) : leeFuentes(undefined, (f, s) => {
   if (f === "modules/00-core.js") for (const [a, b] of SIN) { assert.ok(s.includes(a)); s = s.replace(a, () => a + b); }
   return s;
@@ -267,15 +269,15 @@ test("meta creada sin red, con reserva y aporte, y las reservas chocan: se queda
   for (const m of [a, b]) assert.deepEqual([guardado(m, G.id), guardado(m, OTRA.id)], [10, 170]);
 });
 
-test("lo que se resta es lo que el asiento sumó, y una meta que solo él dejaba cumplida deja de estarlo", async () => {
-  const { sv, m: [a, b] } = await banco();
-  edita(b, { target: 40 }); b.aporta(uuid(1), META.id);
-  b.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [copia(REGLA)] }), reservaLog: [{ id: "mensual|r-viaje|2026-11", ruleId: REGLA.id, goalId: META.id, amount: 50, aportado: 45, mensual: "2026-11", date: "2026-11-02T13:00:00.000Z" }],
-    goals: s.goals.map((g) => g.id === META.id ? Object.assign({}, g, { saved: 47, done: true, doneAt: "2026-11-02T13:00:00.000Z" }) : g) }));
-  a.borraEnPlan(META.id); reserva(a, OTRA.id, "r-a"); await a.sube();
+test("creada aquí y cumplida solo por una reserva que se descarta: pierde lo que sumó el asiento y deja de estar cumplida", async () => {
+  const { sv, m: [a, b] } = await banco(), G = Object.assign({}, META, { id: "g-nueva", name: "Recién creada", saved: 2, target: 40 });
+  b.set((s) => b.c.metaCrear(s, copia(G))); b.aporta(uuid(1), G.id);
+  b.set((s) => Object.assign({}, s, { settings: Object.assign({}, s.settings, { reservaRules: [Object.assign(copia(REGLA), { goalId: G.id })] }), reservaLog: [{ id: "mensual|r-viaje|2026-11", ruleId: REGLA.id, goalId: G.id, amount: 50, aportado: 45, mensual: "2026-11", date: "2026-11-02T13:00:00.000Z" }],
+    goals: s.goals.map((g) => g.id === G.id ? Object.assign({}, g, { saved: 47, done: true, doneAt: "2026-11-02T13:00:00.000Z" }) : g) }));
+  reserva(a, OTRA.id, "r-a"); await a.sube();
   await asienta(sv, [b, a]);
-  cuadra(sv, [a, b], [META.id, OTRA.id]);
-  for (const m of [a, b]) { const g = m.estado().goals.find((x) => x.id === META.id); assert.deepEqual([g.saved, g.done, g.doneAt], [2, false, null]); }
+  cuadra(sv, [a, b], [META.id, OTRA.id, G.id]);
+  for (const m of [a, b]) { const g = m.estado().goals.find((x) => x.id === G.id); assert.deepEqual([g.saved, g.done, g.doneAt], [2, false, null]); }
 });
 /* Repaso del 24/12/2026: restar «lo descartado» quitaba asientos que la nube SÍ tenía. Lo guardado de una meta que vuelve son sus
    asientos: ni uno de menos ni uno de más. */
@@ -306,6 +308,18 @@ test("quien la devuelve tiene la copia de antes de una reserva que sí quedó: v
   b.aporta(uuid(1), META.id); await b.lee(); await b.subeMarcas(); await b.sube(); await asienta(sv, [b, a]);
   cuadra(sv, [a, b], [META.id, OTRA.id]);
   for (const x of [a, b]) assert.deepEqual([asentado(x, META.id), guardado(x, META.id)], [50, inicial + 50]);
+});
+for (const [puesto, tercero] of [[0, false], [10, false], [60, false], [0, true]]) test("lo guardado bajado a mano a " + puesto + " en el móvil cuyo choque se descarta" + (tercero ? ", y le aporta un tercero" : "") + ": vuelve lo confirmado con sus asientos", async () => {
+  const { sv, m } = await banco(tercero ? 3 : 2), [a, b] = m, quien = tercero ? m[2] : a;
+  a.set((s) => a.c.applyReservaMensual(a.c.metaReservaSync(s, META.id, true, 50, "r-1"), sv.ahora, "r-1")); await a.sube(); await asienta(sv, m);
+  sv.pasa(35 * 864e5); mes(a, sv); edita(a, { saved: puesto });
+  if (tercero) { quien.aporta(uuid(1), META.id); a.borraEnPlan(META.id); }
+  b.borraEnPlan(META.id); b.set((s) => b.c.applyReservaMensual(b.c.metaReservaSync(s, OTRA.id, true, 50, "r-b"), sv.ahora, "r-b")); await b.sube();
+  if (!tercero) quien.aporta(uuid(1), META.id);
+  await a.lee(); await a.sube(); await quien.subeMarcas(); await a.gastos(); await a.sube(); await asienta(sv, m);
+  if (m.some((x) => mes(x, sv))) await asienta(sv, m); await a.sube(); await asienta(sv, m);
+  cuadra(sv, m, [META.id, OTRA.id]);
+  for (const x of m) assert.equal(guardado(x, META.id), asentado(x, META.id), "ni lo tecleado ni un recorte: lo que hay asentado");
 });
 test("la meta vuelve solo porque chocan las reservas: no se dice que se ha usado", async () => {
   const { sv, m: [a, b] } = await banco();
