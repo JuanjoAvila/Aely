@@ -26,6 +26,8 @@ function betaPendientesProd(version, prodVersion){
    que se pinta sin pasar por nuestro código (una animación de CSS) no se ve. Vive aquí y no en el index para que no
    pese a quien no lleva la beta; y con una apertura ya apuntada (5 toques) no se vuelve a poner. */
 var MC_TIRON_FUNCIONES=["loadState","mcSaveRaw","mcLoadRaw","netWorthSeries","reconcileGemelosAutomaticos","mergeExpensesFromCloud","mergeExpenses","expensesFromRows","monthBudgetStats","dashboardBudgetStats","recibosSinMarcaDeMes","mcEnsayaUno","planReparto","planChargesMonth","billsGroupRows"];
+// Las direcciones que pueden salir con su nombre. Cualquier otra es «red» y nada más: una dirección puede llevar datos.
+var MC_TIRON_RED=["app_state","expenses","bank-sync","ingest","token","user","health","version.json","asistente.js","calendario-subs.js","chat.js","compartido.js","despensa.js","marcas.js","paneles.js","tour.js","viaje.js"];
 function mcApunta(){
   var W=window, raf=W.requestAnimationFrame, ric=W.requestIdleCallback, st=W.setTimeout, ahora=function(){ return performance.now(); };
   var vivo=true, dedos=0, toques=0, telon=0, trozo=null, pila=[], lista=[], puestas=[], evento=0, vistoEv=0, num=0, ret=false, canal=new MessageChannel();
@@ -115,12 +117,12 @@ function mcApunta(){
     var guarda=function(){ try{
       var v=CONFIG.APP_VERSION, antes=mcTironesLee();
       if(antes&&antes.v===v&&antes.n>=toques) return;
-      // Quién lo despertó, si nadie avisó: una respuesta de la red que acababa de llegar. Solo el último tramo de su dirección.
+      // Quién lo despertó, si nadie avisó: una respuesta de la red que acababa de llegar. Con nombre solo si está en la lista.
       var red=performance.getEntriesByType("resource");
       lista.forEach(function(x){
         if(x[3]!=="react") return;
         var r=red.filter(function(q){ return q.responseEnd>0&&q.responseEnd<=x[0]+2&&q.responseEnd>x[0]-60; }).pop();
-        if(r){ var f=r.name.split("?")[0].split("/").pop(); x[3]="red"+(/^[a-z][a-z._-]{1,28}$/i.test(f)?" "+f:""); }
+        if(r){ var f=r.name.split("?")[0].split("/").pop(); x[3]="red"+(MC_TIRON_RED.indexOf(f)<0?"":" "+f); }
       });
       lista.forEach(function(x){ x[0]=Math.round(x[0]-telon); });
       localStorage.setItem("_mcTirones",JSON.stringify({v:v,h:Date.now(),t:Math.round(telon),s:Math.round(Math.min(10000,fin-telon)),n:toques,c:lista}));

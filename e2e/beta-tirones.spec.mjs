@@ -91,6 +91,26 @@ test("la espera al fotograma tras tocar no se apunta como trabajo", async ({ pag
   expect(esperas).toEqual([]);
 });
 
+// Lo que despierta la red solo lleva nombre si está en la lista: una dirección puede llevar un nombre, una cuenta o un importe.
+test("de una dirección que no está en la lista no sale nada: ni ruta, ni nombre, ni consulta", async ({ page }) => {
+  test.setTimeout(60_000);
+  await abre(page, "beta");
+  await page.route("**/privado/**", (r) => r.fulfill({ status: 200, body: "{}" }));
+  await page.evaluate(async () => {
+    for (const u of ["/privado/cliente-zutano?importe=1234", "/privado/cuenta-de-zutano-0042", "/privado/nomina-zutano.json", "/privado/app_state?select=zutano"]) {
+      await fetch(u).then((r) => r.text());
+      try { monthBudgetStats({ expenses: [] }, Date.now()); } catch {}   // abre el trozo: justo detrás de la respuesta, sin nadie más que avise
+      const a = performance.now(); while (performance.now() - a < 25);
+      await new Promise((f) => window.__nativas[2].call(window, f, 150));
+    }
+  });
+  await page.waitForFunction(() => localStorage.getItem("_mcTirones"), null, { timeout: 20_000 });
+  const x = await guardado(page), red = x.c.filter((c) => c[1] >= 24 && /^red/.test(c[3])).map((c) => c[3]);
+  expect(red.filter((r) => r === "red").length).toBeGreaterThanOrEqual(3);
+  expect(red).toContain("red app_state");
+  expect(JSON.stringify(x)).not.toMatch(/zutano|privado|importe|ES91|1234|select|[/?=]/i);
+});
+
 test("sin la beta no se apunta ni se carga nada", async ({ page }) => {
   await abre(page, null);
   expect(await page.evaluate(() => typeof window.mcApunta)).toBe("undefined");
