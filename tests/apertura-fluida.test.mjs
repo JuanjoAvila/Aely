@@ -4,6 +4,7 @@
  * que el trabajo que nadie ha pedido no caiga en ese rato, y que quitarlo no cambie ningún dato:
  *   · los ensayos en seco de las hojas esperan a que quien está tocando pare de verdad, y nunca van con el
  *     dedo puesto; sin nadie tocando se hacen como siempre;
+ *   · lo que contesta la nube y repinta la app espera a que suelte y pare, sale de uno en uno y nunca se pierde;
  *   · empezar a deslizar no mide la página si no hay un scroll recién hecho que frenar. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,20 +16,26 @@ const read = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8")
 /* El bloque REAL de los ensayos con un reloj de mentira: `pasa(ms)` lo adelanta y dispara lo que venza. */
 function ensayos() {
   const src = read("src/modules/02-ui-shared.js");
-  const a = src.indexOf("let _mcDedos=0"), z = src.indexOf("function mcEnsayarEnHueco(", a);
+  const a = src.indexOf("let _mcDedos="), z = src.indexOf("function mcEnsayarEnHueco(", a);
   assert.ok(a >= 0 && z > a, "no se encontró el bloque de los ensayos");
+  const nucleo = read("src/modules/00-core.js"), n = nucleo.indexOf("function mcAlPosarse("), m = nucleo.indexOf("/* Sin `requestIdleCallback`", n);
+  assert.ok(n >= 0 && m > n, "no se encontró el bloque de la calma");
   const oyen = {}, clases = new Set(), env = { ahora: 0, hechos: [], cola: [] };
   const nodo = () => ({ setAttribute() {}, appendChild(n) { n.parentNode = this; }, removeChild(n) { n.parentNode = null; }, offsetHeight: 0 });
   const c = vm.createContext({
+    addEventListener: (t, f) => { (oyen[t] = oyen[t] || []).push(f); }, dispatchEvent: (t) => env.avisa(t), Event: function (t) { return Object(t); },
     window: { addEventListener: (t, f) => { (oyen[t] = oyen[t] || []).push(f); } },
     performance: { now: () => env.ahora },
-    document: { documentElement: { classList: clases }, body: nodo(), createElement: nodo },
+    document: { hidden: false, getElementById: () => null, addEventListener: (t, f) => { (oyen[t] = oyen[t] || []).push(f); }, documentElement: { classList: clases }, body: nodo(), createElement: nodo },
+    Date: { now: () => env.ahora }, requestAnimationFrame: (f) => { env.cola.push({ f, en: env.ahora + 16 }); },
     ReactDOM: { createRoot: () => ({ render: (el) => env.hechos.push([el, env.ahora]), unmount() {} }), flushSync: (f) => f() },
-    setTimeout: (f, ms) => { env.cola.push({ f, en: env.ahora + ms }); },
+    setTimeout: (f, ms) => { const t = { f, en: env.ahora + ms }; env.cola.push(t); return t; },
+    clearTimeout: (t) => { env.cola = env.cola.filter((x) => x !== t); },
     mcScheduleIdle: (f) => f(), Math, console,
   });
   clases.contains = clases.has;
-  vm.runInContext(src.slice(a, z), c);
+  vm.runInContext(nucleo.slice(n, m) + src.slice(a, z), c);
+  env.c = c;
   env.avisa = (t, e) => (oyen[t] || []).forEach((f) => f(e || {}));
   env.toca = () => { env.avisa("touchstart", { touches: [1] }); env.avisa("touchend", { touches: [] }); };
   env.pasa = (ms) => {
@@ -163,4 +170,147 @@ test("deslizar entre pestañas solo mide la página si acaba de moverse, y frena
   assert.deepEqual(desliza({ hace: 5000, alto: 3000, arriba: 900 }), [false, false, undefined], "midió la página sin nada que frenar");
   assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 900 }), [true, true, "900"], "con la inercia viva tiene que frenarla");
   assert.deepEqual(desliza({ hace: 100, alto: 3000, arriba: 2300 }), [true, false, undefined], "abajo del todo no se pone el candado");
+});
+
+/* Lo que llega de la nube recién abierta la app (`mcEnTierra`, `mcEnCalma`). El caso del vídeo del 24/12: se va la
+   carga, desliza a los 0,3 s y ella se posa a los 0,47, con el dedo recién levantado. */
+const respira = () => new Promise((ok) => setImmediate(ok));
+async function abre() {
+  const e = ensayos();
+  e.sale = []; e.pide = (q, acuse) => Promise.resolve(e.c.mcEnTierra(q, acuse)).then((v) => e.sale.push([v, e.ahora]));
+  e.va = async (ms) => { for (let i = 0; i < ms; i += 10) { e.pasa(10); await respira(); } };
+  e.posa = () => { e.c.window.__mcVuelo = 2; e.avisa("mc-suelo"); };
+  await e.va(1000); e.c.window.__mcVuelo = 1; e.avisa("mc-splash-gone");
+  return e;
+}
+
+test("sin nadie tocando, lo de la nube sale al posarse la ardilla, y después sin esperar nada", async () => {
+  const e = await abre();
+  e.pide("cuentas"); e.pide("gastos");
+  await e.va(460); assert.deepEqual(e.sale, [], "con ella en el aire no entra nada");
+  e.posa(); await e.va(100);
+  assert.deepEqual(e.sale.map((x) => x[0]), ["cuentas", "gastos"]);
+  assert.equal(e.c.mcEnTierra("banco"), "banco", "sin nada que esperar, el valor tal cual");
+  // El scroll que hace sola la app al colocarse no es él tocando.
+  e.avisa("scroll"); assert.equal(e.c.mcEnTierra("banco"), "banco");
+});
+
+test("si desliza mientras ella se posa, lo de la nube espera a que pare y sale de uno en uno", async () => {
+  const e = await abre();
+  e.pide("cuentas"); e.pide("gastos");
+  await e.va(300); e.avisa("touchstart", { touches: [1] });
+  await e.va(100); e.avisa("touchend", { touches: [] });
+  const suelta = e.ahora;
+  await e.va(70); e.posa();
+  e.pide("banco");                                     // y lo que contesta justo después
+  await e.va(700); assert.deepEqual(e.sale, [], "cayó encima del gesto");
+  await e.va(600);
+  assert.deepEqual(e.sale.map((x) => x[0]).sort(), ["banco", "cuentas", "gastos"]);
+  assert.ok(e.sale[0][1] - suelta >= 900, "salió antes de que la pantalla se quedara quieta");
+  for (let i = 1; i < 3; i++) assert.ok(e.sale[i][1] - e.sale[i - 1][1] >= 50, "salieron de golpe");
+});
+
+test("el repintado de Inicio también espera a que pare, y sin nadie tocando sale al posarse ella", async () => {
+  for (const toca of [false, true]) {
+    const e = await abre(); let inicio = 0;
+    e.c.window.addEventListener("mc-posada", () => { inicio++; });
+    await e.va(300); if (toca) e.toca();
+    await e.va(170); e.posa();
+    assert.equal(inicio, toca ? 0 : 1);
+    await e.va(1000); assert.equal(inicio, 1);
+  }
+});
+
+test("el acuse de lo que se ha subido no espera a que pare: solo a la ardilla", async () => {
+  const e = await abre();
+  e.toca(); e.pide("acuse", true);
+  await e.va(400); e.posa(); await e.va(40);
+  assert.deepEqual(e.sale.map((x) => x[0]), ["acuse"]);
+  e.toca(); assert.equal(e.c.mcEnTierra("otro", true), "otro");
+});
+
+test("si no para de tocar, sale igual a los ocho segundos; con una pausa corta, a los cuatro", async () => {
+  for (const [cada, tope] of [[300, 8200], [600, 4700]]) {
+    const e = await abre();
+    e.posa(); e.toca(); e.pide("cuentas");
+    const desde = e.ahora;
+    for (let t = 0; t < 10000 && !e.sale.length; t += cada) { await e.va(cada); e.toca(); }
+    assert.equal(e.sale.length, 1, "se quedó sin salir");
+    assert.ok(e.sale[0][1] - desde >= 4000 && e.sale[0][1] - desde <= tope, `salió a los ${e.sale[0][1] - desde} ms`);
+  }
+});
+
+test("lo que llega justo al vaciarse la cola tampoco sale pegado a lo anterior", async () => {
+  const e = await abre(), sale = [];
+  e.posa(); e.toca();
+  const mete = (q) => e.c.mcEnCalma(() => sale.push([q, e.ahora]));
+  mete("a"); while (!sale.length) await e.va(10);
+  await e.va(20); mete("b"); mete("c"); mete("d");
+  await e.va(1000);
+  assert.deepEqual(sale.map((x) => x[0]), ["a", "b", "c", "d"], "una vez cada una y en su orden");
+  for (let i = 1; i < 4; i++) assert.ok(sale[i][1] - sale[i - 1][1] >= 50, "salieron pegadas");
+});
+
+/* La respuesta espera y mientras tanto entra otra cuenta con el mismo banco caducado: su aviso no se toca (Chatin, 25/12/2026). */
+test("volver de un banco no quita el aviso de la cuenta que entra mientras se espera", async () => {
+  const app = read("src/modules/11-app-main.js"), a = app.indexOf("  const limpiaCartelReconectado=function(){"), z = app.indexOf("\n  };", a) + 5;
+  assert.ok(a >= 0 && z > a, "no se encontró limpiaCartelReconectado");
+  const banco = [{ aspsp: "Banco Ejemplo", kind: "expired" }];
+  for (const [caso, sesion, dueno, quedan] of [["la misma", "A", "A", 0], ["otra cuenta", "B", "B", 1], ["otra cartera con la misma sesión", "A", "X", 1], ["fuera de sesión", null, undefined, 1]]) {
+    const e = await abre(); e.posa(); e.toca();
+    const c = e.c; c.sessionRef = { current: { user: { id: "A" } } }; c.stateRef = { current: { _historyOwner: "A", bankIssues: banco } };
+    c.set = (f) => { c.stateRef.current = f(c.stateRef.current); };
+    c.issuesTrasReconectar = () => []; c.cloud = { bankLinks: () => Promise.resolve([]).then((v) => c.mcEnTierra(v)) };
+    vm.runInContext(app.slice(a, z) + "\nlimpiaCartelReconectado();", c);
+    await e.va(100); assert.equal(c.stateRef.current.bankIssues.length, 1, "no esperó");
+    c.sessionRef.current = sesion ? { user: { id: sesion } } : null; c.stateRef.current = { _historyOwner: dueno, bankIssues: banco };
+    await e.va(2000); assert.equal(c.stateRef.current.bankIssues.length, quedan, caso);
+  }
+});
+
+test("Ajustes no pinta los bancos pedidos con la cuenta de antes", () => {
+  const src = read("src/modules/10-app-components.js");
+  const a = src.indexOf("    let vez=0;\n    const lee=function(e){"), z = src.indexOf("  },[uid]);", a);
+  assert.ok(a >= 0 && z > a, "no se encontró la lectura de bancos de Ajustes");
+  const pinta = [], pide = [];
+  const c = vm.createContext({ window: { addEventListener() {}, removeEventListener() {} }, set() {}, setBankLinks: (v) => pinta.push(v),
+    cloud: { bankLinks: () => ({ then: (f) => { pide.push(f); return { catch() {} }; } }) } });
+  const sale = vm.runInContext("(function(){" + src.slice(a, z) + "})()", c);
+  pide[0](["mía"]); assert.deepEqual(pinta, [["mía"]]);
+  sale(); pide[0](["de antes"]); assert.equal(pinta.length, 1);
+});
+
+test("la letra del principio aguanta un ajuste roto: siempre queda la clase de la carga", () => {
+  const html = read("src/shell.html"), a = html.indexOf("<script>try{var _k="), z = html.indexOf("</script>", a);
+  assert.ok(a >= 0 && z > a, "no se encontró el guion del principio");
+  for (const [guardado, quiere] of [[null, "mc-cargando text"], ["{", "mc-cargando text"], ["{}", "mc-cargando text"], ['{"settings":{"bigText":true}}', "mc-cargando bigtext"],
+    ['{"settings":{"textSize":"small"}}', "mc-cargando smalltext"], ['{"settings":{"textSize":"dos palabras"}}', "mc-cargando text"], ['{"settings":{"textSize":{"a":1}}}', "mc-cargando text"]]) {
+    const puestas = new Set();
+    // Como el navegador: con espacios lanza y no pone ninguna.
+    const classList = { add: (...v) => { if (v.some((x) => /\s/.test(x) || !x)) throw new Error("InvalidCharacterError"); v.forEach((x) => puestas.add(x)); }, toggle() {}, contains: () => false };
+    const c = vm.createContext({ localStorage: { getItem: (k) => (k === "micartera_v3" ? guardado : null) }, document: { documentElement: { classList, setAttribute() {} }, activeElement: null },
+      innerWidth: 400, innerHeight: 800, navigator: { userAgent: "Android", platform: "", maxTouchPoints: 5 }, matchMedia: () => ({ matches: false }), addEventListener() {} });
+    c.window = c; vm.runInContext(html.slice(a + 8, z), c);
+    assert.equal([...puestas].join(" "), quiere, String(guardado));
+  }
+});
+
+test("al esconder la app sale todo en el acto, aunque una de ellas falle", async () => {
+  const e = await abre();
+  e.posa(); e.avisa("touchstart", { touches: [1] });
+  e.pide("cuentas"); e.c.mcEnCalma(() => { throw new Error("rota"); }); e.pide("gastos");
+  await e.va(500); assert.deepEqual(e.sale, []);
+  e.c.document.hidden = true;
+  assert.throws(() => e.avisa("visibilitychange"), /rota/);
+  await e.va(60);
+  assert.deepEqual(e.sale.map((x) => x[0]), ["cuentas", "gastos"]);
+});
+
+test("las cuatro respuestas de la nube, la puerta de Inicio y los huecos libres pasan por ahí", () => {
+  const nucleo = read("src/modules/00-core.js"), carga = read("src/shell.html");
+  assert.match(nucleo, /\["pullState","pullExpenses","pushState","bankLinks"\][\s\S]{0,240}mcEnTierra\(v,name==="pushState"\)/);
+  assert.match(carga, /window\.__mcVuelo=2;\s*try\{ dispatchEvent\(new Event\("mc-suelo"\)\);/);
+  assert.match(read("src/modules/03-tab-dash.js"), /window\.addEventListener\("mc-posada", on\);/);
+  const idle = nucleo.slice(nucleo.indexOf("function mcScheduleIdle("), nucleo.indexOf("var _mcGastosActive="));
+  assert.match(idle, /const e=mcEnTierra\(\);\s*if\(e\) e\.then/);
 });
