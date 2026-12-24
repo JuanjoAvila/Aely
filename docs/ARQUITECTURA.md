@@ -928,6 +928,29 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
+### El chat de la ardilla: `public/chat.js`, fuera del bundle (23/12/2026)
+
+La hoja que abre la ardilla de Inicio. Cuatro ficheros de `src/lazy/`: `chat-cifras.js` (las cuentas, puras), `chat-ardilla.js`
+(ella: el vuelo del círculo a la cabecera, mirar, asomarse), `chat.js` (hoja, hilo y `window.MC_CHAT`, cuyo contrato va en su
+cabecera) y `chat-preguntas.js` (las tres preguntas). **Ninguna cifra se calcula en el chat:** salen de `dashboardBudgetStats`,
+`cycleTiming` y `cyclePaceState` (Inicio), `planChargesMonth` (Recibos) y `categorySpentByMonth` (Categorías de Gastos); si una
+pantalla cambia su cuenta, el chat cambia con ella. «¿En qué se me va?» compara meses naturales cerrados: el mes en curso y un
+primer mes a medias no sirven para decir que algo ha subido. Sin ningún mes cerrado ni gastos en este, enseña el último mes con
+gastos y lo nombra. Lo que no se sabe sale «—» con el porqué.
+
+`HelpAssistant` (16) sigue llevando lo de siempre (órdenes, temas, permiso de la IA) y le pasa al chat su respuesta ya pintada;
+lo que se pregunta con los botones no sale del móvil. `chat.js` se pide al posar el dedo, no al arrancar; si no llega, se
+espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Mientras espera, «atrás», cambiar de pestaña o
+de cuenta lo anulan. Las respuestas leen los datos de ahora (`helpSnapAhora`), no los de cuando se abrió la hoja. Ampliar el chat es llamar a `MC_CHAT` desde
+otro fichero, sin tocar estos.
+
+**Las que han subido: `public/chat-bajas.js`** (24/12/2026). `chat-bajas.js` (cuentas, vigilancia, aviso) y `chat-bajas-hoja.js`
+(sus hojas); la puerta, `chat-bajas-puerta.js`, va al final de `chat.js`. Aparte porque el aviso tiene que llegar sin abrir el
+chat: `App` (11) lo pide solo si hay algo vigilado y, con cuenta, después de leer la nube. Los cobros son los de `csModelo`
+(calendario). Guarda dos listas en el estado, unidas por `id` en `fusionarEstado3`: `subsVigila` (qué se vigila y desde qué
+día) y `subsAvisado` (la huella de los cargos ya avisados). Van separadas: en la misma fila, quitar la vigilancia en un móvil
+mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
+
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
@@ -952,7 +975,9 @@ Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.j
 hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
 un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
-(`detectSubscriptions`) sigue en 01. `trozosCalienta` los deja leídos en reposo,
+(`detectSubscriptions`) sigue en 01. Y qué marca es cada nombre: `src/lazy/marcas.js` (la única tabla nombre → marca, nombre
+limpio y logo) y `marcas-trazos.js` (los trazos, que genera `npm run logos:inv`; los que no traen los paquetes, con su origen y licencia, en `scripts/marcas-cuadro.mjs`) → `public/marcas.js`. Quien lo pinta es
+`IconoDe` (02), con el icono de la categoría si no llega. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
@@ -965,6 +990,9 @@ Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, 
 `mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
 «Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
 `build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
+Las demás respuestas van en el mismo fichero como `[{id, e}]` (nunca `e` y `v` en la misma fila), con `e` de:
+`dato`, `sabido`, `ayuda`, `apuntada`, `no`, `banco`, `borrar`, `fuera`. Frases fijas y aprobadas, sin servidor:
+el arreglo gana a la respuesta, manda la última y una `e` desconocida (o una app anterior) enseña «Enviado».
 
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
