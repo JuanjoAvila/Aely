@@ -32,8 +32,8 @@
   function enlazar(p, sigue){
     const a=p.args, dueno=A.st.current._historyOwner;
     return escribe(function(s){ return sigue(s)?A.api.aplicaEnlace(s,a):null; },"setExpenseRecibo").then(function(r){
-      // Cambiar de un recibo a otro no tiene Deshacer en la app: aquí tampoco.
-      return r&&{deshacer:a.modo==="cambiar"?null:function(){
+      // Cambiar de un recibo a otro, o quitarle el sitio a otro cargo, no tiene Deshacer en la app: aquí tampoco.
+      return r&&{deshacer:a.modo==="cambiar"||a.cede?null:function(){
         return escribe(function(s){ return s._historyOwner===dueno?desenlaza(s,a):null; },"setExpenseRecibo");
       }};
     });
