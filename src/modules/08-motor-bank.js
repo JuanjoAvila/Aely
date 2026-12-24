@@ -8912,8 +8912,23 @@ function bizumConceptoMarcas(s){
   const out={}; (s&&s.reciboNo||[]).forEach(function(k){ k=String(k||""); if(k.indexOf(BIZUM_CONCEPTO)===0) out[k]=1; });
   return out;
 }
-function bizumConceptoResuelto(marcas,e){
-  return bizumConceptoClaves(e).some(function(k){ return !!marcas[k]; });
+/* Cuántas filas vivas tienen cada identidad. Dos Bizum iguales el mismo día SIN ordinal comparten
+   reciboNoIdentidad: la marca por identidad no dice a cuál de los dos se refería. */
+function bizumConceptoIdentidadesVivas(s,del){
+  const n={};
+  (s.expenses||[]).forEach(function(e){
+    if(!e||!e.id||expenseIsTombstoned(e,del)) return;
+    const k=reciboNoIdentidad(e); n[k]=(n[k]||0)+1;
+  });
+  return n;
+}
+/* La clave por id siempre vale. La clave por identidad solo resuelve la fila si esa identidad es
+   única entre las filas vivas (así la misma fila con otro id en otro móvil sigue sin repreguntarse);
+   si la comparten dos o más, cada una se decide solo por su id. */
+function bizumConceptoResuelto(marcas,e,vivas){
+  const ks=bizumConceptoClaves(e);
+  if(marcas[ks[0]]) return true;
+  return !!marcas[ks[1]] && (!vivas || vivas[reciboNoIdentidad(e)]===1);
 }
 function bizumConceptoDia(v){
   const ms=dateMs(v); if(!isFinite(ms)) return NaN;
@@ -8928,12 +8943,13 @@ function bizumConceptoDia(v){
 function bizumConceptoPendientes(s,hoy){
   if(!s||!Array.isArray(s.expenses)) return [];
   const marcas=bizumConceptoMarcas(s), del=expenseDeletedSet(s);
+  const vivas=bizumConceptoIdentidadesVivas(s,del);
   const fin=bizumConceptoDia(hoy||new Date().toISOString()), ini=fin-BIZUM_CONCEPTO_DIAS;
   return s.expenses.filter(function(e){
     if(!e||!e.id||isManualExpenseSource(e.source)) return false;
     if(!bizumConceptoEsEnviado(e)||bizumConceptoUtil(e)) return false;
     if(e.possibleDup||e.reciboId||e.debtId||e.goalId||e.metaPend||CAT_NEUTRAS[e.category]) return false;
-    if(expenseIsTombstoned(e,del)||bizumConceptoResuelto(marcas,e)) return false;
+    if(expenseIsTombstoned(e,del)||bizumConceptoResuelto(marcas,e,vivas)) return false;
     const d=bizumConceptoDia(e.date); return isFinite(d)&&d>=ini&&d<=fin+1;
   }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
 }

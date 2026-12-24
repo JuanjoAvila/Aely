@@ -109,3 +109,16 @@ test("descartado en otro móvil (marca por el apunte del banco, otro id): no pre
   await page.waitForTimeout(2500);
   await expect(hoja(page)).toHaveCount(0);
 });
+
+test("dos Bizum gemelos sin ordinal: descartado uno en otro móvil (marca por identidad), el otro se sigue preguntando", async ({ page }) => {
+  const a = biz("ga"), b = biz("gb");
+  const k = 'traspasoNo|bizumConcepto|i|["trade_republic","' + a.date.slice(0, 10) + '",20,"Bizum a Marta"]';
+  await seedLoggedInDashboard(page, { expenses: [a, b], reciboNo: [k, "traspasoNo|bizumConcepto|#ga"], reciboNoAt: { [k]: Date.now(), "traspasoNo|bizumConcepto|#ga": Date.now() }, __seedOnce: true });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("bizum-concepto-in")).toHaveCount(1);
+  await expect(hoja(page).locator('[data-bizum="gb"]')).toHaveCount(1);
+  await expect(hoja(page).locator('[data-bizum="ga"]')).toHaveCount(0);
+});

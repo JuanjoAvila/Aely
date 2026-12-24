@@ -114,5 +114,62 @@ test("textos cortos en es, en y ca", ()=>{
   });
 });
 
+/* Gemelos: dos Bizum enviados idénticos el mismo día SIN ordinal comparten reciboNoIdentidad. */
+const I_GEM='traspasoNo|bizumConcepto|i|["trade_republic","2026-12-23",20,"Bizum a Marta"]';
+
+test("gemelos sin ordinal: descartar uno deja el otro pendiente", ()=>{
+  const s=st([biz("a"), biz("b")]);
+  assert.equal(c.reciboNoIdentidad(fila(s,"a")), c.reciboNoIdentidad(fila(s,"b")), "misma identidad");
+  same(ids(s).sort(), ["a","b"]);
+  same(ids(c.bizumConceptoCerrar(s,[fila(s,"a")],1000)), ["b"]);
+  same(ids(c.bizumConceptoCerrar(s,[fila(s,"b")],1000)), ["a"]);
+  same(ids(c.bizumConceptoCerrar(s,s.expenses,1000)), [], "descartar los dos cierra los dos");
+});
+
+test("gemelos sin ordinal: contestar uno no marca el otro", ()=>{
+  const s=st([biz("a"), biz("b")]);
+  const out=c.bizumConceptoGuardar(s,[{e:fila(s,"a"), texto:"cena"}], 1000);
+  assert.equal(fila(out,"a").note, "cena");
+  assert.equal(fila(out,"b").note, undefined);
+  same(ids(out), ["b"]);
+});
+
+test("gemelos sin ordinal: tres iguales, descartar uno deja los otros dos", ()=>{
+  const s=st([biz("a"), biz("b"), biz("c")]);
+  same(ids(c.bizumConceptoCerrar(s,[fila(s,"a")],1000)).sort(), ["b","c"]);
+});
+
+test("con ordinal sigue bien: descartar o contestar uno no toca al otro, y otro móvil lo encuentra", ()=>{
+  const s=st([biz("a",{obOrd:1}), biz("b",{obOrd:2})]);
+  same(ids(c.bizumConceptoCerrar(s,[fila(s,"a")],1000)), ["b"]);
+  same(ids(c.bizumConceptoGuardar(s,[{e:fila(s,"b"), texto:"cena"}],1000)), ["a"]);
+  // Otro móvil, otros ids y con ordinal: cada uno por su identidad.
+  const otro=c.bizumConceptoCerrar(st([biz("a",{obOrd:1}), biz("b",{obOrd:2})]), [biz("a",{obOrd:1})], 2000);
+  const aqui=st([biz("x",{obOrd:1}), biz("y",{obOrd:2})]);
+  same(ids(Object.assign({}, aqui, c.reciboNoUnion(aqui, otro))), ["y"]);
+});
+
+test("otro móvil con identidad única: descartado o contestado allí, aquí con otro id no se repregunta", ()=>{
+  const otro=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 2000);
+  const aqui=st([biz("zzz")]);
+  same(ids(Object.assign({}, aqui, c.reciboNoUnion(aqui, otro))), []);
+  const resp=c.bizumConceptoGuardar(st([biz("a")]), [{e:biz("a"), texto:"cena"}], 3000);
+  const aqui2=st([biz("yyy",{note:"cena", noteEdited:true})]);
+  same(ids(Object.assign({}, aqui2, c.reciboNoUnion(aqui2, resp))), []);
+  // Un gemelo borrado no cuenta como vivo: la fila que queda es única y la identidad vale.
+  const k=I_GEM, soloUno=st([biz("q"), biz("borrada")], {reciboNo:[k], reciboNoAt:{[k]:1000}, deleted:[c.keyOfExpense(biz("borrada"))]});
+  same(ids(soloUno), []);
+});
+
+test("gemelos en otro móvil con otros ids: la identidad compartida no vale y se vuelven a preguntar los dos", ()=>{
+  const otro=c.bizumConceptoCerrar(st([biz("a"), biz("b")]), [biz("a")], 2000);
+  // Mismos ids que allí: solo el descartado queda cerrado.
+  const mismos=st([biz("a"), biz("b")]);
+  same(ids(Object.assign({}, mismos, c.reciboNoUnion(mismos, otro))), ["b"]);
+  // Otros ids: no se sabe cuál de los dos era, así que se pregunta por los dos (antes no se preguntaba por ninguno).
+  const otros=st([biz("x"), biz("y")]);
+  same(ids(Object.assign({}, otros, c.reciboNoUnion(otros, otro))).sort(), ["x","y"]);
+});
+
 console.log(total-fallos+"/"+total+" OK");
 process.exit(fallos?1:0);
