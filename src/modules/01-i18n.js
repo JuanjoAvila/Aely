@@ -5296,6 +5296,19 @@ Object.assign(LANG.ca,{g_rename_paused:"Potser el nom nou només és en aquest m
 Object.assign(LANG.es,{g_mov_reorden:"mantén pulsado para cambiar su orden en el día"});
 Object.assign(LANG.en,{g_mov_reorden:"press and hold to change its order within the day"});
 Object.assign(LANG.ca,{g_mov_reorden:"mantén premut per canviar-ne l'ordre dins del dia"});
+/* LA BIENVENIDA QUE NO LLEGÓ (24/12/2026). Si la primera vez su fichero no carga, se entra en la app igual y queda esta marca
+   en el móvil: al volver a abrirla sale la bienvenida, pero solo si sigue todo por estrenar. En cuanto hay algo hecho,
+   la marca se borra y no vuelve, aunque luego se vacíe la cartera. */
+const BIENV_PEND="_bienvPend";
+function bienvenidaDebida(s){
+  try{
+    if(!localStorage.getItem(BIENV_PEND)) return false;
+    const hay=function(k){ return !!(s[k]&&Object.keys(s[k]).length); };
+    const usada=!mcSinNada(s)||["expenses","fixed","goals","shared","flows","oneoffs","aportaciones","categoryBudgets"].some(hay)||s.budget!==700;
+    if(usada) localStorage.removeItem(BIENV_PEND);
+    return !usada;
+  }catch(e){ return false; }
+}
 function loadState(){
   const saved = mcLoadRaw(mcStateKey());
   if(saved && saved.accounts){
@@ -5313,6 +5326,7 @@ function loadState(){
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
     const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
+    if(bienvenidaDebida(s)) s.onboarded=false;
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
     return s;

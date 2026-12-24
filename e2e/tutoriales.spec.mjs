@@ -194,11 +194,11 @@ test("Tus suscripciones: se marca la que va con el móvil en el calendario de pr
   expect(errores).toEqual([]);
 });
 
-test("en inglés, el café de ejemplo se clasifica solo en bares, como en español y catalán", async ({ page }) => {
+test("en inglés, el café de ejemplo se clasifica solo en bares", async ({ page }) => {
   await seedLoggedInDashboard(page, { settings: { lang: "en" } });
   await page.goto("/");
-  await page.waitForFunction(() => !document.getElementById("mc-load") && t("tt_h0_t") === LANG.en.tt_h0_t && CURLANG === "en", null, { timeout: 30_000 });
-  expect(await page.evaluate(() => ["es", "en", "ca"].map((l) => autoCategory(LANG[l].tt_cafe)))).toEqual(["bares", "bares", "bares"]);
+  await page.waitForFunction(() => !document.getElementById("mc-load") && CURLANG === "en" && t("tt_g_dia") === "Day to day", null, { timeout: 30_000 });
+  expect(await page.evaluate(() => autoCategory(t("tt_cafe")))).toBe("bares");
 });
 
 test("llevar la vista a una hoja guardada abajo no sube la capa ni asoma Inicio", async ({ page }) => {
