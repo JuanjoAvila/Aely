@@ -1,37 +1,5 @@
 [
  {
-  "v": "4.26.356",
-  "d": "2026-12-24",
-  "t": {
-   "es": "Menos tirones al abrir la app",
-   "en": "Smoother right after opening the app",
-   "ca": "Menys estrebades en obrir l'app"
-  },
-  "items": {
-   "es": [
-    "Al abrir la app, los gastos nuevos se juntan poco a poco, para que responda mejor si te mueves enseguida."
-   ],
-   "en": [
-    "When you open the app, new expenses are merged little by little, so it responds better if you start moving around straight away."
-   ],
-   "ca": [
-    "En obrir l'app, les despeses noves s'ajunten a poc a poc, perquè respongui millor si et mous de seguida."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "Cierra la app, ábrela y cambia de pestaña y desliza desde el primer segundo. BIEN: se mueve con menos tirones que antes. MAL: sigue igual, o falta algún gasto."
-   ],
-   "en": [
-    "Close the app, open it, then switch tabs and scroll from the first second. RIGHT: it moves with fewer stutters than before. WRONG: it feels the same, or an expense is missing."
-   ],
-   "ca": [
-    "Tanca l'app, obre-la i canvia de pestanya i llisca des del primer segon. BÉ: es mou amb menys estrebades que abans. MALAMENT: segueix igual, o falta alguna despesa."
-   ]
-  }
- },
- {
   "v": "4.26.355",
   "d": "2026-12-25",
   "t": {
