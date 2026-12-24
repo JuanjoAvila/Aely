@@ -82,6 +82,8 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Las pestañas que no se ven se ponen al día aparte y a trozos (`PaginaAparte`, 23/12/2026).
+  { file: "src/modules/11-app-main.js", specs: ["e2e/pestanas-aparte.spec.mjs"] },
   // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
   // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
   // La cuota y la meta, una sola vez por toque: las puertas de la ficha, en 04.
@@ -1120,6 +1122,7 @@ export const CROSSCUTTING = [
   /* 25/10: el ACK de la nube + cualquier re-render de App = envío y repintado de las cuatro
      pestañas en cada desliz. Lo provoca el sync de estado, no una pantalla. */
   "e2e/rendimiento-ack-nube.spec.mjs",
+  "e2e/volver-cifras-de-ahora.spec.mjs",
   /* Va aquí y no colgando de `04-tab-gastos.js` a propósito: lo que vigila es una regla de CSS
      global (`button{user-select:none}`), y quien la puede romper sin querer es cualquiera que
      toque `src/shell.html` o meta una pantalla nueva, no solo quien toque Gastos. */
