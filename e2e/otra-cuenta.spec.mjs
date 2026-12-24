@@ -4,7 +4,6 @@
  * no llegó a subir la espera para cuando vuelva. */
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
-import { crea, entra, saltar, yaTengo } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 120_000 });
 // En modo parallel (14/12/2026): 23 tests en serie eran 914 s en un solo worker y el trozo 4/6 acababa
@@ -27,11 +26,16 @@ async function recarga(page) { await page.waitForTimeout(800); await page.reload
 async function cierraAvisos(page) { await page.getByRole("button", { name: /^(Entendido|Got it|D'acord)$/i }).first().click({ timeout: 1500 }).catch(() => {}); }
 async function alta(page, mail) {
   await page.goto("/"); await lista(page);
-  await crea(page, mail, CLAVE);
+  await page.locator(".v4-ob-link").nth(1).click();
+  await page.locator('input[type="email"]').fill(mail);
+  await page.locator('input[type="password"]').fill(CLAVE);
+  await page.getByTestId("auth-accept").locator("input").check();
+  await page.getByRole("button", { name: /^(Crear cuenta|Create account|Crea un compte)$/ }).click();
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
   await empieza(page);
 }
 async function empieza(page) {
-  await saltar(page).click();
+  await page.locator(".v4-ob-skip").click();
   await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
@@ -56,13 +60,12 @@ async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesi
   await page.waitForTimeout(1500); // Ajustes se cierra con un Atrás del historial
 }
 async function entrar(page, mail) {
-  if (await yaTengo(page).count()) await entra(page, mail, CLAVE);
-  else {
-    await perfil(page); await page.locator('[data-act="perfil-entrar"]').click();
-    await page.locator('input[type="email"]').fill(mail);
-    await page.locator('input[type="password"]').fill(CLAVE);
-    await page.locator('input[type="password"] ~ button').first().click();
-  }
+  const bienvenida = page.locator(".v4-ob-link");
+  if (await bienvenida.count()) await bienvenida.nth(0).click();
+  else { await perfil(page); await page.locator('[data-act="perfil-entrar"]').click(); }
+  await page.locator('input[type="email"]').fill(mail);
+  await page.locator('input[type="password"]').fill(CLAVE);
+  await page.locator('input[type="password"] ~ button').first().click();
   await expect.poll(() => sesiones(page)).toBe(1);
   await page.waitForTimeout(4500); // la mezcla con la nube va después de entrar
 }
@@ -120,7 +123,7 @@ for (const filaDos of [false, true]) for (const recargas of [false, true])
     await limpiaParaDos(page, nube, suyas);
     await page.waitForTimeout(4000); await recarga(page);
     await limpiaParaDos(page, nube, suyas);
-    if (await saltar(page).count()) await empieza(page);
+    if (await page.locator(".v4-ob-skip").count()) await empieza(page);
     await cierraAvisos(page); await pestana(page, "cartera");
     await expect(raiz(page)).not.toContainText("80,00");
     // Y la 1, al volver, encuentra lo suyo y nada de la 2.
@@ -139,7 +142,7 @@ for (const otra of [true, false]) test("lo que la 1 no llegó a subir la espera:
   expect(antes).not.toEqual(["efectivo:80"]);
   await salir(page); await conRed();
   if (otra) { await entrar(page, DOS); await limpiaParaDos(page, nube, []); await recarga(page);
-    if (await saltar(page).count()) await empieza(page); await efectivo(page, 5);
+    if (await page.locator(".v4-ob-skip").count()) await empieza(page); await efectivo(page, 5);
     await expect.poll(() => enNube(nube, ID2)).toEqual(["efectivo:5"]); await salir(page); }
   await entrar(page, UNO);
   const l = await local(page);
@@ -185,7 +188,7 @@ test("nube frenada y varias cuentas seguidas: lo apuntado sin cuenta es de la pr
     await entrar(page, mail);
     const l = await local(page);
     expect(l.cuentas, mail).toEqual(suyo ? ["efectivo:30"] : []); expect(importes(l), mail).toEqual(suyo ? [9] : []);
-    if (mail === TRES && await saltar(page).count()) await empieza(page);
+    if (mail === TRES && await page.locator(".v4-ob-skip").count()) await empieza(page);
     await salir(page);
   }
   await context.unroute(/rest\/v1\//, frena); await Promise.all(frenadas.map((f) => f()));
@@ -324,7 +327,7 @@ for (const primero of [0, 1]) test("5 y 10 en dos móviles que estrenan la cuent
   const ps = [await cs[0].newPage(), await cs[1].newPage()], redes = [await sinSubir(cs[0]), await sinSubir(cs[1])];
   await alta(ps[0], UNO); const uno = idDe(nube, UNO);
   await ps[1].goto("/"); await lista(ps[1]); await entrar(ps[1], UNO);
-  if (await saltar(ps[1]).count()) await empieza(ps[1]);
+  if (await ps[1].locator(".v4-ob-skip").count()) await empieza(ps[1]);
   await efectivo(ps[0], 5); await efectivo(ps[1], 10);
   await expect.poll(async () => (await local(ps[0])).cuentas).toEqual(["efectivo:5"]);
   await expect.poll(async () => (await local(ps[1])).cuentas).toEqual(["efectivo:10"]);
