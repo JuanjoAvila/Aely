@@ -23,6 +23,9 @@ async function toggle(page){
  const prior=await page.evaluate(()=>mcLoadRaw('micartera_v3').settings.budgetCycle);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('mc-open-settings')));
  const settings=page.locator('.settings-push.open');await expect(settings).toBeVisible();
+ // Ajustes entra deslizándose: un toque a medio camino empezaba en «Dinero» y se soltaba fuera, el grupo no se
+ // abría y la prueba esperaba un minuto a un botón plegado (24/12/2026). Se toca con el cajón ya parado.
+ await settings.evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{}))));
  // Cambiar la preferencia por su botón real también comprueba su persistencia.
  await settings.locator('button.set-row').filter({hasText:/Dinero|Money|Diners/}).first().click();
  await settings.locator('button.set-row').filter({hasText:/Ciclo de cobro|Pay cycle|Cicle de cobrament/}).click();
