@@ -14,7 +14,10 @@ const NOMINAS_VENTANA_DIAS=10;
 function lastPaydayOf(expenses, nowMs, delSet, eligible, agrupa){
   const now=nowMs!=null?nowMs:Date.now();
   const todayEnd=new Date(now); todayEnd.setHours(23,59,59,999);
-  const cut=now-45*86400000;
+  /* Por días de calendario (24/12/2026): el día 45 cuenta entero. Contando desde la hora del cobro, el
+     día 45 la app seguía en el ciclo hasta las 12:00 y el widget ya no. Misma regla en
+     `WidgetPeriod.cycleValid` y en `widgetStart` de ingest; lo vigila tests/ciclo-dia-45. */
+  const cut=new Date(todayEnd.getFullYear(),todayEnd.getMonth(),todayEnd.getDate()-45).getTime();
   // El banco guarda muchas fechas a las 12:00; cobrar hoy por la mañana ya abre el ciclo.
   // Un apunte fechado mañana no puede adelantar ese reinicio. Se recorre sin ordenar/copiar
   // el histórico porque Inicio consulta el presupuesto en cada render.

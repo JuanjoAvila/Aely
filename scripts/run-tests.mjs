@@ -339,6 +339,7 @@ const steps = [
   ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
   ["ciclo-varios-sueldos", ["node", "tests/ciclo-varios-sueldos.test.mjs"]],
+  ["ciclo-dia-45", ["node", "tests/ciclo-dia-45.test.mjs"]],
   ["ciclo-ingreso-recurrente", ["node", "tests/ciclo-ingreso-recurrente.test.mjs"]],
   ["widget-arbitraje", ["node", "tests/widget-arbitraje.test.mjs"]],
   ["native-event-debounce", ["node", "tests/native-event-debounce.test.mjs"]],

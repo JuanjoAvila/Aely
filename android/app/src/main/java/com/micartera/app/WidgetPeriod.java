@@ -16,8 +16,8 @@ import java.util.TimeZone;
 final class WidgetPeriod {
     static final int CONTRACT = 2;
     static final String CICLO = "ciclo", MES = "mes";
-    /** Mismo tope que `lastPaydayOf`: pasado este plazo la app ya no ancla el ciclo. */
-    static final long CICLO_MAX_MS = 45L * 86400000L;
+    /** Mismo tope que `lastPaydayOf`: pasado este día la app ya no ancla el ciclo. */
+    static final int CICLO_MAX_DIAS = 45;
 
     private WidgetPeriod() {}
 
@@ -35,8 +35,17 @@ final class WidgetPeriod {
         return c.getTimeInMillis();
     }
 
+    /**
+     * Por días de calendario, como la app: el día 45 cuenta entero. En milisegundos se cerraba a las
+     * 00:00 del 45, y a las 23:00 del 44 si por medio cambiaba la hora. Se suma sobre la hora de
+     * Madrid y no se redondea al día: `start` son las 00:00 del móvil, que en Canarias son la 01:00.
+     */
     static boolean cycleValid(long start, long now) {
-        return start > 0 && start <= now && now - start <= CICLO_MAX_MS;
+        if (start <= 0 || start > now) return false;
+        Calendar fin = Calendar.getInstance(TimeZone.getTimeZone("Europe/Madrid"));
+        fin.setTimeInMillis(start);
+        fin.add(Calendar.DAY_OF_MONTH, CICLO_MAX_DIAS + 1);
+        return now < fin.getTimeInMillis();
     }
 
     /** La ventana que el widget da por buena AHORA para lo que tiene guardado. */
