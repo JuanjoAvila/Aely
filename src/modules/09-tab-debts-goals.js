@@ -1300,9 +1300,6 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
-// Cada lectura de la nube cambia los sellos del estado: con el memo solo por el objeto, abrir la app o volver a ella
-// rehacía los seis meses dos y tres veces (23/12/2026). Ver `mcMismoEstadoSinSellos`.
-let _gastoRealUltimo=null;
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
@@ -1353,17 +1350,8 @@ function gastoRealMedio(state, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
   // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
-  // El día (el del móvil y el de Madrid, que en Canarias no coinciden) y las categorías aprendidas también deciden qué cargo
-  // es de un recibo, y no están en el estado. «Mi ciclo» no entra: aquí solo se miran meses naturales ya cerrados.
-  // Se miran también con el mismo estado: la app abierta de un día para otro no lo cambia.
-  const mesKey=inicioDeMesMs(nowMs), hoy=new Date().toDateString()+netWorthDay();
-  const vale=function(x){ return !!x&&x.mesKey===mesKey&&x.hoy===hoy&&x.reglas===USER_CAT_RULES; };
-  const hit=state&&_gastoRealMemo.get(state), u=_gastoRealUltimo;
-  if(vale(hit)) return hit.val;
-  if(state&&vale(u)&&mcMismoEstadoSinSellos(u.s,state)){
-    _gastoRealMemo.set(state,u);
-    return u.val;
-  }
+  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
+  if(hit&&hit.mesKey===mesKey) return hit.val;
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
@@ -1412,10 +1400,7 @@ function gastoRealMedio(state, nowMs){
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
     vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
-  if(state){
-    _gastoRealUltimo={s:state,mesKey:mesKey,hoy:hoy,reglas:USER_CAT_RULES,val:val};
-    _gastoRealMemo.set(state,_gastoRealUltimo);
-  }
+  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
   return val;
 }
 
@@ -1537,7 +1522,7 @@ function metaAportacionMes(state, nowMs){
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
       const k=recompensaDe(e);
-      if(k&&k!=="roundup"||dividendoReinvertido(e,state)) return;
+      if(k&&k!=="roundup") return;
       const c=Math.round((Number(e.amount)||0)*100);
       if(!c) return;
       // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco
