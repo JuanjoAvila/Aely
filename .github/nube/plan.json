@@ -1,0 +1,12 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/beta-tirones.spec.mjs e2e/compartir-perezoso.spec.mjs"
+ ],
+ "maquinas": [
+  "grande x1 n10 m8 saltos canal cuadre",
+  "grande x1 n10 m8 saltos canal cuadre",
+  "grande x2 n10 m8 saltos canal cuadre",
+  "grande x2 n10 m8 saltos canal cuadre"
+ ]
+}
