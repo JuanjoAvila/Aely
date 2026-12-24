@@ -207,7 +207,7 @@ function realHandler(name,env){
 function handlerEnv(initial){
   let current=initial,resolveDialog;const pending={current:{}},ref={current:initial},toasts=[],statuses=[];
   const env={canRecognizeWithdrawal:ctx.canRecognizeWithdrawal,withdrawalReceiptLink:ctx.withdrawalReceiptLink,
-    applyRecognizedWithdrawal:ctx.applyRecognizedWithdrawal,withdrawalRowMatches:ctx.withdrawalRowMatches,
+    diaMadrid:ctx.diaMadrid,applyRecognizedWithdrawal:ctx.applyRecognizedWithdrawal,withdrawalRowMatches:ctx.withdrawalRowMatches,
     reconcileConfirmedWithdrawal:ctx.reconcileConfirmedWithdrawal,
     expenseSourceForCloud:ctx.expenseSourceForCloud,fixedPaymentIdentity:ctx.fixedPaymentIdentity,
     expenseBankOf:ctx.expenseBankOf,fixedPaymentModel:ctx.fixedPaymentModel,linkFixedPayment:ctx.linkFixedPayment,
