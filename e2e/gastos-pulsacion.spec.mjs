@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra, esperaNubeQuieta } from "./fixtures.mjs";
 
 /* ORDENAR CON PULSACIÓN LARGA NO SE COME NINGÚN OTRO GESTO DE LA FILA (15/11/2026).
    El asa ⠿ se fue (DIS-14) y la fila entera se mantiene pulsada para ordenar (`gxReorden`). Eso
@@ -20,7 +20,8 @@ const gastos = Array.from({ length: 240 }, (_, i) => ({
 }));
 
 async function abreGastos(page) {
-  await seedLoggedInDashboard(page, { expenses: gastos });
+  // Con la copia del día ya hecha: si no, la app la apunta a los 5 s de abrir y repinta la lista entera dos veces.
+  await seedLoggedInDashboard(page, { expenses: gastos, lastBackup: "2026-09-26" });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"));
@@ -54,6 +55,7 @@ const ordenGuardado = (page) => page.evaluate(() => {
 
 test("deslizar desde el borde derecho de una fila cambia a Plan sin levantarla ni repintar la lista", async ({ page }) => {
   const { fila, cdp } = await abreGastos(page);
+  await esperaNubeQuieta(page); // la respuesta a la primera subida también la repinta
   // Cuántas filas re-crea React mientras dura el desliz: el render de la lista entera las toca todas.
   await page.evaluate(() => {
     window.__filas = 0;
@@ -67,9 +69,9 @@ test("deslizar desde el borde derecho de una fila cambia a Plan sin levantarla n
     await page.waitForTimeout(16);
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  /* Se cuenta lo que pasó MIENTRAS el dedo estaba puesto. Después del cambio de pestaña la lista ya
-     se repinta sola en una tarea ociosa (también con un toque en la barra, sin gesto ninguno), y
-     contarla aquí hacía el test una carrera contra ese reloj (1 de 70 pasadas). */
+  /* Se cuenta lo que pasó MIENTRAS el dedo estaba puesto. La copia del día y la subida del arranque repintan
+     la lista con gesto o sin él, y con la máquina cargada caían aquí en medio (102 filas en Actions el
+     22/12/2026, y 3 de 40 en el ensayo): por eso la copia se siembra hecha y se espera a la nube. */
   expect(await page.evaluate(() => window.__filas), "la lista de Gastos no se repinta por deslizar sobre una fila").toBe(0);
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "plan");
   // Más que la espera de la pulsación: si algo hubiera quedado armado, ya se habría levantado.
