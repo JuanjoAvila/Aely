@@ -33,11 +33,15 @@ function movil(ahora, estado) {
     useState: (v) => { const h = huecos, k = i++; if (!(k in h)) h[k] = typeof v === "function" ? v() : v; return [h[k], (x) => { h[k] = typeof x === "function" ? x(h[k]) : x; }]; },
     useRef: (v) => { const k = i++; if (!(k in huecos)) huecos[k] = { current: v }; return huecos[k]; },
     useEffect: (f) => { const k = i++; if (!(k in huecos)) huecos[k] = f() || true; } };
-  const c = M.c = createLogicSandbox({ React, Date: Reloj, Path2D: class {}, File: undefined, URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} },
+  // Un historial de una sola pestaña: basta para que `_mcBackAdd` y `_mcBackDrop` pongan y quiten su entrada.
+  const pila = [null], historial = { get state() { return pila[pila.length - 1]; }, get length() { return pila.length; },
+    pushState: (e) => { pila.push(e); }, replaceState: (e) => { pila[pila.length - 1] = e; }, back: () => setTimeout(() => { if (pila.length > 1) pila.pop(); if (oyen.popstate) oyen.popstate({ state: historial.state }); }, 0) };
+  const c = M.c = createLogicSandbox({ React, history: historial, location: { href: "https://app.test/" }, Date: Reloj, Path2D: class {}, File: undefined, URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} },
     setInterval: () => 1, clearInterval() {},
     document: { ...base.document, activeElement: null, querySelector: (s) => s === ".botnav-tab.active" ? { getAttribute: () => M.tab } : null,
       createElement: (q) => q === "canvas" ? { getContext: () => g, toBlob: (f) => M.blobs.push(f) } : base.document.createElement() } });
   c.window.addEventListener = (n, f) => { oyen[n] = f; }; c.window.removeEventListener = () => {};
+  for (const n of ["HelpAssistant", "ChatArdilla"]) Object.defineProperty(c.window, n, { get: () => c[n] }); // en el navegador son el mismo objeto
   vm.runInNewContext(PURA, c); vm.runInContext(AYUDA, c);
   vm.runInContext("informeMes=undefined; _mcBackStack=[]; trozosCalienta=function(){};", c);
   c.trozoCarga = (src) => new Promise((ok, no) => M.pedidas.push({ src, no, ok: () => {
@@ -46,6 +50,8 @@ function movil(ahora, estado) {
   c.askConfirm = (o) => new Promise((ok) => M.preguntas.push({ o, ok }));
   M.usuario = (u) => vm.runInContext("mcMiUid=" + JSON.stringify(u), c); M.usuario("a");
   M.capa = (x) => vm.runInContext(x ? "_mcBackStack.push({})" : "_mcBackStack.pop()", c);
+  M.atras = () => vm.runInContext("_mcBackStack", c);
+  M.vuelve = async () => { await respira(); historial.back(); await new Promise((r) => setTimeout(r, 5)); };
   M.vivo = { current: estado };
   vm.runInContext("MC_ASIST", c).st = M.vivo; vm.runInContext("MC_ASIST", c).tt = { netWorth: 1000 };
   const pinta = (f, h) => { huecos = h; i = 0; return f(); }, hHoja = [], hEspera = [];
@@ -56,7 +62,10 @@ function movil(ahora, estado) {
   M.ve(); M.espera();
   M.pregunta = () => oyen["mc-open-help"]({ detail: c.helpOpenDetail(M.vivo.current, { netWorth: 1000 }, null) });
   M.informe = (opt) => c.shareMonthReport(M.vivo.current, { netWorth: 1000 }, (x) => M.avisos.push(x), opt);
-  M.llega = async () => { for (const p of M.pedidas.splice(0)) p.ok(); c.HelpAssistant = function () {}; await respira(); };
+  M.llega = async () => { for (const p of M.pedidas.splice(0)) p.ok(); c.HelpAssistant = c.ChatArdilla = function () {}; await respira(); };
+  // Solo uno de los ficheros: llega, o falla con la red caída.
+  M.uno = (src) => { const n = M.pedidas.findIndex((p) => p.src === src); assert.ok(n >= 0, "se pide " + src); return M.pedidas.splice(n, 1)[0]; };
+  M.pedidos = () => M.pedidas.map((p) => p.src).sort();
   M.blob = async () => { for (const f of M.blobs.splice(0)) f({}); await respira(); };
   return M;
 }
@@ -80,13 +89,31 @@ test("ayuda: la espera se ve, se puede cancelar y no abre después", async () =>
   assert.equal(M.espera(), null); await M.llega(); assert.equal(M.hoja(), null);
 });
 test("ayuda: sin red pregunta si se prueba otra vez, y al decir que sí abre con lo de ahora", async () => {
-  const M = movil(DIA, estado()); M.pregunta(); assert.equal(M.pedidas.length, 1, "se pide al tocar");
-  M.pedidas.shift().no(new Error("red")); await respira(); assert.equal(M.preguntas.length, 1);
+  const M = movil(DIA, estado()); M.pregunta(); assert.deepEqual(M.pedidos(), ["ayuda.js", "chat.js"], "se piden los dos al tocar, una vez cada uno");
+  M.uno("ayuda.js").no(new Error("red")); await respira(); assert.equal(M.preguntas.length, 1);
   M.vivo.current = estado([gasto("2026-12-15T11:00:00Z", 12)]); M.preguntas[0].ok(true); await new Promise((r) => setTimeout(r, 5)); await M.llega();
   assert.equal(M.hoja().snap.remaining, 888);
 });
-test("ayuda: con el fichero ya cargado abre en el mismo toque", () => {
-  const M = movil(DIA, estado()); M.c.HelpAssistant = function () {}; M.pregunta(); assert.equal(M.hoja().snap.remaining, 900); assert.equal(M.espera(), null);
+test("ayuda: con los dos ficheros ya cargados abre en el mismo toque, sin pedir nada", () => {
+  const M = movil(DIA, estado()); M.c.HelpAssistant = M.c.ChatArdilla = function () {}; M.pregunta(); assert.equal(M.hoja().snap.remaining, 900); assert.equal(M.hoja().chat, true);
+  assert.equal(M.espera(), null); assert.deepEqual([M.pedidas.length, M.atras().length], [0, 0]);
+});
+test("ayuda: «atrás» mientras espera la cancela, sin dejar entradas puestas", async () => {
+  const M = movil(DIA, estado()); M.pregunta(); assert.equal(M.atras().length, 1, "hay a qué volver");
+  await M.vuelve(); assert.equal(M.espera(), null); await M.llega(); assert.equal(M.hoja(), null); assert.equal(M.atras().length, 0);
+});
+test("ayuda: «atrás» con la hoja ya bajada y el chat por llegar tampoco abre", async () => {
+  const M = movil(DIA, estado()); M.pregunta(); M.c.HelpAssistant = function () {}; M.uno("ayuda.js").ok(); await respira();
+  assert.equal(M.hoja(), null, "aún espera al chat"); await M.vuelve(); await M.llega(); assert.equal(M.hoja(), null); assert.equal(M.atras().length, 0);
+});
+test("ayuda: dos toques seguidos, una sola hoja y ninguna entrada de «atrás» de más", async () => {
+  const M = movil(DIA, estado()); M.pregunta(); M.pregunta(); assert.equal(M.atras().length, 1);
+  await M.llega(); assert.equal(M.hoja().snap.remaining, 900); assert.equal(M.atras().length, 0);
+});
+for (const falla of [true, false]) test("ayuda: si el chat " + (falla ? "no llega" : "tarda más de 0,9 s") + ", la hoja se abre sin él", async () => {
+  const M = movil(DIA, estado()); M.pregunta(); M.c.HelpAssistant = function () {}; M.uno("ayuda.js").ok(); await respira(); assert.equal(M.hoja(), null);
+  if (falla) M.uno("chat.js").no(new Error("red")); else await new Promise((r) => setTimeout(r, 950));
+  await respira(); assert.equal(M.hoja().snap.remaining, 900); assert.equal(M.hoja().chat, false); assert.equal(M.atras().length, 0);
 });
 
 /* ---- El informe del mes ---- */
