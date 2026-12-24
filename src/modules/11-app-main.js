@@ -516,9 +516,9 @@ function App(){
   const uid = session && session.user ? session.user.id : null;
   mcMiUid=uid;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
-  // Al salir de una cuenta o de una cartera, lo que quedara por ensayar llevaba sus datos: fuera.
-  useLayoutEffect(function(){ return uid?mcEnsayosFuera:undefined; },[uid]);
-  useLayoutEffect(function(){ return state._historyOwner?mcEnsayosFuera:undefined; },[state._historyOwner]);
+  // Al cambiar de cuenta o de cartera, y también al estrenarla, lo que quedara por ensayar llevaba los datos de antes: fuera.
+  useLayoutEffect(function(){ return mcEnsayosFuera; },[uid]);
+  useLayoutEffect(function(){ return mcEnsayosFuera; },[state._historyOwner]);
   useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
   useEffect(function(){obAbsorbedLive.current=true;return function(){obAbsorbedLive.current=false;};},[]);

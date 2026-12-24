@@ -493,3 +493,23 @@ test("salir con hojas por ensayar vacía la cola: no se monta nada de la 1, no s
   const l = await local(page);
   expect([l.cuentas, l.gastos]).toEqual([antes.cuentas, antes.gastos]);
 });
+
+// Y al revés: lo que quedó por ensayar sin haber entrado en ninguna cuenta tampoco vale para la que entra.
+test("entrar con hojas por ensayar de la cartera sin cuenta las tira, y la cartera pasa entera a la que entra", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  nube.usuarios.set(DOS, { id: ID2, email: DOS, clave: CLAVE });
+  await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 12);
+  await expect.poll(async () => importes(await local(page))).toEqual([12]);
+  await page.addInitScript(() => { window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); }; });
+  await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await cierraAvisos(page); await pestana(page, "gastos");
+  await expect.poll(() => page.evaluate(() => _mcEnsayos.length), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => { window.__viejos = _mcEnsayos.slice(); });
+  expect((await local(page)).dueno).toBe(null);
+  await entrar(page, DOS);
+  expect(await page.evaluate(() => _mcEnsayos.filter((x) => window.__viejos.includes(x)).length), "la cola seguía con las hojas de antes de entrar").toBe(0);
+  await page.evaluate(() => window.__dedo(0));
+  const l = await local(page);
+  expect([l.dueno, l.cuentas, importes(l)]).toEqual([ID2, ["efectivo:30"], [12]]);
+  await expect.poll(() => [enNube(nube, ID2), gastosNube(nube, ID2).length]).toEqual([["efectivo:30"], 1]);
+});

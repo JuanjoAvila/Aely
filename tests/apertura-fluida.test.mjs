@@ -42,6 +42,7 @@ function ensayos() {
   };
   env.ensaya = (el) => c.mcEnsayar(el);
   env.fuera = () => c.mcEnsayosFuera();
+  env.quedan = () => vm.runInContext("_mcEnsayos.length", c);
   env.clases = clases;
   return env;
 }
@@ -109,6 +110,32 @@ test("al cambiar de cartera o salir, la cola se vacía y lo que esperaba no lleg
   e.pasa(20000);
   assert.deepEqual(e.hechos.map((x) => x[0]), ["de B"], "se montó una hoja con los datos de la cartera anterior");
 });
+
+// Los efectos de App tal cual, con el ciclo de React: al cambiar la dependencia corre la limpieza de antes y luego el efecto.
+function dueno(e) {
+  const src = read("src/modules/11-app-main.js").split("\n").filter((l) => /^  useLayoutEffect\(.*mcEnsayosFuera/.test(l)).join("\n");
+  assert.ok(src, "no se encontraron los efectos que vacían la cola");
+  const huecos = []; let i = 0;
+  const hook = (f, deps) => {
+    const h = huecos[i++] || (huecos[i - 1] = {});
+    if (h.deps && deps.every((d, k) => Object.is(d, h.deps[k]))) return;
+    if (h.limpia) h.limpia();
+    h.deps = deps; h.limpia = f();
+  };
+  const f = vm.runInNewContext("(function(uid,state){" + src + "})", { useLayoutEffect: hook, mcEnsayosFuera: e.fuera });
+  return (uid, owner) => { i = 0; f(uid, { _historyOwner: owner }); };
+}
+for (const [caso, de, a] of [["sin dueño entra B", [null, undefined], ["B", "B"]], ["con B dentro, la cartera sin dueño pasa a ser suya", ["B", undefined], ["B", "B"]],
+  ["de A a B", ["A", "A"], ["B", "B"]], ["A sale", ["A", "A"], [null, undefined]]])
+  test("la cola se vacía al cambiar de dueño: " + caso, () => {
+    const e = ensayos(), pinta = dueno(e);
+    e.pasa(1000); e.avisa("mc-splash-gone");
+    pinta(...de); e.avisa("touchstart", { touches: [1] }); e.ensaya("vieja"); e.ensaya("vieja 2");
+    pinta(...de); assert.equal(e.quedan(), 2, "un repintado sin cambio de dueño no tira nada");
+    e.pasa(3000); pinta(...a); assert.equal(e.quedan(), 0, "la cola seguía con las hojas de antes");
+    e.ensaya("nueva"); e.avisa("touchend", { touches: [] }); e.pasa(20000);
+    assert.deepEqual(e.hechos.map((x) => x[0]), ["nueva"]);
+  });
 
 test("antes de cada montaje se mira si hay una hoja abierta, también en el primero", () => {
   const e = ensayos();
