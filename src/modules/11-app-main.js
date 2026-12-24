@@ -785,14 +785,17 @@ function App(){
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
       const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
-      let incoming=leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      // Con la lectura preparada y nada tocado desde entonces, lo de aquí ya está hecho: repetirlo eran 70 ms a CPU ×4 (24/12/2026).
+      const hechas=lecturaVale(preparada,stateRef.current)&&preparada.leidas===leidas?preparada:null;
+      let incoming=hechas?hechas.incoming:leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
-      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
+      const claveDe=hechas?hechas.clave:keyOfExpense;
+      const tableKeys=hechas?hechas.tabla:{}; if(!hechas) incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
       // Una versión retirada del nombre sigue siendo una fila remota real del mismo titular.
       // La cobertura no presume banco/cuenta/referencia ni acepta importes no finitos.
-      const tableRenames=Object.create(null);
+      const tableRenames=Object.create(null), renombradas=new Set();
       const renameCoverageKey=function(e){
         if(!e||!isExpenseUuid(e.id)||typeof e.amount!=="number"||!Number.isFinite(e.amount)||e.amount===0||
           !expenseKnownIdentity(e)||typeof e.obAcc!=="string"||!e.obAcc.trim()||typeof e.extId!=="string"||!e.extId.trim())return "";
@@ -800,11 +803,12 @@ function App(){
         // Misma normalización canónica de ordinal que el lector, no identidad literal de un inválido.
         return key?JSON.stringify([e.id,key.split("|")[1],String(e.date),e.amount,obOrdinalOf(e)]):"";
       };
-      if(delSet&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
+      // Sin ningún nombre retirado no hay nada que buscar en la tabla.
+      if(delSet&&Object.keys(delSet).some(function(k){ return k.indexOf("expense-rename|")===0; })&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
         (Array.isArray(rows)?rows:[]).forEach(function(raw){
           if(!raw||raw.user_id!==readOwner||!isExpenseUuid(raw.id))return;
-          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=renameCoverageKey(e);
-          if(key&&delSet[key]&&coverage)tableRenames[coverage]=1;
+          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=key&&delSet[key]&&renameCoverageKey(e);
+          if(coverage){tableRenames[coverage]=1;renombradas.add(e.id);}
         });
       }
       // Una fila local con lápida nunca vuelve en `incoming` (se filtra arriba), así que sin esta
@@ -813,9 +817,11 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
-        const id=tableKeys[keyOfExpense(e)];
-        if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
+        if(e.amount===0) return;
+        const id=tableKeys[claveDe(e)];
+        // La que ya está tal cual en la tabla, que son casi todas, no necesita mirar lápidas ni nombres viejos.
+        if(id&&id===e.id || renombradas.has(e.id)&&tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        if(!id) backfill.push(e); else tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.

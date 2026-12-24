@@ -1,0 +1,10 @@
+{
+ "rojos": [],
+ "verdes": [],
+ "maquinas": [
+  "vacia solounit trozo=1/4",
+  "vacia solounit trozo=2/4",
+  "vacia solounit trozo=3/4",
+  "vacia solounit trozo=4/4"
+ ]
+}
