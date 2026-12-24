@@ -600,7 +600,7 @@ enMovil("PD4 · cuota de este mes antes de guardar", async (page, lg) => {
   await hoja.locator('[data-act="hoja-guardar"]').scrollIntoViewIfNeeded();
   await captura(page, "04-deuda", lg);
   await expect.soft(hoja.getByTestId("debt-this-month")).toContainText({
-    es: "la cuota de este mes", en: "this month’s payment", ca: "la quota d’aquest mes"
+    es: "la cuota de este mes", en: "this month's instalment", ca: "la quota d’aquest mes"
   }[lg]);
   await hoja.locator('[data-act="hoja-guardar"]').click();
   // La fila da la cuota. La cabecera indica el saldo pendiente.

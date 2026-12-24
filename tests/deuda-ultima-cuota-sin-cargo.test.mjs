@@ -56,7 +56,7 @@ test("último mes, con el cargo real casado: en «Ya pagados» con lo cobrado",(
   assert.equal(fila(p.paidBills).length,1);
   assert.equal(fila(p.paidBills)[0].paidAmount,174.48);
 });
-test("último mes: «A dónde va tu sueldo» cuenta la cuota en Deudas (3 cuotas → aquí 2) y en lo que queda por pagar",()=>{
+test("último mes: «A dónde va tu nómina» cuenta la cuota en Deudas (3 cuotas → aquí 2) y en lo que queda por pagar",()=>{
   const r=nov.planReparto(escenario(),{});
   assert.equal(r.nDeu,2,"910,85 + gimnasio");
   assert.equal(r.deu,91085+17448,"Deudas = 1.085,33");
