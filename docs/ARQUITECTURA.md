@@ -879,6 +879,11 @@ con menos margen y la respuesta local no pueden discrepar. Una deuda sin día si
 pendiente, pero nunca se convierte en una fecha visible inventada. Un saldo ausente conserva el
 estado desconocido; no se normaliza a cero.
 
+Inicio, el saldo y «Puedes gastar» del widget siguen esa misma regla con una deuda sin día (`debtSinDia`, 07):
+está pendiente hasta que se marca a mano su cargo o se le pone día. El `value` de las cuentas se sigue anclando
+con el día 1, como en las versiones anteriores; `cuotasSinDiaEnElSaldo` suma al pintar lo que aún no ha salido,
+solo si el `value` viene de antes de este mes. Al cerrar el mes la cuota se resta, como un recibo sin día.
+
 Inicio y la clasificación de fijos de Plan usan `fixedPaymentState` para separar fecha prevista
 y evidencia de pago (INC-3009-01). Un cargo BOOK hasta hoy, del banco y mes, con nombre/importe
 compatibles solo acredita pago si hay un único cargo y recibo/cuenta compatible. El importe puede

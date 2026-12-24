@@ -986,11 +986,13 @@ function dayIn(e,m,y){
 // día simple (objetos sin schedule: deudas)
 const dayOf=(e)=> (e&&e.day)||null;
 // Deudas sin día explícito: día 1 (entran en el motor de líquido como los fijos; antes quedaban
-// fuera hasta cerrar mes — bug #2 «deuda no dinámica»).
+// fuera hasta cerrar mes — bug #2 «deuda no dinámica»). Ese 1 sirve para anclar el saldo, casar cargos
+// y avisar la víspera, no para dar la cuota por pagada (`debtSinDia`).
 // Con año y mes, el día de ESE mes (`diaDelMes`); sin ellos, el guardado (la ficha lo edita tal cual).
 // Con el estado (`s`), el día que cobra el banco de verdad si no es el escrito (`debtDiaBanco`).
 function debtChargeDay(d,y,m,s){ const dd=dayOf(d), n=(dd!=null && dd>0) ? dd : 1; if(!y) return n;
   const b=s&&dd!=null?debtDiaBanco(s,d,y,m):null; return diaDelMes(b?b.dia:n,y,m); }
+function debtSinDia(d){ return !(Number(dayOf(d))>0); }
 /* EL DÍA QUE COBRA EL BANCO (fallo real 08/12/2026: «Coche» con día 2 que VW Bank cobra el 9; el 8
    Recibos ya decía «Sin cargo del banco»). Con cargos de meses anteriores vinculados a la deuda
    (`debtId`, Gastos › Deudas), manda el día de los últimos (hasta 3 meses, el más repetido; empate, el
@@ -1047,11 +1049,13 @@ function debtDiaBanco(s,d,y,m){
    1/12/2026). Antes Inicio la daba por pagada en cuanto pasaba su día, también con 195 de 660 cobrados:
    salía de «Próximos» y del previsto con 465 € aún por salir del banco, mientras Recibos y Plan ya
    decían «faltan 465». Con trozos manda `debtPaymentState` y la misma resta que ellos (`cuotaFaltaDe`);
-   sin trozos, la fecha como siempre. Sin estado (`s`), solo la fecha. → {paid, pagado, falta}. */
+   sin trozos, la fecha como siempre. Sin estado (`s`), solo la fecha. → {paid, pagado, falta}.
+   Sin día no hay fecha que la pague: Inicio la daba por hecha desde el día 1 mientras Recibos la esperaba
+   (PR 337, 24/12/2026). Pendiente hasta que él marque el cargo o le ponga día, como en Recibos. */
 function debtCuotaPartes(s,d,y,m,today){
   const q=debtCuotaIn(d,y,m), st=s?debtPaymentState(s,d,y,m,today):null;
   if(st&&!st.paid&&st.parcial){ const falta=cuotaFaltaDe(q,st.parcial); return {paid:false,pagado:Math.round((q-falta)*100)/100,falta:falta}; }
-  const paid=!!(st&&st.paid) || debtChargeDay(d,y,m,s)<=today;
+  const paid=!!(st&&st.paid) || !debtSinDia(d)&&debtChargeDay(d,y,m,s)<=today;
   return {paid:paid,pagado:paid?q:0,falta:paid?0:q};
 }
 function isDebtPaidThisMonth(d,today,s,y,m){ return debtCuotaPartes(s,d,y,m,today).paid; }
@@ -1276,6 +1280,30 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
   });
   porClave.set(clave, devuelve);
   return devuelve;
+}
+// Lo que falta por cobrar este mes en un banco de las cuotas sin día (con su pago final).
+function cuotasSinDiaPorCobrar(s, ent, y, m, t){
+  return (s.debts||[]).reduce(function(a,d){
+    if(!d||!debtSinDia(d)||(d.account||"sabadell")!==ent||!debtActive(d)) return a;
+    const cp=debtCuotaPartes(s,d,y,m,t);
+    return cp.paid?a:a+cp.falta+debtBalloonIn(d,y,m);
+  },0);
+}
+/* LA CUOTA SIN DÍA NO HA SALIDO TODAVÍA (PR 337, 24/12/2026). `monthNetForAccount` la resta desde el día 1
+   y no se toca: con esa regla anclan el `value` todos los clientes, y uno anterior comparte la cuenta (lo
+   mismo que `cobrosLeidosDelMes`). Lo que sobra se SUMA al pintar, sin guardarlo. Solo si el `value` viene
+   de antes de este mes: anclado este mes, la resta ya es neutra y sumarla enseñaría la cuota de más. Lo
+   tecleado y el puente de TR llevan su hora (`saldoLeidoAt`). Del banco vale la hora en que el móvil aplicó
+   la respuesta (`lastBankSync`), no la del saldo, que el día 1 puede ser de ayer; sin ella no se suma.
+   Con el mes cerrado se resta, como un recibo sin día. */
+function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
+  const c=cuentaDelNetoDeBanco(s.accounts, ent);
+  if(t==null||!c||!(s.debts||[]).some(function(d){ return d&&debtSinDia(d); })) return 0;
+  const delBanco=!!(c.bankIban||c.bankUid||c.balSaldo!=null), sync=Number(s.lastBankSync)||0;
+  if(delBanco&&!(sync>0)) return 0;
+  const ancla=Math.max(Date.parse(c.saldoLeidoAt)||0, delBanco?sync:0);
+  if(ancla>0){ const a=new Date(ancla); if(a.getFullYear()*12+a.getMonth()+1>=y*12+m) return 0; }
+  return cuotasSinDiaPorCobrar(s, ent, y, m, t);
 }
 /* ¿El «Tienes hoy» de su banco lleva ya restado este recibo (TU parte, `occAmountIn`)? Solo en un
    banco con cuenta de recibos (las de gasto diario no llevan `paidNet`) y con `fixedRestaDelSaldo`.

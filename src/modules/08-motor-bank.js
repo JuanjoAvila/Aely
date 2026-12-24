@@ -1465,7 +1465,9 @@ function debtPaymentState(s,d,y,m,today){
   var esperado=day==null?null:debtChargeDay(d,y,m,s);
   // Lo que hace falta para que una fila cuente como cobro de esta deuda, sea la cuota o un trozo.
   var base=function(x){
-    if(!unique||day==null) return false;
+    // Sin día no se adivina de qué mes es un cargo que enlazó el motor. El que él marcó a mano sí la paga
+    // (decisión de la 4.26.200), en el mes del cargo: si no, no habría forma de darla por cobrada.
+    if(!unique||day==null&&!(x&&x.debtManual)) return false;
     // amount ya está normalizado a EUR; origCur solo conserva el rastro bancario. Un
     // esquema externo que aún rotule amount con otra moneda no acredita euros.
     if(x&&(x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return false;
@@ -1505,6 +1507,7 @@ function debtPaymentState(s,d,y,m,today){
        175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
        Ahí basta un importe parecido (`recAmtClose`), el mismo margen con el que el motor la enlazó. */
     if(!x.debtManual&&Math.round(target*100)!==Math.round(Number(x.amount)*100)&&!(ultima&&recAmtClose(target,Number(x.amount)))) return false;
+    if(day==null) return diaMadrid(x.date).slice(0,7)===y+"-"+String(m).padStart(2,"0");
     var charge=cuotaCargoCercano(d,dateMs(diaMadrid(x.date)));
     return charge.key===y+"-"+m&&charge.dias<=CUOTA_ALIAS_DIAS;
   });
@@ -1746,8 +1749,8 @@ function planChargesMonth(s,m,y,today){
     // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
     if(!debtCuentaEnMes(d,y,m)) return;
     var b=d.account||"sabadell";
-    // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
-    // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
+    // Sin day: pendiente con día desconocido. NO usar debtChargeDay (su día 1 de respaldo
+    // marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
     var status=debtPaymentState(s,d,y,m,today),dy=status.day,p=status.paid;
     var vencida=!p&&dy!=null&&dy<today;
     var a=debtCuotaIn(d,y,m), desc=a>0?deudaDescuentoMes(s,d,y,m,today):null;
@@ -2647,12 +2650,12 @@ function planCoverState(totals, bankEnt, biggestPendingAmt, pendingBills){
   var ent=bankEnt||null;
   var min=ent!=null&&totals.minByBank?totals.minByBank[ent]:null;
   var minDay=ent!=null&&totals.minDayByBank?totals.minDayByBank[ent]:null;
-  // Sin tocar 11: las cuotas sin día no entran en minByBank (cae a día 1 «pagado»).
+  // Las cuotas sin día no entran en minByBank: `pendingWalkEvents` solo lleva las que tienen fecha.
   // La portada las descuenta aquí del mínimo y deja el día desconocido.
   if(ent!=null&&min!=null&&isFinite(min)){
     (pendingBills||[]).forEach(function(x){
       // Fijos y puntuales sin día ya entran en `minByBank` como evento del día 0. Solo las
-      // cuotas caen a «pagadas el día 1» en el motor y necesitan este ajuste (review 24/9).
+      // cuotas se quedan fuera y necesitan este ajuste (review 24/9).
       if(!x||x.bank!==ent||(x.kind!=="debt"&&x.kind!=="balloon")) return;
       if(x.day==null||!(Number(x.day)>0)){
         min-=x.bankAmt!=null?Number(x.bankAmt)||0:Math.abs(Number(x.amount)||0);
