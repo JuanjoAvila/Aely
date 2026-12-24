@@ -7106,6 +7106,9 @@ function mergeGoalsThreeWay(base,local,remote,c){
         const x=goalSyncNum(left.g.saved),y=goalSyncNum(sl+af); choca={total:y===x?goalSyncNum(sr+af):y,queda:x,dos:true};
         suyo=goalSyncNum((left.g.saved||0)-af); g.marca={m:"?",s:suyo,id:"?"+idB}; if(idB) g.marca.de=idB;
       }
+      // Apartada en lo confirmado y de vuelta con otra cifra que no firma nadie: también es de un móvil sin actualizar. Aquí y no solo en «en
+      // las dos listas»: si otro móvil lee antes, la nube ya llega con una sola y este se quedaba sin su copia (fila 65).
+      if(old.q && !right.q && rw && !goalSyncVale(right.g,ar)) choca={total:goalSyncNum(left.g.saved),queda:goalSyncNum(right.g.saved)};
       const lu=goalSyncEscrita(left.g,old.g,al,ab)||nuevo(L,R,id), ru=goalSyncEscrita(right.g,old.g,ar,ab)||nuevo(R,L,id);
       q=old.q?!!(left.q&&right.q):left.q&&right.q?true:left.q?!ru:right.q?!lu:false;
     }

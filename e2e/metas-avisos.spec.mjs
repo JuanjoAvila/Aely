@@ -13,6 +13,8 @@ const ficha = (page) => page.getByTestId("plan-meta-ficha");
 const copia = (page) => ficha(page).getByTestId("meta-copia");
 const aviso = (page) => page.locator(".toast.toast-toca");
 const aqui = (page) => page.evaluate(() => loadState().goals.find((g) => g.id === "v").saved);
+// El del choque lo cuenta un toast corriente: solo el de «entraron reservas» lleva a la meta al tocarlo.
+const choque = (page) => page.locator(".toast", { hasText: "Cambiaste metas o reservas en dos móviles a la vez" });
 const nube = (page) => page.evaluate(() => window.__e2eCloudRows.app_state[0].data.goals.find((g) => g.id === "v").saved);
 
 async function arranca(page) {
@@ -35,25 +37,24 @@ async function abreFicha(page) {
   await page.locator('[data-goal-id="v"]').first().click();
   await expect(ficha(page)).toBeVisible();
 }
-// Lo que hace el otro móvil, ya subido: este aún no lo ha leído.
-const otroMovil = (page, que) => page.evaluate((que) => {
+// Lo que hace el otro móvil, ya subido: este aún no lo ha leído. Con `toca`, además se pulsa «Aportar» aquí.
+const otroMovil = (page, que, toca) => page.evaluate(([que, toca]) => {
   const f = window.__e2eCloudRows.app_state[0], d = JSON.parse(JSON.stringify(f.data)), ahora = Date.now() + 1000, i = d.goals.findIndex((g) => g.id === "v");
   if (que === "aporta") d.goals[i] = goalSuma(d, d.goals[i], 50, "otro-movil");
   else { d.reservaLog = (d.reservaLog || []).concat([{ id: "e1", ruleId: "rx", goalId: "v", name: "Reserva", amount: 50, aportado: 50, date: new Date(ahora).toISOString(), incomeKey: "e1" }]); d.goals[i].saved += 50; }
   d._savedAt = ahora; window.__e2eCloudRows.app_state[0] = Object.assign({}, f, { data: d, updated_at: new Date(ahora).toISOString() }); window.__e2ePersistCloud();
-}, que);
-async function aporta(page, n) {
-  await ficha(page).locator('[data-act="ficha-aportar"]').click();
-  const hoja = page.locator(".v4-sheet").filter({ has: page.locator(".v4-apuntar-amt") });
-  await padTeclea(hoja, n);
-  await hoja.locator(".v4-cta").click();
-}
+  if (toca) document.querySelector(".v4-apuntar-amt").closest(".v4-sheet").querySelector(".v4-cta").click();
+}, [que, !!toca]);
 // Los dos suman 50 a la vez: queda lo del otro y lo de aquí espera en la ficha.
 async function pierdeUnAporte(page) {
   await abre(page); await abreFicha(page);
-  await otroMovil(page, "aporta"); await aporta(page, "50");
-  await expect(aviso(page)).toBeVisible({ timeout: 20_000 });
-  expect(await aqui(page)).toBe(150);
+  await ficha(page).locator('[data-act="ficha-aportar"]').click();
+  const hoja = page.locator(".v4-sheet").filter({ has: page.locator(".v4-apuntar-amt") });
+  await padTeclea(hoja, "50");
+  // Lo del otro y el toque de aquí, en la misma tarea: si la app llega a leer en medio, son dos aportes seguidos y no se pierde ninguno.
+  await otroMovil(page, "aporta", true);
+  await expect(choque(page)).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => aqui(page)).toBe(150);
 }
 
 test("el total puesto aquí y una reserva del otro móvil: el aviso lo cuenta y al tocarlo abre la meta", async ({ page }) => {
@@ -78,7 +79,6 @@ test("el total puesto aquí y una reserva del otro móvil: el aviso lo cuenta y 
 
 test("un aporte perdido: se ofrece en la ficha, sigue tras recargar y se suma una sola vez", async ({ page }) => {
   await pierdeUnAporte(page);
-  await aviso(page).click();
   await expect(copia(page)).toContainText("Aportaste 50,00 €");
   await esperaNubeQuieta(page); await page.reload(); await arranca(page); await abreFicha(page);
   await expect(copia(page)).toHaveCount(1);
@@ -93,7 +93,6 @@ test("un aporte perdido: se ofrece en la ficha, sigue tras recargar y se suma un
 
 test("un aporte perdido que no se quiere sumar: se quita, no toca la cifra y no vuelve al recargar", async ({ page }) => {
   await pierdeUnAporte(page);
-  await aviso(page).click();
   await copia(page).locator('[data-act="copia-quitar"]').click();
   await expect(copia(page)).toHaveCount(0);
   await esperaNubeQuieta(page); expect(await nube(page)).toBe(150);

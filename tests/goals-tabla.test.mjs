@@ -33,6 +33,9 @@ const MUT = [
   // Los avisos: 72 y 71.
   ["&&String(x.id).indexOf(\"mensual|\")!==0", ""],
   ["return m.mias.filter(", "return [].filter("],
+  // La copia de la que devuelve un móvil sin actualizar: fila 65, quien la tenía apartada y quien ve las dos listas.
+  ["if(old.q && !right.q && rw && !goalSyncVale(right.g,ar)) choca=", "if(false) choca="],
+  ["if(right&&!right.q&&doble&&", "if(false&&"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";

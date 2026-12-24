@@ -11,8 +11,7 @@ const MUT = [
   ["y===x?goalSyncNum(sr+af):y", "x"],
   // El mismo total con asientos distintos no se vuelve a sumar: filas 26 a 29.
   ["sl!==sr && goalSyncNum(left.g.saved)===goalSyncNum(right.g.saved) && !goalSyncVale(w,rw?ar:al)", "false"],
-  // Vuelve de apartada con la cifra del viejo: filas 5 y 10 a 12.
-  ["if(right&&!right.q&&doble&&", "if(false&&"],
+  // Que vuelva de apartada con la cifra del viejo lo cubren dos reglas a la vez: sus mutantes, en goals-tabla (fila 65).
   // Una pérdida, una copia: la respuesta perdida.
   ["&&!conflicts.some(k=>k.goalId===id&&k.copia&&k.copia.total===goalSyncNum(doble.saved))", ""],
 ];
