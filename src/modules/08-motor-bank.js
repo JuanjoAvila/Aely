@@ -7419,12 +7419,6 @@ function convivenciaQuitarPrevision(s){
   if(!convivenciaFlujo(s)) return s;
   return Object.assign({}, s, {flows:s.flows.filter(function(f){ return !(f&&f.hogar&&f.id===CONV_FLUJO_ID); })});
 }
-// El banco donde suele entrar: el de la última aportación apuntada, o null.
-function convivenciaBancoHabitual(s){
-  let best=null;
-  (s.expenses||[]).forEach(function(e){ if(e&&CAT_HOGAR_IN[e.category]&&(!best||dateMs(e.date)>dateMs(best.date))) best=e; });
-  return best?expenseBankOf(best):null;
-}
 /* COPIA EN LA NUBE ANTES DEL CORTE (`state_backups`, la misma de cada día): si el corte saliera mal,
    se restaura desde Ajustes › Copias. Sin nube, en el banco de pruebas o con un estado de otra
    cuenta no hay copia que hacer ("sin-nube"); deshacer sigue valiendo (`convivencia.migracion`).

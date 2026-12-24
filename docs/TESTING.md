@@ -1935,6 +1935,8 @@ Suscripciones, calendario (23/12/2026): `tests/calendario-subs.test.mjs` prueba 
 
 Logos de los cobros (24/12/2026): `tests/marcas-logos.test.mjs` prueba la tabla con nombres que engañan (una marca dentro de otra palabra, dos a la vez, pasarelas, palabras corrientes) y que cada logo tenga su trazo; `e2e/gastos-subs-logos.spec.mjs` mira en Suscripciones el logo, el icono o las iniciales de cada fila, la ficha, «Añadir una incluida» y el lienzo, y que sin la tabla la pantalla siga entera. `logos-inversiones --check` avisa si los trazos no son los de los paquetes.
 
+Iconos de gastos y recibos (24/12/2026): `tests/recibo-nombre-limpio.test.mjs` prueba cuándo un recibo se lee con el nombre de la marca (solo si sigue con el texto del banco) con el estado congelado, y que nada fuera de lo pintado lo use; `e2e/gastos-recibos-iconos.spec.mjs` mira el logo, el icono o las iniciales en la lista de Gastos, la ficha, Recibos, su ficha, Tus recibos y el modo sencillo, que buscar por el texto del banco siga encontrando el recibo, que lo guardado no cambie y que sin la tabla todo siga entero.
+
 
 
 ## Apuntes del mes siguiente
@@ -2142,9 +2144,6 @@ con `--mutante=<n>` cambia una cifra y tiene que ponerse roja. `e2e/ardilla-chat
 pantalla y los compara, también sin red; y mira que sin `chat.js` se abra la hoja de siempre, que mientras se le espera dos toques
 abran una sola y «atrás», cambiar de pestaña o de cuenta no abran ninguna, que lo que entra con ella abierta cuente, que el dedo por las barras no cambie
 de pestaña, que los importes ocultos lo estén, que atrás la cierre y que quepa con la letra «Enorme» a 360 px en es/en/ca.
-«Ver cuáles han subido»: `tests/chat-bajas.test.mjs` (qué es una subida, de quién es cada cargo, un aviso por cargo, y que lo
-vigilado sobreviva a juntar dos móviles, a la copia y a cambiar de móvil) y `e2e/chat-bajas.spec.mjs` (marcar, página de baja,
-el aviso una sola vez, los puntos de las barras y la letra «Enorme» a 360 px).
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
