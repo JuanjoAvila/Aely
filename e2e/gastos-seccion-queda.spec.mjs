@@ -216,6 +216,8 @@ const PUERTAS = {
   "la ayuda, «Abrir Gastos»": async (page) => {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-help", { detail: {} })));
     const hoja = page.locator(".aely-help-sheet");
+    // Los temas de ayuda van tras «Más ayuda» desde el chat de la ardilla.
+    await hoja.locator(".ch-mas").click();
     await hoja.locator(".aely-help-topic").filter({ hasText: await page.evaluate(() => t("help_categories")) }).click();
     await hoja.getByTestId("help-cta").click();
   },
