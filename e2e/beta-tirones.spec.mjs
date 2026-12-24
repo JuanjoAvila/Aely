@@ -65,6 +65,32 @@ test("la beta apunta el nombre, el motivo y el dedo de cada trozo, y se lee en u
   expect((await guardado(page)).h).toBe(x.h);
 });
 
+// Tras tocar o soltar, el navegador puede retener los mensajes hasta el fotograma siguiente: esa espera salía apuntada
+// como trozos de 16-20 ms de «dibujo». Con dedos de verdad sólo pasa a ratos, así que aquí se retienen siempre.
+test("la espera al fotograma tras tocar no se apunta como trabajo", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    const manda = MessagePort.prototype.postMessage, luego = window.__luego = window.setTimeout;
+    let toque = -1e9; window.__retenidos = 0;
+    addEventListener("touchstart", () => { toque = performance.now(); }, true);
+    MessagePort.prototype.postMessage = function (d, ...x) {   // sólo los suyos: los del apuntador llevan número
+      if (typeof d !== "number" || performance.now() - toque > 5) return manda.call(this, d, ...x);
+      window.__retenidos++; luego(() => manda.call(this, d), 18);
+    };
+  });
+  await abre(page, "beta");
+  await page.evaluate(async () => {
+    for (let i = 0; i < 20; i++) {
+      const e = new Event("touchstart", { bubbles: true }); e.touches = [{ clientX: 200, clientY: 4 }]; document.body.dispatchEvent(e);
+      await new Promise((f) => window.__luego(f, 60));   // el del navegador: que cada toque llegue solo, como los de verdad
+    }
+  });
+  await page.waitForFunction(() => localStorage.getItem("_mcTirones"), null, { timeout: 20_000 });
+  expect(await page.evaluate(() => window.__retenidos)).toBeGreaterThanOrEqual(10);
+  const esperas = (await guardado(page)).c.filter((c) => c[3] === "dedo" && c[5].dibujo > c[1] * 0.8);
+  expect(esperas).toEqual([]);
+});
+
 test("sin la beta no se apunta ni se carga nada", async ({ page }) => {
   await abre(page, null);
   expect(await page.evaluate(() => typeof window.mcApunta)).toBe("undefined");
