@@ -4,7 +4,7 @@ const YM=2026*12+10;
 const debt={id:"fam",name:"Préstamo sintético",monthly:260,amort:300,months:20,value:6000,account:"sabadell",day:20,asOf:YM-1};
 const share={id:"pe_fam",n:"Familia",via:"debt",debtId:"fam",amt:40};
 const bill={id:"fibra",name:"Fibra",amount:50,bankAmount:90,freq:"mes",day:20,account:"sabadell",reparto:[share]};
-const messages={es:"Quita primero el descuento del recibo compartido y luego pon el interés.",en:"First remove the discount from the shared bill, then set the interest.",ca:"Treu primer el descompte del rebut compartit i després posa l'interès."};
+const messages={es:"Primero quita el descuento del recibo compartido para poner una TAE positiva.",en:"First remove the discount from the shared bill to set a positive APR.",ca:"Primer treu el descompte del rebut compartit per posar una TAE positiva."};
 async function open(page,{lang="es",fixed=[bill]}={}){
   test.info().annotations.push({type:"own-clock"});
   await page.clock.install({time:new Date("2026-10-18T12:00:00Z")});
