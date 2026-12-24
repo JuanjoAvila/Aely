@@ -218,9 +218,9 @@ for (const cuantas of [21, 50]) test("fila 63: con " + cuantas + " apartadas no 
   assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150"]);
   T.C.red.corta = false; const todos = [T.C, T.A, T.B]; await asienta(sv, todos);
   assert.deepEqual(sv.fila.data.goals.map((g) => g.id + ":" + g.saved).sort(), ["o:120", "v:150", "x0:1"]); assert.equal(sv.fila.data.metasQuitadas.length, cuantas - 1);
-  // Abrir sin novedades no estrena ni la lista ni las metas.
+  // Abrir sin novedades no estrena la lista de apartadas y no cambia las metas; que su lista se conserve lo decide la hora (`nube-igual-conserva`).
   const antes = todos.map((m) => m.estado()); await quieto(sv, todos);
-  todos.forEach((m, i) => { assert.equal(m.estado().metasQuitadas, antes[i].metasQuitadas); assert.equal(m.estado().goals, antes[i].goals); });
+  todos.forEach((m, i) => { assert.equal(m.estado().metasQuitadas, antes[i].metasQuitadas); assert.deepEqual(m.estado().goals, antes[i].goals); });
 });
 test("fila 65: en las dos listas manda la normal, y se borra de la otra", async () => {
   for (const o of ["ABC", "BAC"]) {

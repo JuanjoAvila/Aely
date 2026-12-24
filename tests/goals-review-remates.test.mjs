@@ -69,7 +69,7 @@ test("f: guardar 1000 aquí y subir el objetivo a 5000 allí conserva los dos y 
  for(const suya of [m.goals,r]){
   const una=c.goalSyncPull({...based({...seed(),goals:base}),goals:copy(suya)},copy(nube),owner,"r1",false),s={...seed(),goals:una.goals,_goalSync:una._goalSync};
   assert.deepEqual(copy(una.goals),copy(m.goals));
-  const dos=c.goalSyncPull(s,copy(nube),owner,"r1",false);assert.equal(dos.goals,s.goals,"la misma lista: nada que subir");assert.equal(dos._goalSync.conflicts.length,0);
+  const dos=c.goalSyncPull(s,copy(nube),owner,"r1",false);assert.deepEqual(copy(dos.goals),copy(s.goals),"lo mismo: nada que subir");assert.equal(dos._goalSync.conflicts.length,0);
  }
 });
 test("g-M12: ACK real conserva foto enviada mientras se edita durante la petición",async()=>{
