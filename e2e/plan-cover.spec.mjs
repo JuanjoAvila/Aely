@@ -216,7 +216,7 @@ test("la portada enseña el saldo más bajo y no el cierre que la nómina maquil
   });
   const hero = page.locator('.v4-screen > [data-seg="recibos"] .v4-card-hero');
   // v6: el día 15 el saldo baja a −200 aunque la nómina del 25 lo maquille a fin de mes: falta 200.
-  await expect(hero.getByTestId("plan-llega")).toHaveText(/Falta 200 €/);
+  await expect(hero.getByTestId("plan-llega")).toHaveText(/Faltan 200 €/);
   await expect(hero).not.toContainText(/1[.]?800/);
 });
 
@@ -254,7 +254,7 @@ test("marca sin prueba → 0 previsto y confirmación separada, sin NaN ni diagn
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   const recibos = page.locator(".v4-screen > [data-seg='recibos']");
   await expect(recibos.locator(".v4-card-hero")).toContainText(/0/);
-  await expect(recibos).toContainText(/Nada pendiente|ya no sale/i);
+  await expect(recibos).toContainText(/Nada por pagar este mes/i);
   await expect(recibos.getByTestId('plan-review').locator('[data-review="unconf"]')).toContainText(/Luz.*Sin cargo del banco.*40,00/s);
   // «Ya pagados» no sale mientras no haya ningún pago (cambio aprobado de a11y/orden de Recibos, 7/11): antes decía «Ya pagado 0,00».
   await expect(recibos).not.toContainText(/Ya pagados?/i);
