@@ -5792,11 +5792,12 @@ function expenseFromRow(r){
    `tests/pull-sin-cambios.test.mjs`) o esa columna dejaría de refrescarse. */
 const EXPENSE_ROW_COLS=["id","fecha","comercio","importe","cat","source","ingest_event_id","no_card","nota","nota_edit","importe_orig","divisa","ob_name"];
 let _expRowMemo=new Map();
+let _expRowLista=null;   // lo que dejó convertido `lecturaARatos`, para la lectura que lo pidió
 // De quién es la memoria (dueño del histórico | modo pruebas). Al cambiar se olvida entera, y
 // también la hora de la última lectura: nunca se reutiliza un gasto de otra cuenta ni del banco
 // de pruebas, aunque hoy saliera igual (revisión independiente, 19/10/2026).
 let _expRowCtx=null;
-function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowCtx=null; mcSetLecturaNube(0); }
+function expenseRowMemoReset(){ _expRowMemo=new Map(); _expRowLista=null; _expRowCtx=null; mcSetLecturaNube(0); }
 function expenseRowMemoOk(h, r){
   for(let i=0;i<EXPENSE_ROW_COLS.length;i++){ if(!Object.is(h.r[i], r[EXPENSE_ROW_COLS[i]])) return false; }
   let n=0;
@@ -5805,20 +5806,106 @@ function expenseRowMemoOk(h, r){
   return n===0 && h.e.category===resolveCategory(r.cat, r.comercio || "");
 }
 function expensesFromRows(rows, owner){
+  const l=expRowsAbre(rows, owner), lista=_expRowLista;
+  if(lista){ _expRowLista=null; if(lista.rows===rows && lista.ctx===l.ctx && lista.reglas===USER_CAT_RULES && lista.propias===USER_OVERRIDES) return lista.out; }
+  expRowsTramo(l, Infinity);
+  return expRowsCierra(l);
+}
+function expRowsAbre(rows, owner){
   const ctx=String(owner||"")+"|"+(mcSandbox()?1:0);
   if(ctx!==_expRowCtx){ if(_expRowCtx!==null) expenseRowMemoReset(); _expRowCtx=ctx; }
-  const prev=_expRowMemo, next=new Map(), out=new Array(rows.length);
-  for(let i=0;i<rows.length;i++){
+  return { ctx:ctx, rows:rows, prev:_expRowMemo, next:new Map(), out:new Array(rows.length), i:0 };
+}
+// Convierte hasta acabar o hasta que se pase la hora `tope` (se mira cada 25 filas). ¿Ha acabado?
+function expRowsTramo(l, tope){
+  const rows=l.rows, out=l.out, next=l.next;
+  for(let i=l.i;i<rows.length;i++){
+    if(i%25===0 && i>l.i && Date.now()>=tope){ l.i=i; return false; }
     const r=rows[i];
-    const h=r && r.id!=null ? prev.get(r.id) : null;
+    const h=r && r.id!=null ? l.prev.get(r.id) : null;
     if(h && expenseRowMemoOk(h, r)){ out[i]=h.e; next.set(r.id, h); continue; }
     const e=expenseFromRow(r);
     out[i]=e;
     if(r && r.id!=null) next.set(r.id, { r:EXPENSE_ROW_COLS.map(function(c){ return r[c]; }), e:e, snap:Object.assign({}, e) });
   }
+  l.i=rows.length;
+  return true;
+}
+function expRowsCierra(l){
   // Solo lo de esta lectura: lo que ya no baja se olvida y la memoria no crece con el tiempo.
-  _expRowMemo=next;
-  return out;
+  _expRowMemo=l.next;
+  return l.out;
+}
+/* Los sellos de guardar y sincronizar no mueven ningún gasto, y cada lectura de la nube los cambia. Se declara lo que NO se
+   lee y no lo que se lee: un campo nuevo del estado cuenta como cambio, nunca deja una cuenta vieja (23/12/2026). */
+const MC_SELLOS={_savedAt:1,_stateSync:1,_goalSync:1,_planSync:1,lastSync:1};
+function mcMismoEstadoSinSellos(a, b){
+  if(a===b) return true;
+  for(const k in a) if(!MC_SELLOS[k]&&a[k]!==b[k]) return false;
+  for(const k in b) if(!MC_SELLOS[k]&&!(k in a)) return false;
+  return true;
+}
+/* LA LECTURA GRANDE SE PREPARA A RATOS (23/12/2026). Con años de histórico, convertir las filas y mezclarlas iba en una
+   sola tarea y congelaba la pantalla recién levantada la cortina (170 ms con el procesador a un cuarto; más en un móvil
+   justo). Aquí se hace lo mismo por trozos, soltando el hilo entre uno y otro, y sin tocar nada: ni estado ni nube.
+   Lo preparado vale solo si al acabar el estado y las reglas de categoría son los de la foto; si él ha tocado algo
+   entre medias, quien mezcla lo calcula todo con lo de ahora, como siempre. Con la app escondida no se cede: nadie mira
+   y el navegador frena los temporizadores. → lo preparado, o null. */
+const LECTURA_A_RATOS=400, LECTURA_RATO_MS=8;
+function lecturaGrande(rows){
+  return Array.isArray(rows) && rows.length>LECTURA_A_RATOS && typeof document!=="undefined" && document.visibilityState==="visible";
+}
+/* Si la app se esconde a media lectura, lo que queda va seguido: con el temporizador frenado esperaría a que él volviera.
+   También despierta el descanso ya empezado: escondida justo entonces, Android congela ese temporizador. */
+function mcCedeHilo(){
+  if(document.visibilityState!=="visible") return Promise.resolve();
+  return new Promise(function(sigue){
+    const ya=function(){ document.removeEventListener("visibilitychange",ya); sigue(); };
+    document.addEventListener("visibilitychange",ya); setTimeout(ya,0);
+  });
+}
+async function lecturaARatos(rows, estado, vigente, readStartedAt){
+  const foto=estado(), reglas=USER_CAT_RULES, propias=USER_OVERRIDES;
+  const vale=function(){ return vigente() && reglas===USER_CAT_RULES && propias===USER_OVERRIDES && mcMismoEstadoSinSellos(foto, estado()); };
+  if(!Array.isArray(foto.expenses)) return null;
+  const l=expRowsAbre(rows, foto._historyOwner);
+  while(!expRowsTramo(l, Date.now()+LECTURA_RATO_MS)){ await mcCedeHilo(); if(!vale() || _expRowCtx!==l.ctx) return null; }
+  const out=expRowsCierra(l), del=expenseDeletedSet(foto);
+  _expRowLista={ rows:rows, ctx:l.ctx, reglas:reglas, propias:propias, out:out };
+  const incoming=out.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, del); });
+  await mcCedeHilo(); if(!vale()) return null;
+  const scope=expenseIdentityScopes(foto.expenses, incoming), nuevos=gastosNuevosDeLectura(foto.expenses, incoming, scope);
+  await mcCedeHilo(); if(!vale()) return null;
+  const kept=keepCategoryChoices(foto.expenses, incoming, readStartedAt, scope);
+  // `out`, la lectura entera: sin ella, una fila que cambió de cuenta y quedó tapada por la lápida de otra desaparecía.
+  const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, del, scope, out);
+  await mcCedeHilo();
+  return { foto:foto, reglas:reglas, propias:propias, incoming:incoming, scope:scope, nuevos:nuevos, kept:kept, merged:merged };
+}
+function lecturaVale(l, s){ return !!l && l.reglas===USER_CAT_RULES && l.propias===USER_OVERRIDES && mcMismoEstadoSinSellos(l.foto, s); }
+/* Cuántos gastos de la lectura no estaban en NINGÚN origen local. */
+function gastosNuevosDeLectura(previousExpenses, incoming, identityScope){
+  // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
+  // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
+  // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
+  const prevIds=new Map();
+  previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
+  const missing=[];let count=0;
+  incoming.forEach(function(e){
+    const p=e&&prevIds.get(e.id);
+    if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
+      &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
+    missing.push(e);
+  });
+  identityScope.unmatched=missing;
+  if(missing.length){
+    // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
+    // acredita presencia; el resto del histórico no necesita esa clave compuesta.
+    const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
+    previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
+    missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+  }
+  return count;
 }
 
 /* La preferencia de estado no acredita una compra: exige la misma identidad y dinero.
@@ -6715,6 +6802,48 @@ function goalSyncEqual(a,b){
   return ak.length===bk.length && ak.every(function(k){ return Object.prototype.hasOwnProperty.call(b,k) && goalSyncEqual(a[k],b[k]); });
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
+/* LO QUE NO CAMBIA CONSERVA SU OBJETO (23/12/2026, «la primera vez que abres se laguea un montón»).
+   La primera lectura de la nube traía casi siempre lo mismo que ya había, pero en objetos nuevos: `useMemo`
+   compara por referencia, así que se rehacía la app entera justo al irse la ardilla. Aquí cada porción con el
+   contenido idéntico sigue siendo la de antes; el valor no cambia nunca, solo quién lo guarda. Las claves
+   privadas (`_goalSync`, `_planSync`…) se dejan: sus efectos SÍ tienen que enterarse de cada lectura. */
+function goalSyncKeepEqual(prev,next){
+  if(!prev||!next||prev===next) return next;
+  const hay=Object.prototype.hasOwnProperty;
+  const junta=function(a,b){
+    let out=b;
+    Object.keys(b).forEach(function(k){
+      if(k[0]==="_"||a[k]===b[k]||!hay.call(a,k)||!goalSyncEqual(a[k],b[k])) return;
+      if(out===b) out=Object.assign({},b);
+      out[k]=a[k];
+    });
+    return out;
+  };
+  const out=junta(prev,next),p=prev.settings,n=out.settings;
+  if(!p||!n||p===n) return out;
+  // Un ajuste distinto no puede arrastrar a los demás: Inicio y Plan miran cada ajuste por separado.
+  const ajustes=junta(p,n);
+  return ajustes===n?out:Object.assign({},out,{settings:ajustes});
+}
+/* Y solo si lo pintado es de HACE NADA, o sea la primera lectura tras abrir (30 s). Muchos `useMemo` leen la hora sin
+   tenerla en sus deps (el ciclo de nómina mira 45 días atrás a la hora exacta, el reparto mira el mes) y quien
+   los ponía al día en cada lectura de después era justo esa sustitución. Conservar también entonces dejaría cifras de
+   ayer; una señal de «día nuevo» no basta, porque el ciclo cambia sin cambiar el día. El día sí se mira: abrir
+   a las 23:59 y leer a las 00:00 es otro día, el del móvil o el de Madrid (en Canarias no coinciden).
+   Tampoco si en ese rato vence algo a su hora exacta: la nómina a los 45 días (`lastPaydayOf`), el sueldo a los 40 y 110
+   (`repSueldoHabitual`), la lectura de Trade Republic al día y a los 30 (`saldoLoMandaPuenteNativo`), una suscripción
+   que deja de estar viva a los 21 días la semanal y a los 400 la anual (`detectSubscriptions`) o un apunte con hora de
+   dentro de un momento. Si se conserva justo ahí, lo vencido sigue contando hasta la próxima lectura. */
+function nubePuedeConservar(calculado,ahora,s){
+  if(!(ahora>=calculado&&ahora-calculado<30000)) return false;   // un reloj que retrocede tampoco vale
+  const dia=function(ms){ return new Date(ms).toDateString()+netWorthDay(ms); };
+  if(dia(calculado)!==dia(ahora)) return false;
+  const vence=function(ms){ return [0,1,21,30,40,45,110,400].some(function(d){ const t=ms+d*86400000; return t>=calculado&&t<=ahora; }); };
+  const exps=s&&s.expenses||[], marcas=gastosMs(exps);
+  // `gastosMs` pone «ahora» a una fecha ilegible, y esa no vence: contarla dejaría sin conservar siempre.
+  return ![s&&s.lastTrCash,s&&s.lastTrSync].some(function(x){ return x&&vence(new Date(x).getTime()); })
+    &&!exps.some(function(e,i){ return vence(marcas[i])&&!!e&&!isNaN(_pdMs(String(e.date||"").trim())); });
+}
 /* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
    Solo lo cambia un toque de la persona: deshacer lo deja a 0 con `deshecha` y no se borra, y así no lo resucita el móvil que
    aún no lo vio. Sin esa marca, un importe menor es la rebaja que las versiones hasta la 341 guardaban solas al abrir, y no se

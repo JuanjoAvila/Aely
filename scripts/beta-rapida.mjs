@@ -29,7 +29,7 @@ export const PAQUETE_FIJO = {
     // Que arranque y que no salga nada fuera.
     "check-syntax", "ota-firma", "guard-privacy", "security",
     // Guardar y mezclar sin perder.
-    "persist-commit", "state-merge-3way", "pull-sin-cambios", "merge-expenses-cloud", "expense-id-cloud",
+    "persist-commit", "state-merge-3way", "pull-sin-cambios", "pull-a-ratos", "merge-expenses-cloud", "expense-id-cloud",
     "compras-identicas-ids", "backup-snapshot", "goals-three-way", "pr297-r2-plan-sync",
     "fin04-first-pull", "fin04-commit", "fin04-plan-three-way",
     // Otra cuenta.
