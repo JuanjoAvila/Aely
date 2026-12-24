@@ -562,7 +562,7 @@ function HelpHost(){
         fab.click();
         return;
       }
-      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g) g.click(); return; }
+      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g){ React.startTransition(gastosVeMovs); g.click(); } return; }
       if(id==="accounts"){ var c=document.querySelector('.botnav-tab[data-tour="cartera"]'); if(c) c.click(); return; }
       if(id==="goals"||id==="debts"||id==="receipts"){
         var ptab=document.querySelector('.botnav-tab[data-tour="plan"]');
