@@ -82,6 +82,8 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Las pestañas que no se ven se ponen al día aparte y a trozos (`PaginaAparte`, 23/12/2026).
+  { file: "src/modules/11-app-main.js", specs: ["e2e/pestanas-aparte.spec.mjs"] },
   // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
   // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
   // La cuota y la meta, una sola vez por toque: las puertas de la ficha, en 04.
@@ -741,6 +743,9 @@ export const E2E_MAP = [
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
   ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/11-app-main.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
+  // El chat de la ardilla: aparte. Sus cifras salen de Inicio (03, 08), Gastos (04) y Recibos (07, 08, 14, 17), y la hoja la abre 16.
+  ...["src/lazy/chat.js", "src/lazy/chat-ardilla.js", "src/lazy/chat-cifras.js", "src/lazy/chat-preguntas.js"].map((file) => ({ file, specs: ["e2e/ardilla-chat.spec.mjs", "e2e/help-assistant.spec.mjs", "e2e/asistente-ordenes.spec.mjs", "e2e/ardilla-inicio.spec.mjs"] })),
+  ...["src/lazy/ardilla.js", "src/modules/01-i18n.js", "src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/04-tab-gastos.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/ardilla-chat.spec.mjs"] })),
   // El calendario de suscripciones: aparte; se monta en Gastos, lo apuntado en Recibos sale de Plan y la detección, de 01.
   ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
   // Los logos: la tabla y sus trazos van aparte; el componente, en 02.
@@ -1120,6 +1125,7 @@ export const CROSSCUTTING = [
   /* 25/10: el ACK de la nube + cualquier re-render de App = envío y repintado de las cuatro
      pestañas en cada desliz. Lo provoca el sync de estado, no una pantalla. */
   "e2e/rendimiento-ack-nube.spec.mjs",
+  "e2e/volver-cifras-de-ahora.spec.mjs",
   /* Va aquí y no colgando de `04-tab-gastos.js` a propósito: lo que vigila es una regla de CSS
      global (`button{user-select:none}`), y quien la puede romper sin querer es cualquiera que
      toque `src/shell.html` o meta una pantalla nueva, no solo quien toque Gastos. */
