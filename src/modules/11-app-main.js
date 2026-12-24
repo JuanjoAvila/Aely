@@ -78,66 +78,90 @@ function BizumConceptoHoja({state,set,bloqueada}){
   // Lo que se enseña queda fijo al abrir: si llega otro mientras se escribe, espera a la siguiente vez.
   const [lote,setLote]=useState(null);
   const [textos,setTextos]=useState({});
+  const [borradores,setBorradores]=useState([]);
   const sheetRef=useRef(null);
   const pendKey=pend.map(function(e){ return e.id; }).join(",");
+  const hayTexto=Object.keys(textos).some(function(k){ return !!String(textos[k]||"").trim(); });
   useEffect(function(){
-    if(lote){
-      // Si todo lo enseñado se resolvió por otro lado (otro móvil, la ficha), la hoja sobra.
-      const vivos=lote.filter(function(e){ return pend.some(function(p){ return p.id===e.id; }); });
-      if(!vivos.length) setLote(null);
+    if(lote||borradores.length){
+      // No cerrar ni borrar lo escrito si el usuario ya escribió algo o hay borradores por revisar.
+      if(!hayTexto&&!borradores.length&&lote){
+        const vivos=lote.filter(function(e){ return pend.some(function(p){ return p.id===e.id; }); });
+        if(!vivos.length) setLote(null);
+      }
       return;
     }
     if(bloqueada||!pend.length) return;
     // No se pone encima de otra hoja o diálogo abierto.
     if(document.querySelector(".askback,.v4-sheet-back,.tabsheet")) return;
-    setTextos({}); setLote(pend.slice());
-  },[pendKey,bloqueada,lote]);
+    setTextos({}); setBorradores([]); setLote(pend.slice());
+  },[pendKey,bloqueada,lote,hayTexto,borradores.length]);
   const cerrar=function(){
-    const filas=lote||[]; setLote(null);
+    const filas=lote||[];
+    setBorradores([]); setTextos({}); setLote(null);
     if(filas.length) set(function(s){ return bizumConceptoCerrar(s,filas); });
   };
   const guardar=function(){
-    const filas=lote||[]; setLote(null);
-    let subidas=[];
+    const filas=lote||[];
+    let subidas=[], noAsentados=[], pendDespues=[];
     set(function(s){
       const conTexto=filas.filter(function(e){ return String(textos[e.id]||"").trim(); });
-      let out=bizumConceptoGuardar(s,conTexto.map(function(e){ return {e:e, texto:textos[e.id]}; }));
-      subidas=conTexto.filter(function(e){ const x=(s.expenses||[]).find(function(y){ return y&&y.id===e.id; }); return x&&!bizumConceptoUtil(x); })
-        .map(function(e){ const x=out.expenses.find(function(y){ return y&&y.id===e.id; }); return {antes:e, despues:x}; });
-      // Las filas que se dejaron en blanco cuentan como «no lo sé».
-      return bizumConceptoCerrar(out,filas.filter(function(e){ return conTexto.indexOf(e)<0; }));
+      const res=bizumConceptoGuardarDetalle(s,conTexto.map(function(e){ return {e:e, texto:textos[e.id]}; }));
+      subidas=res.guardadas;
+      noAsentados=res.borradores;
+      // Las filas que se dejaron en blanco cuentan como «no lo sé» (revalidadas también).
+      const out=bizumConceptoCerrar(res.state,filas.filter(function(e){ return conTexto.indexOf(e)<0; }));
+      if(noAsentados.length) pendDespues=bizumConceptoPendientes(out);
+      return out;
     });
-    // Sube el concepto a la nube por el mismo camino que la ficha (cloud.setExpenseNote), para que
-    // el otro móvil lo vea y una bajada no lo pierda.
-    subidas.forEach(function(u){
-      if(!u.despues||!u.despues.notePending||!cloud.setExpenseNote) return;
-      const at=u.despues.noteEditAt;
-      Promise.resolve().then(function(){ return cloud.setExpenseNote(u.antes, u.despues.note); }).then(function(ack){
-        if(!ack) return;
-        set(function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){
-          return e.id===u.despues.id&&e.noteEditAt===at?Object.assign({},e,{notePending:false}):e; })}); }, false);
-      },function(){});
+    Promise.resolve().then(function(){
+      if(noAsentados.length){
+        setBorradores(noAsentados); setTextos({}); setLote(pendDespues);
+      } else {
+        setBorradores([]); setTextos({}); setLote(null);
+      }
+      // Sube el concepto a la nube por el mismo camino que la ficha (cloud.setExpenseNote), para que
+      // el otro móvil lo vea y una bajada no lo pierda.
+      subidas.forEach(function(u){
+        if(!u.despues||!u.despues.notePending||!cloud.setExpenseNote) return;
+        const at=u.despues.noteEditAt;
+        Promise.resolve().then(function(){ return cloud.setExpenseNote(u.antes, u.despues.note); }).then(function(ack){
+          if(!ack) return;
+          set(function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){
+            return e.id===u.despues.id&&e.noteEditAt===at?Object.assign({},e,{notePending:false}):e; })}); }, false);
+        },function(){});
+      });
     });
   };
   const cerrarRef=useRef(null); cerrarRef.current=cerrar;
-  useBackClose(!!lote,function(){ cerrarRef.current(); },lote);
+  const abierta=!!(lote&&lote.length||borradores.length);
+  useBackClose(abierta,function(){ cerrarRef.current(); },lote||borradores);
   useEffect(function(){
-    if(!lote) return undefined;
+    if(!abierta) return undefined;
     const kd=function(ev){ if(ev.key==="Escape"){ ev.preventDefault(); ev.stopPropagation(); cerrarRef.current(); } };
     document.addEventListener("keydown",kd,true);
     const id=requestAnimationFrame(function(){ const i=sheetRef.current&&sheetRef.current.querySelector("input"); if(i) i.focus(); });
     return function(){ document.removeEventListener("keydown",kd,true); cancelAnimationFrame(id); };
-  },[lote]);
-  if(!lote) return null;
-  const varios=lote.length>1;
-  const alguno=lote.some(function(e){ return String(textos[e.id]||"").trim(); });
+  },[abierta]);
+  if(!abierta) return null;
+  const filas=lote||[];
+  const varios=filas.length>1;
+  const alguno=filas.some(function(e){ return String(textos[e.id]||"").trim(); });
   return ReactDOM.createPortal(
     React.createElement("div",{className:"askback",onClick:cerrar,"data-testid":"bizum-concepto-fondo"},
       React.createElement("div",{className:"tabsheet",ref:sheetRef,role:"dialog","aria-modal":"true","aria-labelledby":"bizum-concepto-titulo",
         "data-testid":"bizum-concepto",onClick:function(ev){ ev.stopPropagation(); }},
         React.createElement("div",{className:"ts-title",id:"bizum-concepto-titulo"},t(varios?"bz_c_title_n":"bz_c_title")),
-        React.createElement("div",{className:"ts-hint"},t("bz_c_sub")),
-        lote.map(function(e){
+        filas.length>0&&React.createElement("div",{className:"ts-hint"},t("bz_c_sub")),
+        borradores.length>0&&React.createElement("div",{className:"bz-c-borr","data-testid":"bizum-concepto-borrador",style:{marginTop:8,padding:"8px 10px",borderRadius:10,background:"var(--card2,rgba(128,128,128,.12))"}},
+          React.createElement("div",{className:"meta",style:{marginBottom:4}},t("bz_c_chg")),
+          borradores.map(function(b,i){
+            return React.createElement("div",{key:(b.e&&b.e.id||"b")+"-"+i,style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginTop:4}},
+              React.createElement("span",{style:{fontSize:13}},React.createElement("b",null,b.texto)," · ",(b.e&&b.e.merchant)||"—"," (−",eur(Math.abs(Number(b.e&&b.e.amount)||0)),")"),
+              filas.length===1&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"bizum-concepto-usar",style:{padding:"4px 8px",fontSize:12},
+                onClick:function(){ const id0=filas[0].id, txt=b.texto; setTextos(function(p){ const n=Object.assign({},p); n[id0]=txt; return n; }); setBorradores(function(prev){ return prev.filter(function(_,j){ return j!==i; }); }); }},t("bz_c_use")));
+          })),
+        filas.map(function(e){
           const banco=expenseBankOf(e), meta=[gxFecha(parseDate(e.date),"dia").replace(/,/g,""),banco?entOf(banco).label:""].filter(Boolean).join(" · ");
           return React.createElement("div",{key:e.id,className:"bz-c-fila","data-bizum":e.id,style:{marginTop:10}},
             React.createElement("div",{className:"row",style:{display:"flex",justifyContent:"space-between",gap:8}},
@@ -150,12 +174,11 @@ function BizumConceptoHoja({state,set,bloqueada}){
               onKeyDown:function(ev){ if(ev.key==="Enter"&&alguno) guardar(); }}));
         }),
         React.createElement("div",{className:"ask-btns"},
-          React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"bizum-concepto-no",onClick:cerrar},t("bz_c_no")),
-          React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"bizum-concepto-ok",disabled:!alguno,onClick:guardar},t("bz_c_save")))
+          React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"bizum-concepto-no",onClick:cerrar},t(filas.length?"bz_c_no":"bz_c_ok")),
+          filas.length>0&&React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"bizum-concepto-ok",disabled:!alguno,onClick:guardar},t("bz_c_save")))
       )),
     document.body);
 }
-
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -1247,6 +1270,8 @@ function App(){
           // Los «no es este recibo» no se pisan con la lista de quien llegó el último: clave a
           // clave gana lo más reciente que se dijo, sea ponerlo o levantarlo (`reciboNoUnion`).
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
+          if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
+          else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;

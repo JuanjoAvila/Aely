@@ -8910,14 +8910,17 @@ function patchDebtFields(set, id, patch){
    móvil: entra por el banco, al sincronizar a mano, y en Gastos sale sin decir para qué fue. La app
    lo pregunta UNA vez, en una hoja, cuando aparece. Aquí solo las cuentas; la hoja es
    BizumConceptoHoja (11-app-main).
-   Lo contestado o descartado viaja en reciboNo, como traspasoNo| o debenAlias|: se une por hora
-   entre móviles (reciboNoUnion). Cada decisión deja dos claves: el id de la fila y el apunte del
-   banco con su ordinal (reciboNoIdentidad), porque la misma fila puede tener otro id en otro móvil.
-   Empieza por traspasoNo| para que no caduque al pasar de RECIBO_NO_MAX ni la olvide un móvil sin
-   actualizar. El texto escrito va al concepto de siempre (note + noteEdited), que ya está
-   blindado contra el banco y contra otro móvil. */
-const BIZUM_CONCEPTO="traspasoNo|bizumConcepto|";
+   Lo contestado o descartado viaja en su propio espacio `bizumConcepto` ({clave: ms}), aparte de
+   `reciboNo`, para no desplazar nunca decisiones que afectan al dinero al llegar a RECIBO_NO_MAX.
+   Caduca a los BIZUM_CONCEPTO_TTL_MS (21 días; la pregunta solo mira 14 días) y se une entre móviles
+   con `bizumConceptoUnion`. Un móvil antiguo (330/355) conserva la clave en `slimForCloud` y la
+   fusiona por clave en `fusionarEstado3` sin tocarla.
+   Gemelos sin ordinal: una marca por identidad solo se escribe cuando no había ambigüedad (identidad
+   única y sin `extId` del banco), nunca si había dos filas iguales. El texto escrito va al concepto
+   de siempre (note + noteEdited), que ya está blindado contra el banco y contra otro móvil. */
 const BIZUM_CONCEPTO_DIAS=14;
+const BIZUM_CONCEPTO_TTL_MS=21*864e5;
+const BIZUM_CONCEPTO_MAX=200;
 // Palabras que NO dicen para qué fue: el tipo de apunte, el sentido, artículos y el código del banco.
 const BIZUM_CONCEPTO_VACIO={bizum:1,bizums:1,movimiento:1,movimientos:1,movement:1,transaction:1,transferencia:1,transferencias:1,
   transfer:1,transf:1,trf:1,traspaso:1,pago:1,pagos:1,payment:1,enviado:1,enviada:1,enviados:1,envio:1,sent:1,enviat:1,
@@ -8946,13 +8949,57 @@ function bizumConceptoEsEnviado(e){
   if(/\b(recibid[oa]s?|received|rebut)\b/.test(txt) && !/\b(enviad[oa]s?|sent|enviat)\b/.test(txt)) return false;
   return true;
 }
-function bizumConceptoClaves(e){ return [BIZUM_CONCEPTO+"#"+e.id, BIZUM_CONCEPTO+"i|"+reciboNoIdentidad(e)]; }
-function bizumConceptoMarcas(s){
-  const out={}; (s&&s.reciboNo||[]).forEach(function(k){ k=String(k||""); if(k.indexOf(BIZUM_CONCEPTO)===0) out[k]=1; });
+function bizumConceptoRefClave(e){
+  return e&&e.extId ? "r|"+expenseBankOf(e)+"|"+String(e.extId) : "";
+}
+function bizumConceptoPrevRefClave(e){
+  return e&&e.obPendingRef ? "r|"+expenseBankOf(e)+"|"+String(e.obPendingRef) : "";
+}
+function bizumConceptoPoda(mapa,ahora){
+  ahora=ahora||Date.now();
+  const limite=ahora-BIZUM_CONCEPTO_TTL_MS, pares=[];
+  if(mapa&&typeof mapa==="object"&&!Array.isArray(mapa)){
+    Object.keys(mapa).forEach(function(k){
+      const t=Number(mapa[k]);
+      if(isFinite(t)&&t>0&&t>=limite) pares.push([k,t]);
+    });
+  }
+  if(pares.length>BIZUM_CONCEPTO_MAX){
+    pares.sort(function(a,b){ return b[1]-a[1]; });
+    pares.length=BIZUM_CONCEPTO_MAX;
+  }
+  const out={};
+  pares.forEach(function(p){ out[p[0]]=p[1]; });
   return out;
 }
+function bizumConceptoUnion(local,nube,ahora){
+  const m={};
+  [local,nube].forEach(function(o){
+    if(!o||typeof o!=="object"||Array.isArray(o)) return;
+    Object.keys(o).forEach(function(k){
+      const t=Number(o[k]);
+      if(isFinite(t)&&t>0&&(!(k in m)||t>m[k])) m[k]=t;
+    });
+  });
+  const out=bizumConceptoPoda(m,ahora||Date.now());
+  if(local&&typeof local==="object"&&!Array.isArray(local)){
+    const lk=Object.keys(local), ok=Object.keys(out);
+    if(lk.length===ok.length&&ok.every(function(k){ return local[k]===out[k]; })) return local;
+  }
+  return out;
+}
+function bizumConceptoPon(s,claves,ahora){
+  ahora=ahora||Date.now();
+  const base=Object.assign({},(s&&s.bizumConcepto&&typeof s.bizumConcepto==="object"&&!Array.isArray(s.bizumConcepto))?s.bizumConcepto:{});
+  (claves||[]).forEach(function(k){ if(k) base[k]=Math.max(ahora,(Number(base[k])||0)+1); });
+  return {bizumConcepto:bizumConceptoPoda(base,ahora)};
+}
+function bizumConceptoMarcas(s){
+  const m=s&&s.bizumConcepto;
+  return m&&typeof m==="object"&&!Array.isArray(m)?m:{};
+}
 /* Cuántas filas vivas tienen cada identidad. Dos Bizum iguales el mismo día SIN ordinal comparten
-   reciboNoIdentidad: la marca por identidad no dice a cuál de los dos se refería. */
+   reciboNoIdentidad: con ambigüedad no se escribe marca por identidad. */
 function bizumConceptoIdentidadesVivas(s,del){
   const n={};
   (s.expenses||[]).forEach(function(e){
@@ -8961,13 +9008,82 @@ function bizumConceptoIdentidadesVivas(s,del){
   });
   return n;
 }
-/* La clave por id siempre vale. La clave por identidad solo resuelve la fila si esa identidad es
-   única entre las filas vivas (así la misma fila con otro id en otro móvil sigue sin repreguntarse);
-   si la comparten dos o más, cada una se decide solo por su id. */
+/* Claves que se escriben al cerrar/guardar una fila.
+   - Siempre su id (`#<id>`).
+   - Si trae referencia del banco (`extId`), esa referencia (`r|<banco>|<extId>`, y `obPendingRef` si existe):
+     así dos móviles que ven cada uno un gemelo distinto no se pisan, y el mismo apunte con otro id sí casa.
+   - Si NO trae `extId`, solo escribe identidad (`i|<ident>`) cuando era única entre las filas vivas:
+     una marca puesta cuando había ambigüedad nunca puede valer después como prueba para el otro gemelo. */
+function bizumConceptoClavesEscribir(e,vivas){
+  const ks=["#"+e.id];
+  const rk=bizumConceptoRefClave(e), prk=bizumConceptoPrevRefClave(e);
+  if(rk) ks.push(rk);
+  if(prk&&prk!==rk) ks.push(prk);
+  if(!rk){
+    const ident=reciboNoIdentidad(e);
+    if(vivas&&vivas[ident]===1) ks.push("i|"+ident);
+  }
+  return ks;
+}
 function bizumConceptoResuelto(marcas,e,vivas){
-  const ks=bizumConceptoClaves(e);
-  if(marcas[ks[0]]) return true;
-  return !!marcas[ks[1]] && (!vivas || vivas[reciboNoIdentidad(e)]===1);
+  if(!marcas||!e||!e.id) return false;
+  if(marcas["#"+e.id]) return true;
+  const rk=bizumConceptoRefClave(e); if(rk&&marcas[rk]) return true;
+  const prk=bizumConceptoPrevRefClave(e); if(prk&&marcas[prk]) return true;
+  if(!rk){
+    const ident=reciboNoIdentidad(e);
+    if(marcas["i|"+ident]&&(!vivas||vivas[ident]===1)) return true;
+  }
+  return false;
+}
+/* Convivencia con Deudas y Viajes (PR 375): si el cargo ya se confirmó como pago de una deuda
+   (`deudaPagoOk|<id>` en `reciboNo`) o ya consta en `viaje.pagos` (`bankId`), no se pregunta. */
+function bizumConceptoYaContado(s,e){
+  if(!s||!e||!e.id) return false;
+  if((s.reciboNo||[]).indexOf("deudaPagoOk|"+e.id)>=0) return true;
+  return (s.shared||[]).some(function(g){
+    const v=g&&g.viaje;
+    return !!v&&(v.pagos||[]).some(function(p){ return !!p&&p.bankId===e.id; });
+  });
+}
+function bizumConceptoEsCandidato(s,e,del){
+  if(!e||!e.id||isManualExpenseSource(e.source)) return false;
+  if(!bizumConceptoEsEnviado(e)||bizumConceptoUtil(e)) return false;
+  if(e.possibleDup||e.reciboId||e.debtId||e.goalId||e.metaPend||CAT_NEUTRAS[e.category]) return false;
+  if(expenseIsTombstoned(e,del)) return false;
+  if(bizumConceptoYaContado(s,e)) return false;
+  return true;
+}
+function bizumConceptoMismoMovimiento(a,b){
+  if(!a||!b) return false;
+  if(a.extId&&b.extId){
+    if(expenseBankOf(a)!==expenseBankOf(b)||Number(a.amount)!==Number(b.amount)) return false;
+    return String(b.extId)===String(a.extId)||(!!b.obPendingRef&&String(b.obPendingRef)===String(a.extId));
+  }
+  return reciboNoIdentidad(a)===reciboNoIdentidad(b);
+}
+/* Revalida una fila enseñada en la hoja contra el estado actual al guardar o cerrar.
+   1) Si su id sigue vivo: debe seguir siendo el MISMO movimiento y seguir siendo candidato.
+   2) Si su id ya no está (p. ej. pendiente → contabilizada con otro id): busca la fila viva ÚNICA
+      que sea el mismo movimiento (por `extId`/`obPendingRef` o por identidad única sin `extId`)
+      y siga siendo candidata. Si no, devuelve null y no se escribe ni se marca nada. */
+function bizumConceptoRevalidar(s,e,del,vivas){
+  if(!s||!e||!e.id) return null;
+  const exps=s.expenses||[];
+  const porId=exps.find(function(x){ return x&&x.id===e.id&&!expenseIsTombstoned(x,del); });
+  if(porId){
+    return bizumConceptoMismoMovimiento(e,porId)&&bizumConceptoEsCandidato(s,porId,del)?porId:null;
+  }
+  if(e.extId){
+    const ms=exps.filter(function(x){ return x&&x.id&&!expenseIsTombstoned(x,del)&&bizumConceptoMismoMovimiento(e,x); });
+    return ms.length===1&&bizumConceptoEsCandidato(s,ms[0],del)?ms[0]:null;
+  }
+  const ident=reciboNoIdentidad(e);
+  if(vivas&&vivas[ident]===1){
+    const m=exps.find(function(x){ return x&&x.id&&!expenseIsTombstoned(x,del)&&!x.extId&&reciboNoIdentidad(x)===ident; });
+    return m&&bizumConceptoEsCandidato(s,m,del)?m:null;
+  }
+  return null;
 }
 function bizumConceptoDia(v){
   const ms=dateMs(v); if(!isFinite(ms)) return NaN;
@@ -8978,40 +9094,56 @@ function bizumConceptoDia(v){
 /* Los Bizum enviados por los que toca preguntar: del banco o de su aviso (no los que apuntó él a mano),
    de los últimos BIZUM_CONCEPTO_DIAS días (al estrenar la función no se pregunta por el histórico),
    sin concepto útil, sin contestar ni descartar, y que no sean repetidos posibles, recibos, deudas,
-   metas ni traspasos. Del más reciente al más antiguo. */
+   viajes, metas ni traspasos. Del más reciente al más antiguo. */
 function bizumConceptoPendientes(s,hoy){
   if(!s||!Array.isArray(s.expenses)) return [];
   const marcas=bizumConceptoMarcas(s), del=expenseDeletedSet(s);
   const vivas=bizumConceptoIdentidadesVivas(s,del);
   const fin=bizumConceptoDia(hoy||new Date().toISOString()), ini=fin-BIZUM_CONCEPTO_DIAS;
   return s.expenses.filter(function(e){
-    if(!e||!e.id||isManualExpenseSource(e.source)) return false;
-    if(!bizumConceptoEsEnviado(e)||bizumConceptoUtil(e)) return false;
-    if(e.possibleDup||e.reciboId||e.debtId||e.goalId||e.metaPend||CAT_NEUTRAS[e.category]) return false;
-    if(expenseIsTombstoned(e,del)||bizumConceptoResuelto(marcas,e,vivas)) return false;
+    if(!bizumConceptoEsCandidato(s,e,del)||bizumConceptoResuelto(marcas,e,vivas)) return false;
     const d=bizumConceptoDia(e.date); return isFinite(d)&&d>=ini&&d<=fin+1;
   }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
 }
-/* Cierra la pregunta de esas filas (contestada, «No lo sé» o cerrada): no se vuelve a preguntar. */
+/* Cierra la pregunta de esas filas tras revalidarlas: si un id ahora es otro movimiento o desapareció
+   sin sustituto inequívoco, no se marca nada. */
 function bizumConceptoCerrar(s,filas,ahora){
-  const claves=[]; (filas||[]).forEach(function(e){ if(e&&e.id) bizumConceptoClaves(e).forEach(function(k){ claves.push(k); }); });
+  const del=expenseDeletedSet(s), vivas=bizumConceptoIdentidadesVivas(s,del), claves=[];
+  (filas||[]).forEach(function(e){
+    const x=bizumConceptoRevalidar(s,e,del,vivas);
+    if(x) bizumConceptoClavesEscribir(x,vivas).forEach(function(k){ claves.push(k); });
+  });
   if(!claves.length) return s;
-  return Object.assign({},s,reciboNoPon(s,claves,true,ahora||Date.now()));
+  return Object.assign({},s,bizumConceptoPon(s,claves,ahora||Date.now()));
 }
 // Como saveNote (04): con nube y fuera del sandbox, el concepto queda pendiente hasta que la nube lo confirma.
 function bizumConceptoSube(){ return typeof cloud!=="undefined"&&cloud.enabled()&&!mcSandbox()&&!mcSandboxTransition(); }
-/* Guarda lo escrito como concepto a mano, SOLO si la fila sigue sin concepto útil: si mientras tanto
-   se escribió otro (en la ficha o desde otro móvil), ese manda. respuestas: [{e, texto}]. */
-function bizumConceptoGuardar(s,respuestas,ahora){
+/* Guarda lo escrito como concepto a mano tras revalidar cada fila contra el estado actual.
+   Devuelve {state, guardadas, borradores}: lo que no se pudo asentar NO se escribe ni se marca
+   como resuelto, y queda en `borradores` para conservarlo / revisarlo en la hoja. */
+function bizumConceptoGuardarDetalle(s,respuestas,ahora){
   ahora=ahora||Date.now();
-  const quiere={}; (respuestas||[]).forEach(function(r){ const t0=String(r&&r.texto||"").trim().slice(0,NOTE_MAX); if(r&&r.e&&t0) quiere[r.e.id]=t0; });
-  let n=0;
-  const expenses=(s.expenses||[]).map(function(e){
-    const txt=e&&quiere[e.id]; if(!txt||bizumConceptoUtil(e)) return e;
-    n++;
-    return Object.assign({},e,{note:txt,noteEdited:true,noteEditAt:Math.max(ahora,(e.noteEditAt||0)+1),notePending:bizumConceptoSube()});
+  const del=expenseDeletedSet(s), vivas=bizumConceptoIdentidadesVivas(s,del);
+  const quiere={}, borradores=[];
+  (respuestas||[]).forEach(function(r){
+    const t0=String(r&&r.texto||"").trim().slice(0,NOTE_MAX);
+    if(!r||!r.e||!t0) return;
+    const x=bizumConceptoRevalidar(s,r.e,del,vivas);
+    if(!x||quiere[x.id]){ borradores.push({e:r.e, texto:t0}); return; }
+    quiere[x.id]={texto:t0, antes:x};
   });
-  const cerradas=(respuestas||[]).map(function(r){ return r&&r.e; }).filter(Boolean);
-  const base=n?Object.assign({},s,{expenses:expenses}):s;
-  return bizumConceptoCerrar(base,cerradas,ahora);
+  const guardadas=[], claves=[];
+  const expenses=(s.expenses||[]).map(function(e){
+    const q=e&&quiere[e.id]; if(!q) return e;
+    const despues=Object.assign({},e,{note:q.texto,noteEdited:true,noteEditAt:Math.max(ahora,(e.noteEditAt||0)+1),notePending:bizumConceptoSube()});
+    guardadas.push({antes:q.antes, despues:despues});
+    bizumConceptoClavesEscribir(despues,vivas).forEach(function(k){ claves.push(k); });
+    return despues;
+  });
+  if(!guardadas.length) return {state:s, guardadas:guardadas, borradores:borradores};
+  const next=Object.assign({},s,{expenses:expenses},bizumConceptoPon(s,claves,ahora));
+  return {state:next, guardadas:guardadas, borradores:borradores};
+}
+function bizumConceptoGuardar(s,respuestas,ahora){
+  return bizumConceptoGuardarDetalle(s,respuestas,ahora).state;
 }

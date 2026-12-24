@@ -13,6 +13,8 @@ const st=(expenses,extra)=>Object.assign({expenses, reciboNo:[], reciboNoAt:{}},
 const same=(a,b)=>assert.equal(JSON.stringify(a),JSON.stringify(b));
 const ids=(s)=>c.bizumConceptoPendientes(s,HOY).map(e=>e.id);
 const fila=(s,id)=>s.expenses.find(e=>e.id===id);
+const DIA_MS=864e5;
+const unionBc=(a,b,ahora)=>Object.assign({}, a, {bizumConcepto:c.bizumConceptoUnion(a.bizumConcepto, b.bizumConcepto, ahora)});
 
 test("pregunta por un Bizum enviado reciente sin concepto", ()=>{
   same(ids(st([biz("a")])), ["a"]);
@@ -42,7 +44,7 @@ test("contestar guarda el concepto como a mano y no vuelve a preguntar", ()=>{
   assert.equal(fila(out,"a").note, "regalo de cumple");
   assert.equal(fila(out,"a").noteEdited, true);
   same(ids(out), []);
-  assert.ok(out.reciboNo.some(k=>k==="traspasoNo|bizumConcepto|#a"));
+  assert.ok(out.bizumConcepto&&out.bizumConcepto["#a"]>=1000); assert.equal(out.reciboNo.length, 0);
 });
 
 test("«no» o cerrar: no se vuelve a preguntar, y el movimiento no cambia", ()=>{
@@ -80,20 +82,19 @@ test("un concepto escrito a mano no se pisa nunca: ni al contestar, ni al resinc
   assert.equal(m.find(e=>e.id==="a").noteEdited, true);
 });
 
-test("otro móvil: el descarte y la respuesta viajan en reciboNo y se unen por hora", ()=>{
+test("otro móvil: el descarte y la respuesta viajan en bizumConcepto y se unen por hora", ()=>{
   const local=st([biz("a")]);
   const otroMovil=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 2000);
-  const u=c.reciboNoUnion(local, otroMovil);
-  const fusion=Object.assign({}, local, u);
+  const fusion=unionBc(local, otroMovil, 2000);
   same(ids(fusion), [], "descartado en el otro móvil");
   // La misma fila con OTRO id local en este móvil: la encuentra por el apunte del banco.
   const otroId=st([biz("zzz")]);
-  same(ids(Object.assign({}, otroId, c.reciboNoUnion(otroId, otroMovil))), []);
+  same(ids(unionBc(otroId, otroMovil, 2000)), []);
   // La respuesta (concepto escrito) llega por la fila de la nube con nota_edit.
   const respondido=c.bizumConceptoGuardar(st([biz("a")]), [{e:biz("a"), texto:"cena"}], 3000);
   const aqui=c.mergeExpensesFromCloud([biz("a")], respondido.expenses).list;
   assert.equal(aqui.find(e=>e.id==="a").note, "cena");
-  same(ids(Object.assign({}, st(aqui), c.reciboNoUnion(st(aqui), respondido))), []);
+  same(ids(unionBc(st(aqui), respondido, 3000)), []);
 });
 
 test("no toca importe, categoría ni fecha", ()=>{
@@ -104,18 +105,21 @@ test("no toca importe, categoría ni fecha", ()=>{
   assert.equal(campos(c.bizumConceptoCerrar(s,s.expenses,1000)), antes);
 });
 
-test("las marcas no caducan al pasar del tope de reciboNo", ()=>{
-  assert.equal(c.reciboNoEsAlias("traspasoNo|bizumConcepto|#a"), true);
+test("espacio aparte bizumConcepto viaja en slimForCloud y se excluye de ESTADO3_FUERA en versión nueva", ()=>{
+  const s=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 1_766_590_000_000);
+  const slim=c.slimForCloud(s);
+  assert.ok(slim.bizumConcepto&&slim.bizumConcepto["#a"], "viaja en slimForCloud");
+  assert.equal(c.estadoSyncBase(s).bizumConcepto, undefined, "en versión nueva tiene unión propia");
 });
 
 test("textos cortos en es, en y ca", ()=>{
-  ["bz_c_title","bz_c_title_n","bz_c_sub","bz_c_ph","bz_c_save","bz_c_no"].forEach(k=>{
+  ["bz_c_title","bz_c_title_n","bz_c_sub","bz_c_ph","bz_c_save","bz_c_no","bz_c_chg","bz_c_use","bz_c_ok"].forEach(k=>{
     ["es","en","ca"].forEach(l=>{ const L=JSON.parse(fs.readFileSync(new URL("../public/i18n/"+l+".json",import.meta.url),"utf8")); assert.ok(L[k], l+" "+k); assert.ok(L[k].length<=60, l+" "+k+" largo"); });
   });
 });
 
 /* Gemelos: dos Bizum enviados idénticos el mismo día SIN ordinal comparten reciboNoIdentidad. */
-const I_GEM='traspasoNo|bizumConcepto|i|["trade_republic","2026-12-23",20,"Bizum a Marta"]';
+const I_GEM='i|["trade_republic","2026-12-23",20,"Bizum a Marta"]';
 
 test("gemelos sin ordinal: descartar uno deja el otro pendiente", ()=>{
   const s=st([biz("a"), biz("b")]);
@@ -146,18 +150,18 @@ test("con ordinal sigue bien: descartar o contestar uno no toca al otro, y otro 
   // Otro móvil, otros ids y con ordinal: cada uno por su identidad.
   const otro=c.bizumConceptoCerrar(st([biz("a",{obOrd:1}), biz("b",{obOrd:2})]), [biz("a",{obOrd:1})], 2000);
   const aqui=st([biz("x",{obOrd:1}), biz("y",{obOrd:2})]);
-  same(ids(Object.assign({}, aqui, c.reciboNoUnion(aqui, otro))), ["y"]);
+  same(ids(unionBc(aqui, otro, 2000)), ["y"]);
 });
 
 test("otro móvil con identidad única: descartado o contestado allí, aquí con otro id no se repregunta", ()=>{
   const otro=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 2000);
   const aqui=st([biz("zzz")]);
-  same(ids(Object.assign({}, aqui, c.reciboNoUnion(aqui, otro))), []);
+  same(ids(unionBc(aqui, otro, 2000)), []);
   const resp=c.bizumConceptoGuardar(st([biz("a")]), [{e:biz("a"), texto:"cena"}], 3000);
   const aqui2=st([biz("yyy",{note:"cena", noteEdited:true})]);
-  same(ids(Object.assign({}, aqui2, c.reciboNoUnion(aqui2, resp))), []);
+  same(ids(unionBc(aqui2, resp, 3000)), []);
   // Un gemelo borrado no cuenta como vivo: la fila que queda es única y la identidad vale.
-  const k=I_GEM, soloUno=st([biz("q"), biz("borrada")], {reciboNo:[k], reciboNoAt:{[k]:1000}, deleted:[c.keyOfExpense(biz("borrada"))]});
+  const k=I_GEM, soloUno=st([biz("q"), biz("borrada")], {bizumConcepto:{[k]:1000}, deleted:[c.keyOfExpense(biz("borrada"))]});
   same(ids(soloUno), []);
 });
 
@@ -165,10 +169,130 @@ test("gemelos en otro móvil con otros ids: la identidad compartida no vale y se
   const otro=c.bizumConceptoCerrar(st([biz("a"), biz("b")]), [biz("a")], 2000);
   // Mismos ids que allí: solo el descartado queda cerrado.
   const mismos=st([biz("a"), biz("b")]);
-  same(ids(Object.assign({}, mismos, c.reciboNoUnion(mismos, otro))), ["b"]);
+  same(ids(unionBc(mismos, otro, 2000)), ["b"]);
   // Otros ids: no se sabe cuál de los dos era, así que se pregunta por los dos (antes no se preguntaba por ninguno).
   const otros=st([biz("x"), biz("y")]);
-  same(ids(Object.assign({}, otros, c.reciboNoUnion(otros, otro))).sort(), ["x","y"]);
+  same(ids(unionBc(otros, otro, 2000)).sort(), ["x","y"]);
+});
+
+
+/* === PRUEBAS NUEVAS (encargo 24/12/2026: revalidación, gemelos, espacio aparte y convivencia PR 375) === */
+
+test("fallo 1a: fila a pasa a ser b (misma identidad / pendiente->contabilizada): guarda «cena» en b y no la silencia sin nota", ()=>{
+  const a=biz("a",{obPending:true, extId:"pend-1"});
+  const b=biz("b",{extId:"book-1", obPendingRef:"pend-1"});
+  const sActual=st([b]);
+  const out=c.bizumConceptoGuardar(sActual, [{e:a, texto:"cena"}], 1000);
+  assert.equal(fila(out,"b").note, "cena");
+  assert.equal(fila(out,"b").noteEdited, true);
+  same(ids(out), []);
+  // También sin extId (misma identidad única, otro id).
+  const s2=st([biz("b2")]);
+  const out2=c.bizumConceptoGuardar(s2, [{e:biz("a2"), texto:"cena"}], 1000);
+  assert.equal(fila(out2,"b2").note, "cena");
+  same(ids(out2), []);
+});
+
+test("fallo 1b: fila a pasa a ser b cambiando además la fecha (sin enlace): no marca resuelto y conserva borrador", ()=>{
+  const a=biz("a",{date:d("2026-12-22")});
+  const b=biz("b",{date:d("2026-12-23")});
+  const sActual=st([b]);
+  assert.equal(typeof c.bizumConceptoGuardarDetalle, "function", "falta bizumConceptoGuardarDetalle");
+  const res=c.bizumConceptoGuardarDetalle(sActual, [{e:a, texto:"cena"}], 1000);
+  assert.equal(fila(res.state,"b").note, undefined);
+  same(ids(res.state), ["b"]);
+  assert.equal(res.borradores.length, 1);
+  assert.equal(res.borradores[0].texto, "cena");
+});
+
+test("fallo 1c: mismo id pero ahora es otro movimiento (39 a Leo): no copia «cena», no marca ni silencia al cerrar", ()=>{
+  const aAntes=biz("a");
+  const leo=biz("a",{amount:39, merchant:"Bizum a Leo", obName:"Bizum a Leo"});
+  const sActual=st([leo]);
+  const out=c.bizumConceptoGuardar(sActual, [{e:aAntes, texto:"cena"}], 1000);
+  assert.equal(fila(out,"a").note, undefined, "no debe copiar «cena» al movimiento de Leo");
+  same(ids(out), ["a"], "Leo sigue pendiente");
+  if(typeof c.bizumConceptoGuardarDetalle==="function"){
+    const det=c.bizumConceptoGuardarDetalle(sActual, [{e:aAntes, texto:"cena"}], 1000);
+    assert.equal(det.borradores.length, 1);
+    assert.equal(det.borradores[0].texto, "cena");
+  }
+  const cerr=c.bizumConceptoCerrar(sActual, [aAntes], 1000);
+  same(ids(cerr), ["a"], "cerrar la ficha vieja no debe silenciar al nuevo movimiento");
+});
+
+test("fallo 1d: fila enlazada a un recibo mientras la hoja estaba abierta: no escribe nota y conserva borrador", ()=>{
+  const aAntes=biz("a");
+  const aRecibo=biz("a",{reciboId:"rec-42"});
+  const sActual=st([aRecibo]);
+  const out=c.bizumConceptoGuardar(sActual, [{e:aAntes, texto:"cena"}], 1000);
+  assert.equal(fila(out,"a").note, undefined, "ya no era candidato");
+  if(typeof c.bizumConceptoGuardarDetalle==="function"){
+    const det=c.bizumConceptoGuardarDetalle(sActual, [{e:aAntes, texto:"cena"}], 1000);
+    assert.equal(det.borradores.length, 1);
+    assert.equal(det.borradores[0].texto, "cena");
+  }
+});
+
+test("fallo 2a: gemelos sin ordinal, se contesta solo a y luego a desaparece: b sigue preguntándose", ()=>{
+  const s=st([biz("a"), biz("b")]);
+  const trasA=c.bizumConceptoGuardar(s, [{e:fila(s,"a"), texto:"cena"}], 1000);
+  // Desaparece a (borrada o sustituida): ahora b es única en expenses.
+  const sinA=Object.assign({}, trasA, {expenses:[fila(trasA,"b")]});
+  same(ids(sinA), ["b"], "una marca puesta con ambigüedad no puede cerrar al gemelo b");
+  // Igual al descartar solo a.
+  const descA=c.bizumConceptoCerrar(s, [fila(s,"a")], 1000);
+  const sinA2=Object.assign({}, descA, {expenses:[fila(descA,"b")]});
+  same(ids(sinA2), ["b"]);
+});
+
+test("fallo 2b: dos móviles que ven cada uno un gemelo distinto: contestar uno no silencia al otro", ()=>{
+  // Caso 1: móvil 1 veía los dos gemelos y contesta solo a; móvil 2 solo ve b.
+  const m1=c.bizumConceptoGuardar(st([biz("a"), biz("b")]), [{e:biz("a"), texto:"cena"}], 2000);
+  const m2=st([biz("b")]);
+  same(ids(unionBc(m2, m1, 2000)), ["b"]);
+  // Caso 2: móvil 1 solo ve a (extId tx-1) y lo contesta; móvil 2 solo ve b (extId tx-2).
+  const m1ext=c.bizumConceptoGuardar(st([biz("a",{extId:"tx-1"})]), [{e:biz("a",{extId:"tx-1"}), texto:"cena"}], 2000);
+  const m2ext=st([biz("b",{extId:"tx-2"})]);
+  same(ids(unionBc(m2ext, m1ext, 2000)), ["b"], "distinto extId es otro gemelo");
+  // Mismo extId con otro id local sí se reconoce.
+  const m2mismo=st([biz("zzz",{extId:"tx-1"})]);
+  same(ids(unionBc(m2mismo, m1ext, 2000)), []);
+});
+
+test("fallo 3: espacio aparte de reciboNo — con 400 traspasoNo|, responder no expulsa ninguno (lista ni reloj) y caduca corto", ()=>{
+  const reciboNo=[], reciboNoAt={};
+  for(let i=0;i<400;i++){ const k="traspasoNo|t"+i; reciboNo.push(k); reciboNoAt[k]=100+i; }
+  const s=st([biz("a"), biz("b",{amount:15})], {reciboNo, reciboNoAt});
+  const ahora=1_766_590_000_000;
+  let out=c.bizumConceptoGuardar(s, [{e:fila(s,"a"), texto:"cena"}], ahora);
+  out=c.bizumConceptoCerrar(out, [fila(out,"b")], ahora+10);
+  assert.equal(out.reciboNo.length, 400, "reciboNo intacto");
+  assert.equal(Object.keys(out.reciboNoAt).length, 400, "reciboNoAt intacto");
+  assert.equal(out.reciboNo[0], "traspasoNo|t0", "no se expulsa el primero");
+  assert.equal(out.reciboNo[399], "traspasoNo|t399", "no se expulsa el último");
+  assert.ok(out.reciboNoAt["traspasoNo|t0"]===100 && out.reciboNoAt["traspasoNo|t1"]===101, "reloj de traspasos intacto");
+  assert.ok(out.bizumConcepto && Object.keys(out.bizumConcepto).length>0, "marcas en espacio aparte");
+  // Caducidad corta: pasados 22 días las marcas viejas se podan.
+  const futuro=ahora+22*DIA_MS;
+  const podado=c.bizumConceptoUnion(out.bizumConcepto, {}, futuro);
+  assert.equal(Object.keys(podado).length, 0, "marcas viejas caducan");
+  // Recientes (<21 días) sobreviven.
+  const reciente=c.bizumConceptoUnion(out.bizumConcepto, {}, ahora+10*DIA_MS);
+  assert.ok(Object.keys(reciente).length>0, "marcas dentro del plazo siguen vivas");
+});
+
+test("convivencia PR 375: cargo en deudaPagoOk o en viaje.pagos no se pregunta ni se sobrescribe al guardar", ()=>{
+  const a=biz("a"), b=biz("b",{amount:30});
+  const sDeuda=st([a], {reciboNo:["deudaPagoOk|a"], reciboNoAt:{"deudaPagoOk|a":1000}});
+  same(ids(sDeuda), [], "deudaPagoOk no se pregunta");
+  const sViaje=st([b], {shared:[{id:"g1", people:["Yo","Marta"], viaje:{desde:"2026-12-20", hasta:"2026-12-25", pagos:[{id:"p1", bankId:"b", de:"Yo", a:"Marta", amount:30}]}}]});
+  same(ids(sViaje), [], "viaje.pagos no se pregunta");
+  // Si entra en deudaPagoOk o viaje.pagos con la hoja abierta, al guardar no escribe nota.
+  const outD=c.bizumConceptoGuardar(sDeuda, [{e:a, texto:"cena"}], 2000);
+  assert.equal(fila(outD,"a").note, undefined);
+  const outV=c.bizumConceptoGuardar(sViaje, [{e:b, texto:"cena"}], 2000);
+  assert.equal(fila(outV,"b").note, undefined);
 });
 
 console.log(total-fallos+"/"+total+" OK");

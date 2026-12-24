@@ -40,7 +40,7 @@ test("«No lo sé» o cerrar: no se vuelve a preguntar al recargar", async ({ pa
   await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
   await page.getByTestId("bizum-concepto-no").click();
   await expect(hoja(page)).toHaveCount(0);
-  await expect.poll(async () => ((await guardado(page)).reciboNo || []).some((k) => k === "traspasoNo|bizumConcepto|#bzb")).toBe(true);
+  await expect.poll(async () => Boolean(((await guardado(page)).bizumConcepto || {})["#bzb"])).toBe(true);
   await page.reload();
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   await dismissNews(page);
@@ -101,8 +101,8 @@ test("un concepto escrito a mano no se pregunta ni se pisa; con concepto del ban
 
 test("descartado en otro móvil (marca por el apunte del banco, otro id): no pregunta", async ({ page }) => {
   const b = biz("local2");
-  const k = 'traspasoNo|bizumConcepto|i|["trade_republic","' + b.date.slice(0, 10) + '",20,"Bizum a Marta"]';
-  await seedLoggedInDashboard(page, { expenses: [b], reciboNo: [k], reciboNoAt: { [k]: Date.now() }, __seedOnce: true });
+  const k = 'i|["trade_republic","' + b.date.slice(0, 10) + '",20,"Bizum a Marta"]';
+  await seedLoggedInDashboard(page, { expenses: [b], bizumConcepto: { [k]: Date.now() }, __seedOnce: true });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   await dismissNews(page);
@@ -112,8 +112,8 @@ test("descartado en otro móvil (marca por el apunte del banco, otro id): no pre
 
 test("dos Bizum gemelos sin ordinal: descartado uno en otro móvil (marca por identidad), el otro se sigue preguntando", async ({ page }) => {
   const a = biz("ga"), b = biz("gb");
-  const k = 'traspasoNo|bizumConcepto|i|["trade_republic","' + a.date.slice(0, 10) + '",20,"Bizum a Marta"]';
-  await seedLoggedInDashboard(page, { expenses: [a, b], reciboNo: [k, "traspasoNo|bizumConcepto|#ga"], reciboNoAt: { [k]: Date.now(), "traspasoNo|bizumConcepto|#ga": Date.now() }, __seedOnce: true });
+  const k = 'i|["trade_republic","' + a.date.slice(0, 10) + '",20,"Bizum a Marta"]';
+  await seedLoggedInDashboard(page, { expenses: [a, b], bizumConcepto: { [k]: Date.now(), "#ga": Date.now() }, __seedOnce: true });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   await dismissNews(page);
@@ -121,4 +121,32 @@ test("dos Bizum gemelos sin ordinal: descartado uno en otro móvil (marca por id
   await expect(page.getByTestId("bizum-concepto-in")).toHaveCount(1);
   await expect(hoja(page).locator('[data-bizum="gb"]')).toHaveCount(1);
   await expect(hoja(page).locator('[data-bizum="ga"]')).toHaveCount(0);
+});
+
+test("guardar escribe la marca en bizumConcepto y deja reciboNo intacto", async ({ page }) => {
+  await abre(page, [biz("c1")]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("bizum-concepto-in").fill("cena");
+  await page.getByTestId("bizum-concepto-ok").click();
+  await expect(hoja(page)).toHaveCount(0);
+  await expect.poll(async () => ((await guardado(page)).expenses.find((x) => x.id === "c1") || {}).note).toBe("cena");
+  const st = await guardado(page);
+  expect(st.reciboNo || []).toHaveLength(0);
+  expect(Object.keys(st.bizumConcepto || {}).length).toBeGreaterThan(0);
+});
+
+test("convivencia PR 375: cargo en deudaPagoOk o en viaje.pagos no abre la hoja", async ({ page }) => {
+  const a = biz("d1"), b = biz("v1", { amount: 30 });
+  await seedLoggedInDashboard(page, {
+    expenses: [a, b],
+    reciboNo: ["deudaPagoOk|d1"],
+    reciboNoAt: { "deudaPagoOk|d1": Date.now() },
+    shared: [{ id: "g1", people: ["Yo", "Marta"], viaje: { desde: "2026-12-20", hasta: "2026-12-25", pagos: [{ id: "p1", bankId: "v1", de: "Yo", a: "Marta", amount: 30 }] } }],
+    __seedOnce: true,
+  });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(2500);
+  await expect(hoja(page)).toHaveCount(0);
 });
