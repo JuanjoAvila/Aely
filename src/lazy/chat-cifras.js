@@ -13,7 +13,7 @@ var chatCifras={
   /* Lo pendiente de Recibos (`planChargesMonth`, el mismo que lee Inicio) de hoy a dentro de seis días. Lo atrasado y lo que no tiene
      día se cuentan aparte: decir que se cobra esta semana sería inventárselo. */
   semana:function(state,ms){
-    var d=new Date(ms==null?Date.now():ms), y=d.getFullYear(), m=d.getMonth()+1, hoy=d.getDate(), dias=new Date(y,m,0).getDate(), fin=new Date(y,m-1,hoy+6);
+    var d=madridYmdParts(ms==null?Date.now():ms), y=d.y, m=d.m, hoy=d.d, dias=new Date(y,m,0).getDate(), fin=new Date(y,m-1,hoy+6);
     var este=planChargesMonth(state,m,y,hoy).pendingBills, lista=[], tarde=0, sinDia=0;
     // `en`: cuántos días faltan.
     var fila=function(x,mes){ return {id:x.id,dia:x.day,mes:mes,en:x.day-hoy+(mes===m?0:dias),nombre:x.name,importe:Math.abs(x.amount),

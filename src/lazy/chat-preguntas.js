@@ -58,7 +58,7 @@
 
   C.pregunta("semana",function(){ return t("ch_q_semana"); },function(){
     var d=C.cifras.semana(C.estado()||{}), n=d.lista.length, nota=[];
-    // El mismo día del que salen las cuentas, que es el del aparato como en Recibos, no el de Madrid.
+    // El mismo día del que salen las cuentas: el de Madrid, que es el de cada cargo.
     var sem=function(i,largo){ return new Date(d.y,d.m-1,d.desde+i,12).toLocaleDateString(loc(),{weekday:largo}).replace(".",""); };
     var fin=sem(6,"long"), num=t("ch_s_num").split(",")[n-2]||n;
     if(d.tarde) nota.push(d.tarde===1?t("ch_s_tarde1"):tf("ch_s_tarde",{n:d.tarde}));
