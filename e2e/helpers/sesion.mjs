@@ -1,7 +1,6 @@
 /* Alta, entrada, salida y sesión que se cae desde fuera, con la pantalla y el SDK de verdad (nube-falsa).
  * Lo usan las pruebas de «sin sesión»: la del dinero y la de los avisos. */
 import { expect } from "@playwright/test";
-import { crea, entra, saltar, yaTengo } from "./bienvenida.mjs";
 
 export const CLAVE = "una-clave-de-prueba-larga", UNO = "uno@example.invalid", DOS = "dos@example.invalid";
 export const ID2 = "00000000-0000-4000-8000-0000000000e2";
@@ -15,13 +14,18 @@ export async function cierraAvisos(page) {
   if (await page.locator(".wn-panel .bk-x").count()) await page.locator(".wn-panel .bk-x").click(); // las novedades, al entrar en un móvil nuevo
 }
 export async function empieza(page) {
-  await saltar(page).click();
+  await page.locator(".v4-ob-skip").click();
   await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
 export async function alta(page, mail) {
   await page.goto("/"); await lista(page);
-  await crea(page, mail, CLAVE);
+  await page.locator(".v4-ob-link").nth(1).click();
+  await page.locator('input[type="email"]').fill(mail);
+  await page.locator('input[type="password"]').fill(CLAVE);
+  await page.getByTestId("auth-accept").locator("input").check();
+  await page.getByRole("button", { name: /^(Crear cuenta|Create account|Crea un compte)$/ }).click();
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
   await empieza(page);
 }
 export const sesiones = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length);
@@ -30,15 +34,13 @@ export async function tecleaEntrada(page, mail) {
   await page.locator('input[type="email"]').fill(mail);
   await page.locator('input[type="password"]').fill(CLAVE);
   await page.locator('input[type="password"] ~ button').first().click();
-  await yaDentro(page);
-}
-async function yaDentro(page) {
   await expect.poll(() => sesiones(page)).toBe(1);
   await page.waitForTimeout(4500); // la mezcla con la nube va después de entrar
 }
 export async function entrar(page, mail) {
-  if (await yaTengo(page).count()) { await entra(page, mail, CLAVE); return yaDentro(page); }
-  await cierraAvisos(page); await pestana(page, "inicio"); await raiz(page).locator(".v4-avatar").first().click(); await page.locator('[data-act="perfil-entrar"]').click();
+  const bienvenida = page.locator(".v4-ob-link");
+  if (await bienvenida.count()) await bienvenida.nth(0).click();
+  else { await cierraAvisos(page); await pestana(page, "inicio"); await raiz(page).locator(".v4-avatar").first().click(); await page.locator('[data-act="perfil-entrar"]').click(); }
   await tecleaEntrada(page, mail);
 }
 // La sesión caduca con la app abierta (vuelta a primer plano) o con la app cerrada (al abrirla otra vez).

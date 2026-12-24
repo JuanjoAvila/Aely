@@ -1,46 +1,5 @@
 [
  {
-  "v": "4.26.354",
-  "d": "2026-12-24",
-  "t": {
-   "es": "La ardilla te enseña la app",
-   "en": "The squirrel shows you around",
-   "ca": "L'esquirol t'ensenya l'app"
-  },
-  "items": {
-   "es": [
-    "La primera vez que abres la app te recibe la ardilla y te la enseña en cinco pantallas.",
-    "En Ajustes → Tutoriales te lleva de la mano para conectar tu banco o apuntar un gasto, con datos de prueba."
-   ],
-   "en": [
-    "The first time you open the app, the squirrel greets you and shows you around in five screens.",
-    "In Settings → Tutorials it walks you through connecting your bank or logging an expense, with sample data."
-   ],
-   "ca": [
-    "El primer cop que obres l'app et rep l'esquirol i te l'ensenya en cinc pantalles.",
-    "A Configuració → Tutorials t'acompanya pas a pas per connectar el banc o apuntar una despesa, amb dades de prova."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En Ajustes, busca «Tutoriales» y haz «Conecta tu banco». BIEN: la ardilla te lleva paso a paso y al final pone «Hecho». MAL: se para, tapa lo que señala o cambia algo de tus bancos.",
-    "Haz «Apunta un gasto» hasta el final y mira Gastos. BIEN: no hay ningún café nuevo de 1,50 €. MAL: se ha apuntado.",
-    "Abre la app en una ventana de incógnito. BIEN: te recibe la ardilla y «Saltar» entra en la app. MAL: se queda en blanco o algo sale cortado."
-   ],
-   "en": [
-    "In Settings, search for “Tutorials” and do “Connect your bank”. RIGHT: the squirrel takes you step by step and it ends with “Done”. WRONG: it stops, covers what it points at or changes something in your banks.",
-    "Do “Log an expense” to the end and look at Spending. RIGHT: there is no new €1.50 coffee. WRONG: it has been logged.",
-    "Open the app in a private window. RIGHT: the squirrel greets you and “Skip” takes you into the app. WRONG: it stays blank or something is cut."
-   ],
-   "ca": [
-    "A Configuració, busca «Tutorials» i fes «Connecta el teu banc». BÉ: l'esquirol et porta pas a pas i al final posa «Fet». MALAMENT: s'atura, tapa el que assenyala o canvia alguna cosa dels teus bancs.",
-    "Fes «Apunta una despesa» fins al final i mira Despeses. BÉ: no hi ha cap cafè nou d'1,50 €. MALAMENT: s'ha apuntat.",
-    "Obre l'app en una finestra d'incògnit. BÉ: et rep l'esquirol i «Salta» entra a l'app. MALAMENT: es queda en blanc o alguna cosa surt tallada."
-   ]
-  }
- },
- {
   "v": "4.26.353",
   "d": "2026-12-24",
   "t": {

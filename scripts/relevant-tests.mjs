@@ -138,6 +138,8 @@ export const E2E_MAP = [
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-cabecera-limpia.spec.mjs"] },
   // #991: la aportación mensual alimenta el colchón y la Libertad (cálculo en 00/09, ficha en 18, placeholder en 02).
   ...["00-core", "02-ui-shared", "09-tab-debts-goals", "18-plan-deudas-metas"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/metas-aportacion-enlazada.spec.mjs"] })),
+  // Dos móviles y la misma meta (24/12/2026): cuenta y avisos en 00, toast en 11, hojas en 09 y copias en la ficha (18).
+  ...["00-core", "09-tab-debts-goals", "11-app-main", "18-plan-deudas-metas"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/metas-avisos.spec.mjs"] })),
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
@@ -726,11 +728,6 @@ export const E2E_MAP = [
   { file: "src/lazy/paneles.js", specs: ["e2e/alta-terminos.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/logs-privacidad.spec.mjs", "e2e/sin-candados.spec.mjs"] },
   // «Contar un problema» (orden 69): los dos botones, la cola y quién lo ve.
   ...["src/lazy/paneles.js", "src/modules/04-tab-gastos.js", "src/modules/10-app-components.js", "src/data/avisos-resueltos.json"].map((file) => ({ file, specs: ["e2e/avisos.spec.mjs"] })),
-  // La primera apertura y los tutoriales con la ardilla: aparte. La puerta y la fila de Ajustes, en 10; quién se ve, en 11; la hoja de Apuntar que rellena, en 14.
-  ...["src/lazy/tutoriales-ardilla.js", "src/lazy/tutoriales-guia.js", "src/lazy/tutoriales-bienvenida.js", "src/lazy/tutoriales.js"].map((file) => ({ file, specs: ["e2e/tutoriales.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/primer-dia.spec.mjs", "e2e/alta-terminos.spec.mjs", "e2e/alta-revisa-correo.spec.mjs"] })),
-  { file: "src/modules/10-app-components.js", specs: ["e2e/alta-perfil.spec.mjs"] },
-  ...["01-i18n", "10-app-components", "11-app-main", "14-v4-screens", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
-  { file: "src/shell.html", specs: ["e2e/tutoriales.spec.mjs"] },
   { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
   { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
@@ -761,6 +758,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
   // «Ver cuáles han subido»: las cuentas y sus hojas aparte, su puerta en el chat, el modelo del calendario y el aviso, que lo lanza 11.
   ...["src/lazy/chat-bajas.js", "src/lazy/chat-bajas-hoja.js", "src/lazy/chat-bajas-puerta.js", "src/lazy/calendario-logica.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/chat-bajas.spec.mjs"] })),
+  // Lo que se ahorra, a una meta o a la despensa: aparte. Crea la meta como Plan (09) y la despensa solo la cuenta: ahí no escribe nada.
+  ...["src/lazy/chat-mover.js", "src/lazy/chat.js", "src/lazy/chat-ardilla.js", "src/lazy/chat-bajas-hoja.js", "src/modules/01-i18n.js", "src/modules/09-tab-debts-goals.js", "src/modules/16-help-assistant.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/chat-mover.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
   ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },

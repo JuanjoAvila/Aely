@@ -1,0 +1,5 @@
+{"rojos":[],"verdes":[],"maquinas":["m1","m2","m3","m4"],"trabajos":{
+"m1":[["scripts/run-tests.mjs",["--part=unit","--shard=1/4"]],["tests/goals-aporte-concurrente.test.mjs",[]]],
+"m2":[["scripts/run-tests.mjs",["--part=unit","--shard=2/4"]],["tests/goals-tabla.test.mjs",[],{"AELY_TROZO":"0/1"},[16,17]]],
+"m3":[["scripts/run-tests.mjs",["--part=unit","--shard=3/4"]]],
+"m4":[["scripts/run-tests.mjs",["--part=unit","--shard=4/4"]]]}}

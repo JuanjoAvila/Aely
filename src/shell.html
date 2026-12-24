@@ -3540,6 +3540,9 @@
   .rpt-bar i{display:block;height:100%;background:var(--mint);border-radius:3px;transition:width .45s var(--ease);}
   .rpt-btn{min-height:48px;padding:8px 12px;border-radius:14px;text-align:center;font-size:15px;font-weight:800;background:var(--mint);color:var(--on-mint);border:0;cursor:pointer;transition:transform .12s var(--ease),opacity .2s;}
   .rpt-btn:active{transform:scale(.98);}
+  .rpt-copia{margin-top:14px;}
+  .rpt-copia-b{display:flex;gap:8px;margin-top:10px;}
+  .rpt-copia-b>*{flex:1;min-height:48px;}
   .rpt-btn:disabled{opacity:.45;cursor:default;}
   /* Editar y Eliminar: texto, en una línea centrada bajo la acción principal; Eliminar solo se distingue por el color. */
   .rpt-sf-2{display:flex;justify-content:center;gap:28px;}
@@ -3689,6 +3692,60 @@
   .btn.dbx-soft{width:100%;min-height:48px;border-radius:14px;background:var(--surface-2);border:0;color:var(--text);font-weight:800;font-size:14.5px;box-shadow:none;}
   .btn.dbx-soft:disabled{opacity:.55;}
   @media (prefers-reduced-motion:reduce){.dbx-chev,.dbx-res{transition-duration:.01ms !important;animation:none !important;}}
+  /* ⚠ «SALTAR» YA NO VA EN ABSOLUTO (11/9, él con dos fotos: «está pegadísimo al título y en la
+     siguiente peor»). Iba con `position:absolute;top:0;right:0`, así que no ocupaba sitio y el
+     título —centrado y a 36 px— se le metía DEBAJO en cuanto envolvía a dos líneas. En pantallas
+     de 360 px eso es siempre. Ahora es una fila de verdad: el título empieza donde acaba. */
+  .v4-ob-top{display:flex;justify-content:flex-end;align-items:center;min-height:34px;margin-bottom:2px;}
+  .v4-ob-skip{background:none;border:none;color:var(--muted);font-weight:700;font-size:14px;padding:8px 4px;cursor:pointer;font-family:inherit;}
+  /* Lockup de la bienvenida: la ardilla (`I.logo`) en su insignia y el nombre al lado. */
+  .v4-ob-lockup{display:flex;align-items:center;justify-content:center;gap:14px;margin:28px auto 18px;}
+  /* ⚠ SE LLAMABA `.v4-ob-badge` Y CHOCABA CON LA CHIP «del banco» (11/9, él con una foto).
+     En esta casa `v4-ob-` significa DOS cosas distintas: onboarding aquí, open banking allí. La
+     insignia del lockup de Aely (que metí yo el 10/9) reusó el nombre de una chip que ya existía,
+     y como esta regla pone `width:64px;height:64px` y la otra no los toca, la chipita de «del
+     banco» se convirtió en un cuadro de 64×64 encima del nombre del banco. En la pantalla de
+     Cuentas se veía un recuadro azul vacío tapando «Sabadell».
+     El guardián `clases-que-chocan` comprueba que ninguna clase se declare con dos sentidos. */
+  .v4-ob-lockup-badge{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;flex:0 0 auto;
+    background:var(--surface);border:1px solid var(--line);color:var(--text);
+    box-shadow:0 16px 32px -14px rgba(108,198,136,.45);}
+  .v4-ob-lockup-badge svg{width:40px;height:40px;display:block;}
+  .v4-ob-word{font-family:'Manrope',sans-serif;font-weight:800;font-size:28px;letter-spacing:-.4px;color:var(--brand-word,#E8EEEC);}
+  /* 36 px era «EXTRA EXTRA EXTRA GRANDE» (suyo, 11/9) — en 360 px de ancho «¿Cuánto quieres gastar
+     al mes?» ocupaba dos líneas enormes y se comía la pantalla. 27 px sigue siendo titular serif
+     y deja respirar al resto. */
+  .v4-ob-title{font-size:27px;font-weight:560;letter-spacing:-.4px;line-height:1.18;text-align:center;margin:6px 0 10px;}
+  .v4-ob-sub{text-align:center;color:var(--muted);font-size:15px;line-height:1.5;margin:0 auto;max-width:34ch;text-wrap:pretty;}
+  /* Las tres tarjetas del brief de Aely: dicen QUÉ ES la app antes de pedirle nada. Alineadas a la
+     izquierda a propósito aunque el titular vaya centrado: con el icono delante, centradas se leen
+     peor; el brief pide «hablar humano y concreto», no una pancarta. Una línea cada una desde el
+     08/12: con dos, a 360 px los puntos de abajo quedaban cortados por el borde. */
+  .v4-ob-cards{display:flex;flex-direction:column;gap:10px;margin:22px auto 4px;max-width:38ch;}
+  .v4-ob-card{display:flex;gap:12px;align-items:flex-start;text-align:left;
+    background:var(--surface);border:1px solid var(--border,var(--line-soft));border-radius:16px;padding:13px 15px;}
+  .v4-ob-card-ic{font-size:19px;line-height:1.25;flex:0 0 auto;}
+  .v4-ob-card-tx{min-width:0;}
+  .v4-ob-card-t{font-size:14.5px;font-weight:750;margin-bottom:2px;}
+  .v4-ob-card-s{font-size:13px;color:var(--muted);line-height:1.45;text-wrap:pretty;}
+  /* Bienvenida con UN botón principal (Empezar): entrar o crear cuenta van debajo como enlaces de
+     texto de 44 px. Con tres botones grandes no se sabía cuál era el camino (auditoría 15/11). */
+  .v4-ob-links{display:flex;flex-direction:column;align-items:stretch;margin-top:6px;}
+  .v4-ob-link{min-height:44px;background:none;border:none;color:var(--mint);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer;padding:10px 8px;}
+  .v4-ob-dots{display:flex;gap:6px;justify-content:center;margin:22px 0 0;}
+  .v4-ob-dots span{width:8px;height:8px;border-radius:8px;background:var(--line);transition:width .3s var(--ease),background .3s;}
+  .v4-ob-dots span.on{width:22px;background:var(--mint);}
+  /* Reparto vertical de la bienvenida (08/12, app vacía). En el móvil lo contado va en el centro y el
+     botón con los puntos abajo, donde está el pulgar y en el mismo sitio en los tres pasos: antes el
+     paso 2 dejaba media pantalla vacía bajo el botón. En el iPad todo junto en el centro: pegado
+     arriba quedaba un 40 % de pantalla vacía debajo. Márgenes `auto` y no `justify-content`: si no
+     cabe, se desplaza desde arriba en vez de cortarse por los dos lados. */
+  .v4-ob-in{display:flex;flex-direction:column;min-height:100%;}
+  .v4-ob-body{margin:auto 0;}
+  @media (min-width:521px){
+    .v4-ob-body{margin-bottom:0;}
+    .v4-ob-foot{margin-bottom:auto;}
+  }
   .v4-ob-stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:28px 0 8px;}
   .v4-ob-stepper button{width:56px;height:56px;border-radius:16px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font-size:28px;font-weight:700;cursor:pointer;font-family:inherit;}
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
@@ -3925,6 +3982,7 @@
   /* Centrado con los dos bordes y `fit-content`, no con left:50%: así el aviso solo podía usar la mitad
      de la pantalla y una frase larga (el del informe del mes) salía en una columna estrecha (D-05). */
   .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;box-sizing:border-box;text-align:center;bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastsube .3s ease;}
+  .toast.toast-toca{font-family:inherit;cursor:pointer;}
   .toast.toast-low{bottom:calc(24px + var(--safe-bottom));}
   .offline-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:rgba(226,160,95,.16);border:1px solid rgba(226,160,95,.5);color:#E2A05F;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;z-index:210;white-space:nowrap;box-shadow:var(--shadow);}
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}

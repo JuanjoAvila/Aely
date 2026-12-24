@@ -5821,16 +5821,19 @@ function applyReserva(state, income, plan, bankEnt){
   if(reservaAlreadyApplied(state,income)) return state;
   const k=reservaKeyOf(income);
   let goals=(state.goals||[]).slice();
+  // `vio`: qué escritura de la meta conocía quien asienta. Es lo que distingue un asiento que entró sin saber del total puesto a mano.
+  const log=(state.reservaLog||[]).slice();
   plan.forEach(function(p){
+    const x={ id:uid(), ruleId:p.ruleId, goalId:p.goalId, name:p.name, amount:p.amount, date:income.date, incomeKey:k };
     goals=goals.map(function(g){
       if(g.id!==p.goalId) return g;
+      const vio=goalSyncMarcaId(g); if(vio) x.vio=vio;
+      g=goalSyncAntesDeAsentar(Object.assign({},state,{reservaLog:log}),g,x.id);
       const ns=Math.max(0,(g.saved||0)+p.amount);
       return Object.assign({},g,{saved:ns, fromBank:bankEnt||g.fromBank, done:ns>=g.target, doneAt:(ns>=g.target&&!g.doneAt)?new Date().toISOString():g.doneAt});
     });
+    log.push(x);
   });
-  const log=(state.reservaLog||[]).concat(plan.map(function(p){
-    return { id:uid(), ruleId:p.ruleId, goalId:p.goalId, name:p.name, amount:p.amount, date:income.date, incomeKey:k };
-  }));
   return Object.assign({},state,{goals:goals, reservaLog:log});
 }
 /* REGLA MENSUAL: descontar y aportar al guardar (decisión del dueño, 4/10; rechazo de la 4.26.87).
@@ -5893,16 +5896,22 @@ function applyReservaMensual(state, nowMs, onlyId){
     });
     const aporta=Math.max(0,+(imp.amount-yaAportado).toFixed(2)), reserva=Math.max(0,+(imp.amount-yaReservado).toFixed(2));
     if(!(reserva>0)) return;
+    let vio="";
     goals=goals.map(function(g){
-      if(g.id!==r.goalId||!(aporta>0)) return g;
+      if(g.id!==r.goalId) return g;
+      vio=goalSyncMarcaId(g);
+      if(!(aporta>0)) return g;
+      g=goalSyncAntesDeAsentar(Object.assign({},state,{reservaLog:(state.reservaLog||[]).concat(nuevos)}),g,id);
       const ns=+((g.saved||0)+aporta).toFixed(2);
       return Object.assign({},g,{saved:ns, done:ns>=g.target, doneAt:(ns>=g.target&&!g.doneAt)?new Date(now).toISOString():g.doneAt});
     });
     const g0=(state.goals||[]).find(function(g){ return g.id===r.goalId; });
     // `incomeKey` lleva la misma identidad: es lo que exige la reversión al borrar la regla y
     // nunca coincide con la clave de un ingreso real, que empieza por su fecha.
-    nuevos.push({ id:id, ruleId:r.id, goalId:r.goalId, name:r.name||(g0&&g0.name)||"", amount:reserva,
-      date:new Date(now).toISOString(), incomeKey:id, mensual:clave, aportado:aporta });
+    const x={ id:id, ruleId:r.id, goalId:r.goalId, name:r.name||(g0&&g0.name)||"", amount:reserva,
+      date:new Date(now).toISOString(), incomeKey:id, mensual:clave, aportado:aporta };
+    if(vio) x.vio=vio;
+    nuevos.push(x);
   });
   if(!nuevos.length) return state;
   return Object.assign({},state,{goals:goals, reservaLog:(state.reservaLog||[]).concat(nuevos)});

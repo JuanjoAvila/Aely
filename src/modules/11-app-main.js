@@ -386,7 +386,6 @@ function App(){
   const [gastosForceAll,setGastosForceAll]=useState(0);    // al importar una hoja, aterrizar en Gastos con el filtro en "Todo" (si no, "Este mes" tapa lo importado)
   const [planGoto,setPlanGoto]=useState(null);             // segmento de Plan a forzar desde «Ver plan» ({id,ts})
   const [tourOpen,setTourOpen]=useState(false);            // tour guiado (coach-marks)
-  const [tutOpen,setTutOpen]=useState(false);              // Ajustes → Tutoriales
   const [tourCorto,setTourCorto]=useState(false);          // sin datos: solo + · Plan · Cartera · perfil
   const [toast,setToast]=useState(null);
   const [syncReport,setSyncReport]=useState(null);
@@ -460,8 +459,9 @@ function App(){
   const toastTimer=useRef(0);
   /* Un aviso con cifras puede llegar como función: se vuelve a formatear en cada pintado y el ojo
      esconde también la cifra del que ya está en pantalla (auditoría de la 222, P2-13). */
-  const showToast=(m)=>{ setToast(typeof m==="function"?{f:m}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
+  // `aviso` es uno que no se puede perder: dura más, `toca` dice qué abre, y `visto` solo se llama si acabó en pantalla sin que otro lo pisara.
+  const showToast=(m,aviso)=>{ setToast(typeof m==="function"?{f:m,toca:aviso&&aviso.toca}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; if(aviso&&document.visibilityState!=="hidden") aviso.visto(); setToast(null); }, aviso ? 8000 : String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
     // Telemetría: TODO error que ve el usuario en pantalla viaja a app_events. Antes solo se
     // subían los crashes/errores no capturados — los fallos "domados" (✕/⚠ en un toast, como el
     // permission denied del ingest) eran invisibles para el admin (bug 2026-07-11).
@@ -627,7 +627,11 @@ function App(){
   const notifyGoalConflicts=function(){
     // Los conflictos llevan el dueño de los datos: con la identidad la invitada no se enteraba nunca.
     const meta=state._goalSync,du=uid&&cloud.datosUid?cloud.datosUid(session):uid;
-    if(meta && meta.owner===du) goalSyncNotify(mcStateKey(),meta,function(){cloud.logEvent("error","GOALS_SYNC_CONFLICT");});
+    if(meta && meta.owner===du) {
+      let mano=false;
+      goalSyncNotify(mcStateKey(),meta,function(r){ if(r.mano) mano=true; cloud.logEvent("error","GOALS_SYNC_CONFLICT"); });
+      if(mano) showToast(t("gl_choque"));
+    }
   };
   useEffect(function(){
     notifyGoalConflicts();
@@ -636,6 +640,24 @@ function App(){
   const bankSyncEnCurso=useRef(null);       // la promesa de esa lectura, para quien pulse a la vez
   // Promesa → true si el pull de arranque (estado + gastos) terminó bien. La espera `runBankSync`.
   const pullOkRef=useRef(null);
+  const metasAntes=useRef(state);
+  useEffect(function(){
+    const antes=metasAntes.current; metasAntes.current=state;
+    goalSyncVueltas(antes,state).forEach(function(g){ showToast(tf("gl_vuelve",{name:g.name})); });
+  },[state.goals,state._goalSync]);
+  /* Los avisos de un total que no quedó como se puso (`goalAvisosPaso`). Se apuntan aquí y se enseñan en el pintado siguiente, de uno en
+     uno y cuando no hay otro toast: así el «ha vuelto» y el del choque, que salen en este mismo commit, van antes. */
+  const [avisosMetas,setAvisosMetas]=useState(0), avisosAntes=useRef(null);
+  useEffect(function(){
+    const antes=avisosAntes.current; avisosAntes.current=state;
+    if(!state._goalSync||state._goalSync.owner!==(uid&&cloud.datosUid?cloud.datosUid(session):uid)) return;
+    if(goalAvisosTras(antes,state,flushPersist)) setAvisosMetas(function(n){ return n+1; });
+  },[state.goals,state.metasQuitadas,state.reservaLog,state._goalSync,uid]);
+  useEffect(function(){
+    const mira=function(){ if(document.visibilityState!=="hidden") setAvisosMetas(function(n){ return n+1; }); };
+    document.addEventListener("visibilitychange",mira);
+    return function(){ document.removeEventListener("visibilitychange",mira); };
+  },[]);
   /* Las reglas mensuales de Metas se aplican al guardarlas; esto asienta el MES EN CURSO al abrir
      la app. Con nube, solo cuando termina bien ESE pull de estado, nunca con uno anterior: el
      estado gana entero por `_savedAt`, y una escritura automática sobre un estado local atrasado
@@ -882,7 +904,8 @@ function App(){
         const promo=quitaPublicidadNoti(base);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
+        // Aquí y no al bajar el estado: hasta leer la tabla no se sabe si el otro móvil aportó a una meta ya quitada.
+        rec.state=goalSyncDevuelve(reconcileGemelosAutomaticos(rec.state,prev));
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
         trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
@@ -1089,6 +1112,8 @@ function App(){
           if(!planState)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,planInvalid:true}});
           if(goalState._goalSync.cloudOnly) baseObj=Object.assign({},prev,cloudState,{expenses:merged.list,bankTx:prev.bankTx});
           Object.assign(baseObj,goalState,planState);
+          // Las apartadas van con las metas: las que no trae quien gana, y las de otro titular, no se heredan de lo que había aquí.
+          if(!goalState.metasQuitadas) delete baseObj.metasQuitadas;
           /* La marca de la migración de la 238 (`_netoUnaCuenta`) va con las CUENTAS, no con quien gane
              el resto. Si las cuentas vienen de la nube sin marca (las subió esta versión antes de migrar,
              o un móvil viejo), la local no puede quedarse: `seedFlows` no las migraría y el arranque
@@ -2525,11 +2550,7 @@ function App(){
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.
-  // La bienvenida va en su propio fichero: la pantalla de carga espera a tenerlo, para no enseñar un hueco entre las dos.
-  useEffect(function(){
-    if(locked) mcBootReady();
-    else if(state.onboarded===false) trozoCarga("tutoriales.js","BienvenidaArdilla").then(mcBootReady,mcBootReady);
-  },[locked, state.onboarded]);
+  useEffect(function(){ if(locked || state.onboarded===false) mcBootReady(); },[locked, state.onboarded]);
   // Premonta Settings/Perfil en idle: la 1ª vez que arrastras salía el panel negro vacío
   // (contenido solo al soltar — feedback 2026-07-18). El shell cerrado no se ve.
   useEffect(function(){
@@ -3621,19 +3642,18 @@ function App(){
   useEffect(function(){
     // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos
     // "tutorial + iniciar sesión a la vez" del primer arranque.
-    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !tutOpen && !showAuth && !drawerOpen){
+    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
       // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
       // tour, los pasos no pueden cambiar debajo del dedo (08/12).
       const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
-  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen,tutOpen]);
+  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
   const endTour=function(){
     setTourOpen(false);
     if(stateRef.current.tourSeen===false) set(function(s){ return Object.assign({},s,{tourSeen:true}); });
   };
   const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourCorto(false); setTourOpen(true); };
-  const abreTutoriales=function(){ setDrawerOpen(false); setProfileOpen(false); setTutOpen(true); };
   // ✨ Novedades: al estrenar una versión nueva, popup UNA vez (petición 2026-07-12: la pareja
   // no se entera de qué trae cada update). No en el primer arranque de un usuario nuevo (sella
   // silencioso tras el onboarding), ni encima del login/candado/tour.
@@ -3648,7 +3668,7 @@ function App(){
     ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
   // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
-  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen||tutOpen);
+  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
@@ -3681,7 +3701,7 @@ function App(){
         setWhatsNew(true);
       });
     }); },420);
-  },[state.onboarded,locked,showAuth,tourOpen,tutOpen]);
+  },[state.onboarded,locked,showAuth,tourOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
   const alertOwner=useRef(null);
@@ -5020,6 +5040,18 @@ function App(){
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
   });
+  // De los avisos de metas (`avisosMetas`), el que toca. Aquí abajo porque al tocarlo cambia de pestaña.
+  useEffect(function(){
+    if(toast||locked||document.visibilityState==="hidden"||!uid||!state._goalSync||state._goalSync.owner!==(cloud.datosUid?cloud.datosUid(session):uid)) return;
+    const owner=state._goalSync.owner, a=goalAvisosSiguiente(state);
+    if(!a) return;
+    const visto=function(){ goalAvisosVisto(owner,a); };
+    showToast(function(){ return goalAvisoTexto(a,stateRef.current); },{visto:visto,toca:function(){
+      visto(); clearTimeout(toastTimer.current); setToast(null); setDrawerOpen(false); setProfileOpen(false); setBanks(null);
+      const i=tabIds.indexOf("plan"); if(i<0) return;
+      setPlanGoto({id:"metas",ts:Date.now(),goalId:a.goalId}); goTabTop(i);
+    }});
+  },[avisosMetas,toast,locked,uid]);
   // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
   // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
   useEffect(function(){
@@ -5227,7 +5259,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, cuenta:cloud.enabled()&&!session, showToast:showToast}),
+    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
     authHoja,
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
@@ -5277,7 +5309,6 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:goGastosMovs}),
-    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },showToast:showToast,goTab:goTab}}),
     tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
       goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
@@ -5287,7 +5318,7 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
+    toast && React.createElement(toast.toca?"button":"div",{type:toast.toca?"button":undefined,className:"toast"+(toast.toca?" toast-toca":"")+(drawerOpen||profileOpen||banks?" toast-low":""),onClick:toast.toca||undefined},toast.f?toast.f():toast),
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
@@ -5317,7 +5348,7 @@ function App(){
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
+      drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
