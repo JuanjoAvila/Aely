@@ -476,7 +476,7 @@ function mcSesionRow(kind, ev){
   const out={schema:1, outcome:ev.outcome, at:new Date(t).toISOString()};
   const h=Number(ev.http);
   out.http=Number.isInteger(h)&&h>=100&&h<=599?h:null;
-  if(ev.trigger==="pre10h"||ev.trigger==="expired"||ev.trigger==="cut"||ev.trigger==="manual") out.trigger=ev.trigger;
+  if(ev.trigger==="pre10h"||ev.trigger==="expired"||ev.trigger==="manual") out.trigger=ev.trigger;
   const age=Number(ev.ageMin);
   if(ev.ageMin!=null&&Number.isInteger(age)&&age>=0&&age<=525600) out.ageMin=age;
   return {kind:kind, message:ev.message, detail:JSON.stringify(out)};

@@ -1,6 +1,6 @@
 // ESTRENAR VERSIÓN NO OBLIGA A ENTRAR A MANO EN MYINVESTOR (24/12/2026), con datos sintéticos.
 // La recarga cortaba el relogin en vuelo: 4 de 11 veces tocaba entrar a mano; sin versión nueva, 0 de 17.
-// Dos piezas: la versión nueva espera al relogin (con tope) y, si aun así se corta, un solo reintento.
+// La versión nueva espera al relogin, con tope. No añade ninguna entrada en el banco: cortado, manda el freno de siempre.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -56,7 +56,6 @@ async function cortado(o,ms){
   assert.equal(m.logins.length,1,"el primer intento ha salido");
   return m.abre();
 }
-const detalle=m=>JSON.parse(m.logs.at(-1).detail);
 
 let fallos=0;
 const caso=async(nombre,fn)=>{ try{ await fn(); console.log("  ✓ "+nombre); }catch(e){ fallos++; console.error("  ✗ "+nombre+"\n    "+(e&&e.message||e)); } };
@@ -92,70 +91,20 @@ await caso("buscarla a mano en Ajustes también espera",async()=>{
   assert.equal(m.puestas.length,0); suelta(loginOk); await m.pasa(0);
   assert.equal(await p,true); assert.equal(m.puestas.length,1);
 });
-await caso("cortado por la recarga: un reintento, pasados 45 s del intento, y vuelve a entrar sola",async()=>{
+await caso("si el relogin revienta, la versión entra igual",async()=>{
+  const api=Function("_miRelogin","setTimeout",trozo(boot,"function mcTrasRelogin(){","window._mcSignalOtaReady=")+"return mcTrasRelogin;");
+  assert.equal(await api(Promise.reject(Error("roto")),()=>{})().then(()=>"sigue"),"sigue");
+});
+await caso("cortado por la recarga no se entra otra vez solo: manda la espera de siempre",async()=>{
   const m=await cortado();
-  const p=m.miSilentRelogin("expired"); assert.equal(m.miSilentRelogin("expired"),p,"arranque y ficha comparten el intento");
-  await m.pasa(41*S); assert.equal(m.logins.length,1,"la llamada nativa de antes aún puede estar viva");
-  await m.pasa(1*S); assert.deepEqual(m.logins,[NOW,NOW+45*S]);
-  assert.deepEqual(await p,{ok:true});
-  assert.deepEqual([detalle(m).outcome,detalle(m).trigger],["ok","cut"]);
-  assert.equal(m.ls.has("_miReloginCut"),false,"entrar bien devuelve el reintento para la próxima");
-  assert.ok(!/sintetico|d1/.test(m.logs.at(-1).detail),"ni tokens ni dispositivo en el registro");
-});
-await caso("si el reintento también se corta, no hay un tercero hasta la espera de siempre",async()=>{
-  const m=await cortado({login:COLGADO});
-  m.miSilentRelogin("expired"); await m.pasa(45*S); assert.equal(m.logins.length,2);
   for(let i=0;i<5;i++){ m.abre(); assert.equal((await m.miSilentRelogin("expired")).plan,"backoff"); await m.pasa(1*MIN); }
-  assert.equal(m.logins.length,2);
-});
-await caso("el corte no cuenta como fallo; si el reintento falla, mandan los frenos de siempre",async()=>{
-  const red=await cortado({login:n=>n===1?COLGADO():{status:0,error:"net"}});
-  red.miSilentRelogin("expired"); await red.pasa(45*S);
-  assert.equal(red.ls.get("_miReloginFails"),"1","solo cuenta el que falló");
-  assert.equal(Number(red.ls.get("_miReloginNext")),NOW+45*S+15*MIN);
-  red.abre(); assert.equal((await red.miSilentRelogin("expired")).plan,"backoff");
-  const mala=await cortado({login:n=>n===1?COLGADO():{status:401,data:"{}"}});
-  mala.miSilentRelogin("expired"); await mala.pasa(45*S);
-  assert.equal(mala.ls.get("_miReloginBlock"),"rejected"); mala.abre();
-  assert.equal((await mala.miSilentRelogin("expired")).plan,"blocked");
-  assert.deepEqual([red.logins.length,mala.logins.length],[2,2]);
+  assert.equal(m.logins.length,1);
 });
 await caso("un intento que acabó mal no es un corte: ni se repite ni se salta el bloqueo",async()=>{
   for(const [res,plan] of [[{status:0},"backoff"],[{status:429,data:"{}"},"backoff"],[{status:401,data:"{}"},"blocked"],[{status:403,data:{status:{code:"SECURITY_001"}}},"blocked"]]){
     const m=movil({login:()=>res}); m.miSilentRelogin("expired"); await m.pasa(0); m.abre();
     assert.equal((await m.miSilentRelogin("expired")).plan,plan); await m.pasa(5*MIN);
     assert.equal(m.logins.length,1);
-  }
-});
-await caso("si el corte cayó con la sesión ya guardada, no se entra otra vez",async()=>{
-  const m=await cortado(); const p=m.miSilentRelogin("expired"); m.o.servidor="active";
-  await m.pasa(45*S); assert.deepEqual(await p,{ok:true}); assert.equal(m.logins.length,1);
-  const n=await cortado({servidor:"active"});
-  assert.equal((await n.miSilentRelogin("active")).plan,"backoff","activa: manda la espera normal");
-});
-await caso("sin red no se gasta el reintento",async()=>{
-  const m=await cortado(); m.o.sinRed=true; const p=m.miSilentRelogin("expired"); await m.pasa(45*S);
-  assert.equal((await p).ok,false); assert.equal(m.logins.length,1); m.o.sinRed=false;
-  m.miSilentRelogin("expired"); await m.pasa(0); assert.equal(m.logins.length,2);
-});
-await caso("se retira si entra a mano, si desconecta, si cambia la cuenta o si el móvil no deja apuntarlo",async()=>{
-  const lios={
-    "empieza a entrar a mano":m=>m.ls.set("_miReloginCut","1"),
-    "ya entró a mano":m=>m.miMarkLogin(),
-    "desconecta":m=>m.ls.delete("_miReloginTry"),
-    "otra cuenta":m=>m.brkDocPon({cuenta:"otra",nativo:{mi:"una"},guardado:{}}),
-    "sin sitio para la marca":m=>{ m.o.lleno="_miReloginCut"; }
-  };
-  for(const [k,lia] of Object.entries(lios)){
-    const m=await cortado(); const p=m.miSilentRelogin("expired"); await m.pasa(10*S); lia(m); await m.pasa(60*S);
-    assert.equal((await p).ok,false,k); assert.equal(m.logins.length,1,k);
-  }
-  assert.match(trozo(src,"const doConnect=function(){","const attempt="),/setItem\("_miReloginCut","1"\)/,"el botón de entrar retira el reintento");
-});
-await caso("sin clave guardada o sin el plugin no hay reintento",async()=>{
-  for(const o of [{saved:false},{sinPlugin:true}]){
-    const m=movil(Object.assign({ls:{_miReloginTry:String(NOW-3*S)}},o));
-    assert.equal((await m.miSilentRelogin("expired")).plan,"off"); await m.pasa(1*MIN); assert.equal(m.logins.length,0);
   }
 });
 
