@@ -1,3 +1,18 @@
+## [4.26.345] — 2026-12-24 · Candidata de beta: marcar a mano una compra no la suma al fondo del plan, y un movimiento que cambia de cuenta no cuenta dos veces
+
+- **Por qué**: elegir Inversión en la ficha de una compra de otra acción sumaba su importe al fondo del plan, y quitarla después de leer el bróker restaba dos veces. De un cargo no se sabe qué valor compró.
+- **Solo suma el aporte del plan** (`esAporteDelPlan`): mismo banco, mismo importe y uno al mes. El resto cambia de categoría y nada más.
+- **Lo sumado queda apuntado en la posición** (`compras`, por id de fila) y viaja con ella: quitar la marca lo devuelve una vez, también desde otro móvil, y solo si nadie reescribió la posición entre medias. En la duda, no resta.
+- **La compra se reconoce por identidad**: id, o banco, cuenta y referencia (o la que tenía pendiente). Con la suya borrada, otra compra igual no se la lleva.
+- **La cuenta que corrige el banco** (`cuentasDeLaNube`): la clave de un gasto lleva su cuenta, así que la misma fila en otra cuenta entraba como otra. Ahora es la misma si coinciden id, banco, comercio e importe. Si aparece otra compra igual o la lápida de otra, el cambio se deshace (`separaIguales`, `separaConElBanco`).
+- **La respuesta de un dividendo reinvertido se conserva** cuando una de sus dos filas cambia de cuenta. Siguen siendo dos filas en la lista.
+- **Los dos cambios juntos**: una compra marcada, con la cuenta corregida antes o después, guardada en dos filas o marcada en otro móvil, suma y se devuelve una sola vez.
+- **Límites conocidos**: lo ya sumado de más por versiones anteriores no se corrige solo; lo arregla la siguiente lectura del bróker. Vender o editar una posición entre marcar y quitar impide devolver el aporte, y sin referencia o sin cuenta, marcarlo otra vez desde otro móvil puede sumarlo de nuevo. Dos móviles sin red que quitan marcas distintas pueden dejar el aporte sumado: se arregla marcándolo y quitándolo otra vez. Un segundo cargo del importe del plan en el mismo mes, leído del banco, se sigue apuntando como aporte.
+- **Pruebas**: `inversion-a-mano` (22 mutantes), `cuenta-corregida` (105) y `dividendo-reinvertido` (97) en Node; `inversion-a-mano`, nueva, en el navegador.
+- **Peso**: la descarga principal queda en __GZ__ B con gzip y __MI__ B minificada; no se toca ningún tope.
+- **Descriptores de beta**: __REG__
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.344] — 2026-12-24 · Candidata de beta: la despensa no se vacía al abrir otro aparato
 
 - **Por qué**: lo añadido al presupuesto desde la despensa desaparecía al abrir la app en otro aparato. Cada uno recalculaba el sobrante con sus datos y su versión, y si le salía menos guardaba la rebaja en la nube, para todos.

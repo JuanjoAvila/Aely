@@ -142796,7 +142796,7 @@
       {
         "file": "src/modules/11-app-main.js",
         "from": "      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);",
-        "to": "        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);"
+        "to": "        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);"
       },
       {
         "file": "src/modules/11-app-main.js",
