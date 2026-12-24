@@ -150,6 +150,16 @@ test("un cargo posterior avisa una vez; el siguiente, otra",()=>{
   // Dos cargos de verdad el mismo día son dos avisos.
   assert.deepEqual(avisa(con(dicho(s),fila("Cine en casa","2026-11-05",13.99,{id:"nov-b"}))),["nov-b"]);
 });
+// La hora se guarda en UTC: a las 00:30 en España el texto aún dice el día anterior, y ese cobro se callaba.
+test("un cobro de madrugada es del día que era en España: el del día de marcar avisa, el de la noche antes no",()=>{
+  const w=vigilada(), avisados=date=>avisa(con(w,fila("Cine en casa",date,13.99,{id:"noche"})));
+  assert.equal(w.subsVigila[0].desde,"2026-09-26");
+  assert.deepEqual(avisados("2026-09-25T22:30:00.000Z"),["noche"]);
+  assert.deepEqual(avisados("2026-09-25T21:30:00.000Z"),[]);
+  assert.deepEqual(avisados("2026-09-25"),[]); assert.deepEqual(avisados("2026-09-26"),["noche"]);
+  // Con el horario de invierno la medianoche cae una hora más tarde.
+  assert.equal(c.cbDia({date:"2026-11-30T22:30:00Z"}),"2026-11-30"); assert.equal(c.cbDia({date:"2026-11-30T23:30:00Z"}),"2026-12-01");
+});
 test("no avisa un cargo de antes que entra tarde, ni el retenido que se confirma, ni uno que aún está retenido",()=>{
   assert.deepEqual(avisa(con(vigilada(),fila("Cine en casa","2026-09-25",13.99))),[]);
   const ret=fila("Cine en casa","2026-09-25",13.99,{id:"ret",extId:"r1",obPending:true});

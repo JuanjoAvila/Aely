@@ -91,7 +91,7 @@ function cbPuntos(tarjeta,d,l){
      resucitaba si las dos cosas iban en la misma fila (entre una baja y una edición se queda la edición). */
 const CB_DIA=864e5;
 function cbHoy(ms){ const p=madridYmdParts(ms); return p.ym+"-"+String(p.d).padStart(2,"0"); }
-function cbDia(e){ return typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}/.test(e.date)?e.date.slice(0,10):cbHoy(dateMs(e.date)); }
+function cbDia(e){ return typeof e.date==="string"&&/^\d{4}-\d{2}-\d{2}(?!T)/.test(e.date)?e.date.slice(0,10):cbHoy(dateMs(e.date)); }
 /* De quién es un cargo. Se llama como dice `merchant`; `obName`, lo que manda el banco, puede ser solo quien cobra por otros
    (PayPal, Google…) y ahí coinciden compras que no tienen nada que ver. No hay lista de cobradores que valga, así que la regla es
    una para todos (repasos del 24/12): el nombre no basta, tiene que cuadrar el importe.
