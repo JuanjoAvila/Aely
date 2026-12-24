@@ -24,13 +24,15 @@
       tarjeta:Object.assign({titulo:nombre},hay>1?{barras:{vals:d.vals,letras:d.yms.map(function(ym){ return monthLong(+ym.slice(5,7)-1).charAt(0).toUpperCase(); }),sel:d.en,al:al}}:{lado:uno.lado,cifra:uno.cifra,sub:uno.sub})};
   });
 
-  /* El límite no lo dice todo: con él de sobra, la cuenta de los recibos puede acabar en rojo. Se añade lo que la ayuda ya contestaba a
-     esta pregunta y, si avisa o le falta el saldo, no se dice «sí» a secas. */
+  /* El límite no lo dice todo: con él de sobra, la cuenta de los recibos puede acabar en rojo. Lo que la ayuda ya contestaba a esta
+     pregunta va al pie de la tarjeta; si avisa o le falta el saldo, resalta y no se dice «sí» a secas, y los números rojos se dicen arriba. */
   C.pregunta("llego",function(){ return t("ch_q_llego"); },function(){
-    var f=C.fin(), hay=!!f&&f.cue!=="help_cue_end_unknown";
-    var r=limite(hay&&f.cue!=="help_cue_end_ok");
+    var f=C.fin(), hay=!!f&&f.cue!=="help_cue_end_unknown", ojo=hay&&f.cue!=="help_cue_end_ok";
+    var r=limite(ojo);
     if(f&&f.apartado&&r.datos.limite!=null) r.tarjeta.nota+=" "+tf("ch_l_apartado",{x:eur(f.apartado)});
-    return Object.assign(r,hay?{sigue:helpPhrase(f.cue,helpFormatVars(f.vars))}:null);
+    if(hay) r.tarjeta.pie={texto:helpPhrase(f.cue,helpFormatVars(f.vars)),ojo:ojo};
+    if(hay&&f.cue==="help_cue_end_warn") r.frase=[].concat(r.frase," "+tf("ch_l_rojo",{bank:f.vars.bank}));
+    return r;
   });
   function limite(ojo){
     var s=C.estado()||{}, d=C.cifras.llego(s), hoy=madridYmdParts(Date.now());

@@ -30,6 +30,13 @@ const MUT=[
   ["ini&&ini.d>3?ini.ym","ini?ini.ym"],
   ["ym<=hoy.ym&&",""],
   ["new Date(d.y,d.m-1,d.desde+i,12).toLocaleDateString(loc(),{weekday:largo})","new Date(Date.UTC(madridYmdParts(Date.now()).y,madridYmdParts(Date.now()).m-1,madridYmdParts(Date.now()).d+i,12)).toLocaleDateString(loc(),{weekday:largo,timeZone:\"UTC\"})"],
+  ["(vals[i]-min)/(max-min)","vals[i]/max"],
+  ["return v!=null; }), min","return true; }), min"],
+  ["vals[i]==null||max===min?0:","vals[i]==null?0:"],
+  ["vals[i]==null||max===min?0:","max===min?0:"],
+  ['f.cue==="help_cue_end_warn"',"false"],
+  ["ojo:ojo}","ojo:false}"],
+  ["if(hay) r.tarjeta.pie","if(hay&&r.datos.limite!=null) r.tarjeta.pie"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 let cifrasJs=lee("chat-cifras.js"), pregJs=lee("chat-preguntas.js");
@@ -98,16 +105,30 @@ caso("Las barras de «¿Llego?» salen de lo que queda y de lo que da al día, y
 caso("«¿Llego?» añade cómo acaba la cuenta de los recibos y no dice «sí» a secas si acaba en rojo o falta su saldo",()=>{
   const s=base({expenses:[g("a",11,5,180.53,"super")]}), con=(snap,x)=>{ c.FIN=c.helpAnswerFromSnap("end_of_month",snap); const r=di("llego",x||s); c.FIN=null; return r; };
   const va=con({mainProjected:4700,mainBank:"Sabadell"});
-  assert.deepEqual(euros(va.sigue),[470000]); assert.match(frase(va.frase),/^Sí, /); assert.equal(va.gesto,"contenta");
+  const limpia=f=>{ assert.doesNotMatch(frase(f),/Sabadell|rojos/); };
+  assert.equal(va.sigue,undefined,"una sola burbuja"); assert.deepEqual(euros(va.tarjeta.pie.texto),[470000]); assert.equal(va.tarjeta.pie.ojo,false); limpia(va.frase);
+  assert.match(frase(va.frase),/^Sí, /); assert.equal(va.gesto,"contenta");
   for(const snap of [{mainProjected:-200,mainBank:"Sabadell"},{mainProjected:null,mainSinLeer:true,mainBank:"Sabadell"}]){
-    const no=con(snap); assert.ok(no.sigue.includes("Sabadell")); assert.match(frase(no.frase),/^Por tu límite sí, /); assert.deepEqual(euros(no.frase),[7100]);
+    const no=con(snap); assert.equal(no.sigue,undefined); assert.ok(no.tarjeta.pie.texto.includes("Sabadell")); assert.equal(no.tarjeta.pie.ojo,true); assert.match(frase(no.frase),/^Por tu límite sí, /); assert.deepEqual(euros(no.frase),[7100]);
     assert.equal(no.gesto,""); assert.equal(no.estado,""); assert.equal(no.tarjeta.barras.al(0).bien,false);
   }
-  assert.equal(con({mainProjected:null}).sigue,undefined,"sin previsión no se añade nada");
-  assert.deepEqual(euros(con({mainProjected:4700,mainBank:"Sabadell"},base({budget:0,expenses:[]})).sigue),[470000],"sin límite puesto también");
+  // En rojo se dice arriba, haya límite o no y también pasado; el importe, en el pie.
+  const rojo={mainProjected:-200,mainBank:"Sabadell"}, sinL=base({budget:0,expenses:[]});
+  for(const x of [s,sinL,base({expenses:[g("a",11,5,930.27,"super")]})]){
+    const no=con(rojo,x); assert.match(frase(no.frase),/ Ojo: Sabadell acabaría en números rojos\.$/); assert.match(no.tarjeta.pie.texto.replace(/\u00a0/g," "),/-200 €/); assert.equal(no.tarjeta.pie.ojo,true);
+  }
+  limpia(con({mainProjected:null,mainSinLeer:true,mainBank:"Sabadell"}).frase);
+  assert.equal(con({mainProjected:null}).tarjeta.pie,undefined,"sin previsión no se añade nada");
+  const sl=con({mainProjected:4700,mainBank:"Sabadell"},sinL); assert.deepEqual(euros(sl.tarjeta.pie.texto),[470000],"sin límite puesto también"); assert.equal(sl.tarjeta.nota,undefined);
   c.FIN=Object.assign({apartado:96.85},c.helpAnswerFromSnap("end_of_month",{mainProjected:4700,mainBank:"Sabadell"}));
   assert.deepEqual(euros(di("llego",s).tarjeta.nota),[90000,9685],"los recibos cubiertos, solo si llegan como cubiertos"); di("llego",{}); c.FIN=null;
   assert.deepEqual(euros(di("llego",s).tarjeta.nota),[90000]);
+});
+
+caso("La cola: nada en el mes más barato, del todo en el más caro, y los meses vacíos no cuentan",()=>{
+  const v=[null,29.96,31.1,null,44.95], cola=(x,i)=>c.chatCifras.cola(x,i);
+  assert.deepEqual([cola(v,1),cola(v,4),cola(v,0)],[0,1,0]); assert.ok(Math.abs(cola(v,2)-1.14/14.99)<1e-9);
+  assert.deepEqual([cola([12,12,null],0),cola([12,12,null],2),cola([null],0),cola([0,0],1),cola([0,40,80],1)],[0,0,0,0,.5]);
 });
 
 /* ¿QUÉ ME COBRAN?: lo pendiente de Recibos */
@@ -154,7 +175,7 @@ caso("«¿En qué se me va?» compara los meses cerrados con las cifras de Categ
   assert.equal(q.id,"suscripciones"); assert.equal(ct(q.sube),1499);
   assert.deepEqual([q.yms[q.de],q.yms[q.en]],["2026-09","2026-10"],"noviembre va por la mitad: no se compara aunque sea lo que más sube");
   q.yms.forEach((ym,i)=>{ if(q.vals[i]!=null) assert.equal(ct(q.vals[i]),enGastos(s,ym,q.id),ym); });
-  assert.deepEqual(euros(di("dinero",s).frase),[1499]);
+  assert.deepEqual(euros(di("dinero",s).frase),[1499]); assert.equal(frase(di("dinero",s).frase),"Lo que más te ha subido: Suscripciones. En octubre, 14,99 € más que en septiembre.");
   const al=x=>{ const r=di("dinero",x); return r.tarjeta.barras.al(r.datos.de).sub; };
   assert.equal(al(s),"Desde aquí comparo");
   assert.equal(al(base({expenses:[g("e0",1,2,20,"super"),g("e1",10,5,30,"super")]})),"Así empezó el año");

@@ -4,9 +4,10 @@
      Repetir un id lo sustituye en su sitio y devuelve la `fn` de antes: así se amplía una respuesta sin tocar este fichero.
    · di(respuesta): contesta en el hilo; con el chat cerrado no hace nada y devuelve false. respuesta = {estado, frase, sigue, tarjeta, botones, gesto}.
      estado: la línea bajo «Pregúntame». frase: texto, o trozos con lo que va en negrita: ["Gastas ", {b:"26 €"}]. sigue: otra frase, en su bocadillo.
-   · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
+   · tarjeta = {titulo, lado, cifra, sub, bien, barras, lista, nota, pie, botones}. `cifra` va en euros (null sale «—» y `sub` dice por qué).
      barras = {vals, letras, sel, marcas, al(i)}; `al(i)` devuelve {lado, cifra, sub, bien, voz} del mes que toca el dedo.
      lista = [{dia, mes, nombre, sub, importe, aprox}], importes en euros (`aprox` pone «≈»; `mes` es la línea bajo el día). El que oculta los importes es el chat: no los formatees antes.
+     nota: la letra pequeña del final. pie = {texto, ojo}: otra frase tras ella; con `ojo`, en su línea y resaltada.
    · botones = [{texto, fn, principal}]: al tocar, `fn()` puede devolver otra respuesta. Los de la tarjeta van dentro; los otros, debajo.
    · hoja(elemento, alto): hoja encima con la ardilla asomada. `elemento`: uno de React o `function(cierra)` que lo devuelve; `alto`: tope en px.
      Devuelve {cierra}. Atrás, tirar, la X y el velo la cierran solos y vuelve al chat.
@@ -51,21 +52,21 @@
     ".ch-log.aely-help-body{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px 16px 20px;}.ch-log>*{flex:none;margin:0;}.ch-log::before{content:\"\";flex:1 1 0;margin-bottom:-12px;}"+
     ".ch-log.ch-vacia::before{display:none;}.ch-log>.ch-bienv{flex:1 0 auto;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;padding:12px 0 20px;font-size:15px;font-weight:600;color:var(--muted);}"+
     ".ch-bienv b{font-size:29px;font-weight:560;letter-spacing:-.3px;line-height:1.2;color:var(--text);text-wrap:balance;}"+
-    ".ch-dice,.ch-yo{padding:11px 15px;font-size:16px;line-height:1.42;overflow-wrap:anywhere;color:var(--text);}"+
-    ".ch-dice{align-self:flex-start;max-width:88%;border:1px solid var(--line);border-radius:18px 18px 18px 6px;background:var(--sur2);font-weight:550;text-wrap:pretty;}"+
+    ".ch-dice,.ch-yo,.ch-log .aely-help-answer>.aely-help-phrase{padding:11px 15px;font-size:16px;line-height:1.42;overflow-wrap:anywhere;color:var(--text);}"+
+    ".ch-dice,.ch-log .aely-help-answer>.aely-help-phrase{align-self:flex-start;max-width:88%;border:1px solid var(--line);border-radius:18px 18px 18px 6px;background:var(--sur2);font-weight:550;text-wrap:pretty;}"+
     ".ch-yo{align-self:flex-end;max-width:84%;border-radius:18px 18px 6px 18px;background:var(--ch-yo);font-weight:600;}"+
     ".ch-puntos{align-self:flex-start;display:flex;gap:6px;padding:17px 16px;border:1px solid var(--line);border-radius:18px 18px 18px 6px;background:var(--sur2);}"+
     ".ch-puntos i{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:chpunto .72s ease-in-out infinite;}.ch-puntos i:nth-child(2){animation-delay:.12s;}.ch-puntos i:nth-child(3){animation-delay:.24s;}"+
     ".ch-resp{display:flex;flex-direction:column;gap:12px;}.ch-entra{animation:chentra .32s cubic-bezier(.22,.61,.36,1) both;}"+
-    ".ch-log>.aely-help-answer{align-self:stretch;}.ch-log .aely-help-phrase{font-size:16px;line-height:1.42;}"+
+    ".ch-log>.aely-help-answer{align-self:stretch;}.ch-log .aely-help-answer>.aely-help-phrase{width:fit-content;margin:0;letter-spacing:0;}.ch-log .aely-help-answer>.hint{margin:0 0 6px;}"+
     ".ch-log>.aely-help-topics{gap:8px;}.ch-chip{min-height:46px;padding:10px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--mint) 42%,transparent);background:color-mix(in srgb,var(--mint) 9%,transparent);color:var(--mint-hi,var(--mint));font-family:inherit;font-size:15px;font-weight:700;line-height:1.25;text-align:left;cursor:pointer;transition:transform .15s;}"+
     "html[data-theme=light] .ch-chip{color:var(--mint);}.ch-chip:active{transform:scale(.98);}.ch-chip.ch-mas{border-color:var(--line);background:none;color:var(--muted);}"+
     ".ch-tarj{padding:16px;border:1px solid var(--line);border-top:2px solid color-mix(in srgb,var(--mint) 55%,var(--line));border-radius:24px;background:linear-gradient(180deg,var(--sur),var(--bg-2));}"+
-    ".ch-th{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:700;color:var(--muted);}.ch-th b{color:var(--text);font-weight:800;font-size:15px;}.ch-th span{white-space:nowrap;}"+
+    ".ch-th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;font-size:14px;font-weight:700;color:var(--muted);}.ch-th b{color:var(--text);font-weight:800;font-size:15px;}.ch-th span{white-space:nowrap;}"+
     ".ch-cifra{font:560 44px/1.08 'Fraunces',Georgia,serif;letter-spacing:-1.3px;margin-top:4px;font-variation-settings:\"opsz\" 40;color:var(--text);white-space:nowrap;}.ch-cifra span{font-size:23px;color:var(--muted);letter-spacing:-.4px;}"+
     ".ch-sub{font-size:14px;font-weight:650;color:var(--tan);line-height:1.4;margin-top:2px;min-height:20px;}.ch-sub.ch-ok{color:var(--mint);}"+
     ".ch-calc{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted-2);font-weight:550;margin-top:5px;line-height:1.35;}.ch-calc svg{width:11px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;}"+
-    ".ch-nota{font-size:13px;color:var(--muted);line-height:1.4;margin-top:8px;}"+
+    ".ch-nota{font-size:13px;color:var(--muted);line-height:1.4;margin-top:8px;}.ch-nota .aely-help-phrase{font:inherit;letter-spacing:inherit;}.ch-nota .ch-ojo{display:block;margin-top:6px;font-size:14px;font-weight:650;color:var(--text);}"+
     ".ch-barras{display:flex;align-items:flex-end;height:134px;margin:8px -4px 0;touch-action:pan-y;cursor:pointer;border-radius:12px;user-select:none;-webkit-user-select:none;}"+
     ".ch-bc{flex:1;min-width:0;height:100%;padding:0 2.5px;display:flex;flex-direction:column;justify-content:flex-end;}"+
     ".ch-bc i{display:block;border-radius:6px;background:var(--ch-barra);transform-origin:50% 100%;animation:chcrece .36s cubic-bezier(.22,.61,.36,1) both;}"+
@@ -105,7 +106,7 @@
     var parte=function(i){ return DISP.oculto?.5:Math.max(0,b.vals[i]||0)/tope; };
     var va=function(e){
       var r=ref.current.getBoundingClientRect(), i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));
-      if(p.ella){ p.ella.mira(e.clientX,e.clientY); if(!DISP.oculto) p.ella.eriza(parte(i)); }
+      if(p.ella){ p.ella.mira(e.clientX,e.clientY); if(!DISP.oculto) p.ella.eriza(chatCifras.cola(b.vals,i)); }
       if(i!==p.sel) p.pon(i);
     };
     var fin=function(){ if(!dedo.current) return; dedo.current=false; if(p.ella) p.ella.suelta(); };
@@ -137,7 +138,7 @@
         return h("div",{key:i,className:"ch-cargo"},h("div",{className:"ch-dt"},h("b",null,x.dia==null?"—":x.dia),x.mes&&h("span",null,x.mes)),
           h("div",{className:"ch-nm"},x.nombre,x.sub&&h("span",null,x.sub)),h("div",{className:"ch-am"},x.importe==null?"—":(x.aprox?"≈ ":"")+eur(x.importe)));
       })),
-      c.nota&&h("div",{className:"ch-nota"},c.nota),
+      (c.nota||c.pie)&&h("div",{className:"ch-nota"},c.nota,c.nota&&c.pie&&" ",c.pie&&h("span",{className:"aely-help-phrase"+(c.pie.ojo?" ch-ojo":"")},c.pie.texto)),
       h(Botones,{lista:c.botones,toca:p.toca}));
   }
 
@@ -255,7 +256,7 @@
             if(x.viejo) return h("div",{key:x.id,className:"ch-dice"},x.viejo);
             if(x.viva) return p.respuesta&&h(React.Fragment,{key:x.id},p.respuesta);
             return h("div",Object.assign({key:x.id,className:"ch-resp ch-entra"},x===ult&&!piensa?{role:"status","aria-live":"polite"}:null),
-              x.r.frase&&h("div",{className:"ch-dice"},frase(x.r.frase)),x.r.sigue&&h("div",{className:"ch-dice aely-help-phrase"},frase(x.r.sigue)),x.r.tarjeta&&h(Tarjeta,{c:x.r.tarjeta,ella:ella.current,toca:toca}),h(Botones,{lista:x.r.botones,toca:toca}));
+              x.r.frase&&h("div",{className:"ch-dice"},frase(x.r.frase)),x.r.sigue&&h("div",{className:"ch-dice"},frase(x.r.sigue)),x.r.tarjeta&&h(Tarjeta,{c:x.r.tarjeta,ella:ella.current,toca:toca}),h(Botones,{lista:x.r.botones,toca:toca}));
           }),
           pensando&&h("div",{className:"ch-puntos ch-entra","aria-label":t("ch_mirando")},h("i"),h("i"),h("i")),
           p.avisoIA&&h("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive"},p.avisoIA),

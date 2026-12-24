@@ -69,5 +69,11 @@ var chatCifras={
     var id=sube?sube.id:top;
     return {id:id,sube:sube?sube.x/100:null,comparados:cerrados.length>1,ultimo:ultimo,medias:ini&&ini.d>3?ini.ym:null,yms:yms,de:cerrados.length>1?de:null,en:en,hoy:hoy,
       vals:id==null?[]:meses.map(function(c){ return c?(c[id]||0):null; })};
+  },
+  /* Cuánto se eriza la cola con la barra `i`: 0 en la más baja y 1 en la más alta, como en la maqueta. Con valor/máximo el mes más barato
+     salía ya a dos tercios. Los meses vacíos (null) no cuentan. */
+  cola:function(vals,i){
+    var hay=vals.filter(function(v){ return v!=null; }), min=Math.min.apply(null,hay), max=Math.max.apply(null,hay);
+    return vals[i]==null||max===min?0:(vals[i]-min)/(max-min);
   }
 };

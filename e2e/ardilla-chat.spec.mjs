@@ -50,6 +50,8 @@ const ct = (txt) => {
   return (m[1] ? -1 : 1) * (Number(m[2].replace(/\./g, "")) * 100 + Number((m[3] || "0").padEnd(2, "0")));
 };
 const lee = async (loc) => ct(await loc.innerText());
+/* La frase del banco va al pie de la tarjeta (24/12/2026): en burbuja aparte parecía otra respuesta. */
+const pie = (r) => r.locator(".ch-nota .aely-help-phrase");
 const negrita = (r) => r.locator(".ch-dice b");
 
 async function comoInicio(page) {
@@ -85,7 +87,7 @@ test.describe("Cada cifra, la de su pantalla", () => {
       await abre(page, cartera({ accounts: [{ ...CUENTA, ...cuenta }] }));
       const r = await pregunta(page, "llego"), nota = await r.locator(".ch-nota").innerText();
       if (!sale) return expect(nota).not.toContain("apartados");
-      expect(ct(nota.match(/Los (.*?) de recibos que faltan ya están apartados\.$/)[1])).toBe(3290 + 4550 + 31025 + 1840);
+      expect(ct(nota.match(/Los (.*?) de recibos que faltan ya están apartados\. /)[1])).toBe(3290 + 4550 + 31025 + 1840);
     });
   }
   test("«¿Qué me cobran esta semana?» son las filas de Recibos, compartidos y variables incluidos", async ({ page }) => {
@@ -145,7 +147,7 @@ test("con un solo mes no se inventa que algo haya subido", async ({ page }) => {
   await abre(page, cartera({ expenses: [g("2026-12-10", 45.67, "super")] }));
   const r = await pregunta(page, "dinero");
   await expect(r.locator(".ch-barras")).toHaveCount(0);
-  await expect(r).not.toContainText("subido es");
+  await expect(r).not.toContainText("te ha subido");
   expect(await lee(r.locator(".ch-cifra"))).toBe(4567);
 });
 test("sin red contesta lo mismo, y preguntar no cambia la cartera", async ({ page, context }) => {
@@ -264,7 +266,7 @@ test.describe("sin chat.js", () => {
 });
 test("con la hoja abierta entra un gasto y un saldo: la siguiente pregunta usa los de ahora", async ({ page }) => {
   await abre(page);
-  const antes = await pregunta(page, "llego"), queda = await lee(antes.locator(".ch-cifra")), fin = ct(await antes.locator(".ch-dice").last().innerText());
+  const antes = await pregunta(page, "llego"), queda = await lee(antes.locator(".ch-cifra")), fin = ct(await pie(antes).innerText());
   await page.evaluate((e) => MC_ASIST.set((s) => ({ ...s, expenses: s.expenses.concat(e), accounts: s.accounts.map((a) => ({ ...a, value: a.value + 1000 })) })), g("2026-12-22", 50, "ocio"));
   // El botón de lo ya preguntado no vuelve a salir: se pregunta escribiendo.
   await hoja(page).locator(".aely-help-q").fill("¿Llego a fin de mes?");
@@ -272,9 +274,9 @@ test("con la hoja abierta entra un gasto y un saldo: la siguiente pregunta usa l
   await expect(hoja(page).locator(".ch-resp")).toHaveCount(2);
   const r = ultima(page);
   expect(await lee(r.locator(".ch-cifra"))).toBe(queda - 5000);
-  const luego = ct(await r.locator(".ch-dice").last().innerText());
+  const luego = ct(await pie(r).innerText());
   await cierra(page);
-  const nueva = ct(await (await pregunta(page, "llego")).locator(".ch-dice").last().innerText());
+  const nueva = ct(await pie(await pregunta(page, "llego")).innerText());
   expect(luego, "cómo acaba la cuenta, igual que abriéndola de nuevo").toBe(nueva);
   expect(luego).not.toBe(fin);
 });
@@ -317,6 +319,52 @@ test("el dedo recorre las barras sin cambiar de pestaña ni cerrar la hoja", asy
   await expect(hoja(page)).toBeVisible();
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "inicio");
 });
+/* La cola mide como en la maqueta: nada en el mes más barato, del todo en el más caro. Con valor/máximo el barato salía a dos tercios. */
+test("la cola se eriza del mes más barato al más caro", async ({ page }) => {
+  await abre(page);
+  const r = await pregunta(page, "dinero"), barras = r.locator(".ch-barras");
+  await page.waitForTimeout(700);
+  const b = await barras.boundingBox(), cdp = await page.context().newCDPSession(page), cuantas = await barras.locator("i").count();
+  const en = (type, i) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: b.x + b.width * (i + .5) / cuantas, y: b.y + b.height / 2 }] });
+  const giro = () => page.locator(".ch-ella .ard-cola").evaluate((el) => +(el.style.transform.match(/-?[\d.]+/) || [NaN])[0]);
+  // De alisada (7 grados) a erizada (-6). Septiembre es el más barato; octubre, algo más; noviembre, el más caro.
+  // Se empieza por el caro: parada ya está a 7 y el primer paso no diría nada.
+  await en("touchStart", 10); await expect.poll(giro).toBe(-6);
+  await en("touchMove", 8); await expect.poll(giro).toBe(7);
+  await en("touchMove", 9); await expect.poll(giro).toBeCloseTo(6.01, 1);
+  await en("touchMove", 7); await expect.poll(giro, "un mes vacío").toBe(7);
+  await en("touchEnd");
+});
+/* Una sola burbuja: la frase del banco, al pie. Si acaba en rojo, además se dice arriba. */
+for (const [caso, mas, arriba, abajo] of [
+  ["con saldo", {}, /^Sí, /, /CaixaBank acabarías/],
+  ["en rojo", { accounts: [{ ...CUENTA, value: 100 }] }, /^Por tu límite sí, .* Ojo: CaixaBank acabaría en números rojos\.$/, /^Ojo: .*CaixaBank acabaría en -/],
+  ["en rojo y sin límite", { budget: 0, accounts: [{ ...CUENTA, value: 100 }] }, / Ojo: CaixaBank acabaría en números rojos\.$/, /^Ojo: .*CaixaBank acabaría en -/],
+]) test("«¿Llego a fin de mes?», una burbuja y el banco al pie: " + caso, async ({ page }) => {
+  await abre(page, cartera(mas));
+  const r = await pregunta(page, "llego");
+  await expect(r.locator(".ch-dice")).toHaveCount(1);
+  await expect(r.locator(".ch-dice")).toHaveText(arriba);
+  await expect(pie(r)).toHaveText(abajo);
+  await expect(pie(r)).toBeVisible();
+  if (caso === "con saldo") expect(await r.locator(".ch-nota").innerText()).toMatch(/ya están apartados\. .*acabarías/);
+  else expect(await pie(r).evaluate((e) => +getComputedStyle(e).fontWeight)).toBeGreaterThanOrEqual(600);
+});
+test("lo que escribes y no encuentra va en burbuja y sin «Creo que buscas esto:»; si propone algo, con él", async ({ page }) => {
+  await abre(page);
+  const burbuja = (l) => l.evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderRadius, c.borderTopWidth, c.paddingLeft, c.fontSize]; });
+  const como = await burbuja((await pregunta(page, "llego")).locator(".ch-dice"));
+  const escribe = async (txt) => { await hoja(page).locator(".aely-help-q").fill(txt); await hoja(page).locator(".aely-help-send").tap(); };
+  const resp = hoja(page).locator(".aely-help-answer").last();
+  await escribe("¿Compro acciones?");
+  await expect(resp.locator(".aely-help-phrase")).toHaveText("No lo tengo claro. Elige un tema o explica qué querías hacer.");
+  await expect(resp).not.toContainText("Creo que buscas");
+  expect(await burbuja(resp.locator(".aely-help-phrase"))).toEqual(como);
+  await expect(hoja(page).locator(".aely-help-topic").first()).toBeVisible();
+  await escribe("metas y deudas");
+  await expect(resp).toContainText("Creo que buscas esto:");
+  expect(await burbuja(resp.locator(".aely-help-phrase"))).toEqual(como);
+});
 test("se cierra con atrás y ella vuelve a su círculo; escrita a mano, la pregunta es la misma", async ({ page }) => {
   await abre(page);
   await ardilla(page).tap();
@@ -333,11 +381,14 @@ test("se cierra con atrás y ella vuelve a su círculo; escrita a mano, la pregu
 for (const [lang, theme] of [["es", "green"], ["en", "light"], ["ca", "cyber"]]) test(`con la letra «Enorme» a 360 px cabe todo (${lang}, ${theme})`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await abre(page, cartera(), { lang, theme, textSize: "huge" });
+  // En enero, con la cuenta en rojo: los textos más largos («diciembre 2026» y los dos avisos).
+  await abre(page, cartera({ accounts: [{ ...CUENTA, value: 100 }], expenses: cartera().expenses.concat(g("2026-12-20", 30, "suscripciones"), g("2027-01-05", 20, "super")) }), { lang, theme, textSize: "huge" }, "2027-01-23T12:00:00+01:00");
   await ardilla(page).tap();
   await expect(hoja(page)).toBeVisible();
   for (const id of ["dinero", "llego", "semana"]) {
-    await pregunta(page, id);
+    const r = await pregunta(page, id);
+    if (id === "dinero") await expect(r.locator(".ch-dice")).toContainText("2026");
+    if (id === "llego") await expect(pie(r)).toContainText("CaixaBank");
     const mal = await hoja(page).evaluate((h) => {
       const w = document.documentElement.clientWidth, out = [];
       h.querySelectorAll(".ch-dice,.ch-yo,.ch-tarj,.ch-tarj *,.ch-chip,.aely-help-composer *").forEach((e) => {
@@ -349,4 +400,9 @@ for (const [lang, theme] of [["es", "green"], ["en", "light"], ["ca", "cyber"]])
     });
     expect(mal, id).toEqual([]);
   }
+  // Y lo que escribes y no encuentra, que ahora va en burbuja.
+  await hoja(page).locator(".aely-help-q").fill("xyzzy");
+  await hoja(page).locator(".aely-help-send").tap();
+  const caja = await hoja(page).locator(".aely-help-answer").last().locator(".aely-help-phrase").boundingBox();
+  expect(caja.x).toBeGreaterThanOrEqual(0); expect(caja.x + caja.width).toBeLessThanOrEqual(360.5);
 });

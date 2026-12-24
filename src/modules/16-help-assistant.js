@@ -460,7 +460,8 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
 
   const estadoIA=remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on"));
   const respuesta=answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
-      answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
+      // Solo con algo que proponer: encima de «No lo tengo claro» se contradecían.
+      answer.low && (answer.intent||answer.topicIds.length>0) && React.createElement("div",{className:"hint"}, t("help_maybe")),
       React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
       answer.extra||null,
       ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
