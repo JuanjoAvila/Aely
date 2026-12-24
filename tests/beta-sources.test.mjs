@@ -10683,7 +10683,7 @@ test("Catálogo235 histórico conserva dinero-234 sin veredicto, abre diseno-235
   assert.ok(current.web);assert.equal(current.native,undefined);assert.equal(current.edge,undefined,"la tanda nueva es solo web");
   // Mutantes sobre la fuente real: el reparto de la pulsación larga, el aviso de banco, el pago, el simulador, Ajustes y el teclado
   // escondido escribiendo el concepto reabren la huella.
-  for(const [file,a] of [[G0,"function gxReorden(lista, op){"],[V02,"function AvisosBanco({issues, onReconnect}){"],[V02,"function AvisoBancoFranja({issues, dueno}){"],[V02,"function ExpensePayRow({income, mode, onMode,"],[V09,"function amortRecorte(d,amt){"],[V10,"function SettingsPanel({state, set, onClose,"]]){
+  for(const [file,a] of [[G0,"function gxReorden(lista, op){"],[V02,"function AvisosBanco({issues, onReconnect}){"],[V02,"function AvisoBancoFranja({issues}){"],[V02,"function ExpensePayRow({income, mode, onMode,"],[V09,"function amortRecorte(d,amt){"],[V10,"function SettingsPanel({state, set, onClose,"]]){
     assert.equal(source(file).split(a).length,2,"mutante sobre fuente real: "+a);
     const mutated=betaRevision(nueva,x=>x===file?source(x).replace(a,()=>a.endsWith("{")?a+" void 0;":a+" mutado,"):source(x),undefined,scopes[nueva]);
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
