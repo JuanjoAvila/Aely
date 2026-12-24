@@ -1,3 +1,10 @@
+## [4.26.356] — 2026-12-24 · Candidata de beta: menos tirones al abrir
+
+- **El tirón de los primeros segundos**: medido en un móvil de verdad, moverse recién abierta la app perdía de 51 a 56 fotogramas, y ya asentada, uno. La lectura de la nube casaba todos los gastos de una pieza en el hilo que dibuja. Ahora las claves de cada gasto y la mezcla van por tramos (`mezclaPorTramos`, el mismo código de una vez o por ratos), soltando el hilo entre medias; si algo cambia a media lectura, se repite por ratos.
+- **El día de Madrid sin `Intl`**: `mcIsoDe` sale de la hora UTC salvo en la hora que depende del cambio de hora, que se sigue preguntando. Comparado con el de siempre en `dia-madrid-sin-intl`.
+- **Pruebas**: `dia-madrid-sin-intl`, nueva; ampliada `pull-a-ratos`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.355] — 2026-12-25 · Candidata de beta: entrar en Trade Republic y MyInvestor sin avisos falsos
 
 - **Trade Republic, el aviso falso**: tras entrar bien salía «sesión caducada». Eran tres causas: al cerrar Mis bancos se repetía el último aviso guardado, aunque fuera de un bróker (`avisoSync` ya solo guarda los del banco); el aviso no decía si faltaba la cuenta o las inversiones; y `connected` del puente significa «se conectó alguna vez», así que abrir la app borraba la marca de caducada. Ahora solo la quita una lectura que salga bien, y el resumen no dice «al día» con la sesión caducada.
