@@ -113,6 +113,16 @@ test("ninguna tarea convierte más de un trozo y la mezcla va aparte", async () 
   assert.equal(e.stateRef.current, s);
 });
 
+// Calcularlas dentro de la mezcla era la mitad de su tarea: el tirón al volver a la app con años de gastos (24/12/2026).
+test("las claves con las que se casa cada gasto llegan hechas a la mezcla, por trozos", async () => {
+  const e = prepara(real), nuevas = (k, f) => { const o = e.c[f]; e.c[f] = function (x, s) { const t = e.tareas.at(-1); if (s && s[k] && !s[k].has(x)) t.claves = (t.claves || 0) + 1; return o.apply(this, arguments); }; };
+  nuevas("referenceKeys", "expenseReferenceScope"); nuevas("mergeKeys", "expenseMergeKey");
+  await e.pull();
+  const i = e.tareas.findIndex((t) => t.mezclas), antes = e.tareas.slice(i - 10, i).map((t) => t.claves || 0);
+  assert.ok(antes.every((n) => n > 0 && n <= 50), "un trozo por tarea: " + antes);
+  assert.ok((e.tareas[i].claves || 0) <= 50, "la mezcla solo calcula las de su último trozo: " + e.tareas[i].claves);
+});
+
 const cambiosSuyos = {
   "corrige un gasto": (e) => { const s = e.stateRef.current; e.stateRef.current = { ...s, expenses: s.expenses.map((x) => x.id === uuid(40) ? { ...x, category: "ocio", catStale: [x.category], expenseEditAt: AHORA } : x) }; },
   "borra un gasto": (e) => { e.stateRef.current = vm.runInContext("(function(s,id){const e=s.expenses.find(function(x){return x.id===id;});return Object.assign({},s,lapidaPon(s,keyOfExpense(e),Date.now()),{expenses:s.expenses.filter(function(x){return x!==e;})});})", e.c)(e.stateRef.current, uuid(41)); },
@@ -218,7 +228,7 @@ test("★ un cobro que cambia de cuenta se queda en uno, a ratos igual que de un
   assert.deepEqual(e, { ...v, tareas: e.tareas }); assert.deepEqual(oculta, v);
 });
 test("★ sin la lectura entera, ese cobro tapado desaparecería al leer a ratos", async () => {
-  const sin = cambia(nucleo, "readStartedAt, del, scope, out);", "readStartedAt, del, scope);");
+  const sin = cambia(nucleo, "readStartedAt, del, suyo, out);", "readStartedAt, del, suyo);");
   assert.deepEqual((await cambiaDeCuenta(real, "visible", sin)).pasos, [["9101@T1"], ["9101@T2"], [], []]);
 });
 test("ese cobro, con la lectura cortada a medias, sin red o escondiendo la app, acaba igual", async () => {
