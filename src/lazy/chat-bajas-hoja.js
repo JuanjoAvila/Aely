@@ -126,6 +126,10 @@
   window.cbBotones=function(){
     var s=MC_CHAT.estado(); if(!s) return [];
     var l=cbSubidas(modelo(s),s.subsVigila);
-    return l.length?[{texto:t("cb_ver"),fn:abre,principal:true,puntos:function(r){ cbPuntos(r.tarjeta,r.datos,l); }}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
+    return l.length?[{texto:t("cb_ver"),fn:abre,principal:true,puntos:function(r){
+      // En una tarjeta de otra cosa, «cuáles» parecería hablar de lo que enseña ella.
+      if(!cbDeAqui(l,r.datos&&r.datos.id).length) this.texto=t("cb_ver_s");
+      cbPuntos(r.tarjeta,r.datos,l);
+    }}]:(s.subsVigila||[]).length?[{texto:t("cb_vigilo"),fn:abreVigila}]:[];
   };
 })();

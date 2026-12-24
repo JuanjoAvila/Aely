@@ -62,7 +62,9 @@ function cbSubidas(m, vigila){
 }
 function cbSuma(l,campo){ return l.reduce(function(t,x){ return t+x[campo]; },0)/100; }
 
-/* Los puntos de las barras: qué ha subido en cada mes que se ve (`yms`: "2026-01"…), con la misma lista que abre el botón. */
+/* Los puntos de las barras: qué ha subido en cada mes que se ve (`yms`: "2026-01"…), con la misma lista que abre el botón. Solo las de la
+   categoría de la tarjeta (`cat`): sobre las barras de Súper, «Sube Netflix» daba a entender que el súper subió por ella. */
+function cbDeAqui(l,cat){ return l.filter(function(x){ return catOf(x.cat).id===cat; }); }
 function cbMarcas(l,yms){
   const por={};
   l.forEach(function(x){ const a=csAM(x.desde), i=yms.indexOf(a.y+"-"+String(a.m).padStart(2,"0")); if(i>=0) (por[i]=por[i]||[]).push(x); });
@@ -70,14 +72,14 @@ function cbMarcas(l,yms){
 }
 /* Los pone en la tarjeta de la respuesta (`d`: sus `datos`). Al pasar el dedo por un mes con punto se dice cuál sube, y así lo oye
    también quien usa lector de pantalla. Va en el sitio de «X más que en enero», como en la maqueta; pero si esa línea avisa de algo
-   (mes a medias, sin gastos, el de partida) o la tarjeta es de otra categoría, detrás: sola parecería explicar una cifra que no es suya. */
+   (mes a medias, sin gastos, el de partida), detrás. */
 function cbPuntos(tarjeta,d,l){
   const b=tarjeta&&tarjeta.barras; if(!b||!d||!d.yms) return;
-  const por=cbMarcas(l,d.yms), al=b.al; b.marcas=Object.keys(por).map(Number); if(!b.marcas.length) return;
+  const por=cbMarcas(cbDeAqui(l,d.id),d.yms), al=b.al; b.marcas=Object.keys(por).map(Number); if(!b.marcas.length) return;
   b.al=function(i){
     const r=al(i), s=por[i]; if(!s) return r;
     const n=s.length, dice=n>2?tf("cb_mn",{n:t("cb_nums").split("|")[n-2]||n}):tf(n===1?"cb_m1":"cb_m2",{n:s.map(function(x){ return x.nombre; }).join(t("cb_y"))});
-    const sola=d.vals[i]!=null&&d.de!=null&&i!==d.de&&d.yms[i]!==d.hoy.ym&&d.yms[i]!==d.medias&&!(d.ultimo&&i===d.en)&&s.every(function(x){ return catOf(x.cat).id===d.id; });
+    const sola=d.vals[i]!=null&&d.de!=null&&i!==d.de&&d.yms[i]!==d.hoy.ym&&d.yms[i]!==d.medias&&!(d.ultimo&&i===d.en);
     return Object.assign({},r,{bien:false,sub:sola||!r.sub?dice:r.sub+". "+dice});
   };
 }

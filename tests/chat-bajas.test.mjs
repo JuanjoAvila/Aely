@@ -37,8 +37,14 @@ test("puntos de las barras: los meses de la lista que se ven, ni uno más ni uno
   assert.deepEqual(puntos(b),[...new Set(Array.from(l,ym).filter(x=>yms.includes(x)))].sort());
   // El de partida conserva lo que decía; el mes sin punto, igual que estaba.
   assert.match(b.al(0).sub,/^antes\. .*Diario Alfa/); assert.match(b.al(2).sub,/^\S+ Cine en casa$/); assert.equal(b.al(2).bien,false); assert.match(b.al(5).sub,/Alfa.* y .*Alfa/); assert.deepEqual(b.al(3),{sub:"antes",bien:true,cifra:30});
-  // Un mes que avisa de algo, o una tarjeta de otra categoría, no pierde su línea.
-  for(const p of [{medias:"2026-03"},{hoy:{ym:"2026-03"}},{id:"super"},{ultimo:true,en:2}]) assert.match(pon(p).al(2).sub,/^antes\. .*Cine en casa$/);
+  // Un mes que avisa de algo no pierde su línea.
+  for(const p of [{medias:"2026-03"},{hoy:{ym:"2026-03"}},{ultimo:true,en:2}]) assert.match(pon(p).al(2).sub,/^antes\. .*Cine en casa$/);
+  // Solo las de la categoría de la tarjeta: en Súper, ninguna; con dos de categorías distintas, cada una en la suya.
+  const nada=pon({id:"super"}); assert.deepEqual(puntos(nada),[]); assert.deepEqual(nada.al(2),{sub:"antes",bien:true,cifra:30});
+  const dos=l.filter(x=>/Cine|Musica/.test(x.nombre)).map(x=>({...x,cat:/Cine/.test(x.nombre)?"ocio":"suscripciones"}));
+  assert.equal(dos.length,2);
+  const ocio=pon({id:"ocio"},dos), subs=pon({},dos);
+  assert.deepEqual([puntos(ocio),puntos(subs)],[[2],[5]]); assert.match(ocio.al(2).sub,/ Cine en casa$/); assert.equal(ocio.al(5).sub,"antes"); assert.match(subs.al(5).sub,/^\S+ Musica Alfa$/);
   // Fuera de los meses que se ven, y vigilada, no hay punto; sin barras no se rompe.
   assert.deepEqual(puntos(pon({yms:["2026-07","2026-08"]})),[]);
   assert.deepEqual(puntos(pon({},c.cbSubidas(modelo(s),[vigilada().subsVigila[0]]))),[0,5]);
