@@ -300,6 +300,7 @@ test("tabla: la prorrata, la promoción y los precios de antes no son compras su
 // Los bordes de la regla, sin pasar por el calendario: lo suyo, lo que sobra y las otras ya conocidas.
 test("tabla: qué cuenta como compra suelta, por fecha e importe",()=>{
   const l=x=>x.map(([d,a])=>fila("Netflix",d,a)), mes=(m,h=9,d="07")=>Array.from({length:h-m+1},(_,i)=>[`2026-0${m+i}-${d}`,12.99]), mal=[];
+  const tri=[...mes(3,3),...mes(6,6),...mes(9)], bi=[...mes(3,3),...mes(5,5),...mes(7,7),...mes(9)];
   [["precios sueltos en medio de la serie",[["2026-02-07",12.99],["2026-03-07",12.99],["2026-05-07",12.99],["2026-07-07",12.99],["2026-08-07",12.99]],[["2026-04-06",7.4],["2026-06-06",8.1]],false],
    ["un precio de antes y la compra de aquel mes",mes(6),[["2026-05-07",8.99],["2026-05-19",31],["2026-07-19",6.4]],true],
    ["el último, a otro precio, y la compra de ese mes",mes(4,8),[["2026-09-07",15.99],["2026-09-19",31],["2026-07-19",6.4]],true],
@@ -310,9 +311,14 @@ test("tabla: qué cuenta como compra suelta, por fecha e importe",()=>{
    ["una que dejó antes y otra que sigue",mes(5),[["2026-01-20",3.1],["2026-02-20",3.2],["2026-03-20",3.15],["2026-05-20",5.1],["2026-06-20",5.2],["2026-07-20",5.15],["2026-08-20",5.3]],false],
    ["hace más de un año",[["2025-08-24",12.99],["2025-09-24",12.99],...mes(1)],[["2025-08-27",4.2],["2025-09-25",31]],false],
    ["lo que cobra otra ya conocida",mes(3),[["2026-05-20",5.99],["2026-08-02",5.99]],false,[599]],
-   ["el aviso del móvil de los suyos, con otros céntimos",mes(3),[["2026-05-09",13.02],["2026-07-09",12.95]],false]
-  ].forEach(([que,suyas,resto,debe,otras=[]])=>{
-    const sale=c.cbSueltas(l(suyas).map(e=>({ms:c.dateMs(e.date),amount:e.amount,e})),l(resto),otras.map(x=>({c:x})),365.25/12,AHORA);
+   ["el aviso del móvil de los suyos, con otros céntimos",mes(3),[["2026-05-09",13.02],["2026-07-09",12.95]],false],
+   // Cada dos o tres meses manda su periodo, no el mes: dos compras del mismo son una vez.
+   ["trimestral, dos compras del mismo trimestre en meses distintos",tri,[["2026-06-20",4.2],["2026-07-20",31]],false,[],3],
+   ["trimestral, compras en dos trimestres",tri,[["2026-04-20",4.2],["2026-07-20",31]],true,[],3],
+   ["bimestral, dos compras del mismo periodo en meses distintos",bi,[["2026-05-20",4.2],["2026-06-20",31]],false,[],2],
+   ["bimestral, compras en dos periodos",bi,[["2026-04-20",4.2],["2026-06-20",31]],true,[],2]
+  ].forEach(([que,suyas,resto,debe,otras=[],cada=1])=>{
+    const sale=c.cbSueltas(l(suyas).map(e=>({ms:c.dateMs(e.date),amount:e.amount,e})),l(resto),otras.map(x=>({c:x})),365.25/12*cada,AHORA);
     if(sale!==debe) mal.push(que+": "+sale);
   });
   assert.deepEqual(mal,[]);

@@ -127,12 +127,12 @@ function cbSueltas(filas, l, otras, d, ahora){
     if(g.length>2&&g.length>otra.length) otra=g;
   });
   otra.forEach(quita);
-  const precios=new Set(filas.map(function(r){ return csCent(r.amount); }).concat(otras.map(function(o){ return o.c; }))), en=new Set(), mes=Math.min(P,30.4*CB_DIA);
+  const precios=new Set(filas.map(function(r){ return csCent(r.amount); }).concat(otras.map(function(o){ return o.c; }))), en=new Set(), tramo=P>300*CB_DIA?30.4*CB_DIA:P;
   van.forEach(function(x){
     if(precios.has(x.c)||ahora-x.ms>365*CB_DIA) return;
     const u=suyos.reduce(function(a,y){ return y.ms<=x.ms&&y.ms>a?y.ms:a; },0);
     // De una anual, los meses cuentan por separado: si no, un año entero de compras sería un solo periodo.
-    if(x.ms-u<P) en.add(u+"|"+Math.floor((x.ms-u)/mes));
+    if(x.ms-u<P) en.add(u+"|"+Math.floor((x.ms-u)/tramo));
   });
   return en.size>1;
 }

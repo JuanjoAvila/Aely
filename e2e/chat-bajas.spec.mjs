@@ -152,6 +152,17 @@ test("lo trimestral y a medias se dice al mes y en su parte; lo cobrado solo a n
   await expect.poll(async () => (await estado(page, "subsVigila")).map((v) => [v.nombre, v.imp]).sort()).toEqual([["Nube Pro", 72], ["PayPal", 10.49]]);
 });
 
+// Con el mes cerrado y este en blanco la respuesta habla del último con gastos; lo que ha subido sigue siendo verdad.
+test("en «tu último mes con gastos» el botón sigue llevando a lo que ha subido", async ({ page }) => {
+  const nube = [["2025-10", 60], ["2026-01", 60], ["2026-04", 72], ["2026-07", 72]].map(([m, amount], i) => ({ ...NUBE[0], id: "nv" + i, amount, date: m + "-05T10:00:00Z" }));
+  await abre(page, { fixed: [{ ...raras.fixed[0], months: [1, 4, 7, 10] }], expenses: [...nube, { ...cobro("Mercado Roble", "10", 3, 31.2), category: "super" }] });
+  await pregunta(page);
+  await expect(chat(page).locator(".ch-resp").last()).toContainText("Tu último mes con gastos es julio");
+  await expect(chat(page).locator(".ch-bc > u")).toHaveCount(0);
+  await boton(page, "Ver cuáles han subido").click();
+  expect(plano(await fila(page, "Nube Pro").innerText())).toContain("de 30,00 € a 36,00 € cada tres meses (tu parte), desde abril");
+});
+
 for (const lang of ["es", "en", "ca"]) for (const theme of ["green", "light"]) test(`Enorme a 360 cabe entero: ${lang}, ${theme}`, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await abre(page, { settings: { theme, lang, textSize: "huge" }, ...raras });
