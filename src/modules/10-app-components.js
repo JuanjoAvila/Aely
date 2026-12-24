@@ -78,7 +78,7 @@ function useUpdates(){
   // Acciones (la pill/el toast las pinta App; aquí solo la lógica).
   const applyUpdate=function(showToast){
     if(otaReady){
-      if(window.__mcApplyOta){ window.__mcApplyOta(); return; }
+      if(window.__mcApplyOta){ window.__mcApplyOta(showToast); return; }
       if(showToast) showToast(t("upd_downloading"));   // pending sin bundle listo aún
       return;
     }
@@ -299,7 +299,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
 /* IMPORTAR HISTÓRICO vía Open Banking (~90 días PSD2). Cargos + ingresos; por fila eliges
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
-function SyncReportSheet({items,onClose}){
+function SyncReportSheet({items,onClose,onTr}){
   const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
   return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
@@ -307,10 +307,11 @@ function SyncReportSheet({items,onClose}){
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
-        const warn=/^[⚠✕✗]/.test(msg);
+        const warn=/^[⚠✕✗]/.test(msg), falta=onTr&&trQueFalta(msg);
         return React.createElement("div",{key:i,className:"sync-report-row",style:{display:"flex",gap:10,alignItems:"flex-start",padding:"11px 12px",marginBottom:8,borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--surface)",color:"var(--text)",fontSize:13,lineHeight:1.45}},
           React.createElement("span",{style:{color:warn?"var(--coral)":"var(--mint)",fontWeight:900,flex:"0 0 auto"}},warn?"!":"✓"),
-          React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
+          React.createElement("span",{style:{flex:1,minWidth:0}},msg.replace(/^[⚠✕✗✓]\s*/,"")),
+          falta && React.createElement("button",{type:"button",className:"bk-renew",style:{alignSelf:"center"},onClick:function(){ swipe.close(); onTr(falta); }},t("bs_cta"))
         );
       })),
       React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
@@ -342,7 +343,7 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
    desde Cartera ya no hay Ajustes debajo. `origen` es a dónde vuelve; `accion` llega cuando se
    vuelve de autorizar un banco. Lo que se hizo aquí dentro viaja en `onClose(accion)`, y solo
    entonces la pantalla de origen resalta la fila y avisa: un atrás sin cambios vuelve callado. */
-function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
+function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, focusVez, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
   const [vis,setVis]=useState(false);
@@ -392,7 +393,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const el=focusRef.current; if(!el || !el.scrollIntoView) return;
     const tm=setTimeout(function(){ try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }, 220);
     return function(){ clearTimeout(tm); };
-  },[focusAspsp,links]);
+  },[focusAspsp,focusVez,links]);
   /* Atrás va por pasos: primero baja la hoja del selector y después sale la pantalla. Mientras
      la hoja está arriba, el borde no arrastra la página de debajo (`on` = sin hoja). */
   const pk=useSheetSwipe(picking, function(){ setPicking(false); setOtro(false); setQ(""); });
@@ -444,7 +445,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      de su fila en la nube. Sin puente (web) TR no está conectado aquí, tenga o no posiciones. */
   useEffect(function(){
     const b=trBridge();
-    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
+    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(trAuthExpiredSaved()?"dead":(r&&r.connected?"ok":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
@@ -480,7 +481,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
     if(!cloud.enabled()||!uid){ pideEntrar(); return; }
-    setBusy(name); showToast(t("bank_connecting"));
+    setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
@@ -750,6 +751,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
         /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
            que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
+        (roto||st.soon||st.pending) && ent==="trade_republic" && React.createElement("div",{className:"hint tr-va",style:{margin:"0 0 10px"}}, t("tr_bk_va")),
         (roto||st.soon||st.pending) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, t(st.noAcct?"bp_retry_link":(st.pending?"bank_reconnect":"mb_renew_long"))),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
@@ -810,7 +812,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         const abre=function(){ setFicha("br:"+k); };
         const nPos=its.length===1?t("v4_inv_position"):tf("iv_positions",{n:its.length});
         const linea=k==="revolut" ? t("mb_rev_csv")
-          : s==="dead" ? React.createElement("span",{className:"bad"}, t("mb_st_ses"))
+          : s==="dead" ? React.createElement(React.Fragment,null, React.createElement("span",{className:"bad"}, t("mb_st_ses")), at?trozo(bkHace(at)):null)
           : s==="off" ? React.createElement("span",{className:"warn"}, t("mb_st_off"))
           : s==="ok" ? (at?React.createElement("span",{className:"nw"}, bkHace(at)):null) : null;
         return React.createElement("div",{key:k,"data-broker":k,
@@ -2493,7 +2495,8 @@ class ErrorBoundary extends React.Component{
       React.createElement("div",{style:{color:"#9fb3a8",fontSize:14,maxWidth:340,lineHeight:1.5}}, t("eb_msg")),
       React.createElement("button",{style:btn,onClick:dl}, t("eb_export")),
       this.state.dlFail && React.createElement("div",{role:"alert",style:{color:"#E8F0EB",fontSize:13,maxWidth:340}}, t("eb_export_fail")),
-      React.createElement("button",{style:btn2,onClick:function(){ try{ location.reload(); }catch(e){} }}, t("eb_reload")),
+      // Si ya hay una versión esperando, entra esa: recargar a secas repite la que acaba de fallar (23/12/2026).
+      React.createElement("button",{style:btn2,onClick:function(){ try{ if(window.__mcApplyUpdate) window.__mcApplyUpdate(); else location.reload(); }catch(e){} }}, t("eb_reload")),
       React.createElement("div",{style:{color:"#80978A",fontSize:11,maxWidth:340,marginTop:6,wordBreak:"break-word"}}, String((this.state.err&&this.state.err.message)||this.state.err||""))
     );
   }
