@@ -873,7 +873,9 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
   const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
-    editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); }};
+    editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); },
+    confirmarPago:function(e,debtId){ set(function(s){ return deudaAplicarPropuesta(s,e,debtId); }); },
+    descartarPago:function(bankId){ set(function(s){ return deudaDescartarPropuesta(s,bankId); }); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
     orphaned.map(function(record){return React.createElement("div",{key:record.id,className:"v4-card","data-plan-orphan":record.id},

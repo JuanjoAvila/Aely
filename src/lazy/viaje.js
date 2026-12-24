@@ -27,7 +27,7 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
   const nombre=function(p){ return p===yo?t("vj_you"):p; };
   const upd=function(fn){ set(function(s){ return Object.assign({},s,{shared:(s.shared||[]).map(function(x){ return x.id===g.id?fn(x):x; })}); }); };
   const updV=function(fn){ upd(function(x){ return Object.assign({},x,{viaje:fn(Object.assign({},x.viaje))}); }); };
-  const sb=viajeSaldos(g), prop=cerrado?{gastos:[],cobros:[]}:viajePropuestas(state,g);
+  const sb=viajeSaldos(g), prop=cerrado?{gastos:[],cobros:[],pagos:[]}:viajePropuestas(state,g);
   const marcados=prop.gastos.filter(function(e){ return sel==null||sel.indexOf(e.id)>=0; });
   const toggle=function(id){ const cur=sel==null?prop.gastos.map(function(e){ return e.id; }):sel; setSel(cur.indexOf(id)>=0?cur.filter(function(x){ return x!==id; }):cur.concat([id])); };
   const anadir=function(){
@@ -51,6 +51,10 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
   };
   const cobro=function(pr,si){
     if(si) updV(function(w){ return Object.assign(w,{pagos:(w.pagos||[]).concat([{id:uid(), de:pr.de, a:yo, amount:+(vjCents(-pr.e.amount)/100).toFixed(2), bankId:pr.e.id, date:pr.e.date}])}); });
+    else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
+  };
+  const pago=function(pr,aQuien){
+    if(aQuien) updV(function(w){ return Object.assign(w,{pagos:(w.pagos||[]).concat([{id:uid(), de:yo, a:aQuien, amount:+(vjCents(pr.e.amount)/100).toFixed(2), bankId:pr.e.id, date:pr.e.date}])}); });
     else updV(function(w){ return Object.assign(w,{descartados:(w.descartados||[]).concat([pr.e.id])}); });
   };
   const marcarPagado=function(st){
@@ -141,7 +145,31 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
     const mio=sb.cobrar>0||!sb.pagar;
     body=[
       React.createElement(VjHero,{key:"h",label:t(mio?"vj_to_collect":"vj_to_pay"),c:mio?sb.cobrar:sb.pagar,testid:"viaje-pendiente",sub:cerrado?t("vj_closed"):null}),
-      prop.cobros.length>0&&React.createElement("div",{key:"dh",className:"v4-sec-h vj-sec"}, t("vj_detected")),
+      (prop.cobros.length>0||prop.pagos.length>0)&&React.createElement("div",{key:"dh",className:"v4-sec-h vj-sec"}, t("vj_detected")),
+      prop.pagos.map(function(pr){
+        const amtStr=vjMoney(vjCents(pr.e.amount)), bank=viajeBancoLabel(pr.e), multi=pr.generico&&pr.opciones.length>1;
+        const titulo=pr.generico
+          ?(multi?(bank?tf("vj_gen_multi_bank",{x:amtStr,bank:bank}):tf("vj_gen_multi",{x:amtStr}))
+            :(bank?tf("vj_gen_q_bank",{x:amtStr,bank:bank,who:pr.a}):tf("vj_gen_q",{x:amtStr,who:pr.a})))
+          :tf("vj_paid_to",{who:pr.a});
+        const meta=pr.generico?vjFecha(pr.e.date):[pr.e.merchant,vjFecha(pr.e.date),t("vj_is_trip_q")].filter(Boolean).join(" · ");
+        const card=React.createElement("div",{className:"v4-card vj-card vj-cobro","data-testid":"viaje-pago"},
+          React.createElement("div",{className:"vj-cobro-t"}, titulo),
+          React.createElement("div",{className:"meta"}, meta),
+          React.createElement("div",{className:"vj-cobro-amt neg"}, "-"+amtStr),
+          React.createElement("div",{className:"vj-cobro-btns"},
+            multi
+              ? pr.opciones.map(function(who){
+                  return React.createElement("button",{key:who,type:"button",className:"btn btn-ghost","data-act":"viaje-pago-si","data-who":who,onClick:function(){ pago(pr,who); }}, who);
+                }).concat([React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-pago-no",onClick:function(){ pago(pr,null); }}, t("vj_no_paid"))])
+              : [
+                  React.createElement("button",{key:"si",type:"button",className:"btn btn-ghost","data-act":"viaje-pago-si",onClick:function(){ pago(pr,pr.a); }}, t(pr.generico?"vj_yes_paid":"vj_is_trip")),
+                  React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-pago-no",onClick:function(){ pago(pr,null); }}, t(pr.generico?"vj_no_paid":"vj_not_trip"))
+                ]));
+        return multi
+          ? React.createElement(React.Fragment,{key:pr.e.id},card)
+          : React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t(pr.generico?"vj_yes_paid":"vj_is_trip"),run:function(){ pago(pr,pr.a); }},izq:{label:t(pr.generico?"vj_no_paid":"vj_not_trip"),tono:"gris",run:function(){ pago(pr,null); }}}, card);
+      }),
       prop.cobros.map(function(pr){
         // #754: a la derecha «es del viaje», a la izquierda «no»; los dos botones siguen debajo.
         return React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t("vj_is_trip"),run:function(){ cobro(pr,true); }},izq:{label:t("vj_not_trip"),tono:"gris",run:function(){ cobro(pr,false); }}},

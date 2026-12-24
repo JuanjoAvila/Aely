@@ -367,6 +367,7 @@ function rptVacio(testid,titulo,cta){
 function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShowArchive,tabs,onAdd,onInfo}){
   const hoy=madridYmdParts(Date.now());
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
+  const propPagos=useMemo(function(){ return typeof deudaPropuestas==="function"?deudaPropuestas(state):[]; },[state.debts,state.expenses,state.shared,state.reciboNo]);
   /* Sin ninguna deuda (ni archivada) la cabecera decía «Este mes pagas 0,00 €» en rojo y debajo no
      había nada: el mismo vacío que Recibos, con las pestañas arriba y una sola salida (app vacía, 08/12/2026). */
   if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt rpt-vacio"},
@@ -414,6 +415,30 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
       celdas:[{l:t("rpt_d_debes"),v:eur0(total),testid:"debts-debes"},
         priDeuda?{l:t("rpt_d_acaba_antes"),v:priDeuda.name+" · "+rptMes(pri.ultimo),testid:"debts-acaba",onClick:function(){ h.abrir(priDeuda); },aria:t("rpt_d_acaba_antes")+": "+priDeuda.name}:{l:t("rpt_d_acaba_antes"),v:"—"}]}),
     tabs,
+    propPagos.length>0&&React.createElement("section",{className:"rpt-sec",key:"prop-pagos"},
+      React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("vj_detected"))),
+      propPagos.map(function(pr){
+        const amtStr=eur(vjCents(pr.e.amount)/100), bank=viajeBancoLabel(pr.e), multi=pr.generico&&pr.opciones.length>1;
+        const titulo=pr.generico
+          ?(multi?(bank?tf("vj_gen_multi_bank",{x:amtStr,bank:bank}):tf("vj_gen_multi",{x:amtStr}))
+            :(bank?tf("vj_gen_q_bank",{x:amtStr,bank:bank,who:pr.a}):tf("vj_gen_q",{x:amtStr,who:pr.a})))
+          :tf("vj_paid_to",{who:pr.a});
+        const d0=new Date(dateMs(pr.e.date)), fTxt=isFinite(d0)?d0.toLocaleDateString(loc(),{day:"numeric",month:"short"}):"";
+        const meta=pr.generico?fTxt:[pr.e.merchant,fTxt].filter(Boolean).join(" · ");
+        return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"deuda-pago"},
+          React.createElement("div",{className:"vj-cobro-t"}, titulo),
+          meta&&React.createElement("div",{className:"meta"}, meta),
+          React.createElement("div",{className:"vj-cobro-amt neg"}, "-"+amtStr),
+          React.createElement("div",{className:"vj-cobro-btns"},
+            multi
+              ? pr.opciones.map(function(o){
+                  return React.createElement("button",{key:o.id,type:"button",className:"btn btn-ghost","data-act":"deuda-pago-si","data-debt-id":o.id,onClick:function(){ h.confirmarPago(pr.e,o.id); }}, o.name);
+                }).concat([React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"deuda-pago-no",onClick:function(){ h.descartarPago(pr.e.id); }}, t("vj_no_paid"))])
+              : [
+                  React.createElement("button",{key:"si",type:"button",className:"btn btn-ghost","data-act":"deuda-pago-si",onClick:function(){ h.confirmarPago(pr.e,pr.debtId); }}, t("vj_yes_paid")),
+                  React.createElement("button",{key:"no",type:"button",className:"btn btn-ghost vj-no","data-act":"deuda-pago-no",onClick:function(){ h.descartarPago(pr.e.id); }}, t("vj_no_paid"))
+                ]));
+      })),
     seccion(t("rpt_d_por_pagar"),pend,"pend","pend",falta),
     seccion(t("rpt_d_pagado"),hechas,"hecha","hechas",pag),
     seccion(t("rpt_d_sin_cuota"),otras,"otra","otras"),

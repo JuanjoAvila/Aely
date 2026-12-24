@@ -89,3 +89,61 @@ test("Viaje › crear uno nuevo desde Compartido", async ({ page }) => {
   await expect(page.getByTestId("viaje")).toContainText("3");
   expect(euros(await page.getByTestId("viaje-total").textContent())).toBe(0);
 });
+
+test("Viaje › Bizum de salida con nombre y genérico sin nombre desde el banco", async ({ page }) => {
+  const v2 = {
+    id: "vj2", name: "Oporto", emoji: "✈️", people: ["Yo", "Ana", "Marta"],
+    expenses: [
+      { id: "x1", desc: "Cena", amount: 60, payer: "Ana", parts: ["Yo", "Ana"], date: "2026-11-15T20:00:00" },
+    ],
+    viaje: { desde: "2026-11-14", hasta: "2026-11-17", yo: "Yo", pagos: [], descartados: [], cerrado: null },
+  };
+  const ex2 = [
+    { id: "p_dur", date: "2026-11-16T10:00:00+01:00", amount: 10, merchant: "Bizum a Ana", category: "otros", source: "manual", ent: "Banco Demo" },
+    { id: "p_gen", date: "2026-11-22T12:00:00+01:00", amount: 30, merchant: "Movimiento", category: "otros", source: "manual", ent: "Banco Demo" },
+  ];
+  await seedLoggedInDashboard(page, { shared: [v2], expenses: ex2 });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await page.locator(".sh-card").filter({ hasText: "Oporto" }).click();
+  await expect(page.getByTestId("viaje")).toBeVisible();
+  // Ninguno de los dos entra en «Del banco» (gastos).
+  await expect(page.getByTestId("viaje-propuestos")).toHaveCount(0);
+
+  await page.locator('[data-tab="viaje-cierre"]').click();
+  expect(euros(await page.getByTestId("viaje-pendiente").textContent())).toBe(30);
+  const pagos = page.getByTestId("viaje-pago");
+  await expect(pagos).toHaveCount(2);
+  await expect(pagos.nth(0)).toContainText(/Le has pagado a Ana/i);
+  await expect(pagos.nth(1)).toContainText(/Han salido.*30.*Banco Demo.*Ana/i);
+  // Confirmar el genérico de 30 € deja 0 € y quita esa propuesta.
+  await pagos.nth(1).locator('[data-act="viaje-pago-si"]').click();
+  expect(euros(await page.getByTestId("viaje-pendiente").textContent())).toBe(0);
+  // Descartar el otro lo quita también.
+  await page.getByTestId("viaje-pago").first().locator('[data-act="viaje-pago-no"]').click();
+  await expect(page.getByTestId("viaje-pago")).toHaveCount(0);
+});
+
+test("Deudas › propuesta de pago genérico sin nombre deja la deuda en 0", async ({ page }) => {
+  const ym = new Date().getFullYear() * 12 + new Date().getMonth();
+  const debts = [
+    { id: "d_ana", ent: "familia", name: "Ana", value: 30, original: 30, monthly: 30, asOf: ym, startDay: "2026-11-01", account: "banco_a", day: 25 },
+  ];
+  const ex = [
+    { id: "dm1", date: "2026-11-20T12:00:00+01:00", amount: 30, merchant: "Movimiento", category: "otros", source: "manual", ent: "Banco Demo" },
+  ];
+  await seedLoggedInDashboard(page, { debts, expenses: ex });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn').filter({ hasText: /Deudas|Debts|Deutes/i }).click();
+  const card = page.getByTestId("deuda-pago");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText(/Han salido.*30.*Banco Demo.*Ana/i);
+  await card.locator('[data-act="deuda-pago-si"]').click();
+  await expect(page.getByTestId("deuda-pago")).toHaveCount(0);
+  await expect(page.getByTestId("debts-debes")).toContainText("0");
+});

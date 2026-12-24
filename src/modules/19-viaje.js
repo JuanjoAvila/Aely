@@ -14,8 +14,21 @@
 function vjCents(x){ return Math.round((Number(x)||0)*100); }
 function vjDayMs(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN; }
 const VJ_DIA=86400000;
-// Los Bizum de vuelta llegan días después de volver: se miran hasta 30 días tras la fecha de vuelta.
+// Los Bizum de vuelta (de entrada o salida) llegan días después de volver: se miran hasta 30 días tras la vuelta.
 const VJ_COBRO_DIAS=30;
+
+// Día civil entero (inmune a DST y a la zona de la máquina); si trae hora, se lee en hora de Madrid.
+function vjIsoDia(iso){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"").trim());
+  return m?Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/VJ_DIA):NaN;
+}
+function vjFechaDia(v){
+  const s=String(v||"").trim();
+  const solo=vjIsoDia(s); if(isFinite(solo)) return solo;
+  const ms=dateMs(v); if(!isFinite(ms)) return NaN;
+  const p=madridYmdParts(ms);
+  return Math.floor(Date.UTC(p.y,p.m-1,p.d)/VJ_DIA);
+}
 
 /* SALDOS DEL VIAJE, en céntimos. Cada gasto se reparte a partes iguales entre `parts`; el céntimo que
    sobra va a los primeros en el orden de `people` (así el reparto es estable y la suma cuadra siempre).
@@ -71,35 +84,140 @@ function viajeIdsUsados(state){
   return out;
 }
 
-// ¿El texto del movimiento nombra a esta persona? Mismas vallas que «Te deben» (`debenNombre`): sin nombre de ≥3 letras, no casa.
+// ¿El texto del movimiento nombra a esta persona? Mismas vallas que «Te deben» (`debenNombre` y `debenPersonaFisica`):
+// sin nombre de ≥3 letras o con palabra de comercio/empresa («Bar Ana», «Ana Market SL»), no casa.
 function viajePersonaDe(e, people, yo){
   const txt=" "+recNorm([e.merchant,e.note,e.concept].filter(Boolean).join(" "))+" ";
+  if(!debenPersonaFisica(txt)) return null;
   const quien=people.filter(function(p){ if(p===yo) return false; const w=debenNombre(p); return !!w&&w.every(function(k){ return txt.indexOf(" "+k+" ")>=0; }); });
   return quien.length===1?quien[0]:null;
 }
 
+// Texto genérico sin comercio ni persona reconocibles («Movimiento», «Transferencia», «Bizum» sin nombre, vacío).
+// Un comercio con nombre real («Supermercado Norte») nunca pasa este filtro aunque coincida el importe.
+const VJ_GEN_WORDS={movimiento:1,movimientos:1,compra:1,ingreso:1,cargo:1,pago:1,pagos:1,operacion:1,adeudo:1,salida:1,
+  envio:1,enviada:1,enviado:1,emitida:1,emitido:1,saliente:1,transferencia:1,transferencias:1,transf:1,transfer:1,sepa:1,
+  bizum:1,dinero:1,de:1,a:1,por:1,en:1,el:1,la:1,con:1,sin:1,concepto:1,tarjeta:1,cuenta:1,instantanea:1,inmediata:1,mov:1};
+function viajeTextoGenerico(e){
+  if(!e) return false;
+  const raw=recNorm([e.merchant,e.obName,e.concept,e.note].filter(Boolean).join(" "));
+  if(!raw) return true;
+  const toks=raw.split(" ").filter(Boolean);
+  return toks.length>0&&toks.every(function(k){ return !!VJ_GEN_WORDS[k]; });
+}
+
+function viajeBancoLabel(e){
+  const ent=expenseBankOf(e);
+  if(!ent||ent==="sin_banco") return "";
+  return (typeof entOf==="function"?entOf(ent).label:ent)||"";
+}
+
 /* LO QUE PROPONE EL BANCO. `gastos`: cargos de tus cuentas entre la ida y la vuelta (y las devoluciones
    que no son de nadie del viaje). `cobros`: entradas que nombran a una persona del viaje, desde la ida
-   hasta 30 días después de volver. Nunca se añade nada sin su toque. Fuera: cuotas, recibos, metas,
-   traspasos e inversiones (no son gasto del viaje) y los posibles repetidos. */
+   hasta 30 días después de volver. `pagos`: salidas que nombran a una persona del viaje (nunca entran en
+   gastos) o cargos genéricos sin nombre cuyo importe coincide al céntimo con lo que le debes a alguien del
+   viaje, también desde la ida hasta 30 días después de volver. Nunca se añade nada sin su toque. Fuera:
+   cuotas, recibos, metas, traspasos propios e inversiones y los posibles repetidos. */
 function viajePropuestas(state, g){
-  const v=g&&g.viaje; if(!v) return {gastos:[], cobros:[]};
-  const d0=vjDayMs(v.desde), d1=vjDayMs(v.hasta); if(!isFinite(d0)||!isFinite(d1)) return {gastos:[], cobros:[]};
-  const fin=d1+VJ_DIA, finCobro=fin+VJ_COBRO_DIAS*VJ_DIA, usados=viajeIdsUsados(state), yo=v.yo||g.people[0];
-  const gastos=[], cobros=[];
+  const v=g&&g.viaje; if(!v) return {gastos:[], cobros:[], pagos:[]};
+  const d0=vjIsoDia(v.desde), d1=vjIsoDia(v.hasta); if(!isFinite(d0)||!isFinite(d1)) return {gastos:[], cobros:[], pagos:[]};
+  const finCobro=d1+VJ_COBRO_DIAS, usados=viajeIdsUsados(state), yo=v.yo||g.people[0];
+  const debo=viajeSaldos(g).settle.filter(function(s){ return s.from===yo&&s.c>0; });
+  const gastos=[], cobros=[], pagos=[];
   (state.expenses||[]).forEach(function(e){
     if(!e||!e.id||usados[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return;
     if(CAT_NEUTRAS[e.category]) return;
-    const t0=dateMs(e.date); if(!isFinite(t0)||t0<d0) return;
-    const amt=Number(e.amount)||0; if(!amt) return;
-    if(amt>0){ if(t0<fin) gastos.push(e); return; }
     if(traspasoPropioDerivado(e,state)) return;
+    const dia=vjFechaDia(e.date); if(!isFinite(dia)||dia<d0) return;
+    const amt=Number(e.amount)||0; if(!amt) return;
+    if(amt>0){
+      const quien=viajePersonaDe(e,g.people||[],yo);
+      if(quien){ if(dia<=finCobro) pagos.push({e:e, a:quien, opciones:[quien], generico:false}); return; }
+      if(viajeTextoGenerico(e)){
+        const amtC=vjCents(amt);
+        const ops=debo.filter(function(s){ return s.c===amtC; }).map(function(s){ return s.to; });
+        if(ops.length){ if(dia<=finCobro) pagos.push({e:e, a:ops.length===1?ops[0]:null, opciones:ops, generico:true}); return; }
+      }
+      if(dia<=d1) gastos.push(e);
+      return;
+    }
     const quien=viajePersonaDe(e,g.people||[],yo);
-    if(quien){ if(t0<finCobro) cobros.push({e:e, de:quien}); return; }
-    if(t0<fin&&e.category!=="ingreso") gastos.push(e);
+    if(quien){ if(dia<=finCobro) cobros.push({e:e, de:quien}); return; }
+    if(dia<=d1&&e.category!=="ingreso") gastos.push(e);
   });
   const porFecha=function(a,b){ return dateMs(a.date||a.e.date)-dateMs(b.date||b.e.date); };
-  return {gastos:gastos.sort(porFecha), cobros:cobros.sort(porFecha)};
+  return {gastos:gastos.sort(porFecha), cobros:cobros.sort(porFecha), pagos:pagos.sort(porFecha)};
+}
+
+/* PROPUESTAS DE PAGO EN DEUDAS (mismo criterio que en viaje, desde que existe la deuda).
+   `deudaPagoOk|` y `deudaPagoNo|` viajan en `reciboNo` (como `debenAlias`) para sincronizar entre
+   móviles sin tocar el esquema ni las cifras de Gastos, ciclo o Inicio. */
+const DEUDA_PAGO_OK="deudaPagoOk", DEUDA_PAGO_NO="deudaPagoNo";
+function deudaIdsUsados(state){
+  const out=viajeIdsUsados(state);
+  const preOk=DEUDA_PAGO_OK+"|", preNo=DEUDA_PAGO_NO+"|";
+  (state&&state.reciboNo||[]).forEach(function(k){
+    const s=String(k||"");
+    if(s.indexOf(preOk)===0) out[s.slice(preOk.length)]=1;
+    else if(s.indexOf(preNo)===0) out[s.slice(preNo.length)]=1;
+  });
+  return out;
+}
+function deudaDesdeDia(d){
+  if(d&&d.startDay){ const n=vjIsoDia(d.startDay); if(isFinite(n)) return n; }
+  if(d&&d.createdAt){ const n=vjFechaDia(d.createdAt); if(isFinite(n)) return n; }
+  const ym=d&&(typeof d.startMonth==="number"?d.startMonth:(typeof d.asOf==="number"?d.asOf:null));
+  if(ym!=null){
+    const y=Math.floor(ym/12), m=(ym%12)+1;
+    return Math.floor(Date.UTC(y,m-1,1)/VJ_DIA);
+  }
+  return -Infinity;
+}
+function deudaPropuestas(state){
+  const activas=(state&&state.debts||[]).filter(function(d){ return d&&d.id&&!d.settledAt&&!d.archivedAt&&vjCents(debtBalance(d))>0; });
+  if(!activas.length) return [];
+  const usados=deudaIdsUsados(state), out=[];
+  (state.expenses||[]).forEach(function(e){
+    if(!e||!e.id||usados[e.id]||e.possibleDup||e.debtId||e.reciboId||e.goalId) return;
+    if(CAT_NEUTRAS[e.category]) return;
+    const amt=Number(e.amount)||0; if(!(amt>0)) return;
+    if(traspasoPropioDerivado(e,state)) return;
+    const dia=vjFechaDia(e.date); if(!isFinite(dia)) return;
+    const vivas=activas.filter(function(d){ return dia>=deudaDesdeDia(d); });
+    if(!vivas.length) return;
+    const txt=" "+recNorm([e.merchant,e.note,e.concept].filter(Boolean).join(" "))+" ";
+    if(debenPersonaFisica(txt)){
+      const quien=vivas.filter(function(d){ const w=debenNombre(d.name); return !!w&&w.every(function(k){ return txt.indexOf(" "+k+" ")>=0; }); });
+      if(quien.length===1){
+        out.push({e:e, debtId:quien[0].id, a:quien[0].name, opciones:[{id:quien[0].id, name:quien[0].name}], generico:false});
+        return;
+      }
+    }
+    if(viajeTextoGenerico(e)){
+      const amtC=vjCents(amt);
+      const iguales=vivas.filter(function(d){ return vjCents(debtBalance(d))===amtC; });
+      if(iguales.length){
+        out.push({e:e, debtId:iguales.length===1?iguales[0].id:null, a:iguales.length===1?iguales[0].name:null,
+          opciones:iguales.map(function(d){ return {id:d.id, name:d.name}; }), generico:true});
+      }
+    }
+  });
+  return out.sort(function(a,b){ return dateMs(a.e.date)-dateMs(b.e.date); });
+}
+function deudaAplicarPropuesta(state, e, debtId){
+  if(!state||!e||!e.id||!debtId) return state;
+  const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
+  if(!d) return state;
+  const bal=debtBalance(d), amt=Math.min(+(vjCents(e.amount)/100).toFixed(2), bal);
+  if(!(amt>0)) return state;
+  const upd=deudaAmortizada(d, bal, amt);
+  if(upd===d) return state;
+  const debts=(state.debts||[]).map(function(x){ return x.id===debtId?upd:x; });
+  return Object.assign({},state,{debts:debts},reciboNoPon(state,[DEUDA_PAGO_OK+"|"+e.id],true));
+}
+function deudaDescartarPropuesta(state, bankId){
+  if(!state||!bankId) return state;
+  return Object.assign({},state,reciboNoPon(state,[DEUDA_PAGO_NO+"|"+bankId],true));
 }
 
 // El gasto del viaje que nace de un movimiento del banco: lo pagaste tú, entre todos, con el importe en euros que cobró el banco.

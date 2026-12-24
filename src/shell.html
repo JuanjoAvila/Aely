@@ -1253,7 +1253,7 @@
   .vj-hero .vj-dec{font-size:.45em;color:var(--muted);letter-spacing:0;}
   .vj-hero-sub{margin-top:6px;color:var(--muted);font-size:14px;font-weight:600;}
   .vj-hero-sub.pos,.vj-am.pos,.vj-cobro-amt{color:var(--mint-bright);}
-  .vj-hero-sub.neg,.vj-am.neg{color:var(--coral);}
+  .vj-hero-sub.neg,.vj-am.neg,.vj-cobro-amt.neg{color:var(--coral);}
   .vj-sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
   .vj-sec span{font-size:13px;font-weight:600;color:var(--muted);}
   .vj-card{padding:4px 16px;}
@@ -1277,10 +1277,10 @@
   .vj-cobro-t{font-weight:700;}
   .vj-cobro .meta{color:var(--muted);font-size:13px;margin-top:2px;}
   .vj-cobro-amt{font-family:'Fraunces',Georgia,serif;font-size:26px;font-weight:600;margin:8px 0 12px;}
-  .vj-cobro-btns{display:flex;gap:8px;}
+  .vj-cobro-btns{display:flex;flex-wrap:wrap;gap:8px;}
   .vj-cobro-btns .btn{flex:1;}
   .vj-cobro-btns .vj-no{border-color:transparent;background:none;color:var(--muted);}
-  html[data-theme="light"] :is(.vj-badge,.vj-hero-sub.pos,.vj-am.pos,.vj-cobro-amt,.vj-av.me){color:var(--mint-ink);}
+  html[data-theme="light"] :is(.vj-badge,.vj-hero-sub.pos,.vj-am.pos,.vj-cobro-amt:not(.neg),.vj-av.me){color:var(--mint-ink);}
   /* La flecha no se esconde nunca: sin ella no se ve que la píldora se abre. En FILA también a 360 y
      393 (SPEC §2.2; auditoría de diseño 237, P2-2): apiladas, la tarjeta cambiaba de forma según el
      móvil y empujaba «Para revisar» fuera del primer pantallazo. Las dos parten de cero y crecen igual
