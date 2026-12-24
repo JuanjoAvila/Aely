@@ -1,0 +1,30 @@
+{
+  "que": "al dejar una suscripción, la ardilla propone crear una meta con lo que se ahorra o dejarlo guardado sin gastar",
+  "e2e": [
+    "chat-mover",
+    "chat-bajas",
+    "ardilla-chat",
+    "metas-basico",
+    "metas-vacios"
+  ],
+  "node": [
+    "chat-mover",
+    "chat-bajas",
+    "chat-ardilla",
+    "help-assistant",
+    "metas-ahorro-mensual",
+    "meta-aportacion",
+    "meta-aportacion-enlazada",
+    "goals-three-way",
+    "sw-trozos-sin-red",
+    "puerta-trozo",
+    "ios-nativa",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "ci-reparto-e2e",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}
