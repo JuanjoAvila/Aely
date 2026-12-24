@@ -18,6 +18,8 @@ test("la marca segura lleva su logo, se escriba como se escriba", () => todos([
   ["HBO Max", "suscripciones", "hbomax"], ["HBOMAX", "suscripciones", "hbomax"], ["Spotify AB", "suscripciones", "spotify"], ["DAZN", "deporte", "dazn"],
   ["Google YouTube", "suscripciones", "youtube"], ["YouTube Music", "suscripciones", "youtubemusic"], ["Google One", "suscripciones", "google"],
   ["OpenAI ChatGPT", "ia", "openai"], ["Vodafone España S.A.U.", "telefonia", "vodafone"], ["Orange España", "telefonia", "orange"], ["O2", "telefonia", "o2"],
+  ["Prime Video", "suscripciones", "primevideo"], ["Amazon Prime Video", "suscripciones", "primevideo"], ["Disney Plus", "suscripciones", "disneyplus"], ["Disney+", "suscripciones", "disneyplus"],
+  ["SkyShowtime", "suscripciones", "skyshowtime"], ["Filmin", "suscripciones", "filmin"], ["Amazon Mktplace", "compras", ""],
   ["Movistar Plus+", "suscripciones", "movistar"], ["Apple.com/bill", "suscripciones", "apple"], ["McDonald's", "restaurantes", "mcdonalds"], ["Uber Eats", "restaurantes", "ubereats"],
 ]));
 
@@ -56,6 +58,13 @@ test("la marca segura trae su nombre limpio, tenga logo o no; la dudosa, ninguno
   [["OCTOPUS ENERGY ESPAÑA SLU", "luz", "Octopus Energy"], ["Recibo Vodafone España SAU", "telefonia", "Vodafone"], ["HBOMAX", "suscripciones", "HBO Max"], ["Movistar Movistar Plus", "suscripciones", "Movistar Plus+"],
     ["Mercadona", "super", "Mercadona"], ["Bar Orange", "bares", ""], ["Netflix Spotify", "suscripciones", ""], ["Zorba Lum", "otros", ""]]
     .forEach(([n, k, es]) => assert.equal(nombre(n, k), es, n));
+});
+
+test("las de cuadro entero traen su fondo primero, para la lista y para el calendario", () => {
+  const llenas = ["primevideo", "disneyplus", "skyshowtime", "hbomax", "filmin"].map((id) => c.mcMarcaTrazo(id));
+  const [fondo] = new Set(llenas.map((T) => T[3]));
+  llenas.forEach((T) => { assert.equal(T[3], fondo); assert.equal(T.length % 2, 0); assert.ok(T.includes("FFFFFF")); });
+  assert.notEqual(c.mcMarcaTrazo("netflix")[3], fondo);
 });
 
 test("cada logo de la tabla tiene su trazo, y ninguno pide nada a internet", () => {

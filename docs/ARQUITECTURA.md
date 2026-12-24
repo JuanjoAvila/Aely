@@ -953,7 +953,7 @@ hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`Ca
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
 un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
 (`detectSubscriptions`) sigue en 01. Y qué marca es cada nombre: `src/lazy/marcas.js` (la única tabla nombre → marca, nombre
-limpio y logo) y `marcas-trazos.js` (los trazos, que genera `npm run logos:inv`) → `public/marcas.js`. Quien lo pinta es
+limpio y logo) y `marcas-trazos.js` (los trazos, que genera `npm run logos:inv`; los que no traen los paquetes, con su origen y licencia, en `scripts/marcas-cuadro.mjs`) → `public/marcas.js`. Quien lo pinta es
 `IconoDe` (02), con el icono de la categoría si no llega. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 

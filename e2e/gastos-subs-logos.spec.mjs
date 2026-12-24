@@ -19,6 +19,7 @@ const datos = {
   expenses: [].concat(
     serie("nf", "NETFLIX.COM", "14", [6, 7, 8, 9], 12.99, "suscripciones"), serie("yt", "Google YouTube", "27", [5, 6, 7, 8], 11.99, "suscripciones"),
     serie("dn", "Disney Plus", "29", [5, 6, 7, 8], 9.99, "suscripciones"), serie("nx", "Netflixia Lum", "30", [5, 6, 7, 8], 7, "suscripciones"),
+    serie("st", "Storytel", "28", [5, 6, 7, 8], 8.99, "suscripciones"),
     serie("ot", "Zorba Lum", "29", [5, 6, 7, 8], 30, "otros")),
 };
 
@@ -49,8 +50,12 @@ test("cada cobro lleva el logo de su marca, el icono de lo que es o sus iniciale
   const { errores, logos } = await abre(page);
   await expect(ico(fila(page, /youtube/i))).toHaveAttribute("data-marca", "youtube");
   await expect(ico(fila(page, /youtube/i)).locator("svg path")).not.toHaveCount(0);
+  // Las de cuadro entero: el fondo de la marca tapa el cuadro blanco de lado a lado.
+  await expect(ico(fila(page, /disney/i))).toHaveAttribute("data-marca", "disneyplus");
+  const sobra = await ico(fila(page, /disney/i)).evaluate((e) => { const c = e.getBoundingClientRect(), g = e.querySelector("svg").getBoundingClientRect(); return [c.left - g.left, g.right - c.right, c.top - g.top, g.bottom - c.bottom]; });
+  sobra.forEach((x) => expect(x).toBeCloseTo(0, 1));
   // Conocida pero sin su logo guardado, y una que solo se parece: nunca un logo.
-  for (const n of [/disney/i, /netflixia/i]) await expect(ico(fila(page, n))).toHaveAttribute("data-ico", "cat");
+  for (const n of [/storytel/i, /netflixia/i]) await expect(ico(fila(page, n))).toHaveAttribute("data-ico", "cat");
   await expect(ico(fila(page, /zorba/i))).toHaveAttribute("data-ico", "ini");
   await expect(ico(fila(page, /zorba/i))).toHaveText("ZL");
   // Lo que va dentro de un recibo conserva su aro, y a la derecha se ve de quién es.
@@ -70,7 +75,7 @@ test("cada cobro lleva el logo de su marca, el icono de lo que es o sus iniciale
   await page.locator(".cs-nueva").click();
   const nueva = page.locator('[data-sheet="sub-nueva"]');
   await expect(nueva.getByRole("button", { name: "Netflix", exact: true }).locator(".ico-de")).toHaveAttribute("data-marca", "netflix");
-  await expect(nueva.getByRole("button", { name: "Prime Video", exact: true }).locator(".ico-de")).toHaveAttribute("data-ico", "cat");
+  await expect(nueva.getByRole("button", { name: "Prime Video", exact: true }).locator(".ico-de")).toHaveAttribute("data-marca", "primevideo");
   expect(logos, "ningún logo se pide fuera").toEqual([]);
   expect(errores).toEqual([]);
 });

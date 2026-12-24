@@ -29,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import * as si from "simple-icons";
 import iconify from "@iconify-json/logos/icons.json" with { type: "json" };
 import { loadPureLogicFromFile } from "./load-pure-logic.mjs";
+import { CUADRO_ENTERO } from "./marcas-cuadro.mjs";
 
 const { marcaDeInversion } = loadPureLogicFromFile();
 
@@ -222,9 +223,10 @@ for (const [slug, icono] of Object.entries(ICONO_DE)) {
 /* LAS MARCAS DE SUSCRIPCIONES, GASTOS Y RECIBOS (24/12/2026). Mismas dos fuentes y mismo «nada se descarga», pero aquí los trazos
    van juntos en `src/lazy/marcas-trazos.js` (→ public/marcas.js) y no en un SVG por marca: el calendario los pinta en un lienzo
    y a tamaño de casilla, y con cien ficheros sueltos la primera vez sin red saldrían huecos.
-   Cada una: [ancho, alto, color, trazo, color, trazo…]. Qué nombre es de quién lo decide `src/lazy/marcas.js`. */
+   Las de cuadro entero (Prime Video, Disney+…) no están en ellas: vienen de `marcas-cuadro.mjs`, con su origen y su licencia.
+   Cada una: [ancho, alto, color, trazo, color, trazo…]; las de cuadro entero, [0, color del cuadro, color, trazo…]. Qué nombre es de quién lo decide `src/lazy/marcas.js`. */
 const TRAZO_SI = {
-  netflix: "Netflix", hbomax: "Hbomax", appletv: "Appletv", movistar: "Movistar", youtube: "Youtube", youtubemusic: "Youtubemusic", twitch: "Twitch",
+  netflix: "Netflix", appletv: "Appletv", movistar: "Movistar", youtube: "Youtube", youtubemusic: "Youtubemusic", twitch: "Twitch",
   crunchyroll: "Crunchyroll", paramountplus: "Paramountplus", mubi: "Mubi", plex: "Plex", letterboxd: "Letterboxd", spotify: "Spotify", deezer: "Deezer",
   tidal: "Tidal", soundcloud: "Soundcloud", applemusic: "Applemusic", audible: "Audible", substack: "Substack", medium: "Medium", patreon: "Patreon",
   dazn: "Dazn", strava: "Strava", f1: "F1", nba: "Nba", playstation: "Playstation", steam: "Steam", epicgames: "Epicgames", ubisoft: "Ubisoft",
@@ -258,8 +260,11 @@ for (const [id, nombre] of Object.entries(TRAZO_ICONIFY)) {
   trazos[id] = [ic.width || iconify.width || 24, ic.height || iconify.height || 24]
     .concat(partes.flatMap((p) => [(p.match(/fill="#([0-9a-f]+)"/i) || [, "000000"])[1].toUpperCase(), p.match(/ d="([^"]+)"/)[1]]));
 }
+for (const [id, partes] of Object.entries(CUADRO_ENTERO)) trazos[id] = [0].concat(partes);
 const ficheroTrazos = path.join(root, "src/lazy/marcas-trazos.js");
-const textoTrazos = "/* Trazos oficiales de simple-icons y SVG Logos (CC0). GENERADO por scripts/logos-inversiones.mjs: no se toca a mano. */\n"
+const textoTrazos = "/* Trazos oficiales de simple-icons y SVG Logos (CC0). GENERADO por scripts/logos-inversiones.mjs: no se toca a mano.\n"
+  + "   Prime Video, Disney+, SkyShowtime y HBO Max: Wikimedia Commons, dominio público. Filmin: Wikimedia Commons, CC BY-SA 4.0, modificado\n"
+  + "   (pasado a trazo y cambiado de color). Origen y licencias en scripts/marcas-cuadro.mjs. */\n"
   + "var MARCAS_TRAZOS={\n" + Object.keys(trazos).sort().map((id) => JSON.stringify(id) + ":" + JSON.stringify(trazos[id])).join(",\n") + "\n};\n";
 if (!soloComprobar) fs.writeFileSync(ficheroTrazos, textoTrazos, "utf8");
 else if (!fs.existsSync(ficheroTrazos) || sinRetornos(fs.readFileSync(ficheroTrazos, "utf8")) !== textoTrazos) {

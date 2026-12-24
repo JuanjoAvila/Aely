@@ -20,8 +20,8 @@
   var MARCAS=[
     // Series, cine y vídeo
     ["Netflix", "netflix|netflix com","netflix","series"], ["HBO Max", "hbo max|hbomax|hbo","hbomax","series"], ["HBO Max", "max","hbomax","series","s"],
-    ["Prime Video", "prime video|primevideo|amazon prime|amznprime|amzn prime|amazon prime video","","video","","amazon"], ["Amazon", "amazon|amzn|amazon mktplace|amzn mktp","","","a"],
-    ["Disney+", "disney plus|disneyplus|disney","","series"], ["SkyShowtime", "skyshowtime|sky showtime","","series"], ["Filmin", "filmin","","video"],
+    ["Prime Video", "prime video|primevideo|amazon prime|amznprime|amzn prime|amazon prime video","primevideo","video","","amazon"], ["Amazon", "amazon|amzn|amazon mktplace|amzn mktp","","","a"],
+    ["Disney+", "disney plus|disneyplus|disney","disneyplus","series"], ["SkyShowtime", "skyshowtime|sky showtime","skyshowtime","series"], ["Filmin", "filmin","filmin","video"],
     ["Apple TV", "apple tv|appletv|apple tv plus","appletv","series","","apple"], ["Movistar Plus+", "movistar plus|movistarplus","movistar","series","","movistar"],
     ["YouTube", "youtube|youtube premium|youtubepremium|google youtube","youtube","video","","google"], ["YouTube Music", "youtube music|youtubemusic","youtubemusic","musica","","google"],
     ["Twitch", "twitch","twitch","video","","amazon"], ["Crunchyroll", "crunchyroll","crunchyroll","series"], ["Paramount+", "paramount plus|paramountplus","paramountplus","series"],
@@ -106,10 +106,15 @@
     if(!x){ if(vistas.size>3000) vistas.clear(); vistas.set(k,x=busca(nombre,cat)); }
     return x;
   };
+  /* Las de cuadro entero (T[0]===0): el fondo es un trazo más, que rebasa la caja de 24 hasta el borde del cuadro. Es lo que mide la
+     casilla del calendario (el logo ocupa el 71 % de su lado) y con su misma esquina, el 27,5 %: por eso el lienzo no sabe nada de esto. */
+  var CUADRO="M4.39-4.9H19.61A9.3 9.3 0 0 1 28.9 4.4V19.6A9.3 9.3 0 0 1 19.61 28.9H4.39A9.3 9.3 0 0 1-4.9 19.6V4.4A9.3 9.3 0 0 1 4.39-4.9Z";
+  function trazo(id){ var T=MARCAS_TRAZOS[id]; return !T?null:T[0]?T:[24,24,T[1],CUADRO].concat(T.slice(2)); }
   window.mcMarcaSvg=function(id,px){
-    var T=MARCAS_TRAZOS[id], p=[], i; for(i=2;i<T.length;i+=2) p.push(React.createElement("path",{key:i,fill:"#"+T[i],d:T[i+1]}));
-    return React.createElement("svg",{width:px,height:px,viewBox:"0 0 "+T[0]+" "+T[1],style:{display:"block"}},p);
+    var T=trazo(id), lleno=T[3]===CUADRO, p=[], i; for(i=2;i<T.length;i+=2) p.push(React.createElement("path",{key:i,fill:"#"+T[i],d:T[i+1]}));
+    if(lleno) px=px/0.64; // `IconoDe` pide el 64 % de su cuadro. La caja va algo recortada: así la esquina tapa el filo blanco de debajo
+    return React.createElement("svg",{width:px,height:px,viewBox:lleno?"-4.75 -4.75 33.5 33.5":"0 0 "+T[0]+" "+T[1],style:{display:"block"}},p);
   };
-  window.mcMarcaTrazo=function(id){ return MARCAS_TRAZOS[id]||null; };
+  window.mcMarcaTrazo=trazo;
   window.mcMarcaLogos=MARCAS.map(function(m){ return m[2]; }).filter(function(x,i,l){ return x&&l.indexOf(x)===i; });
 })();
