@@ -5053,30 +5053,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -7414,30 +7390,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -8650,42 +8602,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "dividendoOtraCuenta"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "refreshExpenseFromCloud"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinSubir"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "ownTransferRecent"
       }
     ],
     "native": [
@@ -10784,30 +10700,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -13145,30 +13037,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -16110,30 +15978,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "unidades": true
@@ -20378,74 +20222,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSeguro"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
       }
     ],
     "unidades": true
@@ -22641,30 +22417,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "unidades": true
@@ -24987,30 +24739,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -28416,66 +28144,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -31270,78 +30938,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_RELLENO_RE"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -35510,90 +35106,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_sinCat"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "edge": [
@@ -38805,66 +38317,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -41472,66 +40924,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -42674,26 +42066,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboDichoAMano"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ]
   },
@@ -45906,26 +45278,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -48879,26 +48231,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -51236,30 +50568,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -53521,78 +52829,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "refreshExpenseFromCloud"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinSubir"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "ownTransferRecent"
       }
     ],
     "unidades": true
@@ -55915,30 +55151,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "native": [
@@ -60529,78 +59741,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "refreshExpenseFromCloud"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinSubir"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "ownTransferRecent"
       }
     ],
     "edge": [
@@ -63635,70 +62775,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
       }
     ],
     "edge": [
@@ -69414,94 +68490,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "edge": [
@@ -73908,26 +72896,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -77279,70 +76247,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
       }
     ],
     "unidades": true
@@ -79096,42 +78000,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "refreshExpenseFromCloud"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinSubir"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "ownTransferRecent"
       }
     ],
     "unidades": true
@@ -83147,70 +82015,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
       }
     ],
     "edge": [
@@ -85571,26 +84375,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -88228,66 +87012,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -89053,30 +87777,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "NOMINA_ESPERA_DIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "edge": [
@@ -90586,26 +89286,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -92128,26 +90808,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -93658,26 +92318,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -95313,22 +93953,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -97105,22 +95729,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -98407,26 +97015,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -100087,26 +98675,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -102373,22 +100941,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -105144,90 +103696,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "unidades": true
@@ -106694,26 +105162,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -108484,26 +106932,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -110697,22 +109125,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -112449,26 +110861,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "native": [
@@ -114558,22 +112950,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -117428,90 +115804,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -119631,22 +117923,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -121387,26 +119663,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "native": [
@@ -123460,22 +121716,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -126270,22 +124510,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -129961,78 +128185,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoQuita"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
       }
     ],
     "unidades": true
@@ -133911,78 +132063,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoQuita"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
       }
     ],
     "unidades": true
@@ -136521,66 +134601,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -138329,26 +136349,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "native": [
@@ -140144,22 +138144,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -142173,22 +140157,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -143871,26 +141839,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -143992,7 +141940,7 @@
       {
         "file": "src/modules/11-app-main.js",
         "from": "      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);",
-        "to": "        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);"
+        "to": "        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);"
       },
       {
         "file": "src/modules/11-app-main.js",
@@ -146614,94 +144562,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "edge": [
@@ -148227,26 +146087,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -149849,22 +147689,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "edge": [
@@ -151555,26 +149379,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -154217,66 +152021,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -157244,66 +154988,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -159883,66 +157567,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -162503,66 +160127,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -165149,66 +162713,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -167362,30 +164866,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "subidaEspera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "unidades": true
@@ -169981,66 +167461,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_sinCat"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -172571,46 +169991,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "unidades": true
@@ -175204,66 +172584,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -177945,66 +175265,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -182815,66 +180075,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -185817,66 +183017,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -188335,22 +185475,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -190488,22 +187612,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -192895,22 +190003,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -194895,46 +191987,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
       }
     ],
     "edge": [
@@ -197594,22 +194646,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -199566,26 +196602,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -201097,26 +198113,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "native": [
@@ -204510,22 +201506,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -206027,26 +203007,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -209312,26 +206272,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -211906,22 +208846,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -214266,22 +211190,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -217314,22 +214222,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -218683,62 +215575,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentSinCopias"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "separaConElBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "separaIguales"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "refreshExpenseFromCloud"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinSubir"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "ownTransferRecent"
       }
     ],
     "unidades": true
@@ -221208,22 +218044,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -223673,86 +220493,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -225587,22 +222327,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -228093,26 +224817,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -229559,26 +226263,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -231514,26 +228198,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -233938,66 +230602,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_ANTES"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -236555,22 +233159,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -238921,22 +235509,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -241299,22 +237871,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -244620,66 +241176,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -248009,66 +244505,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -251457,66 +247893,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -254607,66 +250983,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -258078,66 +254394,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -260625,22 +256881,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -263778,66 +260018,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -265791,26 +261971,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -267994,26 +264154,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -269662,22 +265802,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -271776,26 +267900,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -273430,22 +269534,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -275758,22 +271846,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -277819,26 +273891,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -279560,22 +275612,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -283030,66 +279066,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankRenuevaMia"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "esAporteDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "fondoDelPlan"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "apuntaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "quitaCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "comprasDelCargo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "posicionLeidaMs"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "ponCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "huellaDeCompra"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "selloDePosicion"
       }
     ],
     "unidades": true
@@ -288128,34 +284104,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcDatosSinSaber"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "cuentasDeLaNube"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "comercioDelBanco"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeIgual"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "refreshExpenseFromCloud"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "duenoDeClave"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "clavesDeAntes"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -290463,22 +286411,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -292767,26 +288699,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -295198,26 +291110,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaViajaEnFila"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -297449,26 +293341,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -300079,26 +295951,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true
@@ -301606,26 +297458,6 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_bankToque"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoDe"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "data": "DEUDA_CAT"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoNo"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoVal"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaManoFuera"
       }
     ],
     "unidades": true

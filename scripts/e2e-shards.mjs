@@ -46,6 +46,7 @@ export const PESOS_E2E = {
   "e2e/botnav-indicador.spec.mjs": 121,
   "e2e/banco-logos-ficha.spec.mjs": 117,
   "e2e/ardilla-novedades.spec.mjs": 115,
+  "e2e/ardilla-chat.spec.mjs": 115,
   "e2e/fin31-cartera-moneda.spec.mjs": 112,
   "e2e/dos-moviles-convergen.spec.mjs": 109,
   "e2e/invitada-local-apartado.spec.mjs": 106,
