@@ -2136,6 +2136,17 @@ Ardilla de Inicio: `e2e/ardilla-inicio.spec.mjs` (en el mapa de `03-tab-dash.js`
 
 Y las tres a la vez, `e2e/ardilla-juntas.spec.mjs`: la primera apertura tras actualizar, en los cinco temas y con la decoración de Navidad, sin forzar ningún tiempo. Apunta cada fotograma y mira que el fondo de la carga sea siempre el del tema, que el gorro no se despegue ni en la carga ni por el aire y que «Novedades» no salga hasta que ella se ha posado; también con «reducir movimiento» y con candado.
 
+El chat de la ardilla: `tests/chat-ardilla.test.mjs` compara al céntimo las cuentas de `chat-cifras.js` y lo que dicen las
+frases con las funciones de Inicio, Gastos y Plan (mes natural y ciclo por nómina, compartidos, vacía, un solo mes, final de año);
+con `--mutante=<n>` cambia una cifra y tiene que ponerse roja. `e2e/ardilla-chat.spec.mjs` lee lo pintado en el chat y en cada
+pantalla y los compara, también sin red; y mira que sin `chat.js` se abra la hoja de siempre, que mientras se le espera dos toques
+abran una sola y «atrás», cambiar de pestaña o de cuenta no abran ninguna, que lo que entra con ella abierta cuente, que el dedo por las barras no cambie
+de pestaña, que los importes ocultos lo estén, que atrás la cierre y que quepa con la letra «Enorme» a 360 px en es/en/ca.
+Lo que se ahorra con una baja, a una meta o a la despensa: `tests/chat-mover.test.mjs` (cuota por meses al céntimo, doble toque y
+deshacer sin perder lo cambiado entre medias; `--mutante=<n>` tiene que ponerse roja) y `e2e/chat-mover.spec.mjs`, que llega por el
+chat y mira lo GUARDADO: nada antes del botón, una sola meta, con otra cartera delante no se crea ni se deshace nada, y «A la
+despensa» deja el estado, el límite y la despensa iguales antes y después.
+
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta
