@@ -238,7 +238,11 @@ const steps = [
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
   ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
+  // Marcar a mano una compra como Inversión no la suma al fondo del plan, y quitarla no resta dos veces (23/12).
+  ["inversion-a-mano", ["node", "tests/inversion-a-mano.test.mjs"]],
   ["nomina-reenviada", ["node", "tests/nomina-reenviada.test.mjs"]],
+  // El banco corrige la cuenta de un movimiento: sigue siendo uno, no se cuenta dos veces (23/12).
+  ["cuenta-corregida", ["node", "tests/cuenta-corregida.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
@@ -376,6 +380,7 @@ const steps = [
   ["recibos-ya-pagados-banco", ["node", "--test", "tests/recibos-ya-pagados-banco.test.mjs"]],
   ["gastos-subs-ya-recibo", ["node", "--test", "tests/gastos-subs-ya-recibo.test.mjs"]],
   ["calendario-subs", ["node", "--test", "tests/calendario-subs.test.mjs"]],
+  ["marcas-logos", ["node", "--test", "tests/marcas-logos.test.mjs"]],
   ["suscripciones-deteccion", ["node", "--test", "tests/suscripciones-deteccion.test.mjs"]],
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
   ["recibos-237-dinero", ["node", "--test", "tests/recibos-237-dinero.test.mjs"]],
