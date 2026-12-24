@@ -49,7 +49,7 @@ for(const [v,extra] of variantes) caso("A ("+v+"): nóminas el 1 y el 5 → el c
   assert.equal(sc[1],p.start.getTime());
   assert.equal(sc[4][0],c.keyOfExpense(s.expenses[0]));
   assert.match(c.gxCobroDeCiclo(p),/^\+2\D?400 €$/,"la cabecera de Gastos enseña lo cobrado entre las dos");
-  assert.equal(c.planReparto(s,{nowMs:AHORA}).entra,240000,"«A dónde va tu sueldo» cuenta 2.400 €");
+  assert.equal(c.planReparto(s,{nowMs:AHORA}).entra,240000,"«A dónde va tu nómina» cuenta 2.400 €");
 });
 
 // B: el 28/11 y el 2/12; hoy 10/12. Con el ciclo anterior del mismo patrón.
