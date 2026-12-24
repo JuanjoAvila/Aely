@@ -6937,6 +6937,7 @@ const cloud = (function(){
     // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
     const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
     if(enlace){
+      window._mcEnlace=true;   // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
       ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
       history.replaceState(history.state,"",u.pathname+u.search);
     }
@@ -12240,9 +12241,9 @@ const LANG = {
 // (para gente que no ha crecido con apps: "Patrimonio neto" → "Tu dinero en total").
 let SIMPLEMODE = false;   // lo fija App en cada render desde settings.simpleMode
 const LANG_SIMPLE = {
-  es:{ d_networth:"Tu dinero en total", d_assets:"Lo que tienes", tab_fijos:"Recibos", tab_dash:"Inicio" },
-  en:{ d_networth:"All your money",     d_assets:"What you have", tab_fijos:"Bills", tab_dash:"Home" },
-  ca:{ d_networth:"Els teus diners en total", d_assets:"El que tens", tab_fijos:"Rebuts", tab_dash:"Inici" },
+  es:{ d_networth:"Tu dinero en total", d_assets:"Lo que tienes", tab_dash:"Inicio" },
+  en:{ d_networth:"All your money",     d_assets:"What you have", tab_dash:"Home" },
+  ca:{ d_networth:"Els teus diners en total", d_assets:"El que tens", tab_dash:"Inici" },
 };
 const t = (k)=>{
   if(SIMPLEMODE){ const v=(LANG_SIMPLE[CURLANG]&&LANG_SIMPLE[CURLANG][k])!=null?LANG_SIMPLE[CURLANG][k]:LANG_SIMPLE.es[k]; if(v!=null) return v; }
@@ -41101,7 +41102,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="d49e5f2a9005931c12f140c0fa0b6f328c255231060a08d40858e19f36e3e9fb";
+var _rnSha="0c19bfe8cf72ad067d973020b6e413cb51c4a6b5264012d9365adccd4cb82f47";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -42556,7 +42557,8 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
       // banco que no tienes (o el principal, si el recibo no tiene banco) con un «te quedarías en
       // -50 €» inventado (revisión de dinero 233). Sin saldo, solo lo que se sabe.
       : (coverBank!=null&&balKnown&&cover.min!=null&&isFinite(cover.min)
-        ? tf(coverTone==="ok"?(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"):(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"),{
+        // «Vas justo.» solo si llega justo: con «Este mes se queda corto» encima lo contradecía.
+        ? tf(coverTone==="warn"?(hasMinDay?"v4_plan_state_warn":"v4_plan_state_warn_noday"):(hasMinDay?"v4_plan_state_ok":"v4_plan_state_ok_noday"),{
             left:eur0(leftForPhrase), bank:bankLab, day:hasMinDay?String(cover.minDay):"", min:eur0(cover.min)
           })
         // Sin saldo del banco no hay mínimo que contar, pero sí recibos: antes decía «Aún no hay
@@ -54849,6 +54851,40 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
     }).catch(function(){});
   });
 }
+/* UNA PÁGINA NUEVA NO ARRANCA CON LOS TROZOS DE LA ANTERIOR (Chatin, 24/12/2026). El service worker que manda
+   en un salto es el de la versión VIEJA, y el de la 4.26.330 guarda la página nueva nada más bajar: si la red cae ahí,
+   al reabrir salía la nueva con las pantallas de la otra, y las que estrenaba decían «Sin conexión». Ese worker ya está
+   en los aparatos, así que lo mira la página, antes de montar nada: la caché que contesta es la primera, y su nombre
+   dice de qué versión es. Si es otra, se repone SU portada (se guardó dos veces, «./» y «./index.html», y solo se pisa la
+   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse.
+   Ante cualquier duda se arranca como siempre: sin copia entera, con un enlace de la nube o del banco en la dirección
+   (recargar podría gastarlo), si la caché no contesta en 2 s o si ya se volvió hace nada. */
+function mcVersionEntera(sigue){
+  var tope=0, listo=function(){ if(tope){ clearTimeout(tope); tope=0; sigue(); } };
+  tope=setTimeout(listo,2000);
+  try{
+    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash||window._mcEnlace) return listo();
+    var de=function(r){ return r?r.clone().text().then(function(h){ return (h.match(/APP_VERSION: ?"([^"]+)"/)||[])[1]; }):Promise.resolve(); };
+    caches.keys().then(function(ks){
+      var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
+      var ver=manda&&manda.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,"");
+      if(!ver||ver===CONFIG.APP_VERSION||Date.now()-(+sessionStorage.getItem("_mcVuelta")||0)<5000) return listo();
+      return caches.open(manda).then(function(c){
+        return Promise.all(["./","./index.html"].map(function(u){ return c.match(u); })).then(function(rs){
+          return Promise.all(rs.map(de)).then(function(vs){
+            var buena=rs[vs.indexOf(ver)];
+            if(!buena||!tope) return listo();
+            return c.put(location.href,buena).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
+              if(v!==ver||!tope) return listo();
+              sessionStorage.setItem("_mcVuelta",String(Date.now()));
+              clearTimeout(tope); tope=0; location.reload();
+            });
+          });
+        });
+      });
+    }).catch(listo);
+  }catch(e){ listo(); }
+}
 /* PINTAR EL SPLASH ANTES DE MONTAR LA APP. `render()` aquí mismo encadena con el parseo del
    bundle sin soltar el hilo, así que el navegador no llegaba a pintar NADA hasta tener el árbol
    de React entero: pantalla negra y splash invisible (vídeo del usuario, 2026-07-25). Dos rAF
@@ -54874,6 +54910,7 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
     if(typeof requestAnimationFrame!=="function"){ montar(); return; }
     requestAnimationFrame(function(){ requestAnimationFrame(montar); });
   };
+  mcVersionEntera(function(){
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";
   if(typeof ensureLangPack==="function"){
     // ready null = no llegó ni es (sin red y sin caché): se monta igual en es con lo que haya.
@@ -54882,6 +54919,7 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
       trasSplash();
     }, trasSplash);
   } else trasSplash();
+  });
 })();
 // Tras pintar Resumen: carga Sentry sin pelearse con el arranque (antes bloqueaba ~340 KB).
 mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);

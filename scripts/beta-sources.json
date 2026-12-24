@@ -162067,17 +162067,17 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "Object.assign(LANG.es,{gv5_cats_hint:",
-        "to": "Object.assign(LANG.en,{gv5_cats_hint:"
+        "from": "Object.assign(LANG.es,{gv5_fil_n:",
+        "to": "Object.assign(LANG.en,{gv5_fil_n:"
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "Object.assign(LANG.en,{gv5_cats_hint:",
-        "to": "Object.assign(LANG.ca,{gv5_cats_hint:"
+        "from": "Object.assign(LANG.en,{gv5_fil_n:",
+        "to": "Object.assign(LANG.ca,{gv5_fil_n:"
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "Object.assign(LANG.ca,{gv5_cats_hint:",
+        "from": "Object.assign(LANG.ca,{gv5_fil_n:",
         "to": "const MON_I18N = {"
       },
       {
@@ -164766,12 +164766,12 @@
       {
         "file": "src/modules/01-i18n.js",
         "from": "Object.assign(LANG.es,{gv5_sub_info:",
-        "to": "Object.assign(LANG.en,{gv5_cats_hint:"
+        "to": "Object.assign(LANG.en,{gv5_fil_n:"
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "Object.assign(LANG.en,{gv5_sub_info:",
-        "to": "Object.assign(LANG.ca,{gv5_cats_hint:"
+        "to": "Object.assign(LANG.ca,{gv5_fil_n:"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -212256,20 +212256,20 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "  mr_budget_missing:\"Límite de este mes no guardado\"",
-        "to": "mr_budget_invalid:\"Límite de este mes no disponible\",",
+        "from": "  mr_budget_missing:\"Presupuesto de este mes no guardado\"",
+        "to": "mr_budget_invalid:\"Presupuesto de este mes no disponible\",",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "  mr_budget_missing:\"This month's limit was not saved\"",
-        "to": "mr_budget_invalid:\"This month's limit is unavailable\",",
+        "from": "  mr_budget_missing:\"This month's budget was not saved\"",
+        "to": "mr_budget_invalid:\"This month's budget is unavailable\",",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "  mr_budget_missing:\"Límit d'aquest mes no desat\"",
-        "to": "mr_budget_invalid:\"Límit d'aquest mes no disponible\",",
+        "from": "  mr_budget_missing:\"Pressupost d'aquest mes no desat\"",
+        "to": "mr_budget_invalid:\"Pressupost d'aquest mes no disponible\",",
         "includeTo": true
       },
       {
@@ -213273,7 +213273,7 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "pr6_enlazado_x:\"Enlazado · {x}\"",
+        "from": "pr6_enlazado_x:\"Unido · {x}\"",
         "to": "pr6_deuda_sin_banco:\"Aún no está en el extracto del banco.\",",
         "includeTo": true
       },
@@ -213285,7 +213285,7 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "pr6_enlazado_x:\"Enllaçat · {x}\"",
+        "from": "pr6_enlazado_x:\"Unit · {x}\"",
         "to": "pr6_deuda_sin_banco:\"Encara no és a l'extracte del banc.\",",
         "includeTo": true
       },
@@ -213297,7 +213297,7 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "v4_cuota_confirmada:\"Confirmed as the {name} payment\"",
+        "from": "v4_cuota_confirmada:\"Confirmed as the {name} instalment\"",
         "to": "\", ",
         "includeTo": true
       },
@@ -215778,19 +215778,19 @@
       {
         "file": "src/modules/01-i18n.js",
         "from": "  pr6_pagas_mas:\"pagas {a} + {b} de {from}\"",
-        "to": "pe_viejo_ajustar:\"En {name} ajustarás las partes antes de guardar\"",
+        "to": "pe_viejo_ajustar:\"Antes de guardar, revisa el reparto de {name}\"",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "  pr6_pagas_mas:\"you pay {a} + {b} from {from}\"",
-        "to": "pe_viejo_ajustar:\"You'll adjust the shares of {name} before saving\"",
+        "to": "pe_viejo_ajustar:\"Before saving, check the split of {name}\"",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "  pr6_pagas_mas:\"pagues {a} + {b} de {from}\"",
-        "to": "pe_viejo_ajustar:\"A {name} ajustaràs les parts abans de desar\"",
+        "to": "pe_viejo_ajustar:\"Abans de desar, revisa el repartiment de {name}\"",
         "includeTo": true
       },
       {
@@ -221629,20 +221629,20 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "db_day_prompt:\"Sin día de cobro",
-        "to": "ponle día\",",
+        "from": "db_day_prompt:\"Sin día de cargo",
+        "to": "Poner día\",",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "db_day_prompt:\"No payment day",
-        "to": "set a day\",",
+        "to": "Set day\",",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
-        "from": "db_day_prompt:\"Sense dia de cobrament",
-        "to": "posa-hi dia\",",
+        "from": "db_day_prompt:\"Sense dia de càrrec",
+        "to": "Posa dia\",",
         "includeTo": true
       },
       {
@@ -223925,19 +223925,19 @@
       {
         "file": "src/modules/01-i18n.js",
         "from": "tr_monthly_title:\"Inversión mensual\"",
-        "to": "tr_monthly_error:\"No se ha podido confirmar y guardar la aportación. Vuelve a intentarlo.\"",
+        "to": "tr_monthly_error:\"Quizá no se guardó. Vuelve a intentarlo.\"",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "tr_monthly_title:\"Monthly investment\"",
-        "to": "tr_monthly_error:\"The contribution could not be confirmed and saved. Try again.\"",
+        "to": "tr_monthly_error:\"It may not have been saved. Try again.\"",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "tr_monthly_title:\"Inversió mensual\"",
-        "to": "tr_monthly_error:\"No s’ha pogut confirmar i desar l’aportació. Torna-ho a provar.\"",
+        "to": "tr_monthly_error:\"Potser no s'ha desat. Torna-ho a provar.\"",
         "includeTo": true
       },
       {
@@ -225363,19 +225363,19 @@
       {
         "file": "src/modules/01-i18n.js",
         "from": "  rp6_pasas_q:\"¿Cuánto le pasas al mes?\"",
-        "to": "db_edit_amort_zero:\"Queda saldo pendiente: tiene que bajar algo cada mes.\"",
+        "to": "db_edit_amort_zero:\"Aún debes dinero: tiene que bajar algo cada mes.\"",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "  rp6_pasas_q:\"How much do you send each month?\"",
-        "to": "db_edit_amort_zero:\"There is still a balance left: it has to go down every month.\"",
+        "to": "db_edit_amort_zero:\"You still owe money: it has to go down every month.\"",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "  rp6_pasas_q:\"Quant li passes cada mes?\"",
-        "to": "db_edit_amort_zero:\"Queda saldo pendent: ha de baixar alguna cosa cada mes.\"",
+        "to": "db_edit_amort_zero:\"Encara deus diners: ha de baixar alguna cosa cada mes.\"",
         "includeTo": true
       },
       {
@@ -227956,19 +227956,19 @@
       {
         "file": "src/modules/01-i18n.js",
         "from": "    f_source_pending:\"Guardando cambio…\"",
-        "to": "f_owntransfer_error:\"Sin confirmar\",",
+        "to": "f_owntransfer_error:\"Quizá no se guardó. Vuelve a intentarlo.\",",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "    f_source_pending:\"Saving change…\"",
-        "to": "f_owntransfer_error:\"Unconfirmed\",",
+        "to": "f_owntransfer_error:\"It may not have been saved. Try again.\",",
         "includeTo": true
       },
       {
         "file": "src/modules/01-i18n.js",
         "from": "    f_source_pending:\"Desant el canvi…\"",
-        "to": "f_owntransfer_error:\"Sense confirmar\",",
+        "to": "f_owntransfer_error:\"Potser no s'ha desat. Torna-ho a provar.\",",
         "includeTo": true
       },
       {
