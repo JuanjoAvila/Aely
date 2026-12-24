@@ -47,11 +47,12 @@ function entorno(src, visible = "visible", logic = nucleo) {
   c.expenseFromRow = function () { tarea().filas++; return fila.apply(this, arguments); };
   c.mergeExpensesFromCloud = function () { tarea().mezclas++; return mezcla.apply(this, arguments); };
   env.cedeReal = c.mcCedeHilo;
-  c.mcCedeHilo = () => new Promise((ok) => setTimeout(() => {
+  // `setImmediate`: el temporizador de Windows tarda 15 ms y aquí hay cientos de descansos.
+  c.mcCedeHilo = () => new Promise((ok) => setImmediate(() => {
     const n = env.tareas.push({ filas: 0, mezclas: 0 }) - 1;
     if (env.alCeder) env.alCeder(n);
     ok();
-  }, 0));
+  }));
   const cloud = vm.runInContext("cloud", c);
   cloud.pullExpenses = async (proof) => {
     if (proof) { proof.valid = true; proof.userId = OWNER; }
@@ -123,6 +124,20 @@ test("las claves con las que se casa cada gasto llegan hechas a la mezcla, por t
   assert.ok((e.tareas[i].claves || 0) <= 50, "la mezcla solo calcula las de su último trozo: " + e.tareas[i].claves);
 });
 
+// Con las claves hechas, casar 6.000 gastos seguía siendo una sola tarea de 190 ms con el procesador a un cuarto (24/12/2026).
+test("casar los gastos también va por trozos", async () => {
+  const e = prepara(real), casa = e.c.expenseUuidIdentity, ordinal = e.c.obOrdinalOf;
+  e.c.expenseUuidIdentity = function () { const t = e.tareas.at(-1); t.casadas = (t.casadas || 0) + 1; return casa.apply(this, arguments); };
+  e.c.obOrdinalOf = function () { const t = e.tareas.at(-1); t.ordinales = (t.ordinales || 0) + 1; return ordinal.apply(this, arguments); };
+  await e.pull();
+  const i = e.tareas.findIndex((t) => t.mezclas), suyas = e.tareas.slice(i + 1, -1), suma = (k) => suyas.reduce((s, t) => s + (t[k] || 0), 0);
+  assert.ok(suma("casadas") > N && suma("ordinales") > N, "premisa: aquí se casan todas");
+  // La búsqueda de repetidos es la única vuelta entera que queda: por fila solo mira un índice.
+  const enteras = suyas.filter((t) => t.casadas > 60);
+  assert.ok(enteras.length <= 1 && enteras.every((t) => t.casadas <= N), "un trozo por tarea: " + suyas.map((t) => t.casadas || 0));
+  assert.ok(Math.max(...suyas.map((t) => t.ordinales || 0)) <= 110, "y los ordinales: " + suyas.map((t) => t.ordinales || 0));
+});
+
 const cambiosSuyos = {
   "corrige un gasto": (e) => { const s = e.stateRef.current; e.stateRef.current = { ...s, expenses: s.expenses.map((x) => x.id === uuid(40) ? { ...x, category: "ocio", catStale: [x.category], expenseEditAt: AHORA } : x) }; },
   "borra un gasto": (e) => { e.stateRef.current = vm.runInContext("(function(s,id){const e=s.expenses.find(function(x){return x.id===id;});return Object.assign({},s,lapidaPon(s,keyOfExpense(e),Date.now()),{expenses:s.expenses.filter(function(x){return x!==e;})});})", e.c)(e.stateRef.current, uuid(41)); },
@@ -144,6 +159,8 @@ for (const [nombre, toca] of Object.entries(cambiosSuyos)) {
       e.alCeder = (k) => { if (k === n) { hecho++; toca(e); } };
       assert.deepEqual(foto(e, await e.pull()), debe, "descanso " + n + " de " + descansos);
       assert.equal(hecho, 1);
+      // Y lo que se repite, a ratos también: la tarea que aplica no convierte ni mezcla.
+      if (nombre !== "cambia de dueño el histórico") assert.equal(e.tareas.at(-1).mezclas, 0, "de un tirón tras el descanso " + n);
     }
   });
 }
@@ -228,7 +245,7 @@ test("★ un cobro que cambia de cuenta se queda en uno, a ratos igual que de un
   assert.deepEqual(e, { ...v, tareas: e.tareas }); assert.deepEqual(oculta, v);
 });
 test("★ sin la lectura entera, ese cobro tapado desaparecería al leer a ratos", async () => {
-  const sin = cambia(nucleo, "readStartedAt, del, suyo, out);", "readStartedAt, del, suyo);");
+  const sin = cambia(nucleo, "readStartedAt, del, suyo, out, true);", "readStartedAt, del, suyo, undefined, true);");
   assert.deepEqual((await cambiaDeCuenta(real, "visible", sin)).pasos, [["9101@T1"], ["9101@T2"], [], []]);
 });
 test("ese cobro, con la lectura cortada a medias, sin red o escondiendo la app, acaba igual", async () => {
