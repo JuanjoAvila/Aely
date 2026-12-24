@@ -7966,7 +7966,9 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
     if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){
       const at=horaSaldoDeBanco(s,{aspsp_name:b.name});
-      out.push(conMovs(lecturaVieja(at) ? tf("bank_upd_puente_de",{bank:label, x:bkHace(at)}) : tf("bank_upd_puente",{bank:label}), b.ent));
+      // Con las inversiones caducadas ese saldo no se ha podido leer ahora: «al día» contradecía al aviso de al lado (24/12/2026).
+      const cad=b.ent==="trade_republic"&&typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved();
+      out.push(conMovs(cad||lecturaVieja(at) ? tf("bank_upd_puente_de",{bank:label, x:bkHace(at)}) : tf("bank_upd_puente",{bank:label}), b.ent));
       return;
     }
     // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
