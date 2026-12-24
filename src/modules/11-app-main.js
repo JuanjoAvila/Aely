@@ -1714,7 +1714,9 @@ function App(){
           if(!opts.manual || !hadPhone || !bridge.sync) return;
           return syncTr();
         }
-        signalTrAlive({manual:opts.manual});
+        // `connected` es «se conectó alguna vez»: con la caducidad ya sabida, abrir Fuvy la borraba y TR volvía a
+        // salir «al día» (24/12). Solo la quita una lectura que salga bien.
+        if(!(typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())) signalTrAlive({manual:opts.manual});
         if(!opts.manual || !bridge.sync) return;   // sync TR solo a demanda
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));

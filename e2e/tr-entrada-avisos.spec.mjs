@@ -36,6 +36,8 @@ async function abre(page, inversionesCaidas) {
   await seedLoggedInDashboard(page, {
     hasBankLink: true,
     __cloudRows: { bank_links: [caido("l1", "Trade Republic"), caido("l2", "BBVA")] },
+    // Sin dirección a la que ir: así la página no se marcha y se puede leer el aviso.
+    __cloudFns: { "bank-connect": { data: null, error: { message: "e2e" } } },
     settings: { autoPrices: false, theme: "green", brokersOn: ["trade_republic"] },
     lastTrSync: Date.now() - 2 * 3600000,
     investments: [{ id: "i1", ent: "trade_republic", name: "Fondo e2e", isin: "IE00E2E", shares: 1, value: 90, cost: 90, cur: "EUR" }],
@@ -64,25 +66,29 @@ test("inversiones: la fila caducada dice de cuándo es el dato y el formulario a
   await expect.poll(() => page.evaluate(() => window.__login)).toBe(1);
 });
 
-test("banco: reconectar la cuenta de Trade Republic avisa antes de salir; otro banco sigue igual", async ({ page }) => {
-  await abre(page);
+const reconecta = async (page, nombre) => {
   await misBancos(page);
+  await page.locator(".v4-banks-push .bk-row:not([data-broker])").filter({ hasText: nombre }).click();
+  await expect(page.locator('.bk-ficha [data-act="bk-renovar"]')).toBeVisible({ timeout: 10_000 });
+};
+const avisos = (page) => page.evaluate(() => window.__toasts.join("|"));
+
+test("banco: reconectar la cuenta de Trade Republic avisa antes de salir", async ({ page }) => {
   const texto = "Te llegará un aviso de Trade Republic: apruébalo y vuelve al navegador.";
-  const abrir = async (nombre) => {
-    await page.locator(".v4-banks-push .bk-row:not([data-broker])").filter({ hasText: nombre }).click();
-    await expect(page.locator('.bk-ficha [data-act="bk-renovar"]')).toBeVisible({ timeout: 10_000 });
-  };
-  await abrir("BBVA");
-  await expect(page.locator(".bk-ficha .tr-va")).toHaveCount(0);
-  await page.locator('.bk-ficha [data-act="bk-renovar"]').click();
-  await expect.poll(() => page.evaluate(() => window.__toasts.join("|"))).toContain("Abriendo tu banco");
-  expect(await page.evaluate(() => window.__toasts.join("|"))).not.toContain("Trade Republic");
-  await page.locator(".bk-ficha .bk-x").click();
-  await expect(page.locator(".bk-ficha")).toHaveCount(0);
-  await abrir("Trade Republic");
+  await abre(page);
+  await reconecta(page, "Trade Republic");
   await expect(page.locator(".bk-ficha .tr-va")).toHaveText(texto);
   await page.locator('.bk-ficha [data-act="bk-renovar"]').click();
-  await expect.poll(() => page.evaluate(() => window.__toasts.join("|"))).toContain(texto);
+  await expect.poll(() => avisos(page)).toContain(texto);
+});
+
+test("banco: los demás siguen como estaban", async ({ page }) => {
+  await abre(page);
+  await reconecta(page, "BBVA");
+  await expect(page.locator(".bk-ficha .tr-va")).toHaveCount(0);
+  await page.locator('.bk-ficha [data-act="bk-renovar"]').click();
+  await expect.poll(() => avisos(page)).toContain("Abriendo tu banco");
+  expect(await avisos(page)).not.toContain("Trade Republic");
 });
 
 test("caduca con Fuvy delante: lo dice la pantalla y no salta además un aviso del móvil", async ({ page }) => {
