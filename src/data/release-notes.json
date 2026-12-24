@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.345",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Marcar una compra como Inversión no cambia tu fondo",
+   "en": "Marking a purchase as Investment doesn't change your fund",
+   "ca": "Marcar una compra com a Inversió no canvia el teu fons"
+  },
+  "items": {
+   "es": [
+    "Al poner a mano la categoría Inversión, solo suma a tu fondo el aporte periódico, una vez al mes. Cualquier otra compra cambia de categoría y nada más, y si le quitas la marca al aporte, se descuenta una sola vez.",
+    "Si el banco pasa un movimiento de una cuenta a otra, ya no aparece ni cuenta dos veces."
+   ],
+   "en": [
+    "When you set the Investment category yourself, only the recurring investment adds to your fund, once a month. Any other purchase just changes category, and if you unmark the recurring one, it is taken off only once.",
+    "If the bank moves a transaction from one account to another, it no longer shows or counts twice."
+   ],
+   "ca": [
+    "Quan poses a mà la categoria Inversió, només suma al teu fons l'aportació periòdica, un cop al mes. Qualsevol altra compra canvia de categoria i prou, i si treus la marca de l'aportació, es descompta un sol cop.",
+    "Si el banc passa un moviment d'un compte a un altre, ja no surt ni compta dues vegades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Cartera → Tus inversiones, apunta las participaciones y el «Pusiste» de tu fondo. En Gastos, abre una compra de otra acción, ponle la categoría Inversión y vuelve a Cartera. BIEN: las dos cifras son las mismas. MAL: el fondo sube.",
+    "Quítale la categoría Inversión a esa misma compra. BIEN: el fondo sigue igual. MAL: baja.",
+    "En el cargo del aporte periódico de este mes, cambia la categoría a Otros y vuelve a ponerle Inversión. BIEN: el fondo acaba con la misma cifra que al empezar. MAL: acaba con el aporte sumado dos veces.",
+    "Actualiza tu banco como siempre y mira los últimos días en Gastos → Movimientos. BIEN: cada compra sale una vez y el total del mes cuadra con el banco. MAL: una compra que hiciste una vez sale dos."
+   ],
+   "en": [
+    "In Portfolio → Your investments, note your fund's shares and the “You put in” figure. In Spending, open a purchase of another stock, set its category to Investment and go back to Portfolio. RIGHT: both figures are the same. WRONG: the fund goes up.",
+    "Remove the Investment category from that same purchase. RIGHT: the fund stays the same. WRONG: it goes down.",
+    "On this month's recurring investment charge, change the category to Other and set it back to Investment. RIGHT: the fund ends on the figure it started with. WRONG: the investment ends up added twice.",
+    "Update your bank as usual and check the last few days in Spending → Transactions. RIGHT: each purchase shows once and the month's total matches the bank. WRONG: a purchase you made once shows twice."
+   ],
+   "ca": [
+    "A Cartera → Les teves inversions, apunta les participacions i el «Hi vas posar» del teu fons. A Despeses, obre una compra d'una altra acció, posa-li la categoria Inversió i torna a Cartera. BÉ: les dues xifres són les mateixes. MALAMENT: el fons puja.",
+    "Treu la categoria Inversió d'aquesta mateixa compra. BÉ: el fons continua igual. MALAMENT: baixa.",
+    "Al càrrec de l'aportació periòdica d'aquest mes, canvia la categoria a Altres i torna-hi a posar Inversió. BÉ: el fons acaba amb la mateixa xifra que al principi. MALAMENT: acaba amb l'aportació sumada dues vegades.",
+    "Actualitza el teu banc com sempre i mira els últims dies a Despeses → Moviments. BÉ: cada compra surt un cop i el total del mes quadra amb el banc. MALAMENT: una compra que vas fer un cop surt dues vegades."
+   ]
+  }
+ },
+ {
   "v": "4.26.344",
   "d": "2026-12-24",
   "t": {
