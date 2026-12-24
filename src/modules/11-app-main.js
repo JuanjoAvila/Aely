@@ -1425,10 +1425,11 @@ function App(){
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
-        const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
+        // Los recibos, con el día de Madrid, el de cada cargo; la nómina de abajo va con el del saldo, que es el del móvil.
+        const hoy=madridYmdParts(+now), withProofs=reconcileFixedPaymentProofs(withTx,hoy.y,hoy.m,hoy.d);
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
-        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        const marcados=marcarCargosEnlazados(withProofs,hoy.y,hoy.m,hoy.d);
         marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
@@ -2433,7 +2434,7 @@ function App(){
      Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
      y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
   useEffect(function(){
-    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
+    const hoy=madridYmdParts(Date.now()), y=hoy.y, m=hoy.m, d=hoy.d;
     const r=marcarCargosEnlazados(stateRef.current, y, m, d);
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
