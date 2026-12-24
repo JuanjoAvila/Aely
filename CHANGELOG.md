@@ -12,6 +12,8 @@
 - **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva en los que hay (128 antes y 128 después).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 - **Actualización cortada**: si la red caía justo al bajar la página nueva, se abría con las pantallas guardadas de la anterior y las que estrenaba decían «Sin conexión». El service worker que manda en ese salto es el que ya tiene cada aparato, así que lo mira la página (`mcVersionEntera`): si lo guardado es de otra versión, repone la portada de esa y recarga. Sigue la anterior, entera, hasta que la nueva acaba de instalarse. Pruebas: `sw-red-cortada` con el worker de la 4.26.330 y `sw-trozos-sin-red`.
+- **Cobro del día 1 de madrugada**: salía en el mes anterior en el calendario de suscripciones (desde la 4.26.340). Ahora cada cobro cae en su día de España.
+- **Límite conocido, sin fecha de arreglo**: si una suscripción que no está en Recibos cambia de precio, aunque sea poco, ese mes sigue saliendo por pagar con el importe de antes. Con el segundo cobro igual ya sale el nuevo.
 
 ## [4.26.342] — 2026-12-23 · Candidata de beta: Suscripciones sin hueco debajo, y tirar para cambiar de sección también desde el calendario
 
@@ -55,7 +57,7 @@
 - **Letra Enorme en pantallas de 360 y 320**: el nombre baja de renglón entre palabras y, si no cabe, acaba en «…» (entero, en su ficha). En el calendario el número va debajo del icono cuando la casilla es estrecha: antes un día tapaba al siguiente. Y si la palabra más larga del nombre no cabe junto al importe, el importe baja debajo: lo decide la letra que se pinta, no un ancho fijo, porque en otra letra «Subscription» se partía a 412.
 - **La que viene dentro de un recibo** se añade con «+»: va sin importe y no suma.
 - **Lo que se guarda**: `subsDentro`, nuevo, y `subsBaja` y `subsDismissed`, que ya existían. Viajan a los demás móviles.
-- **Límite conocido, se arregla antes de producción**: un recibo anual que cambia de precio sigue pidiendo el importe viejo, igual que hasta ahora en Plan.
+- **Límite conocido, sin fecha de arreglo**: en Plan, un recibo anual que cambia de precio sigue pidiendo el importe viejo, igual que en la 4.26.330.
 - **Límite conocido, se arregla antes de producción**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
 - **Peso**: el calendario va aparte, en `public/calendario-subs.js`, y se carga en reposo al entrar en Gastos. La descarga principal queda en 628.566 B con gzip y 2.220.816 B minificada; no se toca ningún tope.
 - **Pruebas**: `calendario-subs` en Node y `gastos-calendario-subs` en el navegador. `gastos-suscripciones-movil` mide lo que se pinta y no admite palabras partidas, e `inicio-v42` encuentra Inicio también en la página minificada.
