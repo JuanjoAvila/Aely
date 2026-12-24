@@ -434,3 +434,34 @@ test("borrar la cuenta borra también su copia apartada del móvil, y no vuelve 
   expect(await copia(), "ni se vuelve a apartar al entrar otra").toEqual([0, 0]);
   expect((await local(page)).cuentas).toEqual([]);
 });
+
+/* Las pestañas que no se ven se ponen al día un poco después (`PaginaAparte`), y al cambiar de cuenta eso no vale: ni un
+   instante puede quedar una con el dinero de la anterior cuando otra ya es de quien entra (24/12/2026). Se cambia de
+   sesión sin pasar por Ajustes, como desde otra pestaña, con el dedo a medio arrastrar o con una ficha abierta. */
+for (const caso of ["a medio arrastrar", "con una ficha abierta"])
+  test("al cambiar de cuenta " + caso + " ninguna pestaña se queda con lo de la anterior", async ({ page, context }) => {
+    const nube = await conUno(page, context, true), dedo = await context.newCDPSession(page), ficha = caso !== "a medio arrastrar";
+    for (const tour of ["plan", "cartera", "gastos"]) { await cierraAvisos(page); await pestana(page, tour); await page.waitForTimeout(800); }
+    if (ficha) { await pestana(page, "cartera"); await raiz(page).locator("[data-account-id]").first().click(); await expect(page.locator(".v4-sheet-back")).toBeVisible(); }
+    else { // de Gastos hacia Plan, y el dedo se queda puesto
+      const toca = (type, x) => dedo.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y: 200 }] });
+      await toca("touchStart", 320); for (let x = 300; x >= 160; x -= 20) { await toca("touchMove", x); await page.waitForTimeout(16); }
+      expect(await page.locator(".track").evaluate((el) => Math.round(new DOMMatrix(getComputedStyle(el).transform).m41 / innerWidth * 10) / 10 % 1), "premisa: a medio camino").not.toBe(0);
+    }
+    await page.evaluate(() => {
+      // De Gastos, el total: su lista de categorías espera a las lápidas unos ms por su cuenta, y eso es de antes.
+      const con = window.__con = [], mira = () => { con.push([...document.querySelectorAll(".page[data-pag]")]
+        .filter((x) => (x.dataset.pag === "gastos" ? /^Tus gastos12,00/ : /80,00/).test(x.textContent)).map((x) => x.dataset.pag).join()); };
+      mira(); new MutationObserver(mira).observe(document.querySelector(".track"), { subtree: true, childList: true, characterData: true });
+    });
+    await dedo.send("Emulation.setCPUThrottlingRate", { rate: 6 }); // como un móvil: aquí el hueco dura
+    await page.evaluate(([mail, clave]) => cloud.signInPassword(mail, clave), [DOS, CLAVE]);
+    await expect.poll(async () => (await local(page)).dueno, { timeout: 30_000 }).toBe(ID2);
+    await page.waitForTimeout(3000);
+    const con = await page.evaluate(() => window.__con);
+    expect(con[0], "premisa: el dinero de la 1 estaba delante y detrás").toBe("dash,gastos,cartera");
+    expect([...new Set(con)], "o todas o ninguna").toEqual(["dash,gastos,cartera", ""]);
+    if (ficha) await expect(page.locator(".v4-sheet-back", { hasText: "80,00" })).toHaveCount(0);
+    else await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    expect(enNube(nube, ID2)).toEqual(["efectivo:25"]); expect(gastosNube(nube, ID2)).toEqual([]);
+  });
