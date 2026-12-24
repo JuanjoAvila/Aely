@@ -1,3 +1,28 @@
+## [4.26.347] — 2026-12-24 · Candidata de beta: respuestas en «Tus avisos», el PC a lo ancho, Ajustes sin tirón, la sesión cerrada se dice y la hoja del sueldo cuenta lo suyo
+
+- **«Tus avisos» dice las ocho respuestas que faltaban**, con sus botones (elegir banco, abrir la ayuda, Mis bancos, Ajustes). Bajan en `avisos-resueltos.json` como `{id,e}`, sin servidor; una app anterior las descarta y sigue en «Enviado».
+- **El PC a lo ancho** (#1204, `html.mc-pc`): el contenido crece con la ventana, entre 1040 y 1440 px, y vale también en ventanas bajas (desde 420 px de alto). Antes una ventana baja caía a la columna del móvil. Escape cierra la capa de arriba, una por pulsación. Un iPad con trackpad no se toma por un ordenador.
+- **Ajustes y el perfil sin tirón**: al abrirlos, un `pointer-events` heredado obligaba a recalcular el estilo de las cuatro pestañas. Ahora los toques los para una capa (`.shell-tapa`) entre medias y lo de debajo no cambia.
+- **Sesión cerrada** (#1207): si la sesión se cierra sin que nadie salga, Inicio y «Mis bancos» lo dicen y llevan a entrar; antes los bancos desaparecían sin explicación. No sale a quien cerró sesión, a quien borró la cuenta ni sin red. Hogar y MyInvestor llevan el botón de entrar.
+- **Borrar la cuenta va con la sesión de quien lo pide**: si la respuesta llega con otra cuenta ya dentro, no se cierra ni se borra la de esa otra.
+- **«A dónde va tu sueldo»**: la fila de Recibos cuenta solo recibos y la de Deudas, deudas distintas, pagadas o no; antes contaba cuotas. «Ya pagados» dice los dos números. Ninguna cifra de dinero cambia.
+- **Peso**: la descarga principal queda en 636.227 B con gzip y 2.244.673 B minificada; no se toca ningún tope.
+- **Pruebas**: `sesion-cerrada` (en Node y en el navegador), `pc-ancho` y `ajustes-sin-tiron`, nuevas; `avisos`, `plan-reparto`, `dinero-ciclo` y `recibos-portada-prototipo`, ampliadas.
+- **Descriptores de beta**: ninguno nuevo; los que ya leían la nube o los bancos suman al final lo que vigila la sesión cerrada (738 dependencias en 100 alcances). La huella viva de `backclose-handover` se declara de nuevo: Escape va en el tramo del botón «atrás» que vigila. Nada se quita.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.346] — 2026-12-24 · Candidata de beta: Gastos se queda en la sección que se dejó
+
+- **Por qué**: con el calendario de suscripciones abierto, ir un momento a Inicio o a Plan y volver acababa en Movimientos. Gastos reiniciaba la sección a los 1,5 s de salir, para que quien entraba a ver movimientos no aterrizara en otra.
+- **La sección se queda** (`04-tab-gastos`): al salir se siguen soltando el filtro de categoría, el mes de Categorías y el ciclo elegido, pero no la sección ni el mes del calendario. No se guarda: abrir la app sigue empezando en Movimientos.
+- **Quien viene a ver movimientos lo pide** (`gastosVeMovs`, evento `mc-gastos-movs`): los dos «Ver todo» y tocar un movimiento en Inicio, el aviso de un gasto y el de Gastos, Apuntar desde otra pestaña, la ayuda y el tutorial. «Ver todo» de una cuenta, importar una hoja y el histórico de bancos ya lo pedían por su lado. En transición, para que la sección y la pestaña cambien en la misma pasada.
+- **Cambia además**: tocar el aviso de un gasto estando ya en Suscripciones lleva a Movimientos con su ficha; antes la abría encima del calendario.
+- **Medido** con la CPU a x4 y el calendario puesto, contra la 4.26.341: fotograma peor de 17 ms de mediana en los dos, al salir y al volver. Gastos ya no se repinta al salir (32 cambios antes, 0 ahora); ese repintado pasa a «Ver todo» de Inicio, también con 17 ms de mediana y 33 ms como máximo.
+- **Peso**: la descarga principal queda en 634.750 B con gzip y 2.239.682 B minificada. El tope del minificado sube de 2188 a 2204 KiB por unos días, como en la 311; el de gzip no se toca. La rama que adelgaza el index cambia cómo se actualiza la app y sale en una beta suya. Tarea asociada **peso-2**: vuelve a 2188 con la rama de peso.
+- **Pruebas**: `gastos-seccion-queda`, nueva, en el navegador: volver desde las tres pestañas y las once puertas, cada una desde Suscripciones y desde Categorías. `gastos-v5-secciones` esperaba el reinicio y se adapta.
+- **Descriptores de beta**: ninguno nuevo y ninguna dependencia nueva: el registro es el de la 4.26.345. La huella viva de `inc-0810-nav-indicator` se declara de nuevo: `goGastosMovs` va en el tramo de pestañas que vigila.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.345] — 2026-12-24 · Candidata de beta: marcar a mano una compra no la suma al fondo del plan, y un movimiento que cambia de cuenta no cuenta dos veces
 
 - **Por qué**: elegir Inversión en la ficha de una compra de otra acción sumaba su importe al fondo del plan, y quitarla después de leer el bróker restaba dos veces. De un cargo no se sabe qué valor compró.
