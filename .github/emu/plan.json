@@ -1,0 +1,15 @@
+{
+ "cand": "751716638f9535aafddc90103337661226bff93d",
+ "casos": [
+  "d06",
+  "d1",
+  "d3"
+ ],
+ "apks": [
+  {
+   "n": "73",
+   "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.314/Aely-4.26.314.apk",
+   "sha256": "3a929df7927ecb2e1007e8bd0881e7416abf8933af0fa1c82634c6ae5eeb2dd1"
+  }
+ ]
+}
