@@ -102,6 +102,8 @@ export const E2E_MAP = [
   // La medianoche de Madrid entre los dos relojes (22/12/2026): quién apunta el cierre (02 y 07), cómo se
   // mezcla (00) y qué cuenta como cambio al subir (11).
   ...["00-core", "02-ui-shared", "07-tab-patri-fijos", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-medianoche.spec.mjs"] })),
+  // Lo que guarda el calendario de suscripciones con un móvil sin actualizar (23/12/2026): cómo se mezcla (00) y cómo sube (11).
+  ...["00-core", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dos-moviles-suscripciones.spec.mjs"] })),
   // Pasar a Traspaso una fila del banco cuya categoría se deduce del comercio (#937, iPhone de su madre):
   // la confirmación vive en `confirmExpenseWithdrawal` (00) y la puerta en la ficha de Gastos (04).
   { file: "src/modules/00-core.js", specs: ["e2e/ios-traspaso-categoria.spec.mjs"] },
@@ -121,8 +123,14 @@ export const E2E_MAP = [
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-reparto.spec.mjs"] },
   // Varios sueldos (21/12/2026): el ciclo empieza en la nómina más antigua y el reparto las suma.
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
+  // El límite sugerido (23/12/2026): se calcula en 17 y se ve en la hoja del presupuesto.
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/presupuesto-fluido.spec.mjs"] },
+  // La hoja abierta mientras llega una lectura (23/12/2026): hoja en 04, propuesta en 17, nómina en duda en 08 y lectura en 11.
+  ...["04-tab-gastos", "08-motor-bank", "11-app-main", "17-plan-reparto"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/presupuesto-hoja-lectura.spec.mjs"] }; }),
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
+  // Nómina retrasada en «Mi ciclo» (22/12/2026): lo que resta la hoja del sueldo.
+  ...["08-motor-bank", "17-plan-reparto", "18-plan-deudas-metas"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/dinero-ciclo.spec.mjs"] })),
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-cabecera-limpia.spec.mjs"] },
@@ -161,6 +169,9 @@ export const E2E_MAP = [
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cascada.spec.mjs"] },
+  // Recibos vacío: la tarjeta que abre «A dónde va tu sueldo» (22/12/2026).
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-ahorro-sin-recibos.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-ahorro-sin-recibos.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-cifras-255.spec.mjs"] },
@@ -209,9 +220,11 @@ export const E2E_MAP = [
   ...["08-motor-bank", "04-tab-gastos"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/gemelo-cuota.spec.mjs"] }; }),
   ...["02-ui-shared", "04-tab-gastos", "01-i18n"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/tr-sordo-aviso.spec.mjs"] }; }),
   // La pareja de traspaso se decide en el motor y se ve en la cabecera; el destino, en el alta de Plan.
-  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
-  { file: "src/modules/08-motor-bank.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs", "e2e/gastos-dividendo.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs", "e2e/gastos-dividendo.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
+  // «¿Es la misma nómina?» (23/12/2026): se pregunta en Gastos con el motor de 08; textos en 01 y estilo en el shell.
+  ...["src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/shell.html"].map(function (f) { return { file: f, specs: ["e2e/gastos-misma-nomina.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
   // Inicio 19/11/2026: tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
   // «Últimos movimientos» con la fila de «Próximos cargos».
@@ -220,6 +233,10 @@ export const E2E_MAP = [
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/inicio-tocar-abre.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/inicio-tocar-abre.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/inicio-tocar-abre.spec.mjs"] },
+  // Al bajar en Inicio nada se ve por debajo de la hora y los iconos del móvil (22/12/2026).
+  ...["src/shell.html", "src/modules/11-app-main.js"].map(function (f) { return { file: f, specs: ["e2e/inicio-barra-estado.spec.mjs"] }; }),
+  // Lo mismo en Cartera, Gastos y Plan (23/12/2026).
+  ...["src/shell.html", "src/modules/11-app-main.js"].map(function (f) { return { file: f, specs: ["e2e/barra-estado-pestanas.spec.mjs"] }; }),
   // Ronda de diseño 240 (encargos D y E): resumen de Deudas/Metas, Ajustes con iconos de trazo y sin
   // nada cortado, Perfil en filas y el aviso abajo con Ajustes abierto.
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/diseno-240-plan-ajustes.spec.mjs"] },
@@ -248,6 +265,10 @@ export const E2E_MAP = [
   ...["02-ui-shared", "14-v4-screens", "08-motor-bank", "01-i18n"]
     .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] },
+  // Renovar un banco vivo sin llegar al final (23/12): qué se dice en Cartera, en el aviso y en Mis bancos.
+  ...["00-core", "01-i18n", "02-ui-shared", "08-motor-bank", "10-app-components", "11-app-main"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-no-renovado.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/bancos-no-renovado.spec.mjs"] },
   // Ronda R2 de bancos (18/11): Conexiones como pantalla hija; entrar, salir y volver al origen.
   { file: "src/modules/10-app-components.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/bancos-acordeon.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/bancos-lista-fresca.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
@@ -611,6 +632,10 @@ export const E2E_MAP = [
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-t4.spec.mjs"] },
+  // Volver a su día un recibo movido «Solo este mes»: la hoja (14), quien lo escribe (08) y quien lo lee (07).
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/recibo-vuelve-su-dia.spec.mjs"] },
   // QA de la beta 4.26.200: la hoja por pasos (14, su CSS y el gesto de `useEdgePageClose` en 02),
   // la ficha de una cuota de deuda que lee `debtPaymentState` (08) y los dos simuladores (14 y 08).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-recibos-qa.spec.mjs"] },
@@ -660,6 +685,11 @@ export const E2E_MAP = [
   // DIS-26: única puerta para amortizar (en la ficha desde la 242) y su línea viva de cuotas en el diálogo.
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
   { file: "src/modules/05-dialogs-inv.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
+  // El teclado del iPhone va encima de la página: los diálogos con campo suben sobre él (22/12/2026).
+  { file: "src/modules/05-dialogs-inv.js", specs: ["e2e/dialogo-teclado.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/dialogo-teclado.spec.mjs"] },
+  // Las hojas que se recolocan con el teclado, en los cuatro tamaños de letra: con Pequeña se cortaba «Preguntar» (23/12/2026).
+  ...["src/modules/05-dialogs-inv.js", "src/modules/14-v4-screens.js", "src/modules/16-help-assistant.js", "src/shell.html"].map((file) => ({ file, specs: ["e2e/hojas-con-teclado.spec.mjs"] })),
   { file: "src/modules/01-i18n.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
   // Ronda 242: «Amortizar ahora» dentro de la ficha (sin botón en la tarjeta, apagado con algo tecleado).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-amortizar-ficha.spec.mjs"] },
@@ -678,12 +708,27 @@ export const E2E_MAP = [
   // Hoja «Compartir cartera» de Ajustes (P4): la monta el cajón de Ajustes; su e2e de WebKit va en E2E_IOS.
   // Desde i307 la hoja va aparte (src/lazy): `compartir-perezoso` la abre con y sin red.
   ...["src/modules/19-compartir-datos.js", "src/lazy/compartir-datos.js", "src/modules/15-import-hoja.js", "public/sw.js"].map((file) => ({ file, specs: ["e2e/diseno-240-plan-ajustes.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
+  // La red se corta a mitad de una actualización (23/12/2026): el index nuevo no entra sin sus trozos.
+  { file: "public/sw.js", specs: ["e2e/sw-red-cortada.spec.mjs", "e2e/web-version-nueva.spec.mjs"] },
+  // El enlace del correo lo lee 00-core y lo respeta 12-boot: suelta, cada pieza sale verde (24/12).
+  { file: "src/modules/00-core.js", specs: ["e2e/sw-red-cortada.spec.mjs"] },
   // Conversor de monedas (i307): también va aparte; `compartir-perezoso` lo abre sin red y `divisas-sin-cambio` hace cuentas.
   { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
   // Importar el histórico del banco (recorte-312): también va aparte; `compartir-perezoso` lo abre sin red y sin copia.
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
   // Copias automáticas (4.26.317): también van aparte; se listan, se abren y se comparan.
   { file: "src/lazy/copias.js", specs: ["e2e/backup-restauracion.spec.mjs", "e2e/fecha-y-cifra-pintadas.spec.mjs"] },
+  // Actividad, Privacidad y Sugerencias, y el tour guiado (4.26.319): también van aparte.
+  { file: "src/lazy/paneles.js", specs: ["e2e/alta-terminos.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/logs-privacidad.spec.mjs", "e2e/sin-candados.spec.mjs"] },
+  // «Contar un problema» (orden 69): los dos botones, la cola y quién lo ve.
+  ...["src/lazy/paneles.js", "src/modules/04-tab-gastos.js", "src/modules/10-app-components.js", "src/data/avisos-resueltos.json"].map((file) => ({ file, specs: ["e2e/avisos.spec.mjs"] })),
+  { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
+  // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
+  { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  // La pantalla del viaje y su alta (23/12): aparte; las cuentas siguen en 19-viaje.js.
+  { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
+  { file: "src/lazy/compartido.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/hogar-endurecido.spec.mjs", "e2e/recibos-gestionar-v6.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
@@ -695,7 +740,13 @@ export const E2E_MAP = [
   // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
-  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs"] })),
+  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
+  // El calendario de suscripciones: aparte; se monta en Gastos, lo apuntado en Recibos sale de Plan y la detección, de 01.
+  ...["src/lazy/calendario-logica.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/04-tab-gastos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/gastos-calendario-subs.spec.mjs", "e2e/gastos-v5-subs.spec.mjs", "e2e/gastos-suscripciones-deteccion.spec.mjs", "e2e/gastos-suscripciones-movil.spec.mjs", "e2e/gastos-subs-hueco.spec.mjs"] })),
+  // El cobro de la noche del día 1: baja de la nube con la fecha del mes anterior y tiene que caer en el suyo (`diaMadrid`, en 08).
+  ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
+  // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
+  ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
@@ -802,6 +853,8 @@ export const E2E_MAP = [
     "e2e/subcategorias-817.spec.mjs",
     // #860: «Todas las categorías» al pie de Categorías abre el catálogo entero.
     "e2e/f860d-catalogo.spec.mjs",
+    // Buscar una categoría escribiendo, también las de dentro, en Apuntar, Modificar y el catálogo.
+    "e2e/categorias-buscar.spec.mjs",
     "e2e/gastos-diario-filtro.spec.mjs", "e2e/gastos-cabecera-bancos.spec.mjs", "e2e/gastos-orden.spec.mjs",
     "e2e/gastos-categorias-presupuesto.spec.mjs", "e2e/gastos-periodo-categorias.spec.mjs", "e2e/gastos-suelta-filas.spec.mjs",
     "e2e/gastos-deudas.spec.mjs", "e2e/cartera-ficha-cuenta.spec.mjs", "e2e/presupuesto-fluido.spec.mjs",
@@ -939,7 +992,7 @@ export const E2E_MAP = [
     "e2e/ajustes-entrar.spec.mjs",
   ] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/ajustes-entrar.spec.mjs"] },
-  { file: "src/modules/12-boot.js", specs: ["e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
+  { file: "src/modules/12-boot.js", specs: ["e2e/sw-red-cortada.spec.mjs", "e2e/web-version-nueva.spec.mjs", "e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
   { file: "src/modules/13-hogar.js", specs: ["e2e/cartera-orden-hogar.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: [ "e2e/fin31-cartera-moneda.spec.mjs", "e2e/ux16-ajustador.spec.mjs", "e2e/ux16-round9-haptics.spec.mjs",
     "e2e/plan-ola-web.spec.mjs",
@@ -974,12 +1027,18 @@ export const E2E_MAP = [
 export const CROSSCUTTING = [
   // Otra cuenta en el mismo móvil (13/12): el dinero de una no se ve ni sube en la otra, venga de donde venga el cambio.
   "e2e/otra-cuenta.spec.mjs",
+  // El enlace de «recuperar contraseña» (23/12): lo pierde cualquier cosa que retrase el arranque o se ponga delante.
+  "e2e/nueva-contrasena.spec.mjs",
+  // La sesión se cierra desde fuera (22/12): lo apuntado, corregido y borrado sin ella sigue al entrar, una vez.
+  "e2e/sin-sesion.spec.mjs",
   /* Reposo tras cargar (14/11): dos filas de saldo con la misma clave dejaban la app renderizando
      sin parar. Un bucle así puede nacer en cualquier módulo, no en una pantalla. */
   "e2e/saldos-sin-bucle.spec.mjs",
   /* Diccionarios fuera del index (recorte-lang 12/12): si es.json no llega sin red, TODA la app
      sale en claves crudas. Lo rompe el SW, el arranque o cualquier t() al cargar un módulo. */
   "e2e/arranque-offline-idiomas.spec.mjs",
+  /* Cartera vacía en las cuatro pestañas y Plan completo, es/en/ca: sin NaN ni claves crudas (22/12/2026). */
+  "e2e/pantallas-vacias.spec.mjs",
   "e2e/tr-monthly-invest-confirm.spec.mjs",
   "e2e/inicio-mes-futuro.spec.mjs",
   "e2e/backclose-handover.spec.mjs", "e2e/botnav-indicador.spec.mjs",
@@ -993,6 +1052,7 @@ export const CROSSCUTTING = [
   "e2e/categoria-belleza.spec.mjs",
   "e2e/subcategorias-817.spec.mjs",
   "e2e/f860d-catalogo.spec.mjs",
+  "e2e/categorias-buscar.spec.mjs",
   "e2e/divisas-sin-cambio.spec.mjs",
   "e2e/fixtures-news.spec.mjs",
   "e2e/persistencia.spec.mjs",
@@ -1001,6 +1061,8 @@ export const CROSSCUTTING = [
   /* Dos móviles con la misma cuenta (03/12): que B vea lo de A sin reiniciar depende del sondeo
      de la revisión y de la fusión a tres vías del estado, no de una pantalla. */
   "e2e/dos-moviles-convergen.spec.mjs",
+  /* Que un cambio salga del móvil antes de que Android lo congele, y se repita si falló (23/12). Mismo motor. */
+  "e2e/subida-limite.spec.mjs",
   /* De quién son los datos (p2c, 03/12): la App lo pregunta en la primera bajada y sin saberlo no
      baja ni sube. Es el orden del arranque contra la nube, no una pantalla. */
   "e2e/datos-dueno-app.spec.mjs",
@@ -1072,12 +1134,12 @@ export const CROSSCUTTING = [
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
 const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "arranque-android", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
-  "traspaso-propio-derivado",
+  "traspaso-propio-derivado", "dividendo-reinvertido", "nomina-reenviada",
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
   "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
   "month-window", "fecha-icu72", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
-  "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
+  "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-reconnect-vivo", "bank-renovar", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
   // Plazos de retención: migración 0034 + docs/RETENCION.md + privacy (2/12/2026).
   "retencion",
