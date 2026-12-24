@@ -13,7 +13,7 @@ const MUT=[
   ["if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;",""],
   ["||metaTieneAportes(s,g.id)||metaTieneRegla(s,g.id)",""],
   ['["name","emoji","target","saved","deadline","monthly","done"].some(','[].some('],
-  ["{goals:s.goals.filter(function(o){ return o.id!==g.id; })}","{goals:[]}"],
+  ["return goalSyncQuita(s,g.id);","return Object.assign({},s,{goals:[]});"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 let mutado=nMut==="";
