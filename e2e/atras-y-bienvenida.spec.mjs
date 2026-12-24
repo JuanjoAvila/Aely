@@ -138,3 +138,34 @@ test("tocar «Ya tengo cuenta» nada más aparecer no te devuelve a la primera p
   await page.waitForTimeout(600);
   await expect(page.locator(".tt-hola .c-pa")).toBeVisible();
 });
+
+test("si la bienvenida no llega la primera vez, se entra igual y sale al volver a abrir; con un gasto apuntado, ya no", async ({ page }) => {
+  let corta = true;
+  await page.route(/tutoriales\.js/, (r) => (corta ? r.abort() : r.continue()));
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).onboarded);
+  await expect.poll(guardado).toBe(true);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).tourSeen)).toBe(true);
+  corta = false;
+  await page.reload();
+  await expect(page.locator(".tt-hola")).toBeVisible({ timeout: 30_000 });
+  // El tour que ya vio no se repite al salir de ella.
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator(".tt-hola .h-sal").click();
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  // Quien ya ha apuntado algo no la vuelve a ver, tampoco con la marca puesta.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("micartera_v3")); s.onboarded = true;
+    localStorage.setItem("micartera_v3", JSON.stringify(s)); localStorage.setItem("_bienvPend", "1");
+    localStorage.setItem("micartera_v3_exp", JSON.stringify([{ id: "g1", date: new Date().toISOString().slice(0, 10), merchant: "Panadería", amount: 2, category: "super" }]));
+  });
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("_bienvPend"))).toBe(null);
+});
