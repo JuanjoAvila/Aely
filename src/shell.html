@@ -49,12 +49,9 @@
      iPad mini en vertical no da para dos columnas). Aquí para que el primer pintado salga con su
      maqueta; la repasan `resize` (girar, pantalla partida) y `applyTextSize`. El teclado de Android
      encoge el alto sin tocar el ancho: ahí la clase no se quita, ni al girar mientras se escribe.
-     `mc-pc` (23/12/2026): esa misma maqueta en un ordenador, o sea con ratón y sin ser tableta (un iPad
-     con trackpad se presenta como Mac, pero con pantalla táctil). Le bastan 420 px de alto: en un
-     portátil a 150 % el navegador deja 585 y la app volvía a la columna de móvil.
      `mc-dvh-fijo`: el WebKit de iPadOS 26.3 y anteriores no multiplica `dvh` por el zoom de la letra y
      el de 26.4 sí. Se mide una sola vez, al estrenar la maqueta ancha (el móvil no lo paga), con una
-     caja a zoom 2 del alto de la pantalla: si el motor multiplica, 100dvh mide dentro el doble. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);var _se=_s&&_s.settings&&_s.settings.season;if(_se&&_se!=="none")document.documentElement.setAttribute("data-season",_se);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,u=navigator,pc=matchMedia("(hover:hover) and (pointer:fine)").matches&&!/Android|iPhone|iPad/.test(u.userAgent)&&!(/Mac/.test(u.platform)&&u.maxTouchPoints>1),on=w/z>=720&&innerHeight/z>=(pc?420:600);var f=document.activeElement,esc=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName),igual=w===mcAncho.w;mcAncho.w=w;if(!on&&!letra&&w/z>=720&&(igual||esc)&&h.classList.contains("mc-ancho"))return;mcAncho.z=z;h.classList.toggle("mc-ancho",on);h.classList.toggle("mc-pc",on&&pc);if(on&&!mcAncho.dvh){var p=document.createElement("div"),d=document.createElement("div");p.style.cssText="position:fixed;inset:0;visibility:hidden;zoom:2";d.style.cssText="height:100dvh";p.appendChild(d);h.appendChild(p);if(p.offsetHeight){mcAncho.dvh=1;h.classList.toggle("mc-dvh-fijo",d.offsetHeight<p.offsetHeight*1.5);}p.remove();}}catch(e){}};var _st=_s&&_s.settings||{};mcAncho({small:.92,big:1.12,huge:1.26}[_st.textSize||(_st.bigText?"big":"")]||1);addEventListener("resize",function(){mcAncho();});document.documentElement.classList.add("mc-cargando");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
+     caja a zoom 2 del alto de la pantalla: si el motor multiplica, 100dvh mide dentro el doble. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);var _se=_s&&_s.settings&&_s.settings.season;if(_se&&_se!=="none")document.documentElement.setAttribute("data-season",_se);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,on=w/z>=720&&innerHeight/z>=600;var f=document.activeElement,esc=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName),igual=w===mcAncho.w;mcAncho.w=w;if(!on&&!letra&&w/z>=720&&(igual||esc)&&h.classList.contains("mc-ancho"))return;mcAncho.z=z;h.classList.toggle("mc-ancho",on);if(on&&!mcAncho.dvh){var p=document.createElement("div"),d=document.createElement("div");p.style.cssText="position:fixed;inset:0;visibility:hidden;zoom:2";d.style.cssText="height:100dvh";p.appendChild(d);h.appendChild(p);if(p.offsetHeight){mcAncho.dvh=1;h.classList.toggle("mc-dvh-fijo",d.offsetHeight<p.offsetHeight*1.5);}p.remove();}}catch(e){}};var _st=_s&&_s.settings||{};mcAncho({small:.92,big:1.12,huge:1.26}[_st.textSize||(_st.bigText?"big":"")]||1);addEventListener("resize",function(){mcAncho();});document.documentElement.classList.add("mc-cargando");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
      Antes venía de cdn.jsdelivr.net con la etiqueta @2 flotante: una versión nueva con breaking change
      podía romper la app sin tocar nosotros nada. Si falla (offline), la app sigue con localStorage. --><!-- Sentry: NO bloquea el arranque (~340 KB). Se inyecta tras el primer pintado si hay DSN (12-boot). -->
 
@@ -111,7 +108,7 @@
        (auditoría 15/11). */
     --blue:#3E80C8; --bellota:#A85F16; --tan:#B8890F; --cream:#7A6F5A;
     --text:#141F18; --muted:#53685B; --muted-2:#5F6F66; --coral:#B8432E; --coral-dim:#F1D2CB;
-    --shadow:0 16px 34px -24px rgba(20,40,30,.35); --sg:rgba(20,40,30,.3);
+    --shadow:0 16px 34px -24px rgba(20,40,30,.35);
   }
   /* Azul (modo oscuro fresquito) */
   html[data-theme="blue"]{
@@ -1107,8 +1104,6 @@
     font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;}
   .v4-bank-strip-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .v4-bank-strip-cta{flex:0 0 auto;color:var(--tan);font-weight:800;}
-  /* En claro, `--tan` sobre el beige de la franja no llega a 3:1 y «Entrar» hay que leerlo. */
-  html[data-theme="light"] .v4-bank-strip-cta.ses{color:var(--mint-ink);}
   .v4-hero{text-align:center;padding:22px 0 8px;}
   .v4-net-current-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;}
   .v42-net{position:relative;}
@@ -1999,7 +1994,7 @@
   /* Encogida, el fondo llega hasta debajo de la fila de meses (36 px fuera de la caja). Sin fila de
      meses (Mi ciclo, Rango, Todo) se queda 16 px DENTRO: 8 px bajo la línea, que sube 12 al
      encogerse. Sin esto quedaba una franja vacía sobre la lista (rechazo 4.26.164, 24/10). */
-  .gx-head.compact::before{bottom:16px;box-shadow:0 12px 20px -14px var(--sg,rgba(0,0,0,.8));}
+  .gx-head.compact::before{bottom:16px;box-shadow:0 12px 20px -14px rgba(0,0,0,.8);}
   .gx-head.compact.con-meses::before{bottom:-36px;}
   /* En Categorías y con filtro de categoría la fila de meses está SIEMPRE (SPEC §2.1): va dentro de
      la caja, que crece lo que mide, para no tapar la primera fila; encogida ya no sobresale. */
@@ -3062,6 +3057,7 @@
   .profile-row:has(> .pr-chev){align-items:center;min-height:48px;}
   .profile-row .pr-chev{color:var(--muted);font-size:17px;line-height:1;flex:0 0 auto;}
   /* Sin scale/filter en shell (huecos negros + WebView). El dim es la capa aparte. */
+  .app-shell.profile-dim{pointer-events:none;}
   /* El avatar se aparta mientras la tarjeta del perfil sale de él: si se queda, se ven los dos
      a la vez y el truco («el avatar SE CONVIERTE en la pantalla») no se lee. Antes esto se
      interpolaba con --prof-p frame a frame; al quitar esa variable (4.9.0/4.9.1) la regla se
@@ -3689,6 +3685,60 @@
   .btn.dbx-soft{width:100%;min-height:48px;border-radius:14px;background:var(--surface-2);border:0;color:var(--text);font-weight:800;font-size:14.5px;box-shadow:none;}
   .btn.dbx-soft:disabled{opacity:.55;}
   @media (prefers-reduced-motion:reduce){.dbx-chev,.dbx-res{transition-duration:.01ms !important;animation:none !important;}}
+  /* ⚠ «SALTAR» YA NO VA EN ABSOLUTO (11/9, él con dos fotos: «está pegadísimo al título y en la
+     siguiente peor»). Iba con `position:absolute;top:0;right:0`, así que no ocupaba sitio y el
+     título —centrado y a 36 px— se le metía DEBAJO en cuanto envolvía a dos líneas. En pantallas
+     de 360 px eso es siempre. Ahora es una fila de verdad: el título empieza donde acaba. */
+  .v4-ob-top{display:flex;justify-content:flex-end;align-items:center;min-height:34px;margin-bottom:2px;}
+  .v4-ob-skip{background:none;border:none;color:var(--muted);font-weight:700;font-size:14px;padding:8px 4px;cursor:pointer;font-family:inherit;}
+  /* Lockup de la bienvenida: la ardilla (`I.logo`) en su insignia y el nombre al lado. */
+  .v4-ob-lockup{display:flex;align-items:center;justify-content:center;gap:14px;margin:28px auto 18px;}
+  /* ⚠ SE LLAMABA `.v4-ob-badge` Y CHOCABA CON LA CHIP «del banco» (11/9, él con una foto).
+     En esta casa `v4-ob-` significa DOS cosas distintas: onboarding aquí, open banking allí. La
+     insignia del lockup de Aely (que metí yo el 10/9) reusó el nombre de una chip que ya existía,
+     y como esta regla pone `width:64px;height:64px` y la otra no los toca, la chipita de «del
+     banco» se convirtió en un cuadro de 64×64 encima del nombre del banco. En la pantalla de
+     Cuentas se veía un recuadro azul vacío tapando «Sabadell».
+     El guardián `clases-que-chocan` comprueba que ninguna clase se declare con dos sentidos. */
+  .v4-ob-lockup-badge{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;flex:0 0 auto;
+    background:var(--surface);border:1px solid var(--line);color:var(--text);
+    box-shadow:0 16px 32px -14px rgba(108,198,136,.45);}
+  .v4-ob-lockup-badge svg{width:40px;height:40px;display:block;}
+  .v4-ob-word{font-family:'Manrope',sans-serif;font-weight:800;font-size:28px;letter-spacing:-.4px;color:var(--brand-word,#E8EEEC);}
+  /* 36 px era «EXTRA EXTRA EXTRA GRANDE» (suyo, 11/9) — en 360 px de ancho «¿Cuánto quieres gastar
+     al mes?» ocupaba dos líneas enormes y se comía la pantalla. 27 px sigue siendo titular serif
+     y deja respirar al resto. */
+  .v4-ob-title{font-size:27px;font-weight:560;letter-spacing:-.4px;line-height:1.18;text-align:center;margin:6px 0 10px;}
+  .v4-ob-sub{text-align:center;color:var(--muted);font-size:15px;line-height:1.5;margin:0 auto;max-width:34ch;text-wrap:pretty;}
+  /* Las tres tarjetas del brief de Aely: dicen QUÉ ES la app antes de pedirle nada. Alineadas a la
+     izquierda a propósito aunque el titular vaya centrado: con el icono delante, centradas se leen
+     peor; el brief pide «hablar humano y concreto», no una pancarta. Una línea cada una desde el
+     08/12: con dos, a 360 px los puntos de abajo quedaban cortados por el borde. */
+  .v4-ob-cards{display:flex;flex-direction:column;gap:10px;margin:22px auto 4px;max-width:38ch;}
+  .v4-ob-card{display:flex;gap:12px;align-items:flex-start;text-align:left;
+    background:var(--surface);border:1px solid var(--border,var(--line-soft));border-radius:16px;padding:13px 15px;}
+  .v4-ob-card-ic{font-size:19px;line-height:1.25;flex:0 0 auto;}
+  .v4-ob-card-tx{min-width:0;}
+  .v4-ob-card-t{font-size:14.5px;font-weight:750;margin-bottom:2px;}
+  .v4-ob-card-s{font-size:13px;color:var(--muted);line-height:1.45;text-wrap:pretty;}
+  /* Bienvenida con UN botón principal (Empezar): entrar o crear cuenta van debajo como enlaces de
+     texto de 44 px. Con tres botones grandes no se sabía cuál era el camino (auditoría 15/11). */
+  .v4-ob-links{display:flex;flex-direction:column;align-items:stretch;margin-top:6px;}
+  .v4-ob-link{min-height:44px;background:none;border:none;color:var(--mint);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer;padding:10px 8px;}
+  .v4-ob-dots{display:flex;gap:6px;justify-content:center;margin:22px 0 0;}
+  .v4-ob-dots span{width:8px;height:8px;border-radius:8px;background:var(--line);transition:width .3s var(--ease),background .3s;}
+  .v4-ob-dots span.on{width:22px;background:var(--mint);}
+  /* Reparto vertical de la bienvenida (08/12, app vacía). En el móvil lo contado va en el centro y el
+     botón con los puntos abajo, donde está el pulgar y en el mismo sitio en los tres pasos: antes el
+     paso 2 dejaba media pantalla vacía bajo el botón. En el iPad todo junto en el centro: pegado
+     arriba quedaba un 40 % de pantalla vacía debajo. Márgenes `auto` y no `justify-content`: si no
+     cabe, se desplaza desde arriba en vez de cortarse por los dos lados. */
+  .v4-ob-in{display:flex;flex-direction:column;min-height:100%;}
+  .v4-ob-body{margin:auto 0;}
+  @media (min-width:521px){
+    .v4-ob-body{margin-bottom:0;}
+    .v4-ob-foot{margin-bottom:auto;}
+  }
   .v4-ob-stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:28px 0 8px;}
   .v4-ob-stepper button{width:56px;height:56px;border-radius:16px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font-size:28px;font-weight:700;cursor:pointer;font-family:inherit;}
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
@@ -3769,11 +3819,7 @@
   .app-shell{flex:1;min-height:0;display:flex;flex-direction:column;transform-origin:center center;position:relative;}
   .app-shell .viewport{flex:1;min-height:0;}
   /* Push Ajustes: el panel cubre; NO transform/filter en el shell (feedback 2026-07-18). */
-  /* Lo de debajo no recibe toques porque esta capa los para. Antes era `pointer-events:none` en
-     `.app-shell`, que es HEREDADA: al abrir y al cerrar se recalculaba el estilo de las cuatro pestañas
-     enteras (unos 13 ms a x6, 22/12/2026) justo cuando arranca la animación. Así cambia una sola caja. */
-  .shell-tapa{position:fixed;inset:0;z-index:69;visibility:hidden;}
-  .app-shell.settings-dim ~ .shell-tapa,.app-shell.profile-dim ~ .shell-tapa{visibility:visible;}
+  .app-shell.settings-dim{pointer-events:none;}
   /* gesture-freeze: no re-pinta el shell. profile-gesturing: bloquea scroll de .page
      (si Resumen scrollea a la vez que el pull-down → lag — feedback 2026-07-18). */
   .app-shell.gesture-freeze{pointer-events:none;}
@@ -3948,11 +3994,6 @@
      host y no en su caja, para que el scroll y los gestos lleguen a los bordes de la pantalla. */
   html.mc-ancho .page,html.mc-ancho .page.page-scroll-host{
     padding-left:max(28px,calc((100% - 1040px) / 2));padding-right:max(28px,calc((100% - 1040px) / 2));}
-  /* En un ordenador ese tope dejaba la app en el 54 % de una pantalla de 1.920 y en el 41 % de una de
-     2.560 (23/12/2026). Crece con la ventana desde 1.445 px y se para en 1440: cada columna queda en
-     unos 700 px, que aún se leen de un vistazo. */
-  html.mc-pc .page,html.mc-pc .page.page-scroll-host{
-    padding-left:max(28px,calc((100% - clamp(1040px,72%,1440px)) / 2));padding-right:max(28px,calc((100% - clamp(1040px,72%,1440px)) / 2));}
   html.mc-ancho .botnav-row{max-width:600px;margin:0 auto;}
   html.mc-ancho .v4-inicio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;}
   html.mc-ancho .v4-inicio>*{grid-column:1/-1;}
@@ -4146,7 +4187,28 @@ html:has(.aely-help-back) .askback{z-index:12001;}
      de este nodo al cargar. El 11/9 él vio dos logos distintos —«se ve alargado y no es el mismo»—
      porque el dibujo estaba escrito en tres sitios. Lo vigila `tests/aely-logo-unico.test.mjs`. -->
 <div id="mc-load"><svg class="mcl-trazo" viewBox="0 0 198 220"><path d="M1 93c4 7 2 6 17 12s12 15 3 19-4 15 2 17 8 0 4 23 8 22-2 40 30 13 45 16 36-11 48-30-1-43-13-55-24-27-23-52-5-25-3-55-21 23-24 5-8-9-11-2-2 7-18 19-29 36-25 43zM29 68a5 5 0 0 1 10-2l3 12a5 5 0 0 1 -10 2zM167 49c9 9 41 13 20-28s-79-14-85 18-2 50 12 69 18 44 15 55 4 17-8 34-28 19 4 23 69-30 72-63-7-67-26-84-13-33-4-24z"/></svg><div class="mcl-luz"></div><div class="mcl-tapa" aria-hidden="true"><span class="ard"><span class="ard-salto"><span class="ard-hueco"><span class="ard-cola"><span class="ard-mece"><img alt="" decoding="sync" src="ardilla-cola.webp"></span></span></span><img class="ard-cuerpo" alt="" decoding="sync" src="ardilla-cuerpo.webp"><i class="ard-ojo"></i><i class="ard-comp"></i></span></span></div><svg class="mcl-name" role="img" aria-label="Fuvy" viewBox="0 -600 1800 820"><path d="M350-560q14 0 24-4 9-4 16-7 8-3 15-3 11 0 16 5t9 19l32 120q3 8-1 13t-12 7q-7 1-13-2-6-2-10-11-21-43-39-65-17-22-36-30t-45-8h-91v467q0 9 5 14 5 6 15 7l38 5q9 2 13 6t4 11q0 8-5 12t-16 4h-208q-11 0-16-4t-5-12q0-12 15-17l25-5q10-2 14-7 5-5 5-14v-442q0-9-5-14-4-5-14-7l-25-5q-15-5-15-17 0-8 5-12t16-4zM171-286h127q26 0 38-10 11-11 16-41 2-8 6-11 4-4 10-4 14-1 18 14l30 121q2 9 0 14-3 5-9 7-7 2-13 0t-11-10q-11-18-21-28-9-10-21-14t-30-4h-140zM777-49v-25l-3-2v-222q0-9-2-13-3-3-10-5l-22-1q-7-1-10-4-2-3-2-8 0-6 3-9 3-4 12-7l79-27q12-5 20-7t15-2q11 0 16 6 6 6 6 16v302q0 11 3 17 4 5 11 7l17 4q6 3 10 6 3 4 3 9 0 6-5 10-4 4-14 4h-83q-19 0-31-14-13-13-13-35zM526-108v-190q0-9-3-13-3-3-9-5l-23-1q-6-1-9-4t-3-8q0-6 4-9 3-4 12-7l79-27q13-5 21-7t13-2q12 0 17 6 6 6 6 16v236q0 36 17 54 17 17 46 17 18 0 39-8 20-9 41-27l16-14 16 16-16 14q-48 45-85 62-36 18-69 18-49 0-79-31-31-32-31-86zM1175 3h-38q-11 0-18-5-7-6-12-17l-119-297q-5-14-10-20-4-5-10-6l-14-4q-6-2-9-5t-3-9q0-7 5-11 5-3 13-3h175q18 0 18 14 0 5-3 9-3 3-11 5l-16 3q-19 4-22 13-4 9 5 31l94 247-22 16 98-262q8-22 5-32-4-9-23-13l-16-3q-8-2-11-5t-3-9q0-7 4-11 5-3 14-3h108q8 0 13 3 5 4 5 11 0 5-3 8-3 4-11 6l-13 3q-8 2-14 11t-15 31l-111 284q-5 12-12 16-8 4-18 4zM1631-60l-55 106-158-357q-8-17-16-24t-24-11q-7-2-10-5-2-4-2-9 0-7 5-11 5-3 13-3h176q8 0 13 3 5 4 5 11 0 5-4 9-3 3-11 5l-17 3q-17 3-20 13-3 9 6 31zM1557 70l29-71 12-25 106-267q9-23 6-34t-22-15l-17-3q-8-2-11-6-4-3-4-9 0-7 5-11 5-3 13-3h112q8 0 13 3 5 4 5 11 0 5-3 8-3 4-11 7-18 5-28 14t-18 31l-146 364q-21 50-38 78-18 28-38 39-21 11-50 11-43 0-68-24-26-23-26-56 0-24 12-38t31-14 29 12q10 11 17 31l4 15q3 14 10 21t17 7 18-6 18-23 23-47z"/></svg><button class="mcl-retry" id="mcl-retry" type="button">Está tardando demasiado · reintentar</button></div>
-<script>/* EL SALTO DE LA ARDILLA. Va pegado a `#mc-load` y antes de los scripts pesados: en cuanto se pinta
+<script>/* UNA PIEZA DE OTRA VERSIÓN NO SE EJECUTA (24/12/2026). Con una actualización cortada, el service worker que manda es el de
+   la versión anterior y da los trozos que tenía. Antes de poner la etiqueta se lee el sello del fichero (`stamp-version`): el de
+   otra versión cuenta como que falta. Lo leído y lo ejecutado son dos peticiones y la segunda puede traer ya otro: la huella
+   (`integrity`) hace que solo valga el fichero mirado. `medias` dice que la pieza existe pero no es esta, que no es lo mismo que
+   estar sin red. Sin service worker (la app instalada, la primera visita) o sin sellar, la etiqueta se pone como siempre. */
+window.mcSello=navigator.serviceWorker&&navigator.serviceWorker.controller&&document.documentElement.dataset.mc;
+window.mcPon=function(s){
+  if(!mcSello){ document.head.appendChild(s); return; }
+  var sigue=function(f){ return function(x){ if(s.ownerDocument===document) f(x); }; };
+  fetch(s.src).then(function(r){
+    if(r.status===404) s.medias=true;
+    if(!r.ok) throw 0;
+    return r.arrayBuffer();
+  }).then(function(b){
+    var x=new TextDecoder().decode(b), pagina=/^\s*</.test(x);
+    if(pagina||x.indexOf("mc:"+mcSello)<0){ s.medias=!pagina; return ""; }
+    return crypto.subtle.digest("SHA-256",b).then(function(h){ return "sha256-"+btoa(String.fromCharCode.apply(null,new Uint8Array(h))); });
+  }).then(sigue(function(h){
+    if(h){ s.integrity=h; document.head.appendChild(s); } else if(s.onload) s.onload();
+  }),sigue(function(){ if(s.onerror) s.onerror(); }));
+};
+/* EL SALTO DE LA ARDILLA. Va pegado a `#mc-load` y antes de los scripts pesados: en cuanto se pinta
    el primer fotograma lo mueve el compositor, y le da igual que el bundle tenga ocupado el hilo.
    La física es la del vídeo aprobado (parábola, aplastón y cola con muelles), con la fórmula de cada
    muelle en vez de paso a paso: 7.800 pasos en frío retrasarían el primer pintado del móvil.
@@ -4202,7 +4264,7 @@ html:has(.aely-help-back) .askback{z-index:12001;}
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ seVe=true; if(lista) sale(true); }); }); });
   }).observe(document.body,{childList:true});
   // El motor de la voltereta y los gestos, sin parar nada: si no llega a tiempo, ella se va con la palabra.
-  var motor=document.createElement("script"); motor.src="ardilla.js"; document.head.appendChild(motor);
+  var motor=document.createElement("script"); motor.src="ardilla.js"; mcPon(motor);
   // Cuatro vueltas de 100 ms y no una de 400: con el hilo ocupado por el bundle, una sola vencería antes de
   // que nadie avisara de que las imágenes ya habían llegado, y saldría la plana teniendo la buena.
   (function mira(){
@@ -4700,7 +4762,17 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     }
   },60);
   var b=document.getElementById("mcl-retry");
-  if(b) b.addEventListener("click",function(){ try{ location.reload(); }catch(e){} });
+  /* Si hay una versión esperando, entra esa: la portada sale siempre del paquete guardado y recargar a secas
+     repetiría la que no arranca (23/12/2026). Sin worker (la APK), recarga como siempre. */
+  if(b) b.addEventListener("click",function(){
+    var recarga=function(){ try{ location.reload(); }catch(e){} }, sw=navigator.serviceWorker;
+    if(!sw||!sw.controller){ recarga(); return; }
+    sw.getRegistration().then(function(r){
+      if(!r||!r.waiting){ recarga(); return; }
+      sw.addEventListener("controllerchange",recarga); setTimeout(recarga,3000);
+      r.waiting.postMessage("skipWaiting");
+    }).catch(recarga);
+  });
 })();</script>
 </body>
 </html>

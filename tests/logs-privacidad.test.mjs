@@ -18,7 +18,7 @@ const error=()=>Object.assign(new Error("EB 503 "+sensitive),{code:"23505",stack
 function client(){
   const rows=[],captures=[],logs=[];let options;
   const db={auth:{getSession:async()=>({data:{session:{user:{id:"synthetic-user",email:markers[1]}}}})},from:()=>({insert:async row=>{rows.push(row);return {};}})};
-  const c=vm.createContext({CONFIG:{SENTRY_DSN:"synthetic",APP_VERSION:"4.26.52",SUPABASE_URL:"synthetic",SUPABASE_ANON_KEY:"synthetic"},window:{supabase:{createClient:()=>db}},console:{error:(...a)=>logs.push(a)},Sentry:{init:o=>{options=o;},captureException:(...a)=>captures.push(a)},React:{Component:class{}},mcSandbox:()=>false,store:{get:()=>null,set(){},del(){}}});
+  const c=vm.createContext({CONFIG:{SENTRY_DSN:"synthetic",APP_VERSION:"4.26.52",SUPABASE_URL:"synthetic",SUPABASE_ANON_KEY:"synthetic"},window:{supabase:{createClient:()=>db}},console:{error:(...a)=>logs.push(a)},Sentry:{init:o=>{options=o;},captureException:(...a)=>captures.push(a)},React:{Component:class{}},mcSandbox:()=>false});
   vm.runInContext(core.slice(core.indexOf("var _mcSentryReady"),core.indexOf("/* ---------- Categorías")),c);
   // Los helpers de privacidad se insertan junto al transporte, no se prueban copias del código.
   if(core.includes("function mcLogCode"))vm.runInContext(core.slice(core.indexOf("function mcLogCode"),core.indexOf("var _mcSentryReady")),c);
@@ -37,8 +37,7 @@ function trCard(x,bridge){
  assert.ok(start>=0&&end>start);
  if(helper>=0)vm.runInContext(src.slice(helper,start),x.c);
  let hook=0;const marks=[],effects=[];
- Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,trAuthExpiredSaved:()=>false,localStorage:{setItem:()=>{}}});
- Object.assign(x.c.window,{addEventListener(){},removeEventListener(){}}); // la ficha escucha si la sesión caduca con ella abierta
+ Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,localStorage:{setItem:()=>{}}});
  vm.runInContext(src.slice(start,end)+"return {doSync,doLogin,doVerify};}\nglobalThis.card=TRSync({state:{investments:[]}});",x.c);
  return {card:x.c.card,marks,effects};
 }
