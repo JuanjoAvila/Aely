@@ -737,7 +737,6 @@ for(const platform of ["ios","android","web"]){
   Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,useRef:()=>({current:null}),alertCalendar:{ios:platform==="ios"},
     localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},eur0:String,tf:k=>k,
     dashboardBudgetStats:()=>({budget:100,against:80}),showToast(){},stateDeps:(s,keys)=>keys.map(k=>s[k]),RECIBO_STATE:["fixed","bankTx"]});
-  ctx.vista=ctx.state;
   vm.runInContext("{"+owner+src+"}",ctx);
   assert.equal(flags.size===0,platform==="ios");
   ctx.uid="test";
