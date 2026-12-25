@@ -314,6 +314,18 @@ for (const [que, sin] of [["la primera respuesta llega", 1], ["las dos primeras 
       await A.vuelve(orden); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], [cargo, orden, a, b].join(" "));
     }
   });
+/* Y PUEDE NO LLEGAR NUNCA, con el reloj de B cambiado a mano sin red: nada dice cuánto. Decidir con esa hora salía peor que
+ * no mirarla, así que decide como la versión anterior: gana el que sube, y la hora la pone la nube. */
+for (const [min, ultimo, espera] of [[-60, "B", "15"], [60, "A", "12"]]) for (const quien of ["B no la recibe", "ninguno la recibe"])
+  await test(`la nube no dice su hora (${quien}) y B cambia el reloj ${min} min sin red: manda ${ultimo}, que corrigió el último`, async () => {
+    for (const orden of ORDENES) for (const iba of [0, 5, -5]) for (const siempre of [false, true]) {
+      const w = mundo(), A = w.movil(0), B = w.movil(iba * MIN), calla = () => { B.sinHora = true; A.sinHora = quien !== "B no la recibe"; };
+      if (siempre) calla(); await asienta(w, A, B); calla(); B.red = false; B.desfase += min * MIN; w.nube.t += MIN;
+      const deA = async () => { await A.corrige(12); await A.estado(); w.nube.t += MIN; };
+      if (ultimo === "B") await deA(); await B.corrige(15); w.nube.t += MIN; if (ultimo === "A") await deA();
+      await B.vuelve(orden); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), [espera, espera, espera], [orden, iba, siempre].join(" "));
+    }
+  });
 await test("si la nube no dice nunca su hora, la corrección en cola sube igual", async () => {
   const w = mundo(), A = w.movil(0), B = w.movil(0); await asienta(w, A, B); A.cierra(); A.red = false; A.sinHora = true;
   await A.corrige(12); w.nube.t += MIN; await A.vuelve(); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["12", "12", "12"]);

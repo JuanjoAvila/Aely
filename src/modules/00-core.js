@@ -2339,26 +2339,33 @@ function horaSella(edicion){
 }
 /* `sinHora`: la nube contestó sin decir la suya, y no hay con qué medir. Con una sola respuesta así no se da nada por
    definitivo: la corrección en cola tomaba la hora de subirla y, con el reloj bien, ganaba a la que otro móvil hizo
-   después (25/12/2026). Se cuenta (`x[4]`) y mientras tanto está en duda; a la tercera ya no se espera más. */
+   después (25/12/2026). Se cuenta (`x[4]`) y mientras tanto está en duda; a la tercera ya no se espera más y es una
+   hora a ciegas: el reloj de aquí tal cual, que pudo cambiarse sin red. Entonces se decide como antes de medir
+   relojes: se borra y se da de alta, y la hora la pone la nube. */
 const RELOJ_SIN_HORA=3;
-function horaDudosa(t){ const x=relojSellos()[t]; return Array.isArray(x)&&x[4]>0; }
+function sinHoraNube(t){ const x=relojSellos()[t]; return Array.isArray(x)&&x[4]||0; }
+function horaDudosa(t){ const n=sinHoraNube(t); return n>0&&n<RELOJ_SIN_HORA; }
+function horaCiega(t){ return sinHoraNube(t)>=RELOJ_SIN_HORA; }
 function relojRepasa(ahora, sinHora){
   const todos=relojSellos(), nuevo=relojDesvio(), cerca=function(a,b){ return Math.abs(a-b)<=5000; };
   let toca=false;
   Object.keys(todos).forEach(function(k){
     const x=todos[k]; if(!Array.isArray(x)) return;
     const d=x[1], va=ahora-x[0], sesion=relojFijo()-x[2], enCola=x[3]&&x[3]===relojSesion();
-    if(sinHora){ if(enCola){ if((x[4]=(x[4]||0)+1)>=RELOJ_SIN_HORA) todos[k]=ahora+nuevo; toca=true; } return; }
+    if(sinHora){ if(x[3]&&!horaCiega(k)){ x[4]=(x[4]||0)+1; toca=true; } return; }
     toca=true;
     if(Math.abs(nuevo-d)<=RELOJ_RUIDO) delete todos[k];
     else if(cerca(va,sesion)) todos[k]=x[0]+nuevo;
     else if(cerca(va+nuevo-d,sesion)) todos[k]=x[0]+d;
-    else todos[k]=enCola?Math.min(x[0]+Math.max(d,nuevo),ahora+nuevo):x[0]+[d,nuevo,0].sort(function(a,b){ return a-b; })[1];
+    else if(enCola) todos[k]=Math.min(x[0]+Math.max(d,nuevo),ahora+nuevo);
+    else todos[k]={aprox:Math.min(x[0]+[d,nuevo,0].sort(function(a,b){ return a-b; })[1],ahora+nuevo)};
   });
   if(toca) store.set("mc_sellos",todos);
 }
 // La hora ya repasada de una corrección o una lápida puesta aquí. La de otro móvil, o una que valía, como viene.
-function horaReal(t){ const x=relojSellos()[t]; return typeof x==="number"?x:t; }
+function horaReal(t){ const x=relojSellos()[t]; return typeof x==="number"?x:x&&x.aprox||(horaCiega(t)?x[0]:t); }
+// La que no se pudo saber: por ella no se quita a nadie su versión de un cargo del banco, que antes no se tocaba.
+function horaIncierta(t){ const x=relojSellos()[t]; return !!(x&&x.aprox)||horaCiega(t); }
 function horasReales(at){
   const out=Object.assign({},at);
   Object.keys(out).forEach(function(k){ out[k]=horaReal(out[k]); });
@@ -2831,7 +2838,7 @@ const cloud = (function(){
        Si la fila ya no es la que se corrigió, `pisa(fila)` dice si aun así manda la de aquí (`correccionManda`);
        `cambiada` recibe la versión que había en la nube, con el nombre que se queda.
        → "ok" | "falta" (no está en la nube) | "otra" (otro móvil la cambió) | "borrada" | "choque" (clave
-       única ocupada por otro gasto) | "ajena" (la sesión ya es de otro titular) | null (no salió). */
+       única ocupada por otro gasto) | "ajena" (la sesión ya es de otro titular) | "ciega" (la nube no dice su hora) | null (no salió). */
     async updateExpense(orig, upd, owner, hora, pisa, cambiada){
       if(!sb||!isExpenseUuid(orig&&orig.id))return null;
       const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
@@ -2854,6 +2861,7 @@ const cloud = (function(){
       // La nube contestó sin su hora: se vuelve a preguntar antes de decidir con la de aquí (ver `relojRepasa`).
       for(let i=0;i<RELOJ_SIN_HORA&&horaDudosa(hora);i++)rows=await lee();
       if(!rows.length)return "falta";
+      if(horaCiega(hora))return "ciega";
       const row=rows.length===1&&rows[0];
       if(!row)return "otra";
       const avisa=function(cifrasDe){ if(cambiada)cambiada(Object.assign({},orig,cifrasDe,{merchant:row.comercio||""}),nombreDe(row)); };
@@ -2905,6 +2913,15 @@ const cloud = (function(){
       const otra=await lee();
       if(!otra.length)return "borrada";
       return otra.length===1&&hecha(otra[0])?"ok":"otra";
+    },
+    // Deja escrito que esa fila la subió un móvil que no sabía la hora de la nube (ver `firmaCorreccion`).
+    async firmaCiega(e, owner){
+      const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
+      if(!session||owner&&mcDataUid(session)!==owner||!isExpenseUuid(e&&e.id))return;
+      const r=await sb.from('expenses').select('*').eq('user_id',mcDataUid(session)).eq('id',e.id), row=(r.data||[])[0], nacio=row?Date.parse(row.created_at):NaN;
+      if(!Number.isFinite(nacio)||keyOfExpense(expenseFromRow(row))!==keyOfExpense(e))return;
+      await sb.from('expenses').update({created_at:firmaCorreccion(nacio,true)}).eq('user_id',mcDataUid(session)).eq('id',row.id)
+        .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio);
     },
     // CATEGORÍA en la tabla. Sin esto, `syncCloudExpenses` —que reemplaza los gastos de origen
     // "supabase" con lo que hay en la tabla— pisaba en el siguiente pull cualquier recategorización
@@ -4897,14 +4914,15 @@ function versionesDeGasto(s, faltan, rows){
     // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
     // la de aquí y la suya no se enseña: el gasto desaparecía.
     if(expenseIsTombstoned(vieja,del)) return;
-    if((!isManualExpenseSource(e.source)||!isManualExpenseSource(vieja.source))&&!(correccionFirmada(fila)&&e.corregidoAt)) return;
+    if((!isManualExpenseSource(e.source)||!isManualExpenseSource(vieja.source))&&!(correccionFirmada(fila)&&e.corregidoAt&&!horaIncierta(e.corregidoAt))) return;
     if(horaDudosa(e.corregidoAt)) return; // sin la hora de la nube no se decide todavía
     const cifra=function(k){ return k.split("|").slice(0,2).join("|"); }, mia=cifra(keyOfExpense(e));
     if(cifra(keyOfExpense(vieja))===mia) return;
     let hora=horaReal(e.corregidoAt)||0;
-    if(!hora) puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
+    // A ciegas una de las dos, como la versión anterior: con la retirada más tardía que conste.
+    if(!hora||horaCiega(e.corregidoAt)||subidaACiegas(fila)) puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
     if(!hora) return;
-    if(hora<=nacio+VERSION_MARGEN_MS) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(Object.assign(par,{hora:hora}));
+    if(hora<=nacio+VERSION_MARGEN_MS) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(Object.assign(par,{hora:horaReal(e.corregidoAt)||hora}));
   });
   return out;
 }
@@ -4933,8 +4951,10 @@ function subeVersion(p, owner, subida){
 }
 /* LA FILA QUE ESCRIBIÓ UNA VERSIÓN ANTERIOR (25/12/2026). Borraba y daba de alta: su `created_at` es la hora de SUBIRLA,
    no la de corregir. Al volver la red parecía posterior a una corrección de aquí hecha después, y esta se perdía. Las
-   de ahora van firmadas en los microsegundos, que ninguna cuenta mira; sin firma, esa hora no dice quién corrigió el último. */
-function firmaCorreccion(ms){ return new Date(ms).toISOString().replace("Z","001Z"); }
+   de ahora van firmadas en los microsegundos, que ninguna cuenta mira; sin firma, esa hora no dice quién corrigió el último. Con
+   `ciega` la hora es la de subir, pero la subió un móvil sin hora de la nube: quien la lea decide como la anterior. */
+function firmaCorreccion(ms, ciega){ return new Date(ms).toISOString().replace("Z",ciega?"002Z":"001Z"); }
+function subidaACiegas(fila){ return /\.\d{3}002(?!\d)/.test(String(fila.created_at||"")); }
 function correccionFirmada(fila){ return /\.\d{3}001(?!\d)/.test(String(fila.created_at||"")); }
 /* La cola va a subir una corrección hecha a `hora` y la fila ya no es la que se corrigió (`orig`): ¿manda la de aquí?
    Si nació antes, sí. Si no, firmada es posterior de verdad; sin firma manda el último que sube, como hace la versión
@@ -4962,15 +4982,18 @@ function correccionManda(fila, orig, hora){
      lo decide con `versionesDeGasto` y las lápidas: si otro gasto ocupa el sitio, no toca nada y cada uno
      sigue viendo su versión; si la borraron, no vuelve. */
 function escribeEdicionNube(orig, upd, owner, hora, subida, pisa){
-  if(!isExpenseUuid(orig&&orig.id)||!cloud.updateExpense){
-    // Sin uuid no hay fila que buscar por id: el camino de antes (gastos muy viejos).
+  const deAntes=function(){
     return borrarGastoNube(owner?Object.assign({},orig,{owner:owner}):orig, "gastos-editar").then(function(ok){
       return ok?subirGasto(upd, "gastos-editar", owner).then(function(){ return true; }):false;
     });
-  }
+  };
+  // Sin uuid no hay fila que buscar por id: el camino de antes (gastos muy viejos).
+  if(!isExpenseUuid(orig&&orig.id)||!cloud.updateExpense) return deAntes();
   let nube=null;
   return cloud.updateExpense(orig, upd, owner, hora, pisa, function(vieja,merchant){ nube={vieja:vieja,merchant:merchant}; }).then(function(r){
     if(r==="ok"&&subida) subida(nube?Object.assign({},upd,{nube:nube}):upd);
+    // Sin hora de la nube la pone ella con el alta, como antes: la de un reloj que nadie midió decidía peor (25/12/2026).
+    if(r==="ciega") return deAntes().then(function(ok){ return ok?cloud.firmaCiega(upd,owner).then(function(){ return true; },function(){ return true; }):ok; });
     if(r==="falta"){
       const s=typeof mcLoadRaw==="function"?mcLoadRaw(mcStateKey()):null;
       if(s&&expenseIsTombstoned(upd,expenseDeletedSet(s))) return true;
