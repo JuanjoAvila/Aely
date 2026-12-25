@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.375",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tres tutoriales más con la ardilla",
+   "en": "Three more squirrel tutorials",
+   "ca": "Tres tutorials més amb l'esquirol"
+  },
+  "items": {
+   "es": [
+    "Tres tutoriales nuevos: tus recibos, una deuda de principio a fin y ahorrar para una meta.",
+    "Se practican con datos de prueba: los tuyos no cambian."
+   ],
+   "en": [
+    "Three new tutorials: your bills, a debt from start to finish, and saving for a goal.",
+    "You practise with sample data: yours doesn't change."
+   ],
+   "ca": [
+    "Tres tutorials nous: els teus rebuts, un deute de principi a fi i estalviar per a una meta.",
+    "Es practiquen amb dades de prova: les teves no canvien."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Ve a Ajustes, Tutoriales, y sigue «Tus recibos» hasta el final. BIEN: acaba con su celebración y el recibo de prueba no está en Plan. MAL: el recibo de prueba aparece entre los tuyos, o te quedas sin poder seguir.",
+    "Abre otra vez «Tus recibos» y haz uno de los pequeños, por ejemplo «¿Lo pagáis entre varios?». BIEN: al acabar vuelves a la misma hoja y queda marcado. MAL: no vuelve, o no se marca.",
+    "Haz «Una deuda» y «Ahorra para una meta»; en una de las dos, toca Atrás a medias. BIEN: sales del tutorial y tus deudas y metas siguen igual. MAL: algo tuyo cambia, o la app se cierra."
+   ],
+   "en": [
+    "Go to Settings, Tutorials, and follow «Your bills» to the end. RIGHT: it ends with its celebration and the sample bill isn't in Plan. WRONG: the sample bill shows up among yours, or you get stuck.",
+    "Open «Your bills» again and do one of the short ones, such as the one about sharing a bill. RIGHT: you go back to the same sheet and it's ticked. WRONG: you don't go back, or it isn't ticked.",
+    "Do the debt one and the savings goal one; in one of them, tap Back halfway. RIGHT: you leave the tutorial and your debts and goals are the same. WRONG: something of yours changes, or the app closes."
+   ],
+   "ca": [
+    "Ves a Ajustos, Tutorials, i segueix «Els teus rebuts» fins al final. BÉ: acaba amb la seva celebració i el rebut de prova no és a Pla. MALAMENT: el rebut de prova surt entre els teus, o et quedes sense poder seguir.",
+    "Obre un altre cop «Els teus rebuts» i fes-ne un dels petits, per exemple el de pagar-lo entre diversos. BÉ: en acabar tornes al mateix full i queda marcat. MALAMENT: no hi torna, o no es marca.",
+    "Fes el del deute i el de la meta; en un dels dos, toca Enrere a mitges. BÉ: surts del tutorial i els teus deutes i metes segueixen igual. MALAMENT: canvia alguna cosa teva, o l'app es tanca."
+   ]
+  }
+ },
+ {
   "v": "4.26.374",
   "d": "2026-12-26",
   "t": {

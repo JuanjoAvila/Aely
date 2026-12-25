@@ -1,3 +1,9 @@
+## [4.26.375] — 2026-12-26 · Candidata de beta: tutoriales de recibos, deuda y meta
+
+- **Tres guías nuevas** (`src/lazy/tutoriales-plan.js`, dentro de `tutoriales.js`): «Tus recibos» con cuatro pequeñas, «Una deuda» y «Ahorra para una meta». La lista, el alta del recibo y «¿Te llega?» son las piezas de verdad con estado inventado, `set` vacío y `ensayo:true`; lo que coge candado (alta de deuda o meta, aportar, fichas) se pinta con sus clases, porque montarlo bloquearía Atrás.
+- **Cartera, línea de deudas** (`.v4-legend-deuda`, shell): la zona táctil de «Bienes» baja 6,5 px y se metía en la línea nueva de la 4.26.374; tocar su borde de arriba apagaba Bienes. Ahora la línea se pinta encima.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.374] — 2026-12-26 · Candidata de beta: en Cartera, las deudas en su propia línea
 
 - **Tarjeta «Patrimonio neto»** (`CarteraTab`, 14; `.v4-legend-lineas`, shell): una línea por cosa a todo el ancho, con el importe a la derecha. Las deudas iban en una frase pequeña bajo la leyenda y no se veían; ahora son la última línea, con el mismo `totals.debtTotal`. No es botón y solo sale con todo encendido, porque una selección parcial no las descuenta. Sin deudas, no sale.

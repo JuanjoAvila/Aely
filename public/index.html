@@ -1024,8 +1024,9 @@
   .v4-legend.v4-legend-lineas:has(>.v4-legend-btn){display:flex;flex-direction:column;gap:2px;}
   .v4-legend-lineas>.v4-legend-btn{display:flex;width:100%;justify-self:stretch;}
   .v4-legend-lineas .v4-legend-nom{margin-right:auto;padding-right:12px;}
-  /* Las deudas no son botón: misma línea, en gris, con el punto coral de lo que se debe. */
-  .v4-legend-deuda{display:flex;align-items:center;width:100%;padding:6px 0;color:var(--muted);font-size:12.5px;font-weight:650;}
+  /* Las deudas no son botón: misma línea, en gris, con el punto coral de lo que se debe. El relative las
+     pinta encima de la zona táctil de Bienes, que baja 6,5 px y apagaba Bienes al tocar aquí (25/12/2026). */
+  .v4-legend-deuda{position:relative;display:flex;align-items:center;width:100%;padding:6px 0;color:var(--muted);font-size:12.5px;font-weight:650;}
   .v4-legend-deuda b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;flex:none;}
   .v4-seg{display:flex;gap:4px;background:var(--sur);border:1px solid var(--line-soft);border-radius:16px;padding:4px;margin-bottom:14px;}
   .v4-seg-btn{flex:1;min-height:46px;border-radius:12px;font-size:13.5px;font-weight:700;color:var(--muted);padding:6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
@@ -42025,7 +42026,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="816d12314dbddc3f081b959bab191e0d89e31f9486ec79198255a144ad0848ed";
+var _rnSha="2993844e9a2daf90fda91b7a3ac7285b53a5be842baa75cfd0dcd037416e2080";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
