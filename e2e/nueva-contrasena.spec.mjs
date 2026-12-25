@@ -3,6 +3,7 @@
  * y con la nube por red, en un navegador limpio, en uno con otra cuenta y con la app abierta en otra pestaña. */
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
+import { crea, saltar } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 120_000, mode: "parallel" });
 
@@ -42,12 +43,8 @@ async function sinToken(page) {
 async function pon(page, clave) { await page.locator('input[autocomplete="new-password"]').fill(clave); await guardar(page).click(); }
 async function alta(page) { // la cuenta 1, con 80 € en efectivo
   await page.goto("/"); await lista(page);
-  await page.locator(".v4-ob-link").nth(1).click();
-  await page.locator('input[type="email"]').fill(UNO); await page.locator('input[type="password"]').fill(CLAVE);
-  await page.getByTestId("auth-accept").locator("input").check();
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.getByTestId("auth-title")).toHaveCount(0);
-  await page.locator(".v4-ob-skip").click();
+  await crea(page, UNO, CLAVE);
+  await saltar(page).click();
   await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await expect(page.locator(".tour-wrap")).toHaveCount(0);
   await page.getByRole("button", { name: "Entendido" }).first().click({ timeout: 1500 }).catch(() => {});
@@ -77,11 +74,11 @@ test("la contraseña va delante; la bienvenida, después; y al ponerla no se vue
   const x = await monta(context); await page.goto(enlace(ID2)); await lista(page);
   await expect(nueva(page)).toBeVisible(); await expect(page.getByTestId("auth-nueva")).toContainText(DOS);
   await sinToken(page);
-  expect(await page.locator(".v4-ob-skip").evaluate((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), "la bienvenida queda tapada").toBe(false);
+  expect(await saltar(page).evaluate((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), "la bienvenida queda tapada").toBe(false);
   await pon(page, NUEVA);
   await expect(page.locator(".toast")).toContainText("Contraseña actualizada"); await expect(nueva(page)).toHaveCount(0);
   expect(x.cambios).toEqual([[ID2, NUEVA]]);
-  await expect(page.locator(".v4-ob-skip")).toBeVisible();
+  await expect(saltar(page)).toBeVisible();
   await page.reload(); await lista(page); await page.waitForTimeout(3000);
   await expect(nueva(page)).toHaveCount(0);
 });

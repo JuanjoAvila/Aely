@@ -29,7 +29,7 @@ export const PAQUETE_FIJO = {
     // Que arranque y que no salga nada fuera.
     "check-syntax", "ota-firma", "guard-privacy", "security",
     // Guardar y mezclar sin perder.
-    "persist-commit", "state-merge-3way", "pull-sin-cambios", "merge-expenses-cloud", "expense-id-cloud",
+    "persist-commit", "state-merge-3way", "pull-sin-cambios", "pull-a-ratos", "merge-expenses-cloud", "expense-id-cloud",
     "compras-identicas-ids", "backup-snapshot", "goals-three-way", "pr297-r2-plan-sync",
     "fin04-first-pull", "fin04-commit", "fin04-plan-three-way",
     // Otra cuenta.
@@ -53,7 +53,7 @@ export const PAQUETE_FIJO = {
 /* Los 10 minutos: plan 0:30 + preparar la máquina 1:40 + trozo + veredicto y publicar 1:00, más las
    colas (medido en el run 51050345392). Queda sitio para trozos de hasta 330 s. El suelo del paquete
    fijo es otra-cuenta: 944 s de worker en un solo fichero, 264 s de reloj con los 4 workers. El corte de cada
-   trozo (TOPE_S en beta.yml) es 1,8 veces esto o más: con 330 s para lo que tardaba 385 no se publicaba nunca. */
+   trozo (TOPE_S en beta.yml) es 4 veces esto o más: es para algo colgado, no para una beta lenta. */
 export const TOPE_TROZO_S = { unit: 180, e2e: 330 };
 /* Medido en el run 51158290732: los workers van ocupados al 82 %, y abrir la app y Playwright son 10 s. */
 const OCUPACION = 0.82, ARRANQUE_S = 10;
@@ -225,7 +225,13 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
     catch (e) { if (vigente) throw e; avisos.push(e.message + " (ya corregida)"); continue; }
     deno ||= l.deno;
     for (const s of l.e2e) {
-      if (esPerf(s)) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
+      // Solo frena la lista vigente. Una ya corregida sigue en el historial, y con el error fijo ningún
+      // commit posterior podía salir de ahí (la 4.26.350, 24/12/2026). No tapa nada: aquí nunca corre.
+      if (esPerf(s)) {
+        if (vigente) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
+        avisos.push(ruta + ": " + s + " es de rendimiento, corre con la suite entera (ya corregida)");
+        continue;
+      }
       if (enDisco(s)) { e2e.add(s); continue; }
       // También si se borró o se renombró después: la lista vigente promete una prueba que nadie corre.
       if (vigente) throw new ErrorLista(ruta + " nombra " + s + " y no existe: si se borró o cambió de nombre, corrige esa lista");
@@ -246,8 +252,9 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   };
   const { segundos } = trabajosRapidos(plan);
   for (const [k, s] of Object.entries(segundos))
-    if (s > TOPE_TROZO_S[k]) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
-      " s y el tope es " + TOPE_TROZO_S[k] + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
+    // Avisa y corren todas igual: el 25/12/2026 la 4.26.360, terminada, se quedó sin publicar por 182 s frente a 180.
+    if (s > TOPE_TROZO_S[k]) avisos.push("las pruebas de " + k + " pasan de los 10 minutos: el trozo más largo son " + s +
+      " s y lo normal son " + TOPE_TROZO_S[k] + ". Corren todas y se publica igual, solo tarda más");
   return { plan, avisos, listas };
 }
 

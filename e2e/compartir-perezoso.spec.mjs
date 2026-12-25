@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { readFileSync } from "node:fs";
+
+const VERSION = /APP_VERSION:\s*"([^"]+)"/.exec(readFileSync(new URL("../public/index.html", import.meta.url), "utf8"))[1];
 
 /* i307 (20/12/2026): «Compartir cartera» y el conversor de monedas salen del index a
    public/compartir-datos.js y public/conversor.js (puerta común `PuertaTrozo`, 15-import-hoja).
@@ -23,7 +26,7 @@ const enCache = (page, f) => page.evaluate(async (f) => {
 }, f);
 async function esperaPrecache(page) {
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
-  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
+  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js", "copias.js", "paneles.js", "tour.js", "panel-beta.js", "viaje.js", "compartido.js", "ayuda.js", "proyeccion.js", "brokers.js", "informe.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
 }
 const filaCompartir = async (page) => {
   const fila = page.locator(".set-row", { hasText: "Compartir cartera" }).first();
@@ -167,6 +170,61 @@ test("Compartido y un viaje no van en el index y abren sin red la primera vez, i
   expect(errores).toEqual([]);
 });
 
+test("«Pregúntame» no va en el index y abre y contesta sin red la primera vez", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seedLoggedInDashboard(page);
+  await page.goto("/");
+  await recargaSinRed(page, context);
+  expect(await enElIndex(page, "HelpAssistant")).toBe(false);
+  await page.locator(".page-live .ardilla").click();
+  const hoja = page.locator('[data-sheet="help"]');
+  await expect(hoja).toBeVisible({ timeout: 10_000 });
+  await hoja.locator("#help-question").fill("¿Dónde añado el efectivo?");
+  await hoja.locator(".aely-help-send").click();
+  await expect(hoja.locator(".aely-help-phrase")).not.toBeEmpty();
+  await expect(hoja.getByTestId("help-cta")).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("la proyección de las inversiones no va en el index y se despliega sin red la primera vez", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seedLoggedInDashboard(page, { settings: { lang: "es", autoPrices: false },
+    investments: [{ id: "fondo", name: "Fondo inventado", ent: "myinvestor", cost: 900, value: 1000 }] });
+  await page.goto("/");
+  await recargaSinRed(page, context);
+  expect(await enElIndex(page, "Projection")).toBe(false);
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  await page.getByRole("button", { name: /Ver todas tus inversiones/i }).click();
+  await page.locator("[data-inv-projection-card] button.v4-mov").click();
+  await expect(page.locator("[data-inv-projection] input[type=range]")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("[data-inv-projection]")).toContainText("€");
+  expect(errores).toEqual([]);
+});
+
+test("el informe del mes no va en el index y enseña la imagen sin red la primera vez", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await abrirAjustes(page);
+  await recargaSinRed(page, context);
+  expect(await enElIndex(page, "informeMes")).toBe(false);
+  await page.evaluate(() => shareMonthReport(mcLoadRaw(mcStateKey()), { netWorth: 0 }));
+  await expect(page.locator(".askback.ask-preview img.ask-img")).toBeVisible({ timeout: 10_000 });
+  expect(errores).toEqual([]);
+});
+
+test("el informe del mes sin fichero: avisa de que no hay conexión y no se cae", async ({ browser }) => {
+  const context = await browser.newContext({ serviceWorkers: "block" }), page = await context.newPage(), errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await page.route(/\/informe\.js/, (r) => r.abort());
+  await abrirAjustes(page);
+  expect(await page.evaluate(() => new Promise((ok) => shareMonthReport(mcLoadRaw(mcStateKey()), { netWorth: 0 }, ok)))).toMatch(/Sin conexión/);
+  await expect(page.locator(".botnav")).toBeAttached();
+  expect(errores).toEqual([]);
+  await context.close();
+});
+
 /* Red colgada (Chatin, 23/12/2026): la petición no contesta ni bien ni mal. Sin service worker, para tener la petición en
    la mano; las demás pantallas que van aparte, con la misma puerta, en tests/puerta-trozo. */
 test.describe("con la red colgada", () => {
@@ -208,7 +266,8 @@ test.describe("con la red colgada", () => {
   ]) for (const llega of [true, false]) test(`precarga en reposo sin contestar, ${nombre}: ${llega ? "se toca a los 7 s, llega a los 8,1 y abre" : "colgada de verdad, abre con un reintento"}`, async ({ page }) => {
     const errores = [], pedidas = []; let t0 = 0;
     page.on("pageerror", (e) => errores.push(e.message));
-    await page.addInitScript(() => { localStorage.setItem("_mcChannel", "beta"); });
+    // Con la apertura de esta versión ya apuntada: el apuntador de la beta (e2e/beta-tirones) pide panel-beta.js antes que la precarga.
+    await page.addInitScript((v) => { localStorage.setItem("_mcChannel", "beta"); localStorage.setItem("_mcTironesV", v); }, VERSION);
     await seedLoggedInDashboard(page, { settings: { lang: "es", autoPrices: false }, shared: [VIAJE] });
     await page.route(new RegExp("/" + fichero.replace(".", "\\.")), (r) => { pedidas.push(r); if (pedidas.length > 1) return r.continue(); t0 = Date.now(); });
     await page.goto("/");
