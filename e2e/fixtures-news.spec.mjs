@@ -1,9 +1,5 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
-import { sellarCsp } from "../scripts/csp-sellar.mjs";
-
-// La página que se publica lleva sellada la huella de cada script: si la prueba cambia uno, se vuelve a sellar, o el navegador no lo ejecuta.
-const resellar=(antes,html)=>/'sha256-/.test(antes)?sellarCsp(html).html:html;
 
 async function openVersion(page, version, seenVersion, paused = false) {
   const now = new Date("2026-09-15T12:00:00Z");
@@ -13,8 +9,8 @@ async function openVersion(page, version, seenVersion, paused = false) {
   // Se sella la respuesta que recibe el navegador, sin cambiar la app ni los ficheros generados.
   await page.route("**/", async route => {
     const response = await route.fetch();
-    const html = await response.text(), body = html.replace(/APP_VERSION:\s*"[^"]*"/, "APP_VERSION: " + JSON.stringify(version));
-    await route.fulfill({ response, body: resellar(html, body) });
+    const body = (await response.text()).replace(/APP_VERSION:\s*"[^"]*"/, "APP_VERSION: " + JSON.stringify(version));
+    await route.fulfill({ response, body });
   });
   await page.addInitScript(() => {
     window.__newsWasMounted = false;

@@ -52,7 +52,7 @@ test("sin recibos: la tarjeta va encima de las pestañas, como con recibos", asy
   expect(await y(page.getByTestId("plan-summary"))).toBeLessThan(await y(page.locator('.page-scroll-host .v4-seg-btn[data-seg="recibos"]')));
   await expect(cifra(page)).toHaveText(/^0,00\s€$/);
 });
-for (const [lang, titulo, boton] of [["en", /september/i, "Where your pay goes"], ["ca", /setembre/i, "On va el teu sou"]]) {
+for (const [lang, titulo, boton] of [["en", /september/i, "Where your salary goes"], ["ca", /setembre/i, "On va la teva nòmina"]]) {
   test(`sin recibos: textos en ${lang}`, async ({ page }) => {
     await abreRecibosVacio(page, { settings: { ...settings, lang } });
     await expect(page.getByTestId("plan-summary").locator(".v4-micro")).toHaveText(titulo);

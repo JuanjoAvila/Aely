@@ -928,6 +928,47 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
+### El chat de la ardilla: `public/chat.js`, fuera del bundle (23/12/2026)
+
+La hoja que abre la ardilla de Inicio. Cuatro ficheros de `src/lazy/`: `chat-cifras.js` (las cuentas, puras), `chat-ardilla.js`
+(ella: el vuelo del círculo a la cabecera, mirar, asomarse), `chat.js` (hoja, hilo y `window.MC_CHAT`, cuyo contrato va en su
+cabecera) y `chat-preguntas.js` (las tres preguntas). **Ninguna cifra se calcula en el chat:** salen de `dashboardBudgetStats`,
+`cycleTiming` y `cyclePaceState` (Inicio), `planChargesMonth` (Recibos) y `categorySpentByMonth` (Categorías de Gastos); si una
+pantalla cambia su cuenta, el chat cambia con ella. «¿En qué se me va?» compara meses naturales cerrados: el mes en curso y un
+primer mes a medias no sirven para decir que algo ha subido. Sin ningún mes cerrado ni gastos en este, enseña el último mes con
+gastos y lo nombra. Lo que no se sabe sale «—» con el porqué.
+
+`HelpAssistant` (16) sigue llevando lo de siempre (órdenes, temas, permiso de la IA) y le pasa al chat su respuesta ya pintada;
+lo que se pregunta con los botones no sale del móvil. `chat.js` se pide al posar el dedo, no al arrancar; si no llega, se
+espera 900 ms y se abre la hoja de ayuda de siempre: nunca un toque sin respuesta. Mientras espera, «atrás», cambiar de pestaña o
+de cuenta lo anulan. Las respuestas leen los datos de ahora (`helpSnapAhora`), no los de cuando se abrió la hoja. Ampliar el chat es llamar a `MC_CHAT` desde
+otro fichero, sin tocar estos.
+
+**Las que han subido: `public/chat-bajas.js`** (24/12/2026). `chat-bajas.js` (cuentas, vigilancia, aviso) y `chat-bajas-hoja.js`
+(sus hojas); la puerta, `chat-bajas-puerta.js`, va al final de `chat.js`. Aparte porque el aviso tiene que llegar sin abrir el
+chat: `App` (11) lo pide solo si hay algo vigilado y, con cuenta, después de leer la nube. Los cobros son los de `csModelo`
+(calendario). Guarda dos listas en el estado, unidas por `id` en `fusionarEstado3`: `subsVigila` (qué se vigila y desde qué
+día) y `subsAvisado` (la huella de los cargos ya avisados). Van separadas: en la misma fila, quitar la vigilancia en un móvil
+mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
+
+### La primera apertura y los tutoriales: `public/tutoriales.js`, fuera del bundle (24/12/2026)
+
+Cuatro ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mirar; y su CSS), `tutoriales-guia.js` (el velo, la luz, el
+bocadillo y pasar de paso), `tutoriales-bienvenida.js` (las cinco pantallas de quien abre la app por primera vez, con crear cuenta y
+entrar dentro) y `tutoriales.js` (Ajustes → Tutoriales). En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
+
+`Onboarding` pinta un fondo en `#root`, y con él se retira la pantalla de carga; la bienvenida cuelga del `body`. Quien guarda el tope y
+da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:false`; `__mcBootReady` espera entonces a este fichero.
+
+**Un guiado enseña, no hace.** «Conecta tu banco» usa pantallas de prueba con bancos inventados (leer uno de verdad gastaría una de las
+pocas lecturas al día que da PSD2). «Apunta un gasto» monta la hoja real, `ApuntarSheet`, con `ensayo` y un estado inventado, y la guía
+nunca pulsa su botón. Lo que se toca encima de Inicio cae en una capa transparente. Los hechos se guardan en `micartera_tut_hechos`
+(solo en ese móvil); ninguna otra cosa se escribe.
+
+Para añadir uno: su línea en `ttLista` (textos `tt_*` en 01, en los tres idiomas), su dibujo en `TT_DIB`, sus pasos en `JUEGO` y su
+celebración en `fiesta`. Un paso dice dónde ocurre (`pag`, `capa`), qué se ilumina (`foco`, `aro`), qué pasa al tocarlo y su texto. Sin
+pasos en `JUEGO`, la tarjeta abre solo su hoja con la explicación.
+
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
 
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
@@ -952,7 +993,9 @@ Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.j
 hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
 un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
-(`detectSubscriptions`) sigue en 01. `trozosCalienta` los deja leídos en reposo,
+(`detectSubscriptions`) sigue en 01. Y qué marca es cada nombre: `src/lazy/marcas.js` (la única tabla nombre → marca, nombre
+limpio y logo) y `marcas-trazos.js` (los trazos, que genera `npm run logos:inv`; los que no traen los paquetes, con su origen y licencia, en `scripts/marcas-cuadro.mjs`) → `public/marcas.js`. Quien lo pinta es
+`IconoDe` (02), con el icono de la categoría si no llega. `trozosCalienta` los deja leídos en reposo,
 ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
 
 «Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
@@ -965,6 +1008,9 @@ Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, 
 `mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
 «Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
 `build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
+Las demás respuestas van en el mismo fichero como `[{id, e}]` (nunca `e` y `v` en la misma fila), con `e` de:
+`dato`, `sabido`, `ayuda`, `apuntada`, `no`, `banco`, `borrar`, `fuera`. Frases fijas y aprobadas, sin servidor:
+el arreglo gana a la respuesta, manda la última y una `e` desconocida (o una app anterior) enseña «Enviado».
 
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
@@ -1325,23 +1371,9 @@ La app usa `React.createElement` directo. Meter JSX + Babel en el navegador prov
 **Tests:** unit (Node), Deno (Edge Functions), Playwright E2E — ver [TESTING.md](TESTING.md).
 
 ### 3. Service Worker stale-while-revalidate
-Caché al instante + revalidación en segundo plano para iconos, notas y avisos. Cadena de versión sellada en CI.
-La portada, sus trozos (`public/*.js` sacados del index), `vendor/` y los textos de `i18n/` van en paquete: el worker
-lee de la portada recién bajada qué piezas pide, las baja a memoria y comprueba que son de esa versión por el sello que
-`stamp-version` pone en la portada (`data-mc`), en los trozos (`/*mc:…*/`) y en los textos (`_v`). Si falta una, aunque
-sea un 404, o es de otra versión, no guarda nada, no se activa y no borra lo anterior; un icono o un logo no frenan.
-Antes de bajar nada copia la portada anterior a `mc-antes`, porque el worker de la 4.26.330 pisa la suya: con ella
-`mcVersionEntera` (`12-boot.js`) vuelve a la anterior entera. El paquete se sirve solo de su
-propia caché. Una versión entra entera con el botón «Nueva versión» o al cerrar y abrir, no al recargar; si la descarga se corta, sigue
-la anterior entera y se reintenta al abrir (`tests/sw-trozos-sin-red`). Los dos botones «Recargar» de emergencia
-también dejan pasar a la que espera.
-Queda un caso sin anterior que reponer: el worker viejo pisa sus dos portadas («./» y «./index.html») y el nuevo no llega
-a bajar. Se ve la portada nueva con sus datos y se puede apuntar; `mcPon` (`shell.html`) lee el sello de cada trozo antes de
-ejecutarlo y el de otra versión cuenta como que falta. La pantalla que falta dice «Actualización incompleta», con
-«Reintentar» (`useTrozo`, `15-import-hoja.js`), y no guarda nada. Al volver la red se completa sola, sin recargar
-(`_mcMedias`, `12-boot.js`): lo bajado se copia a la caché que contesta (`_mcLlena`), porque Chromium puede tardar 5 minutos en dejar
-entrar al worker nuevo si el viejo recibe una petición justo al pararse; por eso la orden espera a que no haya piezas en camino
-(`_mcEntra`). Con la versión entera y sin red, el aviso sigue siendo «Sin conexión».
+Caché al instante + revalidación en segundo plano. Cadena de versión sellada en CI.
+Un index nuevo solo se guarda cuando sus trozos (`public/*.js` sacados del index) ya están guardados, y un worker
+nuevo no se instala sobre otro si le falta alguno: sin red queda la versión anterior entera (`tests/sw-trozos-sin-red`).
 
 **Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
 abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al
