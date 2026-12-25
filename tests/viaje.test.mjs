@@ -1176,6 +1176,20 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     assert.equal(f.destinos.find(x=>x.id==="d_ana").revertSaldo,2000);
     assert.ok(g.ok); assert.equal(saldo(g.state,"d_ana"),20); assert.equal(saldo(g.state,"d_marta"),50);
   });
+  test("367e: el mismo Bizum en dos deudas y se deshace una: solo vuelve esa, la otra sigue pagada",()=>{
+    const dos=cp(partida(30,bz("b1",30))); dos.debts.push(Object.assign(cp(dos.debts[0]),{id:"d_bea",name:"Bea"}));
+    dos.expenses[0].merchant="Bizum"; // sin nombre: vale para las dos
+    const base=sellos(dos), pon=(id,t)=>Object.assign(c.deudaAplicarPropuesta(base,base.expenses[0],id),{_savedAt:t}), A=pon("d_bea",2000), B=pon("d_ana",3000);
+    for(const [l,r] of [[A,B],[B,A]]) for(const [mia,otra,mov] of [["d_ana","d_bea",B],["d_bea","d_ana",A]]){
+      const junto=subido(une(l,r)); assert.equal(saldo(junto,"d_ana")+saldo(junto,"d_bea"),0);
+      const x=Object.assign(c.deudaDeshacerPago(junto,c.deudaPagoDeshacerDe(base,mov,mia,"b1")),{_savedAt:Date.now()+5000});
+      for(const f of [x,une(cp(x),junto),une(cp(junto),x)]){
+        assert.equal(saldo(f,mia),30); assert.equal(saldo(f,otra),0);
+        assert.equal(f.reciboNo.map(c.pagoDecLee).filter(Boolean).map(y=>y.d).join(),otra);
+        assert.equal(c.deudaPropuestas(f).length,0,"ya cuenta en la otra");
+      }
+    }
+  });
   test("367d: con el saldo cambiado a mano o sin la deuda en el otro móvil, el Bizum que se cae al juntar también vuelve",()=>{
     const base=partida(100,bz("b1",30)), A=si(base,"b1",2000), B1=si(base,"b1",3000), B=deshace(B1,base,B1,"b1",Date.now()+5000);
     // A pagó además 10 a mano: 100 - 10. Lo hizo solo A, así que manda A, sin aviso.

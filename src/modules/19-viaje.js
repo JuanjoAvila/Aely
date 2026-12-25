@@ -432,7 +432,10 @@ function deudaDeshacerPago(state, u){
   if(u.conf){ if(!decs.some(function(x){ return x.c===String(u.conf); })) return state; }
   else if(decs.length) return state;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===u.debtId; });
-  const fuera=[ok].concat(decs.map(function(x){ return x.k; })), sin=reciboNoPon(state,fuera,false,Date.now());
+  // El mismo cargo puede estar dado por pago de OTRA deuda en otro móvil: ahí sigue contando, así que su marca se queda.
+  // Sin ella se retiraba también ese asiento y la otra deuda se quedaba a 0 sin ningún pago (367e, 25/12/2026).
+  const enOtra=pagoDecDe(state,u.bankId).some(function(x){ return x.t==="d"&&x.d!==String(u.debtId); });
+  const fuera=(enOtra?[]:[ok]).concat(decs.map(function(x){ return x.k; })), sin=reciboNoPon(state,fuera,false,Date.now());
   let debts=state.debts;
   if(d){
     let nd, devuelto=+(Number(u.antes.value)-Number(u.despues.value)).toFixed(2);
