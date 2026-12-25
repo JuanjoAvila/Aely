@@ -2206,22 +2206,27 @@ function mcCalentarCapa(el){
    Tampoco hay ya un tope de esperas: agotado, el ensayo se hacía igual, justo con el dedo puesto. */
 /* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
    gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
-let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+let _mcDedos=-1, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
 const _mcEnsayos=[];
 let _mcEnsayoGen=0;
 function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
     window.addEventListener("mc-splash-gone",function(){ _mcGestoMs=_mcEntradaMs=performance.now(); },{once:true});
+    // Inicio cuelga de este otro aviso: si al posarse ella él ya está deslizando, repinta cuando pare. La cifra ya es la buena.
+    addEventListener("mc-suelo",()=>mcEnCalma(()=>dispatchEvent(new Event("mc-posada"))));
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
     window.addEventListener("touchend",marca,o);
     window.addEventListener("touchcancel",marca,o);
     window.addEventListener("scroll",function(){ _mcGestoMs=performance.now(); },o);
+    document.addEventListener("visibilitychange",()=>{ while(document.hidden&&_mcCola[0]) _mcSale(); });
   }catch(e){}
 })();
 function mcGestoVivo(){ const ya=performance.now(); return _mcDedos>0||ya-_mcGestoMs<(ya-_mcEntradaMs<12000?2500:600); }
+// Lo mismo para lo que repinta al abrir (`mcEnCalma`), pero solo si él ya ha tocado (`_mcDedos` nace en -1): el scroll que hace sola la app no cuenta.
+function mcMoviendo(quieto){ const ya=performance.now(); return _mcDedos>=0&&ya-_mcEntradaMs<12000&&(_mcDedos>0||ya-_mcGestoMs<quieto); }
 function mcEnsayar(el){ if(_mcEnsayos.push(el)===1) mcEnsayaUno(_mcEnsayoGen); }
 // Cambia quien mira la app: la cola se vacía y el turno que quedara esperando ya no vale.
 function mcEnsayosFuera(){ _mcEnsayos.length=0; _mcEnsayoGen++; }
