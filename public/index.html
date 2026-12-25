@@ -39817,7 +39817,9 @@ function pagoConflictoFoto(state, bankId){
         const bal=debtBalance(d), amt=Math.min(+(importe/100).toFixed(2),bal);
         const apl=amt>0?deudaAmortizada(d,bal,amt):d;
         item.applyValue=apl.value; item.applySaldo=vjCents(debtBalance(apl));
-        item.applySettledAt=apl.settledAt||null; item.applyMonths=apl.months!=null?apl.months:null;
+        // Solo si queda liquidada, no la hora: con ella dentro la foto cambiaba sola a cada milisegundo y
+        // «Guardar» contestaba siempre que algo había cambiado (montaje 4.26.367).
+        item.applyLiquida=!!(apl.settledAt&&apl.settledAt!==d.settledAt); item.applyMonths=apl.months!=null?apl.months:null;
         item.applyCent=Math.round(amt*100);
       }
       return item;
@@ -39869,10 +39871,9 @@ function pagoConflictoGuardar(state, foto, eleccion, ahoraOpt){
         if(df.tipo==="d"&&df.applyCent>0){
           debts=debts.map(function(d){
             if(!d||String(d.id)!==df.id) return d;
-            const nd=Object.assign({},d,{value:df.applyValue});
-            if(df.applySettledAt) nd.settledAt=df.applySettledAt; else delete nd.settledAt;
-            if(df.applyMonths!=null) nd.months=df.applyMonths;
-            return nd;
+            // La misma cuenta que hizo la foto, ya comprobada idéntica. Copiar los campos a mano perdía
+            // `restoDe`: con el plazo agotado la hoja prometía 1 € pendiente y la deuda se quedaba en 0.
+            return deudaAmortizada(d,debtBalance(d),df.applyCent/100);
           });
           debtsTocadas=true;
           poner.push(DEUDA_PAGO_OK+"|"+foto.bankId);

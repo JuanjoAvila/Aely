@@ -945,5 +945,39 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
   });
 }
 
+/* Montaje 4.26.367: la hoja abierta con calma. La foto llevaba dentro la hora, y copiar a mano los campos de
+   la deuda perdía la marca del resto. */
+{
+  const conf=(d2,amount)=>({debts:[{id:"d1",name:"Ana",value:30},Object.assign({id:"d2",name:"Marta"},d2)],shared:[],accounts:[],fixed:[],
+    expenses:[{id:"b1",date:"2026-12-20T10:00:00Z",amount,merchant:"Movimiento",category:"otros",source:"ob",ent:"banco_a"}],
+    reciboNo:[c.pagoResClave("b1","r1","d|d2","ok",1,["d|d1","d|d2"])],reciboNoAt:{}});
+  const pasaRato=()=>{ const h=Date.now()+20; while(Date.now()<h); };
+  const d2de=s=>s.debts.find(d=>d.id==="d2");
+  const hoy=c.madridYmdParts(Date.now()), ym=hoy.y*12+hoy.m-1;
+  test("montaje 367: elegir con calma guarda, y un cambio de verdad sigue sin guardarse",()=>{
+    [[30,0],[100,70]].forEach(([value,queda])=>{
+      const s=conf({value},30), foto=c.pagoConflictoFoto(s,"b1");
+      pasaRato();
+      const r=c.pagoConflictoGuardar(s,foto,{winKey:"d|d2",acciones:{}});
+      assert.equal(r.ok,true,"con "+value+" no guarda por el reloj");
+      assert.equal(c.debtBalance(d2de(r.state)),queda);
+      assert.equal(!!d2de(r.state).settledAt,queda===0);
+      assert.equal(c.debtBalance(r.state.debts[0]),30,"la otra deuda no se toca");
+      const otro=conf({value:value+1},30);
+      assert.equal(c.pagoConflictoGuardar(otro,foto,{winKey:"d|d2",acciones:{}}).stale,true);
+    });
+  });
+  test("montaje 367: con el plazo agotado queda justo lo que prometía la hoja",()=>{
+    [30,99,99.95,100].forEach(imp=>[{},{value:380,balloon:80}].forEach(x=>{
+      const s=conf(Object.assign({value:300,monthly:100,months:2,asOf:ym-4},x),imp);
+      const foto=c.pagoConflictoFoto(s,"b1"), f=foto.destinos.find(d=>d.id==="d2");
+      const r=c.pagoConflictoGuardar(s,foto,{winKey:"d|d2",acciones:{}});
+      assert.equal(r.ok,true);
+      assert.equal(f.applySaldo,10000-Math.round(imp*100));
+      assert.equal(Math.round(c.debtBalance(d2de(r.state))*100),f.applySaldo,"pago de "+imp);
+    }));
+  });
+}
+
 console.log(`\n${total} ok, ${fallos} fallos`);
 if(fallos) process.exit(1);
