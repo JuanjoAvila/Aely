@@ -172,6 +172,24 @@ test("informe: con la vista previa abierta entra otra cartera, y Guardar no guar
   const M = movil(DIA, estado()); M.informe(); await M.llega(); await M.blob(); M.usuario("b"); M.preguntas[0].ok(true); await respira();
   assert.equal(M.guardados.length, 0); assert.equal(M.avisos.length, 1);
 });
+/* 25/12/2026, visto en la nube (1 de 3.617) y repetido 2 de 16 en el PC: `online` llega antes de que la red conteste, la petición de
+   ese instante falla y la siguiente era al minuto. */
+test("vuelve la red: se pide en el momento y tres veces más, y al parar no queda ninguna", () => {
+  const src = /\nfunction trozoInsiste\(f\)\{[\s\S]*?\n\}/.exec(lee("src/modules/15-import-hoja.js"))[0];
+  let ahora = 0, id = 0, cola = [], veces = [];
+  const oyen = {}, on = (n, f) => { oyen[n] = f; }, off = (n, f) => { if (oyen[n] === f) delete oyen[n]; };
+  const c = vm.createContext({ window: { addEventListener: on, removeEventListener: off }, document: { hidden: false, addEventListener: on, removeEventListener: off }, navigator: {},
+    setInterval: () => 1, clearInterval() {}, setTimeout: (f, ms) => { cola.push({ id: ++id, f, a: ahora + ms }); return id; }, clearTimeout: (n) => { cola = cola.filter((x) => x.id !== n); } });
+  vm.runInContext(src, c);
+  const pasa = (hasta) => { for (;;) { const x = cola.filter((y) => y.a <= hasta).sort((a, b) => a.a - b.a)[0]; if (!x) break; cola = cola.filter((y) => y !== x); ahora = x.a; x.f(); } ahora = hasta; };
+  const para = c.trozoInsiste(() => { veces.push(ahora); });
+  oyen.online(); pasa(60_000); assert.deepEqual(veces, [0, 1500, 5000, 15000]);
+  // La red que va y viene no los amontona.
+  veces = []; oyen.online(); pasa(61_000); oyen.online(); pasa(120_000); assert.deepEqual(veces, [60_000, 61_000, 62_500, 66_000, 76_000]);
+  // Escondida no pide; y al llegar la pieza se acaba todo.
+  veces = []; c.document.hidden = true; oyen.online(); pasa(121_600); assert.deepEqual(veces, []); c.document.hidden = false;
+  para(); pasa(200_000); assert.deepEqual(veces, []); assert.deepEqual(Object.keys(oyen), []);
+});
 test("informe: sin tocar nada, Guardar guarda; y sin red avisa una vez", async () => {
   const M = movil(DIA, estado()); M.informe(); M.pedidas.shift().no(new Error("red")); await respira(); assert.equal(M.avisos.length, 1);
   M.informe(); await M.llega(); await M.blob(); M.preguntas[0].ok(true); await respira(); assert.deepEqual([M.guardados.length, M.avisos.length], [1, 1]);

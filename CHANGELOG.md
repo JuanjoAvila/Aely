@@ -2,7 +2,8 @@
 
 - **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.
 - **Si la pieza falta** se dice y se reintenta; no se escribe nada mientras tanto.
-- **Límites conocidos**: el aviso de detrás puede seguir hasta un minuto después de volver la red, y una hoja tocada mientras baja la pieza se abre al llegar.
+- **Al volver la red se insiste** (`trozoInsiste`): el navegador avisa antes de que la red conteste; la petición de ese instante fallaba y «Sin conexión» seguía un minuto (1 de 3.617 en la nube, 2 de 16 en el PC). Ahora se pide además a los 1,5, 5 y 15 segundos, en todo lo que va aparte del index.
+- **Límites conocidos**: si la red tarda más de 15 segundos en contestar, el siguiente intento es al minuto; y una hoja tocada mientras baja la pieza se abre al llegar.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.363] — 2026-12-26 · Candidata de beta: cada cobro en su recibo
