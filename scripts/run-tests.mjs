@@ -325,6 +325,7 @@ const steps = [
   ["gastos-recibo-sin-marca", ["node", "tests/gastos-recibo-sin-marca.test.mjs"]],
   ["recibo-sin-marca-cache", ["node", "tests/recibo-sin-marca-cache.test.mjs"]],
   ["recibo-variable-memo", ["node", "tests/recibo-variable-memo.test.mjs"]],
+  ["plan-recordado", ["node", "--test", "tests/plan-recordado.test.mjs"]],
   ["deuda-filas", ["node", "tests/deuda-filas.test.mjs"]],
   ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
   ["despensa", ["node", "tests/despensa.test.mjs"]],
