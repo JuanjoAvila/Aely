@@ -1,3 +1,12 @@
+## [4.26.367] — 2026-12-26 · Candidata de beta: Bizum enviados, su concepto y a qué pagan
+
+- **Concepto de un Bizum enviado** (`src/lazy/bizum-concepto.js`; poda y unión entre móviles en 08): al aparecer un Bizum enviado sin concepto se pregunta para qué fue, una vez por movimiento. Solo escribe la nota; importe, categoría y fecha no cambian. Las marcas van en `state.bizumConcepto`, fuera de `reciboNo`, para no gastar su tope de 400. No pregunta si el cargo ya es pago de una deuda o de un viaje. PR 378, de Grok.
+- **Al integrarlo**: la hoja está montada siempre, así que con `PuertaTrozo` una actualización a medias sacaba al abrir un aviso que no se podía cerrar. `BizumConceptoPuerta` usa `useTrozo` y se calla si su fichero tarda o falta. Tampoco sale encima de un tutorial.
+- **Pago saliente a una persona con viaje o deuda** (19, 18, 09): se propone en Viaje o en Plan › Deudas, por nombre o, si el cargo no trae nombre, por importe exacto al céntimo. Nada se apunta sin el toque; se puede descartar y deshacer. Al confirmar se vuelve a mirar el movimiento, y si cambió no se toca nada. PR 375, de Grok.
+- **Dos móviles sin red**: cada decisión deja su asiento (`pagoDec|`) y cada elección el suyo (`pagoRes|`), fuera del tope de 400 de `reciboNo`. Si el mismo cargo queda en dos sitios no se compensa solo: sale «Sin conciliar» y la persona elige dónde cuenta.
+- **Límite conocido**: si el Bizum llega sin nombre y se escribe un concepto, deja de proponerse como pago de una deuda, porque la propuesta sin nombre exige un texto genérico. No cambia ninguna cifra; la deuda se baja a mano.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.366] — 2026-12-26 · Candidata de beta: una compra suelta no rompe la suscripción
 
 - **`detectSubscriptions`** (01): una compra de importe parecido (menos del 10 %) en el mismo comercio entraba en el grupo de la suscripción, el grupo dejaba de cuadrar y la serie desaparecía. Ahora, solo si el grupo entero no cuadra, se rescata la serie del mismo importe exacto: mensual desde 4 cobros seguidos, bimestral desde 4 y anual desde 2, con el día a 3 como mucho. Semanal, nunca. Lo que ya cuadraba sale igual. PR 376, de Grok.
