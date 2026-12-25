@@ -50,14 +50,15 @@ function mundo(filaMas) {
     ctx.hora = () => nube.t + m.desfase;
     ctx.performance = { get timeOrigin() { return m.abre; }, now: () => nube.t - m.abre - m.dormido };
     // Como en la app: a la nube se va siempre por `mcDatosFetch`, y su respuesta trae la hora.
-    m.pide = async () => { if (m.g) { await m.g.mcDatosFetch(URL_NUBE + "/rest/v1/expenses?select=*", {}).catch(() => {}); await new Promise((r) => setImmediate(r)); } };
+    // La anterior no mide el reloj: decide con el de su móvil a secas.
+    m.pide = async () => { if (m.g && !anterior) { await m.g.mcDatosFetch(URL_NUBE + "/rest/v1/expenses?select=*", {}).catch(() => {}); await new Promise((r) => setImmediate(r)); } };
     m.duerme = (min) => { nube.t += min * MIN; m.dormido += min * MIN; };
-    ctx.fetch = async () => { if (!m.red) throw new TypeError("Failed to fetch"); const ida = m.ida || 200; nube.t += ida; return m.respuesta = { ok: true, headers: { get: (k) => String(k).toLowerCase() === "date" && !m.sinHora ? new Date(nube.t - ida / 2).toUTCString() : null } }; };
+    ctx.fetch = async () => { if (!m.red) throw new TypeError("Failed to fetch"); const ida = m.ida || 200; nube.t += ida; return m.respuesta = { ok: !m.falla, headers: { get: (k) => String(k).toLowerCase() === "date" && !m.sinHora ? new Date(nube.t - ida / 2).toUTCString() : null } }; };
     ctx.window.fetch = ctx.fetch;
     delete ctx.Date; const c = vm.createContext(ctx);
     vm.runInContext("{const D=Date;globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(hora());}static now(){return hora();}};}", c);
     guion.runInContext(c); m.ctx = c;
-    const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;if(typeof _relojSellos!=='undefined')_relojSellos=null;if(typeof _marcaNube!=='undefined')_marcaNube=new Map();if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
+    const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,firmaCorreccion:typeof firmaCorreccion==='function'?firmaCorreccion:null,horaDeFila:typeof horaDeFila==='function'?horaDeFila:null,correccionFirmada:typeof correccionFirmada==='function'?correccionFirmada:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;if(typeof _relojSellos!=='undefined')_relojSellos=null;if(typeof _marcaNube!=='undefined')_marcaNube=new Map();if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
     if (anterior) { g.gastoCorregido = null; g.cloud.updateExpense = null; }
     m.cierra = () => { m.cola.pend = []; m.abre = nube.t; m.dormido = 0; g.reabre(); };
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
@@ -80,6 +81,7 @@ function mundo(filaMas) {
     };
     m.nota = (texto) => m.pon({ note: texto, noteEdited: true, noteEditAt: ctx.hora(), notePending: true });
     m.sube = () => g.subeEdicionesDeGasto(m.cola);
+    m.borra = () => { const e = m.vistos()[0]; set(Object.assign({ expenses: m.s.expenses.filter((x) => x.id !== e.id) }, g.lapidaPon(m.s, g.expenseDeletionKey(e), ctx.hora()))); nube.rows = nube.rows.filter((x) => x.id !== e.id); };
     // El estado (con las lápidas) y la tabla se leen por separado, y pueden llegar en los dos órdenes.
     m.estado = async () => { if (!m.red) return; await m.pide(); set(g.lapidasUnion(m.s, nube.estado)); nube.estado = copy({ deleted: m.s.deleted, deletedAt: m.s.deletedAt || {}, _savedAt: m.s._savedAt }); };
     m.lee = async () => {
@@ -132,6 +134,15 @@ for (const vuelve of ["A", "B"]) for (const cierra of [false, true])
       assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], orden);
     }
   });
+
+await test("los dos sin red y corrigen con 3 segundos de diferencia: manda el último, vuelva antes quien vuelva", async () => {
+  for (const orden of ORDENES) for (const vuelve of ["A", "B"]) for (const cierra of [false, true]) {
+    const w = mundo(), A = w.movil(0), B = w.movil(0); await asienta(w, A, B); A.red = B.red = false;
+    await A.corrige(12); w.nube.t += 3000; await B.corrige(15); if (cierra) { A.cierra(); B.cierra(); }
+    for (const m of vuelve === "A" ? [A, B] : [B, A]) { w.nube.t += 5 * MIN; await m.vuelve(orden); }
+    await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], [orden, vuelve, cierra].join(" "));
+  }
+});
 
 await test("los dos sin red y solo llega el estado del último: el primero no sube la suya con la hora del otro", async () => {
   const w = mundo(), A = w.movil(0), B = w.movil(0); await asienta(w, A, B); A.red = B.red = false;
@@ -283,9 +294,9 @@ for (const [que, [fila, gasto]] of Object.entries(CARGOS)) for (const [cambio, e
   });
 
 /* UNO DE LOS DOS SIGUE EN LA VERSIÓN ANTERIOR, que pone en la fila la hora de SUBIRLA. Los dos corrigen sin red: esa hora
- * parece posterior a una corrección hecha después, y la última se perdía. Si A es el anterior y vuelve el último, su alta
- * tapa la de B: pasa también entre dos anteriores. Del banco, el anterior se queda en pantalla con las dos: se mira la nube y B. */
-for (const que of ["a mano", "del banco sin cuenta", "del banco con cuenta"]) for (const [vieja, primero] of que === "a mano" ? [["A", "A"], ["B", "A"], ["B", "B"]] : [["A", "A"]])
+ * parece posterior a una corrección hecha después, y la última se perdía. Si vuelve el último
+ * el primero en corregir y uno de los dos es el anterior, su subida tapa la de B: pasa también entre dos anteriores. Del banco, el anterior se queda en pantalla con las dos: se mira la nube y B. */
+for (const que of ["a mano", "del banco sin cuenta", "del banco con cuenta"]) for (const [vieja, primero] of que === "a mano" ? [["A", "A"], ["B", "A"]] : [["A", "A"]])
   await test(`gasto ${que}: sin red corrige A y después B, ${vieja} con la versión anterior, y vuelve antes ${primero}: manda B`, async () => {
     for (const orden of ORDENES) for (const [antes, despues, espera] of [[12, 15, "15@20"], [12, T19, "10@19"], [T19, 15, "15@20"], [T19, D18, "10@18"]]) {
       const [fila, gasto] = CARGOS[que], w = mundo(fila), A = w.movil(0, gasto, vieja === "A"), B = w.movil(0, gasto, vieja === "B"); await asienta(w, A, B); A.red = B.red = false;
@@ -295,12 +306,54 @@ for (const que of ["a mano", "del banco sin cuenta", "del banco con cuenta"]) fo
       assert.equal(hay, todos(espera + " Panaderia", van.length + 1).join(" | "), `${orden}, ${JSON.stringify([antes, despues])} → ${hay}`);
     }
   });
-await test("la versión anterior corrigió con red después de A, que estaba sin ella: manda la suya, también con su reloj adelantado", async () => {
-  for (const orden of ORDENES) for (const min of [0, 5]) {
-    const w = mundo(), A = w.movil(0), B = w.movil(min * MIN, null, true); await asienta(w, A, B); A.red = false;
-    await A.corrige(12); w.nube.t += MIN; await B.corrige(15); await B.estado(); w.nube.t += MIN;
-    await A.vuelve(orden); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], orden + " " + min);
+/* EL ANTERIOR, CON EL RELOJ ADELANTADO, CORRIGE ANTES QUE EL NUEVO (25/12/2026). Su retirada lleva una hora de más, y la fila, la
+ * de subirla. Fiarse de esa retirada, o escribir en la fila la hora de corregir, que él compara con las suyas, dejaba en
+ * los dos la primera corrección; entre dos anteriores quedaba la última. */
+async function conAnterior(min, orden, { conRed = true, visto, abierta, ultimo = "B", g = [30, 30] } = {}) {
+  const w = mundo(), A = w.movil(min * MIN, null, true), B = w.movil(0); await asienta(w, A, B); B.red = false;
+  const deA = async () => { A.red = conRed; await A.corrige(12); if (conRed) await A.estado(); else { w.nube.t += MIN; await A.vuelve(orden); await A.estado(); } };
+  if (ultimo === "B") { await deA(); w.nube.t += g[0] * MIN; if (visto) { await Object.assign(B, { red: true }).vuelve("estado,lee,estado"); B.red = false; } }
+  await B.corrige(15); if (!abierta) B.cierra();
+  w.nube.t += g[1] * MIN; if (ultimo === "A") { await deA(); w.nube.t += g[0] * MIN; }
+  await B.vuelve(orden); await asienta(w, A, B); return { w, A, B };
+}
+for (const min of [60, -60, 5]) for (const visto of [false, true])
+  await test(`A, con la versión anterior y el reloj ${min > 0 ? "+" : ""}${min} min, corrige; B, ${visto ? "que ya lo vio" : "sin haberlo visto"}, corrige después sin red: manda B`, async () => {
+    for (const orden of ORDENES) for (const conRed of [true, false]) for (const abierta of [false, true]) for (const g of [[30, 30], [10, 60]]) {
+      const { w, A, B } = await conAnterior(min, orden, { conRed, visto, abierta, g });
+      assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], [orden, "con red", conRed, "abierta", abierta, g].join(" "));
+    }
+  });
+await test("con el reloj de la versión anterior solo 30 s o 2 min adelantado, también queda la última corrección", async () => {
+  // Los dos casos de Chatin: B corrige a los 12 s o al minuto y vuelve un minuto después. Entre dos de la anterior queda 15.
+  for (const [min, entre] of [[0.5, 0.2], [2, 1]]) for (const orden of ORDENES) {
+    const { w, A, B } = await conAnterior(min, orden, { g: [entre, 1] });
+    assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], min + " " + orden);
   }
+});
+await test("la versión anterior corrige la última, con el reloj bien, y B vuelve con la app cerrada entre medias: manda la suya", async () => {
+  for (const orden of ORDENES) for (const conRed of [true, false]) { const { w, A, B } = await conAnterior(0, orden, { conRed, ultimo: "A" }); assert.deepEqual(acaba(w, A, B), ["12", "12", "12"], orden + " " + conRed); }
+});
+/* Límite: con la corrección de B aún en la cola gana el último que sube, como entre dos anteriores. La fila de la anterior
+ * no dice si corrigió después con el reloj bien o antes con él adelantado; suponer lo primero perdía la última en lo segundo. */
+await test("si la versión anterior corrigió después que B y la corrección de B sigue en la cola, sube la de B y queda una sola", async () => {
+  for (const orden of ORDENES) { const { w, A, B } = await conAnterior(0, orden, { ultimo: "A", abierta: true }); assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], orden); }
+});
+await test("un gasto borrado en la versión anterior después de recibir la corrección de B no vuelve", async () => {
+  for (const orden of ORDENES) for (const min of [-60, 0, 60]) for (const abierta of [false, true]) {
+    const { w, A, B } = await conAnterior(min, orden, { abierta }); A.borra(); await A.estado(); w.nube.t += 5 * MIN; await B.vuelve(orden); await asienta(w, A, B);
+    assert.deepEqual(acaba(w, A, B), ["", "", ""], orden + " " + min);
+  }
+});
+await test("la fila guarda dentro de su hora la de corregir: nunca queda en el futuro, y lo que se redondea va a favor de la nube", () => {
+  const { g } = mundo().movil(0), SEG = 1000;
+  for (const tardo of [0, 3, 10, 11, 60, 600, 5400, 86400, 30 * 86400, 3 * 365 * 86400]) for (const ms of [0, 1, 1234, 4999]) {
+    const corrige = T0 + ms, sube = corrige + tardo * SEG, created_at = g.firmaCorreccion(corrige, false, sube), dice = g.horaDeFila({ created_at });
+    assert.ok(Date.parse(created_at) <= sube && sube - Date.parse(created_at) <= Math.max(10 * SEG, 0), `${tardo} s: ${created_at}`);
+    if (tardo < 2 * 365 * 86400) assert.ok(dice >= corrige - 1 && dice - corrige <= Math.max(5 * SEG, tardo * SEG / 250), `${tardo} s, +${ms} ms: ${dice - corrige}`);
+    assert.ok(g.correccionFirmada({ created_at }));
+  }
+  assert.equal(g.horaDeFila({ created_at: "2026-12-20T09:00:04.321+00:00" }), T0 + 4321); assert.ok(!g.correccionFirmada({ created_at: "2026-12-20T09:00:04.321456+00:00" }));
 });
 
 /* LA PRIMERA RESPUESTA AL VOLVER LA RED PUEDE NO TRAER LA HORA. La corrección en cola tomaba entonces la de subirla, y ya no
@@ -314,6 +367,17 @@ for (const [que, sin] of [["la primera respuesta llega", 1], ["las dos primeras 
       await A.vuelve(orden); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], [cargo, orden, a, b].join(" "));
     }
   });
+const pide = async (m, url) => { const r = await m.g.mcDatosFetch(url || URL_NUBE + "/rest/v1/expenses", {}); await new Promise((ok) => setTimeout(ok, 0)); return r; };
+/* Lo que falla o es de otra tabla tampoco trae la hora, y no gasta la espera: al agotarla, la corrección tomaba la de subirla. */
+await test("al volver la red fallan otras lecturas y la primera de gastos llega sin hora: manda B, que corrigió después", async () => {
+  for (const orden of ORDENES) {
+    const w = mundo(), A = w.movil(0), B = w.movil(0); await asienta(w, A, B); A.cierra(); A.red = false;
+    await A.corrige(12); w.nube.t += MIN; await B.corrige(15); await B.estado(); w.nube.t += MIN; A.red = A.sinHora = A.falla = true;
+    await pide(A, URL_NUBE + "/rest/v1/app_state"); await pide(A); A.falla = false; await pide(A, URL_NUBE + "/rest/v1/budget");
+    let van = 0; const pideA = A.pide; A.pide = () => { A.sinHora = !van++; return pideA(); };
+    await A.vuelve(orden); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["15", "15", "15"], orden);
+  }
+});
 /* Y PUEDE NO LLEGAR NUNCA, con el reloj de B cambiado a mano sin red: nada dice cuánto. Decidir con esa hora salía peor que
  * no mirarla, así que decide como la versión anterior: gana el que sube, y la hora la pone la nube. */
 for (const [min, ultimo, espera] of [[-60, "B", "15"], [60, "A", "12"]]) for (const quien of ["B no la recibe", "ninguno la recibe"])
@@ -346,7 +410,6 @@ await test("si la nube no dice nunca su hora, la corrección en cola sube igual"
   await A.corrige(12); w.nube.t += MIN; await A.vuelve(); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["12", "12", "12"]);
 });
 
-const pide = async (m, url) => { const r = await m.g.mcDatosFetch(url || URL_NUBE + "/rest/v1/expenses", {}); await new Promise((ok) => setTimeout(ok, 0)); return r; };
 await test("el desvío se mide, vale sin red y tras cerrar, y la respuesta no se toca", async () => {
   for (const min of [-60, -5, 5, 60]) {
     const w = mundo(), m = w.movil(min * MIN), r = await pide(m); assert.equal(r, m.respuesta);
