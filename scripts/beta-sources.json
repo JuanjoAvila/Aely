@@ -2698,6 +2698,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -5425,6 +5429,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -7982,6 +7990,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -11744,6 +11756,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -14301,6 +14317,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -17602,6 +17622,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -22429,6 +22453,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -24876,6 +24904,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -27418,6 +27454,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -28533,6 +28573,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ]
   },
@@ -31163,6 +31215,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -39289,6 +39345,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "edge": [
@@ -42952,6 +43012,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -45799,6 +45863,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -47073,6 +47141,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ]
   },
@@ -50985,6 +51081,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -54330,6 +54438,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -56887,6 +57007,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -61910,6 +62034,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -64398,6 +64526,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -70318,6 +70450,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "REPARTO_VIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "edge": [
@@ -76585,6 +76721,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "edge": [
@@ -81315,6 +81455,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -85066,6 +85210,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -91370,6 +91518,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "edge": [
@@ -94318,6 +94470,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -97235,6 +97399,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -99973,6 +100141,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -101855,6 +102039,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -103697,6 +103897,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -105656,6 +105872,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -107632,6 +107860,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -109090,6 +109326,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -110970,6 +111234,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -113424,6 +113704,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -116519,6 +116823,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -118317,6 +118625,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -120283,6 +120607,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -122664,6 +123000,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -124716,6 +125076,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "native": [
@@ -126989,6 +127357,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -130139,6 +130519,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -132438,6 +132822,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -134494,6 +134890,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "native": [
@@ -136731,6 +137135,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -137836,6 +138252,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -139825,6 +140265,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -143944,6 +144408,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -148266,6 +148734,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -151084,6 +151556,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -153148,6 +153624,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "native": [
@@ -155143,6 +155627,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -157356,6 +157864,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -159238,6 +159770,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -162349,6 +162897,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "edge": [
@@ -164206,6 +164758,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -166104,6 +166668,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "edge": [
@@ -168098,6 +168674,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -171020,6 +171600,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -174251,6 +174835,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -177110,6 +177698,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -179950,6 +180542,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -182816,6 +183412,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -188152,6 +188752,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -191022,6 +191626,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -193895,6 +194503,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -196856,6 +197468,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -197583,6 +198199,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -198912,6 +199532,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -202146,6 +202790,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -205356,6 +206004,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -208034,6 +208686,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -210355,6 +211019,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -212966,6 +213642,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -215286,6 +215974,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "edge": [
@@ -218161,6 +218857,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -220349,6 +221049,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -222184,6 +222896,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "native": [
@@ -223453,6 +224173,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -225861,6 +226605,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -227694,6 +228450,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -231251,6 +232023,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -234033,6 +234809,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -236561,6 +237341,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -237530,6 +238322,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "native": [
@@ -239873,6 +240669,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -241538,6 +242346,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -244219,6 +245035,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -246932,6 +247760,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -248962,6 +249794,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -251668,6 +252512,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -253446,6 +254302,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -255609,6 +256481,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -258257,6 +259141,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -261026,6 +261914,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -263560,6 +264460,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -266106,6 +267018,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -269675,6 +270599,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -273268,6 +274196,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -276916,6 +277848,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -280270,6 +281206,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -283965,6 +284905,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -286664,6 +287608,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -290065,6 +291017,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -292210,6 +293166,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -294605,6 +295565,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -296549,6 +297513,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -299003,6 +299979,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -300933,6 +301917,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true
@@ -303421,6 +304421,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -305674,6 +306678,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -307691,6 +308699,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -311449,6 +312469,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -313997,6 +315021,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -316871,6 +317899,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -319406,6 +320442,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -321886,6 +322934,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -324489,6 +325549,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -327040,6 +328112,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
       }
     ],
     "unidades": true
@@ -329882,6 +330958,18 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -331713,6 +332801,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
