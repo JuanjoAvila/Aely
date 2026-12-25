@@ -92,6 +92,11 @@ viaja en `app_state` como el resto de grupos, sin tablas ni migración.
   los primeros de la lista). Un Bizum que nombra a alguien del viaje (mismas vallas que «Te deben»,
   `debenNombre`) se propone hasta 30 días después de volver; «Es del viaje» lo apunta como pago y
   baja lo pendiente. Cerrar con saldos pendientes los deja apuntados en el viaje (no pasan a Deudas).
+- **Pagos que salen de tu cuenta** (4.26.367): un cargo que nombra a alguien del viaje, o sin nombre y con el
+  importe exacto de lo que le debes, se propone como pago, nunca como gasto. Lo mismo en Plan › Deudas
+  (`deudaPropuestas`). Nada se apunta sin el toque, y se puede deshacer. Si dos móviles sin red ponen el mismo
+  cargo en sitios distintos, no se compensa solo: sale «Sin conciliar» y se elige (`pagoDec|` y `pagoRes|` en
+  `reciboNo`, fuera de su tope de 400).
 - **Sin tocar cifras de la app**: los gastos del viaje siguen contando entero en Gastos y el Bizum
   sigue siendo ingreso. Contar solo «tu parte» y sacar el Bizum de ingresos es la fase 2, con
   revisión de dinero.

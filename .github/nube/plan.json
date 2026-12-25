@@ -1,0 +1,9 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/bizum-concepto.spec.mjs",
+  "e2e/viaje.spec.mjs",
+  "e2e/apuntar-sheet.spec.mjs e2e/hogar-endurecido.spec.mjs e2e/listas-render.spec.mjs e2e/persistencia.spec.mjs",
+  "e2e/revisar-beta.spec.mjs e2e/sw-red-cortada.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/dos-moviles-relojes.spec.mjs"
+ ]
+}
