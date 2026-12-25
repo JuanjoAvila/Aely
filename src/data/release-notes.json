@@ -28,17 +28,17 @@
   "pruebas": {
    "es": [
     "Toca la ardilla de Inicio, luego «¿En qué se me va el dinero?» y «Ver cuáles han subido», y quita una. BIEN: te pregunta qué hacer con lo que ahorras. MAL: no pregunta o la cifra no es la de esa suscripción.",
-    "Toca «A una meta», mueve el dedo y pulsa «Crear la meta». BIEN: aparece una sola vez en Plan → Metas, con esa cifra al mes. MAL: sale dos veces o con otra cifra.",
+    "Toca «A una meta», mueve el dedo y pulsa «Crear la meta». BIEN: aparece una sola vez en Plan → Metas, con esa cifra al mes, redondeada a euros. MAL: sale dos veces o con otra cifra.",
     "Repítelo y toca «Deshacer». BIEN: la meta desaparece y todo lo demás sigue igual. MAL: se queda o cambia otra cosa."
    ],
    "en": [
     "Tap the squirrel on Home, then “Where is my money going?” and “See which went up”, and drop one. RIGHT: it asks what to do with what you save. WRONG: it doesn't ask, or the figure isn't that subscription's.",
-    "Tap “Towards a goal”, move your finger and press “Create the goal”. RIGHT: it appears once in Plan → Goals, with that monthly figure. WRONG: it appears twice or with another figure.",
+    "Tap “Towards a goal”, move your finger and press “Create the goal”. RIGHT: it appears once in Plan → Goals, with that monthly figure rounded to whole euros. WRONG: it appears twice or with another figure.",
     "Do it again and tap “Undo”. RIGHT: the goal goes away and everything else stays the same. WRONG: it stays or something else changes."
    ],
    "ca": [
     "Toca l'esquirol d'Inici, després «En què se me'n van els diners?» i «Veure quines han pujat», i treu-ne una. BÉ: et pregunta què fer amb el que estalvies. MALAMENT: no ho pregunta o la xifra no és la d'aquella subscripció.",
-    "Toca «A una meta», mou el dit i prem «Crear la meta». BÉ: surt una sola vegada a Pla → Metes, amb aquella xifra al mes. MALAMENT: surt dues vegades o amb una altra xifra.",
+    "Toca «A una meta», mou el dit i prem «Crear la meta». BÉ: surt una sola vegada a Pla → Metes, amb aquella xifra al mes, arrodonida a euros. MALAMENT: surt dues vegades o amb una altra xifra.",
     "Repeteix-ho i toca «Desfés». BÉ: la meta desapareix i la resta continua igual. MALAMENT: s'hi queda o canvia una altra cosa."
    ]
   }
