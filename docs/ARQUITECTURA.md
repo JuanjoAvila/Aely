@@ -998,7 +998,9 @@ hogar y las cuentas siguen en 08, 10 y 13. La hoja de «Pregúntame» (`HelpAssi
 Inversiones (`Projection` → `src/lazy/proyeccion.js` → `public/proyeccion.js`). Desde el 25/12/2026, los paneles de
 bróker de «Mis bancos» (`TRSync`, `MyInvestorSync`, `BrokerImport`, `BrokerApiCard` y su alta → `src/lazy/brokers.js` →
 `public/brokers.js`): los puentes, las sesiones, la lectura sola y lo que aplica posiciones siguen en 05 y 06, porque
-corren sin abrirlos; la puerta es `PanelBroker` (06). Y el informe del
+corren sin abrirlos; la puerta es `PanelBroker` (06). La hoja de añadir y editar un recibo por pasos (`ReciboPasos` →
+`src/lazy/recibo-pasos.js` → `public/recibo-pasos.js`): se pide al ver Recibos y al abrir «Tus recibos»; la puerta es
+`PuertaReciboPasos` (14). Y el informe del
 mes (`shareMonthReport`, en 02, pide `src/lazy/informe.js` → `public/informe.js`).
 Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
 `src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,

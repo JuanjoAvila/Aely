@@ -216640,7 +216640,7 @@
   "plan-recibos-t4": {
     "web": [
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -221762,7 +221762,7 @@
         "function": "useEdgePageClose"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -224354,7 +224354,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -227092,7 +227092,7 @@
         "function": "rp4VistoEnBanco"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -234345,7 +234345,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -239607,7 +239607,7 @@
   "recibo-anual-mes": {
     "web": [
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -250660,7 +250660,7 @@
         "function": "ReciboFicha"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -253389,7 +253389,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -255899,7 +255899,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -258413,7 +258413,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -261950,7 +261950,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -308078,7 +308078,7 @@
         "function": "buildHouseholdSnapshot"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {
@@ -313009,7 +313009,7 @@
         "function": "BillsManagePush"
       },
       {
-        "file": "src/modules/14-v4-screens.js",
+        "file": "src/lazy/recibo-pasos.js",
         "function": "ReciboPasos"
       },
       {

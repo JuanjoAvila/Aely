@@ -179,10 +179,10 @@ function MediasHoja({va, otra, onClose}){
         React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2))))),document.body);
 }
 // Lo que se abre de un toque (`trozoToque`) y no ha llegado: dice por qué, y deja reintentar.
-function trozoFalta(e, otra){
+function trozoFalta(e, otra, no){
   const m=e&&e.medias;
   askConfirm({title:m?mediasTxt(0):t("err_offline"),sub:m?mediasTxt(1):"",cancel:m?mediasTxt(3):t("au_close"),ok:m?mediasTxt(2):t("help_try_again")}).then(function(si){
-    if(!si) return;
+    if(!si){ if(no) no(); return; }
     if(m&&typeof _mcWaiting!=="undefined"&&_mcWaiting) window.__mcApplyUpdate(); else setTimeout(otra,0);
   });
 }

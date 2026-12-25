@@ -138,6 +138,10 @@ console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)}
 const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);
 console.log(`  · public/brokers.js (${(brokers.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* La hoja de añadir y editar un recibo por pasos (25/12/2026). La puerta sigue en 14. */
+const reciboPasos = fs.readFileSync(path.join(root, "src", "lazy", "recibo-pasos.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "recibo-pasos.js"), reciboPasos);
+console.log(`  · public/recibo-pasos.js (${(reciboPasos.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
 const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "informe.js"), informe);
