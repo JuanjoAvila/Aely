@@ -67,7 +67,7 @@ import com.getcapacitor.annotation.PermissionCallback;
  *                                Desde la APK 65; antes la web no podía guardar nada (FileSaver).
  *   - openBankTab({url, msg}) -> abre la web del banco en una pestaña del navegador, con `msg` encima
  *                                (BankTab). { ok:false } si ningún navegador sabe o la URL no es
- *                                https: la web la abre entonces como siempre. Desde la APK 74.
+ *                                https: la web la abre entonces como siempre. Desde la APK siguiente a la 73.
  *   - evento JS `bankNotif`   -> cuando llega noti de Caixa/Sabadell/… (app en caliente)
  */
 @CapacitorPlugin(

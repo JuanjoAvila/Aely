@@ -429,3 +429,15 @@ Después `Notif.showFile` publica un aviso cuyo `PendingIntent` es un `ACTION_VI
 **El giro.** El móvil va siempre de pie y la tableta como se sujete. El manifiesto fija `portrait` para que un móvil tumbado no se vea girar al abrir, y `MainActivity.ponOrientacion` lo suelta desde 600 dp de ancho menor y a pantalla partida (`ScreenRotation.java`). Se vuelve a mirar en `onConfigurationChanged`, por los plegables. Android 16 no hace caso del bloqueo desde 600 dp.
 
 Pruebas: `tests/arranque-android.test.mjs` (en `npm test`) y, con gradle, `LaunchThemeTest` y `ScreenRotationTest`.
+
+## CaixaBank en una pestaña del navegador (necesita la APK siguiente a la 73, 25/12/2026)
+
+Con la app de CaixaBank en el móvil, el enlace del banco saltaba a ella y, al firmar, la vuelta a su web salía bloqueada.
+
+- La web (`bancoAbre`, 08) llama a `MiCartera.openBankTab({url, msg})` solo con CaixaBank y solo si la APK lo tiene. Con otra APK, en la web, con otro banco o si contesta `ok:false`, el enlace de siempre.
+- `BankTab.java` abre una Custom Tab sin librería: `ACTION_VIEW` con la sesión nula y `setPackage` de Chrome o, si no está, del navegador predeterminado que las soporte. Solo `https`. El `<queries>` del manifiesto es lo que deja ver esos navegadores desde Android 11: sin él contesta siempre `ok:false`.
+- Dirigido a Chrome, una redirección no salta sola a la app del banco: sigue en la web o pregunta. **Si la persona toca un enlace que abre la app, ahí sí puede salir.** Leído en el código de Chromium, sin probar en un móvil; otros navegadores pueden hacer otra cosa.
+- Va en su propia tarea (`NEW_TASK`): hay que salir a CaixaBankNow a confirmar y `MainActivity` es `singleTask`; en la misma tarea, volver por el icono de Fuvy cerraba la pestaña. Se vuelve a ella por recientes.
+- La vuelta es la de todos los bancos: `back.html` → `micartera://bank`. Cerrar la pestaña a medias no deja nada bloqueado: el candado de `bankConnectOnce` se suelta antes de abrir el banco.
+
+Pruebas: `tests/caixabank-pestana.test.mjs` (en `npm test`) y, con gradle, `BankTabTest`.
