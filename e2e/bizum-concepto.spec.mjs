@@ -99,15 +99,26 @@ test("un concepto escrito a mano no se pregunta ni se pisa; con concepto del ban
   expect(e.note).toBe("lo mío");
 });
 
-test("descartado en otro móvil (marca por el apunte del banco, otro id): no pregunta", async ({ page }) => {
-  const b = biz("local2");
-  const k = 'i|["trade_republic","' + b.date.slice(0, 10) + '",20,"Bizum a Marta"]';
+test("descartado en otro móvil por la referencia del banco, con otro id: no pregunta", async ({ page }) => {
+  const b = biz("local2", { extId: "tx-local2" });
+  const k = "r|trade_republic|tx-local2";
   await seedLoggedInDashboard(page, { expenses: [b], bizumConcepto: { [k]: Date.now() }, __seedOnce: true });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   await dismissNews(page);
   await page.waitForTimeout(2500);
   await expect(hoja(page)).toHaveCount(0);
+});
+
+test("una marca i|ident de otro móvil no cierra una fila con otro id y sin extId", async ({ page }) => {
+  const b = biz("local3");
+  const k = 'i|["trade_republic","' + b.date.slice(0, 10) + '",20,"Bizum a Marta"]';
+  await seedLoggedInDashboard(page, { expenses: [b], bizumConcepto: { [k]: Date.now() }, __seedOnce: true });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  await expect(hoja(page).locator('[data-bizum="local3"]')).toHaveCount(1);
 });
 
 test("dos Bizum gemelos sin ordinal: descartado uno en otro móvil (marca por identidad), el otro se sigue preguntando", async ({ page }) => {

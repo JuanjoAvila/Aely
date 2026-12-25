@@ -121,6 +121,9 @@ console.log(`  · public/panel-beta.js (${(panelBeta.length / 1024).toFixed(0)} 
 /* Modo viaje: la pantalla y el alta (23/12/2026). Las cuentas siguen en 19-viaje.js. */
 const viaje = fs.readFileSync(path.join(root, "src", "lazy", "viaje.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "viaje.js"), viaje);
+const bizumConcepto = fs.readFileSync(path.join(root, "src", "lazy", "bizum-concepto.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "bizum-concepto.js"), bizumConcepto);
+console.log("  bizum-concepto lazy escrito");
 console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* Compartido: el hogar, «Hogar este mes» y los grupos (23/12/2026). Las cuentas siguen en 08, 10 y 13. */
 const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";

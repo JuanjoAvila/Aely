@@ -87,9 +87,12 @@ test("otro móvil: el descarte y la respuesta viajan en bizumConcepto y se unen 
   const otroMovil=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 2000);
   const fusion=unionBc(local, otroMovil, 2000);
   same(ids(fusion), [], "descartado en el otro móvil");
-  // La misma fila con OTRO id local en este móvil: la encuentra por el apunte del banco.
+  // Otro id local sin extId: i|ident ya no vale entre móviles, así que se vuelve a preguntar.
   const otroId=st([biz("zzz")]);
-  same(ids(unionBc(otroId, otroMovil, 2000)), []);
+  same(ids(unionBc(otroId, otroMovil, 2000)), ["zzz"]);
+  // Con la referencia del banco, el mismo apunte con otro id sí queda cerrado.
+  const otroRef=c.bizumConceptoCerrar(st([biz("a",{extId:"tx-1"})]), [biz("a",{extId:"tx-1"})], 2000);
+  same(ids(unionBc(st([biz("zzz",{extId:"tx-1"})]), otroRef, 2000)), []);
   // La respuesta (concepto escrito) llega por la fila de la nube con nota_edit.
   const respondido=c.bizumConceptoGuardar(st([biz("a")]), [{e:biz("a"), texto:"cena"}], 3000);
   const aqui=c.mergeExpensesFromCloud([biz("a")], respondido.expenses).list;
@@ -147,22 +150,26 @@ test("con ordinal sigue bien: descartar o contestar uno no toca al otro, y otro 
   const s=st([biz("a",{obOrd:1}), biz("b",{obOrd:2})]);
   same(ids(c.bizumConceptoCerrar(s,[fila(s,"a")],1000)), ["b"]);
   same(ids(c.bizumConceptoGuardar(s,[{e:fila(s,"b"), texto:"cena"}],1000)), ["a"]);
-  // Otro móvil, otros ids y con ordinal: cada uno por su identidad.
+  // Otro móvil, otros ids, con ordinal y sin extId: el ordinal no basta para cerrar otro id.
   const otro=c.bizumConceptoCerrar(st([biz("a",{obOrd:1}), biz("b",{obOrd:2})]), [biz("a",{obOrd:1})], 2000);
   const aqui=st([biz("x",{obOrd:1}), biz("y",{obOrd:2})]);
-  same(ids(unionBc(aqui, otro, 2000)), ["y"]);
+  same(ids(unionBc(aqui, otro, 2000)).sort(), ["x","y"]);
+  // Con extId distinto por apunte, el otro móvil reconoce solo el descartado aunque cambie el id.
+  const otroE=c.bizumConceptoCerrar(st([biz("a",{obOrd:1, extId:"tx-1"}), biz("b",{obOrd:2, extId:"tx-2"})]), [biz("a",{obOrd:1, extId:"tx-1"})], 2000);
+  const aquiE=st([biz("x",{obOrd:1, extId:"tx-1"}), biz("y",{obOrd:2, extId:"tx-2"})]);
+  same(ids(unionBc(aquiE, otroE, 2000)), ["y"]);
 });
 
-test("otro móvil con identidad única: descartado o contestado allí, aquí con otro id no se repregunta", ()=>{
+test("otro móvil sin extId: con otro id, un descarte no cierra la fila; la nota escrita sí evita preguntar", ()=>{
   const otro=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 2000);
   const aqui=st([biz("zzz")]);
-  same(ids(unionBc(aqui, otro, 2000)), []);
+  same(ids(unionBc(aqui, otro, 2000)), ["zzz"], "sin extId no se cruza por identidad");
   const resp=c.bizumConceptoGuardar(st([biz("a")]), [{e:biz("a"), texto:"cena"}], 3000);
   const aqui2=st([biz("yyy",{note:"cena", noteEdited:true})]);
-  same(ids(unionBc(aqui2, resp, 3000)), []);
-  // Un gemelo borrado no cuenta como vivo: la fila que queda es única y la identidad vale.
-  const k=I_GEM, soloUno=st([biz("q"), biz("borrada")], {bizumConcepto:{[k]:1000}, deleted:[c.keyOfExpense(biz("borrada"))]});
-  same(ids(soloUno), []);
+  same(ids(unionBc(aqui2, resp, 3000)), [], "la nota escrita a mano no se pregunta");
+  // Una marca i|ident antigua, sola, no cierra una fila sin extId.
+  const soloMarca=st([biz("q")], {bizumConcepto:{[I_GEM]:1000}});
+  same(ids(soloMarca), ["q"]);
 });
 
 test("gemelos en otro móvil con otros ids: la identidad compartida no vale y se vuelven a preguntar los dos", ()=>{
@@ -293,6 +300,18 @@ test("convivencia PR 375: cargo en deudaPagoOk o en viaje.pagos no se pregunta n
   assert.equal(fila(outD,"a").note, undefined);
   const outV=c.bizumConceptoGuardar(sViaje, [{e:b, texto:"cena"}], 2000);
   assert.equal(fila(outV,"b").note, undefined);
+});
+
+
+test("fallo 2c: partición 1+1 sin extId: m1 solo ve a y contesta; m2 solo ve b y, tras unir, b sigue pendiente", ()=>{
+  const m1=c.bizumConceptoGuardar(st([biz("a")]), [{e:biz("a"), texto:"cena"}], 2000);
+  assert.equal(m1.bizumConcepto[I_GEM], undefined, "no se escribe i|ident sin extId");
+  const m2=st([biz("b")]);
+  same(ids(unionBc(m2, m1, 2000)), ["b"]);
+  const d1=c.bizumConceptoCerrar(st([biz("a")]), [biz("a")], 2100);
+  same(ids(unionBc(st([biz("b")]), d1, 2100)), ["b"], "descartar en m1 tampoco cierra b");
+  // El mismo móvil que contestó sigue sin repreguntar su propia fila por #id.
+  same(ids(m1), []);
 });
 
 console.log(total-fallos+"/"+total+" OK");
