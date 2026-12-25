@@ -17,9 +17,11 @@ function VjHero(p){
       m&&!DISP.oculto?[m[1],React.createElement("span",{key:"d",className:"vj-dec"}, m[2]+m[3])]:s),
     p.sub&&React.createElement("div",{className:"vj-hero-sub"+(p.subTone?" "+p.subTone:"")}, p.sub));
 }
-function ViajeHoja({state, set, g, onBack, onDelete}){
+function ViajeHoja({state, set, showToast, g, onBack, onDelete}){
   const v=g.viaje, yo=v.yo||g.people[0], cerrado=!!v.cerrado;
   const [tab,setTab]=useState("gastos");
+  const [confId,setConfId]=useState(null);
+  const vConfs=typeof pagoConflictosDe==="function"?pagoConflictosDe(state,"v",g.id):[];
   const [sel,setSel]=useState(null);         // ids propuestos marcados (null = todos)
   const [abierto,setAbierto]=useState(null); // gasto desplegado para cambiar el reparto o quitarlo
   const [adding,setAdding]=useState(false);
@@ -216,6 +218,9 @@ function ViajeHoja({state, set, g, onBack, onDelete}){
         React.createElement("h2",{className:"vj-name"}, g.name),
         React.createElement("div",{className:"meta"}, vjRango(v)+" · "+tf("vj_people",{n:g.people.length}))),
       React.createElement("span",{className:"vj-badge"+(cerrado?" off":"")}, "✈ "+t(cerrado?"vj_closed":"vj_badge"))),
+    vConfs.length>0&&React.createElement("div",{className:"meta","data-testid":"viaje-sin-conciliar",style:{color:"var(--coral)",fontWeight:600,marginBottom:4}}, t("pg_sin_conciliar")),
+    vConfs.length>0&&React.createElement(PagoConflictoAviso,{confs:vConfs,state:state,onElegir:setConfId}),
+    confId&&React.createElement(PagoConflictoHoja,{state:state,set:set,showToast:showToast,bankId:confId,onClose:function(){ setConfId(null); }}),
     React.createElement("div",{className:"v4-seg v4-plan-tabs",role:"tablist"},
       ["gastos","saldos","cierre"].map(function(k){ return React.createElement("button",{key:k,type:"button",role:"tab","aria-selected":tab===k,className:"v4-seg-btn"+(tab===k?" on":""),"data-tab":"viaje-"+k,onClick:function(){ setTab(k); }}, t("vj_tab_"+k)); })),
     body,
@@ -254,4 +259,74 @@ function ViajeCrearHoja({set, onDone, onCancel}){
     React.createElement("input",{className:"ae-f",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
     React.createElement("button",{className:"btn btn-primary btn-block","data-act":"viaje-crear",disabled:mal,onClick:crear}, t("vj_create")),
     React.createElement("button",{className:"btn btn-ghost btn-block",onClick:onCancel}, t("sh_cancel")));
+}
+
+/* Hoja para elegir dónde cuenta un cargo apuntado en más de un sitio (PR #375). */
+function PagoConflictoHoja({state, set, showToast, bankId, onClose}){
+  const [foto,setFoto]=useState(function(){ return pagoConflictoFoto(state,bankId); });
+  const elegibles=foto?foto.destinos.filter(function(d){ return d.elegible; }):[];
+  const [winKey,setWinKey]=useState(function(){ return elegibles[0]?elegibles[0].key:""; });
+  const [acciones,setAcciones]=useState({});
+  const [stale,setStale]=useState(false);
+  if(!foto) return null;
+  const nomCargo=foto.cargo&&(foto.cargo.merchant||foto.cargo.concept||foto.cargo.note)||"";
+  const setAcc=function(k,v){ setAcciones(function(prev){ const n=Object.assign({},prev); n[k]=v; return n; }); };
+  const guardar=function(){
+    let res=null;
+    set(function(s){ res=pagoConflictoGuardar(s,foto,{winKey:winKey,acciones:acciones}); return res.state; });
+    if(!res) return;
+    if(res.stale){
+      setStale(true);
+      setFoto(res.foto);
+      const els=res.foto?res.foto.destinos.filter(function(d){ return d.elegible; }):[];
+      setWinKey(els[0]?els[0].key:"");
+      setAcciones({});
+      return;
+    }
+    if(res.ok){
+      if(showToast) showToast(t(res.estado==="ok"?"pg_conf_ok":"pg_conf_pend"));
+      onClose();
+    }
+  };
+  const filasAjuste=foto.destinos.filter(function(df){
+    if(!df.elegible) return false;
+    const esG=df.key===winKey;
+    if(esG) return (!df.hasLive&&df.tipo==="d"&&df.applyCent>0)||(df.tipo==="v"&&df.pagos&&df.pagos.length>1);
+    return df.hasLive;
+  });
+  return React.createElement(RptHoja,{title:t("pg_conf_elegir"),onClose:onClose,testid:"pago-conflicto-hoja"},
+    React.createElement("div",{className:"meta",style:{marginBottom:10}}, (nomCargo?nomCargo+" · ":"")+eur(foto.importe/100)),
+    stale&&React.createElement("div",{className:"v4-card","data-testid":"pago-conf-stale",style:{borderColor:"var(--coral)",color:"var(--coral)",marginBottom:10,padding:10}}, t("pg_conf_cambio")),
+    React.createElement("div",{className:"rpt-sech",style:{marginTop:4}}, React.createElement("span",null,t("pg_conf_donde"))),
+    React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:6,marginBottom:12}},
+      foto.destinos.map(function(df){
+        if(!df.elegible){
+          return React.createElement("div",{key:df.key,className:"meta","data-testid":"pago-conf-rastro",style:{padding:"6px 10px",opacity:0.75}},
+            (df.nombre||t("pg_st_"+df.estado))+" · "+tf("pg_conf_rastro",{st:t("pg_st_"+df.estado)}));
+        }
+        const on=winKey===df.key;
+        return React.createElement("button",{key:df.key,type:"button",className:"btn "+(on?"btn-primary":"btn-ghost"),"data-act":"pago-conf-win","data-dest":df.key,"aria-pressed":on?"true":"false",onClick:function(){ setWinKey(df.key); }},
+          df.nombre+(df.tipo==="d"&&df.saldo!=null?" · "+eur(df.saldo/100):""));
+      })),
+    filasAjuste.length>0&&React.createElement("div",{className:"rpt-sech"}, React.createElement("span",null,t("pg_conf_ajustes"))),
+    filasAjuste.map(function(df){
+      const esG=df.key===winKey, acc=acciones[df.key]||"ajustar";
+      if(df.tipo==="d"){
+        const destSaldo=esG?df.applySaldo:df.revertSaldo;
+        const txt=df.nombre+": "+eur(df.saldo/100)+" → "+eur(destSaldo/100);
+        return React.createElement("div",{key:df.key,className:"v4-card","data-testid":"pago-conf-cifra","data-dest":df.key,style:{padding:10,marginBottom:8}},
+          React.createElement("div",{style:{fontWeight:600,marginBottom:6}}, txt),
+          React.createElement("div",{style:{display:"flex",gap:6,flexWrap:"wrap"}},
+            React.createElement("button",{type:"button",className:"btn "+(acc==="ajustar"?"btn-primary":"btn-ghost"),"data-act":"pago-conf-ajustar","data-dest":df.key,onClick:function(){ setAcc(df.key,"ajustar"); }}, tf("pg_conf_cambiar",{x:eur(destSaldo/100)})),
+            React.createElement("button",{type:"button",className:"btn "+(acc==="dejar"?"btn-primary":"btn-ghost"),"data-act":"pago-conf-dejar","data-dest":df.key,onClick:function(){ setAcc(df.key,"dejar"); }}, t("pg_conf_dejar"))));
+      }
+      return React.createElement("div",{key:df.key,className:"v4-card","data-testid":"pago-conf-cifra","data-dest":df.key,style:{padding:10,marginBottom:8}},
+        React.createElement("div",{style:{fontWeight:600,marginBottom:6}}, df.nombre+": "+t("pg_conf_quitar_vj")+" ("+eur(df.cent/100)+")"),
+        React.createElement("div",{style:{display:"flex",gap:6,flexWrap:"wrap"}},
+          React.createElement("button",{type:"button",className:"btn "+(acc==="ajustar"?"btn-primary":"btn-ghost"),"data-act":"pago-conf-ajustar","data-dest":df.key,onClick:function(){ setAcc(df.key,"ajustar"); }}, t("pg_conf_quitar_vj")),
+          React.createElement("button",{type:"button",className:"btn "+(acc==="dejar"?"btn-primary":"btn-ghost"),"data-act":"pago-conf-dejar","data-dest":df.key,onClick:function(){ setAcc(df.key,"dejar"); }}, t("pg_conf_dejar"))));
+    }),
+    React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{marginTop:12},"data-act":"pago-conf-guardar",onClick:guardar}, t("pg_conf_guardar")),
+    React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",onClick:onClose}, t("sh_cancel"))
+  );
 }

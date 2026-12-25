@@ -211,3 +211,72 @@ test("Viaje › confirmar un pago enseña «Deshacer», que quita solo ese pago 
   await pagos.first().locator('[data-act="viaje-pago-si"]').click();
   await expect.poll(nPagos).toBe(1);
 });
+
+test("Conflicto sin conciliar: marca en lista y ficha de Deudas y Viaje, abre la hoja de elección con cifras exactas y resuelve", async ({ page }) => {
+  const YM = new Date().getFullYear() * 12 + new Date().getMonth();
+  const d1 = { id: "d1", name: "Ana", value: 70, original: 100, monthly: 30, asOf: YM, startDay: "2026-11-10", account: "banco_a" };
+  const d2 = { id: "d2", name: "Marta", value: 70, original: 100, monthly: 30, asOf: YM, startDay: "2026-11-10", account: "banco_a" };
+  const vConf = {
+    id: "vjc", name: "Lisboa", emoji: "✈️", people: ["Yo", "Ana"],
+    expenses: [{ id: "x1", desc: "Cena", amount: 60, payer: "Ana", parts: ["Yo", "Ana"], date: "2026-11-15T20:00:00" }],
+    viaje: { desde: "2026-11-14", hasta: "2026-11-17", yo: "Yo", pagos: [{ id: "p1", de: "Yo", a: "Ana", amount: 30, bankId: "b2", date: "2026-11-20T10:00:00+01:00" }], descartados: [], cerrado: null },
+  };
+  const ex = [
+    { id: "b1", date: "2026-11-20T10:00:00+01:00", amount: 30, merchant: "Bizum a Ana", category: "otros", source: "manual", ent: "Banco Demo" },
+    { id: "b2", date: "2026-11-20T11:00:00+01:00", amount: 30, merchant: "Bizum cena", category: "otros", source: "manual", ent: "Banco Demo" },
+  ];
+  const k1 = 'pagoDec|["b1","c1","d","d1",3000]';
+  const k2 = 'pagoDec|["b1","c2","d","d2",3000]';
+  const k3 = 'pagoDec|["b2","c3","d","d2",3000]';
+  const k4 = 'pagoDec|["b2","c4","v","vjc",3000]';
+  await seedLoggedInDashboard(page, {
+    debts: [d1, d2],
+    shared: [vConf],
+    expenses: ex,
+    reciboNo: ["deudaPagoOk|b1", "deudaPagoOk|b2", k1, k2, k3, k4],
+    reciboNoAt: { "deudaPagoOk|b1": 1000, "deudaPagoOk|b2": 1000, [k1]: 1000, [k2]: 1000, [k3]: 1000, [k4]: 1000 },
+  });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+
+  // 1) Lista de Deudas: «Sin conciliar» visible antes de abrir la ficha
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn').filter({ hasText: /Deudas|Debts|Deutes/i }).click();
+  await expect(page.getByTestId("debt-sin-conciliar").first()).toBeVisible();
+
+  // 2) Ficha de Ana: aviso con cargo, importe y sitios + abrir hoja de elección
+  await page.locator('[data-debt-id="d1"][data-act="debt-open"]').click();
+  const aviso = page.getByTestId("pago-conflicto-aviso");
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toContainText("Bizum a Ana");
+  await expect(aviso).toContainText("30");
+  await expect(aviso).toContainText("Ana");
+  await expect(aviso).toContainText("Marta");
+  await aviso.locator('[data-act="pago-conf-elegir"]').click();
+
+  // 3) Hoja de elección: muestra cifra antes -> después y opción «Déjala como está»
+  const hoja = page.getByTestId("pago-conflicto-hoja");
+  await expect(hoja).toBeVisible();
+  await expect(hoja.getByTestId("pago-conf-cifra")).toContainText("Marta");
+  await expect(hoja.getByTestId("pago-conf-cifra")).toContainText("70");
+  await expect(hoja.getByTestId("pago-conf-cifra")).toContainText("100");
+  await expect(hoja.locator('[data-act="pago-conf-dejar"]')).toBeVisible();
+
+  // 4) Guardar eligiendo Ana (d1) y ajustando Marta (70 -> 100)
+  await hoja.locator('[data-act="pago-conf-win"][data-dest="d|d1"]').click();
+  await hoja.locator('[data-act="pago-conf-guardar"]').click();
+  await expect(hoja).toHaveCount(0);
+  await expect.poll(async () => {
+    const st = await guardado(page);
+    return [st.debts.find((x) => x.id === "d1").value, st.debts.find((x) => x.id === "d2").value];
+  }).toEqual([70, 100]);
+
+  // 5) Lista de Viajes en Compartido y dentro del viaje: «Sin conciliar» visible
+  await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await expect(page.getByTestId("viaje-sin-conciliar").first()).toBeVisible();
+  await page.locator(".sh-card").filter({ hasText: "Lisboa" }).click();
+  await expect(page.getByTestId("viaje")).toBeVisible();
+  await expect(page.getByTestId("viaje-sin-conciliar")).toBeVisible();
+  await expect(page.getByTestId("pago-conflicto-aviso")).toBeVisible();
+});

@@ -298,6 +298,8 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
   // El banco cobra otro día dos meses seguidos (`debtDiaBanco`, fallo real 08/12): se propone cambiarlo.
   const banco=day!=null&&bal>0.005?debtDiaBanco(state,d,hoy.y,hoy.m):null, proponDia=banco&&banco.seguidos>=2?banco.dia:null;
   const [datos,setDatos]=useState(false);
+  const [confId,setConfId]=useState(null);
+  const dConfs=useMemo(function(){ return typeof pagoConflictosDe==="function"?pagoConflictosDe(state,"d",d.id):[]; },[state.debts,state.shared,state.expenses,state.reciboNo,d.id]);
   const viva=bal>0.005;
   const cierra=useRef(null);
   const pie=rptPie(viva
@@ -306,6 +308,9 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     function(){ onClose(); h.editar(d); },function(){ onClose(); h.eliminar(d); });
   return React.createElement(RptHoja,{title:d.name,icono:rptDebtIco(d.name),onClose:onClose,closer:cierra,foot:pie,testid:"plan-deuda-ficha"},
     React.createElement("div",{className:"rpt-big","data-testid":"ficha-saldo",style:{marginTop:8}},eur(bal)),
+    dConfs.length>0&&React.createElement("div",{className:"rpt-hs","data-testid":"debt-sin-conciliar",style:{color:"var(--coral)",fontWeight:600}},t("pg_sin_conciliar")),
+    dConfs.length>0&&React.createElement(PagoConflictoAviso,{confs:dConfs,state:state,onElegir:setConfId}),
+    confId&&React.createElement(PagoConflictoView,{state:state,set:set,bankId:confId,onClose:function(){ setConfId(null); }}),
     viva&&React.createElement("div",{className:"rpt-hs"},tf("rpt_d_amortizado",{p:Math.round(pct)})),
     viva&&React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
     !viva&&React.createElement("div",{className:"rpt-hs"},t(d.settledAt?"db_settled":"db_est_zero")),
@@ -390,8 +395,10 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     const desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
     // Una financiación que aún no ha empezado se cobra por primera vez en el mes de su ancla: con el de hoy salía «01 DIC» y la cuota era en enero (13/12/2026).
     const mesFila=d.months!=null&&typeof d.asOf==="number"&&d.asOf>ymNow()?d.asOf%12:hoy.m-1;
+    const sinConc=typeof pagoConflictosDe==="function"&&pagoConflictosDe(state,"d",d.id).length>0;
     let sub, subCls="", subTest, l, amCls=tipo==="hecha"?"q":"";
-    if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
+    if(sinConc){ sub=t("pg_sin_conciliar"); subCls="go"; subTest="debt-sin-conciliar"; }
+    else if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
     else if(tipo==="pend"&&x&&x.parcial){ sub=pr6ParcialPartes(x.parcial).join(" · "); subTest="debt-parcial"; }
     else if(desc&&desc.amt>0){ sub=tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")}); subTest="debt-descuento"; }
     else if(tipo==="cero") sub=t(d.settledAt?"db_settled":"db_est_zero");

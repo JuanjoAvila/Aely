@@ -345,6 +345,7 @@ function sincroniza(local, nube, du){
   let out=Object.assign({},local,nube);
   Object.assign(out,plan);
   if(est.fusion) est.fusion.claves.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(est.fusion.estado,k)) out[k]=est.fusion.estado[k]; else delete out[k]; });
+  if(est._stateSync) out._stateSync=est._stateSync;
   if(local.reciboNo||nube.reciboNo) Object.assign(out,c.reciboNoUnion(local,nube));
   if(typeof c.pagoDecisionesConcilia==="function") out=c.pagoDecisionesConcilia(out);
   return {out, conflictosPlan:(plan._planSync&&plan._planSync.conflicts)||[], conflictosEstado:(est._stateSync&&est._stateSync.conflictos)||[]};
@@ -368,10 +369,12 @@ test("dos móviles sin red confirman el mismo cargo y luego sincronizan",()=>{
   B=Object.assign(c.deudaAplicarPropuesta(copia(base),cargo,"d_marta"),{_savedAt:3000});
   r=sincroniza(A,B,"u");
   console.log("  dos móviles, deudas distintas →", JSON.stringify(saldos(r.out)), "reciboNo:", JSON.stringify(r.out.reciboNo), "conflictos:", r.conflictosPlan.length);
-  /* Hasta el arreglo 6 era un LÍMITE CONOCIDO: las dos bajadas sobrevivían (0 y 0). Con el registro de decisión
-     por cargo, al juntar se queda una sola deuda, la misma en los dos órdenes, y la otra recupera lo que bajó. */
-  same(saldos(r.out),{d_ana:0,d_marta:30});
-  same(saldos(sincroniza(B,A,"u").out),{d_ana:0,d_marta:30});
+  /* Diseño avisar y elegir: al juntar no se mueve dinero solo; queda marcado sin conciliar en las dos deudas. */
+  same(saldos(r.out),{d_ana:0,d_marta:0});
+  same(saldos(sincroniza(B,A,"u").out),{d_ana:0,d_marta:0});
+  assert.equal(c.pagoConflictos(r.out).length,1);
+  assert.equal(c.pagoConflictosDe(r.out,"d","d_ana").length,1);
+  assert.equal(c.pagoConflictosDe(r.out,"d","d_marta").length,1);
   // Y un móvil en Deudas y el otro en el Viaje: la deuda baja y el pago del viaje se queda.
   const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]);
   const base2=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30)],shared:[g],reciboNo:[],expenses:[cargo],fixed:[]});
@@ -671,22 +674,30 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
   const g3=()=>{ const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); g.id="g1"; return g; };
   const base3=()=>sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[g3()],reciboNo:[],expenses:[mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")],fixed:[]});
   const resumen=st=>({deuda:saldo(st,"d1"),pagosViaje:pagos(st).length});
-  const unaVez=st=>{ const r=resumen(st); return (r.deuda===70&&r.pagosViaje===0)||(r.deuda===100&&r.pagosViaje===1); };
   for(const orden of ["A<-B","B<-A"]){
-    test("fallo 3: dos móviles, deuda en A y viaje en B, orden "+orden+": el cargo cuenta una sola vez y los dos acaban igual",()=>{
+    test("fallo 3 (avisar y elegir): dos móviles, deuda en A y viaje en B, orden "+orden+": no mueve dinero solo, marca sin conciliar y al elegir guarda exacto",()=>{
       const base=base3();
       const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),base.expenses[0],"d1"),{_savedAt:2000});
       const B=Object.assign(c.viajeAplicarPago(copia6(base),"g1",base.expenses[0],"Ana"),{_savedAt:3000});
       const rAB=sincroniza(A,B,"u").out, rBA=sincroniza(B,A,"u").out;
       const r=orden==="A<-B"?rAB:rBA;
-      console.log("  "+orden+" →", JSON.stringify(resumen(r)));
-      assert.ok(unaVez(r), "contado dos veces o ninguna: "+JSON.stringify(resumen(r)));
+      assert.deepEqual(resumen(r),{deuda:70,pagosViaje:1});
       assert.deepEqual(resumen(rAB),resumen(rBA));
-      const otra=sincroniza(r,orden==="A<-B"?B:A,"u").out;
-      assert.deepEqual(resumen(otra),resumen(r));
-      const aFin=sincroniza(A,r,"u").out, bFin=sincroniza(B,r,"u").out;
-      assert.deepEqual(resumen(aFin),resumen(r));
-      assert.deepEqual(resumen(bFin),resumen(r));
+      assert.equal(c.pagoConflictosDe(r,"d","d1").length,1);
+      assert.equal(c.pagoConflictosDe(r,"v","g1").length,1);
+      assert.equal(c.deudaPropuestas(r).length,0);
+      assert.equal(c.viajePropuestas(r,r.shared[0]).pagos.length,0);
+      // Elegir la deuda d1 y quitar el pago del viaje:
+      const foto=c.pagoConflictoFoto(r,"b1");
+      const g=c.pagoConflictoGuardar(r,foto,{winKey:"d|d1",acciones:{"v|g1":"ajustar"}});
+      assert.equal(g.ok,true);
+      assert.equal(g.estado,"ok");
+      assert.deepEqual(resumen(g.state),{deuda:70,pagosViaje:0});
+      assert.equal(c.pagoConflictos(g.state).length,0);
+      // Volver a juntar no cambia nada:
+      const gSaved=Object.assign({},g.state,{_savedAt:4000});
+      const otra=sincroniza(gSaved,orden==="A<-B"?B:A,"u").out;
+      assert.deepEqual(resumen(otra),{deuda:70,pagosViaje:0});
     });
   }
   for(const quien of ["A","B"]){
@@ -703,15 +714,234 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
       assert.deepEqual(resumen(rBA),esperado);
     });
   }
-  test("fallo 3: dos móviles, deudas distintas para el mismo cargo: baja una sola, la misma en los dos órdenes",()=>{
+  test("fallo 3 (avisar y elegir): dos móviles, deudas distintas: no mueve cifras solo, marca sin conciliar y elegir guarda cifra exacta",()=>{
     const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Movimiento");
     const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d_ana","Ana",30),deuda("d_marta","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
     const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d_ana"),{_savedAt:2000});
     const B=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d_marta"),{_savedAt:3000});
-    const s1=saldos(sincroniza(A,B,"u").out), s2=saldos(sincroniza(B,A,"u").out);
-    console.log("  deudas distintas →", JSON.stringify(s1), JSON.stringify(s2));
-    assert.deepEqual(s1,s2);
-    assert.equal(Object.values(s1).filter(v=>v===0).length,1);
+    const r1=sincroniza(A,B,"u").out, r2=sincroniza(B,A,"u").out;
+    assert.deepEqual(saldos(r1),{d_ana:0,d_marta:0});
+    assert.deepEqual(saldos(r2),{d_ana:0,d_marta:0});
+    assert.equal(c.pagoConflictos(r1).length,1);
+    const foto=c.pagoConflictoFoto(r1,"b1");
+    const g=c.pagoConflictoGuardar(r1,foto,{winKey:"d|d_ana",acciones:{"d|d_marta":"ajustar"}});
+    assert.equal(g.ok,true);
+    assert.deepEqual(saldos(g.state),{d_ana:0,d_marta:30});
+    assert.equal(c.pagoConflictos(g.state).length,0);
+  });
+
+  /* === ARREGLO 8 DEL PR #375: fallos 1a, 1b, 2 y 3 (condiciones Claude + Chatin) === */
+  test("fix8 fallo 1a y Chatin #3: tope de 400 expulsa deudaPagoOk pero pagoDec y su baja conservan hora fuera del tope",()=>{
+    const base={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[],reciboNo:[],expenses:[mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")]};
+    let s=c.deudaAplicarPropuesta(base,base.expenses[0],"d1");
+    const u=c.deudaPagoDeshacerDe(base,s,"d1","b1");
+    const t0=Date.now()+10;
+    for(let i=0;i<405;i++) s=Object.assign({},s,c.reciboNoPon(s,["rc"+i+"|x"],true,t0+i));
+    assert.ok(!s.reciboNo.includes("deudaPagoOk|b1"),"deudaPagoOk cae por tope");
+    assert.ok(s.reciboNo.some(k=>k.startsWith("pagoDec|")),"pagoDec vive fuera del tope");
+    const con=c.pagoDecisionesConcilia(s);
+    assert.equal(saldo(con,"d1"),70);
+    assert.equal(c.deudaPropuestas(con).length,0,"no se vuelve a proponer");
+    // Deshacer normal sigue funcionando aunque deudaPagoOk caducara, y la baja conserva su hora tras 405 marcas más:
+    let des=c.deudaDeshacerPago(con,u);
+    assert.equal(saldo(des,"d1"),100);
+    const decKey=Object.keys(des.reciboNoAt).find(k=>k.startsWith("pagoDec|"));
+    assert.ok(decKey&&des.reciboNoAt[decKey]>0,"la baja tiene hora");
+    const bajaAt=des.reciboNoAt[decKey];
+    for(let i=0;i<410;i++) des=Object.assign({},des,c.reciboNoPon(des,["rc2_"+i+"|x"],true,t0+1000+i));
+    assert.equal(des.reciboNoAt[decKey],bajaAt,"la hora de la baja sobrevive al tope de 400");
+  });
+
+  test("fix8 fallo 1b: 400 traspasoNo se conservan enteros al aceptar una deuda",()=>{
+    const tr=[], at={};
+    for(let i=0;i<400;i++){ tr.push("traspasoNo|t"+i); at["traspasoNo|t"+i]=1000+i; }
+    const base={accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[],reciboNo:tr.slice(),reciboNoAt:at,expenses:[mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")]};
+    const uno=c.deudaAplicarPropuesta(base,base.expenses[0],"d1");
+    assert.equal(uno.reciboNo.filter(k=>k.startsWith("traspasoNo|")).length,400);
+    assert.ok(uno.reciboNo.some(k=>k.startsWith("pagoDec|")));
+  });
+
+  test("fix8 fallo 2: aceptar, deshacer, reaceptar y juntar con otro móvil que tiene la baja (A<-B y B<-A)",()=>{
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[],reciboNo:[],expenses:[mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana")],fixed:[]});
+    const a1=c.deudaAplicarPropuesta(copia6(base),base.expenses[0],"d1");
+    const u1=c.deudaPagoDeshacerDe(base,a1,"d1","b1");
+    const aDes=Object.assign(c.deudaDeshacerPago(a1,u1),{_savedAt:2000});
+    const B=sincroniza(copia6(base),aDes,"u").out;
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(aDes),aDes.expenses[0],"d1"),{_savedAt:3000});
+    assert.ok(Number.isFinite(A.reciboNoAt["deudaPagoOk|b1"])&&A.reciboNoAt["deudaPagoOk|b1"]>0,"hora numérica");
+    for(const [l,r] of [[A,B],[B,A]]){
+      const m=sincroniza(l,r,"u").out;
+      assert.equal(saldo(m,"d1"),70);
+      assert.equal(c.deudaPropuestas(m).length,0);
+      assert.equal(c.pagoConflictos(m).length,0);
+      const m2=sincroniza(m,r,"u").out;
+      assert.equal(saldo(m2,"d1"),70);
+    }
+  });
+
+  test("fix8 fallo 3: tres móviles en los 6 órdenes y juntando 3 veces sin cambiar cifras solas",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Movimiento");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",30),deuda("d2","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    const B=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d2"),{_savedAt:2500});
+    const C=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d2"),{_savedAt:3000});
+    const movs={A,B,C};
+    for(const ord of [["A","B","C"],["A","C","B"],["B","A","C"],["B","C","A"],["C","A","B"],["C","B","A"]]){
+      let m=sincroniza(sincroniza(copia6(movs[ord[0]]),copia6(movs[ord[1]]),"u").out,copia6(movs[ord[2]]),"u").out;
+      const ini=[saldo(m,"d1"),saldo(m,"d2")];
+      assert.ok(ini[0]>=0&&ini[0]<=30&&ini[1]>=0&&ini[1]<=30,"sin cifras infladas en "+ord.join("<-")+": "+JSON.stringify(ini));
+      assert.equal(c.pagoConflictos(m).length,1,"marcado sin conciliar en "+ord.join("<-"));
+      assert.equal(c.deudaPropuestas(m).length,0,"no se vuelve a proponer");
+      // Juntar 3 veces más con la nube no mueve ni un céntimo:
+      const nube=copia6(m);
+      for(let k=0;k<3;k++) m=sincroniza(m,nube,"u").out;
+      assert.deepEqual([saldo(m,"d1"),saldo(m,"d2")],ini,"estable tras 3 juntadas en "+ord.join("<-"));
+    }
+  });
+
+  test("fix8 mismo destino repetido: dos móviles confirman el mismo cargo en la misma deuda: no hay conflicto y la deuda baja una sola vez",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    const B=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:3000});
+    for(const [l,r] of [[A,B],[B,A]]){
+      let m=sincroniza(l,r,"u").out;
+      assert.equal(saldo(m,"d1"),70);
+      assert.equal(c.pagoConflictos(m).length,0,"mismo destino no es conflicto");
+      assert.equal(c.deudaPropuestas(m).length,0);
+      m=sincroniza(m,copia6(m),"u").out;
+      assert.equal(saldo(m,"d1"),70);
+    }
+  });
+  test("fix8 edición a mano tras juntar: si la persona cambia la deuda antes de guardar, no se guarda y se vuelve a enseñar",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Movimiento");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",30),deuda("d2","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    const B=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d2"),{_savedAt:2500});
+    const m=sincroniza(A,B,"u").out;
+    const foto=c.pagoConflictoFoto(m,"b1");
+    const edit=copia6(m); edit.debts=edit.debts.map(d=>d.id==="d1"?Object.assign({},d,{value:10}):d);
+    const g=c.pagoConflictoGuardar(edit,foto,{winKey:"d|d2",acciones:{"d|d1":"ajustar"}});
+    assert.equal(g.ok,false); assert.equal(g.stale,true);
+    assert.equal(saldo(g.state,"d1"),10);
+    assert.ok(g.foto&&g.foto.destinos.find(x=>x.key==="d|d1").value===10,"la foto nueva trae la edición");
+  });
+  test("fix8 Chatin #2: «Déjala como está» guarda «sin conciliar» y nunca vuelve a ofrecer el cargo",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[g3()],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    const B=Object.assign(c.viajeAplicarPago(copia6(base),"g1",cargo,"Ana"),{_savedAt:3000});
+    const m=sincroniza(A,B,"u").out;
+    const foto=c.pagoConflictoFoto(m,"b1");
+    const g=c.pagoConflictoGuardar(m,foto,{winKey:"d|d1",acciones:{"v|g1":"dejar"}});
+    assert.equal(g.ok,true);
+    assert.equal(g.estado,"pend");
+    assert.equal(c.pagoConflictos(g.state).length,1,"sigue sin conciliar");
+    assert.equal(c.deudaPropuestas(g.state).length,0,"no se ofrece en Deudas");
+    assert.equal(c.viajePropuestas(g.state,g.state.shared[0]).pagos.length,0,"no se ofrece en Viaje");
+  });
+
+  test("fix8 Chatin #4: al guardar se comprueba la foto entera (también cambios opuestos con mismo saldo, titular, edición a mano)",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Movimiento");
+    const base=sellos({_savedAt:1000,_dataVer:1,_historyOwner:"u1",accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",30),deuda("d2","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    const B=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d2"),{_savedAt:3000});
+    const m=sincroniza(A,B,"u").out;
+    const foto=c.pagoConflictoFoto(m,"b1");
+    // 1) Edición a mano del saldo de d2:
+    const mEdit=copia6(m); mEdit.debts[1].value=80;
+    const r1=c.pagoConflictoGuardar(mEdit,foto,{winKey:"d|d1",acciones:{"d|d2":"ajustar"}});
+    assert.equal(r1.ok,false); assert.equal(r1.stale,true); assert.equal(saldo(r1.state,"d2"),80);
+    // 2) Cambio de nombre/estado/titular dejando el mismo saldo exacto:
+    const mTit=copia6(m); mTit._historyOwner="u2";
+    assert.equal(c.pagoConflictoGuardar(mTit,foto,{winKey:"d|d1",acciones:{"d|d2":"ajustar"}}).stale,true);
+    const mNom=copia6(m); mNom.debts[1].name="Marta 2";
+    assert.equal(c.pagoConflictoGuardar(mNom,foto,{winKey:"d|d1",acciones:{"d|d2":"ajustar"}}).stale,true);
+    const mCargo=copia6(m); mCargo.expenses[0].merchant="Otro texto";
+    assert.equal(c.pagoConflictoGuardar(mCargo,foto,{winKey:"d|d1",acciones:{"d|d2":"ajustar"}}).stale,true);
+    // 3) Dos cambios opuestos que dejan el mismo saldo (p. ej. original + account o value + asOf con cuota):
+    const mOp=copia6(m); mOp.debts[1].original=120;
+    assert.equal(c.pagoConflictoGuardar(mOp,foto,{winKey:"d|d1",acciones:{"d|d2":"ajustar"}}).stale,true);
+  });
+
+  test("fix8 Claude #4 y Chatin #5: dos móviles eligen distinto sin red: gana la más reciente, sin doble compensación, la perdedora no resucita y se reabre el aviso",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Movimiento");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",30),deuda("d2","Marta",30)],shared:[],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A0=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    const B0=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d2"),{_savedAt:2500});
+    const sync0=sellos(sincroniza(A0,B0,"u").out);
+    // Móvil A elige d1 (revierte d2 a 30) en t1; Móvil B elige d2 (revierte d1 a 30) en t2 > t1:
+    const t1=Date.now()+10000, t2=t1+5000;
+    const fA=c.pagoConflictoFoto(sync0,"b1");
+    const A=Object.assign(c.pagoConflictoGuardar(copia6(sync0),fA,{winKey:"d|d1",acciones:{"d|d2":"ajustar"}},t1).state,{_savedAt:4000});
+    const resA=c.pagoResDe(A,"b1")[0];
+    const fB=c.pagoConflictoFoto(sync0,"b1");
+    const B=Object.assign(c.pagoConflictoGuardar(copia6(sync0),fB,{winKey:"d|d2",acciones:{"d|d1":"ajustar"}},t2).state,{_savedAt:5000});
+    const resB=c.pagoResDe(B,"b1")[0];
+    assert.ok(resB.ts>resA.ts);
+    for(const [l,r] of [[A,B],[B,A]]){
+      let m=sincroniza(l,r,"u").out;
+      // Nunca dos compensaciones (d1=30, d2=30; jamás 60):
+      assert.deepEqual([saldo(m,"d1"),saldo(m,"d2")],[30,30]);
+      // Gana resB y resA queda retirada y no resucita al volver a juntar con A:
+      assert.equal(c.pagoResDe(m,"b1").length,1);
+      assert.equal(c.pagoResDe(m,"b1")[0].w,"d|d2");
+      m=sincroniza(copia6(A),Object.assign({},m,{_savedAt:6000}),"u").out;
+      assert.equal(c.pagoResDe(m,"b1").length,1);
+      assert.equal(c.pagoResDe(m,"b1")[0].w,"d|d2");
+      // Como d|d2 perdió su pagoDec por A, no cuadra → se reabre el aviso en ambas deudas:
+      assert.equal(c.pagoConflictos(m).length,1);
+      assert.equal(c.pagoConflictosDe(m,"d","d1").length,1);
+      assert.equal(c.pagoConflictosDe(m,"d","d2").length,1);
+      assert.equal(c.deudaPropuestas(m).length,0,"sigue sin volver a ofrecerse");
+      // Ahora la persona re-elige d2 (30 -> 0) y queda resuelto:
+      const f2=c.pagoConflictoFoto(m,"b1");
+      const g2=c.pagoConflictoGuardar(m,f2,{winKey:"d|d2",acciones:{"d|d2":"ajustar"}});
+      assert.equal(g2.ok,true); assert.equal(g2.estado,"ok");
+      assert.deepEqual([saldo(g2.state,"d1"),saldo(g2.state,"d2")],[30,0]);
+      assert.equal(c.pagoConflictos(g2.state).length,0);
+    }
+  });
+
+  test("fix8 Claude #5 y Chatin #6: viaje cerrado sin red o deuda archivada/borrada: no es opción, conserva rastro y no quita el pago legítimo",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[g3()],reciboNo:[],expenses:[cargo],fixed:[]});
+    const A=Object.assign(c.deudaAplicarPropuesta(copia6(base),cargo,"d1"),{_savedAt:2000});
+    let B=c.viajeAplicarPago(copia6(base),"g1",cargo,"Ana");
+    // B cierra el viaje sin red:
+    B=Object.assign({},B,{shared:B.shared.map(x=>Object.assign({},x,{viaje:Object.assign({},x.viaje,{cerrado:"2026-11-21"})})),_savedAt:3000});
+    const m=sincroniza(A,B,"u").out;
+    const foto=c.pagoConflictoFoto(m,"b1");
+    const dDest=foto.destinos.find(x=>x.key==="d|d1"), vDest=foto.destinos.find(x=>x.key==="v|g1");
+    assert.equal(dDest.elegible,true);
+    assert.equal(vDest.elegible,false); assert.equal(vDest.estado,"cerrado");
+    // Intentar elegir el viaje cerrado se rechaza:
+    assert.equal(c.pagoConflictoGuardar(m,foto,{winKey:"v|g1",acciones:{}}).ok,false);
+    // Elegir la deuda viva guarda ok, mantiene su pago legítimo (70) y conserva el rastro del viaje cerrado:
+    const g=c.pagoConflictoGuardar(m,foto,{winKey:"d|d1",acciones:{}});
+    assert.equal(g.ok,true); assert.equal(g.estado,"ok");
+    assert.equal(saldo(g.state,"d1"),70);
+    assert.ok(c.pagoDecDe(g.state,"b1").some(x=>x.t==="v"&&x.d==="g1"),"se conserva el rastro pagoDec del viaje cerrado");
+    assert.equal(c.pagoConflictos(g.state).length,0);
+    // Si luego reabren el viaje, vuelve a saltar el aviso:
+    const reab=Object.assign({},g.state,{shared:g.state.shared.map(x=>Object.assign({},x,{viaje:Object.assign({},x.viaje,{cerrado:null})}))});
+    assert.equal(c.pagoConflictos(reab).length,1);
+  });
+
+  test("fix8 móvil viejo por medio: deuda sin pagoDec + viaje nuevo se detecta y elige sin romper el viaje",()=>{
+    const cargo=mov("b1","2026-11-20T10:00:00+01:00",30,"Bizum a Ana");
+    const base=sellos({_savedAt:1000,_dataVer:1,accounts:[{id:"a1",ent:"banco_a"}],debts:[deuda("d1","Ana",100)],shared:[g3()],reciboNo:[],expenses:[cargo],fixed:[]});
+    // Móvil viejo solo escribe deudaPagoOk|b1 (sin pagoDec):
+    const Aold=Object.assign({},copia6(base),{debts:[deuda("d1","Ana",70)],reciboNo:["deudaPagoOk|b1"],reciboNoAt:{"deudaPagoOk|b1":2000},_savedAt:2000});
+    const Bnew=Object.assign(c.viajeAplicarPago(copia6(base),"g1",cargo,"Ana"),{_savedAt:3000});
+    const m=sincroniza(Aold,Bnew,"u").out;
+    assert.equal(c.pagoConflictosDe(m,"v","g1").length,1,"el viaje queda sin conciliar");
+    const foto=c.pagoConflictoFoto(m,"b1");
+    assert.ok(foto.destinos.some(x=>x.key==="d|"&&!x.elegible&&x.estado==="otro"));
+    const g=c.pagoConflictoGuardar(m,foto,{winKey:"v|g1",acciones:{}});
+    assert.equal(g.ok,true);
+    assert.equal(pagos(g.state).length,1);
+    assert.equal(c.pagoConflictos(g.state).length,0);
   });
 }
 
