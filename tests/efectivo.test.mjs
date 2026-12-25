@@ -4,6 +4,8 @@
  * El sobre baja al gastar; el cajero es traspaso neutro; TR no se descuenta dos veces.
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const ctx = loadPureLogicFromFile();
@@ -298,6 +300,305 @@ t("con un solo sobre, o dos sin id, el gasto también resta una vez", () => {
   assert.deepEqual(pintados(gasta(conCuentas([sobre("a", "Efectivo", 20)]), 7)), ["a:13"]);
   const s = gasta(conCuentas([sobre(undefined, "Cartera", 20), sobre(undefined, "Hucha", 30)]), 7), i = ctx.insumosSaldoGasto(s);
   assert.equal(s.accounts.reduce((n, a) => n + ctx.saldoCuentaMostrada(a, i), 0), 43);
+});
+
+/* EL CAJERO RESTA UNA VEZ (24/12/2026). En la cuenta de gasto diario el apunte del saque ya resta en su saldo; al bajar
+   además el `value`, sacar 50 quitaba 100. Tabla cerrada: lo que se ve antes y después de sacar 50 con 100 en el sobre. */
+const banco = (id, ent, value, role, x) => Object.assign({ id: id, ent: ent, name: id, value: value, role: role, spendFrom: role === "diario" || role === "ambos", inject: 0 }, x);
+for (const [caso, cuentas, desde, despues] of [
+  ["gasto diario sin IBAN", [banco("tr", "trade_republic", 1000, "diario")], "trade_republic", ["tr:950"]],
+  ["gasto diario con IBAN", [banco("tr", "trade_republic", 1000, "diario", { bankIban: "IBAN-FICTICIO" })], "trade_republic", ["tr:950"]],
+  ["una cuenta para todo, sin IBAN", [banco("sb", "sabadell", 1000, "ambos")], "sabadell", ["sb:950"]],
+  ["cuenta de recibos sin IBAN", [banco("tr", "trade_republic", 1000, "diario"), banco("sb", "sabadell", 500, "fijos")], "sabadell", ["sb:450", "tr:1000"]],
+  ["cuenta de recibos con IBAN: el −50 lo trae el banco", [banco("sb", "sabadell", 500, "fijos", { bankIban: "IBAN-FICTICIO" })], "sabadell", ["sb:500"]],
+  ["dos cuentas de recibos del mismo banco", [banco("s1", "sabadell", 500, "fijos"), banco("s2", "sabadell", 300, "fijos")], "sabadell", ["s1:450", "s2:300"]],
+  ["la diaria y otra del mismo banco", [banco("s1", "sabadell", 500, "fijos"), banco("s2", "sabadell", 300, "ambos")], "sabadell", ["s1:500", "s2:250"]],
+]) t("cajero, " + caso + ": sacar 50 mueve 50 y una sola vez", () => {
+  const s = Object.assign(conCuentas(cuentas.concat([sobre("zz", "Efectivo", 100)])), { settings: { expenseBanks: [] }, _netoUnaCuenta: true });
+  assert.deepEqual(pintados(ctx.applySaqueCajero(s, desde, 50)), despues.concat(["zz:150"]));
+});
+
+t("cajero: el cierre del mes deja lo que se pintaba (950 y 150)", () => {
+  const p = haceMeses(1), s = ctx.applySaqueCajero(Object.assign(conCuentas([banco("tr", "trade_republic", 1000, "diario"), sobre("zz", "Efectivo", 100)]), { _netoUnaCuenta: true }), "trade_republic", 50);
+  s.expenses[0].date = p.toISOString();
+  s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  assert.deepEqual(pintados(ctx.reconcileTR(limpio(s))), ["tr:950", "zz:150"]);
+});
+
+t("cajero: con el mes ya cerrado por otro móvil el apunte no resta, y baja la cuenta", () => {
+  const sig = haceMeses(-1), s = Object.assign(conCuentas([banco("tr", "trade_republic", 1000, "diario"), sobre("zz", "Efectivo", 100)]), { _netoUnaCuenta: true, trAnchor: sig.getFullYear() + "-" + String(sig.getMonth() + 1).padStart(2, "0") });
+  assert.deepEqual(pintados(ctx.applySaqueCajero(s, "trade_republic", 50)), ["tr:950", "zz:150"]);
+});
+
+/* EL SOBRE NACE CON LO CONTADO (24/12/2026). Lo pagado en metálico antes de crearlo ya no estaba en la cartera. */
+for (const [caso, gastado, contado, sale] of [["sin gastos antes", 0, 100, 100], ["con 20 gastados antes", 20, 100, 100], ["sin contar nada", 20, 0, 0]])
+  t("crear Efectivo " + caso + ": enseña lo contado, y lo de después resta", () => {
+    const id = (s) => pintados(s).map((x) => x.split(":")[1]);
+    let s = conCuentas([]);
+    if (gastado) s = gasta(s, gastado);
+    s = ctx.ensureEfectivoAccount(s, contado);
+    assert.deepEqual(id(s), [String(sale)]);
+    assert.deepEqual(id(gasta(s, 7)), [String(sale - 7)]);
+  });
+
+t("crear Efectivo con 20 gastados antes: al cerrar el mes sigue en 100", () => {
+  const s = ctx.ensureEfectivoAccount(gasta(conCuentas([banco("tr", "trade_republic", 1000, "diario")]), 20), 100), p = haceMeses(1);
+  s.expenses[0].date = p.toISOString();
+  s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  assert.equal(pintados(ctx.reconcileTR(limpio(s))).filter((x) => x.endsWith(":100")).length, 1);
+});
+
+/* BORRAR O CORREGIR UN SAQUE MUEVE TAMBIÉN EL SOBRE (25/12/2026). Al restar una sola vez, borrar el apunte devolvía
+   los 50 al banco y el sobre se quedaba con ellos: 1.150 de 1.100. Aquí corren el `set` de la app y el borrar, el
+   deshacer y el guardar de Gastos tal como están escritos, no una copia. */
+const trozo = (f, a, b) => { const s = fs.readFileSync(new URL("../src/modules/" + f, import.meta.url), "utf8").replace(/\r\n/g, "\n"), i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, f + ": " + a); return s.slice(i, j); };
+const montaGastos = vm.runInContext(`(function(caja,nada,saquesAlDia){
+  const cloudMergeKey={current:"_nada"}, setStateRaw=function(f){ caja.s=f(caja.s); }, useCallback=function(f){ return f; };
+  ${trozo("11-app-main.js", "const set=useCallback((updater,edited=true)", "  // En el propio commit (layout")}
+  const undoTimerRef={current:null}, undoDeleteRef={current:null}, setUndoDelete=nada, setTimeout=nada, clearTimeout=nada, cloud={enabled:function(){ return false; }};
+  const setEditExp=nada, showToast=nada, separarGemelo=nada;
+  return { set:set, gastos:function(editExp){ const state=caja.s, keyOfE=keyOfExpense;
+    ${trozo("04-tab-gastos.js", "  const delExpense=function(e){", "  /* Posible repetido OB")}
+    ${trozo("04-tab-gastos.js", "  const saveEdit=function(orig, extra){", "  const todayKey=")}
+    return { borra:delExpense, deshace:undoLastDelete, guarda:saveEdit }; } };
+})`, ctx);
+const app = (s, sinSaques) => {
+  const caja = { s: s }, m = montaGastos(caja, () => {}, sinSaques ? (x) => x : ctx.saquesAlDia);
+  const saque = () => caja.s.expenses.find((e) => e.merchant === "Cajero");
+  return { caja, set: m.set, ve: () => pintados(caja.s), saque,
+    saca: (ent, n, id) => m.set((x) => ctx.applySaqueCajero(x, ent, n, id)),
+    borra: (e) => { const g = m.gastos(); g.borra(e || saque()); return g; },
+    edita: (o) => { const e = saque(); m.gastos(Object.assign({ merchant: e.merchant, amount: String(e.amount), date: e.date.slice(0, 10) }, o)).guarda(e); },
+    pon: (o) => m.set((x) => Object.assign({}, x, { expenses: x.expenses.map((e) => e.merchant === "Cajero" ? Object.assign({}, e, o) : e) })) };
+};
+const partida = (cuentas, sobres) => Object.assign(conCuentas(cuentas.concat(sobres || [sobre("zz", "Efectivo", 100)])), { settings: { expenseBanks: [] }, _netoUnaCuenta: true });
+const diariaTR = (x) => banco("tr", "trade_republic", 1000, "diario", x), recibosSB = (x) => banco("sb", "sabadell", 1000, "fijos", x);
+const IBAN = { bankIban: "IBAN-FICTICIO" };
+
+for (const [caso, cuenta, antes, con50, con30] of [
+  ["gasto diario a mano", diariaTR(), "tr:1000", "tr:950", "tr:970"],
+  ["gasto diario con IBAN", diariaTR(IBAN), "tr:1000", "tr:950", "tr:970"],
+  ["recibos a mano", recibosSB(), "sb:1000", "sb:950", "sb:970"],
+  ["recibos con IBAN: el banco no se toca", recibosSB(IBAN), "sb:1000", "sb:1000", "sb:1000"],
+]) {
+  t("saque, " + caso + ": borrarlo lo devuelve, deshacer lo repone, y repetirlo no mueve nada más", () => {
+    const a = app(partida([cuenta])); a.saca(cuenta.ent, 50);
+    assert.deepEqual(a.ve(), [con50, "zz:150"]);
+    const e = a.saque(), g = a.borra(e);
+    assert.deepEqual(a.ve(), [antes, "zz:100"]);
+    a.borra(e); assert.deepEqual(a.ve(), [antes, "zz:100"], "borrar dos veces");
+    g.deshace(); assert.deepEqual(a.ve(), [con50, "zz:150"]);
+    g.deshace(); a.set((x) => Object.assign({}, x, { expenses: x.expenses.slice() }));
+    assert.deepEqual(a.ve(), [con50, "zz:150"], "deshacer dos veces");
+  });
+  t("saque, " + caso + ": corregir 50 a 30, volver a 50 y borrar", () => {
+    const a = app(partida([cuenta])); a.saca(cuenta.ent, 50);
+    a.edita({ amount: "30" }); assert.deepEqual(a.ve(), [con30, "zz:130"]);
+    a.edita({ merchant: "Cajero", amount: "50" }); assert.deepEqual(a.ve(), [con50, "zz:150"]);
+    a.edita({ amount: "30" }); a.borra(); assert.deepEqual(a.ve(), [antes, "zz:100"]);
+  });
+}
+
+t("saque de antes, sin apuntar en el sobre: borrarlo o corregirlo no toca el sobre", () => {
+  const viejo = () => { const s = limpio(ctx.applySaqueCajero(partida([diariaTR()]), "trade_republic", 50)); s.accounts.forEach((a) => { delete a.saques; }); return app(s); };
+  const a = viejo(); a.borra(); assert.deepEqual(a.ve(), ["tr:1000", "zz:150"]);
+  const b = viejo(); b.edita({ amount: "30" }); assert.deepEqual(b.ve(), ["tr:970", "zz:150"]);
+});
+
+t("saque con dos sobres: vuelve al que subió, y si ya no está no se toca el otro", () => {
+  const s = partida([recibosSB()], [sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+  const a = app(s); a.saca("sabadell", 50, "b"); a.borra();
+  assert.deepEqual(a.ve(), ["a:20", "b:30", "sb:1000"]);
+  const b = app(s); b.saca("sabadell", 50, "b");
+  b.set((x) => ctx.removeEfectivoAccount(x, "b")); b.borra();
+  assert.deepEqual(b.ve(), ["a:20", "sb:1000"]);
+});
+
+t("saque borrado o corregido en el otro móvil: se mueve una vez, llegue antes la fila o el estado", () => {
+  for (const [toca, sale] of [[(m) => m.borra(), ["tr:1000", "zz:100"]], [(m) => m.edita({ amount: "30" }), ["tr:970", "zz:130"]]]) for (const filaAntes of [true, false]) {
+    const uno = app(partida([diariaTR()])); uno.saca("trade_republic", 50);
+    const base = limpio(uno.caja.s), nube = (s) => { const n = limpio(s); delete n._stateSync; return n; };
+    const otro = app(Object.assign(limpio(base), { _stateSync: ctx.estadoSyncPull(null, nube(base), "u")._stateSync }));
+    toca(uno);
+    const fila = () => otro.set((x) => Object.assign({}, x, { expenses: limpio(uno.caja.s.expenses), deleted: limpio(uno.caja.s.deleted), deletedAt: limpio(uno.caja.s.deletedAt) }), false);
+    const estado = () => otro.set((x) => { const r = ctx.estadoSyncPull(x, nube(uno.caja.s), "u", "r", true, true); return Object.assign({}, x, r.fusion ? r.fusion.estado : {}, { expenses: x.expenses, _stateSync: r._stateSync }); }, false);
+    if (filaAntes) { fila(); assert.deepEqual(otro.ve(), sale); }
+    estado(); fila(); estado();
+    assert.deepEqual(otro.ve(), sale);
+  }
+});
+
+t("una lista a medias, sin constancia del borrado, no baja el sobre", () => {
+  const a = app(partida([recibosSB()])); a.saca("sabadell", 50);
+  const filas = a.caja.s.expenses;
+  a.set((x) => Object.assign({}, x, { expenses: [] })); assert.deepEqual(a.ve(), ["sb:950", "zz:150"]);
+  a.set((x) => Object.assign({}, x, { expenses: filas })); assert.deepEqual(a.ve(), ["sb:950", "zz:150"]);
+});
+
+t("cambiar el banco del saque: lo paga el nuevo y el sobre no se mueve", () => {
+  const a = app(partida([diariaTR(), recibosSB()])); a.saca("trade_republic", 50);
+  a.pon({ ent: "sabadell" }); assert.deepEqual(a.ve(), ["sb:950", "tr:1000", "zz:150"]);
+  a.pon({ ent: "trade_republic" }); assert.deepEqual(a.ve(), ["sb:1000", "tr:950", "zz:150"]);
+  a.borra().deshace(); assert.deepEqual(a.ve(), ["sb:1000", "tr:950", "zz:150"]);
+  a.pon({ ent: "sabadell" }); a.borra(); assert.deepEqual(a.ve(), ["sb:1000", "tr:1000", "zz:100"]);
+});
+
+t("pasar el saque al mes anterior no lo deja sin pagar", () => {
+  const a = app(partida([diariaTR()])); a.saca("trade_republic", 50);
+  a.pon({ date: haceMeses(1).toISOString() }); assert.deepEqual(a.ve(), ["tr:950", "zz:150"]);
+  a.borra(); assert.deepEqual(a.ve(), ["tr:1000", "zz:100"]);
+});
+
+t("con el mes del saque ya cerrado en la diaria, borrarlo no quita dinero: el banco no lo devuelve y el sobre tampoco baja", () => {
+  const p = haceMeses(1), s = ctx.applySaqueCajero(partida([diariaTR()]), "trade_republic", 50);
+  s.expenses[0].date = p.toISOString(); s.accounts.forEach((a) => { if (a.saques) Object.values(a.saques)[0].d = s.expenses[0].date; });
+  s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  const a = app(ctx.reconcileTR(limpio(s))); assert.deepEqual(a.ve(), ["tr:950", "zz:150"]);
+  a.borra().deshace(); assert.deepEqual(a.ve(), ["tr:950", "zz:150"]);
+  a.borra(); assert.deepEqual(a.ve(), ["tr:950", "zz:150"]);
+});
+
+/* EL SAQUE BORRADO EN EL OTRO MÓVIL SE VA TAMBIÉN DE ESTE (25/12/2026). La unión de gastos solo suma: la fila
+   borrada en B seguía en la lista de A, el banco la seguía restando y el sobre bajaba: 950/100, 50 menos. Aquí hay
+   dos móviles y una nube, con la fusión, la unión y la lectura de la app; la tabla solo la cambia lo que toca él. */
+const dosMoviles = (cuentas, { sinSaques, sobres, mes } = {}) => {
+  const nube = { estado: null, filas: new Map(), n: 0 };
+  const sube = (m) => { nube.estado = limpio(ctx.slimForCloud(m.caja.s)); m.caja.s = ctx.estadoSyncAck(m.caja.s, "u", limpio(m.caja.s), (m.caja.s._stateSync || {}).revision, "r" + ++nube.n); };
+  const hace = (m, fn) => {
+    const antes = new Map(m.caja.s.expenses.map((e) => [e.id, JSON.stringify(e)])), r = fn(m), ahora = new Map(m.caja.s.expenses.map((e) => [e.id, e]));
+    antes.forEach((_, id) => { if (!ahora.has(id)) nube.filas.delete(id); });
+    ahora.forEach((e, id) => { if (antes.get(id) !== JSON.stringify(e)) nube.filas.set(id, limpio(e)); });
+    return r;
+  };
+  const bajaEstado = (m) => m.set((prev) => {
+    const c = limpio(nube.estado), nuevo = (prev._savedAt || 0) > (c._savedAt || 0);
+    const lista = ctx.mergeExpenses(prev.expenses, c.expenses || [], ctx.expenseDeletedSet({ deleted: (c.deleted || []).concat(prev.deleted || []) })).list;
+    const r = ctx.estadoSyncPull(prev, c, "u", "r" + nube.n, true, nuevo), out = nuevo ? Object.assign({}, prev) : Object.assign({}, prev, c);
+    if (r.fusion) r.fusion.claves.forEach((k) => { if (k in r.fusion.estado) out[k] = r.fusion.estado[k]; else delete out[k]; });
+    return ctx.reconcileTR(ctx.saquesAlDia(Object.assign(out, { expenses: lista, _stateSync: r._stateSync }, ctx.lapidasUnion(prev, c)), prev));
+  }, false);
+  const bajaFilas = (m) => m.set((prev) => {
+    const del = ctx.expenseDeletedSet(prev), todas = limpio([...nube.filas.values()]), entra = todas.filter((e) => !ctx.expenseIsTombstoned(e, del));
+    const k = ctx.keepCategoryChoices(prev.expenses, entra, Date.now()), r = ctx.mergeExpensesFromCloud(k.prev, k.incoming, Date.now(), del, undefined, todas);
+    return r.changed ? Object.assign({}, prev, { expenses: r.list }) : prev;
+  }, false);
+  const baja = (m) => { bajaEstado(m); bajaFilas(m); };
+  const s0 = partida(cuentas, sobres), A = app(s0);
+  if (mes) s0.trAnchor = mes;
+  nube.estado = limpio(ctx.slimForCloud(s0));
+  A.caja.s = Object.assign({}, s0, { _stateSync: ctx.estadoSyncPull(null, limpio(nube.estado), "u", "r0")._stateSync });
+  const B = app(limpio(A.caja.s), sinSaques);
+  const quieto = (txt) => { for (let i = 0; i < 3; i++) for (const m of [A, B]) {
+    const a = JSON.stringify([m.caja.s.accounts, m.caja.s.expenses]), filas = JSON.stringify([...nube.filas]);
+    baja(m); sube(m);
+    assert.equal(JSON.stringify([m.caja.s.accounts, m.caja.s.expenses]), a, txt + ": la vuelta " + (i + 1) + " mueve algo");
+    assert.equal(JSON.stringify([...nube.filas]), filas);
+  } };
+  return { A, B, nube, hace, sube, baja, bajaEstado, bajaFilas, quieto };
+};
+const TR = "trade_republic", otroGasto = () => ({ id: "compra", date: new Date().toISOString(), merchant: "Cajero", amount: 50, category: "otros", source: "manual", ent: TR });
+
+for (const [caso, cuenta, antes, con50, con30] of [
+  ["gasto diario a mano", diariaTR(), "tr:1000", "tr:950", "tr:970"],
+  ["gasto diario con IBAN", diariaTR(IBAN), "tr:1000", "tr:950", "tr:970"],
+  ["recibos a mano", recibosSB(), "sb:1000", "sb:950", "sb:970"],
+  ["recibos con IBAN", recibosSB(IBAN), "sb:1000", "sb:1000", "sb:1000"],
+]) for (const sinSaques of [false, true]) t("dos móviles, " + caso + (sinSaques ? ", el otro sin actualizar" : "") + ": borrar, deshacer, volver a borrar y corregir", () => {
+  const d = dosMoviles([cuenta], { sinSaques }), { A, B } = d;
+  const reparte = () => { d.sube(B); d.baja(A); d.sube(A); d.baja(B); };
+  d.hace(A, (m) => m.saca(cuenta.ent, 50)); d.sube(A); d.baja(B);
+  assert.deepEqual([A.ve(), B.ve()], [[con50, "zz:150"], [con50, "zz:150"]]);
+  const e = B.saque();
+  let g = d.hace(B, (m) => m.borra()); reparte();
+  assert.deepEqual([A.ve(), B.ve()], [[antes, "zz:100"], [antes, "zz:100"]], "borrado");
+  assert.equal(A.saque(), undefined); assert.equal(A.caja.s.borradosPend, undefined, "en este no se borra nada en la nube");
+  d.quieto("borrado");
+  d.hace(B, () => g.deshace()); reparte();
+  assert.deepEqual([A.ve(), B.ve()], [[con50, "zz:150"], [con50, "zz:150"]], "deshecho");
+  assert.equal(A.saque().id, e.id); d.quieto("deshecho");
+  d.hace(B, (m) => m.edita({ amount: "30" })); reparte();
+  assert.deepEqual([A.ve(), B.ve()], [[con30, "zz:130"], [con30, "zz:130"]], "corregido"); d.quieto("corregido");
+  d.hace(B, (m) => m.borra()); reparte();
+  assert.deepEqual([A.ve(), B.ve()], [[antes, "zz:100"], [antes, "zz:100"]], "corregido y borrado"); d.quieto("corregido y borrado");
+});
+
+t("dos móviles: en ningún paso de la lectura falta dinero, y la tabla leída antes de tiempo no trae el saque de vuelta", () => {
+  const d = dosMoviles([diariaTR()]), { A, B } = d;
+  d.hace(A, (m) => m.saca(TR, 50)); d.sube(A); d.baja(B);
+  const vieja = new Map(d.nube.filas), g = d.hace(B, (m) => m.borra()), sin = d.nube.filas;
+  d.bajaFilas(A); assert.deepEqual(A.ve(), ["tr:950", "zz:150"], "aún no sabe del borrado");
+  d.sube(B); d.bajaEstado(A); assert.deepEqual(A.ve(), ["tr:1000", "zz:100"], "con el estado, antes de la tabla");
+  d.nube.filas = vieja; d.bajaFilas(A); assert.deepEqual(A.ve(), ["tr:1000", "zz:100"], "el DELETE aún no había llegado");
+  d.nube.filas = sin; d.hace(B, () => g.deshace());
+  d.bajaFilas(A); assert.deepEqual(A.ve(), ["tr:1000", "zz:100"], "la fila vuelve antes que el estado");
+  d.sube(B); d.baja(A); assert.deepEqual(A.ve(), ["tr:950", "zz:150"]);
+});
+
+t("dos móviles: de dos saques iguales el mismo día se va solo el borrado, y otro gasto igual se queda", () => {
+  const d = dosMoviles([diariaTR()]), { A, B } = d;
+  d.hace(A, (m) => { m.saca(TR, 50); m.saca(TR, 50); m.set((x) => Object.assign({}, x, { expenses: [otroGasto()].concat(x.expenses) })); });
+  d.sube(A); d.baja(B);
+  assert.deepEqual(A.ve(), ["tr:850", "zz:200"]);
+  const ids = A.caja.s.expenses.map((e) => e.id), fuera = Object.keys(A.caja.s.accounts.find((a) => a.id === "zz").saques)[0];
+  d.hace(B, (m) => m.borra(m.caja.s.expenses.find((e) => e.id === fuera))); d.sube(B); d.baja(A); d.sube(A); d.baja(B);
+  assert.deepEqual([A.ve(), B.ve()], [["tr:900", "zz:150"], ["tr:900", "zz:150"]]);
+  assert.deepEqual(limpio(A.caja.s.expenses.map((e) => e.id)).sort(), limpio(ids).filter((i) => i !== fuera).sort());
+  d.quieto("dos iguales");
+});
+
+t("dos móviles, mes ya cerrado: borrarlo en el otro no mueve ni el banco ni el sobre", () => {
+  for (const sinSaques of [false, true]) {
+    const p = haceMeses(1), d = dosMoviles([diariaTR()], { sinSaques, mes: p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0") }), { A, B } = d;
+    // Sacado el mes pasado, con la app sin abrir desde entonces: se fecha a mano, que corregirlo es otro caso.
+    d.hace(A, (m) => { m.saca(TR, 50); const e = m.saque(); e.date = p.toISOString(); const y = m.caja.s.accounts.find((a) => a.id === "zz").saques[e.id]; y.d = e.date; y.k = ctx.expenseDeletionKey(e); });
+    A.set((x) => ctx.reconcileTR(limpio(x))); d.sube(A); d.baja(B);
+    assert.deepEqual([A.ve(), B.ve()], [["tr:950", "zz:150"], ["tr:950", "zz:150"]]);
+    const g = d.hace(B, (m) => m.borra()); d.sube(B); d.baja(A); d.sube(A); d.baja(B);
+    assert.deepEqual([A.ve(), B.ve()], [["tr:950", "zz:150"], ["tr:950", "zz:150"]], "borrado");
+    d.quieto("cerrado y borrado");
+    d.hace(B, () => g.deshace()); d.sube(B); d.baja(A); d.sube(A); d.baja(B);
+    assert.deepEqual([A.ve(), B.ve()], [["tr:950", "zz:150"], ["tr:950", "zz:150"]], "deshecho");
+  }
+});
+
+/* Uno lo borra o lo corrige el último día y el otro abre ya en el mes nuevo: cierra con el saque dentro del saldo y
+   luego baja el sobre del primero, que ya lo había devuelto. Eran 950/100. Con la app abierta de un mes a otro el
+   cierre va en la misma lectura, y ahí el saque ya no debe contar. */
+for (const [caso, toca, cerrado, abierto] of [
+  ["borrado", (m) => m.borra(), ["tr:950", "zz:150"], ["tr:1000", "zz:100"]],
+  ["corregido a 30", (m) => m.edita({ amount: "30" }), ["tr:950", "zz:150"], ["tr:970", "zz:130"]],
+]) for (const antesDeBajar of [true, false]) for (const primeroA of [true, false]) t("dos móviles, " + caso + " antes de acabar el mes y el otro " + (antesDeBajar ? "lo cierra sin saberlo" : "lo cierra al leerlo") + (primeroA ? ", y sube antes" : ""), () => {
+  if (primeroA && !antesDeBajar) return;
+  const p = haceMeses(1), d = dosMoviles([diariaTR()]), { A, B } = d;
+  d.hace(A, (m) => m.saca(TR, 50)); d.sube(A); d.baja(B);
+  d.hace(B, toca);
+  // Todo eso pasó el mes pasado: se atrasa la fecha en los dos y en la nube, en cada sitio donde va escrita.
+  const hoy = A.saque().date, atrasa = (x) => JSON.parse(JSON.stringify(x).split(hoy.slice(0, 10)).join(p.toISOString().slice(0, 10)));
+  const mes = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+  for (const m of [A, B]) { m.caja.s = atrasa(m.caja.s); m.caja.s.trAnchor = mes; m.caja.s._stateSync.base.trAnchor = mes; }
+  d.nube.estado = atrasa(d.nube.estado); d.nube.estado.trAnchor = mes; d.nube.filas = new Map(atrasa([...d.nube.filas]));
+  if (antesDeBajar) { A.set((x) => ctx.reconcileTR(limpio(x))); assert.deepEqual(A.ve(), ["tr:950", "zz:150"]); }
+  if (primeroA) { d.sube(A); d.baja(B); }
+  d.sube(B); d.baja(A); d.sube(A); d.baja(B); d.sube(B);
+  const sale = antesDeBajar ? cerrado : abierto;
+  assert.deepEqual([A.ve(), B.ve()], [sale, sale]);
+  d.quieto(caso);
+});
+
+t("la lectura de la nube ajusta los saques antes de cerrar el mes", () => {
+  assert.ok(fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8").includes("reconcileTR(saquesAlDia(baseObj,prev))"));
+});
+
+t("sin ningún saque que mover, el mismo estado y la misma lista", () => {
+  const a = app(partida([diariaTR()])); a.saca(TR, 50); a.saca(TR, 20);
+  assert.equal(ctx.saquesAlDia(a.caja.s), a.caja.s);
+  // La lápida de otro gasto, aunque su fila siga aquí, no es cosa del cajero.
+  const e = otroGasto(), otro = Object.assign({}, a.caja.s, { expenses: [e].concat(a.caja.s.expenses) });
+  const s = Object.assign({}, otro, ctx.lapidaPon(otro, ctx.expenseDeletionKey(e)));
+  assert.equal(ctx.saquesAlDia(s), s);
+  // Corregir un saque mueve cuentas, no la lista.
+  const c = Object.assign({}, a.caja.s, { expenses: a.caja.s.expenses.map((x) => x.amount === 20 ? Object.assign({}, x, { amount: 10 }) : x) });
+  assert.equal(ctx.saquesAlDia(c).expenses, c.expenses);
 });
 
 console.log("efectivo: OK");
