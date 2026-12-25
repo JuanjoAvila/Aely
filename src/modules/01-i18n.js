@@ -3667,8 +3667,9 @@ function insumosSaldoGasto(state, hoy){
     if(!accFixed(a)||Object.prototype.hasOwnProperty.call(cuentaDe,a.ent)) return;
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
     cuentaDe[a.ent]=a.id!=null?a.id:a;
-    // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237).
-    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd);
+    // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237)
+    // y las cuotas sin día que aún no han salido (`cuotasSinDiaEnElSaldo`, 07).
+    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd)+cuotasSinDiaEnElSaldo(state,a.ent,sy,sm,sd);
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
@@ -5294,7 +5295,7 @@ function seedFlows(s){
   // (base = hoy − netoYaOcurrido) para que el saldo mostrado vuelva a ser el real y evolucione bien.
   if(!s._dynBalAnchored){
     const cy=new Date().getFullYear(), cm=new Date().getMonth()+1, td=new Date().getDate();
-    (s.accounts||[]).forEach(function(a){ if(!a.spendFrom && llevaNetoDeBanco(s.accounts, a)) ponValor(a, +(((a.value||0) - monthNetForAccount(s, a.ent, cy, cm, td))).toFixed(2)); });
+    (s.accounts||[]).forEach(function(a){ if(!a.spendFrom && llevaNetoDeBanco(s.accounts, a)) ponValor(a, +(((a.value||0) - monthNetForAccount(s, a.ent, cy, cm, td) - cuotasSinDiaEnElSaldo(s, a.ent, cy, cm, td))).toFixed(2)); });
     s._dynBalAnchored=true;
   }
   // deuda dinámica: ancla el saldo actual al mes de hoy si aún no tenía ancla (vale para todos)

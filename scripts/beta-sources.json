@@ -38936,6 +38936,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "huellaTr"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
       }
     ],
     "unidades": true
@@ -212961,6 +212985,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       }
     ],
     "unidades": true
@@ -216812,6 +216840,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "native": [
@@ -298894,6 +298942,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -307021,6 +307077,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -324349,6 +324413,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ],
     "unidades": true

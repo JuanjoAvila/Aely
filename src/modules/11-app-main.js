@@ -3425,7 +3425,7 @@ function App(){
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
      state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.lastBankSync,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
@@ -3621,7 +3621,9 @@ function App(){
   const widgetSafeLiq=(function(){
     const dailyEnt = trAccW && trAccW.ent;
     if(dailyEnt==null||widgetSinLeer) return null;
-    const sl = Math.max(0, (totals.minByBank && totals.minByBank[dailyEnt]!=null) ? totals.minByBank[dailyEnt] : (totals.bankBal[dailyEnt]||0));
+    const min = (totals.minByBank && totals.minByBank[dailyEnt]!=null) ? totals.minByBank[dailyEnt] : (totals.bankBal[dailyEnt]||0);
+    // El mínimo no lleva las cuotas sin día: también faltan por salir (como en `planCoverState`).
+    const sl = Math.max(0, min-cuotasSinDiaPorCobrar(state,dailyEnt,totals.curYear,totals.curMonth,totals.today));
     return Math.round(sl*100)/100;
   })();
   useEffect(function(){
@@ -3802,6 +3804,8 @@ function App(){
       });
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d)||!(d.monthly>0)) return;
+        // Sin día se avisa la víspera del 1, como siempre; pasado el 1 no hay fecha de la que avisar.
+        if(!sig&&debtSinDia(d)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
         if(cp.paid||ios&&!(cp.falta>0)) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
