@@ -14331,6 +14331,22 @@ const THEMES=[["green","Verde","#5FD08A"],["dark","Oscuro","#3A3A40"],["light","
 
 
 
+/* LA BIENVENIDA QUE NO LLEGÓ (24/12/2026). Si la primera vez su fichero no carga, se entra en la app igual y queda esta marca
+   en el móvil: al volver a abrirla sale la bienvenida, pero solo si sigue todo por estrenar. En cuanto hay algo hecho,
+   la marca se borra y no vuelve, aunque luego se vacíe la cartera. */
+const BIENV_PEND="_bienvPend";
+function bienvenidaDebida(s){
+  try{
+    if(!localStorage.getItem(BIENV_PEND)) return false;
+    const hay=function(k){ return !!(s[k]&&Object.keys(s[k]).length); };
+    const usada=!mcSinNada(s)||["expenses","fixed","goals","shared","flows","oneoffs","aportaciones","categoryBudgets"].some(hay)||s.budget!==700
+      // Ni a quien entró con su cuenta o tiene meses o ahorro. El 0 inicial y el 700 de este mes los pone la app sola al entrar.
+      ||!!(s._entra||s._historyOwner)||!!s.monthStartNet||(s.history||[]).some(function(v){ return v!==0; })||ahorroMesFijado(s)
+      ||Object.values(s.budgetByMonth||{}).some(function(v){ return v!==700; });
+    if(usada) localStorage.removeItem(BIENV_PEND);
+    return !usada;
+  }catch(e){ return false; }
+}
 function loadState(){
   const saved = mcLoadRaw(mcStateKey());
   if(saved && saved.accounts){
@@ -14348,6 +14364,7 @@ function loadState(){
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
     const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
+    if(bienvenidaDebida(s)) s.onboarded=false;
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
     return s;
@@ -42225,11 +42242,12 @@ function Onboarding({set, cuenta, showToast}){
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
-    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
+    let otraVez=false;
+    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); otraVez=!!localStorage.getItem(BIENV_PEND); localStorage.removeItem(BIENV_PEND); }catch(e){}
     set(function(s){
       return Object.assign({},s,{
         budget:bud, monthStartNet:0, history:[0],
-        onboarded:true, setupHint:true, tourSeen:false,
+        onboarded:true, setupHint:true, tourSeen:otraVez&&!!s.tourSeen,   // el tour ya visto solo se respeta con la bienvenida a la segunda
         /* LETRA DE SALIDA «NORMAL» (valor `small`), Y SOLO EN INSTALACIONES NUEVAS (11/9, suyo: «pon la
            letra en pequeño para comenzar»; el 26/10 esa letra pasó a llamarse «Normal»). Se pone AQUÍ y
            no como defecto global: `textSizeOf` sigue cayendo en `normal` para que su padre y su pareja,
@@ -42243,7 +42261,9 @@ function Onboarding({set, cuenta, showToast}){
   // `key`: el catalán y el inglés pueden llegar con la bienvenida ya puesta, y lo suyo no se repinta solo.
   return React.createElement("div",{className:"v4-ob",style:{position:"fixed",inset:0,zIndex:90,background:"var(--bg)"}},
     React.createElement(PuertaTrozo,{key:CURLANG+t("tt_h0_t"),src:"tutoriales.js",comp:"BienvenidaArdilla",
-      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){ finish(700); }}}));
+      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){
+        finish(700); try{ localStorage.setItem(BIENV_PEND,"1"); }catch(e){}   // no llegó: a la próxima (`bienvenidaDebida`)
+      }}}));
 }
 
 /* ============================================================

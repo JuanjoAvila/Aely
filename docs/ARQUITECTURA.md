@@ -962,11 +962,14 @@ da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:fa
 
 **Un guiado enseña, no hace.** «Conecta tu banco» usa pantallas de prueba con bancos inventados (leer uno de verdad gastaría una de las
 pocas lecturas al día que da PSD2). «Apunta un gasto» monta la hoja real, `ApuntarSheet`, con `ensayo` y un estado inventado, y la guía
-nunca pulsa su botón. Lo que se toca encima de Inicio cae en una capa transparente. Los hechos se guardan en `micartera_tut_hechos`
+nunca pulsa su botón. «Cada gasto en su sitio» pinta Gastos, la ficha y el límite con las clases y los nombres de la app, sin montar
+sus pantallas: esas guardan. «Tu presupuesto y la despensa» hace lo mismo con la tarjeta del mes, sin `despensa.js`. «Tus suscripciones» monta el calendario de verdad con recibos inventados y un `set` que no hace
+nada. Lo que se toca encima de Inicio cae en una capa transparente. Los hechos se guardan en `micartera_tut_hechos`
 (solo en ese móvil); ninguna otra cosa se escribe.
 
 Para añadir uno: su línea en `ttLista` (textos `tt_*` en 01, en los tres idiomas), su dibujo en `TT_DIB`, sus pasos en `JUEGO` y su
-celebración en `fiesta`. Un paso dice dónde ocurre (`pag`, `capa`), qué se ilumina (`foco`, `aro`), qué pasa al tocarlo y su texto. Sin
+celebración en `fiesta`. Un paso dice dónde ocurre (`pag`, `capa`), qué se ilumina (`foco`, `aro`), qué pasa al tocarlo y su texto; con
+`manten`, dejar el dedo puesto también es tocar. Sin
 pasos en `JUEGO`, la tarjeta abre solo su hoja con la explicación.
 
 ### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
