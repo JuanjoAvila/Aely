@@ -1,6 +1,0 @@
-{
-  "que": "Con el presupuesto agotado, Inicio ofrece añadir lo que de verdad sobra; las copias automáticas de Ajustes bajan aparte",
-  "e2e": ["despensa", "presupuesto-sin-ahorro", "inicio-v42", "plan-reparto", "tableta-ancho", "backup-restauracion", "compartir-perezoso"],
-  "node": ["despensa", "plan-reparto", "month-budget-stats", "reserva-dinero", "widget-coherente", "backup-snapshot"],
-  "deno": false
-}
