@@ -36,6 +36,8 @@ function trozoCarga(src, nombre){
   return new Promise(function(ok,mal){
     let quedan=3, otra=T.esperan.length>0&&T.camino.length>0, pausa=0;
     const n=T.n, suma=otra;
+    // Si ya se sabe que falta, quien toca no espera a los reintentos: sale el aviso y se sigue pidiendo por detrás (`useTrozo`).
+    const sabido=!!(T.medias||window.mcMedias);
     const fin=function(){
       clearTimeout(tope); clearTimeout(medio); clearTimeout(pausa);
       T.esperan=T.esperan.filter(function(f){ return f!==mira; });
@@ -50,12 +52,12 @@ function trozoCarga(src, nombre){
     const mira=function(bien){
       if(esta()) return fin();
       if(T.camino.length||pausa) return;
-      if(navigator.onLine===false||!(bien?quedan:otra)) return fin();
+      if(sabido||navigator.onLine===false||!(bien?quedan:otra)) return fin();
       if(!bien){ otra=false; return pide(true); }
       quedan--;
       pausa=setTimeout(function(){ pausa=0; if(!T.camino.length) pide(true); },700);
     };
-    const tope=setTimeout(fin,8000);
+    const tope=setTimeout(fin,sabido?1500:8000);
     const medio=suma?setTimeout(function(){ if(otra&&T.camino.length&&T.n===n){ otra=false; pide(true); } },4000):0;
     T.esperan.push(mira);
     if(!suma) pide(false);
@@ -119,39 +121,44 @@ function hojaCarga(){ return trozoCarga("import-hoja.js","HojaImport"); }
    que falta lo dice, en vez de salir vacía como si se hubieran borrado los datos, y no escribe nada. Los textos van aquí y no en
    public/i18n: en ese estado los textos también pueden ser los de la otra versión. */
 const MEDIAS_TXT={
-  es:["Actualización incompleta","Vuelve a conectar para terminarla. Tus datos siguen guardados.","Reintentar","Cerrar","Sin conexión","Esta pantalla no se ha podido cargar. Tus datos siguen guardados."],
-  en:["Update incomplete","Reconnect to finish it. Your data is still saved.","Retry","Close","No connection","This screen couldn’t be loaded. Your data is still saved."],
-  ca:["Actualització incompleta","Torna a connectar per acabar-la. Les teves dades continuen desades.","Reintentar","Tancar","Sense connexió","Aquesta pantalla no s’ha pogut carregar. Les teves dades continuen desades."]};
+  es:["Actualización incompleta","Vuelve a conectar para terminarla. Tus datos siguen guardados.","Reintentar","Cerrar","Sin conexión","Esta pantalla no se ha podido cargar. Tus datos siguen guardados.","Abriendo…"],
+  en:["Update incomplete","Reconnect to finish it. Your data is still saved.","Retry","Close","No connection","This screen couldn’t be loaded. Your data is still saved.","Opening…"],
+  ca:["Actualització incompleta","Torna a connectar per acabar-la. Les teves dades continuen desades.","Reintentar","Tancar","Sense connexió","Aquesta pantalla no s’ha pogut carregar. Les teves dades continuen desades.","Obrint…"]};
 function mediasTxt(i){ return (MEDIAS_TXT[CURLANG]||MEDIAS_TXT.es)[i]; }
-// Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al volver a la app y cada minuto a la vista. → cómo parar.
+// Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al completarse las piezas (`_mcLlena`), al volver a la app y cada minuto a la vista. → cómo parar.
 function trozoInsiste(f){
   const ve=function(){ if(!document.hidden) f(); }, sw=navigator.serviceWorker, cada=setInterval(ve,60000);
-  window.addEventListener("online",ve); document.addEventListener("visibilitychange",ve);
+  window.addEventListener("online",ve); window.addEventListener("mc-trozos",ve); document.addEventListener("visibilitychange",ve);
   if(sw) sw.addEventListener("controllerchange",ve);
   return function(){
-    clearInterval(cada); window.removeEventListener("online",ve); document.removeEventListener("visibilitychange",ve);
+    clearInterval(cada); window.removeEventListener("online",ve); window.removeEventListener("mc-trozos",ve); document.removeEventListener("visibilitychange",ve);
     if(sw) sw.removeEventListener("controllerchange",ve);
   };
 }
-/* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión) o "" si aún no se sabe.
+/* Pide la pantalla `comp` y dice cómo está: "ok", "falta" (no hay red), "medias" (es de otra versión), "tarda" (sigue en
+   camino, y a los 300 ms se dice: en blanco parecía vacía) o "" si aún no se sabe.
    Mientras falte se vuelve a pedir sola, sin recargar. Con `falla`, la red caída no espera: se llama y se acabó. */
 function useTrozo(src, comp, pide, vez, falla){
   const [e,setE]=useState(typeof window[comp]==="function"?"ok":""), [va,setVa]=useState(false), otra=useRef(null);
   useEffect(function(){
     if(!pide||e==="ok") return undefined;
-    let vivo=true, yendo=false, medias=e==="medias", para=null;
-    const fin=function(){ vivo=false; if(para) para(); };
-    const intenta=otra.current=function(){
+    let vivo=true, yendo=false, medias=e==="medias", para=null, quedan=3, luego=0;
+    const tarda=setTimeout(function(){ setE(function(x){ return x||"tarda"; }); },300);
+    const fin=function(){ vivo=false; clearTimeout(tarda); clearTimeout(luego); if(para) para(); };
+    const intenta=function(){
       if(!vivo||yendo) return;
       yendo=true;
       trozoCarga(src,comp).then(function(){ return "ok"; },function(x){ if(x.medias) medias=true; return medias?"medias":"falta"; }).then(function(x){
         yendo=false;
         if(!vivo) return;
-        if(x==="ok"||(x==="falta"&&falla)) fin(); else if(!para) para=trozoInsiste(intenta);
+        clearTimeout(tarda);
+        if(x==="ok"||(x==="falta"&&falla)) fin(); else if(!para) para=trozoInsiste(otra.current);
         if(x==="falta"&&falla) return falla();
+        if(x==="medias"&&quedan-->0) luego=setTimeout(intenta,700);
         setVa(false); setE(x);
       });
     };
+    otra.current=function(){ clearTimeout(luego); quedan=3; intenta(); };
     intenta();
     return fin;
   },[pide,vez]);
@@ -176,10 +183,12 @@ function trozoFalta(e, otra){
     if(m&&typeof _mcWaiting!=="undefined"&&_mcWaiting) window.__mcApplyUpdate(); else setTimeout(otra,0);
   });
 }
+function AbriendoTrozo(){ return ReactDOM.createPortal(React.createElement("div",{className:"toast toast-low",role:"status","data-testid":"trozo-abriendo"},mediasTxt(6)),document.body); }
 // Pinta `comp` cuando su trozo está. Sin red avisa y cierra; con la actualización a medias lo dice y se queda hasta completarse.
 function PuertaTrozo({src, comp, p}){
   const [e,va,otra]=useTrozo(src,comp,true,0,function(){ if(p.showToast) p.showToast(t("err_offline")); p.onClose(); });
   if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
+  if(e==="tarda") return React.createElement(AbriendoTrozo);
   return e==="ok"?React.createElement(window[comp],p):null;
 }
 function SheetImport(props){ return React.createElement(PuertaTrozo,{src:"import-hoja.js",comp:"HojaImport",p:props}); }

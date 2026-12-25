@@ -42,7 +42,7 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
     React:{createElement:(comp,p,...h)=>{ if(typeof comp==="string") return {p,h}; assert.equal(typeof comp,"function","se pinta algo que existe"); M.props=p; return comp.name; }} });
   M.cree=cree; c.window=c;
   let huecos=[], i=0;
-  c.useState=v=>{ const k=i++, h=huecos; if(!(k in h)) h[k]=v; return [h[k],x=>{ h[k]=x; }]; };
+  c.useState=v=>{ const k=i++, h=huecos; if(!(k in h)) h[k]=v; return [h[k],x=>{ h[k]=typeof x==="function"?x(h[k]):x; }]; };
   c.useRef=v=>{ const k=i++; return huecos[k]||(huecos[k]={current:v}); };
   c.useEffect=f=>{ const k=i++; if(!(k in huecos)) huecos[k]=f()||(()=>{}); };
   vm.runInContext(PON+PUERTA,c); M.c=c;
@@ -60,14 +60,14 @@ function movil({cache=null,red=true,cree=red,src="paneles.js",sello="",lang="es"
   M.abre=async(comp,ms=9000)=>{
     huecos=[]; const mio=huecos, pinta=()=>{ huecos=mio; i=0; return c.PuertaTrozo({src,comp,p:{showToast:x=>M.avisos.push(x),onClose:()=>{ M.cierres++; }}}); };
     M.pinta=pinta; let v=pinta();
-    for(const fin=M.t+ms;M.t<=fin&&!v&&!M.cierres;M.t+=100){
+    for(const fin=M.t+ms;M.t<=fin&&(!v||v==="AbriendoTrozo")&&!M.cierres;M.t+=100){
       await new Promise(setImmediate); await respira();
       for(const [k,p] of [...M.plazos]) if(p.a<=M.t){ M.plazos.delete(k); p.f(); }
       await respira(); v=pinta();
     }
     // La de «actualización incompleta» se queda abierta: es la que tiene que completarse.
     if(v&&v!=="MediasHoja") mio.forEach(x=>typeof x==="function"&&x());
-    return v;
+    return v==="AbriendoTrozo"?null:v;
   };
   return M;
 }
@@ -209,6 +209,18 @@ for(const que of ["online","visibilitychange","cada60000","controllerchange"]) t
   M.red=M.cree=true; M.avisa(que);
   assert.equal(await M.mira(),"PrivacidadHoja"); limpio(M);
   assert.equal([...M.oyen.values()].reduce((n,x)=>n+x.size,0),0,"completa, ya no escucha nada");
+});
+test("nunca en blanco: a los 300 ms sin llegar dice que está abriendo; con el hueco ya sabido, el aviso sale al momento",async()=>{
+  for(const [lang,dice] of [["es","Abriendo…"],["en","Opening…"],["ca","Obrint…"]]){
+    const M=movil({lang}); M.cuelga=true; M.abre("ActividadHoja",0); await M.pasa(200); assert.equal(M.pinta(),null,"abriendo deprisa no parpadea");
+    await M.pasa(200); assert.equal(M.pinta(),"AbriendoTrozo"); assert.equal(M.c.AbriendoTrozo().h[0],dice);
+  }
+  // Con wifi pero sin internet: antes agotaba los tres reintentos (más de 2 s) con la pantalla vacía.
+  const S=movil({red:false,cree:true,sello:"nueva"}); S.c.mcMedias=true;
+  assert.equal(await S.abre("PrivacidadHoja"),"MediasHoja"); assert.ok(S.t<=300,"aviso a los "+S.t+" ms"); limpio(S);
+  // Y sin que conteste nadie, no espera los 8 s.
+  const C=movil({sello:"nueva"}); C.c.mcMedias=true; C.c.fetch=()=>new Promise(()=>{});
+  assert.equal(await C.abre("PrivacidadHoja"),"MediasHoja"); assert.ok(C.t<=1700,"aviso a los "+C.t+" ms"); limpio(C);
 });
 test("a medias, «Reintentar» la completa; con otra versión esperando, entra en ella",async()=>{
   const M=movil({cache:VIEJO,red:false,sello:"nueva"});

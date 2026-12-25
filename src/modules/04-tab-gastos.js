@@ -1615,7 +1615,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const enSubs=secc==="subs";
   const [calEst,calVa,calOtra]=useTrozo("calendario-subs.js","CalendarioSubs",heavyOk,enSubs);
   useEffect(function(){ if(heavyOk) marcasCarga(); },[heavyOk]);
-  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:4):null;
+  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:calEst==="tarda"?6:4):null;
   const calModelo=useMemo(function(){ return heavyOk&&calOk?window.calSubsModelo(stateDef,subs):null; },
     [heavyOk,calOk,subs,lapidasDef,state.fixed,state.oneoffs,state.bankTx,state.reciboNo,state.reciboBorrado,state.accounts,state.debts,state.subsDismissed,state.subsBaja,state.subsDentro,madridDay]);
   // El calendario pone la cifra y el mes en la cabecera sin repintar Gastos entero, y la «i» abre su leyenda.
@@ -2305,8 +2305,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
       calFalta!=null && React.createElement("div",{className:"empty",role:"status","data-testid":"gastos-subs-falta"},
         React.createElement("div",{className:"ttl"},mediasTxt(calFalta)),
-        React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
-        React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
+        calFalta<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
+        calFalta<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
       calModelo && React.createElement(window.CalendarioSubs,{m:calModelo, state:state, set:set, activa:enSubs, lineaRef:subsLinea, infoRef:subsInfo, showToast:showToast, l10n:l10nKey})))),
     capa("movs", React.createElement(React.Fragment,null,
       !vacia && React.createElement("div",{className:"filters"},

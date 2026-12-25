@@ -18,11 +18,12 @@ const SW330 = fs.readFileSync(path.resolve("tests/fixtures/sw-4.26.330.txt"), "u
 
 /** Con `de330`, la versión anterior lleva ese worker, y cada una su número en la portada y en la caché, como publicadas. */
 async function servidor(de330 = false) {
-  const raiz = path.resolve("public"), s = { nueva: false, corta: () => false, dadas: [], cortadas: [] };
+  const raiz = path.resolve("public"), s = { nueva: false, corta: () => false, dadas: [], cortadas: [], colgadas: [] };
   const sellada = !comprobarCsp(fs.readFileSync(path.join(raiz, "index.html"), "utf8")).length;
   const srv = http.createServer((req, res) => {
     let ruta = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (ruta.endsWith("/")) ruta += "index.html";
+    if (s.cuelga && s.cuelga(ruta)) { s.colgadas.push(req.socket); return; }   // red lentísima: ni contesta ni corta
     if (s.corta(ruta)) { s.cortadas.push(ruta); req.socket.destroy(); return; }
     const f = path.join(raiz, s.nueva && ruta === TROZO ? "/conversor.js" : ruta);
     if (!f.startsWith(raiz) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
@@ -49,12 +50,14 @@ async function servidor(de330 = false) {
   });
   await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
   s.url = `http://127.0.0.1:${srv.address().port}/`;
+  s.suelta = () => { s.cuelga = null; s.colgadas.splice(0).forEach((x) => x.destroy()); };
   s.cierra = () => { srv.closeAllConnections(); return new Promise((ok) => srv.close(ok)); };
   return s;
 }
 
 async function abre(context, url) {
   const page = await context.newPage();
+  if (context.antes) await page.addInitScript(context.antes);
   await seedLoggedInDashboard(page, { __seedOnce: true, settings: { lang: "es", autoPrices: false }, ...context.siembra });
   await page.goto(url);
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
@@ -196,6 +199,20 @@ async function abreSubs(page) {
   await page.locator('[data-gx-tab="subs"]').first().click();
 }
 
+/** ms que pasan del toque a que la pantalla diga algo en `dicen`, medidos en la página: la espera de Playwright no cuenta. */
+async function tarda(page, dicen, abre) {
+  await page.evaluate((dicen) => {
+    const t = window.__tarda = {};
+    const mira = () => { if (t.de && document.querySelector(dicen)) t.ms = performance.now() - t.de; else requestAnimationFrame(mira); };
+    const toca = () => { t.de = performance.now(); };
+    document.addEventListener("click", toca, true); window.addEventListener("mc-open-shared", toca, true); mira();
+  }, dicen);
+  await abre(page);
+  await expect.poll(() => page.evaluate(() => window.__tarda.ms || 0), { timeout: 20_000 }).toBeGreaterThan(0);
+  const ms = Math.round(await page.evaluate(() => window.__tarda.ms)); console.log("tarda", dicen, ms); return ms;
+}
+const MEDIAS = '[data-testid="trozo-medias"]', FALTA = '[data-testid="gastos-subs-falta"]', ABRIENDO = '[data-testid="trozo-abriendo"]';
+
 /* Lo que queda: las dos portadas pisadas y del worker nuevo, nada. No hay anterior que reponer: se ve la nueva con los trozos de
    la otra, o sin ellos. Lo que falta lo dice, no sale vacío, y se completa solo al volver la red (24/12/2026). */
 test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que la actualización está incompleta, no escribe y se completa solo", async ({ context }) => {
@@ -247,7 +264,7 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     await expect(page.getByTestId("despensa-falta")).toContainText("Actualización incompleta", { timeout: 15_000 });
     await page.evaluate(() => window.__desp.unmount());
 
-    await abreSubs(page);
+    expect(await tarda(page, FALTA, abreSubs), "Suscripciones, vacía").toBeLessThan(1000);
     await expect(subs(page)).toContainText("Actualización incompleta", { timeout: 20_000 });
     await expect(page.getByTestId("gastos-estado").first()).toHaveText("Actualización incompleta");
     await expect(page.getByTestId("gastos-cifra"), "ni un cero ni una raya").toHaveCount(0);
@@ -256,10 +273,16 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     await subs(page).getByRole("button", { name: "Reintentar" }).click();
     await expect(subs(page).getByRole("button", { name: "Reintentar" })).toBeEnabled({ timeout: 15_000 });
     await expect(subs(page)).toBeVisible();
-    await abreCompartido(page);
+    expect(await tarda(page, MEDIAS, abreCompartido), "Compartido, solo con su título").toBeLessThan(1000);
     await expect(medias(page)).toContainText("Actualización incompleta", { timeout: 15_000 });
     await medias(page).getByRole("button", { name: "Cerrar" }).click();
     await expect(medias(page)).toHaveCount(0);
+    // Con una red que ni contesta, primero dice que está abriendo y enseguida que falta.
+    s.cuelga = () => true;
+    expect(await tarda(page, ABRIENDO + "," + MEDIAS, abreCompartido), "Compartido, solo con su título y la red colgada").toBeLessThan(1000);
+    await expect(medias(page)).toBeVisible({ timeout: 4000 });
+    await medias(page).getByRole("button", { name: "Cerrar" }).click();
+    s.suelta();
     await abreCompartido(page);
     await expect(medias(page)).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(2000);
@@ -292,6 +315,100 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     await expect(medias(page)).toHaveCount(0);
     await page.waitForTimeout(2000);
     await guardado(page);
+  } finally { await context.close(); await s.cierra(); }
+});
+
+/* Con una petición a medias, el worker viejo no deja entrar al nuevo hasta los 5 minutos aunque se le mande (24/12/2026, 3 de 22 desde
+   la 4.26.330). Lo bajado ya tiene que servir: se corta la red con el nuevo aún esperando y todo abre. */
+test("el worker viejo no suelta el mando: lo que ya bajó sirve sin esperarle", async ({ context }) => {
+  test.setTimeout(150_000);
+  context.siembra = { fixed: [{ id: "fx1", name: "Musica sintetica", amount: 9.99, freq: "mes", day: 12, account: "e2e", category: "suscripciones" }],
+    shared: [{ id: "vj1", name: "Viaje sintetico", emoji: "✈️", people: ["Yo", "Ana"], expenses: [] }],
+    expenses: [{ id: "g1", date: new Date().toISOString(), amount: 4, merchant: "Sintetico", category: "super", ent: "e2e", source: "manual" }] };
+  const s = await servidor(true);
+  try {
+    let page = await primeraVez(context, s.url);
+    s.nueva = true; s.corta = (r) => r !== "/index.html";
+    for (const puerta of ["", "index.html"]) {
+      s.dadas = []; page = await cierraYabre(page, context, s.url + puerta);
+      await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+      await page.waitForTimeout(2000);
+    }
+    s.corta = () => true;
+    page = await cierraYabre(page, context, s.url + "index.html");
+    await expect.poll(() => page.evaluate(() => window.mcMedias)).toBe(true);
+    s.cuelga = (r) => r === "/colgada.json"; s.corta = () => false;
+    await page.evaluate(() => { window.__laMisma = 1; fetch("./colgada.json").catch(() => {}); });
+    await expect.poll(() => s.colgadas.length).toBe(1);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect.poll(() => estadoSw(page), { timeout: 30_000 }).toBe("installed,activated");
+    await page.waitForTimeout(4000);
+    expect(await estadoSw(page), "BANCO: el nuevo ha entrado y esto no prueba nada").toBe("installed,activated");
+    // Todas, también las de pantallas que nadie ha tocado: esas no las refresca el worker viejo por su cuenta. `conversor.js` ya no existe en la nueva.
+    expect(await page.evaluate(async () => {
+      const c = await caches.open((await caches.keys()).find((k) => k.startsWith("micartera-"))), no = [];
+      for (const q of await c.keys()) if (/^\/(?!conversor\.js)[\w-]+\.js$/.test(new URL(q.url).pathname) && !(await (await c.match(q)).text()).includes("mc:9.99.999-x")) no.push(new URL(q.url).pathname);
+      return no;
+    }), "siguen siendo de la anterior").toEqual([]);
+    s.corta = () => true;
+    await abreSubs(page);
+    await expect(page.getByTestId("gastos-subs").first()).toContainText("Musica sintetica", { timeout: 10_000 });
+    await expect(page.getByTestId("gastos-subs-falta")).toHaveCount(0);
+    await abreCompartido(page);
+    await expect(page.getByText("Viaje sintetico").first()).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => window.__laMisma)).toBe(1);
+    // Al soltarse el viejo entra el nuevo, sin recargar.
+    s.suelta();
+    await expect.poll(() => estadoSw(page), { timeout: 40_000 }).toBe("activated");
+    await expect.poll(() => page.evaluate(() => window.mcMedias), { timeout: 10_000 }).toBe(false);
+    expect(await page.evaluate(() => window.__laMisma)).toBe(1);
+  } finally { await context.close(); await s.cierra(); }
+});
+
+// La puerta de verdad de las copias automáticas, sin pasar por Ajustes (allí hace falta cuenta). El conversor no sirve: su nombre nuevo solo está en lo bajado y el viejo lo encuentra.
+const copias = (page) => page.evaluate(() => { ReactDOM.createRoot(document.body.appendChild(document.createElement("div")))
+  .render(React.createElement(AutoBackupsPanel, { state: {}, uid: "e2e", showToast() {}, onClose() {} })); });
+
+/* Y si la app se cierra a mitad de esa copia: sin red, lo copiado abre, lo que no lo dice, y la siguiente apertura la termina. Otra
+   pestaña abierta impide que el nuevo entre al cerrar. */
+test("la app se cierra a mitad de completarse: sin red no queda peor y la siguiente apertura termina", async ({ context }) => {
+  test.setTimeout(150_000);
+  context.siembra = { fixed: [{ id: "fx1", name: "Musica sintetica", amount: 9.99, freq: "mes", day: 12, account: "e2e", category: "suscripciones" }],
+    expenses: [{ id: "g1", date: new Date().toISOString(), amount: 4, merchant: "Sintetico", category: "super", ent: "e2e", source: "manual" }] };
+  const s = await servidor(true), esperando = (p) => p.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting);
+  try {
+    let page = await primeraVez(context, s.url);
+    s.nueva = true; s.corta = (r) => r !== "/index.html";
+    for (const puerta of ["", "index.html"]) {
+      s.dadas = []; page = await cierraYabre(page, context, s.url + puerta);
+      await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
+      await page.waitForTimeout(2000);
+    }
+    const otra = await context.newPage(); await otra.goto(s.url + "logos/efectivo.svg");
+    s.corta = () => true;
+    // Solo llega a copiarse la pieza de Suscripciones.
+    context.antes = () => { const de = Cache.prototype.put; Cache.prototype.put = function (q) { return /calendario-subs/.test(q.url || q) ? de.apply(this, arguments) : new Promise(() => {}); }; };
+    page = await cierraYabre(page, context, s.url + "index.html");
+    s.corta = () => false;
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect.poll(() => esperando(page), { timeout: 30_000 }).toBe(true);
+    await page.waitForTimeout(3000);
+    s.corta = () => true;
+    page = await cierraYabre(page, context, s.url + "index.html");
+    expect(await esperando(page), "BANCO: el nuevo ha entrado y esto no prueba nada").toBe(true);
+    expect(await abierta(page)).toBe("nueva");
+    await abreSubs(page);
+    await expect(page.getByTestId("gastos-subs").first()).toContainText("Musica sintetica", { timeout: 10_000 });
+    await copias(page);
+    await expect(page.locator(MEDIAS)).toContainText("Actualización incompleta");
+    expect(await page.evaluate(() => typeof window.CopiasVisor), "BANCO: esa pieza ya estaba copiada").toBe("undefined");
+    expect(await page.evaluate(() => window.__trozoViejo), "se ha ejecutado un trozo de la anterior").toBeUndefined();
+    context.antes = null;
+    page = await cierraYabre(page, context, s.url + "index.html");
+    await copias(page);
+    await expect.poll(() => page.evaluate(() => typeof window.CopiasVisor), { message: "no ha terminado la copia", timeout: 15_000 }).toBe("function");
+    await expect(page.locator(MEDIAS)).toHaveCount(0);
+    expect(await page.evaluate(() => window.__trozoViejo)).toBeUndefined();
   } finally { await context.close(); await s.cierra(); }
 });
 
@@ -385,4 +502,117 @@ for (const tipo of ["recovery", "magiclink"]) test("enlace del correo con la ver
     expect(page.url()).not.toContain("access_token");
     if (tipo === "recovery") await expect(page.getByText("Nueva contraseña", { exact: true })).toBeVisible();
   } finally { await context.close(); await s.cierra(); }
+});
+
+/* La versión cambia EN MEDIO de recuperar la contraseña (Chatin, 24/12/2026): mientras la nube valida el enlace, o ya
+   validado y sin guardar. El aparato lleva la cuenta A con dinero y el enlace es de B. Tiene que acabar pidiendo la
+   contraseña de B y guardándola una sola vez, o diciendo que hace falta otro enlace; nunca callado ni tocando a A. */
+const A = { email: "a@example.invalid", clave: "clave-inventada-de-a" };
+const B = { id: "00000000-0000-4000-8000-0000000000b2", email: "b@example.invalid", clave: "clave-inventada-de-b" }, PUESTA = "contrasena-nueva-inventada";
+const cargada = (page) => page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+const hoja = (page) => page.getByTestId("auth-nueva");
+const roto = (page) => page.getByText("Este enlace no ha funcionado", { exact: true });
+async function altaDeA(page) { // por pantalla, con 80 € en efectivo: así la app los guarda y los sube como suyos
+  await page.locator(".v4-ob-link").nth(1).click();
+  await page.locator('input[type="email"]').fill(A.email); await page.locator('input[type="password"]').fill(A.clave);
+  await page.getByTestId("auth-accept").locator("input").check();
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+  await page.locator(".v4-ob-skip").click();
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  await page.getByRole("button", { name: "Entendido" }).first().click({ timeout: 1500 }).catch(() => {});
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  const raiz = page.locator(".page-scroll-host");
+  await raiz.getByTestId("cartera-mas").click(); await raiz.getByRole("button", { name: "+ Efectivo" }).click();
+  await page.locator(".tabsheet input").last().fill("80"); await page.locator(".tabsheet button").last().click();
+}
+async function apunta(page, cuando) { // qué portada y qué worker hay en cada apertura
+  const x = await page.evaluate(async () => ({ portada: CONFIG.APP_VERSION, cachés: (await caches.keys()).map((k) => k.replace(/^micartera-|-2026.*$/g, "")).join() }));
+  console.log("   " + cuando + ": portada " + x.portada + " · worker " + await estadoSw(page) + " · cachés " + x.cachés);
+  return x.portada;
+}
+// Solo se cuenta: si falla, el mensaje no enseña qué se quedó ni dónde estaba escrito.
+async function sinCredenciales(page, secretos) {
+  const { entries } = await (await page.context().newCDPSession(page)).send("Page.getNavigationHistory");
+  expect(entries.filter((e) => /access_token|refresh_token/.test(e.url) || secretos.some((x) => e.url.includes(x))).length, "en el historial").toBe(0);
+  const n = await page.evaluate(async (secretos) => {
+    const lleva = (x) => secretos.some((k) => String(x).includes(k)), o = { cachés: 0, disco: 0, miradas: 0 };
+    for (const k of await caches.keys()) { const c = await caches.open(k); for (const q of await c.keys()) { o.miradas++; if (lleva(q.url) || lleva(await (await c.match(q)).text())) o.cachés++; } }
+    for (const d of [localStorage, sessionStorage]) for (const k of Object.keys(d)) if (!/auth-token$/.test(k) && lleva(d.getItem(k))) o.disco++;
+    return o; }, secretos);
+  expect(n.miradas).toBeGreaterThan(5);
+  expect([n.cachés, n.disco], "en las cachés y en el disco, fuera de la sesión de la librería").toEqual([0, 0]);
+}
+
+for (const cuando of ["validando", "validado"]) for (const donde of ["otra ventana", "la misma ventana"])
+test("recuperar la contraseña de B con A dentro y la versión cambiando, enlace " + cuando + ", desde " + donde, async ({ context }) => {
+  test.setTimeout(150_000);
+  const s = await servidor(true);
+  let suelta = () => {};
+  try {
+    const nube = await nubeFalsa(context), guardados = []; let espera = null, validando = 0;
+    nube.usuarios.set(B.email, { ...B });
+    const deA = () => JSON.stringify((nube.tablas.app_state || []).filter((f) => f.user_id === nube.usuarios.get(A.email).id).map((f) => (f.data.accounts || []).map((c) => c.ent + ":" + c.value)));
+    await context.route("**/auth/v1/user", async (r) => {
+      const q = r.request();
+      if (q.method() === "PUT") guardados.push([JSON.parse(Buffer.from(q.headers().authorization.split(".")[1], "base64url").toString()).sub, q.postDataJSON().password === PUESTA]);
+      else if (q.method() === "GET") { validando++; if (espera) await espera; }
+      return r.fallback();
+    });
+    // A entra con la versión anterior, y la nueva se queda bajada y esperando.
+    const a = await context.newPage(); await a.goto(s.url); await cargada(a);
+    await expect.poll(() => estadoSw(a), { timeout: 20_000 }).toBe("activated");
+    await altaDeA(a);
+    await expect.poll(deA, { timeout: 20_000 }).toBe('[["efectivo:80"]]');
+    s.nueva = true; await a.reload(); await cargada(a);
+    await expect.poll(() => estadoSw(a), { timeout: 20_000 }).toBe("installed,activated");
+    await apunta(a, "A, con la nueva esperando");
+
+    if (cuando === "validando") espera = new Promise((ok) => { suelta = ok; });
+    const antes = validando, exp = Math.floor(Date.now() / 1000) + 3600;
+    const pase = [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: B.id, exp, role: "authenticated", email: B.email }), "firma-inventada"].join(".");
+    const b = await context.newPage();
+    await b.goto(s.url + "#access_token=" + pase + "&expires_at=" + exp + "&expires_in=3600&refresh_token=r-" + B.id + "&token_type=bearer&type=recovery");
+    if (cuando === "validando") await expect.poll(() => validando, { timeout: 15_000 }).toBeGreaterThan(antes);
+    else { await cargada(b); await expect(hoja(b)).toContainText(B.email, { timeout: 15_000 }); }
+    await apunta(b, "B, enlace " + cuando);
+
+    // B ya es la versión nueva y el worker que manda, el de antes: el nuevo entra solo, sin recargar ninguna ventana ni
+    // soltar el enlace (24/12/2026; antes esperaba al botón).
+    for (const p of [a, b]) await p.evaluate(() => { window.__sinRecargar = true; });
+    await expect.poll(() => estadoSw(b), { timeout: 20_000 }).toBe("activated");
+    if (cuando === "validado") await expect(hoja(b)).toContainText(B.email);
+    for (const p of [a, b]) expect(await p.evaluate(() => window.__sinRecargar === true), "se ha recargado sola").toBe(true);
+    // Y el botón «Actualizar» de la app, con el cambio ya hecho, recarga esa ventana.
+    const pulsa = donde === "otra ventana" ? a : b, vuelve = pulsa.waitForEvent("load", { timeout: 20_000 });
+    await pulsa.evaluate(() => { window.__mcApplyUpdate(); }); await vuelve;
+    await expect.poll(() => estadoSw(pulsa), { timeout: 20_000 }).toBe("activated");
+    suelta(); espera = null;
+    await cargada(b); await cargada(a);
+    expect(await apunta(b, "B, tras el cambio")).toBe("9.99.999");
+
+    await expect(hoja(b).or(roto(b)), "ni la contraseña de B ni un aviso: el enlace se ha perdido callado").toBeVisible({ timeout: 15_000 });
+    const pide = await hoja(b).count();
+    // Recargada a media validación, del enlace ya no queda nada: toca decirlo. En los demás casos sigue valiendo.
+    expect(pide).toBe(cuando === "validando" && donde === "la misma ventana" ? 0 : 1);
+    await expect(roto(a), "la otra ventana no lo dice").toHaveCount(0);
+    console.log("   acaba en: " + (pide ? "contraseña nueva" : "aviso de pedir otro enlace"));
+    if (pide) {
+      await expect(hoja(b)).toContainText(B.email);
+      await b.locator('input[autocomplete="new-password"]').fill(PUESTA);
+      await b.getByRole("button", { name: "Guardar contraseña" }).click();
+      await expect(hoja(b)).toHaveCount(0); await expect(hoja(a)).toHaveCount(0);
+    }
+    await b.waitForTimeout(4000);
+    expect(guardados, "un solo guardado, y de B").toEqual(pide ? [[B.id, true]] : []);
+    await b.reload(); await cargada(b); await b.waitForTimeout(3000);
+    expect(await apunta(b, "B, al reabrir")).toBe("9.99.999");
+    await expect(hoja(b), "no se vuelve a pedir").toHaveCount(0);
+    await expect(roto(b), "se dice una sola vez").toHaveCount(0);
+    expect(guardados.length).toBe(pide ? 1 : 0);
+    expect(deA(), "la nube de A sigue igual").toBe('[["efectivo:80"]]');
+    expect(nube.tablas.app_state.filter((f) => f.user_id === B.id && JSON.stringify(f.data.accounts || []).includes("efectivo")).length, "ni a B le llega lo de A").toBe(0);
+    await sinCredenciales(b, [pase, "r-" + B.id, PUESTA]); await sinCredenciales(a, [pase, "r-" + B.id, PUESTA]);
+  } finally { suelta(); await context.close(); await s.cierra(); }
 });
