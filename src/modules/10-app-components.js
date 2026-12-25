@@ -672,10 +672,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement("div",{className:"bk-grid","data-bk-grid":"inv"},
             [["trade_republic","Trade Republic"],["myinvestor","MyInvestor"]].map(function(b){
               return tileBtn(b[0],b[0],b[1],brSt(b[0])==="ok",function(){ abreBroker(b[0]); },{"data-bk-tile":b[0]}); }),
-            /* IBKR y Kraken por API (rama brokers-api): sus baldosas solo salen si esa conexión
-               existe en el bundle, y la abren por evento (`mc-open-broker-api`), así esta pantalla no
-               depende de su código ni deja botones muertos sin ella. */
-            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
+            /* IBKR y Kraken por conexión: se abren por evento (`mc-open-broker-api`), que atiende `BrokerApiSection` (06). Su
+               hoja vive en src/lazy/brokers.js: si no ha llegado, la baldosa sigue y al tocarla se dice. */
+            [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
                 if(fuera&&b[0]!=="degiro"){ pideEntrar(); return; }
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
@@ -724,9 +723,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             React.createElement("h2",null, entOf(fbk).label),
             chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
-        fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
-        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
-        fbk==="revolut" && React.createElement(BrokerImport,{state:state,set:set,fetchPrices:fetchPrices})
+        fbk==="trade_republic" && React.createElement(PanelBroker,{comp:"TRSync",p:{state:state,set:set,totals:totals}}),
+        fbk==="myinvestor" && React.createElement(PanelBroker,{comp:"MyInvestorSync",p:{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}}),
+        fbk==="revolut" && React.createElement(PanelBroker,{comp:"BrokerImport",p:{state:state,set:set,fetchPrices:fetchPrices}})
       )), document.body);
   })();
   const fichaHoja=fichaBroker || fl && (function(){
