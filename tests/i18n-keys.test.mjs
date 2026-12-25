@@ -8,6 +8,7 @@
  * LANG, así que leerlo con regex no vale) y compara sus claves con las que se usan de verdad en
  * los módulos: t("x") y tf("x",…).
  */
+import { textosDeProd } from "./textos-prod.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -174,7 +175,9 @@ if (phMismatch.length) {
     if (o.file === "src/modules/01-i18n.js") for (const s of [o.from, o.to]) for (const m of String(s || "").matchAll(/([A-Za-z0-9_]+):/g)) anclas.add(m[1]);
     for (const k in o) walk(o[k]);
   })(JSON.parse(fs.readFileSync(path.join(root, "scripts", "beta-sources.json"), "utf8")));
-  const orphans = Object.keys(LANG.es).filter((k) => !lits.has(k) && !anclas.has(k) && !prefixes.some((p) => k.startsWith(p)));
+  // Las que aún usan las versiones que hay en los móviles tampoco: su worker recibe estos textos antes que la portada (textos-version-prod).
+  const prod = textosDeProd("es");
+  const orphans = Object.keys(LANG.es).filter((k) => !lits.has(k) && !anclas.has(k) && !(k in prod) && !prefixes.some((p) => k.startsWith(p)));
   if (orphans.length) {
     failed++;
     console.log(`  ✗ ${orphans.length} clave(s) definidas que no usa nadie (bórralas en los tres idiomas):`);

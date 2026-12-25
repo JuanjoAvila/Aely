@@ -158,6 +158,7 @@ const steps = [
   ["sin-cuenta-textos", ["node", "tests/sin-cuenta-textos.test.mjs"]],
   ["i18n-categorias", ["node", "tests/i18n-categorias.test.mjs"]],
   ["i18n-bundle", ["node", "tests/i18n-bundle.test.mjs"]],
+  ["textos-version-prod", ["node", "tests/textos-version-prod.test.mjs"]],
   ["novedades-vinnetas", ["node", "tests/novedades-vinnetas.test.mjs"]],
   ["aely-logo-unico", ["node", "tests/aely-logo-unico.test.mjs"]],
   ["icono-fuvy", ["node", "tests/icono-fuvy.test.mjs"]],

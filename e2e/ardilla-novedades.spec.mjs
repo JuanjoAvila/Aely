@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
 
 /* LA PRIMERA APERTURA TRAS ACTUALIZAR (22/12/2026). «Novedades», la respuesta de la nube y lo que la app deja para un
@@ -331,6 +333,17 @@ for (const [como, prepara, opciones, vuelos] of [
     await expect(page.locator("body>.ard"), "y ella no se queda encima de Inicio").toHaveCount(0);
   });
 }
+
+// Lo llevaba la 4.26.343 de producción y la beta lo había dejado atrás (25/12/2026): sin esto, quien salta muchas versiones ve una tarjeta por cada una.
+test("una nota con `resume` cuenta el salto entero: las de en medio no salen", async ({ page }) => {
+  const [primera, ...resto] = JSON.parse(readFileSync(new URL("../src/data/release-notes.json", import.meta.url), "utf8"));
+  const notas = [{ ...primera, resume: "4.26.330" }, ...resto], sha = createHash("sha256").update(JSON.stringify(notas)).digest("hex");
+  await page.route("**/release-notes.json*", async (r) => { await page.evaluate((h) => { window._rnSha = h; }, sha); await r.fulfill({ json: notas }); });
+  await arranca(page, { vista: "4.26.330" });
+  const versiones = novedades(page).getByText(/^v4\.26\.3\d\d( ·|$)/);
+  await expect(versiones.nth(1)).toHaveText("v4.26.330", { timeout: 30_000 });
+  await expect(versiones.first(), "y la suya, la primera").toContainText("v" + primera.v);
+});
 
 test("con candado, «Novedades» no sale encima: espera a que se abra", async ({ page }) => {
   await arranca(page, { candado: true });
