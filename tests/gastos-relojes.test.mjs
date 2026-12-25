@@ -302,13 +302,18 @@ for (const [que, [fila, gasto]] of Object.entries(CARGOS)) for (const [cambio, e
  * parece posterior a una corrección hecha después, y la última se perdía. Si vuelve el último
  * el primero en corregir y uno de los dos es el anterior, su subida tapa la de B: pasa también entre dos anteriores. Del banco, el anterior se queda en pantalla con las dos: se mira la nube y B. */
 for (const que of ["a mano", "del banco sin cuenta", "del banco con cuenta"]) for (const [vieja, primero] of que === "a mano" ? [["A", "A"], ["B", "A"]] : [["A", "A"]])
-  await test(`gasto ${que}: sin red corrige A y después B, ${vieja} con la versión anterior, y vuelve antes ${primero}: manda B`, async () => {
+  await test(`gasto ${que}: sin red corrige A y después B, ${vieja} con la versión anterior, y vuelve antes ${primero}: manda B${que === "del banco con cuenta" ? ", o queda como entre dos anteriores" : ""}`, async () => {
     for (const orden of ORDENES) for (const [antes, despues, espera] of [[12, 15, "15@20"], [12, T19, "10@19"], [T19, 15, "15@20"], [T19, D18, "10@18"]]) {
-      const [fila, gasto] = CARGOS[que], w = mundo(fila), A = w.movil(0, gasto, vieja === "A"), B = w.movil(0, gasto, vieja === "B"); await asienta(w, A, B); A.red = B.red = false;
-      await A.corrige(antes); w.nube.t += 10 * MIN; await B.corrige(despues); w.nube.t += 30 * MIN;
-      for (const m of primero === "A" ? [A, B] : [B, A]) { await m.vuelve(orden); w.nube.t += 30 * MIN; }
-      await asienta(w, A, B); const van = que === "a mano" ? [A, B] : [B], hay = quedan(w, ...van).join(" | ");
-      assert.equal(hay, todos(espera + " Panaderia", van.length + 1).join(" | "), `${orden}, ${JSON.stringify([antes, despues])} → ${hay}`);
+      const queda = async (...viejas) => {
+        const [fila, gasto] = CARGOS[que], w = mundo(fila), A = w.movil(0, gasto, viejas.includes("A")), B = w.movil(0, gasto, viejas.includes("B")); await asienta(w, A, B); A.red = B.red = false;
+        await A.corrige(antes); w.nube.t += 10 * MIN; await B.corrige(despues); w.nube.t += 30 * MIN;
+        for (const m of primero === "A" ? [A, B] : [B, A]) { await m.vuelve(orden); w.nube.t += 30 * MIN; }
+        await asienta(w, A, B); return quedan(w, ...que === "a mano" ? [A, B] : [B]).join(" | ");
+      };
+      const hay = await queda(vieja), bien = todos(espera + " Panaderia", que === "a mano" ? 3 : 2).join(" | ");
+      // Un cargo del banco no lleva firma (`firmaCorreccion`): si no queda bien, que quede igual que entre dos anteriores, nunca peor.
+      if (hay !== bien && que === "del banco con cuenta") assert.equal(hay, await queda("A", "B"), `${orden}, ${JSON.stringify([antes, despues])}: peor que entre dos anteriores`);
+      else assert.equal(hay, bien, `${orden}, ${JSON.stringify([antes, despues])} → ${hay}`);
     }
   });
 /* EL ANTERIOR, CON EL RELOJ ADELANTADO, CORRIGE ANTES QUE EL NUEVO (25/12/2026). Su retirada lleva una hora de más, y la fila, la
@@ -383,15 +388,17 @@ await test("una fila de la versión anterior con cualquier final en su hora no p
   for (const sufijo of ["001", "003", "004"]) for (const primero of ["A", "B"]) for (const orden of ORDENES) for (const cierra of [false, true]) for (const cargo of ["a mano", "del banco sin cuenta"]) casos.push(Object.assign({}, caso, { primero, orden, cierra, sufijo, cargo }));
   mal.push(...await peores(casos, COMBOS.slice(1))); assert.equal(mal.length, 0, `${mal.length} peores de ${2000 + casos.length * 2}: ${mal[0]}`);
 });
-await test("la fila guarda dentro de su hora la de corregir: nunca queda en el futuro, y lo que se redondea va a favor de la nube", () => {
-  const { g } = mundo().movil(0), SEG = 1000;
-  for (const tardo of [0, 3, 10, 11, 60, 600, 5400, 86400, 30 * 86400, 3 * 365 * 86400]) for (const ms of [0, 1, 1234, 4999]) {
-    const corrige = T0 + ms, sube = corrige + tardo * SEG, created_at = g.firmaCorreccion(corrige, false, sube), dice = g.horaDeFila({ created_at });
-    assert.ok(Date.parse(created_at) <= sube && sube - Date.parse(created_at) <= Math.max(10 * SEG, 0), `${tardo} s: ${created_at}`);
-    if (tardo < 2 * 365 * 86400) assert.ok(dice >= corrige - 1 && dice - corrige <= Math.max(5 * SEG, tardo * SEG / 250), `${tardo} s, +${ms} ms: ${dice - corrige}`);
-    assert.ok(g.correccionFirmada({ created_at }));
+await test("la fila lleva la hora de corregir: nace al subir, nunca después, y se lee igual al volver de Postgres", () => {
+  const { g } = mundo().movil(0), SEG = 1000, DIA = 86400, dia = "2026-12-20T09:00:00.000Z";
+  for (const [tardo, error] of [[0, 1], [3, 1], [60, 1], [5400, 2], [DIA, 25], [7 * DIA, 150], [365 * DIA, 8 * SEG]]) for (let ms = 0; ms < 5000; ms += 37) {
+    const corrige = T0 + ms, sube = corrige + tardo * SEG, fila = enPg(Object.assign({ source: "manual" }, g.firmaCorreccion(dia, "manual", corrige, sube))), nace = micros(fila.created_at) / 1000, yerra = g.horaDeFila(fila) - corrige;
+    assert.ok(nace <= sube && sube - nace <= 200, `${tardo} s: ${fila.created_at}`); assert.ok(yerra >= -1 && yerra <= error, `${tardo} s, +${ms} ms: ${yerra}`);
+    assert.ok(g.correccionFirmada(fila)); assert.equal(Date.parse(fila.fecha), Date.parse(dia));
   }
-  assert.equal(g.horaDeFila({ created_at: "2026-12-20T09:00:04.321+00:00" }), T0 + 4321); assert.ok(!g.correccionFirmada({ created_at: "2026-12-20T09:00:04.321456+00:00" }));
+  assert.equal(g.horaDeFila({ fecha: dia, created_at: "2026-12-20T09:00:04.321+00:00" }), T0 + 4321);
+  for (const fin of ["001", "003", "004", "456"]) assert.ok(!g.correccionFirmada({ source: "manual", fecha: "2026-12-20T09:00:00+00:00", created_at: `2026-12-20T09:00:04.321${fin}+00:00` }));
+  // Un cargo del banco se queda con su `fecha`: la versión anterior lo busca por ella para el recibo y la meta.
+  assert.deepEqual(copy(g.firmaCorreccion(dia, "ob:caixa", T0, T0 + SEG)), { fecha: dia, created_at: new Date(T0 + SEG).toISOString() });
 });
 
 /* LA PRIMERA RESPUESTA AL VOLVER LA RED PUEDE NO TRAER LA HORA. La corrección en cola tomaba entonces la de subirla, y ya no

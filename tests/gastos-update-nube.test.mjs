@@ -132,7 +132,7 @@ await test("regla 5: choque con la clave única: ni se pierde el gasto ni se bor
   assert.equal(Number(n.rows.find((r) => r.id === ID).importe), 10);
   assert.deepEqual(n.rows.find((r) => r.id === OTRO), otro);
   assert.equal(await n.ctx.escribeEdicionNube(orig, upd, "owner"), true);
-  assert.deepEqual(escrituras(n), ["update", "update"]);
+  assert.deepEqual(escrituras(n), []); // se mira antes: con la firma en `fecha`, la clave única ya no lo para
 });
 
 await test("regla 7: la lápida de la versión vieja sigue en el estado, que es lo que leen los móviles viejos", async () => {

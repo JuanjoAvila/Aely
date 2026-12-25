@@ -2888,10 +2888,16 @@ const cloud = (function(){
       const marcas=marcasDeEdicion(upd,expenseFromRow(row),catPend);
       if(hecha(row)&&!catPend&&!ncPend&&!notaPend&&!marcas){ avisa(); return "ok"; }
       if(!cifras(row,orig)&&!(pisa&&await pisa(row)))return "otra";
-      if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb)||!await misma())return null;
+      if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb))return null;
+      // La clave única de la tabla mira también los microsegundos, y ahí va la firma (`firmaCorreccion`): ya no choca sola
+      // con otro gasto igual del mismo instante. Se mira antes de escribir.
+      const iguales=await sb.from('expenses').select('id,fecha').eq('user_id',uid).eq('importe',upd.amount).eq('comercio',nombreDe(row));
+      if(iguales.error)throw iguales.error;
+      if((iguales.data||[]).some(function(r){ return r.id!==row.id&&Date.parse(r.fecha)===Date.parse(upd.date); }))return "choque";
+      if(!await misma())return null;
       // La categoría y «no tarjeta» solo si esta edición las cambió (marcar como ingreso): lo que otro móvil
       // puso mientras tanto no se pisa.
-      const patch={fecha:upd.date,importe:upd.amount,comercio:nombreDe(row),created_at:firmaCorreccion(horaReal(hora)||horaNube(),false,horaNube())};
+      const patch=Object.assign({importe:upd.amount,comercio:nombreDe(row)},firmaCorreccion(upd.date,row.source,horaReal(hora)||horaNube(),horaNube()));
       // También si la nube se quedó con otra (un cambio de categoría que no llegó): el alta de antes
       // escribía la fila entera con la categoría de aquí.
       // O si el renombre del banco dejó la categoría pendiente de subir (`expenseEditPending`): el alta de
@@ -2926,15 +2932,6 @@ const cloud = (function(){
       const otra=await lee();
       if(!otra.length)return "borrada";
       return otra.length===1&&hecha(otra[0])?"ok":"otra";
-    },
-    // Deja escrito que esa fila la subió un móvil que no sabía la hora de la nube (ver `firmaCorreccion`).
-    async firmaCiega(e, owner){
-      const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
-      if(!session||owner&&mcDataUid(session)!==owner||!isExpenseUuid(e&&e.id))return;
-      const r=await sb.from('expenses').select('*').eq('user_id',mcDataUid(session)).eq('id',e.id), row=(r.data||[])[0], nacio=row?Date.parse(row.created_at):NaN;
-      if(!Number.isFinite(nacio)||keyOfExpense(expenseFromRow(row))!==keyOfExpense(e))return;
-      await sb.from('expenses').update({created_at:firmaCorreccion(nacio,true)}).eq('user_id',mcDataUid(session)).eq('id',row.id)
-        .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio);
     },
     // CATEGORÍA en la tabla. Sin esto, `syncCloudExpenses` —que reemplaza los gastos de origen
     // "supabase" con lo que hay en la tabla— pisaba en el siguiente pull cualquier recategorización
@@ -4354,7 +4351,7 @@ function unaSubida(sube){
 const CLOUD_WRITES=[
   "setIncomeOwnTransfer",
   "decideOwnTransfer",
-  "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","updateExpense","firmaCiega","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
+  "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","updateExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
   "backupState","bankConnect","bankConfirm","bankDisconnect","myinvestorConnect","myinvestorStore",
   "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport","aviso",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
@@ -4893,7 +4890,7 @@ function subeEdicionesDeGasto(cola){
        solo por importe o día: un cambio de nombre no renueva `created_at` y se desharía el del otro.
        Los relojes de dos móviles no van clavados y las lápidas unidas no dicen de quién son: por debajo
        de unos segundos de diferencia manda la nube, que es la que ven todos. Entre dos con la hora de la nube medida
-       (la fila firmada y la de aquí cierta) no hay margen: con 3 s de diferencia se quedaba la primera.
+       (la fila firmada y la de aquí cierta) basta con lo que yerra la medida (`firmaMargen`): con 3 s ya se sabe.
    La hora de la corrección de aquí es la que lleva el gasto (`corregidoAt`): la de la lápida, una vez unida con
    la del otro móvil, ya es la mayor de las dos y no dice de quién es. Sin ella (corregido con una versión
    anterior), la de la lápida. `hora` es la que se escribe en la nube con la corrección.
@@ -4941,7 +4938,7 @@ function versionesDeGasto(s, faltan, rows){
     if(deAntes&&hora) hora=Math.max(hora,hora-relojDesvio());
     if(!hora||horaCiega(e.corregidoAt)||deAntes) puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
     if(!hora) return;
-    const margen=deAntes||!e.corregidoAt||horaIncierta(e.corregidoAt)?VERSION_MARGEN_MS:0;
+    const margen=deAntes||!e.corregidoAt||horaIncierta(e.corregidoAt)?VERSION_MARGEN_MS:firmaMargen(fila);
     if(hora<=nacio+margen) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(Object.assign(par,{hora:horaReal(e.corregidoAt)||hora}));
   });
   return out;
@@ -4969,37 +4966,48 @@ function subeVersion(p, owner, subida){
   if(!cloud.enabled()) return Promise.resolve();
   return escribeEdicionNube(p.vieja, p.buena, owner, p.hora, subida);
 }
-/* LA FILA QUE ESCRIBIÓ UNA VERSIÓN ANTERIOR (25/12/2026). Borraba y daba de alta: su `created_at` es la hora de SUBIRLA,
-   no la de corregir. Al volver la red parecía posterior a una corrección de aquí hecha después, y esta se perdía. Las
-   de ahora van firmadas en los microsegundos, que ninguna cuenta mira; sin firma, esa hora no dice quién corrigió el último. Con
-   `ciega` la hora es la de subir, pero la subió un móvil sin hora de la nube: quien la lea decide como la anterior.
-   Si se sube bastante después de corregir (`sube`), `created_at` es la hora de subir, como en la versión anterior, que
-   compara con ella sus retiradas: con la de corregir, un móvil suyo con el reloj adelantado deshacía una corrección
-   posterior que entre dos móviles de la versión anterior se conservaba. Lo que se tardó en subir va en los
-   milisegundos dentro de cada cinco segundos (0 a 4999, en escala logarítmica) y lo lee `horaDeFila`. Se redondea
-   a favor de la nube, que es la que manda en la duda: hasta 18 s más tarde si se tardó hora y media, 5 min si un día. */
-const FIRMA_TRAMO=5000, FIRMA_ESCALA=Math.log(1+2*365*864e5/FIRMA_TRAMO)/(FIRMA_TRAMO-1);
-function firmaCorreccion(ms, ciega, sube){
-  if(ciega||!(sube-ms>2*FIRMA_TRAMO)) return new Date(ms).toISOString().replace("Z",ciega?"002Z":"001Z");
+/* LA HORA DE CORREGIR VIAJA EN LA FILA (25/12/2026). La versión anterior borraba y daba de alta: su `created_at` es la hora de
+   SUBIRLA, no la de corregir, y al volver la red parecía posterior a una corrección de aquí hecha después. Las de ahora
+   van firmadas en los microsegundos de `fecha` (1 a 999): la app, el servidor y la versión anterior solo escriben
+   milisegundos y al leerla los quitan. En `created_at` no valía: la pone Postgres con los microsegundos que toquen, y una
+   fila de la anterior acabada en 001 o 003 pasaba por firmada.
+   `created_at` sigue siendo la hora de subir, una décima antes como mucho, porque la versión anterior la compara con sus
+   retiradas: con la de corregir, un móvil suyo con el reloj adelantado deshacía una corrección posterior. Lo que se tardó
+   en subir se reparte entre los cien mil microsegundos de esa décima y los de `fecha`, en escala logarítmica: yerra 20 ms
+   tras un día sin red y 7 s tras un año. Antes iba en 5000 valores y tras un día erraba dos minutos hacia el futuro.
+   Un cargo del banco (`ob:`) no se firma: la versión anterior le pone el recibo y la meta buscándolo por su `fecha`
+   exacta, y no lo encontraría. Sin firma se decide como ella. */
+const FIRMA_TRAMO=100, FIRMA_VALORES=FIRMA_TRAMO*1000*999, FIRMA_ESCALA=Math.log(1+10*365*864e5/FIRMA_TRAMO)/(FIRMA_VALORES-1);
+// Los microsegundos sueltos de una hora de la nube. Postgres quita los ceros del final: `.00025` son 250.
+function microsDe(iso){ const m=/\.(\d+)/.exec(String(iso||"")); return m?Number(m[1].padEnd(6,"0").slice(3,6)):0; }
+function conMicros(ms, n){ return new Date(ms).toISOString().replace("Z",String(n).padStart(3,"0")+"Z"); }
+function firmaCorreccion(fecha, source, ms, sube){
+  const dia=Date.parse(fecha);
+  if(!Number.isFinite(dia)||/^ob(-hist)?:/.test(String(source||""))) return {fecha:fecha,created_at:new Date(sube).toISOString()};
   let base=Math.floor(sube/FIRMA_TRAMO)*FIRMA_TRAMO;
-  const n=function(){ return Math.min(FIRMA_TRAMO-1,Math.floor(Math.log(1+(base-ms)/FIRMA_TRAMO)/FIRMA_ESCALA)); };
-  if(base+n()>sube) base-=FIRMA_TRAMO; // nunca posterior a la subida
-  return new Date(base+n()).toISOString().replace("Z","003Z");
+  const valor=function(){ return Math.min(FIRMA_VALORES-1,Math.floor(Math.log(1+(base+2*FIRMA_TRAMO-Math.min(ms,sube))/FIRMA_TRAMO)/FIRMA_ESCALA)); };
+  if(base+valor()/999000>sube) base-=FIRMA_TRAMO; // nunca posterior a la subida
+  const n=valor(), us=Math.floor(n/999);
+  return {fecha:conMicros(dia,1+n%999),created_at:conMicros(base+Math.floor(us/1000),us%1000)};
 }
+function correccionFirmada(fila){ return microsDe(fila.fecha)>0&&!/^ob(-hist)?:/.test(String(fila.source||"")); }
 // La hora de una fila: la de corregir si la lleva dentro; si no, su `created_at`.
 function horaDeFila(fila){
-  const t=Date.parse(fila.created_at), n=t%FIRMA_TRAMO;
-  return /\.\d{3}003(?!\d)/.test(String(fila.created_at||""))?t-n-Math.round(FIRMA_TRAMO*(Math.exp(n*FIRMA_ESCALA)-1)):t;
+  const t=Date.parse(fila.created_at); if(!correccionFirmada(fila)) return t;
+  const n=((t%FIRMA_TRAMO)*1000+microsDe(fila.created_at))*999+microsDe(fila.fecha)-1;
+  return t-t%FIRMA_TRAMO+2*FIRMA_TRAMO-Math.round(FIRMA_TRAMO*(Math.exp(n*FIRMA_ESCALA)-1));
 }
-function correccionFirmada(fila){ return /\.\d{3}00[13](?!\d)/.test(String(fila.created_at||"")); }
+/* Lo que puede errar esa hora frente a la de aquí: lo que se deja sin corregir en cada reloj (`relojMide`) y el redondeo. Con
+   menos diferencia no se sabe quién fue el último, y se decide como la versión anterior: el último que sube. */
+function firmaMargen(fila){ return 2*RELOJ_RUIDO+Math.ceil((Date.parse(fila.created_at)-horaDeFila(fila))*FIRMA_ESCALA); }
 /* La cola va a subir una corrección hecha a `hora` y la fila ya no es la que se corrigió: ¿manda la de aquí? Si nació
-   antes, sí; firmada, si no nació antes es posterior de verdad. Sin firma manda el último que sube, como hace la versión anterior.
+   antes, sí; firmada, si no nació antes (con su margen) es posterior de verdad. Sin firma manda el último que sube, como hace la versión anterior.
    Las retiradas que constan no sirven para saber si el otro corrigió después (25/12/2026): llevan el reloj de ese
    móvil, y con él una hora adelantado una corrección anterior a la de aquí pasaba por posterior y se perdía. */
 function correccionManda(fila, hora){
   const h=horaReal(hora), nacio=horaDeFila(fila);
   if(!h||!Number.isFinite(nacio)) return false;
-  return correccionFirmada(fila)?nacio<h:true;
+  return correccionFirmada(fila)?nacio<h+firmaMargen(fila):true;
 }
 /* Escribe en la nube la corrección de `orig` a `upd`. → true si ya no hay que repetirla.
    · "falta": la fila aún no está en la nube. Si aquí consta retirada, la borró otro móvil y no vuelve
@@ -5019,8 +5027,7 @@ function escribeEdicionNube(orig, upd, owner, hora, subida, pisa){
   return cloud.updateExpense(orig, upd, owner, hora, pisa, function(vieja,merchant){ nube={vieja:vieja,merchant:merchant}; }).then(function(r){
     if(r==="ok"&&subida) subida(nube?Object.assign({},upd,{nube:nube}):upd);
     // Sin hora de la nube la pone ella con el alta, como antes: la de un reloj que nadie midió decidía peor (25/12/2026).
-    // La firma no hace esperar a las ediciones de detrás.
-    if(r==="ciega") return deAntes().then(function(ok){ if(ok) cloud.firmaCiega(upd,owner).catch(function(){}); return ok; });
+    if(r==="ciega") return deAntes();
     if(r==="falta"){
       const s=typeof mcLoadRaw==="function"?mcLoadRaw(mcStateKey()):null;
       if(s&&expenseIsTombstoned(upd,expenseDeletedSet(s))) return true;
