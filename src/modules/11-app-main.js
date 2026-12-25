@@ -2735,7 +2735,7 @@ function App(){
   const reconnectBank=function(aspsp){
     if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
     showToast(bancoAbriendoTxt(aspsp));
-    bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
+    bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ bancoAbre(aspsp,d.url); })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
         if(e&&e.code==="cartera"){ showToast(bankOtraCarteraTxt(e)); return; }

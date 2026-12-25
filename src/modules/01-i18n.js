@@ -2755,7 +2755,7 @@ Object.assign(LANG.ca,{
 // --- Open Banking (Capa 2: el saldo real del banco) ---
 Object.assign(LANG.es,{
   bank_section:"Bancos",
-  bank_connect:"Conectar mi banco", bank_connecting:"Abriendo tu banco…",
+  bank_connect:"Conectar mi banco", bank_connecting:"Abriendo tu banco…", bank_caixa_tab:"Confirma en CaixaBankNow y vuelve aquí",
   bank_connected:"Banco conectado ✓", bank_error:"No se pudo conectar el banco",
   bank_error_invalid:"Ese permiso ya se usó o caducó · vuelve a pulsar Reconectar y termina solo esa autorización",
   bank_error_busy:"Ya hay una autorización en marcha · termínala antes de abrir otra",
@@ -2786,7 +2786,7 @@ Object.assign(LANG.es,{
 });
 Object.assign(LANG.en,{
   bank_section:"Banks",
-  bank_connect:"Connect my bank", bank_connecting:"Opening your bank…",
+  bank_connect:"Connect my bank", bank_connecting:"Opening your bank…", bank_caixa_tab:"Confirm in CaixaBankNow and come back here",
   bank_connected:"Bank connected ✓", bank_error:"Couldn't connect the bank",
   bank_error_invalid:"That permission was already used or expired · tap Reconnect again and finish only that one authorization",
   bank_error_busy:"An authorization is already in progress · finish it before opening another",
@@ -2810,7 +2810,7 @@ Object.assign(LANG.en,{
 });
 Object.assign(LANG.ca,{
   bank_section:"Bancs",
-  bank_connect:"Connecta el meu banc", bank_connecting:"Obrint el teu banc…",
+  bank_connect:"Connecta el meu banc", bank_connecting:"Obrint el teu banc…", bank_caixa_tab:"Confirma a CaixaBankNow i torna aquí",
   bank_connected:"Banc connectat ✓", bank_error:"No s'ha pogut connectar el banc",
   bank_error_invalid:"Aquest permís ja s'ha usat o ha caducat · torna a prémer Reconnecta i acaba només aquesta autorització",
   bank_error_busy:"Ja hi ha una autorització en marxa · acaba-la abans d'obrir-ne una altra",

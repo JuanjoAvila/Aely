@@ -20,6 +20,8 @@ const BOTON={
   connect:trozo(lee('src/modules/10-app-components.js'),'  const connect=function(name,country){','  // Issues de la última sync'),
   reconnectBank:trozo(lee('src/modules/11-app-main.js'),'  const reconnectBank=function(aspsp){','  // El botón del aviso de Trade Republic')
 };
+// Inglés y catalán van en su propio fichero, no en el index: aquí se cogen de la fuente.
+const LANGS=vm.runInNewContext(lee('src/modules/01-i18n.js')+';LANG;',{NF:new Intl.NumberFormat('es-ES'),DISP:{sym:'€',k:1},SIMPLEMODE:false});
 const URL_BANCO='https://banco.invalid/entrar?x=1';
 const TEXTO={es:'Confirma en CaixaBankNow y vuelve aquí',en:'Confirm in CaixaBankNow and come back here',ca:'Confirma a CaixaBankNow i torna aquí'};
 
@@ -33,7 +35,7 @@ async function pulsa(boton,banco,abre,idioma){
   if(abre!==null) win.Capacitor={isNativePlatform:()=>true,Plugins:{MiCartera:plugin}};
   const c=createLogicSandbox({window:win,localStorage:storage,sessionStorage:storage,location});
   vm.createContext(c);vm.runInContext(SRC,c,{filename:'pure-logic'});
-  vm.runInContext('CURLANG='+JSON.stringify(idioma||'es'),c);
+  c.__langs=LANGS;vm.runInContext('Object.assign(LANG,__langs);CURLANG='+JSON.stringify(idioma||'es'),c);
   Object.assign(c,{uid:'yo',sessionRef:{current:{user:{id:'yo'}}},showToast:x=>avisos.push(x),setBusy(){},set(){},connected:{},origen:'',state:{},pideEntrar(){},
     falloBanco:x=>avisos.push('fallo '+x),__pide:async()=>({ok:true,url:URL_BANCO})});
   vm.runInContext('(function(){ const cloud={enabled:function(){return true;},logEvent:function(){}},bankConnectOnce=__pide,bankAvisaFallo=function(){ showToast("fallo"); };'

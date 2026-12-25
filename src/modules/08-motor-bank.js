@@ -8197,6 +8197,15 @@ function trQueFalta(m){
 }
 // Al salir a autorizar un banco. TR manda además un aviso a su app, y hay que saberlo ANTES de que llegue.
 function bancoAbriendoTxt(aspsp){ return t(entFromAspsp(aspsp)==="trade_republic"?"tr_bk_va":"bank_connecting"); }
+/* La salida al banco. CaixaBank, en el móvil, saltaba a su propia app y al firmar la vuelta a su web
+   salía bloqueada (25/12/2026): la APK que trae `openBankTab` lo abre en una pestaña del navegador,
+   que no salta sola. Solo CaixaBank; sin ese método, o si la pestaña no se abre, el enlace de siempre. */
+function bancoAbre(aspsp,url){
+  const nat=entFromAspsp(aspsp)==="caixabank"?natPlugin():null, siempre=function(){ location.href=url; };
+  if(!nat||typeof nat.openBankTab!=="function"){ siempre(); return; }
+  try{ Promise.resolve(nat.openBankTab({url:url,msg:t("bank_caixa_tab")})).then(function(r){ if(!(r&&r.ok)) siempre(); },siempre); }
+  catch(e){ siempre(); }
+}
 // Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
 function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
 /* Banco y bróker se leen a la vez: si el banco contesta antes, la fila de Trade Republic trae la fecha

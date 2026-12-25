@@ -487,7 +487,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
-      location.href=d.url;
+      bancoAbre(name,d.url);
       /* En la app el banco se abre FUERA, en el navegador, y esta pantalla sigue viva: «Renovar» y ↻
          se quedaban apagados hasta salir de ella (22/12/2026). En la web la página se va y no hace falta.
          Con margen: `bankConnectOnce` ya soltó su candado, y sin él el segundo toque de un doble
