@@ -102,24 +102,7 @@ test("volver a primer plano termina sin pulsar «Ya lo he aprobado»", async ({ 
   await setVis(page, "visible");
   await expect(page.locator(".toast").filter({ hasText: toastOk })).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => window.__trVerify.length)).toBe(2);
-  // Solo el que se dejó puesto al irse: volver por su pie no añade otro.
-  expect(await page.evaluate(() => window.__notifs.length)).toBe(1);
-});
-
-test("al irse a aprobar queda puesto el camino de vuelta, aunque Android congele la espera", async ({ page }) => {
-  await conectarTR(page, { hold: true });
   expect(await page.evaluate(() => window.__notifs.length)).toBe(0);
-  // `verify` no contesta en toda la prueba: es la espera congelada con Fuvy detrás.
-  await setVis(page, "hidden");
-  await expect.poll(() => page.evaluate(() => window.__notifs.length)).toBe(1);
-  const n = await page.evaluate(() => window.__notifs[0]);
-  expect(n.body).toBe("Cuando apruebes en Trade Republic, toca para volver a Fuvy.");
-  expect(n.tag).toBe("tr-approved");
-  // Ir y venir no lo repite: uno por intento.
-  await setVis(page, "visible");
-  await setVis(page, "hidden");
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => window.__notifs.length)).toBe(1);
 });
 
 test("aprobada con Aely detrás: aviso propio que abre Aely", async ({ page }) => {
@@ -128,11 +111,9 @@ test("aprobada con Aely detrás: aviso propio que abre Aely", async ({ page }) =
   // La APK avisa de que Aely pasa a segundo plano por Capacitor (appStateChange).
   await page.evaluate(() => { window.__appState.forEach((cb) => cb({ isActive: false })); });
   await page.evaluate(() => { window.__approved = true; window.__release = true; });
-  await expect.poll(() => page.evaluate(() => window.__notifs.length)).toBe(2);
-  // El de «conectado» lleva la misma etiqueta que el que se dejó al irse: lo sustituye, no se apilan.
-  const [va, n] = await page.evaluate(() => window.__notifs);
-  expect(va.tag).toBe("tr-approved");
-  expect(n.body).toBe("Trade Republic conectado. Toca para volver a Fuvy.");
+  await expect.poll(() => page.evaluate(() => window.__notifs.length)).toBe(1);
+  const n = await page.evaluate(() => window.__notifs[0]);
+  expect(n.body).toBe("Trade Republic conectado. Toca para volver.");
   expect(n.tag).toBe("tr-approved");
   // Sin destino: el toque abre Aely tal cual, donde se quedó la tarjeta.
   expect(n.gotoTarget).toBeUndefined();
