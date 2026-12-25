@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.363",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada cobro, en su recibo",
+   "en": "Each charge on its own bill",
+   "ca": "Cada cobrament, al seu rebut"
+  },
+  "items": {
+   "es": [
+    "Un recibo de fin de mes que el banco cobra pasada la medianoche del día 1 cuenta para el mes que acaba, y el del día 1, para el que empieza.",
+    "Al quitar un cargo de un recibo, el recibo vuelve a «por pagar» y el saldo se queda como lo dice el banco.",
+    "Los recibos salen igual aunque el móvil esté en otra franja horaria."
+   ],
+   "en": [
+    "A month-end bill the bank charges just after midnight on the 1st counts for the month that is ending, and one due on the 1st counts for the month that is starting.",
+    "When you remove a charge from a bill, the bill goes back to “to pay” and the balance stays as the bank says.",
+    "Bills look the same even if the phone is in another time zone."
+   ],
+   "ca": [
+    "Un rebut de final de mes que el banc cobra passada la mitjanit del dia 1 compta per al mes que acaba, i el del dia 1, per al que comença.",
+    "En treure un càrrec d'un rebut, el rebut torna a «per pagar» i el saldo es queda com el diu el banc.",
+    "Els rebuts surten igual encara que el mòbil sigui en una altra franja horària."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira en Plan → Recibos los pagados de este mes. BIEN: cada uno sale pagado una sola vez y en su mes. MAL: falta uno ya cobrado o sale pagado sin haberse cobrado.",
+    "Apunta el saldo, abre un recibo pagado y toca «No es este recibo». BIEN: vuelve a «por pagar» y el saldo no cambia. MAL: el saldo sube o baja.",
+    "Vuelve a unir ese mismo cargo. BIEN: sale pagado otra vez y todo queda como al principio. MAL: el saldo cambia o el recibo sale dos veces."
+   ],
+   "en": [
+    "In Plan → Bills, look at this month's paid ones. RIGHT: each shows as paid once and in its month. WRONG: one already charged is missing, or one shows as paid without being charged.",
+    "Note the balance, open a paid bill and tap “Not this bill”. RIGHT: it goes back to “to pay” and the balance doesn't change. WRONG: the balance goes up or down.",
+    "Link that same charge again. RIGHT: it shows as paid again and everything is as it was. WRONG: the balance changes or the bill appears twice."
+   ],
+   "ca": [
+    "Mira a Pla → Rebuts els pagats d'aquest mes. BÉ: cadascun surt pagat una sola vegada i al seu mes. MALAMENT: en falta un ja cobrat o surt pagat sense haver-se cobrat.",
+    "Apunta el saldo, obre un rebut pagat i toca «No és aquest rebut». BÉ: torna a «per pagar» i el saldo no canvia. MALAMENT: el saldo puja o baixa.",
+    "Torna a unir aquell mateix càrrec. BÉ: surt pagat una altra vegada i tot queda com al principi. MALAMENT: el saldo canvia o el rebut surt dues vegades."
+   ]
+  }
+ },
+ {
   "v": "4.26.362",
   "d": "2026-12-26",
   "t": {
