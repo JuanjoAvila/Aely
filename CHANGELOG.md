@@ -1,3 +1,10 @@
+## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
+
+- **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.
+- **Si la pieza falta** se dice y se reintenta; no se escribe nada mientras tanto.
+- **Límites conocidos**: el aviso de detrás puede seguir hasta un minuto después de volver la red, y una hoja tocada mientras baja la pieza se abre al llegar.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.363] — 2026-12-26 · Candidata de beta: cada cobro en su recibo
 
 - **El mes que paga un cargo** (`fixedPaymentDia`, `fixedPaymentNoche`, `fixedPaymentPropio`, `fixedMesCargo`): el del 1 a las 00:15 paga el recibo del que está más cerca, no el del mes de su fecha. Lo elegido a mano manda y un enlace guardado se queda en su mes.

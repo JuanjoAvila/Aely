@@ -88459,7 +88459,7 @@
         ]
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "MyInvestorSync"
       },
       {
@@ -208862,7 +208862,7 @@
         "function": "applyTrCash"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "TRSync"
       },
       {
@@ -213692,7 +213692,7 @@
   "tr-login-v2": {
     "web": [
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "TRSync"
       },
       {
@@ -284301,7 +284301,7 @@
         "function": "flowEarlyBankMatches"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "TRSync"
       },
       {
@@ -294946,7 +294946,7 @@
         "includeTo": true
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "TRSync"
       },
       {
@@ -294998,11 +294998,11 @@
         "data": "SET_ICO"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerImport"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerFilePreview"
       },
       {
@@ -295010,7 +295010,7 @@
         "function": "brkApplyFile"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
+        "file": "src/lazy/brokers.js",
         "data": "BROKER_FILE_CARDS"
       },
       {
@@ -302736,15 +302736,15 @@
         "function": "BrokerApiSection"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerApiCard"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerApiSheet"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "data": "BRK_API_UI"
       },
       {
@@ -302764,7 +302764,7 @@
         "function": "brkSyncCandidates"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerFilePreview"
       },
       {
@@ -303851,23 +303851,23 @@
         "function": "BrokerApiSection"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerApiCard"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerApiSheet"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "TRSync"
       },
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "MyInvestorSync"
       },
       {
-        "file": "src/modules/05-dialogs-inv.js",
+        "file": "src/lazy/brokers.js",
         "function": "BrokerImport"
       },
       {
@@ -320721,7 +320721,7 @@
   "beta-267": {
     "web": [
       {
-        "file": "src/modules/06-sync-brokers.js",
+        "file": "src/lazy/brokers.js",
         "function": "TRSync"
       },
       {

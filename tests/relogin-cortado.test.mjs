@@ -8,7 +8,7 @@ const lee=f=>fs.readFileSync(f,"utf8").replace(/\r\n/g,"\n");
 const trozo=(s,a,b)=>{ const i=s.indexOf(a),j=s.indexOf(b,i); assert.ok(i>=0&&j>i,"no se encuentra "+a); return s.slice(i,j); };
 const src=lee("src/modules/06-sync-brokers.js"), core=lee("src/modules/00-core.js"), boot=lee("src/modules/12-boot.js");
 const sesionRow=Function(trozo(core,"const SESION_KINDS=","function mcSentryEvent(")+"return mcSesionRow;")();
-const mi=trozo(src,"const MI_APP_HDR=","function MyInvestorSync(");
+const mi=trozo(src,"const MI_APP_HDR=","function trBridge(");
 // Todo lo que va del aviso de «versión pendiente» al chequeo: es donde se aplica la versión.
 const ota=trozo(boot,"window._mcSignalOtaPending=","window._mcRestoreOtaPending=")+trozo(boot,"window._mcDownloadOta=","window._mcCheckOtaUpdates=");
 const S=1000, MIN=60*S, H=60*MIN, NOW=Date.UTC(2026,11,24,11,0,0);
