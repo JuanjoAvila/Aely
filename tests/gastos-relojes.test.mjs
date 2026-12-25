@@ -27,7 +27,7 @@ function mundo(filaMas) {
     // `dormido`: lo que el teléfono pasó en reposo. Ahí `performance.now()` se para, y la hora no.
     const m = { desfase, red: true, dormido: 0, abre: nube.t, ctx: null, cola: { pend: [], fin: Promise.resolve() } };
     const caido = { data: null, error: { message: "TypeError: Failed to fetch" } };
-    const sb = { auth: { getSession: async () => ({ data: { session: { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
+    const sb = { auth: { getSession: async () => ({ data: { session: m.fuera ? null : { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
       from(tabla) {
         const f = []; let op = "select", body = null;
         const casa = (r) => f.every(([k, v]) => v === null ? r[k] == null : k === "fecha" ? Date.parse(r[k]) === Date.parse(v) : k === "importe" ? Number(r[k]) === Number(v) : String(r[k]) === String(v));
@@ -62,15 +62,15 @@ function mundo(filaMas) {
     m.cierra = () => { m.cola.pend = []; m.abre = nube.t; m.dormido = 0; g.reabre(); };
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
     const set = (x) => { m.s = Object.assign({}, m.s, x, { _savedAt: ctx.hora() }); g.mcSaveRaw(g.mcStateKey(), m.s); };
-    m.gasto = () => m.s.expenses.find((e) => e.id === ID);
+    m.gasto = (id) => m.s.expenses.find((e) => e.id === (id || ID));
     m.pon = (campos) => set({ expenses: m.s.expenses.map((e) => e.id === ID ? Object.assign({}, e, campos) : e) });
     const subida = (e) => { const v = g.notaConfirmada ? g.notaConfirmada(m.s, e) : m.s; if (v !== m.s) set(v); };
     // Lo que hace `saveEdit` en Gastos: la clave vieja se retira y la corrección entra en la cola.
-    m.corrige = (campos) => {
-      const orig = m.gasto(); let upd = Object.assign({}, orig, typeof campos === "number" ? { amount: campos } : campos);
+    m.corrige = (campos, id) => {
+      const orig = m.gasto(id); let upd = Object.assign({}, orig, typeof campos === "number" ? { amount: campos } : campos);
       if (g.gastoCorregido) upd = g.gastoCorregido(m.s, orig, upd);
-      set(Object.assign({ expenses: m.s.expenses.map((e) => e.id === ID ? upd : e) }, g.lapidasAlEditar(m.s, g.expenseDeletionKey(orig), g.expenseDeletionKey(upd), upd.corregidoAt)));
-      m.cola.pend.push({ orig, upd, owner: "owner", vivo: () => m.gasto(), subida });
+      set(Object.assign({ expenses: m.s.expenses.map((e) => e.id === orig.id ? upd : e) }, g.lapidasAlEditar(m.s, g.expenseDeletionKey(orig), g.expenseDeletionKey(upd), upd.corregidoAt)));
+      m.cola.pend.push({ orig, upd, owner: "owner", vivo: () => m.gasto(id), subida });
       return m.sube();
     };
     // Como en la ficha: el nombre va aparte (`renameExpense`) y no toca `created_at`.
@@ -324,6 +324,21 @@ for (const [min, ultimo, espera] of [[-60, "B", "15"], [60, "A", "12"]]) for (co
       const deA = async () => { await A.corrige(12); await A.estado(); w.nube.t += MIN; };
       if (ultimo === "B") await deA(); await B.corrige(15); w.nube.t += MIN; if (ultimo === "A") await deA();
       await B.vuelve(orden); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), [espera, espera, espera], [orden, iba, siempre].join(" "));
+    }
+  });
+/* Con la sesión caída la versión anterior no guardaba la corrección en la cola: al entrar decidía la lectura, por hora.
+ * Dos gastos, porque la cola solo prueba el primero y el segundo se queda detrás sin que nadie le pregunte. */
+for (const sin of [true, false]) for (const ultimo of ["A", "B"])
+  await test(`A corrige dos gastos con la sesión caída, B los corrige con ella y la nube ${sin ? "no dice" : "dice"} su hora: manda ${ultimo}, el último`, async () => {
+    const otroId = ID.replace(/a/g, "c"), otro = Object.assign({}, base, { id: otroId, merchant: "Kiosco" });
+    for (const orden of ORDENES) {
+      const w = mundo(), A = w.movil(0), B = w.movil(0); w.nube.rows.push(Object.assign({}, w.nube.rows[0], { id: otroId, comercio: "Kiosco" }));
+      for (const m of [A, B]) { m.sinHora = sin; m.s.expenses.push(Object.assign({}, otro)); }
+      await asienta(w, A, B); A.fuera = true;
+      const deB = async () => { await B.corrige(15); await B.corrige(15, otroId); await B.estado(); w.nube.t += MIN; };
+      if (ultimo === "A") await deB(); await A.corrige(12); await A.corrige(12, otroId); w.nube.t += MIN; if (ultimo === "B") await deB();
+      A.fuera = false; await A.vuelve(orden); await asienta(w, A, B);
+      const x = ultimo === "A" ? "12+12" : "15+15"; assert.deepEqual([w.nube.rows.map((r) => r.importe).join("+"), A.importe(), B.importe()], [x, x, x], orden);
     }
   });
 await test("si la nube no dice nunca su hora, la corrección en cola sube igual", async () => {

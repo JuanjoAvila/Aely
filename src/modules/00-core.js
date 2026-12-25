@@ -2346,6 +2346,14 @@ const RELOJ_SIN_HORA=3;
 function sinHoraNube(t){ const x=relojSellos()[t]; return Array.isArray(x)&&x[4]||0; }
 function horaDudosa(t){ const n=sinHoraNube(t); return n>0&&n<RELOJ_SIN_HORA; }
 function horaCiega(t){ return sinHoraNube(t)>=RELOJ_SIN_HORA; }
+/* Las correcciones que esperaban a que se entrara con la cuenta, no a la red (`x[5]`, ver `updateExpense`). Se marcan
+   todas a la vez: la cola solo prueba la primera, y las de detrás subían encima de lo que otro móvil corrigió después. */
+function sellaSinSesion(){
+  const todos=relojSellos(), faltan=Object.keys(todos).filter(function(k){ const x=todos[k]; return Array.isArray(x)&&x[3]&&!x[5]; });
+  faltan.forEach(function(k){ todos[k][5]=1; });
+  if(faltan.length) store.set("mc_sellos",todos);
+}
+function esperabaSesion(t){ const x=relojSellos()[t]; return Array.isArray(x)&&!!x[5]; }
 function relojRepasa(ahora, sinHora){
   const todos=relojSellos(), nuevo=relojDesvio(), cerca=function(a,b){ return Math.abs(a-b)<=5000; };
   let toca=false;
@@ -2842,7 +2850,7 @@ const cloud = (function(){
     async updateExpense(orig, upd, owner, hora, pisa, cambiada){
       if(!sb||!isExpenseUuid(orig&&orig.id))return null;
       const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
-      if(!session)return null;
+      if(!session){ sellaSinSesion(); return null; }
       const uid=mcDataUid(session);
       if(owner&&uid!==owner)return "ajena";
       const misma=async function(){ const r=await sb.auth.getSession(), s=!r.error&&r.data&&r.data.session; return !!s&&mcDataUid(s)===uid; };
@@ -2861,8 +2869,9 @@ const cloud = (function(){
       // La nube contestó sin su hora: se vuelve a preguntar antes de decidir con la de aquí (ver `relojRepasa`).
       for(let i=0;i<RELOJ_SIN_HORA&&horaDudosa(hora);i++)rows=await lee();
       if(!rows.length)return "falta";
-      if(horaCiega(hora))return "ciega";
       const row=rows.length===1&&rows[0];
+      // La versión anterior no guardaba en la cola lo corregido sin sesión: si otro móvil lo cambió, lo decide la lectura.
+      if(horaCiega(hora))return esperabaSesion(hora)&&!(row&&cifras(row,orig))?"otra":"ciega";
       if(!row)return "otra";
       const avisa=function(cifrasDe){ if(cambiada)cambiada(Object.assign({},orig,cifrasDe,{merchant:row.comercio||""}),nombreDe(row)); };
       // Ya está como la corregida, también en la categoría y «no tarjeta» que esta edición sube: respuesta
@@ -4993,7 +5002,8 @@ function escribeEdicionNube(orig, upd, owner, hora, subida, pisa){
   return cloud.updateExpense(orig, upd, owner, hora, pisa, function(vieja,merchant){ nube={vieja:vieja,merchant:merchant}; }).then(function(r){
     if(r==="ok"&&subida) subida(nube?Object.assign({},upd,{nube:nube}):upd);
     // Sin hora de la nube la pone ella con el alta, como antes: la de un reloj que nadie midió decidía peor (25/12/2026).
-    if(r==="ciega") return deAntes().then(function(ok){ return ok?cloud.firmaCiega(upd,owner).then(function(){ return true; },function(){ return true; }):ok; });
+    // La firma no hace esperar a las ediciones de detrás.
+    if(r==="ciega") return deAntes().then(function(ok){ if(ok) cloud.firmaCiega(upd,owner).catch(function(){}); return ok; });
     if(r==="falta"){
       const s=typeof mcLoadRaw==="function"?mcLoadRaw(mcStateKey()):null;
       if(s&&expenseIsTombstoned(upd,expenseDeletedSet(s))) return true;
