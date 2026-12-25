@@ -5055,6 +5055,15 @@ function conSaldoMostrado(antes, despues){
   });
   return cambia ? Object.assign({},despues,{accounts:accounts}) : despues;
 }
+/* El cargo del que salió la marca de pagado del recibo, o null: el de la prueba guardada ese mes o, sin ninguna, el que casa el
+   extracto. Una marca de otro día es otra confirmación y no se va con él. */
+function marcaDeCargo(s, f){
+  const k=f.paidYm, p=k!=null && f.paymentProofs && f.paymentProofs[k];
+  if(k==null) return null;
+  if(p) return f.paidDay===recDay(p.date) || f.paidDay===fixedPaymentDerivedDay(s,{proof:p}) ? p.identity : null;
+  const y=Math.floor((k-1)/12), m=k-y*12, st=fixedPaymentState(s, f, y, m, billsHoyDe(y,m));
+  return st.bankTx && f.paidDay===fixedPaymentDerivedDay(s, st) ? reciboPagadoCon(st) : null;
+}
 /* «No es este recibo» desde la ficha. Pura: quita la marca, veta ese cargo para ese recibo y
    retira la prueba de pago que dependiera de él, para que el recibo vuelva a pendiente salvo que
    otro cargo lo pague. Sin esto la fila pasaba a contar como gasto y el recibo seguía pagado con
@@ -5068,11 +5077,12 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
   const fixed=(s.fixed||[]).map(function(f){
     if(!f || f.id!==id) return f;
     const clave=fixedPaymentClaveDe(f, ym, orig), k=clave==null ? ym : clave, p=f.paymentProofs && f.paymentProofs[k];
-    if(!p || p.identity!==identity) return f;
-    const proofs=Object.assign({}, f.paymentProofs); delete proofs[k];
-    const n=Object.assign({}, f, { paymentProofs:proofs });
-    // Guardada en el mes anterior: con ella se va la marca de pagado que dejó allí, o ese mes saldría pagado sin cargo.
-    if(k!==ym && f.paidYm===k && f.paidDay===recDay(p.date)){ delete n.paidYm; delete n.paidDay; }
+    // Con el cargo se va la marca de pagado que dejó, en su mes o en el anterior: el recibo salía pagado sin cargo detrás (24/12/2026).
+    const suya=marcaDeCargo(s, f)===identity, prueba=p && p.identity===identity;
+    if(!prueba && !suya) return f;
+    const n=Object.assign({}, f);
+    if(prueba){ n.paymentProofs=Object.assign({}, f.paymentProofs); delete n.paymentProofs[k]; }
+    if(suya){ delete n.paidYm; delete n.paidDay; }
     return n;
   });
   const sin=Object.assign({}, s, { expenses:s.expenses.map(function(x){ return x===orig ? e : x; }), fixed:fixed },
@@ -8779,16 +8789,27 @@ function fixedPaymentDerivedDay(s,status){
   return status.bankTx?recDay(fixedPaymentBookDate(s,fixedPaymentBookRecord(status.bankTx))):proof&&(proof.kind==="book"||bankExpense)&&recDay(proof.kind==="book"?fixedPaymentBookDate(s,proof):proof.date);
 }
 function planSyncDerived(s,prev){
-  if(s.fixed===prev.fixed)return s;
+  const no=(s.reciboNo||[]).filter(function(k){return (prev.reciboNo||[]).indexOf(k)<0;});
+  if(s.fixed===prev.fixed&&!no.length)return s;
   // El día de Madrid, el del cargo (`fixedMesCargo`): con el del móvil, dos aparatos en husos distintos se quitaban la marca al
   // sincronizar, y en Canarias o Nueva York el pagado de la noche del 1 se quedaba sin ella (24/12/2026).
   const d=+new Date(),hoy=madridYmdParts(d),y=hoy.y,m=hoy.m,today=hoy.d,ym=y*12+m;
   // El saldo pintado sí va por el día del móvil. Si aún no ha llegado al del cargo, la marca no se compensa en `value`: al
   // llegar lo restaría igual y quedaba el importe de más, también en el otro aparato.
   const movil=new Date(d),mY=movil.getFullYear(),mM=movil.getMonth()+1,mD=movil.getDate(),fuera=dayKey(movil)!==bankAutoDia(d),antes=new Map();
-  const prior=new Map((prev.fixed||[]).map(function(e){return [e.id,e];}));
+  const prior=new Map((prev.fixed||[]).map(function(e){return [e.id,e];})),base=(s._planSync||{}).base,nube=new Map((base&&base.fixed||[]).map(function(e){return [e.id,e];})),sueltos=new Set();
+  const valor=function(x,e){const a=cuentaDelNetoDeBanco(x.accounts,accOf(e));return a?a.value:null;};
   const clean=(s.fixed||[]).map(function(e){
-    if(prior.get(e.id)===e)return e;
+    const old=prior.get(e.id);
+    // El otro móvil dijo «no es este recibo» y la marca que quedaba aquí salió de ese cargo: se va con él. Sus saldos ya vienen sin contarla.
+    const vetos=no.some(function(k){return k.indexOf(e.id+"|")===0;});
+    if(old===e&&!vetos)return e;
+    const cargo=old&&e.paidYm>=ym-1&&old.paidYm===e.paidYm&&old.paidDay===e.paidDay?marcaDeCargo(prev,old):null,prueba=function(x){return (x.paymentProofs||{})[ym];};
+    if(cargo&&(vetos&&reciboVetado(s,e.id,cargo)||e.paidYm===ym&&prueba(old)&&!prueba(e))){
+      sueltos.add(e.id);antes.set(e.id,e);
+      const n=Object.assign({},e);delete n.paidYm;delete n.paidDay;return n;
+    }
+    if(old===e)return e;
     // Sin extracto no sabemos que haya dejado de pagarse: conservar la marca offline.
     // Una prueba ligada a otro importe/cuenta sí invalida su fecha derivada.
     if(!e.paymentProofs||!e.paymentProofs[ym]&&!fixedPaymentCorrida(s,e,ym-1)||fixedPaymentProof(s,e,y,m,today))return e;
@@ -8802,9 +8823,15 @@ function planSyncDerived(s,prev){
     if(pd){
       next=Object.assign({},e,{paidYm:ym,paidDay:pd});
       if(fuera&&(mY*12+mM!==ym||!fixedPaymentDerivedDay(state,fixedPaymentState(state,e,mY,mM,mD))))antes.set(e.id,e);
-    } else {
+    } else if(!sueltos.has(e.id)){
+      /* «Aún no cobrado» se compensa UNA vez. Si ya lo esperaba este móvil o el otro y nadie ha tocado el saldo desde entonces, volver a
+         ponerlo no resta nada; y si el recibo sigue igual, se repone aunque la lectura ya no sea de ahora: quien lo quitó no lo devolvió
+         al saldo (cambiar 650 por 675 en un móvil dejaba 3.000 donde había 4.350, 24/12/2026). */
+      const old=prior.get(e.id),ya=[valor(prev,e)===valor(s,e)&&old,nube.get(e.id)].filter(function(f){return f&&f.wait===ym&&accOf(f)===accOf(e);});
+      const igual=e.wait!==ym&&e.paidYm!==ym&&dayIn(e,m,y)!=null&&dayIn(e,m,y)<=today&&ya.some(function(f){return dayIn(f,m,y)===dayIn(e,m,y);});
+      if(ya.length)antes.set(e.id,e);
       const bs=Number(state.lastBankSync)||0,age=d-bs;
-      if(dayIn(e,m,y)!=null&&dayIn(e,m,y)<=today&&+new Date(y,m-1,dayIn(e,m,y))<=d&&rec.covered[e.id]&&bs>0&&age>=0&&age<=1800000&&bankAutoDia(bs)===bankAutoDia(d))next=Object.assign({},e,{wait:ym});
+      if(igual||dayIn(e,m,y)!=null&&dayIn(e,m,y)<=today&&+new Date(y,m-1,dayIn(e,m,y))<=d&&rec.covered[e.id]&&bs>0&&age>=0&&age<=1800000&&bankAutoDia(bs)===bankAutoDia(d))next=Object.assign({},e,{wait:ym});
     }
     const old=prior.get(e.id);
     return goalSyncEqual(old,next)?old:next;
@@ -8853,14 +8880,14 @@ function patchFixedById(set, id, p){
     // permite guardar lo mismo sin convertirla en una marca manual de saldo.
     if(it&&(("day" in p)||contractChanged)&&(!pagadoPersistido||contractChanged||cambio)){
       if(contractChanged){ delete it.paidYm; delete it.paidDay; }
-      fixedMarcaTrasCambio(n,it,id,d);
+      fixedMarcaTrasCambio(n,it,id,d,previous);
     }
     return n;
   });
 }
 /* La marca del mes tras mover el día o cambiar lo que se cobra. Muta `it` (ya dentro de `n`).
    Compartida con la hoja por pasos para que las dos ediciones decidan lo mismo. */
-function fixedMarcaTrasCambio(n,it,id,d){
+function fixedMarcaTrasCambio(n,it,id,d,previo){
   const hoy=madridYmdParts(+d),y=hoy.y,m=hoy.m,t=hoy.d;
   // Una prueba BOOK o un vínculo manual a un gasto del banco protegen la fecha.
   // La prueba expense sin fila local no demuestra su fuente; una notificación tampoco.
@@ -8869,6 +8896,9 @@ function fixedMarcaTrasCambio(n,it,id,d){
     it.paidYm=ym;
     it.paidDay=pd;
     delete it.wait;
+  } else if(it.wait===ym&&it.paidYm!==ym&&previo&&accOf(previo)===accOf(it)&&occursIn(it,m,y)&&dayIn(it,m,y)<=t&&dayIn(previo,m,y)===dayIn(it,m,y)){
+    // Mismo día y mismo banco: guardarlo no dice que ya se haya cobrado, y quitar la espera restaría otra vez lo que ya se compensó
+    // (4.350 -> 3.700 con la lectura de hace un rato o con el móvil aún en la víspera, 24/12/2026).
   } else {
     // Un movimiento antiguo del mes NO demuestra que el banco ya haya informado de hoy. Solo
     // una sync reciente y del mismo día (el de Madrid) puede negar el cobro (Pepegas, 01:06 del 25/9).
@@ -8982,7 +9012,7 @@ function fixedEditarRecibo(s, id, patch, scope, y, m, today){
   // Solo un guardado equivalente evita recalcular: el mes congelado puede ocultar un cambio
   // del día global, y retirar «solo este mes» puede cambiar el cargo sin tocar el recibo base.
   const cambio=cleanDay(old.day)!==cleanDay(n.day)||cleanDay(dayIn(old,m,y))!==cleanDay(dayIn(n,m,y))||Math.round(occAmountIn(old,m,y)*100)!==Math.round(occAmountIn(n,m,y)*100);
-  if((contrato||"day" in patch)&&(!pagadoPersistido||contrato||cambio)) fixedMarcaTrasCambio(out,n,id,new Date());
+  if((contrato||"day" in patch)&&(!pagadoPersistido||contrato||cambio)) fixedMarcaTrasCambio(out,n,id,new Date(),old);
   if(antes.paid&&old.paidYm!=null&&!fixedPaymentState(out,n,y,m,today).paid){ n.paidYm=old.paidYm; n.paidDay=old.paidDay; delete n.wait; }
   // Sin `conSaldoMostrado`, como `patchFixedById`: mover el día de un recibo que el calendario daba
   // por cobrado y el banco no trae devuelve ese importe al saldo, que es lo cierto (lo fija
