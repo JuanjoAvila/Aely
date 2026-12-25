@@ -1009,7 +1009,7 @@ function debtDiasVinculados(s){
   xs.forEach(function(x){
     if(!x||x.debtId==null||x.category!=="deudas"||x.possibleDup||!(Number(x.amount)>0)) return;
     if(x.status&&String(x.status).toUpperCase()!=="BOOK") return;
-    const ds=diaMadrid(x.date); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||expenseIsTombstoned(x,del)) return;
+    const ds=String(x.date||"").slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||expenseIsTombstoned(x,del)) return;
     // Por mes, el último cargo: a trozos, el que completa la cuota.
     const k=x.debtId, mes=ds.slice(0,7), o=out[k]||(out[k]={});
     if(!o[mes]||ds>o[mes]) o[mes]=ds;
@@ -1194,7 +1194,7 @@ function cargosBookDelBanco(s, ent){
   return porBanco[ent]||[];
 }
 function puedeHaberloCobrado(s,e,y,m,t,target,rd){
-  if(e.paymentProofs&&(e.paymentProofs[y*12+m]||fixedPaymentCorrida(s,e,y*12+m-1))) return true;
+  if(e.paymentProofs&&e.paymentProofs[y*12+m]) return true;
   const lista=cargosBookDelBanco(s,accOf(e)), dd=dayIn(e,m,y), porImporte=t==null||dd!=null&&dd<=t;
   const mes=y+"-"+String(m).padStart(2,"0")+"-", hasta=mes+String(rd).padStart(2,"0");
   // Sin su nombre, `fixedPaymentPorImporte` exige el céntimo y el día a ±`CUOTA_DIAS` de su ventana: un
