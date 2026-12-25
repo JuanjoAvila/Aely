@@ -4,6 +4,7 @@
    PARA AÑADIR UNO: su línea en `ttLista`, su dibujo en `TT_DIB`, su premio en `fiesta` y, si es guiado, sus pasos en `juego`. */
 const TT_HECHOS="micartera_tut_hechos";
 const TT_DIB={
+viaje:'<circle class="a" cx="27" cy="38" r="11.500"/><path class="a" d="M8 84V74a19 19 0 0 1 38 0v10z"/><circle class="b" cx="133" cy="38" r="11.500"/><path class="b" d="M114 84V74a19 19 0 0 1 38 0v10z"/><g transform="rotate(-7 64 46)"><path class="c" d="M53 15h22l-4 9 6 9-6 9 6 9-6 9 4 9-5.500 6-5.500-6-5.500 6-5.500-6z"/><path class="s" d="M60 27h5M60 39h5M60 51h5"/></g><g transform="rotate(7 96 46)"><path class="c" d="M107 15H85l-4 9 6 9-6 9 6 9-6 9 4 9 5.500 6 5.500-6 5.500 6 5.500-6z"/><path class="s" d="M95 27h5M95 39h5M95 51h5"/></g>',
 banco:'<path class="a" d="M20 42L49 22l29 20v5H20z"/><rect class="b" x="26" y="51" width="8" height="22" rx="2"/><rect class="b" x="45" y="51" width="8" height="22" rx="2"/><rect class="b" x="64" y="51" width="8" height="22" rx="2"/><rect class="a" x="19" y="77" width="60" height="7" rx="3"/><path class="l pu" d="M84 60h22"/><rect class="c" x="110" y="18" width="36" height="66" rx="9"/><rect class="a" x="117" y="28" width="22" height="8" rx="4"/><rect class="b" x="117" y="41" width="22" height="8" rx="4"/><rect class="b" x="117" y="54" width="22" height="8" rx="4"/>',
 gasto:'<path class="s" d="M62 34q-6-6 0-12t0-12M78 34q-6-6 0-12t0-12"/><path class="l" d="M94 50h7a9.500 9.500 0 0 1 0 19h-9" style="stroke-width:5"/><path class="a" d="M45 42h50v23a18 18 0 0 1-18 18H63a18 18 0 0 1-18-18z"/><path class="s" d="M38 90h64"/><circle class="c" cx="118" cy="33" r="15"/><path class="l" d="M118 26v14M111 33h14"/>',
 sitio:'<rect class="b" x="16" y="52" width="128" height="36" rx="11"/><circle class="w" cx="42" cy="70" r="11"/><rect class="w" x="69" y="59" width="22" height="22" rx="5"/><path class="w" d="M118 58l13 22h-26z" style="stroke-width:3;stroke:var(--bg-2)"/><circle class="a" cx="42" cy="70" r="7.500"/><rect class="a" x="71" y="10" width="18" height="18" rx="4.500" transform="rotate(9 80 19)"/><path class="l pu" d="M80 35v14"/><path class="a" d="M124 14l10 17h-20z" transform="rotate(-12 124 24)"/>',
@@ -29,7 +30,9 @@ function ttLista(){
     {id:"deuda",g:t("tt_g_plan"),n:t("tt_deu_n"),k:"coral",q:t("tt_deu_q"),s:[tf("tt_deu_1",{a:t("v4_plan_deudas"),b:t("mg_anadir")}),t("tt_deu_2"),tf("tt_deu_3",{x:t("f_adj_deuda")}),tf("tt_deu_4",{x:t("da_title")}),tf("tt_deu_5",{x:t("rpt_d_terminadas")})]},
     {id:"meta",g:t("tt_g_plan"),n:t("tt_met_n"),k:"tan",q:t("tt_met_q"),s:[tf("tt_met_1",{a:t("v4_plan_metas"),b:t("mg_anadir")}),t("tt_met_2"),tf("tt_met_3",{x:t("gl_contribute")}),t("tt_met_4")]},
     {id:"inver",g:t("tt_g_dinero"),n:t("iv_title"),k:"blue",q:t("tt_inv_q"),s:[tf("tt_inv_1",{x:t("iv_title")}),t("tt_inv_2"),t("tt_inv_3"),tf("tt_inv_4",{x:ttSin("iv_refresh")})]},
-    {id:"pregunta",g:t("tt_g_dinero"),n:t("tt_pre_n"),k:"bellota",q:t("tt_pre_q"),s:[t("tt_pre_1"),t("tt_pre_2"),t("tt_pre_3"),tf("tt_pre_4",{x:t("ch_mas")})]}];
+    {id:"pregunta",g:t("tt_g_dinero"),n:t("tt_pre_n"),k:"bellota",q:t("tt_pre_q"),s:[t("tt_pre_1"),t("tt_pre_2"),t("tt_pre_3"),tf("tt_pre_4",{x:t("ch_mas")})]},
+    // Sin pasos en `juego`: solo su hoja.
+    {id:"viaje",g:t("tt_g_otros"),n:t("tt_via_n"),k:"coral",q:t("tt_via_q"),s:[tf("tt_via_1",{x:t("pf_shared_row")}),tf("tt_via_2",{x:t("vj_create")}),t("tt_via_3"),tf("tt_via_4",{x:t("vj_tab_saldos")}),t("tt_via_5")]}];
 }
 /* Bancos inventados: un tutorial no enseña marcas ajenas ni parece que ya tengas una cuenta allí. */
 const TT_BANCOS=[["Banco Faro","#3E7FC4"],["Banco Lago","#1F9E8A"],["Caja Olmo","#4E9B4A"],["Banco Brisa","#7A68D8"],["Banco Cometa","#D9783C"]];

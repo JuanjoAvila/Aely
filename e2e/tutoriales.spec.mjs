@@ -420,6 +420,22 @@ test("Pregúntale a la ardilla: se pregunta y contesta con datos de prueba, sin 
   expect(errores).toEqual([]);
 });
 
+test("Viajes y gastos a medias: es solo su hoja, no entra en ninguna guía y al cerrarla queda hecha", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page), hoja = page.locator(".tt .fic");
+  await tarjeta(page, "viaje").click();
+  await expect(hoja.locator("ol li")).toHaveCount(5);
+  await expect(hoja).toContainText("Hogar compartido");
+  await expect(hoja).toContainText("Crear viaje");
+  await expect(hoja.locator("[data-paso]")).toHaveCount(0);
+  await expect(page.locator(".tt.guia")).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await hoja.locator("[data-ver]").click();
+  await expect(tarjeta(page, "viaje").locator(".hec")).toBeVisible({ timeout: 10_000 });
+  await igual();
+  expect(JSON.parse(await hechos(page))).toEqual(["viaje"]);
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
