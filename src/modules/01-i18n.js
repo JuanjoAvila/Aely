@@ -2946,7 +2946,7 @@ Object.assign(LANG.es,{
   bp_hist_offline:"Sin nube: solo en este móvil (al sincronizar pueden chocar)",
   bp_hist_undo_btn:"↶ Deshacer la última importación",
   bp_hist_undo_title:"¿Deshacer la última importación?",
-  bp_hist_undo_sub:"Se quitan los movimientos de ese lote. Los que ya tenías antes no se tocan.",
+  bp_hist_undo_sub:"Se quitan los movimientos y los recibos de ese lote. Los que ya tenías antes no se tocan.",
   bp_hist_undo_ok:"Deshacer",
   bp_hist_undo_done:"✓ Importación deshecha",
   bp_hist_undo_empty:"No hay una importación reciente que deshacer.",
@@ -3013,7 +3013,7 @@ Object.assign(LANG.en,{
   bp_hist_offline:"Offline: only on this phone (they may clash when you sync)",
   bp_hist_undo_btn:"↶ Undo last import",
   bp_hist_undo_title:"Undo the last import?",
-  bp_hist_undo_sub:"Removes that batch’s transactions. Ones you already had stay put.",
+  bp_hist_undo_sub:"Removes that batch’s transactions and bills. Ones you already had stay put.",
   bp_hist_undo_ok:"Undo",
   bp_hist_undo_done:"✓ Import undone",
   bp_hist_undo_empty:"There’s no recent import to undo.",
@@ -3080,7 +3080,7 @@ Object.assign(LANG.ca,{
   bp_hist_offline:"Sense núvol: només en aquest mòbil (en sincronitzar poden xocar)",
   bp_hist_undo_btn:"↶ Desfer la darrera importació",
   bp_hist_undo_title:"Desfer la darrera importació?",
-  bp_hist_undo_sub:"Es treuen els moviments d'aquest lot. Els que ja tenies abans no es toquen.",
+  bp_hist_undo_sub:"Es treuen els moviments i els rebuts d'aquest lot. Els que ja tenies abans no es toquen.",
   bp_hist_undo_ok:"Desfer",
   bp_hist_undo_done:"✓ Importació desfeta",
   bp_hist_undo_empty:"No hi ha una importació recent per desfer.",
@@ -3866,8 +3866,9 @@ function cierreConReglaVieja(acc){
 }
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
-  const acc=s.accounts.find(a=>a.spendFrom);
-  if(!acc) return s;
+  // Puede no haberla: las demás cuentas cierran igual. Al salir aquí, el efectivo y los recibos de cada mes
+  // cerrado dejaban de restar el día 1 y los saldos subían solos (24/12/2026).
+  const acc=s.accounts.find(a=>a.spendFrom)||null;
   // Las que llegan con la marca de anclaje válida (`anclaConReglas`, 07) la conservan tras cerrar: el
   // cierre se hace con las reglas de esta versión. Las demás siguen sin ella (ronda 240).
   const conMarca=s.accounts.filter(function(a){ return anclaConReglas(a); });
@@ -3885,7 +3886,7 @@ function reconcileTR(s){
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
      fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
      restarlo. */
-  const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
+  const viejoPrimero=cierreConReglaVieja(acc), leidaEn=acc?saldoLeidoDelBanco(s, acc.ent, acc):0;
   const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
   const now=new Date();
   const cmKey=mkOf(now);
@@ -3894,76 +3895,90 @@ function reconcileTR(s){
      sin mover lo que se pinta. Si no, el primer arranque tras cambiar de mes saltaba. */
   const cargaNeto=function(a){ return !s._netoUnaCuenta || llevaNetoDeBanco(s.accounts, a); };
   let anchor=s.trAnchor || cmKey;
+  /* Sin cuenta diaria, las versiones de antes no movían `trAnchor`: puede llevar meses parado mientras él corregía
+     los saldos a mano. `cierreSinDiaria` dice hasta qué mes cerró ESTA regla y solo vale si coincide con el ancla.
+     Sin ella no se cierra lo de antes, se empieza a contar desde hoy: restar de golpe meses que quizá ya corrigió
+     sería inventar, y actualizar la app no puede mover ningún saldo (`tr-open-banking`).
+     Y una cuenta leída o tecleada después del mes que se cierra ya lo lleva dentro. */
+  const leidaMes=new Map();
+  if(!acc){
+    if(s.cierreSinDiaria!==anchor) anchor=cmKey;
+    s.accounts.forEach(function(a){ const t=saldoLeidoDelBanco(s, a.ent, a); if(t>0) leidaMes.set(a, mkOf(new Date(t))); });
+  }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;
   let guard=0;
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
-    const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
-    const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
-    acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
-    /* Qué meses cerró con la regla nueva, para que «son distintos» / «es el mismo» sobre un posible
-       repetido de ese mes sepan si el cierre lo restó (`saldoTrasResolverRepetido`, 00). Un mes sin
-       entrada lo cerró un cliente anterior (no conoce el mapa) o la regla vieja: se trata como viejo.
-       Los últimos 12: más atrás nadie resuelve repetidos. */
-    if(!viejo){
-      const m=Object.assign({}, acc.cierreReglas||{}); m[key]=ANCLA_REGLAS;
-      const ks=Object.keys(m).sort(); ks.slice(0, Math.max(0, ks.length-12)).forEach(function(k){ delete m[k]; });
-      acc.cierreReglas=m;
-    }
-    // rol "ambos" (una cuenta para todo): además arrastra su neto de fijos/nómina/puntuales del mes
-    // Solo si es la que carga el neto de su banco (`cuentaDelNetoDeBanco`): es la misma que lo
-    // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
-    // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
-    // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
-    if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
-    // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
-    // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
-    if(!cierre.obFed){
-      const ru = cierre.ru, sb = cierre.sb;
-      if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
-      const contrib = ru + sb;                                       // total que entra a la inversión (€)
-      /* Lo estimado en ESTE cierre, por tipo (revisión 236, P2-E): si el primer aviso real de TR llega
-         después con el dinero de este mismo mes, `aplicarRecompensasTR` lo deshace con estas cifras
-         exactas y lo paga el aviso, en vez de contarlo dos veces. */
-      const est = { ym:key, at:+now };
-      if(ru>0) est.roundup = { eur:ru, inv:null, c:0, sh:0 };
-      if(sb>0) est.saveback = { eur:sb, inv:null, c:0, sh:0 };
-      if(contrib>0 && acc.rewardInv){
-        const inv = s.investments && s.investments.find(function(i){ return i.id===acc.rewardInv; });
-        if(inv){
-          const r = compraDeRecompensa(inv, contrib, s.fx), cInv = r.cInv, precio = r.precio;
-          inv.shares = r.shares; inv.value = r.value; inv.cost = r.cost;
-          ["roundup","saveback"].forEach(function(k){ const x=est[k]; if(!x) return; x.inv=inv.id; x.c=+(cInv*x.eur/contrib).toFixed(6); x.sh=precio?+(x.c/precio).toFixed(6):0; });
-        }
-        s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
+    let efectivo=0;
+    if(acc){
+      const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
+      const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
+      efectivo=cierre.porBanco["efectivo"]||0;
+      acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
+      /* Qué meses cerró con la regla nueva, para que «son distintos» / «es el mismo» sobre un posible
+         repetido de ese mes sepan si el cierre lo restó (`saldoTrasResolverRepetido`, 00). Un mes sin
+         entrada lo cerró un cliente anterior (no conoce el mapa) o la regla vieja: se trata como viejo.
+         Los últimos 12: más atrás nadie resuelve repetidos. */
+      if(!viejo){
+        const m=Object.assign({}, acc.cierreReglas||{}); m[key]=ANCLA_REGLAS;
+        const ks=Object.keys(m).sort(); ks.slice(0, Math.max(0, ks.length-12)).forEach(function(k){ delete m[k]; });
+        acc.cierreReglas=m;
       }
-      if(est.roundup || est.saveback) acc.trCierreEstimado = est; else delete acc.trCierreEstimado;
-      // Aporte periódico a inversión (plan de ahorro, p.ej. 50€/mes al FTSE): sale del efectivo y
-      // compra participaciones en su destino (por defecto el mismo del round-up).
-      const mi = acc.monthlyInvest||0;
-      if(mi>0){
-        const dest = acc.monthlyInvestTo || acc.rewardInv;
-        const inv2 = s.investments && s.investments.find(function(i){ return i.id===dest; });
-        if(inv2){
-          acc.value = +(acc.value - mi).toFixed(2);
-          const cInv2 = inv2.cur==="USD" ? mi/(s.fx||1) : mi;
-          if(inv2.shares>0 && inv2.value>0) inv2.shares = +(inv2.shares + cInv2/(inv2.value/inv2.shares)).toFixed(6);
-          inv2.value = +((inv2.value||0)+cInv2).toFixed(2);
-          inv2.cost  = +((inv2.cost||0)+cInv2).toFixed(2);
+      // rol "ambos" (una cuenta para todo): además arrastra su neto de fijos/nómina/puntuales del mes
+      // Solo si es la que carga el neto de su banco (`cuentaDelNetoDeBanco`): es la misma que lo
+      // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
+      // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
+      // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
+      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
+      // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
+      // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
+      // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
+      if(!cierre.obFed){
+        const ru = cierre.ru, sb = cierre.sb;
+        if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
+        const contrib = ru + sb;                                       // total que entra a la inversión (€)
+        /* Lo estimado en ESTE cierre, por tipo (revisión 236, P2-E): si el primer aviso real de TR llega
+           después con el dinero de este mismo mes, `aplicarRecompensasTR` lo deshace con estas cifras
+           exactas y lo paga el aviso, en vez de contarlo dos veces. */
+        const est = { ym:key, at:+now };
+        if(ru>0) est.roundup = { eur:ru, inv:null, c:0, sh:0 };
+        if(sb>0) est.saveback = { eur:sb, inv:null, c:0, sh:0 };
+        if(contrib>0 && acc.rewardInv){
+          const inv = s.investments && s.investments.find(function(i){ return i.id===acc.rewardInv; });
+          if(inv){
+            const r = compraDeRecompensa(inv, contrib, s.fx), cInv = r.cInv, precio = r.precio;
+            inv.shares = r.shares; inv.value = r.value; inv.cost = r.cost;
+            ["roundup","saveback"].forEach(function(k){ const x=est[k]; if(!x) return; x.inv=inv.id; x.c=+(cInv*x.eur/contrib).toFixed(6); x.sh=precio?+(x.c/precio).toFixed(6):0; });
+          }
+          s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
+        }
+        if(est.roundup || est.saveback) acc.trCierreEstimado = est; else delete acc.trCierreEstimado;
+        // Aporte periódico a inversión (plan de ahorro, p.ej. 50€/mes al FTSE): sale del efectivo y
+        // compra participaciones en su destino (por defecto el mismo del round-up).
+        const mi = acc.monthlyInvest||0;
+        if(mi>0){
+          const dest = acc.monthlyInvestTo || acc.rewardInv;
+          const inv2 = s.investments && s.investments.find(function(i){ return i.id===dest; });
+          if(inv2){
+            acc.value = +(acc.value - mi).toFixed(2);
+            const cInv2 = inv2.cur==="USD" ? mi/(s.fx||1) : mi;
+            if(inv2.shares>0 && inv2.value>0) inv2.shares = +(inv2.shares + cInv2/(inv2.value/inv2.shares)).toFixed(6);
+            inv2.value = +((inv2.value||0)+cInv2).toFixed(2);
+            inv2.cost  = +((inv2.cost||0)+cInv2).toFixed(2);
+          }
         }
       }
-    }
-    // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
-    // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
-    if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
-    // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
-    if(acc.roundupManual!=null) delete acc.roundupManual;
-    if(acc.savebackManual!=null) delete acc.savebackManual;
+      // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
+      // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
+      if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
+      // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
+      if(acc.roundupManual!=null) delete acc.roundupManual;
+      if(acc.savebackManual!=null) delete acc.savebackManual;
+    } else efectivo=gastoDelSobre(s.expenses.filter(function(e){ return mkOf(parseDate(e.date))===key; }), s);
     // Demás bancos (Sabadell, etc.): arrastran su neto del mes cerrado (ingresos − fijos − cuotas − puntuales − transfers)
     const sobre=sobreDelGasto(s.accounts);
     s.accounts.forEach(function(a2){
-      if(a2.spendFrom) return;
+      if(a2.spendFrom || leidaMes.get(a2)>key) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
       // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
       let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null) + devueltoEn(a2, key) : 0);
@@ -3972,7 +3987,7 @@ function reconcileTR(s){
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
       // «las manuales sin OB las ajusta él a mano»), así que aquí tampoco.
       // Con dos sobres, solo el que lo resta al pintar (`sobreDelGasto`).
-      if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
+      if(a2===sobre) v -= efectivo;
       a2.value = +v.toFixed(2);
     });
     am++; if(am>11){am=0;ay++;}
@@ -3983,6 +3998,7 @@ function reconcileTR(s){
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));
+  s.cierreSinDiaria=s.trAnchor;   // también con diaria: puede dejar de tenerla antes del próximo cierre
   return s;
 }
 
@@ -4688,7 +4704,7 @@ function buildEmpty(){
     settings: { autoPrices:false },
     categoryBudgets: {},
     lastSync: null, lastPriceSync: null,
-    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()),
+    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()), cierreSinDiaria: mkOf(new Date()),
     _netoUnaCuenta: true,   // nace con la regla de una cuenta por banco: nada que migrar (238)
   };
 }

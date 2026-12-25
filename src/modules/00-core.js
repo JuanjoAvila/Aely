@@ -5055,13 +5055,17 @@ function saldoCuentaMostrada(a, o){
   if(isEfectivoEnt(a)) v-=gastoDeCuenta(a,spentMap);
   return v;
 }
-/* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí). */
+/* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí).
+   El valor es lo que hay HOY en la cartera: lo pagado en metálico este mes antes de crearlo ya no está ahí.
+   Sin sumárselo a la base, contar 100 después de gastar 20 enseñaba 80 (24/12/2026). Nace con la hora de lo
+   contado, como un saldo tecleado: sin cuenta diaria, el cierre pendiente del mes pasado le restaba lo de antes. */
 function ensureEfectivoAccount(state, initialValue){
   if(!state) return state;
   const accounts=(state.accounts||[]).slice();
   if(accounts.some(isEfectivoEnt)) return state;
   const v=(initialValue!=null && isFinite(Number(initialValue))) ? +Number(initialValue).toFixed(2) : 0;
-  accounts.push({ id:(typeof uid==="function"?uid():("ef-"+Date.now())), ent:"efectivo", name:"Efectivo", value:v, role:"fijos" });
+  const sobre={ id:(typeof uid==="function"?uid():("ef-"+Date.now())), ent:"efectivo", name:"Efectivo", value:v, role:"fijos", saldoLeidoAt:new Date().toISOString() };
+  accounts.push(sobre);
   const settings=Object.assign({}, state.settings||{});
   const eb=(settings.expenseBanks||[]).slice();
   if(eb.indexOf("efectivo")<0) eb.push("efectivo");
@@ -5073,7 +5077,9 @@ function ensureEfectivoAccount(state, initialValue){
   const d0=(settings.dailyOnlyBanks||[]).slice();
   if(d0.indexOf("efectivo")<0) d0.push("efectivo");
   settings.dailyOnlyBanks=d0;
-  return Object.assign({}, state, { accounts:accounts, settings:settings });
+  const next=Object.assign({}, state, { accounts:accounts, settings:settings });
+  sobre.value=+(2*v-saldoCuentaMostrada(sobre, insumosSaldoGasto(next))).toFixed(2);
+  return next;
 }
 /* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks.
    Si queda otro y hereda el gasto del mes, conserva el saldo que enseñaba (`conservaNetoDeBanco`). */
@@ -5090,17 +5096,14 @@ function removeEfectivoAccount(state, id){
   return conservaNetoDeBanco(state, Object.assign({}, state, { accounts:accounts, settings:settings }));
 }
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
-   Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
+   El saque resta UNA vez. En la cuenta de gasto diario ya lo hace el propio apunte, que cuenta en su saldo como
+   cualquier cargo: bajar además su value quitaba 100 al sacar 50 (24/12/2026). En las demás el apunte no resta,
+   así que baja el value de una cuenta del banco, salvo con IBAN: ahí el −€ lo trae la siguiente lectura. */
 function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
-  const st=applyEntradaEfectivo(state, amt, id);
-  const accounts=st.accounts.map(function(a){
-    // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
-    if(a.ent===fromEnt && !isEfectivoEnt(a) && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
-    return a;
-  });
+  const st=applyEntradaEfectivo(state, amt, id), sube=st.accounts.find(function(a){ return (state.accounts||[]).indexOf(a)<0&&isEfectivoEnt(a); });
   const e={
     id:(typeof mcExpenseId==="function"?mcExpenseId():(typeof uid==="function"?uid():("cajero-"+Date.now()))),
     date:new Date().toISOString(),
@@ -5111,7 +5114,88 @@ function applySaqueCajero(state, fromEnt, amount, id){
     ent:fromEnt,
     noCard:true
   };
-  return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
+  const con=Object.assign({}, st, { expenses:[e].concat(st.expenses||[]) });
+  const paga=pagaSaque(con, e);
+  return Object.assign(con, { accounts:st.accounts.map(function(a){
+    if(a===sube) return saqueApunta(a, e);
+    // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
+    return paga&&a===paga ? saqueApunta(conValor(a, +((a.value||0)-amt).toFixed(2)), e) : a;
+  }) });
+}
+/* ¿El apunte `e` baja ya por sí solo lo que se ve de la cuenta `a`? Se mira lo pintado y no solo el rol: con el
+   mes ya cerrado por otro móvil (`ahoraDelSaldo`) el apunte no resta. */
+function saqueRestaSolo(state, a, e){
+  if(!accDaily(a)) return false;
+  const sin=(state.expenses||[]).filter(function(x){ return x&&x.id!==e.id; });
+  const ve=function(exps){ return saldoCuentaMostrada(a, insumosSaldoGasto(Object.assign({}, state, {expenses:exps}))); };
+  return Math.abs(ve(sin)-ve([e].concat(sin)))>0.005;
+}
+// La cuenta a mano a la que hay que bajarle el `value` por el saque `e`, o null si ya resta solo o lo trae el banco.
+function pagaSaque(state, e){
+  const suyas=state.accounts.filter(function(a){ return a.ent===e.ent && !isEfectivoEnt(a); }), diaria=suyas.find(accDaily);
+  if(diaria && saqueRestaSolo(state, diaria, e)) return null;
+  // Con dos cuentas a mano del mismo banco bajaban las dos: baja la que lleva los recibos, o la primera.
+  const sinIban=suyas.filter(function(a){ return !a.bankIban; });
+  return sinIban.find(accDaily)||sinIban.find(function(a){ return llevaNetoDeBanco(state.accounts, a); })||sinIban[0]||null;
+}
+/* EL SAQUE QUEDA APUNTADO EN LAS CUENTAS QUE MOVIÓ (25/12/2026): el sobre que subió y, si hubo, la cuenta a mano que
+   bajó. Va en la cuenta y no en el gasto porque la tabla de gastos no tiene dónde guardarlo, y porque la cuenta
+   viaja entera entre móviles: el saldo y su apunte llegan siempre juntos y nadie lo mueve dos veces.
+   `v` lo ya aplicado, `k` su lápida, `ent` y `d` banco y día. Los 60 últimos: más atrás no se corrigen saques. */
+function saqueApunta(a, e, v){
+  const m=Object.assign({}, a.saques), q=m[e.id]&&m[e.id].q;
+  m[e.id]=Object.assign({v:v!=null?v:e.amount, k:expenseDeletionKey(e), ent:e.ent||"", d:e.date}, q?{q:1}:null);
+  const ks=Object.keys(m);
+  if(ks.length>60) ks.sort(function(x,y){ return dateMs(m[x].d)-dateMs(m[y].d); }).slice(0, ks.length-60).forEach(function(k){ delete m[k]; });
+  return Object.assign({}, a, {saques:m});
+}
+/* BORRAR O CORREGIR UN SAQUE DEVUELVE LO SUYO AL SOBRE (25/12/2026). Al restar una sola vez, borrar el de 50 devolvía
+   los 50 al banco y el sobre se los quedaba: dinero inventado. Pasa por el `set` de la app y no por cada botón: así
+   vale igual para borrar, deshacer, corregir, cambiar de banco o lo que llegue del otro móvil, y repetirlo no mueve
+   nada. Un saque sin apuntar (los de antes) no se toca. Si la fila falta sin lápida, la lista está a medias. */
+function saquesAlDia(state){
+  const cuentas=(state&&state.accounts)||[];
+  if(!cuentas.some(function(a){ return a&&a.saques; })) return state;
+  const delSet=expenseDeletedSet(state), filas=new Map(), ids=new Set();
+  cuentas.forEach(function(a){ if(a&&a.saques) Object.keys(a.saques).forEach(function(id){ ids.add(id); }); });
+  (state.expenses||[]).forEach(function(e){ if(e&&ids.has(e.id)&&!expenseIsTombstoned(e, delSet)) filas.set(e.id, e); });
+  let accounts=cuentas;
+  const cambia=function(vieja, nueva){ accounts=accounts.map(function(a){ return a===vieja?nueva:a; }); };
+  const mas=function(a, x){ return x ? conValor(a, +((a.value||0)+x).toFixed(2)) : a; };
+  ids.forEach(function(id){
+    const fila=filas.get(id), nuevoK=fila&&expenseDeletionKey(fila);
+    const toca=accounts.filter(function(a){
+      const y=a&&a.saques&&a.saques[id];
+      return y&&(fila ? y.k!==nuevoK||y.v!==fila.amount||y.ent!==(fila.ent||"")||y.d!==fila.date : y.v!==0&&delSet&&delSet[y.k]);
+    });
+    if(!toca.length) return;
+    const antes=function(y){ return {id:id, date:y.d, amount:y.v, merchant:"Cajero", category:"traspaso", source:"manual", ent:y.ent||undefined, noCard:true}; };
+    const n=fila?fila.amount:0, foto=accounts;
+    const restaba=function(a, y){ return y.v!==0&&saqueRestaSolo(state, a, antes(y)); };
+    toca.forEach(function(a){
+      const y=a.saques[id], ent=fila?fila.ent||"":y.ent, e=fila||Object.assign(antes(y), {amount:0});
+      const apunta=function(b){ return fila ? saqueApunta(b, e, n) : Object.assign({}, b, {saques:Object.assign({}, b.saques, {[id]:Object.assign({}, y, {v:0})})}); };
+      if(!isEfectivoEnt(a)){
+        // La cuenta que pagó, mientras el saque sea de su banco. Lo que ya baja el propio apunte (pasó a ser la diaria) no se devuelve otra vez, y con IBAN lo trae el banco.
+        const tenia=a.ent!==y.ent||restaba(a, y)?0:y.v, debe=!fila||a.ent!==ent||saqueRestaSolo(state, a, fila)?0:n;
+        cambia(a, apunta(a.bankIban?a:mas(a, tenia-debe)));
+        return;
+      }
+      const suyas=foto.filter(function(b){ return b.ent===y.ent&&!isEfectivoEnt(b); }), diaria=suyas.find(accDaily);
+      const pagada=suyas.some(function(b){ return b.saques&&b.saques[id]; }), solo=!!diaria&&restaba(diaria, y);
+      /* Mes ya cerrado en una cuenta a mano: el saque está dentro de su saldo y el banco no lo devuelve. Bajar el
+         sobre haría desaparecer el dinero, así que se queda (`q`, para que deshacer tampoco lo suba). */
+      const quieto=!!y.q||(y.v!==0&&!pagada&&!solo&&(diaria?!diaria.bankIban:suyas.some(function(b){ return !b.bankIban; })));
+      const b=apunta(quieto?a:mas(a, n-y.v));
+      if(quieto) b.saques[id].q=1;
+      cambia(a, b);
+      // Otro banco, u otro mes en el que el apunte ya no resta: lo paga quien toque ahora, si no lo ha pagado ya.
+      if(!fila||!n||quieto||(ent===y.ent&&!solo)) return;
+      const paga=pagaSaque(Object.assign({}, state, {accounts:accounts}), fila);
+      if(paga&&!(paga.saques&&paga.saques[id])) cambia(paga, saqueApunta(mas(paga, -n), fila));
+    });
+  });
+  return accounts===cuentas ? state : Object.assign({}, state, {accounts:accounts});
 }
 /* Entró efectivo (propina, te devuelven…): solo sube UN sobre, el de la ficha abierta o, si no se dice (o se
    borró mientras), el que lleva el gasto (`sobreDelGasto`). Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
