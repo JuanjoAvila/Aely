@@ -6386,3 +6386,6 @@ Object.assign(LANG.ca,{
   nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
   nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
 });
+Object.assign(LANG.es,{bz_c_title:"¿Para qué fue este Bizum?", bz_c_title_n:"¿Para qué fueron estos Bizum?", bz_c_sub:"Escribe el concepto. Puedes cambiarlo luego en la ficha.", bz_c_ph:"Concepto", bz_c_save:"Guardar", bz_c_no:"No lo sé", bz_c_chg:"Este movimiento cambió. Conservamos tu texto:", bz_c_use:"Usar", bz_c_ok:"Entendido"});
+Object.assign(LANG.en,{bz_c_title:"What was this Bizum for?", bz_c_title_n:"What were these Bizums for?", bz_c_sub:"Add a note. You can change it later in the details.", bz_c_ph:"Note", bz_c_save:"Save", bz_c_no:"Not sure", bz_c_chg:"This transaction changed. Your note was kept:", bz_c_use:"Use", bz_c_ok:"Got it"});
+Object.assign(LANG.ca,{bz_c_title:"Per a què va ser aquest Bizum?", bz_c_title_n:"Per a què van ser aquests Bizums?", bz_c_sub:"Escriu el concepte. El pots canviar després a la fitxa.", bz_c_ph:"Concepte", bz_c_save:"Desa", bz_c_no:"No ho sé", bz_c_chg:"Aquest moviment ha canviat. Conservem el text:", bz_c_use:"Usar", bz_c_ok:"Entès"});
