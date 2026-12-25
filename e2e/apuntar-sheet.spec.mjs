@@ -155,6 +155,15 @@ test("Bizum es forma de pago: el gasto conserva Salud como categoría real", asy
   })).toEqual({ category:"salud", noCard:true, amount:47 });
 });
 
+/* La hoja «¿Para qué fue este Bizum?» sale sola con uno reciente sin concepto y tapa la barra: es a propósito.
+   Se cierra como haría una persona antes de seguir. */
+async function cierraPreguntaBizum(page) {
+  const hoja=page.getByTestId("bizum-concepto");
+  await expect(hoja).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("bizum-concepto-no").click();
+  await expect(hoja).toHaveCount(0);
+}
+
 test("un Bizum antiguo no cambia solo y se puede pasar a su categoría real", async ({ page }) => {
   await seedLoggedInDashboard(page, { expenses:[{
     id:"bizum-antiguo", date:"2026-09-24", amount:47, merchant:"Bizum a Ana",
@@ -164,6 +173,7 @@ test("un Bizum antiguo no cambia solo y se puede pasar a su categoría real", as
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   const dismissNews = page.getByRole("button", { name: /Entendido|Got it/i });
   if (await dismissNews.count()) await dismissNews.first().click();
+  await cierraPreguntaBizum(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   const row=page.locator('[data-expense-id="bizum-antiguo"]');
   await expect(row).toBeVisible();
@@ -203,6 +213,8 @@ for (const [nombre, gasto, log, pago] of [
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   const dismissNews = page.getByRole("button", { name: /Entendido|Got it/i });
   if (await dismissNews.count()) await dismissNews.first().click();
+  // Solo se pregunta por los de las dos últimas semanas.
+  if (gasto.category==="bizum" && gasto.date>="2026-09-12") await cierraPreguntaBizum(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   const row=page.locator('[data-expense-id="g1"]').first();
   await expect(row).toBeVisible();
