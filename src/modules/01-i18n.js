@@ -5926,3 +5926,53 @@ Object.assign(LANG.ca,{
   nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
   nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
 });
+// LOS TEXTOS QUE LA 4.26.330 AÚN USA (25/12/2026). Si la web se cierra antes de acabar de bajar esta versión, vuelve la portada
+// de la 4.26.330, pero su service worker ya ha pisado i18n/*.json con los de aquí: Suscripciones enseñaba «gv5_subs_none». Aquí no
+// los lee nadie. Se quitan cuando en producción ya no mande la 4.26.330; lo vigila tests/textos-version-prod.test.mjs.
+Object.assign(LANG.es,{
+  v4_budget_sheet_res:"Ya tienes {r} apartados para metas y deudas: tu límite para gastar queda en {x}.",
+  v4_budget_sheet_desp:"La despensa ha puesto {d} este periodo: puedes gastar {x}.", gv5_subs_n:"al mes · {n} por revisar", gv5_subs_none:"nada por revisar",
+  gv5_subs_ok_t:"Todo en orden", gv5_subs_ok_d:"Aquí saldrán los cobros repetidos que no estén en Recibos.", gv5_sub_i_que_t:"Qué aparece aquí",
+  gv5_sub_i_que:"Cobros que se repiten y que todavía no están en Recibos.", gv5_sub_i_como_t:"Cómo se detectan",
+  gv5_sub_i_como:"Mismo comercio y mismo importe, cada semana, mes o año. El súper, la gasolina y los bares no cuentan.", gv5_sub_i_hacer_t:"Qué puedes hacer",
+  gv5_sub_i_hacer:"Pásala a Recibos (se apunta en tu cuenta de Recibos), márcala como dada de baja o déjala como gasto normal.", gv5_sub_i_ok:"Entendido",
+  gv5_sub_seguidos:"{n} meses seguidos", gv5_sub_de:"{n} de {m} meses", gv5_sub_almes:"al mes", gv5_sub_sem_seguidas:"{n} semanas seguidas",
+  gv5_sub_anios_seguidos:"{n} años seguidos", gv5_sub_cadames:"Cada mes", gv5_sub_cadaanio:"Cada año", gv5_sub_alasem:"a la semana", gv5_sub_alanio:"al año",
+  gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Se cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_dia:"Se cobra el día {d}", gv5_sub_sinbanco:"banco: — (apuntada a mano)",
+  gv5_sub_ultimos:"Últimos cobros", gv5_sub_anio:"Unos {y} al año.", gv5_sub_anio_si:"Unos {y} al año si se cobra todos los meses.", gv5_sub_importe:"Importe para Recibos",
+  gv5_sub_recibos:"Pasar a Recibos", gv5_sub_recibos_ok:"✓ «{n}» pasa a Recibos ({b})",
+  gv5_sub_baja_sub:"Sale de esta lista. Si vuelve a cobrarte, aparecerá otra vez con un aviso.", gv5_sub_baja_ok:"«{n}» sale de la lista · si vuelve a cobrar, saldrá aquí",
+  gv5_sub_no_q:"¿«{n}» no es una suscripción?", gv5_sub_no_sub:"Se queda como un gasto normal y no volverá a salir aquí. No se puede deshacer."
+});
+Object.assign(LANG.en,{
+  v4_budget_sheet_res:"{r} is already set aside for goals and debts, so your spending limit is {x}.",
+  v4_budget_sheet_desp:"Your stash added {d} for this period: you can spend {x}.", gv5_subs_n:"a month · {n} to review", gv5_subs_none:"nothing to review",
+  gv5_subs_ok_t:"All clear", gv5_subs_ok_d:"Repeating charges not in Bills will show up here.", gv5_sub_i_que_t:"What shows up here",
+  gv5_sub_i_que:"Charges that repeat and aren't in Bills yet.", gv5_sub_i_como_t:"How they're detected",
+  gv5_sub_i_como:"Same shop and same amount, every week, month or year. Groceries, fuel and bars don't count.", gv5_sub_i_hacer_t:"What you can do",
+  gv5_sub_i_hacer:"Move it to Bills (it goes on your Bills account), mark it cancelled or leave it as a normal expense.", gv5_sub_i_ok:"Got it",
+  gv5_sub_seguidos:"{n} months in a row", gv5_sub_de:"{n} of {m} months", gv5_sub_almes:"a month", gv5_sub_sem_seguidas:"{n} weeks in a row",
+  gv5_sub_anios_seguidos:"{n} years in a row", gv5_sub_cadames:"Every month", gv5_sub_cadaanio:"Every year", gv5_sub_alasem:"a week", gv5_sub_alanio:"a year",
+  gv5_sub_dia_sem:"Every {d}", gv5_sub_dia_anio:"Charged on {d}", gv5_sub_eqmes:"{x} a month", gv5_sub_dia:"Charged on day {d}", gv5_sub_sinbanco:"bank: — (added by hand)",
+  gv5_sub_ultimos:"Latest charges", gv5_sub_anio:"About {y} a year.", gv5_sub_anio_si:"About {y} a year if it's charged every month.", gv5_sub_importe:"Amount for Bills",
+  gv5_sub_recibos:"Move to Bills", gv5_sub_recibos_ok:"✓ \"{n}\" moved to Bills ({b})",
+  gv5_sub_baja_sub:"It leaves this list. If it charges you again, it'll come back with a warning.",
+  gv5_sub_baja_ok:"\"{n}\" left the list · if it charges again, it'll show up here", gv5_sub_no_q:"\"{n}\" isn't a subscription?",
+  gv5_sub_no_sub:"It stays as a normal expense and won't show up here again. This can't be undone."
+});
+Object.assign(LANG.ca,{
+  v4_budget_sheet_res:"Ja tens {r} apartats per a metes i deutes: el teu límit per gastar queda en {x}.",
+  v4_budget_sheet_desp:"El rebost hi ha posat {d} aquest període: pots gastar {x}.", gv5_subs_n:"al mes · {n} per revisar", gv5_subs_none:"res per revisar",
+  gv5_subs_ok_t:"Tot en ordre", gv5_subs_ok_d:"Aquí sortiran els càrrecs repetits que no siguin a Rebuts.", gv5_sub_i_que_t:"Què hi apareix",
+  gv5_sub_i_que:"Càrrecs que es repeteixen i que encara no són a Rebuts.", gv5_sub_i_como_t:"Com es detecten",
+  gv5_sub_i_como:"Mateix comerç i mateix import, cada setmana, mes o any. El súper, la benzina i els bars no compten.", gv5_sub_i_hacer_t:"Què hi pots fer",
+  gv5_sub_i_hacer:"Passa-la a Rebuts (s'apunta al teu compte de Rebuts), marca-la com a donada de baixa o deixa-la com a despesa normal.", gv5_sub_i_ok:"Entesos",
+  gv5_sub_seguidos:"{n} mesos seguits", gv5_sub_de:"{n} de {m} mesos", gv5_sub_almes:"al mes", gv5_sub_sem_seguidas:"{n} setmanes seguides",
+  gv5_sub_anios_seguidos:"{n} anys seguits", gv5_sub_cadames:"Cada mes", gv5_sub_cadaanio:"Cada any", gv5_sub_alasem:"a la setmana", gv5_sub_alanio:"l'any",
+  gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Es cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_dia:"Es cobra el dia {d}", gv5_sub_sinbanco:"banc: — (apuntada a mà)",
+  gv5_sub_ultimos:"Últims càrrecs", gv5_sub_anio:"Uns {y} l'any.", gv5_sub_anio_si:"Uns {y} l'any si es cobra cada mes.", gv5_sub_importe:"Import per a Rebuts",
+  gv5_sub_recibos:"Passa a Rebuts", gv5_sub_recibos_ok:"✓ «{n}» passa a Rebuts ({b})",
+  gv5_sub_baja_sub:"Surt d'aquesta llista. Si et torna a cobrar, tornarà a aparèixer amb un avís.",
+  gv5_sub_baja_ok:"«{n}» surt de la llista · si torna a cobrar, sortirà aquí", gv5_sub_no_q:"«{n}» no és una subscripció?",
+  gv5_sub_no_sub:"Es queda com una despesa normal i no tornarà a sortir aquí. No es pot desfer."
+});

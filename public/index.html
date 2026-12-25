@@ -14055,6 +14055,12 @@ function loadState(){
 
 
 
+// LOS TEXTOS QUE LA 4.26.330 AÚN USA (25/12/2026). Si la web se cierra antes de acabar de bajar esta versión, vuelve la portada
+// de la 4.26.330, pero su service worker ya ha pisado i18n/*.json con los de aquí: Suscripciones enseñaba «gv5_subs_none». Aquí no
+// los lee nadie. Se quitan cuando en producción ya no mande la 4.26.330; lo vigila tests/textos-version-prod.test.mjs.
+
+
+
 /* ============================================================
    ICONOS
    ============================================================ */
