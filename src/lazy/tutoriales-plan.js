@@ -176,7 +176,7 @@ function ttPlan(S,o){
    {n:1,pag:"Plan",capa:"nueva",antes:()=>{ if(ve!=="deudas")plan("deudas",0);pon("nueva",0); },foco:()=>cs("nueva"),x:()=>innerWidth-48,aro:()=>[cs("nueva",".rp4-amt"),cs("nueva",".rpa-grid")],ar:18,am:4,como:"sobre",t:dice("deuda",1),tras:rellena("nueva",4)},
    {n:1,pag:"Plan",antes:()=>{ plan("deudas",1);sube('[data-debt-id="ttcoche"]'); },foco:()=>p('[data-debt-id="ttcoche"]'),m:5,r:20,solo:true,t:di("tt_deu_sale")},
    {n:2,pag:"Gastos",antes:()=>o.gastos({cuota:1}),tocalo:1,foco:()=>$(".tt-gastos .v4-mov"),m:5,r:22,t:di("tt_deu_gasto")},
-   {n:2,pag:"Gastos",capa:"cuota",antes:()=>pon("cuota",0),foco:()=>cs("cuota"),aro:()=>cs("cuota",".tt-deuda"),ar:20,am:4,como:"sobre",solo:true,t:()=>tf("tt_deu_es",{x:t("f_adj_deuda"),y:t("tt_coche")}),
+   {n:2,pag:"Gastos",capa:"cuota",antes:()=>pon("cuota",0),foco:()=>cs("cuota"),x:()=>innerWidth-48,aro:()=>cs("cuota",".tt-deuda"),ar:20,am:4,como:"sobre",solo:true,t:()=>tf("tt_deu_es",{x:t("f_adj_deuda"),y:t("tt_coche")}),
     toca:e=>{ if(e.closest(".tt-deuda")){ pon("cuota",1);ella.toque();return g().marca(cs("cuota",'[data-deuda="0"]'),5,18); }if(e.closest('[data-deuda="0"]')){ pon("cuota",2);return tras_(650); }g().late(); },va:()=>{ pon("cuota",2);tras_(650); }},
    {n:3,pag:"Plan",antes:()=>{ plan("deudas",1);sube(".tt-amort"); },tocalo:1,foco:()=>p(".tt-amort"),m:5,r:20,t:dice("deuda",3)},
    {n:3,pag:"Plan",antes:()=>{ plan("deudas",3);sube(".tt-amort .dbx-res"); },foco:()=>p(".tt-amort .dbx-res"),m:6,r:18,solo:true,t:di("tt_deu_quitas")},

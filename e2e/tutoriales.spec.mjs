@@ -306,8 +306,11 @@ test("Una deuda, de principio a fin: el alta, la cuota y amortizar se practican,
   await toca(page);
   await dice(page, "y elige");
   await toca(page);
-  await expect(capa("cuota").locator('[data-deuda="0"]')).toBeVisible();
-  await page.waitForTimeout(900);
+  const coche = capa("cuota").locator('[data-deuda="0"]');
+  await expect(coche).toBeVisible();
+  // La hoja crece al salir las deudas: la guía volvía a medir y devolvía el aro a «Deuda» (25/12/2026).
+  const [ax, ay] = await aro(page), c = await coche.boundingBox();
+  expect(ax > c.x && ax < c.x + c.width && ay > c.y && ay < c.y + c.height, "el aro pasa a «Coche»").toBe(true);
   await capa("cuota").locator('[data-deuda="0"]').click({ force: true });
   await expect(page.locator(".tt-plan .tt-amort")).toBeVisible({ timeout: 10_000 });
   await toca(page);
@@ -353,6 +356,115 @@ test("Ahorra para una meta: se crea y se aporta en las hojas de prueba, repetirl
   expect(errores).toEqual([]);
 });
 
+test("Tus inversiones: se añade el oro y se ponen al día con datos de prueba, sin leer precios ni guardar nada", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [], precios = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), prueba = page.locator(".tt .tt-inv");
+  page.on("request", (r) => { if (!r.url().startsWith(new URL(page.url()).origin)) precios.push(r.url()); });
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "inver").click(); await page.locator(".tt .fic [data-ver]").click(); } else await tarjeta(page, "inver").click();
+    await dice(page, "Tus inversiones");
+    await toca(page);
+    await dice(page, "Toca Añadir");
+    await toca(page);
+    await dice(page, "te digo si ganas");
+    await expect(prueba.locator(".tt-cuanto input").nth(1)).toHaveValue("1000", { timeout: 10_000 });
+    await prueba.locator(".tt-alta .btn-primary").evaluate((b) => b.click()); // el Guardar de prueba no es de nadie
+    await igual();
+    await sigue(page);
+    await dice(page, "con el oro ganas 60 €");
+    await expect(prueba.locator(".tt-oro")).toContainText("1.060");
+    await sigue(page);
+    await dice(page, "al día");
+    await toca(page);
+    await expect(prueba.locator(".v4-card-hero")).toContainText("3.491", { timeout: 5_000 });
+    await expect(tarjeta(page, "inver").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page)).filter((x) => x === "inver")).toHaveLength(1);
+  }
+  expect(precios, "ni un precio").toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test("Pregúntale a la ardilla: se pregunta y contesta con datos de prueba, sin leer los tuyos ni pedir nada", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [], fuera = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), chat = page.locator('.tt [data-c="chat"]');
+  page.on("request", (r) => { if (!r.url().startsWith(new URL(page.url()).origin)) fuera.push(r.url()); });
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "pregunta").click(); await page.locator(".tt .fic [data-ver]").click(); } else await tarjeta(page, "pregunta").click();
+    await dice(page, "Tócame en Inicio");
+    await toca(page);
+    await dice(page, "Pregunta como hablas");
+    await expect(chat.locator(".aely-help-q")).toHaveValue("¿Llego a fin de mes?", { timeout: 10_000 });
+    await expect(page.locator(".ch-atras"), "el chat de verdad no se abre").toHaveCount(0);
+    await toca(page); // el aro ya está en «Preguntar»
+    await dice(page, "lo que te queda");
+    await expect(chat.locator(".ch-resp")).toContainText("30 € al día");
+    await expect(chat.locator(".ch-cifra")).toHaveText("360,00 €");
+    await igual();
+    await sigue(page);
+    await dice(page, "Si ves Más ayuda");
+    await toca(page);
+    await expect(tarjeta(page, "pregunta").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page)).filter((x) => x === "pregunta")).toHaveLength(1);
+  }
+  expect(fuera, "nada de fuera").toEqual([]);
+  expect(errores).toEqual([]);
+});
+
+test("Viajes y gastos a medias: es solo su hoja, no entra en ninguna guía y al cerrarla queda hecha", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page), hoja = page.locator(".tt .fic");
+  await tarjeta(page, "viaje").click();
+  await expect(hoja.locator("ol li")).toHaveCount(5);
+  await expect(hoja).toContainText("Hogar compartido");
+  await expect(hoja).toContainText("Crear viaje");
+  await expect(hoja.locator("[data-paso]")).toHaveCount(0);
+  await expect(page.locator(".tt.guia")).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await hoja.locator("[data-ver]").click();
+  await expect(tarjeta(page, "viaje").locator(".hec")).toBeVisible({ timeout: 10_000 });
+  await igual();
+  expect(JSON.parse(await hechos(page))).toEqual(["viaje"]);
+});
+
+test("Conoce Fuvy: sin red lo dice y no cuenta; con ella abre el recorrido de la app, y repetirlo también", async ({ page }) => {
+  let corta = true;
+  await page.route(/\/tour\.js/, (r) => corta ? r.abort() : r.continue());
+  await seccion(page);
+  const igual = await vigila(page), globo = page.locator(".tour-tip");
+  await expect(tarjeta(page, "conoce")).toContainText("10 pasos");
+  await tarjeta(page, "conoce").click();
+  await expect(page.locator(".toast")).toBeVisible({ timeout: 10_000 });
+  await expect(tarjeta(page, "conoce").locator(".hec")).toBeHidden();
+  expect(JSON.parse(await hechos(page) || "[]")).toEqual([]);
+  corta = false;
+  await page.waitForTimeout(400); // dos toques en menos de 350 ms cuentan como uno
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.locator(".v4-avatar:visible").first().click(); await page.getByRole("button", { name: /Ajustes/ }).first().click();
+      await page.locator(".settings-push.open input").first().fill("tutoriales"); await page.locator(".settings-push.open").getByText("Tutoriales", { exact: true }).click();
+      await expect(tarjeta(page, "conoce").locator(".hec")).toBeVisible(); await page.waitForTimeout(600); }
+    await tarjeta(page, "conoce").click();
+    await expect(globo).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tt, .settings-push.open")).toHaveCount(0);
+    await expect(globo.locator(".tour-dots .td"), "los mismos pasos que dice la tarjeta").toHaveCount(10);
+    await page.waitForTimeout(1200); // el Atrás de Tutoriales, al irse, no se lleva el recorrido por delante
+    await expect(globo).toBeVisible();
+    await globo.locator(".tour-skip").click();
+    await expect(globo).toHaveCount(0);
+  }
+  expect(JSON.parse(await hechos(page))).toEqual(["conoce"]);
+  await igual();
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
@@ -389,7 +501,7 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"], ["inver", "pregunta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);
@@ -406,7 +518,8 @@ for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["ban
         const caja = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; };
         // Lo señalado es el hueco entre las tapas del foco: la de arriba y la de abajo.
         const cab = document.querySelector(".tt .pag.on .gx-head"), plan = document.querySelector(".tt-plan");
-        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on, .tt-recibo"), alto: innerHeight, barra: caja(plan ? ".tt-plan .botnav" : ".tt .pag.on .botnav"),
+        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on, .tt-recibo"), alto: innerHeight, // En «Inicio» la barra es la de la app.
+          barra: caja(plan ? ".tt-plan .botnav" : document.querySelector(".tt .pag.on") ? ".tt .pag.on .botnav" : "body > :not(.tt) .botnav"),
           aro: [...document.querySelectorAll(".tt .aro")].filter((e) => getComputedStyle(e).opacity > 0.5).map((e) => { const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; }), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"),
           cab: cab && getComputedStyle(cab).position === "sticky" ? caja(".tt .pag.on .gx-head") : null };
       });
