@@ -42,7 +42,9 @@ function app({ uid = YO, admin = true, canal = "beta", guardado = {}, disco } = 
     };
     return q;
   };
-  class Reloj extends Date { static now() { return x.hora; } }
+  // Cada `new Date()` avanza 1 ms: dos avisos en el mismo milisegundo empataban en `at` y `cola()[0]` era el otro (24/12/2026).
+  let fecha = 0;
+  class Reloj extends Date { constructor(...a) { if (a.length) super(...a); else super(fecha = Math.max(Date.now(), fecha + 1)); } static now() { return x.hora; } }
   const c = createLogicSandbox({ localStorage, Date: Reloj, performance: { now: () => x.seguido }, AbortController,
     setTimeout: (f, ms) => { x.relojes.push({ f, ms }); return x.relojes.length; }, clearTimeout: (n) => { if (n) x.relojes[n - 1] = null; }, crypto: webcrypto, Uint8Array, Event, fetch: async () => { throw new Error("sin red"); } });
   Object.assign(c.window, { localStorage, supabase: { createClient: () => ({ from, auth: { onAuthStateChange() {}, getSession: async () => ({ data: { session: x.sesion ? { user: { id: x.sesion } } : null } }) } }) } });

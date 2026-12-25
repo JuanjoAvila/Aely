@@ -6091,7 +6091,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
    (ingresos en negativo + inversión/traspaso): sirve para el efectivo de TR, NO para «has gastado
    X de tus Y». Aquí se excluyen neutras, se resta lo reservado al presupuesto, y `shown` es lo
    que pinta la cabecera de Gastos (lo gastado, o el balance si gTotalMode lo pide). */
-function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
+function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod, relojMs){
   // Gastos puede explorar otras fechas; los lectores sin ventana explícita conservan su contrato.
   const period=selectedPeriod||budgetPeriodOf(state,nowMs);
   const startMs=period.startMs;
@@ -6107,7 +6107,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   const nominas=[], noNominas=[], traspasos=[], grandes=[], noAnclas=[];
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
-  const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
+  const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs,relojMs);
   const exps=state.expenses||[], marcas=gastosMs(exps), sinEnlazar=repCuotasSinEnlazar(state);
   exps.forEach(function(e,i){
     const ms=marcas[i];
@@ -8088,7 +8088,7 @@ function bankIssuesOf(links, dbLinks){
 const BANK_RENUEVA_KEY="mc_bk_renueva", BANK_RENUEVA_RATO=10*60*1000, BANK_RENUEVA_DURA=24*60*60*1000, BANK_RENUEVA_PIDE=60*1000;
 /* La página nueva puede abrir con los idiomas de la anterior (el service worker los guarda aparte, y la
    red se corta entre medias): sin el texto, vale el aviso de antes y no una clave cruda. */
-function bankTexto(k){ return t(k)!==k; }
+function bankTexto(k){ const x=t(k); return !!x&&x!==k; }
 function bankCorto(is){ return !!(is&&is.corto)&&bankTexto("bk_issue_corto"); }
 /* Una ayuda, no un requisito: si no contesta en 3 s se sigue sin ella. Sin tope, una red que se queda
    callada no dejaba salir al banco ni enseñaba el fallo. */

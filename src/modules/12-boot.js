@@ -608,7 +608,56 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // botón "Actualizar": SOLO al pulsarlo activamos el SW nuevo y recargamos (control del
   // usuario, sin sorpresas). Si no pulsa, la versión nueva entra sola al siguiente arranque.
   var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false, _mcReg=null, _mcMirado=0, _mcHabiaControl=false;
-  function _mcSignalUpdate(w){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
+  function _mcSignalUpdate(w){
+    var avisa=function(){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} };
+    if(!window.mcMedias) return avisa();
+    _mcMedias().then(function(mia){ if(!mia) return avisa(); return _mcLlena(w).then(function(){ _mcEntra(w,20); }); });
+  }
+  // La orden, cuando ninguna pantalla está pidiendo su pieza: esas peticiones son las que volvían a arrancar el viejo (ver `_mcLlena`).
+  function _mcEntra(w,n){
+    setTimeout(function(){
+      if(n&&Object.keys(_trozos).some(function(k){ return _trozos[k].camino.length||_trozos[k].esperan.length; })) return _mcEntra(w,n-1);
+      w.postMessage('skipWaiting');
+    },300);
+  }
+  /* COMPLETA SIN ESPERAR A QUE EL WORKER ENTRE (24/12/2026). Con la orden dada, Chromium para el viejo; si en ese instante le llega
+     una petición lo vuelve a arrancar, y el nuevo se queda esperando 5 minutos aunque se le repita (3 de 22 medidas desde la
+     4.26.330). Lo que ya bajó se pone también en la caché que contesta, solo si lleva el mismo sello que esta
+     página. No se borra nada, y si se corta a mitad cada pieza sigue diciendo de quién es: la siguiente apertura termina. */
+  var _mcLleno=null;
+  function _mcLlena(w){
+    if(_mcLleno===w) return Promise.resolve();
+    return caches.keys().then(function(ks){
+      ks=ks.filter(function(k){ return k.indexOf("micartera-")===0; });
+      if(ks.length<2) return false;
+      return Promise.all([caches.open(ks[0]),caches.open(ks[ks.length-1])]).then(function(cs){
+        return cs[1].match("./index.html").then(function(r){ return r?r.text():""; }).then(function(h){
+        if(h.indexOf('data-mc="'+mcSello+'"')<0) return false;
+        // También en las direcciones con `?v=` de un reintento: el worker viejo busca sin mirar la consulta y da la primera que encuentra.
+        return cs[1].keys().then(function(qs){ return Promise.all(qs.map(function(q){
+          return Promise.all([cs[1].match(q),cs[0].keys(q,{ignoreSearch:true})]).then(function(x){ return x[0]&&Promise.all([q].concat(x[1]).map(function(d){ return cs[0].put(d,x[0].clone()); })); });
+        })); }); });
+      }).then(function(x){ if(x!==false){ _mcLleno=w; window.dispatchEvent(new CustomEvent("mc-trozos")); } });
+    }).catch(function(){});
+  }
+  /* LA PÁGINA ES DE UNA VERSIÓN Y EL WORKER QUE MANDA, DE OTRA (24/12/2026): la actualización se cortó y no quedaba portada
+     anterior que reponer (`mcVersionEntera`, más abajo). Se sigue con lo que hay y, en cuanto vuelve la red, se baja lo que
+     falta: si el paquete que llega es el de esta misma página entra callado, porque no cambia lo que se ve ni hay que recargar.
+     Si ya es de otra versión, el botón de siempre. Con la versión entera no se escucha nada. */
+  var _mcPara=null;
+  function _mcMedias(){
+    return caches.keys().then(function(ks){
+      var vs=ks.filter(function(k){ return k.indexOf("micartera-")===0; }).map(function(k){ return k.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,""); });
+      window.mcMedias=!!vs.length&&vs[0]!==CONFIG.APP_VERSION;
+      if(window.mcMedias&&!_mcPara) _mcPara=trozoInsiste(function(){
+        if(!_mcReg) return;
+        if(_mcReg.waiting&&!_mcWaiting) _mcSignalUpdate(_mcReg.waiting); else _mcReg.update().catch(function(){});
+      });
+      if(!window.mcMedias&&_mcPara){ _mcPara(); _mcPara=null; langPackNuevos(); }
+      return window.mcMedias&&vs[vs.length-1]===CONFIG.APP_VERSION;
+    }).catch(function(){ return false; });
+  }
+  if(window.mcSello&&window.caches) _mcMedias();
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
     _mcUserInitiated=true;
@@ -622,6 +671,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // la PRIMERA instalación del SW (clients.claim) dispara controllerchange y recargaría sola
   // — el viejo bug "se abre y se recarga" (v3.20) que no queremos de vuelta.
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    /* Se avisa al EMPEZAR a activarse, con lo de la versión vieja aún guardado: se mira otra vez cuando acaba de borrarlo, o la
+       página se quedaba creyéndose a medias con todo ya en su sitio (medido en Chromium, 24/12/2026). */
+    var w=navigator.serviceWorker.controller, mira=function(){ if(_mcPara) _mcMedias(); };
+    mira(); if(w&&_mcPara) w.addEventListener('statechange', mira);
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
   /* La ventana del PC se queda abierta semanas y el navegador solo mira si hay versión nueva al
@@ -667,7 +720,8 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
    al reabrir salía la nueva con las pantallas de la otra, y las que estrenaba decían «Sin conexión». Ese worker ya está
    en los aparatos, así que lo mira la página, antes de montar nada: la caché que contesta es la primera, y su nombre
    dice de qué versión es. Si es otra, se repone SU portada (se guardó dos veces, «./» y «./index.html», y solo se pisa la
-   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse.
+   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse. La tercera copia, a la
+   que ese worker no llega, la guardan el nuevo antes de bajar nada (`respalda`, sw.js) y esta misma vuelta.
    Ante cualquier duda se arranca como siempre: sin copia entera, con un enlace de la nube o del banco en la dirección
    (recargar podría gastarlo), si la caché no contesta en 2 s o si ya se volvió hace nada. */
 function mcVersionEntera(sigue){
@@ -680,12 +734,13 @@ function mcVersionEntera(sigue){
       var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
       var ver=manda&&manda.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,"");
       if(!ver||ver===CONFIG.APP_VERSION||Date.now()-(+sessionStorage.getItem("_mcVuelta")||0)<5000) return listo();
-      return caches.open(manda).then(function(c){
-        return Promise.all(["./","./index.html"].map(function(u){ return c.match(u); })).then(function(rs){
+      return Promise.all([caches.open(manda),caches.open("mc-antes")]).then(function(cs){
+        var c=cs[0], a=cs[1];
+        return Promise.all([c.match("./"),c.match("./index.html"),a.match("./__antes")]).then(function(rs){
           return Promise.all(rs.map(de)).then(function(vs){
             var buena=rs[vs.indexOf(ver)];
             if(!buena||!tope) return listo();
-            return c.put(location.href,buena).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
+            return a.put("./__antes",buena.clone()).catch(function(){}).then(function(){ return c.put(location.href,buena); }).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
               if(v!==ver||!tope) return listo();
               sessionStorage.setItem("_mcVuelta",String(Date.now()));
               clearTimeout(tope); tope=0; location.reload();
