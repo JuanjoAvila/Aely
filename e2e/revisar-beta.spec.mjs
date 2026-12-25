@@ -122,7 +122,7 @@ test("cola beta: Ajustes mantiene la entrada y oculta el contador histórico sin
     cloud.enabled=()=>false;
     const host=document.createElement("div");host.id="e2e-settings-queue";host.style.cssText="position:fixed;inset:0;overflow:auto;z-index:99999;background:var(--surface)";document.body.appendChild(host);
     const noop=function(){};
-    ReactDOM.createRoot(host).render(React.createElement(SettingsPanel,{state:mcLoadRaw(mcStateKey()),set:noop,onClose:noop,showToast:noop,uid:"admin-sintetico",onBankSync:noop,onTour:noop,totals:{},fetchPrices:noop,refreshFx:noop,goBanks:noop,goBanksFocus:noop,goGastos:noop}));
+    ReactDOM.createRoot(host).render(React.createElement(SettingsPanel,{state:mcLoadRaw(mcStateKey()),set:noop,onClose:noop,showToast:noop,uid:"admin-sintetico",onBankSync:noop,totals:{},fetchPrices:noop,refreshFx:noop,goBanks:noop,goBanksFocus:noop,goGastos:noop}));
   });
   const row=page.locator("#e2e-settings-queue .set-row").filter({hasText:"Revisar esta beta"});
   await expect(row).toBeVisible();await expect(row.locator(".sr-val")).toHaveText("—");

@@ -149,6 +149,9 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:cl
 .tt .tt-per h1{font-size:21px}
 .tt .tt-per p{color:var(--muted);font-size:15.5px;line-height:1.45;margin-bottom:8px}
 html.tt-guia .v4-sheet-back{background:transparent}
+html.tt-guia .v4-sheet{--tt-aire:280px;height:auto;max-height:calc((100dvh - var(--tt-aire))/var(--zoom,1))!important}
+html.tt-guia :is(.v4-exp-sheet .teclas,.rp4 .v4-keys,.rp4[data-modo=edit] .rp4-top){display:none}
+@media (max-height:699px){html.tt-guia .v4-sheet{--tt-aire:258px}html.tt-guia :is(.v4-exp-sheet .v4-ficha-subs,.rp4 .rp4-top,.rp4[data-modo=edit] .rp4-modes){display:none}.tt-nueva .rpa-in{gap:6px;padding-bottom:0}.tt .tt-nueva .rp4-foot{margin-top:8px}}
 .tt-plan{position:fixed;inset:0;z-index:60;overflow:hidden;overflow:clip;background:var(--bg);color:var(--text)}
 .tt-plan-in{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;padding:calc(var(--safe-top) + 16px) max(18px,50% - 262px) 70vh}
 .tt-plan-in .v4-plan{position:static;transform:none;padding:0;overflow:visible;content-visibility:visible}

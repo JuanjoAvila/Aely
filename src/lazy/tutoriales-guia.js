@@ -33,7 +33,7 @@ function ttGuia(S,o){
   const anterior=()=>{ let i=iP-1;while(i>0&&T.pasos[i].solo)i--;return i; };
   const rellena=p=>{ $(".boc-t").innerHTML=p.t();const b=$(".boc-b"),bs=p.b?p.b():[];b.innerHTML="";b.className="boc-b"+(bs.length===2&&bs[0][0].length<17?" dos":"");b.style.flexDirection=bs.length&&!b.classList.contains("dos")?"column":"";
     bs.forEach(([x,f],i)=>{ const e=document.createElement("button");e.className="btn "+(i?"gho":"pri");e.textContent=x;e.type="button";e.onclick=()=>{ if(listo)f(); };b.append(e); });
-    const u=!!T.suelto;bSal.hidden=u;$(".boc .pt").innerHTML=u?"":Array.from({length:T.puntos},(_,k)=>`<i class="${k<p.n?"ya":k===p.n?"si":""}"></i>`).join("");bAtr.disabled=u||iP===0;bSig.textContent=queda()?t("tt_sig"):t("tt_listo");
+    const u=!!T.suelto;bSal.hidden=u;$(".boc-f").hidden=!!p.b;$(".boc .pt").innerHTML=u?"":Array.from({length:T.puntos},(_,k)=>`<i class="${k<p.n?"ya":k===p.n?"si":""}"></i>`).join("");bAtr.disabled=u||iP===0;bSig.textContent=queda()?t("tt_sig"):t("tt_listo");
     return boc.offsetHeight; };
   const asoma=L=>{ boc.style.transform=`translate(${L.bx}px,${L.by}px)`;boc.style.pointerEvents="";boc.classList.toggle("arriba",L.pico==="bajo");
     const w=boc.offsetWidth,px=entre(L.px-L.bx,28,w-28);$(".pico").style.left=(px-8)+"px";bocC.style.transformOrigin=`${px}px 100%`;boc.classList.add("on");bocC.style.opacity=1;
