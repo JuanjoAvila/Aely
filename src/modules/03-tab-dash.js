@@ -292,12 +292,13 @@ function despensaArco(pct,parte){
    «-50 € + 80 € de la despensa». */
 function despensaLinea(limite, despensa){ const b=+(limite-despensa).toFixed(2); return despensa>0&&b>0?{b:b,x:despensa}:null; }
 // La franja, la cuenta de la oferta y la animación bajan juntas (public/despensa.js) y solo con el límite agotado: el index va
-// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando; con la actualización a medias se dice ahí mismo.
+// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando.
 function DespensaPuerta(p){
-  const [e,va,otra]=useTrozo("despensa.js","mcDespensa",p.agotado);
-  if(e==="medias"&&p.agotado) return React.createElement("div",{className:"hint",role:"status","data-testid":"despensa-falta"},mediasTxt(0)+". "+mediasTxt(1)+" ",
-    React.createElement("button",{type:"button",className:"btn btn-ghost",disabled:va,onClick:otra},mediasTxt(2)));
-  return e==="ok"?React.createElement(Despensa,p):null;
+  const [esta,setEsta]=useState(!!window.mcDespensa);
+  useEffect(function(){
+    if(!esta&&p.agotado) trozoCarga("despensa.js","mcDespensa").then(function(){ setEsta(true); },function(){});
+  },[esta,p.agotado]);
+  return esta?React.createElement(Despensa,p):null;
 }
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;

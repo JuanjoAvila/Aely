@@ -84,8 +84,6 @@ test("la imagen de compartir: la frase si cabe; si no cabe o no hay ningún sald
     };
   });
   await abre(page, cartera(TODO));
-  // El informe va aparte del index y se queda leído en reposo: con él ya leído, dibuja en el mismo toque.
-  await page.waitForFunction(() => typeof informeMes === "function");
   const textos = (tt) => page.evaluate((tt) => {
     window.__textos = [];
     shareMonthReport(mcLoadRaw(mcStateKey()), tt, (m) => window.__textos.push("AVISO " + m));

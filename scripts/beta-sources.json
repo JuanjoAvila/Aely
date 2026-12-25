@@ -16565,19 +16565,19 @@
         "to": "\n"
       },
       {
-        "file": "src/lazy/ayuda.js",
+        "file": "src/modules/16-help-assistant.js",
         "from": "  /* El teclado móvil reduce visualViewport",
         "to": "  },[]);"
       },
       {
-        "file": "src/lazy/ayuda.js",
+        "file": "src/modules/16-help-assistant.js",
         "from": "  const sheetStyle=kbPad?",
         "to": "\"data-help-kb\":kbPad?\"1\":\"0\"},"
       },
       {
-        "file": "src/lazy/ayuda.js",
+        "file": "src/modules/16-help-assistant.js",
         "from": "        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",
-        "to": "t(busy?\"help_wait\":\"help_send\")))\n"
+        "to": "function HelpHost(){"
       },
       {
         "file": "src/modules/00-core.js",
@@ -50202,10 +50202,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -67489,10 +67485,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -73669,10 +73661,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -73716,7 +73704,7 @@
         "function": "Investments"
       },
       {
-        "file": "src/lazy/proyeccion.js",
+        "file": "src/modules/06-sync-brokers.js",
         "function": "Projection"
       },
       {
@@ -75875,10 +75863,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -115768,10 +115752,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "native": [
@@ -124954,10 +124934,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "native": [
@@ -133876,10 +133852,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSinAvisoTr"
-       },
-       {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -137966,10 +137938,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSinAvisoTr"
-       },
-       {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -142460,10 +142428,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "native": [
@@ -151187,7 +151151,7 @@
         "function": "Investments"
       },
       {
-        "file": "src/lazy/proyeccion.js",
+        "file": "src/modules/06-sync-brokers.js",
         "function": "Projection"
       },
       {
@@ -188466,8 +188430,8 @@
         "function": "closedMonthCardOf"
       },
       {
-        "file": "src/lazy/informe.js",
-        "function": "informeMes"
+        "file": "src/modules/02-ui-shared.js",
+        "function": "shareMonthReport"
       },
       {
         "file": "src/modules/00-core.js",
@@ -212333,8 +212297,8 @@
         "function": "closedMonthCardOf"
       },
       {
-        "file": "src/lazy/informe.js",
-        "function": "informeMes"
+        "file": "src/modules/02-ui-shared.js",
+        "function": "shareMonthReport"
       },
       {
         "file": "src/modules/03-tab-dash.js",
@@ -265729,10 +265693,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -268292,10 +268252,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -279787,10 +279743,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_CAT"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -286038,10 +285990,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -287882,15 +287830,15 @@
         "function": "useEdgePageClose"
       },
       {
-        "file": "src/lazy/informe.js",
-        "function": "informeMes"
+        "file": "src/modules/02-ui-shared.js",
+        "function": "shareMonthReport"
       },
       {
-        "file": "src/lazy/informe.js",
+        "file": "src/modules/02-ui-shared.js",
         "function": "monthReportPreview"
       },
       {
-        "file": "src/lazy/informe.js",
+        "file": "src/modules/02-ui-shared.js",
         "function": "saveMonthReport"
       },
       {
@@ -291433,10 +291381,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true
@@ -296635,10 +296579,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "data": "_langViejo"
       }
     ],
     "unidades": true

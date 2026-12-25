@@ -22,11 +22,10 @@ const vuelta = (id) => "#access_token=" + jwt(id) + "&expires_in=3600&refresh_to
 const CLAVE = "sb-nube-auth-token";
 
 /** Abre la app en `ruta`. `red`: lo que tarda la nube en validar el enlace. `escucha`: lo que tarda la app en montarse. */
-async function abre(ruta, { red = 0, escucha = 60, disco = new Map(), pestana = new Map() } = {}) {
+async function abre(ruta, { red = 0, escucha = 60, disco = new Map() } = {}) {
   const loc = new URL(WEB + ruta), puestas = [], cambios = [];
   const localStorage = { getItem: (k) => (disco.has(k) ? disco.get(k) : null), setItem: (k, v) => { disco.set(k, String(v)); }, removeItem: (k) => { disco.delete(k); } };
   const g = { console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, URL, URLSearchParams, Headers, Request, Response, TextEncoder, TextDecoder, AbortController, crypto: globalThis.crypto, atob, btoa, queueMicrotask, WebSocket: class {},
-    sessionStorage: { getItem: (k) => pestana.get(k) ?? null, setItem: (k, v) => { pestana.set(k, String(v)); }, removeItem: (k) => { pestana.delete(k); } },
     location: loc, localStorage, navigator: { onLine: true }, addEventListener() {}, removeEventListener() {},
     document: { visibilityState: "hidden", baseURI: WEB, addEventListener() {} },
     history: { state: null, replaceState(s, t, u) { puestas.push(u); loc.href = new URL(u, loc.href).href; } },
@@ -45,11 +44,11 @@ async function abre(ruta, { red = 0, escucha = 60, disco = new Map(), pestana = 
     } };
   g.window = g; g.self = g; g.globalThis = g;
   vm.createContext(g); vm.runInContext(sdk, g); vm.runInContext(fuente, g);
-  const alInstante = loc.href, aMedias = new Map(pestana);
+  const alInstante = loc.href;
   await espera(escucha);
   const oido = []; const off = g.cloud.onAuth((s, ev) => oido.push(ev + ":" + (s ? s.user.id : "-")));
   await espera(red + 60);
-  return { oido, off, cloud: g.cloud, loc, disco, pestana, aMedias, alInstante, puestas, cambios };
+  return { oido, off, cloud: g.cloud, loc, disco, alInstante, puestas, cambios };
 }
 const guardada = (id) => new Map([[CLAVE, JSON.stringify({ access_token: jwt(id), refresh_token: "r-" + id, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id } })]]);
 const pide = (x) => x.oido.filter((e) => e.startsWith("PASSWORD_RECOVERY"));
@@ -81,22 +80,6 @@ for (const [n, ruta] of [["caducado, en la almohadilla", "#" + MAL], ["caducado,
     const x = await abre(ruta, { disco: uno ? guardada("uno") : new Map() });
     assert.deepEqual(x.oido, uno ? ["INITIAL_SESSION:uno", "ENLACE_ROTO:uno"] : ["INITIAL_SESSION:-", "ENLACE_ROTO:-"]);
     assert.equal(x.loc.href.replace(/#$/, ""), WEB); });
-caso("recargar antes de que la nube conteste: se dice una sola vez, y solo en esa pestaña", async () => {
-  const x = await abre(vuelta("dos"), { red: 150, disco: guardada("uno") });
-  assert.deepEqual([...x.aMedias.values()], ["1"], "la marca no lleva datos");
-  const y = await abre("", { pestana: new Map(x.aMedias), disco: guardada("uno") });
-  assert.deepEqual(y.oido, ["INITIAL_SESSION:uno", "ENLACE_ROTO:uno"]);
-  const oido = []; y.off(); y.cloud.onAuth((s, ev) => oido.push(ev)); await espera(60); assert.deepEqual(oido, ["INITIAL_SESSION"], "volver a escuchar no lo repite");
-  assert.deepEqual((await abre("", { pestana: y.pestana, disco: guardada("uno") })).oido, ["INITIAL_SESSION:uno"], "la siguiente apertura es normal");
-  assert.deepEqual((await abre("", { disco: guardada("uno") })).oido, ["INITIAL_SESSION:uno"], "otra pestaña no lo dice");
-  assert.deepEqual((await abre("", { pestana: new Map(x.aMedias) })).oido, ["INITIAL_SESSION:-", "ENLACE_ROTO:-"], "sin sesión también se dice"); });
-caso("en cuanto la nube contesta, bien o mal, la marca se va; salir no la trae", async () => {
-  for (const ruta of [vuelta("dos"), vuelta("nadie"), "#" + MAL, "?code=x"]) { const x = await abre(ruta); assert.equal(x.aMedias.size, 1); assert.equal(x.pestana.size, 0); }
-  const x = await abre(vuelta("dos")); await x.cloud.signOut(); assert.equal(x.pestana.size, 0);
-  assert.deepEqual((await abre("", { pestana: x.pestana, disco: x.disco })).oido, ["INITIAL_SESSION:-"]); });
-caso("un enlace nuevo en la misma pestaña manda sobre la marca del anterior", async () => {
-  const x = await abre(vuelta("dos"), { pestana: new Map([["mc_enlace_medias", "1"]]) });
-  assert.deepEqual(pide(x), ["PASSWORD_RECOVERY:dos"]); assert.ok(!x.oido.some((e) => e.startsWith("ENLACE_ROTO"))); assert.equal(x.pestana.size, 0); });
 caso("abrir sin enlace no toca la dirección ni pide nada", async () => {
   const x = await abre("?bank=ok#a", { disco: guardada("uno") });
   assert.deepEqual(x.oido, ["INITIAL_SESSION:uno"]); assert.deepEqual(x.puestas, []); assert.equal(x.loc.href, WEB + "?bank=ok#a"); });

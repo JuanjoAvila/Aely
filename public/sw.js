@@ -1,15 +1,15 @@
 // Aely — service worker
-// Sirve desde caché AL INSTANTE, con red lenta o sin ella. La portada, sus trozos y los textos salen siempre
-// del paquete que guardó ESTE worker al instalarse: cambian todos a la vez, cuando entra el siguiente (con el
-// botón «Nueva versión» o al cerrar y abrir). Una recarga ya no trae la portada nueva suelta (23/12/2026).
-// Lo demás (iconos, notas, avisos) es stale-while-revalidate: se sirve lo guardado y se refresca por detrás.
+// STALE-WHILE-REVALIDATE: sirve desde caché AL INSTANTE (arranque inmediato incluso con
+// red lenta o sin conexión) y a la vez descarga la versión fresca en segundo plano.
+// La versión nueva queda cacheada y se ve en el SIGUIENTE arranque — mismo comportamiento
+// de actualización que antes (sin recargas a media sesión), pero sin esperar a la red.
 const VERSION = "4.26.110-2026-10-09-2b8d5e3d";
 const CACHE = "micartera-" + VERSION;
 const SHELL = [
   "./", "./index.html", "./manifest.json",
   "./release-notes.json", "./avisos-resueltos.json",
   "./i18n/es.json", "./i18n/en.json", "./i18n/ca.json",
-  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js", "./import-banco.js", "./copias.js", "./paneles.js", "./tour.js", "./panel-beta.js", "./viaje.js", "./compartido.js", "./ayuda.js", "./proyeccion.js", "./informe.js", "./tutoriales.js", "./icon-16.png", "./icon-32.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./ardilla-cuerpo.webp", "./ardilla-guarda.webp", "./ardilla-cola.webp", "./ardilla-cuerpo-oscura.webp", "./ardilla-cola-oscura.webp", "./ardilla-navidad.webp", "./ardilla-halloween.webp", "./ardilla-invierno.webp", "./ardilla-verano.webp", "./ardilla-primavera.webp", "./ardilla-otono.webp", "./ardilla-pascua.webp", "./ardilla-mundial.webp", "./ardilla.js", "./despensa.js", "./calendario-subs.js", "./chat.js", "./chat-bajas.js", "./marcas.js",
+  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js", "./import-banco.js", "./copias.js", "./paneles.js", "./tour.js", "./panel-beta.js", "./viaje.js", "./compartido.js", "./tutoriales.js", "./icon-16.png", "./icon-32.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./ardilla-cuerpo.webp", "./ardilla-guarda.webp", "./ardilla-cola.webp", "./ardilla-cuerpo-oscura.webp", "./ardilla-cola-oscura.webp", "./ardilla-navidad.webp", "./ardilla-halloween.webp", "./ardilla-invierno.webp", "./ardilla-verano.webp", "./ardilla-primavera.webp", "./ardilla-otono.webp", "./ardilla-pascua.webp", "./ardilla-mundial.webp", "./ardilla.js", "./despensa.js", "./calendario-subs.js", "./chat.js", "./chat-bajas.js", "./marcas.js",
   "./logos/sabadell.png", "./logos/revolut.png", "./logos/trade_republic.png",
   "./logos/myinvestor.png", "./logos/caixabank.png", "./logos/efectivo.svg",
   "./logos/inv/nvidia.svg", "./logos/inv/amd.svg", "./logos/inv/meta.svg",
@@ -22,83 +22,42 @@ const SHELL = [
 ];
 
 // «./», el index, los trozos (los .js de la raíz, que son pantallas sacadas del index) y la librería de la nube,
-// que el index pide de `vendor/`: sin ella, y sin red, Compartido no abría (4.26.327). Y los textos: sin ellos
-// la portada nueva abría sin red con las claves crudas en toda la app (23/12/2026).
-const PORTADAS = ["./", "./index.html"];
-const PORTADA = /^\.\/(index\.html)?$/;
-const IMPRESCINDIBLE = /^\.\/(index\.html|(vendor\/)?[\w.-]+\.js|i18n\/\w+\.json)?$/;
-// La web vive en una subcarpeta (/Aely/): las rutas del SHELL se comparan sin ella.
-const RAIZ = new URL("./", location.href).pathname;
+// que el index pide de `vendor/`: sin ella, y sin red, Compartido no abría (4.26.327).
+const IMPRESCINDIBLE = /^\.\/(index\.html|(vendor\/)?[\w.-]+\.js)?$/;
 
-/* EL PAQUETE ENTRA ENTERO O NO ENTRA (Chatin, 24/12/2026). Lo que hace falta lo dice la portada que se acaba de bajar, no
-   el SHELL: al volver a una versión anterior no piden lo mismo. Se baja todo a memoria, se comprueba y solo entonces
-   se guarda. `stamp-version` pone el mismo sello en la portada, en sus trozos y en sus textos: recién publicada una
-   versión, el servidor puede dar un fichero de la de antes, o una página en lugar del que no tiene, y los dos llegan
-   como buenos. Sin sellar (desarrollo) solo se mira lo segundo. La librería de la nube no es nuestra y no lo lleva. */
-const selloDe = (html) => (html.match(/<html[^>]* data-mc="([^"]+)"/) || [])[1];
-const versionDe = (html) => (html.match(/APP_VERSION: ?"([^"]+)"/) || [])[1];
-const casa = (u, texto, sello) => !/^\s*</.test(texto) && (!sello || u.startsWith("./vendor/") || texto.includes("mc:" + sello));
-// ¿Es la portada de ESTE worker? Si el servidor da otra, el paquete sería el de otra versión con este nombre.
-// Se mira la versión y no si va sellada: las publicadas antes del sello no lo llevan. «dev» es la de desarrollo.
-const esMia = (html) => { const v = versionDe(html); return v === "dev" || (!!v && VERSION.startsWith(v + "-")); };
-
-// `no-cache`: pregunta siempre al servidor. Pages deja guardar 10 minutos, y recién publicada una versión el
-// navegador podía meter en el paquete nuevo un fichero viejo, que ahora ya no se corrige por detrás.
-function baja(u, vale) {
-  const una = () => fetch(u, { cache: "no-cache" }).then((r) => {
-    if (!r.ok) throw new Error(u + " " + r.status);
-    return r.clone().text().then((texto) => { if (!vale(texto)) throw new Error(u + " de otra version"); return { u, r, texto }; });
-  });
-  return una().catch(una);
-}
-
-// `coja`: la primera vez no hay versión anterior que conservar, y vale aunque falte un trozo; la portada, nunca:
-// saldría de la red, más nueva que los trozos guardados.
-function bajaPaquete(coja) {
-  return Promise.all(PORTADAS.map((u) => baja(u, esMia))).then(([p]) => {
-    const sello = selloDe(p.texto);
-    const piezas = new Set(Array.from(p.texto.matchAll(/["']([\w-]+\.js)["']/g), (m) => "./" + m[1]));
-    piezas.delete("./sw.js");
-    for (const m of p.texto.matchAll(/<script[^>]*\ssrc="(vendor\/[^"]+)"/g)) piezas.add("./" + m[1]);
-    SHELL.forEach((u) => { if (u.startsWith("./i18n/")) piezas.add(u); });
-    return Promise.all(Array.from(piezas, (u) => baja(u, (t) => casa(u, t, sello)).catch((e) => { if (!coja) throw e; })))
-      // La misma portada con sus dos nombres, y la última: hasta que está, no hay paquete.
-      .then((xs) => xs.filter(Boolean).concat(PORTADAS.map((u) => ({ u, r: p.r.clone() }))));
-  });
-}
-const guarda = (c, xs) => xs.reduce((antes, x) => antes.then(() => c.put(x.u, x.r)), Promise.resolve());
-
-/* LA PORTADA DE ANTES, A SALVO (24/12/2026). El worker de la 4.26.330 pisa su portada con la nueva nada más bajar, una
-   copia por cada forma de entrar («./» y «./index.html»). Con las dos pisadas y la instalación cortada ya no quedaba
-   anterior a la que volver. Lo primero de todo, antes de bajar nada, es copiarla: si hace falta, `mcVersionEntera`
-   (12-boot) la repone. Con otro nombre de caché y de dirección, que el worker viejo contesta con la primera copia
-   que encuentra en cualquiera. Al activarse la nueva, entera, se borra con lo demás. */
-function respalda(ks) {
-  const manda = ks.find((k) => k.startsWith("micartera-"));
-  if (!manda || manda === CACHE) return Promise.resolve();
-  const ver = manda.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/, "");
-  return caches.open(manda).then((c) => Promise.all(PORTADAS.map((u) => c.match(u))))
-    .then((rs) => Promise.all(rs.map((r) => r && r.clone().text().then(versionDe))).then((vs) => rs[vs.indexOf(ver)]))
-    .then((buena) => buena && caches.open("mc-antes").then((c) => c.put("./__antes", buena)))
-    .catch(() => {});
+/* Un index nuevo solo se guarda con sus trozos ya guardados (Chatin, 23/12/2026). Se guardaba nada más
+   bajar, y si la red caía antes de que este worker trajera los trozos, al reabrir sin red el index
+   nuevo pedía ficheros que no estaban: esas pantallas no abrían y en la versión anterior sí.
+   Los nombres salen del propio index, porque el SHELL de aquí es el de la versión vieja. */
+function conSusTrozos(c, html) {
+  const trozos = new Set(Array.from(html.matchAll(/["']([\w-]+\.js)["']/g), (m) => "./" + m[1]));
+  trozos.delete("./sw.js");
+  return Promise.all(Array.from(trozos, (u) => caches.match(u).then((r) => r || c.add(u))));
 }
 
 self.addEventListener("install", (e) => {
   // Precachea el shell pero NO hace skipWaiting: el SW nuevo espera al siguiente
   // arranque en frío para activarse, así no provoca recargas a media sesión.
   //
-  // Activarse borra la versión anterior: si falta CUALQUIER cosa que pide la portada nueva, aunque sea un 404, se falla,
-  // sigue la vieja completa y se reintenta al abrir (24/12/2026; antes un 404 dejaba pasar y borraba la que iba bien).
-  // Lo demás (iconos, logos, un trozo que ya nadie pide) va uno a uno y no frena: con `addAll`, un solo 404 en un
-  // logo dejaba la app sin copia sin red (Cursor, 4.19.52).
-  e.waitUntil(caches.keys().then((ks) => respalda(ks).then(() => {
+  // ⚠ UNO A UNO, no `addAll`. `addAll` es todo-o-nada: si UNA sola ruta da 404, revienta la
+  // instalación ENTERA del service worker y la app se queda sin caché offline — sin avisar, y
+  // por un fichero que a lo mejor ni se usa. Aviso de Cursor al revisar la 4.19.52, cuando metí
+  // los 5 logos de banco al shell (2026-09-11). Lo imprescindible es `index.html`; el resto es
+  // mejora, así que el fallo de uno no puede tirar el conjunto.
+  //
+  // Salvo el index y los trozos cuando YA había una versión guardada: activarse borra la anterior,
+  // y sin un trozo su pantalla no abriría sin red. Se falla, sigue la vieja completa y se reintenta
+  // al abrir. Un 404 no frena: no se arregla reintentando y dejaría esa web sin actualizar nunca.
+  e.waitUntil(caches.keys().then((ks) => {
     const habia = ks.some((k) => k !== CACHE && k.startsWith("micartera-"));
-    return bajaPaquete(!habia).then((xs) => caches.open(CACHE).then((c) =>
-      guarda(c, xs).catch((e) => caches.delete(CACHE).then(() => { throw e; })).then(() => {
-        const dentro = new Set(xs.map((x) => x.u));
-        return Promise.all(SHELL.map((u) => (dentro.has(u) || IMPRESCINDIBLE.test(u) ? undefined : c.add(u).catch(() => {}))));
-      })));
-  })));
+    return caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {
+      if (!habia || !IMPRESCINDIBLE.test(u)) return undefined;
+      return fetch(u).then((r) => {
+        if (r.ok) return c.put(u, r);
+        if (r.status !== 404) throw new Error(u + " " + r.status);
+      });
+    }))));
+  }));
 });
 
 self.addEventListener("activate", (e) => {
@@ -111,34 +70,15 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("message", (e) => { if (e.data === "skipWaiting") self.skipWaiting(); });
 
-/* Lo del paquete, del propio y de ningún otro: con una versión esperando hay dos guardados. Si al navegador le ha dado
-   por borrar algo, se repone sin mezclar: la portada, con todo su paquete y solo si la red da la de esta versión; un
-   trozo, solo si es de la portada guardada. Lo que no casa se sirve y no se guarda. */
-function delPaquete(req, bare) {
-  const mia = (u) => caches.match(u, { ignoreSearch: true, cacheName: CACHE });
-  const portada = PORTADA.test(bare);
-  return mia(req).then((r) => r || (portada ? mia(PORTADAS[0]).then((x) => x || mia(PORTADAS[1])) : undefined)).then((r) => r || fetch(req).then((res) => {
-    if (!res.ok) return res;
-    const copia = res.clone();
-    copia.text().then((texto) => {
-      if (portada) return esMia(texto) && bajaPaquete(false).then((xs) => caches.open(CACHE).then((c) => guarda(c, xs)));
-      return mia(PORTADAS[1]).then((p) => p && p.text().then((html) => casa(bare, texto, selloDe(html)) &&
-        caches.open(CACHE).then((c) => c.put(bare, new Response(texto, { headers: { "content-type": res.headers.get("content-type") || "" } })))));
-    }).catch(() => {});
-    return res;
-  }).catch(() => Response.error()));
-}
-
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;  // API/nube: siempre red
-  const bare = "./" + (url.pathname.startsWith(RAIZ) ? url.pathname.slice(RAIZ.length) : url.pathname.slice(1));
-  if (IMPRESCINDIBLE.test(bare)) { e.respondWith(delPaquete(e.request, bare)); return; }
   /* ignoreSearch (15/9, rechazo 4.24.0): el panel de beta pide release-notes.json; si la URL
      lleva ?v=/cache-bust (o el WebView normaliza distinto), match exacto fallaba offline.
      Clonar ANTES de devolver res (si no, body already used). Fallback encadenado: caches.match
      devuelve Promise (siempre truthy con ||) — review Claude 15/9. JSON sin caché → fallo de
      red (no index.html); navegación → index.html. */
+  const bare = "./" + url.pathname.replace(/^\//, "");
   const isJson = url.pathname.endsWith(".json");
   const isNav = e.request.mode === "navigate";
   /* Una URL con CUALQUIER parámetro en la query salvo `v` (el cache-bust) -el enlace mágico, la vuelta
@@ -153,10 +93,13 @@ self.addEventListener("fetch", (e) => {
           if (res && res.ok) {
             const forReq = res.clone();
             const forBare = res.clone();
-            caches.open(CACHE).then((c) => {
-              if (!conToken) c.put(e.request, forReq);
-              c.put(bare, forBare).catch(function () {});
-            });
+            const index = isNav || /\/(index\.html)?$/.test(url.pathname) ? res.clone() : null;
+            caches.open(CACHE).then((c) =>
+              Promise.resolve(index && index.text().then((html) => conSusTrozos(c, html))).then(() => {
+                if (!conToken) c.put(e.request, forReq);
+                c.put(bare, forBare).catch(function () {});
+              })
+            ).catch(function () {}); // falta un trozo: se queda el index de antes, entero
           }
           return res;
         })
@@ -164,7 +107,7 @@ self.addEventListener("fetch", (e) => {
           caches.match(bare, { ignoreSearch: true }).then((r) => {
             if (r) return r;
             if (isJson) return Response.error();
-            if (isNav || !cached) return caches.match("./index.html", { cacheName: CACHE });
+            if (isNav || !cached) return caches.match("./index.html");
             return cached;
           })
         );

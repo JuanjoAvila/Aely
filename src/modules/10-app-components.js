@@ -2496,8 +2496,7 @@ class ErrorBoundary extends React.Component{
       React.createElement("div",{style:{color:"#9fb3a8",fontSize:14,maxWidth:340,lineHeight:1.5}}, t("eb_msg")),
       React.createElement("button",{style:btn,onClick:dl}, t("eb_export")),
       this.state.dlFail && React.createElement("div",{role:"alert",style:{color:"#E8F0EB",fontSize:13,maxWidth:340}}, t("eb_export_fail")),
-      // Si ya hay una versión esperando, entra esa: recargar a secas repite la que acaba de fallar (23/12/2026).
-      React.createElement("button",{style:btn2,onClick:function(){ try{ if(window.__mcApplyUpdate) window.__mcApplyUpdate(); else location.reload(); }catch(e){} }}, t("eb_reload")),
+      React.createElement("button",{style:btn2,onClick:function(){ try{ location.reload(); }catch(e){} }}, t("eb_reload")),
       React.createElement("div",{style:{color:"#80978A",fontSize:11,maxWidth:340,marginTop:6,wordBreak:"break-word"}}, String((this.state.err&&this.state.err.message)||this.state.err||""))
     );
   }
