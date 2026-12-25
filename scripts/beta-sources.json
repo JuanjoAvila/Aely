@@ -683,7 +683,8 @@
           "enabled",
           "logEvent",
           "setExpenseRecibo",
-          "renameExpense"
+          "renameExpense",
+          "updateExpense"
         ]
       },
       {
@@ -3326,7 +3327,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -5851,7 +5853,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -11966,7 +11969,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -18721,7 +18725,8 @@
           "datosDudoso",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -22076,7 +22081,8 @@
           "addExpensesBatch",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -24499,7 +24505,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -28093,7 +28100,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -35082,7 +35090,8 @@
           "addExpensesBatch",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -39173,7 +39182,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -42000,7 +42010,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -52584,7 +52595,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -57559,7 +57571,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -60087,7 +60100,8 @@
           "enabled",
           "logEvent",
           "setExpenseRecibo",
-          "renameExpense"
+          "renameExpense",
+          "updateExpense"
         ]
       },
       {
@@ -177051,7 +177065,8 @@
           "datosDudoso",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -179486,7 +179501,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -237174,7 +237190,8 @@
           "renameExpense",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -248218,7 +248235,8 @@
           "setExpenseNoCard",
           "deleteExpense",
           "addExpense",
-          "renameExpense"
+          "renameExpense",
+          "updateExpense"
         ]
       },
       {
@@ -304126,7 +304144,8 @@
           "bankConnect",
           "addExpense",
           "setExpenseRecibo",
-          "deleteExpense"
+          "deleteExpense",
+          "updateExpense"
         ]
       },
       {
