@@ -2264,7 +2264,7 @@ function mcSesionCerrada(dueno){
    lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
 function mcSesTxt(k){
   const v=t(k);
-  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
+  return v&&v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
 }
 // Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
 function mcPideEntrar(showToast){
@@ -2344,8 +2344,17 @@ const cloud = (function(){
     const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
     // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
     const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
+    // Si la ventana se recarga antes de que la nube conteste, del enlace ya no queda nada y se seguía dentro sin decirlo
+    // (24/12/2026). Queda esta marca, sin datos y solo en esta pestaña, para avisar una vez de que hay que pedir otro.
+    const marca=function(op){ try{ return sessionStorage[op]("mc_enlace_medias","1"); }catch(e){} }, quita=function(){ marca("removeItem"); };
+    let medias=!enlace&&!!marca("getItem");
+    // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+    if(enlace||medias) window._mcEnlace=true;
     if(enlace){
-      window._mcEnlace=true;   // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+      marca("setItem");
+      // Al recargar, el navegador corta la petición y eso también llega aquí como respuesta: en el turno siguiente,
+      // que una página que se va ya no ejecuta, la marca solo se quita si la nube ha contestado.
+      const luego=function(){ setTimeout(quita,0); }; auth.initialize().then(luego,luego);
       ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
       history.replaceState(history.state,"",u.pathname+u.search);
     }
@@ -2354,8 +2363,10 @@ const cloud = (function(){
       else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
     });
     return function(s,cb){
+      const avisa=medias; if(avisa){ medias=false; quita(); }
       if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
       else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
+      else if(avisa) cb(s,"ENLACE_ROTO");
     };
   }
   try {
@@ -5383,7 +5394,7 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     const ds=diaMadrid(current.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
     if(marcada&&typeof desmarcarCargoEnlazado==="function"){
-      const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
+      const d=desmarcarCargoEnlazado(next,current.id,recibo.id,state); if(d) next=d.state;
     }
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);

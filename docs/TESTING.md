@@ -2043,9 +2043,14 @@ Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML
 `e2e/saldos-sin-bucle.spec.mjs` (14/11/2026), transversal, carga `estadoHeredado()` tal cual (sus cuentas de banco conectadas no tienen `key`) y otro estado con dos cuentas que comparten clave; pasado el arranque cuenta las escrituras de `micartera_v3*` durante 3 s envolviendo `localStorage.setItem` (como mucho una; en bucle eran siete), cambia de pestaña y comprueba que ninguna de esas cuentas deja cierre ni pisa el que hubiera.
 
 `tests/sw-trozos-sin-red.test.mjs` (23/12/2026) ejecuta el service worker real y corta la red a mitad de una
-actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos. `e2e/sw-red-cortada.spec.mjs`
+actualización: al reabrir queda la versión anterior entera o la nueva con todos sus trozos y sus textos, nunca una
+mezcla. Lo hace con dos versiones en la subcarpeta `/Aely/`, como se publica. También prueba cada pieza dada como
+404, como página HTML o de otra versión, y el worker de la 4.26.330 (`tests/fixtures/sw-4.26.330.txt`) con sus dos
+portadas pisadas. `e2e/sw-red-cortada.spec.mjs`
 hace lo mismo en el navegador, de una versión a otra, y abre sin red el conversor, que va aparte. También corta la
 librería de la nube (`vendor/supabase.min.js`): sigue la versión anterior y Compartido abre; si aun así falta, avisa.
+Y el caso sin anterior que reponer: Suscripciones y Compartido dicen que la actualización está incompleta, no se guarda
+nada, no se ejecuta ningún trozo de la otra y se completan solas sin recargar. Sin navegador, en `tests/puerta-trozo.test.mjs`.
 
 `e2e/dos-moviles-suscripciones.spec.mjs` (23/12/2026) comprueba que un móvil atrasado (4.26.334 y 4.26.330, sacadas de su
 commit) baja, guarda y vuelve a subir sin perderlo lo que apunta el calendario de suscripciones: `subsDentro` (qué es cada
@@ -2057,7 +2062,8 @@ el eco del otro móvil, ni una corrección a mano perdida, ni subidas sin fin. L
 La compatibilidad con la 4.26.310 NO está verificada por esta prueba (23/12/2026), y su verde no dice nada de ella: atrasada, cumple el tope de un reintento en 17 de 36 pasadas con la página minificada y en 35 de 36 con la legible. El saldo acabó bien en las 144 medidas, contando las 72 de la 4.26.320, que cumplió el tope en todas.
 
 `tests/web-vieja-pwa.test.mjs` y `e2e/web-version-nueva.spec.mjs` (23/12/2026) vigilan la web con la ventana abierta:
-que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino.
+que busca versión nueva sin recargar la página, que avisa una vez, que no recarga sola y que la APK no entra en ese camino. El e2e
+mira también que, si la versión que manda no arranca, el «Recargar» de la pantalla de carga deja entrar a la que espera.
 
 `tests/nueva-contrasena.test.mjs` y `e2e/nueva-contrasena.spec.mjs` (23/12/2026) vigilan el enlace de recuperar contraseña:
 que la hoja sale siempre y delante de la bienvenida, con red rápida o lenta, con otra cuenta o en dos pestañas, que una
@@ -2147,7 +2153,13 @@ vigilado sobreviva a juntar dos móviles, a la copia y a cambiar de móvil) y `e
 el aviso una sola vez, los puntos de las barras y la letra «Enorme» a 360 px).
 Primera apertura y tutoriales (24/12/2026): `e2e/app-vacia.spec.mjs` mira que las cinco pantallas quepan enteras en un móvil de 360x640 y
 en un iPad, y que el tope elegido sea el que queda; `e2e/tutoriales.spec.mjs`, que los guiados se hagan tocando lo que señalan y que al
-acabar no haya cambiado ningún dato ni se haya llamado al banco. Quien empiece de cero en un spec usa `e2e/helpers/bienvenida.mjs`.
+acabar no haya cambiado ningún dato ni se haya llamado al banco; en los de práctica, `vigila` compara además el estado entero y lo que
+sube, pulsando los botones por debajo de la capa. Quien empiece de cero en un spec usa `e2e/helpers/bienvenida.mjs`.
+
+Lo que se ahorra con una baja, a una meta o a la despensa: `tests/chat-mover.test.mjs` (cuota por meses al céntimo, doble toque y
+deshacer sin perder lo cambiado entre medias; `--mutante=<n>` tiene que ponerse roja) y `e2e/chat-mover.spec.mjs`, que llega por el
+chat y mira lo GUARDADO: nada antes del botón, una sola meta, con otra cartera delante no se crea ni se deshace nada, y «A la
+despensa» deja el estado, el límite y la despensa iguales antes y después.
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
@@ -2159,3 +2171,7 @@ reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador c
 retiene o rechaza. Vigilan que haya una sola subida por cambio, que sin red no se lancen intentos en ráfaga, que nada pase a la cuenta
 que entre después ni salga del modo pruebas, y que los dos móviles acaben igual. Leen `public/index.html`: hay que compilar antes.
 Pesa 564 s y va repartida.
+
+Toque que espera a su fichero (23/12/2026): `tests/toque-que-espera.test.mjs` retiene `ayuda.js` e `informe.js` y cambia
+mientras la cartera, la sesión, la pantalla o el mes; con `AELY_SOURCE_REF=<sha>` corre contra una revisión anterior.
+En el navegador, `e2e/toque-que-espera.spec.mjs` y los dos últimos casos de `e2e/otra-cuenta.spec.mjs`.
