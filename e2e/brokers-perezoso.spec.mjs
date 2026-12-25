@@ -158,3 +158,21 @@ test("la baldosa de Kraken sin la pieza: avisa con su reintento y, al llegar, no
   await push(page).locator('[data-broker-api="kraken"] [data-act="bx-open"]').click();
   await expect(page.locator('[data-broker-api-sheet="kraken"]')).toBeVisible();
 });
+
+test("el navegador avisa de que hay red antes de que la haya: la pieza llega igual, sin esperar al minuto", async ({ page, context }) => {
+  // La petición del instante en que vuelve la red va a una dirección que no contesta: es lo que pasaba de vez en cuando.
+  await page.addInitScript(() => {
+    let corta = false; window.__cortadas = 0; window.addEventListener("online", () => { corta = true; }, true);
+    const d = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+    Object.defineProperty(HTMLScriptElement.prototype, "src", { configurable: true, get: d.get, set(v) {
+      if (corta && /^brokers\.js/.test(v)) { corta = false; window.__cortadas++; v = "http://127.0.0.1:9/nada.js"; } d.set.call(this, v); } });
+  });
+  await entra(page);
+  await sinPieza(page, context);
+  await misBancos(page);
+  // Sin abrir ninguna ficha: con dos esperando la pieza, el segundo la pide otra vez y tapaba el fallo.
+  await expect(falta(page)).toBeVisible({ timeout: 15_000 });
+  await context.setOffline(false);
+  await expect(push(page).locator('[data-broker-api="kraken"]')).toHaveCount(1, { timeout: 12_000 });
+  expect(await page.evaluate(() => window.__cortadas)).toBe(1);
+});

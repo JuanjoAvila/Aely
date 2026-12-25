@@ -128,10 +128,13 @@ function mediasTxt(i){ return (MEDIAS_TXT[CURLANG]||MEDIAS_TXT.es)[i]; }
 // Llama a `f` cuando puede haber vuelto la red: al avisar el navegador, al completarse las piezas (`_mcLlena`), al volver a la app y cada minuto a la vista. → cómo parar.
 function trozoInsiste(f){
   const ve=function(){ if(!document.hidden) f(); }, sw=navigator.serviceWorker, cada=setInterval(ve,60000);
-  window.addEventListener("online",ve); window.addEventListener("mc-trozos",ve); document.addEventListener("visibilitychange",ve);
+  // El navegador avisa ANTES de que la red conteste: si solo se pedía en ese instante, fallaba y «Sin conexión» seguía un minuto con red (25/12/2026).
+  let luego=[];
+  const calla=function(){ luego.splice(0).forEach(clearTimeout); }, red=function(){ calla(); luego=[1500,5000,15000].map(function(ms){ return setTimeout(ve,ms); }); ve(); };
+  window.addEventListener("online",red); window.addEventListener("mc-trozos",ve); document.addEventListener("visibilitychange",ve);
   if(sw) sw.addEventListener("controllerchange",ve);
   return function(){
-    clearInterval(cada); window.removeEventListener("online",ve); window.removeEventListener("mc-trozos",ve); document.removeEventListener("visibilitychange",ve);
+    clearInterval(cada); calla(); window.removeEventListener("online",red); window.removeEventListener("mc-trozos",ve); document.removeEventListener("visibilitychange",ve);
     if(sw) sw.removeEventListener("controllerchange",ve);
   };
 }
