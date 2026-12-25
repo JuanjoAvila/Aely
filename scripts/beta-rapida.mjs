@@ -53,7 +53,7 @@ export const PAQUETE_FIJO = {
 /* Los 10 minutos: plan 0:30 + preparar la máquina 1:40 + trozo + veredicto y publicar 1:00, más las
    colas (medido en el run 51050345392). Queda sitio para trozos de hasta 330 s. El suelo del paquete
    fijo es otra-cuenta: 944 s de worker en un solo fichero, 264 s de reloj con los 4 workers. El corte de cada
-   trozo (TOPE_S en beta.yml) es 4 veces esto o más: es para algo colgado, no para una beta lenta. */
+   trozo (TOPE_S en beta.yml) es 1,8 veces esto o más: con 330 s para lo que tardaba 385 no se publicaba nunca. */
 export const TOPE_TROZO_S = { unit: 180, e2e: 330 };
 /* Medido en el run 51158290732: los workers van ocupados al 82 %, y abrir la app y Playwright son 10 s. */
 const OCUPACION = 0.82, ARRANQUE_S = 10;
@@ -252,9 +252,8 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   };
   const { segundos } = trabajosRapidos(plan);
   for (const [k, s] of Object.entries(segundos))
-    // Avisa y corren todas igual: el 25/12/2026 la 4.26.360, terminada, se quedó sin publicar por 182 s frente a 180.
-    if (s > TOPE_TROZO_S[k]) avisos.push("las pruebas de " + k + " pasan de los 10 minutos: el trozo más largo son " + s +
-      " s y lo normal son " + TOPE_TROZO_S[k] + ". Corren todas y se publica igual, solo tarda más");
+    if (s > TOPE_TROZO_S[k]) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
+      " s y el tope es " + TOPE_TROZO_S[k] + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
   return { plan, avisos, listas };
 }
 

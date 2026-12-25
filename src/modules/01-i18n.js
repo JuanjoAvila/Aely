@@ -4405,11 +4405,14 @@ function detectSubscriptions(expenses){
       else grupos.push({base:x.amount, rows:[x]});
     });
     const hallados=[];
-    grupos.forEach(function(gr){
-      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
+    const mide=function(rows){
       // Dos cobros el mismo día no son dos periodos: cuenta uno.
       const ms=[]; rows.forEach(function(x){ if(!ms.length || x.ms-ms[ms.length-1]>864e5/2) ms.push(x.ms); });
-      const r=periodo(ms); if(!r) return;
+      const r=periodo(ms);
+      return r ? {rows:rows, ms:ms, r:r} : null;
+    };
+    const anota=function(m){
+      const rows=m.rows, ms=m.ms, r=m.r;
       // Los tres cobros más recientes, para su ficha (Gastos v5): fechas, día y banco salen de
       // cargos reales. Se guarda la referencia, sin copiar el histórico.
       const ult=rows.slice(-3).reverse(), p=r.p;
@@ -4421,6 +4424,63 @@ function detectSubscriptions(expenses){
         yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs,
         // Para el calendario (src/lazy): todos sus cobros, por referencia, y 2 si cobra un periodo sí y otro no.
         todos:rows, cada:r.cada });
+    };
+    // Rescate (solo cuando el grupo entero no cuadra): una serie de verdad, del mismo importe exacto,
+    // en periodos seguidos sin huecos y con el día parecido. Con 3 cobros mensuales al azar casi
+    // cualquier trío cuadra, así que la mensual pide 4 cobros o más y días a 3 como mucho unos de
+    // otros; la bimestral, 4 cobros o más cada 2 meses; la semanal, semanas seguidas; la anual (desde
+    // 2 cobros), el mismo día del año a 3 días. Se rescata una sola serie, o dos si cada una lo cumple.
+    const diaDe=function(x){ return parseDate(x.e.date).getDate(); };
+    const diaAnio=function(x){ const d=parseDate(x.e.date); return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(d.getFullYear(),0,1))/864e5); };
+    // Lo que ocupan los días en el círculo (mes de 31, año de 366): así el 31 y el 1 quedan cerca.
+    const arco=function(vals,mod){ const v=vals.slice().sort(function(a,b){ return a-b; }); let hueco=0; for(let i=0;i<v.length;i++){ const sig=i+1<v.length?v[i+1]:v[0]+mod; hueco=Math.max(hueco,sig-v[i]); } return mod-hueco; };
+    const serieDeVerdad=function(mm){
+      const rows=mm.rows, p=mm.r.p, cents={};
+      let distintos=0;
+      rows.forEach(function(x){ const c=Math.round(x.amount*100); if(!cents[c]){ cents[c]=1; distintos++; } });
+      if(distintos!==1) return false;
+      if(p.per==="anio") return rows.length>=2 && arco(rows.map(diaAnio),366)<=3;
+      if(p.per==="semana") return false;   // sin rescate semanal (revisión 24/12/2026): inventaba semanales que la beta no enseña
+      if(mm.ms.length<4) return false;
+      if(mm.r.cada===2){ if(mm.r.slots!==2*mm.ms.length-1) return false; }
+      else if(mm.ms.length!==mm.r.slots) return false;
+      return arco(rows.map(diaDe),31)<=3;
+    };
+    grupos.forEach(function(gr){
+      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
+      // Primero probamos el grupo entero, como siempre: así las series con variación de céntimos
+      // (divisa) o subidas seguidas no cambian. Solo si el grupo entero no cuadra —o si un único
+      // importe suelto ha degradado una serie bimestral limpia (`cada === 2`) a mensual con huecos—
+      // quitamos los importes únicos; si tampoco cuadra (p. ej. dos suscripciones cercanas en
+      // precio o dos compras sueltas iguales), probamos cada importe exacto por separado; ese
+      // rescate solo vale si lo que sale es una serie de verdad (24/12/2026).
+      const m=mide(rows);
+      const porCent=new Map();
+      rows.forEach(function(x){
+        const c=Math.round(x.amount*100), l=porCent.get(c);
+        if(l) l.push(x); else porCent.set(c,[x]);
+      });
+      if(m){
+        if(porCent.size>1 && m.r.cada===1 && m.r.slots-m.ms.length>=2){
+          const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
+          if(rep.length===rows.length-1){
+            const mr=mide(rep);
+            // También aquí el rescate exige una serie de verdad, y el importe suelto no puede ser el
+            // cobro más reciente (revisión 24/12/2026): ante la duda, se queda lo de la beta.
+            if(mr && mr.r.cada===2 && serieDeVerdad(mr) && porCent.get(Math.round(rows[rows.length-1].amount*100)).length>1){ anota(mr); return; }
+          }
+        }
+        anota(m); return;
+      }
+      if(porCent.size>1){
+        const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
+        // El rescate solo vale con una serie de verdad (24/12/2026): si no, compras sueltas con
+        // precios que se repiten (café, gasolina) salían como suscripción.
+        const cand=[];
+        if(rep.length && rep.length<rows.length){ const mr=mide(rep); if(mr && serieDeVerdad(mr)) cand.push(mr); }
+        if(!cand.length) porCent.forEach(function(sub){ const ms=mide(sub); if(ms && serieDeVerdad(ms)) cand.push(ms); });
+        if(cand.length && cand.length<=2) cand.forEach(anota);
+      }
     });
     // La clave de siempre (`catKey`, la que guardan «descartar» y «dada de baja») para la más cara;
     // si el mismo comercio cobra otra, la suya lleva el importe para no pisarse.
