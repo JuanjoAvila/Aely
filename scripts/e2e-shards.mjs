@@ -9,6 +9,8 @@
    (14/12/2026; si difieren más de un 15 %, el último; primer-dia y subida-ob, que crecen en la 304,
    medidos en local con 4 workers). Los de la vía rápida, el mayor de los runs 51158290732 y 51147184664
    (22/12/2026): sin ellos el trozo 2/2 se estimó en 229 s y tardaba 385. Los ≥20 s; el resto pesa PESO_E2E_DEFECTO, que es su media.
+   Los de las listas de la 360 a la 367, medidos en los runs 51766477428 y 51779955026 (25/12/2026): con el defecto, el
+   trozo 2/2 de la 360 se estimó en 298 s, tardaba más de 600 y se cortó sin acabar.
    Un spec nuevo entra con el defecto: la unión de los trozos sigue siendo la suite entera, solo menos
    equilibrada; si uno crece mucho, se añade aquí.
    No se activa `fullyParallel`: hay specs que dependen del orden de sus tests. */
@@ -23,10 +25,10 @@ export const PESOS_E2E = {
   "e2e/subida-limite.spec.mjs": 564,
   "e2e/deudas-metas-edicion-v4.spec.mjs": 501,
   "e2e/fin04-rename-note-ack.spec.mjs": 376,
-  "e2e/sesion-cerrada.spec.mjs": 150,
+  "e2e/sesion-cerrada.spec.mjs": 275,
   "e2e/own-transfer-confirm.spec.mjs": 365,
   "e2e/inicio-cargos.spec.mjs": 331,
-  "e2e/primer-dia.spec.mjs": 264,
+  "e2e/primer-dia.spec.mjs": 297,
   "e2e/metas-mensual.spec.mjs": 243,
   "e2e/presupuesto-hoja-lectura.spec.mjs": 200,
   "e2e/debt-day-prompt.spec.mjs": 185,
@@ -52,7 +54,7 @@ export const PESOS_E2E = {
   "e2e/dos-moviles-convergen.spec.mjs": 109,
   "e2e/invitada-local-apartado.spec.mjs": 106,
   "e2e/asistente-ordenes.spec.mjs": 105,
-  "e2e/chat-bajas.spec.mjs": 101,
+  "e2e/chat-bajas.spec.mjs": 125,
   "e2e/cartera-inversiones.spec.mjs": 102,
   "e2e/gasolina-taxi.spec.mjs": 96,
   "e2e/bancos-descarga-incompleta.spec.mjs": 91,
@@ -124,7 +126,7 @@ export const PESOS_E2E = {
   "e2e/deudas-mes-madrid.spec.mjs": 35,
   "e2e/gastos-ayuda-ciclo.spec.mjs": 34,
   "e2e/gastos-v5-secciones.spec.mjs": 34,
-  "e2e/gastos-seccion-queda.spec.mjs": 150,
+  "e2e/gastos-seccion-queda.spec.mjs": 249,
   "e2e/metas-basico.spec.mjs": 34,
   "e2e/plan-altas-hoja.spec.mjs": 33,
   "e2e/h2-account-phases.spec.mjs": 32,
@@ -172,19 +174,31 @@ export const PESOS_E2E = {
   "e2e/inicio-grafica-feedback.spec.mjs": 22,
   "e2e/ajustes-letra.spec.mjs": 22,
   "e2e/gastos-suscripciones-movil.spec.mjs": 22,
-  "e2e/gastos-subs-hueco.spec.mjs": 60,
+  "e2e/gastos-subs-hueco.spec.mjs": 147,
   "e2e/gastos-subs-tiron.spec.mjs": 60,
   "e2e/gastos-suscripciones-deteccion.spec.mjs": 22,
-  "e2e/botnav-esconder.spec.mjs": 26,
+  "e2e/botnav-esconder.spec.mjs": 50,
   "e2e/recompensas-tr.spec.mjs": 22,
   "e2e/plan-scroll-lento.spec.mjs": 22,
   "e2e/perfil-filas-vacias.spec.mjs": 22,
-  "e2e/app-vacia.spec.mjs": 22,
+  "e2e/app-vacia.spec.mjs": 37,
   "e2e/deuda-cuota-centimos.spec.mjs": 22,
   "e2e/cartera-uso-inversion.spec.mjs": 21,
   "e2e/gastos-v5-filtro.spec.mjs": 21,
   "e2e/tr-aviso.spec.mjs": 21,
   "e2e/inc1710-reload-fallback-delay.spec.mjs": 20,
+  "e2e/sw-red-cortada.spec.mjs": 333,
+  "e2e/gastos-calendario-subs.spec.mjs": 307,
+  "e2e/tutoriales.spec.mjs": 201,
+  "e2e/despensa.spec.mjs": 145,
+  "e2e/compartir-perezoso.spec.mjs": 141,
+  "e2e/categorias-buscar.spec.mjs": 86,
+  "e2e/atras-y-bienvenida.spec.mjs": 31,
+  "e2e/recibo-soltar.spec.mjs": 31,
+  "e2e/gastos-ficha-ingreso.spec.mjs": 20,
+  "e2e/web-version-nueva.spec.mjs": 24,
+  "e2e/toque-que-espera.spec.mjs": 23,
+  "e2e/informe-mes.spec.mjs": 20,
 };
 
 /** Los specs (rutas «e2e/x.spec.mjs») que le tocan al trozo «i/N». Sin shard, todos. */
