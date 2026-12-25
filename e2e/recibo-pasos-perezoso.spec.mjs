@@ -21,10 +21,10 @@ async function lista(page) {
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
   await dismissNews(page);
 }
-async function entra(page) {
+async function entra(page, fixed = [LUZ]) {
   const errores = [];
   page.on("pageerror", (e) => errores.push(e.message));
-  await seedLoggedInDashboard(page, { __seedOnce: true, bankTx: [], debts: [], flows: [], oneoffs: [], expenses: [], fixed: [LUZ],
+  await seedLoggedInDashboard(page, { __seedOnce: true, bankTx: [], debts: [], flows: [], oneoffs: [], expenses: [], fixed,
     settings: { autoPrices: false, theme: "green", lang: "es", simpleMode: false, expenseBanks: ["sabadell"] }, accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 3000 }] });
   await page.goto("/");
   await lista(page);
@@ -32,9 +32,17 @@ async function entra(page) {
   await expect.poll(() => enCache(page), { timeout: 30_000 }).toBeGreaterThan(0);
   return errores;
 }
+const recibos = (page) => page.locator('.page-live .v4-screen > [data-seg="recibos"]');
+const alPlan = (page) => page.locator('.botnav-tab[data-tour="plan"]').click();
+// Sin copia y sin red, sw.js contesta con index.html: es lo que deja un precacheo a medias.
+async function sinPieza(page, context) {
+  await page.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./recibo-pasos.js"); });
+  expect(await enCache(page)).toBe(0);
+  await context.setOffline(true);
+}
 async function tusRecibos(page) {
-  await page.locator('.botnav-tab[data-tour="plan"]').click();
-  await page.locator('.page-live .v4-screen > [data-seg="recibos"]').getByTestId("plan-due").getByTestId("plan-todos").click();
+  await alPlan(page);
+  await recibos(page).getByTestId("plan-due").getByTestId("plan-todos").click();
   await expect(page.locator('[data-bills-manage] [data-act="bill-add"]').first()).toBeVisible();
 }
 const anade = (page) => page.locator('[data-bills-manage] [data-act="bill-add"]').first().click();
@@ -78,10 +86,7 @@ test("sin red desde antes de abrirla la primera vez: añadir y editar abren igua
 
 test("sin la pieza: lo dice, no escribe nada, y reintentar con red la abre", async ({ page, context }) => {
   const errores = await entra(page);
-  // Sin copia y sin red, sw.js contesta con index.html: es lo que deja un precacheo a medias.
-  await page.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./recibo-pasos.js"); });
-  expect(await enCache(page)).toBe(0);
-  await context.setOffline(true);
+  await sinPieza(page, context);
   const antes = await guardado(page);
   await tusRecibos(page);
   await anade(page);
@@ -99,3 +104,35 @@ test("sin la pieza: lo dice, no escribe nada, y reintentar con red la abre", asy
   expect(await guardado(page), "abrir no escribe").toBe(antes);
   expect(errores.filter((m) => !/Unexpected token/.test(m))).toEqual([]);
 });
+
+/* Desde Recibos, cerrar los pasos cierra también Tus recibos: con el aviso ya cerraba, y «Reintentar» no abría nada y dejaba la
+   hoja pendiente para la próxima vez que se entrase (lo vio el verificador, 25/12). */
+for (const [nombre, fixed, toca, modo] of [
+  ["editar desde su ficha en Recibos", [LUZ], async (page) => {
+    await recibos(page).getByTestId("plan-due").locator('[data-recibo="fixed_luz"]').click();
+    await ficha(page).locator('[data-act="editar"]').click();
+  }, "edit"],
+  ["«Empezar» con el plan vacío", [], (page) => recibos(page).getByTestId("plan-empezar").click(), "add"],
+]) {
+  test("sin la pieza, " + nombre + ": cancelar vuelve a Recibos y reintentar con red la abre", async ({ page, context }) => {
+    const errores = await entra(page, fixed);
+    await sinPieza(page, context);
+    const antes = await guardado(page);
+    await alPlan(page);
+    await toca(page);
+    await expect(aviso(page)).toBeVisible({ timeout: 20_000 });
+    await aviso(page).locator(".btn-ghost").click();
+    await expect(aviso(page)).toHaveCount(0);
+    await expect(page.locator("[data-bills-manage]")).toHaveCount(0);
+    await expect(hoja(page)).toHaveCount(0);
+    await toca(page);
+    await expect(aviso(page)).toBeVisible({ timeout: 20_000 });
+    await context.setOffline(false);
+    await aviso(page).locator(".btn-primary").click();
+    await expect(hoja(page)).toHaveAttribute("data-modo", modo, { timeout: 20_000 });
+    await page.goBack();
+    await expect(hoja(page)).toHaveCount(0);
+    expect(await guardado(page), "nada escrito").toBe(antes);
+    expect(errores.filter((m) => !/Unexpected token/.test(m))).toEqual([]);
+  });
+}

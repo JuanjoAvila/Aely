@@ -3584,7 +3584,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
         onClose:closeAdd, set:set, onSaved:confirmSaved
       }),
       pasos && React.createElement(PuertaReciboPasos,{key:pasos.mode+"_"+(pasos.row?pasos.row.kind+pasos.row.id:"n")+"_"+pasos.n,
-        reabre:function(){ setPasos(Object.assign({},pasos,{n:Date.now()})); }, p:{mode:pasos.mode, row:pasos.row, once:pasos.once, flujo:pasos.flujo, nombre:pasos.nombre, conPersona:pasos.conPersona, state:state, set:set, totals:totals, banks:bankList, destinos:banks.filter(function(b){ return b!=="familia"; }),
+        p:{mode:pasos.mode, row:pasos.row, once:pasos.once, flujo:pasos.flujo, nombre:pasos.nombre, conPersona:pasos.conPersona, state:state, set:set, totals:totals, banks:bankList, destinos:banks.filter(function(b){ return b!=="familia"; }),
         onClose:closePasos, onSaved:confirmSaved, onRemove:removeWithUndo,
         onEditOther:function(id){ const r=billsGroupRows(state,"serv",cm,cy).find(function(x){ return x.id===id; }); if(r) setPasos({mode:"edit",row:r,n:Date.now()}); }
       }}),
@@ -3958,10 +3958,19 @@ function usePasosCarril(trackRef, scrollRef, paso){
 }
 /* LA PUERTA de los pasos (src/lazy/recibo-pasos.js, peso 25/12/2026): la hoja solo se ve al tocar «Añadir» o un recibo y eran 42 KB
    que todos los móviles leían en cada arranque. Se pide al ver Recibos y al abrir Tus recibos, así que al tocar ya está. Si no
-   llega, se dice y deja reintentar: tocar y que no pase nada parece un fallo. */
+   llega, se dice y deja reintentar: tocar y que no pase nada parece un fallo. Se cierra solo al cancelar: desde Recibos, cerrar los
+   pasos cierra también Tus recibos, y reintentar ya no tenía dónde abrir. */
 function reciboPasosCarga(){ return trozoCarga("recibo-pasos.js","ReciboPasos").catch(function(){}); }
-function PuertaReciboPasos({reabre, p}){
-  return React.createElement(PuertaTrozo,{src:"recibo-pasos.js",comp:"ReciboPasos",p:Object.assign({showToast:function(){ trozoFalta(null,reabre); }},p)});
+function PuertaReciboPasos({p}){
+  const [vez,setVez]=useState(0), [falta,setFalta]=useState(false);
+  const [e,va,otra]=useTrozo("recibo-pasos.js","ReciboPasos",true,vez,function(){
+    setFalta(true);
+    trozoFalta(null,function(){ setFalta(false); setVez(vez+1); },p.onClose);
+  });
+  if(e==="ok") return React.createElement(window.ReciboPasos,p);
+  if(falta) return null;
+  if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
+  return e==="tarda"?React.createElement(AbriendoTrozo):null;
 }
 
 function bankListButtons(banks, current, onPick){

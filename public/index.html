@@ -39040,10 +39040,10 @@ function MediasHoja({va, otra, onClose}){
         React.createElement("button",{type:"button",className:"btn btn-primary",disabled:va,onClick:otra},mediasTxt(2))))),document.body);
 }
 // Lo que se abre de un toque (`trozoToque`) y no ha llegado: dice por qué, y deja reintentar.
-function trozoFalta(e, otra){
+function trozoFalta(e, otra, no){
   const m=e&&e.medias;
   askConfirm({title:m?mediasTxt(0):t("err_offline"),sub:m?mediasTxt(1):"",cancel:m?mediasTxt(3):t("au_close"),ok:m?mediasTxt(2):t("help_try_again")}).then(function(si){
-    if(!si) return;
+    if(!si){ if(no) no(); return; }
     if(m&&typeof _mcWaiting!=="undefined"&&_mcWaiting) window.__mcApplyUpdate(); else setTimeout(otra,0);
   });
 }
@@ -40513,7 +40513,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="b992ab9bdd0e9947d4e2b13d8237009b97c7299388bcbc99e183c6926beced29";
+var _rnSha="b91433405a79f3fdd2edc7d6fcf91f1319a5717abfe4f73c95289fcc35a25505";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45413,7 +45413,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
         onClose:closeAdd, set:set, onSaved:confirmSaved
       }),
       pasos && React.createElement(PuertaReciboPasos,{key:pasos.mode+"_"+(pasos.row?pasos.row.kind+pasos.row.id:"n")+"_"+pasos.n,
-        reabre:function(){ setPasos(Object.assign({},pasos,{n:Date.now()})); }, p:{mode:pasos.mode, row:pasos.row, once:pasos.once, flujo:pasos.flujo, nombre:pasos.nombre, conPersona:pasos.conPersona, state:state, set:set, totals:totals, banks:bankList, destinos:banks.filter(function(b){ return b!=="familia"; }),
+        p:{mode:pasos.mode, row:pasos.row, once:pasos.once, flujo:pasos.flujo, nombre:pasos.nombre, conPersona:pasos.conPersona, state:state, set:set, totals:totals, banks:bankList, destinos:banks.filter(function(b){ return b!=="familia"; }),
         onClose:closePasos, onSaved:confirmSaved, onRemove:removeWithUndo,
         onEditOther:function(id){ const r=billsGroupRows(state,"serv",cm,cy).find(function(x){ return x.id===id; }); if(r) setPasos({mode:"edit",row:r,n:Date.now()}); }
       }}),
@@ -45787,10 +45787,19 @@ function usePasosCarril(trackRef, scrollRef, paso){
 }
 /* LA PUERTA de los pasos (src/lazy/recibo-pasos.js, peso 25/12/2026): la hoja solo se ve al tocar «Añadir» o un recibo y eran 42 KB
    que todos los móviles leían en cada arranque. Se pide al ver Recibos y al abrir Tus recibos, así que al tocar ya está. Si no
-   llega, se dice y deja reintentar: tocar y que no pase nada parece un fallo. */
+   llega, se dice y deja reintentar: tocar y que no pase nada parece un fallo. Se cierra solo al cancelar: desde Recibos, cerrar los
+   pasos cierra también Tus recibos, y reintentar ya no tenía dónde abrir. */
 function reciboPasosCarga(){ return trozoCarga("recibo-pasos.js","ReciboPasos").catch(function(){}); }
-function PuertaReciboPasos({reabre, p}){
-  return React.createElement(PuertaTrozo,{src:"recibo-pasos.js",comp:"ReciboPasos",p:Object.assign({showToast:function(){ trozoFalta(null,reabre); }},p)});
+function PuertaReciboPasos({p}){
+  const [vez,setVez]=useState(0), [falta,setFalta]=useState(false);
+  const [e,va,otra]=useTrozo("recibo-pasos.js","ReciboPasos",true,vez,function(){
+    setFalta(true);
+    trozoFalta(null,function(){ setFalta(false); setVez(vez+1); },p.onClose);
+  });
+  if(e==="ok") return React.createElement(window.ReciboPasos,p);
+  if(falta) return null;
+  if(e==="medias") return React.createElement(MediasHoja,{va:va,otra:otra,onClose:p.onClose});
+  return e==="tarda"?React.createElement(AbriendoTrozo):null;
 }
 
 function bankListButtons(banks, current, onPick){
