@@ -192,6 +192,42 @@ function deudaPagadoPorId(state){
   Object.keys(por).forEach(function(id){ out[id]=Object.keys(por[id]).reduce(function(a,b){ return a+por[id][b]; },0); });
   return out;
 }
+/* DOS MÓVILES, BIZUM DISTINTOS (encargo 367b). Sin red, uno confirma 30 y el otro 20 sobre 100: la mezcla de deudas solo
+   ve dos saldos cambiados y se quedaba con uno (80 o 70), perdiendo un pago. Cada pago lleva su asiento, así que el saldo
+   de ANTES de los Bizum (saldo + los suyos) tiene que salir igual en los dos lados: es la prueba de que solo los separan
+   esos pagos. Entonces se restan una vez los que siguen en pie tras unir las marcas. Si no sale igual (un cambio a mano,
+   un móvil de una versión sin asientos) o la deuda baja sola, no se toca y decide la mezcla de siempre. Si un lado ya
+   tiene justo los pagos de la unión, también: así repetir la unión no resta nada.
+   → {local, nube} con las filas de deuda ya igualadas. */
+function pagoDeudasJunta(prev, remote){
+  const L=prev&&prev.debts, R=remote&&remote.debts, fuera={local:L, nube:R};
+  if(!Array.isArray(L)||!Array.isArray(R)) return fuera;
+  const union=reciboNoUnion(prev,remote), sl=deudaPagadoPorId(prev), sr=deudaPagadoPorId(remote), su=deudaPagadoPorId(union), junta={};
+  L.forEach(function(l){
+    const r=l&&R.find(function(x){ return x&&x.id===l.id; });
+    if(!r||[l,r].some(function(d){ return deudaBajaSola(d)||d.months!=null||d.archivedAt||(d.settledAt&&vjCents(d.value)>0); })) return;
+    const id=String(l.id), a=sl[id]||0, b=sr[id]||0, u=su[id]||0, antes=vjCents(l.value)+a;
+    if(antes!==vjCents(r.value)+b) return;
+    const todos=pagoClavesDeuda(union,id);
+    if(pagoClavesDeuda(prev,id)===todos||pagoClavesDeuda(remote,id)===todos) return;
+    const cent=Math.max(0,antes-u);
+    /* La fecha de liquidada sale de los asientos, no del reloj: los dos móviles tienen que escribir la misma. */
+    const horas=(union.reciboNo||[]).map(pagoDecLee).filter(function(x){ return x&&x.t==="d"&&x.d===id; }).map(function(x){ return Number((union.reciboNoAt||{})[x.k])||0; });
+    junta[id]={value:cent/100, settledAt:cent>0?null:new Date(Math.max.apply(null,horas.concat(0))||Date.now()).toISOString()};
+  });
+  const pon=function(d){
+    const j=d&&junta[String(d.id)]; if(!j) return d;
+    const nd=Object.assign({},d,{value:j.value});
+    if(j.settledAt) nd.settledAt=j.settledAt; else delete nd.settledAt;
+    return nd;
+  };
+  return Object.keys(junta).length?{local:L.map(pon), nube:R.map(pon)}:fuera;
+}
+// Los cargos confirmados en una deuda, en una cadena comparable (el mismo cargo aceptado en dos móviles es uno).
+function pagoClavesDeuda(state, id){
+  const v={}; (state.reciboNo||[]).forEach(function(k){ const x=pagoDecLee(k); if(x&&x.t==="d"&&x.d===id) v[x.b]=1; });
+  return JSON.stringify(Object.keys(v).sort());
+}
 function deudaTocadaAMano(d, pagado){ return !(Number(d.original)>0)||vjCents(d.original)!==vjCents(d.value)+(pagado[String(d.id)]||0); }
 function deudaPropuestas(state){
   const pagado=deudaPagadoPorId(state);

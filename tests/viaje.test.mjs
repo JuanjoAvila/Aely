@@ -1081,6 +1081,62 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
       assert.equal(saldo(c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana"),"d_ana"),a);
     }
   });
+  // Punto 4: dos móviles sin red, Bizum DISTINTOS de la misma deuda.
+  const si=(s,id,t)=>Object.assign(c.deudaAplicarPropuesta(cp(s),s.expenses.find(e=>e.id===id),"d_ana"),{_savedAt:t});
+  const partida=(value,...exps)=>sellos(est([deuda("d_ana","Ana",value)],exps,{_savedAt:1000,_dataVer:1}));
+  const une=(l,r,t)=>Object.assign(sincroniza(cp(l),cp(r),"u").out,{_savedAt:t||9000});
+  // `subido`: lo que tiene un móvil tras subir su estado: esa nube es su nueva base (planSyncAck).
+  const subido=s=>sellos(cp(s));
+  test("367b 4: 30 en un móvil y 20 en el otro sobre 100 dejan 50 en los dos sentidos, y volver a juntar no baja más",()=>{
+    const base=partida(100,bz("b1",30),bz("b2",20)), A=si(base,"b1",2000), B=si(base,"b2",3000);
+    for(const [l,r] of [[A,B],[B,A]]){
+      const x=sincroniza(cp(l),cp(r),"u"), m=Object.assign(x.out,{_savedAt:9000});
+      assert.equal(saldo(m,"d_ana"),50,"queda "+saldo(m,"d_ana"));
+      assert.equal(x.conflictosPlan.length,0);
+      assert.equal(c.deudaPropuestas(m).length,0);
+      // El otro baja lo ya juntado; y un tercero que aún traiga uno de los dos no lo vuelve a restar.
+      let otro=une(subido(r),m);
+      assert.equal(saldo(otro,"d_ana"),50);
+      for(const z of [A,B,m]) otro=une(otro,z);
+      assert.equal(saldo(otro,"d_ana"),50,"al repetir queda "+saldo(otro,"d_ana"));
+      assert.equal(saldo(une(otro,otro),"d_ana"),50);
+    }
+  });
+  test("367b 4: dos de 30 dejan 40; el mismo en los dos, 70; y 60 más 40 la liquidan con fecha igual en los dos",()=>{
+    const dos=partida(100,bz("b1",30),bz("b2",30));
+    assert.equal(saldo(une(si(dos,"b1",2000),si(dos,"b2",3000)),"d_ana"),40);
+    assert.equal(saldo(une(si(dos,"b1",2000),si(dos,"b1",3000)),"d_ana"),70);
+    const liq=partida(100,bz("b1",60),bz("b2",40)), A=si(liq,"b1",2000), B=si(liq,"b2",3000);
+    const x=une(A,B).debts[0], y=une(B,A).debts[0];
+    assert.equal(c.debtBalance(x),0); assert.equal(c.debtBalance(y),0);
+    assert.ok(x.settledAt); assert.equal(x.settledAt,y.settledAt);
+    // Entre los dos pagan de más (80 y 40 sobre 100): se queda en 0, nunca en negativo.
+    const mas=partida(100,bz("b1",80),bz("b2",40));
+    assert.equal(une(si(mas,"b1",2000),si(mas,"b2",3000)).debts[0].value,0);
+  });
+  test("367b 4: uno deshace el suyo mientras el otro confirma otro: queda el que sigue en pie",()=>{
+    const base=partida(100,bz("b1",30),bz("b2",20)), uno=si(base,"b1",2000), S=subido(uno);
+    const des=Object.assign(c.deudaDeshacerPago(cp(S),c.deudaPagoDeshacerDe(base,uno,"d_ana","b1")),{_savedAt:4000});
+    const B=si(S,"b2",3000);
+    for(const [l,r] of [[des,B],[B,des]]) assert.equal(saldo(une(l,r),"d_ana"),80,"queda "+saldo(une(l,r),"d_ana"));
+  });
+  test("367b 4: si la uno la liquida y el otro paga parte, deshacer la liquidación deja viva la deuda",()=>{
+    const base=partida(100,bz("b1",100),bz("b2",20)), uno=si(base,"b1",2000), S=subido(uno);
+    assert.ok(uno.debts[0].settledAt);
+    const des=Object.assign(c.deudaDeshacerPago(cp(S),c.deudaPagoDeshacerDe(base,uno,"d_ana","b1")),{_savedAt:4000});
+    const B=Object.assign(subido(si(base,"b2",3000)),{_planSync:base._planSync});
+    for(const [l,r] of [[des,B],[B,des]]){ const d=une(l,r).debts[0]; assert.equal(c.debtBalance(d),80); assert.ok(!d.settledAt); }
+  });
+  test("367b 4: lo que no se puede probar no se suma: un cambio a mano, un móvil sin asientos y una deuda con cuota quedan como hoy",()=>{
+    const base=partida(100,bz("b1",30),bz("b2",20)), A=si(base,"b1",2000);
+    const mano=Object.assign(cp(base),{debts:[c.deudaAmortizada(base.debts[0],100,20)],_savedAt:3000});
+    for(const [l,r] of [[A,mano],[mano,A]]){ const x=sincroniza(cp(l),cp(r),"u"); assert.equal(saldo(x.out,"d_ana"),saldo(r,"d_ana")); assert.equal(x.conflictosPlan.length,1); }
+    const viejo=si(base,"b2",3000); viejo.reciboNo=viejo.reciboNo.filter(k=>k.indexOf("pagoDec|")!==0);
+    assert.equal(sincroniza(cp(A),cp(viejo),"u").conflictosPlan.length,1);
+    const cuota=sellos(est([anaPlazo()],[bz("b1",100),bz("b2",50)],{_savedAt:1000,_dataVer:1}));
+    const cA=Object.assign(confirma367(cp(cuota),cuota.expenses[0],"d_ana"),{_savedAt:2000}), cB=Object.assign(confirma367(cp(cuota),cuota.expenses[1],"d_ana"),{_savedAt:3000});
+    assert.equal(sincroniza(cp(cA),cp(cB),"u").conflictosPlan.length,1);
+  });
   /* 367b: siguiente bloque */
 }
 
