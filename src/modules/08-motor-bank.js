@@ -5196,10 +5196,16 @@ function marcarCargosEnlazados(s, y, m, today, soloId, antes){
 }
 /* Marcar o desmarcar la fila `x`: si ella movía el saldo, se sujeta al de `antes` del enlace; si no restaba (cuenta de recibos),
    como siempre. También como siempre donde el móvil aún va por otro mes que el cargo: su saldo es el de ese otro mes y al llegar
-   el día 1 enseñaría dinero que ya no está. */
+   el día 1 enseñaría dinero que ya no está. Si va por la víspera (el cargo de madrugada visto desde Nueva York), la fila deja de
+   restar hoy y el recibo no empieza hasta mañana: se pone ya la marca que pondría la sincronización, o el saldo guardado baja
+   por ese hueco y mañana vuelve a bajar (24/12/2026). */
 function conSaldoDeFila(s, con, antes, x){
-  const r=conSaldoMostrado(s, con), hoy=new Date(), ds=diaMadrid(x.date);
-  return antes && r!==con && Number(ds.slice(0,4))===hoy.getFullYear() && Number(ds.slice(5,7))===hoy.getMonth()+1 ? conSaldoMostrado(antes, con) : r;
+  const r=conSaldoMostrado(s, con), hoy=new Date(), ds=diaMadrid(x.date), y=Number(ds.slice(0,4)), m=Number(ds.slice(5,7)), d=recDay(ds);
+  if(!antes || r===con || y!==hoy.getFullYear() || m!==hoy.getMonth()+1) return r;
+  return conSaldoMostrado(antes, d<=hoy.getDate() ? con : Object.assign({}, con, { fixed:con.fixed.map(function(f){
+    const pd=f.id===x.reciboId ? fixedPaymentDerivedDay(con, fixedPaymentState(con, f, y, m, d)) : null;
+    return pd ? Object.assign({}, f, { paidYm:y*12+m, paidDay:pd }) : f;
+  }) }));
 }
 /* Los cargos del mes `ym` («2026-12», el de la fila) con los que el Plan da un recibo por pagado él solo: por el
    extracto, su prueba o el nombre. Pagan un recibo de su mes o, cobrados antes, uno del siguiente. La regla es
