@@ -208,6 +208,14 @@ try {
     assert.match(r.avisos.join(), /unno/);
   });
 
+  await t("el registro de huellas, quitado de la lista en otro commit, ni frena ni corre", async () => {
+    nueva(lista(["uno"], ["beta-sources", "extra"]));
+    commit({ "pruebas-beta/1.0.1.json": lista(["uno"], ["extra"]) });
+    const r = await plan(BASE);
+    assert.deepEqual(extras(r), ["uno", "extra"]);
+    assert.match(r.avisos.join(), /beta-sources.*ya corregida/);
+  });
+
   await t("sin verde con el que comparar no hay plan", async () => { await assert.rejects(plan(""), /sin un verde/); });
 
   /* ── La vuelta atrás ── */

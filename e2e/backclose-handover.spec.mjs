@@ -80,6 +80,9 @@ for(const lang of Object.keys(settingsNames)) for(const method of ["ui","browser
     // Abrir y cerrar otra vez detecta una pila que aparenta estar vacía pero quedó desarmada.
     await page.locator(".v4-avatar").click();
     await expect(page.locator(".profile-pull.open")).toBeVisible();
+    // Perfil se ve entre 1 y 36 ms antes de guardar su entrada en el historial (medido el 24/12/2026): un
+    // atrás en ese hueco sale a about:blank. Si la pila quedó desarmada, esta espera es la que falla.
+    await expect.poll(()=>page.evaluate(()=>_mcBackStack.length===1&&!!_mcBackStack[0].slot)).toBe(true);
     await page.goBack();
     await expect(page.locator(".profile-pull.open")).toHaveCount(0);
     await expect(page).toHaveURL(url);

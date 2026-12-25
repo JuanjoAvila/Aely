@@ -15028,6 +15028,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -15036,11 +15044,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -15140,10 +15148,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -15169,10 +15173,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cargoDeRecibo"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -18307,6 +18307,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -18315,11 +18323,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -18419,10 +18427,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -18448,10 +18452,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cargoDeRecibo"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -22421,6 +22421,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       },
       {
         "file": "src/modules/00-core.js",
@@ -28559,16 +28575,16 @@
         "data": "fixedPaymentVisto"
       },
       {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinDiaProbada"
+      },
+      {
         "file": "src/modules/01-i18n.js",
         "function": "mkOf"
       },
       {
         "file": "src/modules/01-i18n.js",
         "function": "mk"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "cuotaSinDiaProbada"
       }
     ]
   },
@@ -32770,6 +32786,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -32780,6 +32800,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -32847,10 +32871,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -32868,10 +32888,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -34428,6 +34444,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -34436,11 +34460,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -34536,10 +34560,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -34553,10 +34573,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "savebackOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -36106,6 +36122,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -36114,11 +36138,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -36190,10 +36214,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -36211,10 +36231,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -40167,6 +40183,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -40175,11 +40199,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -40271,10 +40295,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -40300,10 +40320,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cargoDeRecibo"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -47903,15 +47919,15 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
         "file": "src/modules/00-core.js",
         "function": "saqueApunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
       },
       {
         "file": "src/modules/00-core.js",
@@ -50916,6 +50932,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -50924,11 +50948,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -51016,10 +51040,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -51041,10 +51061,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -51812,6 +51828,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -51820,11 +51844,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -51924,10 +51948,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -51953,10 +51973,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cargoDeRecibo"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -70365,11 +70381,43 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "sinCargoDelPlan"
       },
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "deudasTrasReparto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -70402,22 +70450,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "REPARTO_VIAS"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "saquesAlDia"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "saqueRestaSolo"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "saqueApunta"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -76657,6 +76689,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       },
       {
         "file": "src/modules/00-core.js",
@@ -85132,6 +85180,22 @@
         "data": "GOAL_AVISOS"
       },
       {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -91424,6 +91488,22 @@
         "data": "GOAL_AVISOS"
       },
       {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -92130,6 +92210,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -92138,11 +92226,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -92242,10 +92330,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -92271,10 +92355,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "cargoDeRecibo"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -94245,6 +94325,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -94253,11 +94341,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -94341,10 +94429,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -94366,10 +94450,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -99912,6 +99992,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -99920,11 +100008,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -100012,10 +100100,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -100037,10 +100121,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -101810,6 +101890,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -101818,11 +101906,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -101910,10 +101998,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -101935,10 +102019,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -103668,6 +103748,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -103676,11 +103764,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -103768,10 +103856,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -103793,10 +103877,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -105647,6 +105727,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -105655,11 +105743,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -105743,10 +105831,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -105768,10 +105852,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -118396,6 +118476,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -118404,11 +118492,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -118496,10 +118584,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -118521,10 +118605,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -120509,10 +120589,6 @@
         "data": "GOAL_AVISOS"
       },
       {
-        "file": "src/modules/01-i18n.js",
-        "function": "llevaNetoDeBanco"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -120527,6 +120603,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -124850,6 +124930,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -124860,6 +124944,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -124947,10 +125035,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -124972,10 +125056,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -134664,6 +134744,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -134674,6 +134758,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -134761,10 +134849,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -134786,10 +134870,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -144298,6 +144378,22 @@
         "data": "GOAL_AVISOS"
       },
       {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -148606,6 +148702,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       },
       {
         "file": "src/modules/00-core.js",
@@ -153366,6 +153478,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -153376,6 +153492,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -153463,10 +153583,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -153488,10 +153604,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -164497,6 +164609,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -164505,11 +164625,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -164597,10 +164717,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -164622,10 +164738,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -166438,6 +166550,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -166448,6 +166564,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -166515,10 +166635,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -166536,10 +166652,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -168441,6 +168553,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -168449,11 +168569,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -168521,10 +168641,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -168542,10 +168658,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -185739,6 +185851,22 @@
         "data": "_metaAportesMemo"
       },
       {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -191466,6 +191594,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       },
       {
         "file": "src/modules/00-core.js",
@@ -215697,6 +215841,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -215705,11 +215857,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -215789,10 +215941,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -215810,10 +215958,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -218695,10 +218839,6 @@
         "data": "GOAL_AVISOS"
       },
       {
-        "file": "src/modules/01-i18n.js",
-        "function": "llevaNetoDeBanco"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -218713,6 +218853,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -222611,6 +222755,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -222619,11 +222771,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -222703,10 +222855,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -222728,10 +222876,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -228157,6 +228301,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -228165,11 +228317,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -228257,10 +228409,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -228282,10 +228430,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -242069,6 +242213,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -242077,11 +242229,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -242161,10 +242313,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -242182,10 +242330,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -254009,6 +254153,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -254017,11 +254169,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -254109,10 +254261,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -254134,10 +254282,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -277686,10 +277830,6 @@
         "data": "GOAL_AVISOS"
       },
       {
-        "file": "src/modules/01-i18n.js",
-        "function": "llevaNetoDeBanco"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -277704,6 +277844,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -287446,10 +287590,6 @@
         "data": "GOAL_AVISOS"
       },
       {
-        "file": "src/modules/01-i18n.js",
-        "function": "llevaNetoDeBanco"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -287464,6 +287604,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -290855,10 +290999,6 @@
         "data": "GOAL_AVISOS"
       },
       {
-        "file": "src/modules/01-i18n.js",
-        "function": "llevaNetoDeBanco"
-      },
-      {
         "file": "src/modules/00-core.js",
         "function": "saquesAlDia"
       },
@@ -290873,6 +291013,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -297251,6 +297395,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -297261,6 +297409,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -297328,10 +297480,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -297349,10 +297497,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -299693,6 +299837,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -299703,6 +299851,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -299786,10 +299938,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -299811,10 +299959,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -301655,6 +301799,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -301665,6 +301813,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -301732,10 +301884,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -301753,10 +301901,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -308437,6 +308581,10 @@
         "function": "saquesAlDia"
       },
       {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
         "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
@@ -308447,6 +308595,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -308514,10 +308666,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -308535,10 +308683,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -327855,6 +327999,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -327863,11 +328015,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -327931,10 +328083,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -327952,10 +328100,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "filasRecompensa"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -332516,6 +332660,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "saqueRestaSolo"
       },
       {
@@ -332524,11 +332676,11 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "isEfectivoEnt"
+        "function": "pagaSaque"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "pagaSaque"
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       },
       {
         "file": "src/modules/00-core.js",
@@ -332608,10 +332760,6 @@
       },
       {
         "file": "src/modules/01-i18n.js",
-        "function": "mkOf"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
         "function": "lastWorkingDay"
       },
       {
@@ -332633,10 +332781,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "recompensaDe"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "mk"
       },
       {
         "file": "src/modules/01-i18n.js",

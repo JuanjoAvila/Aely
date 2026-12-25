@@ -84,6 +84,12 @@ function PaginaAparte({el,viva,de}){
   useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
   return sale;
 }
+// Está montada siempre y nadie la ha tocado: si su trozo tarda o falta, se calla y espera. Con `PuertaTrozo`, una
+// actualización a medias sacaba al abrir un aviso que no se podía cerrar (25/12/2026).
+function BizumConceptoPuerta(p){
+  const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
+  return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
+}
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -1209,6 +1215,10 @@ function App(){
           // Los «no es este recibo» no se pisan con la lista de quien llegó el último: clave a
           // clave gana lo más reciente que se dijo, sea ponerlo o levantarlo (`reciboNoUnion`).
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
+          if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
+          else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
+          // Un mismo cargo aceptado sin red en dos móviles con destinos distintos cuenta una sola vez (PR #375).
+          baseObj=pagoDecisionesConcilia(baseObj);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;
@@ -1224,7 +1234,8 @@ function App(){
           baseObj=sellarAbonoTraspasos(baseObj);
           // Call site 2/3 de fixMovInvasion (syncFromCloud). Contención dentro de la fn, no aquí.
           baseObj=trMonthlyInvalidatePull(prev,baseObj);
-          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(baseObj))))));
+          // El saque que borró el otro móvil se va ANTES de cerrar el mes: si no, el cierre lo dejaba dentro del saldo.
+          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(saquesAlDia(baseObj,prev)))))));
           const now=new Date();
           // Lo de la nube también: el otro móvil puede traer una regla borrada que aún resta.
           // Y las claves de cuenta repetidas que traiga (R8, `accountKeysUnicas`): misma clave que al cargar.
@@ -5369,6 +5380,7 @@ function App(){
       ))
     ),
     React.createElement(AskHost,null),
+    React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tourOpen||tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,

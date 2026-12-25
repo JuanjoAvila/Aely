@@ -1,5 +1,134 @@
 [
  {
+  "v": "4.26.371",
+  "d": "2026-12-26",
+  "t": {
+   "es": "El cajero y tu efectivo, cuadrados",
+   "en": "Cash withdrawals that add up",
+   "ca": "El caixer i el teu efectiu, quadrats"
+  },
+  "items": {
+   "es": [
+    "Sacar dinero del cajero resta una sola vez de tu cuenta y suma en Efectivo.",
+    "Si borras o corriges ese apunte, la cuenta y el efectivo se ajustan los dos, también desde otro móvil.",
+    "Al crear Efectivo, el dinero que cuentas es el que se ve, aunque ya hubieras gastado en metálico ese mes.",
+    "Deshacer una importación de meses anteriores quita también los recibos que creó."
+   ],
+   "en": [
+    "Withdrawing cash is taken from your account just once and added to Cash.",
+    "If you delete or correct that entry, both your account and your cash are adjusted, from another phone too.",
+    "When you create Cash, the amount you count is the amount you see, even if you had already spent cash that month.",
+    "Undoing an import of past months also removes the bills it created."
+   ],
+   "ca": [
+    "Treure diners del caixer resta una sola vegada del teu compte i suma a Efectiu.",
+    "Si esborres o corregeixes aquest apunt, el compte i l'efectiu s'ajusten tots dos, també des d'un altre mòbil.",
+    "En crear Efectiu, els diners que comptes són els que es veuen, encara que ja haguessis gastat en metàl·lic aquell mes.",
+    "Desfer una importació de mesos anteriors també treu els rebuts que va crear."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Apunta un saque del cajero de 20 €. BIEN: tu cuenta baja 20 y Efectivo sube 20. MAL: baja 40, o Efectivo no sube.",
+    "Corrige ese saque a 10 € y luego bórralo. BIEN: la cuenta y Efectivo vuelven a como estaban. MAL: uno de los dos se queda cambiado.",
+    "Apunta otro y bórralo desde otro móvil. BIEN: los dos móviles enseñan lo mismo que antes del saque. MAL: falta o sobra dinero en uno."
+   ],
+   "en": [
+    "Add a €20 cash withdrawal. RIGHT: your account goes down 20 and Cash goes up 20. WRONG: it goes down 40, or Cash doesn't go up.",
+    "Correct it to €10 and then delete it. RIGHT: the account and Cash go back to where they were. WRONG: one of them stays changed.",
+    "Add another one and delete it from another phone. RIGHT: both phones show the same as before the withdrawal. WRONG: money is missing or extra on one of them."
+   ],
+   "ca": [
+    "Apunta un reintegrament del caixer de 20 €. BÉ: el teu compte baixa 20 i Efectiu puja 20. MALAMENT: baixa 40, o Efectiu no puja.",
+    "Corregeix-lo a 10 € i després esborra'l. BÉ: el compte i Efectiu tornen a com estaven. MALAMENT: un dels dos es queda canviat.",
+    "Apunta'n un altre i esborra'l des d'un altre mòbil. BÉ: els dos mòbils ensenyen el mateix que abans. MALAMENT: hi falten o hi sobren diners en un."
+   ]
+  }
+ },
+ {
+  "v": "4.26.370",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Actualizaciones más ligeras",
+   "en": "Lighter updates",
+   "ca": "Actualitzacions més lleugeres"
+  },
+  "items": {
+   "es": [
+    "Cada actualización gasta menos datos."
+   ],
+   "en": [
+    "Each update uses less data."
+   ],
+   "ca": [
+    "Cada actualització gasta menys dades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre la app y recorre Inicio, Gastos, Plan y Cartera. BIEN: todo se ve y funciona como antes. MAL: algo no abre o sale en blanco.",
+    "Cierra la app, pon el modo avión y ábrela. BIEN: se abre con tus datos. MAL: se queda en blanco."
+   ],
+   "en": [
+    "Open the app and go through Home, Expenses, Plan and Portfolio. RIGHT: everything looks and works as before. WRONG: something doesn't open or is blank.",
+    "Close the app, turn on airplane mode and open it. RIGHT: it opens with your data. WRONG: it stays blank."
+   ],
+   "ca": [
+    "Obre l'app i recorre Inici, Despeses, Pla i Cartera. BÉ: tot es veu i funciona com abans. MALAMENT: alguna cosa no s'obre o surt en blanc.",
+    "Tanca l'app, posa el mode avió i obre-la. BÉ: s'obre amb les teves dades. MALAMENT: es queda en blanc."
+   ]
+  }
+ },
+ {
+  "v": "4.26.368",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus Bizum enviados, con su porqué",
+   "en": "The Bizums you send, explained",
+   "ca": "Els Bizum que envies, amb el seu perquè"
+  },
+  "items": {
+   "es": [
+    "Cuando envías un Bizum sin concepto, la app te pregunta una vez para qué fue. Puedes escribirlo o decir que no lo sabes.",
+    "Si pagas a alguien con quien tienes un viaje, o una deuda sin cuota fija, la app te propone apuntarlo ahí y te enseña cómo queda. No se apunta nada hasta que dices que sí, y se puede deshacer.",
+    "Si dos móviles apuntan el mismo pago en sitios distintos, la app avisa y te deja elegir dónde cuenta."
+   ],
+   "en": [
+    "When you send a Bizum with no description, the app asks you once what it was for. You can write it down or say you're not sure.",
+    "If you pay someone you share a trip with, or owe money to with no fixed instalment, the app offers to record it there and shows you the result. Nothing is recorded until you say yes, and you can undo it.",
+    "If two phones record the same payment in different places, the app tells you and lets you choose where it counts."
+   ],
+   "ca": [
+    "Quan envies un Bizum sense concepte, l'app et pregunta un cop per a què va ser. Ho pots escriure o dir que no ho saps.",
+    "Si pagues a algú amb qui tens un viatge, o un deute sense quota fixa, l'app et proposa apuntar-ho allà i t'ensenya com queda. No s'apunta res fins que dius que sí, i es pot desfer.",
+    "Si dos mòbils apunten el mateix pagament en llocs diferents, l'app avisa i et deixa triar on compta."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Envía un Bizum sin concepto y espera a que salga en Gastos. BIEN: la app pregunta una sola vez para qué fue, y lo que escribes sale en el movimiento. MAL: pregunta otra vez por el mismo, o cambia el importe o la categoría.",
+    "Paga a alguien con quien tengas una deuda y entra en Plan → Deudas. BIEN: si la deuda tiene cuota no pregunta nada, porque ya baja con ella; si no tiene cuota, pregunta y solo baja si dices que sí. MAL: baja sola por el Bizum, o baja dos veces.",
+    "Si te lo ha preguntado, di que sí y toca «Deshacer». BIEN: la deuda vuelve a su cifra de antes. MAL: se queda distinta.",
+    "Con un viaje abierto, paga a alguien del viaje y mira sus saldos. BIEN: propone el pago y solo cuenta si dices que sí. MAL: se apunta solo o sale además como gasto del viaje."
+   ],
+   "en": [
+    "Send a Bizum with no description and wait for it to show in Spending. RIGHT: the app asks just once what it was for, and what you write shows on the transaction. WRONG: it asks again about the same one, or changes the amount or the category.",
+    "Pay someone you have a debt with and go to Plan → Debts. RIGHT: if the debt has an instalment it asks nothing, because it already goes down with it; if it has none, it asks and only goes down if you say yes. WRONG: it goes down on its own because of the Bizum, or twice.",
+    "If it asked you, say yes, then tap “Undo”. RIGHT: the debt goes back to its earlier figure. WRONG: it ends up different.",
+    "With a trip open, pay someone on the trip and look at its balances. RIGHT: it suggests the payment and only counts it if you say yes. WRONG: it records it on its own, or also lists it as a trip expense."
+   ],
+   "ca": [
+    "Envia un Bizum sense concepte i espera que surti a Despeses. BÉ: l'app pregunta un sol cop per a què va ser, i el que escrius surt al moviment. MALAMENT: torna a preguntar pel mateix, o canvia l'import o la categoria.",
+    "Paga a algú amb qui tinguis un deute i entra a Pla → Deutes. BÉ: si el deute té quota no pregunta res, perquè ja baixa amb ella; si no en té, pregunta i només baixa si dius que sí. MALAMENT: baixa sol pel Bizum, o baixa dues vegades.",
+    "Si t'ho ha preguntat, digues que sí i toca «Desfer». BÉ: el deute torna a la xifra d'abans. MALAMENT: queda diferent.",
+    "Amb un viatge obert, paga a algú del viatge i mira'n els saldos. BÉ: proposa el pagament i només compta si dius que sí. MALAMENT: s'apunta sol, o surt també com a despesa del viatge."
+   ]
+  }
+ },
+ {
   "v": "4.26.367",
   "d": "2026-12-26",
   "t": {

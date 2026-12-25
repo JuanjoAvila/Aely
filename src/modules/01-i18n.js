@@ -6314,7 +6314,19 @@ Object.assign(LANG.es,{
   vj_mark_paid_q:"¿{from} ya ha pagado {x} a {to}?", vj_mark_paid:"Marcar pagado",
   vj_close:"Cerrar viaje", vj_close_q:"¿Cerrar el viaje?", vj_close_sub:"Podrás reabrirlo cuando quieras.",
   vj_close_pending:"Quedan {x} por cobrar o pagar: se quedan apuntados en el viaje.",
-  vj_closed:"Cerrado", vj_reopen:"Reabrir viaje", vj_dates_bad:"La fecha de vuelta va antes que la de ida."
+  vj_closed:"Cerrado", vj_reopen:"Reabrir viaje", vj_dates_bad:"La fecha de vuelta va antes que la de ida.",
+  vj_paid_to:"Le has pagado a {who}", vj_gen_q_bank:"Han salido {x} de {bank}. ¿Es lo que le debías a {who}?", vj_gen_q:"Han salido {x}. ¿Es lo que le debías a {who}?",
+  vj_gen_multi_bank:"Han salido {x} de {bank}. ¿A quién le has pagado?", vj_gen_multi:"Han salido {x}. ¿A quién le has pagado?",
+  vj_deuda_pasa:"Debes {a} → {b}", vj_yes_paid:"Sí, es eso", vj_no_paid:"No", vj_pago_done:"Pago apuntado",
+  pg_sin_conciliar:"Sin conciliar", pg_conf_titulo:"Este cargo cuenta en más de un sitio",
+  pg_conf_en:"Apuntado en: {sitios}", pg_conf_elegir:"Elegir dónde cuenta",
+  pg_conf_donde:"¿Dónde debe contar?", pg_conf_ajustes:"Cómo quedaría cada cifra",
+  pg_conf_dejar:"Déjala como está", pg_conf_cambiar:"Cambiar a {x}",
+  pg_conf_quitar_vj:"Quitar pago del viaje", pg_conf_guardar:"Guardar elección",
+  pg_conf_cambio:"Algo ha cambiado. Revisa las cifras y vuelve a guardar.",
+  pg_conf_pend:"Queda sin conciliar hasta ajustar todas las cifras.",
+  pg_conf_ok:"Elección guardada", pg_conf_rastro:"Solo rastro ({st})",
+  pg_st_archivada:"archivada", pg_st_borrada:"borrada", pg_st_cerrado:"cerrado", pg_st_borrado:"borrado", pg_st_otro:"otro móvil"
 });
 Object.assign(LANG.en,{
   vj_create:"Create trip", vj_badge:"Trip", vj_name_ph:"Trip name (e.g. London)", vj_from:"From", vj_to:"To",
@@ -6333,7 +6345,19 @@ Object.assign(LANG.en,{
   vj_mark_paid_q:"Has {from} already paid {x} to {to}?", vj_mark_paid:"Mark as paid",
   vj_close:"Close trip", vj_close_q:"Close the trip?", vj_close_sub:"You can reopen it whenever you like.",
   vj_close_pending:"{x} still to collect or pay: it stays noted in the trip.",
-  vj_closed:"Closed", vj_reopen:"Reopen trip", vj_dates_bad:"The return date is before the departure date."
+  vj_closed:"Closed", vj_reopen:"Reopen trip", vj_dates_bad:"The return date is before the departure date.",
+  vj_paid_to:"You paid {who}", vj_gen_q_bank:"{x} left {bank}. Is that what you owed {who}?", vj_gen_q:"{x} went out. Is that what you owed {who}?",
+  vj_gen_multi_bank:"{x} left {bank}. Who did you pay?", vj_gen_multi:"{x} went out. Who did you pay?",
+  vj_deuda_pasa:"You owe {a} → {b}", vj_yes_paid:"Yes, that's it", vj_no_paid:"No", vj_pago_done:"Payment recorded",
+  pg_sin_conciliar:"Not reconciled", pg_conf_titulo:"This charge counts in more than one place",
+  pg_conf_en:"Recorded in: {sitios}", pg_conf_elegir:"Choose where it counts",
+  pg_conf_donde:"Where should it count?", pg_conf_ajustes:"How each amount would look",
+  pg_conf_dejar:"Leave as is", pg_conf_cambiar:"Change to {x}",
+  pg_conf_quitar_vj:"Remove trip payment", pg_conf_guardar:"Save choice",
+  pg_conf_cambio:"Something changed. Check the amounts and save again.",
+  pg_conf_pend:"Stays unreconciled until every amount is adjusted.",
+  pg_conf_ok:"Choice saved", pg_conf_rastro:"Trace only ({st})",
+  pg_st_archivada:"archived", pg_st_borrada:"deleted", pg_st_cerrado:"closed", pg_st_borrado:"deleted", pg_st_otro:"other phone"
 });
 Object.assign(LANG.ca,{
   vj_create:"Crea un viatge", vj_badge:"Viatge", vj_name_ph:"Nom del viatge (p. ex. Londres)", vj_from:"Des de", vj_to:"Fins a",
@@ -6352,7 +6376,19 @@ Object.assign(LANG.ca,{
   vj_mark_paid_q:"{from} ja ha pagat {x} a {to}?", vj_mark_paid:"Marca com a pagat",
   vj_close:"Tanca el viatge", vj_close_q:"Vols tancar el viatge?", vj_close_sub:"El pots tornar a obrir quan vulguis.",
   vj_close_pending:"Queden {x} per cobrar o pagar: es queden apuntats al viatge.",
-  vj_closed:"Tancat", vj_reopen:"Torna a obrir el viatge", vj_dates_bad:"La data de tornada és abans que la d'anada."
+  vj_closed:"Tancat", vj_reopen:"Torna a obrir el viatge", vj_dates_bad:"La data de tornada és abans que la d'anada.",
+  vj_paid_to:"Has pagat a {who}", vj_gen_q_bank:"Han sortit {x} de {bank}. És el que devies a {who}?", vj_gen_q:"Han sortit {x}. És el que devies a {who}?",
+  vj_gen_multi_bank:"Han sortit {x} de {bank}. A qui has pagat?", vj_gen_multi:"Han sortit {x}. A qui has pagat?",
+  vj_deuda_pasa:"Deus {a} → {b}", vj_yes_paid:"Sí, és això", vj_no_paid:"No", vj_pago_done:"Pagament apuntat",
+  pg_sin_conciliar:"Sense conciliar", pg_conf_titulo:"Aquest càrrec compta en més d'un lloc",
+  pg_conf_en:"Apuntat a: {sitios}", pg_conf_elegir:"Tria on compta",
+  pg_conf_donde:"On ha de comptar?", pg_conf_ajustes:"Com quedaria cada xifra",
+  pg_conf_dejar:"Deixa-la com està", pg_conf_cambiar:"Canvia a {x}",
+  pg_conf_quitar_vj:"Treu el pagament del viatge", pg_conf_guardar:"Desa l'elecció",
+  pg_conf_cambio:"Alguna cosa ha canviat. Revisa les xifres i torna a desar.",
+  pg_conf_pend:"Queda sense conciliar fins ajustar totes les xifres.",
+  pg_conf_ok:"Elecció desada", pg_conf_rastro:"Només rastre ({st})",
+  pg_st_archivada:"arxivada", pg_st_borrada:"esborrada", pg_st_cerrado:"tancat", pg_st_borrado:"esborrat", pg_st_otro:"un altre mòbil"
 });
 // Compartir cartera con otro correo (19-compartir-datos.js, P4 de docs/ios/CARTERA-COMPARTIDA.md, 05/12/2026).
 Object.assign(LANG.es,{
@@ -6425,3 +6461,6 @@ Object.assign(LANG.ca,{
   nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
   nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
 });
+Object.assign(LANG.es,{bz_c_title:"¿Para qué fue este Bizum?", bz_c_title_n:"¿Para qué fueron estos Bizum?", bz_c_sub:"Escribe el concepto. Puedes cambiarlo luego en la ficha.", bz_c_ph:"Concepto", bz_c_save:"Guardar", bz_c_no:"No lo sé", bz_c_chg:"Este movimiento cambió. Conservamos tu texto:", bz_c_use:"Usar", bz_c_ok:"Entendido"});
+Object.assign(LANG.en,{bz_c_title:"What was this Bizum for?", bz_c_title_n:"What were these Bizums for?", bz_c_sub:"Add a note. You can change it later in the details.", bz_c_ph:"Note", bz_c_save:"Save", bz_c_no:"Not sure", bz_c_chg:"This transaction changed. Your note was kept:", bz_c_use:"Use", bz_c_ok:"Got it"});
+Object.assign(LANG.ca,{bz_c_title:"Per a què va ser aquest Bizum?", bz_c_title_n:"Per a què van ser aquests Bizums?", bz_c_sub:"Escriu el concepte. El pots canviar després a la fitxa.", bz_c_ph:"Concepte", bz_c_save:"Desa", bz_c_no:"No ho sé", bz_c_chg:"Aquest moviment ha canviat. Conservem el text:", bz_c_use:"Usar", bz_c_ok:"Entès"});
