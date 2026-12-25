@@ -546,6 +546,27 @@ t("dos móviles: de dos saques iguales el mismo día se va solo el borrado, y ot
   d.quieto("dos iguales");
 });
 
+/* Pasarlo al mes anterior en el otro móvil (revisión de Grok, 25/12/2026): el estado baja con la lápida de la fila
+   vieja y sin la nueva. Se devolvía como un borrado y, al llegar la fila, el apunte ya no restaba en este mes y nadie
+   lo pagaba: 1.000/150, 50 de más para siempre. */
+for (const [caso, cuentas, antes, con50] of [
+  ["diaria a mano", [diariaTR()], "tr:1000", "tr:950"],
+  ["recibos a mano", [recibosSB()], "sb:1000", "sb:950"],
+  ["diaria con IBAN", [diariaTR(IBAN)], "tr:1000", null],
+]) for (const sinSaques of [false, true]) for (const filasAntes of [false, true]) t("dos móviles, " + caso + (sinSaques ? ", el otro sin actualizar" : "") + ": pasado al mes anterior, " + (filasAntes ? "la tabla baja antes" : "el estado baja antes"), () => {
+  const d = dosMoviles(cuentas, { sinSaques }), { A, B } = d;
+  d.hace(A, (m) => m.saca(cuentas[0].ent, 50)); d.sube(A); d.baja(B);
+  d.hace(B, (m) => m.edita({ date: haceMeses(1).toISOString() })); d.sube(B);
+  if (filasAntes) d.bajaFilas(A);
+  d.baja(A); d.sube(A); d.baja(B); d.sube(B);
+  assert.deepEqual(A.ve(), B.ve()); assert.equal(A.ve()[1], "zz:150");
+  // Con IBAN lo pone el banco en su próxima lectura: aquí solo se pide que no dependa del orden.
+  if (con50) assert.equal(A.ve()[0], con50); else assert.equal(A.ve()[0], antes);
+  d.quieto("mes anterior");
+  d.hace(A, (m) => m.borra()); d.sube(A); d.baja(B); d.sube(B); d.baja(A);
+  if (con50) { assert.deepEqual([A.ve(), B.ve()], [[antes, "zz:100"], [antes, "zz:100"]], "y borrado después"); d.quieto("borrado después"); }
+});
+
 t("dos móviles, mes ya cerrado: borrarlo en el otro no mueve ni el banco ni el sobre", () => {
   for (const sinSaques of [false, true]) {
     const p = haceMeses(1), d = dosMoviles([diariaTR()], { sinSaques, mes: p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0") }), { A, B } = d;
