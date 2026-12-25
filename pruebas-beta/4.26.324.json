@@ -1,5 +1,0 @@
-{
-  "que": "La web con la ventana abierta busca versión nueva, avisa sin recargar sola, y el arranque y la APK siguen igual",
-  "e2e": ["web-version-nueva", "splash", "smoke", "csp", "arranque-offline-idiomas", "compartir-perezoso"],
-  "node": ["web-vieja-pwa", "updates", "ota-firma", "auth-disposal", "auth-disposal-fit"]
-}
