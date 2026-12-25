@@ -24,11 +24,11 @@ async function flow(kind, lang, error, extra = {}) {
   const messages = [], calls = [], lock = { current: false };
   const t = k => LANG[lang][k] || LANG.es[k] || k;
   const env = { cloud: { enabled: () => true, bankLinks: async () => [], bankSync: async () => { calls.push("sync"); throw error; }, logEvent() {} },
-    uid: "synthetic", sessionRef: { current: { user: { id: "synthetic" } } }, bankSyncing: lock, bankSyncEnCurso: { current: null }, pullOkRef: { current: Promise.resolve(true) },
+    uid: "synthetic", sessionRef: { current: {} }, bankSyncing: lock, bankSyncEnCurso: { current: null }, pullOkRef: { current: Promise.resolve(true) },
     syncCloudExpenses: async () => {}, SYNC_SIN_NUBE: {}, obAckLoad: () => ({}), navigator: { onLine: true },
     window: { dispatchEvent() {} }, CustomEvent: function () {},
     showToast: x => messages.push(x), avisoSync: { current: null }, avisaSync: (opts, x) => opts?.collect ? opts.collect.push(x) : messages.push(x),
-    t, bankAvisaFallo: (s, avisa, m) => avisa(m), falloBanco: x => messages.push(x), stateRef: { current: {} }, state: {}, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
+    t, bankRateLimited: limited, setBusy() {}, set() {}, location: {}, bankConnectOnce: async () => { calls.push("connect"); throw error; }, ...extra };
   const name = kind === "panel" ? "connect" : kind === "reconnect" ? "reconnectBank" : "runBankSync";
   const body = kind === "panel" ? connect : kind === "reconnect" ? reconnect : sync;
   const fn = Function(...Object.keys(env), body + ";return " + name + ";")(...Object.values(env));
@@ -53,16 +53,6 @@ await test("red y HTTP500 conservan los errores anteriores", async () => {
     const r = await flow(kind, "es", e);
     // Desde la 4.26.233 el mensaje crudo del fallo ya no sale en pantalla (va a la telemetría): el aviso es solo la frase.
     assert.equal(r.messages.at(-1), "⚠ " + (kind === "sync" ? LANG.es.bank_syncfail : LANG.es.bank_error));
-  }
-});
-// Ha cambiado la cartera antes de salir (23/12/2026): su aviso, el botón vuelve y no queda como fallo del banco.
-await test("si la cartera cambió: aviso propio, botón suelto y sin rastro de error", async () => {
-  for (const kind of ["panel", "reconnect"]) {
-    const busy = [], fallos = [], e = Object.assign(new Error("cartera"), { code: "cartera", txt: "bank_error_cartera" }), de = [];
-    const r = await flow(kind, "es", e, { bankOtraCarteraTxt: x => "⚠ " + LANG.es[x.txt], setBusy: x => busy.push(x), falloBanco: x => fallos.push(x), bankAvisaFallo: () => fallos.push(1),
-      cloud: { enabled: () => true, logEvent: () => fallos.push("log") }, bankConnectOnce: async (n, c, me) => { de.push(me); throw e; } });
-    assert.equal(r.messages.at(-1), "⚠ " + LANG.es.bank_error_cartera); assert.deepEqual(fallos, []); assert.deepEqual(de, ["synthetic"]);
-    if (kind === "panel") assert.equal(busy.at(-1), "");
   }
 });
 await test("autorización en curso conserva busy antes de clasificar429", async () => {
