@@ -91,8 +91,9 @@ function ttHola(S,d,avisa){
   /* Con el teclado del móvil abierto no queda sitio para ella: se aparta y los campos se quedan a la vista. */
   const alto=()=>S.raiz.classList.toggle("tec",!!hF&&S.raiz.clientHeight-hTx.offsetHeight-hBot.offsetHeight<150);
   const ro=new ResizeObserver(alto);[S.raiz,hTx].forEach(e=>ro.observe(e));
-  /* Nace cuando se va la pantalla de carga: si no, el salto de entrada se da detrás de ella. Quien ya ha tocado algo no vuelve al principio. */
-  (async()=>{ hola(0).catch(()=>{});const id=++nH;for(let i=0;i<60&&document.getElementById("mc-load");i++)await espera(50);if(id===nH&&S.viva())hola(0,{nace:true}); })();
+  /* Nace cuando se va la pantalla de carga: si no, el salto de entrada se da detrás de ella. Quien ya ha tocado algo no vuelve al principio.
+     Solo entra ella: volver a escribir la pantalla hacía parpadear el texto y cambiaba los botones con el dedo encima (24/12/2026). */
+  (async()=>{ hola(0).catch(()=>{});const id=++nH;const con=conCuenta();for(let i=0;i<60&&document.getElementById("mc-load");i++)await espera(50);if(id!==nH||!S.viva())return;if(conCuenta()!==con)return hola(0,{nace:true});if(ella.caja.parentNode)ella.para();HOLA[0].hace(vale_(id),{nace:true}); })();
   return { atras, fin(){ nH++;ro.disconnect(); } };
 }
 function BienvenidaArdilla(props){

@@ -1,3 +1,12 @@
+## [4.26.361] — 2026-12-25 · Candidata de beta: segunda tanda de tutoriales
+
+- **Tres guiados más** en `src/lazy/tutoriales.js`: «Cada gasto en su sitio», «Tu presupuesto y la despensa» y «Tus suscripciones». Los dos primeros pintan las pantallas con las clases de la app sin montarlas, porque las de verdad guardan; el tercero monta el calendario real con recibos inventados y un `set` que no hace nada.
+- **La pieza que falta se dice por su nombre**: la guía de suscripciones pide `calendario-subs.js` al tocarla. Con la actualización a medias decía «sin conexión» y mandaba a mirar el wifi; ahora sale `trozoFalta` con Reintentar.
+- **La barra de abajo, quieta**: colgaba de lo que se desplaza y subía con ello, encima de la fila señalada. En un móvil corto, además, el calendario entraba bajo la cabecera fija.
+- **La bienvenida que no llegó sale a la segunda** (`bienvenidaDebida`, `BIENV_PEND`): si su fichero no cargaba la primera vez, no volvía a salir. Solo con todo por estrenar: nunca a quien ya tiene datos o entró con su cuenta, y sin repetir el tour ya visto.
+- **La bienvenida no parpadea** al irse la pantalla de carga: se escribía dos veces y un toque en ese instante caía en un botón que ya no estaba.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.360] — 2026-12-25 · Candidata de beta: menos peso al arrancar y la actualización que se corta
 
 - **La Ayuda, el informe del mes y la proyección de las inversiones bajan aparte** (`src/lazy/ayuda.js`, `informe.js`, `proyeccion.js`): el index ya no cabía con lo que viene. Si el toque llega antes que el fichero, se espera y se dice; si no llega, se avisa.
