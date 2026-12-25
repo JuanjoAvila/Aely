@@ -1,3 +1,10 @@
+## [4.26.365] — 2026-12-26 · Candidata de beta: corregir un gasto es una sola escritura
+
+- **Un UPDATE por id** (`cloud.updateExpense`, `escribeEdicionNube`): cambiar el importe o el día borraba la fila de la nube y la daba de alta otra vez. Un móvil que leyera entre medias no veía el gasto, y si el alta fallaba seguía sin verlo. El UPDATE va condicionado a que la fila siga como se leyó.
+- **No crea nada a ciegas**: si otro móvil la cambió, la borró o el sitio lo ocupa otro gasto, no se escribe y lo decide la siguiente lectura con `versionesDeGasto` y las lápidas.
+- **Límites conocidos**: los gastos muy viejos, sin uuid, y los móviles con una versión anterior siguen borrando y dando de alta.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
 
 - **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.

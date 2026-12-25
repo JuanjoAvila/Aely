@@ -69,11 +69,11 @@ for(const source of ["ob","ob-hist"])for(const category of ["traspaso","inversio
   env.persist();const reloaded=plain(env.stateRef.current.expenses);
   const jobs=env.queues.at(-1);assert.equal(jobs.length,1);
   const queue={pend:jobs.slice(),fin:Promise.resolve()};await env.c.subeEdicionesDeGasto(queue);
-  assert.equal(queue.pend.length,0);assert.equal(env.deletes,1);assert.equal(env.inserts.length,1);
-  assert.equal(env.uploadResults.at(-1),false,"promesa sin select no es ACK");
+  assert.equal(queue.pend.length,0);assert.equal(env.deletes,0);assert.equal(env.inserts.length,0); // desde el 25/12/2026 es un solo UPDATE por id, sin borrar ni dar de alta
+  // (ya no hay alta: el UPDATE por id confirma con las filas que devuelve)
   const wire={user_id:owner,fecha:original.date,importe:amount,comercio:"Nombre elegido",cat:category,
     source:source+":sabadell#refsynthetic#accsynthetic#n2",no_card:true,id:uuid(1),nota:"Nota intacta",
-    nota_edit:false,importe_orig:null,divisa:null,ob_name:"Nombre bancario"};
+    ob_name:"Nombre bancario"}; // el UPDATE por id (25/12/2026) no reescribe divisa ni nota_edit: siguen como estaban
   assert.deepEqual(plain(env.remote),[wire],"fila completa subida por el writer real, sin ingreso falso");
   assert.deepEqual(saved,[chosen],"guardado completo sin categoría pendiente falsa");
   assert.deepEqual(reloaded,[chosen],"reinicio previo al writer");
