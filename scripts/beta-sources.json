@@ -21729,6 +21729,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "unidades": true
@@ -68174,6 +68190,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "edge": [
@@ -74385,6 +74417,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "edge": [
@@ -82794,6 +82842,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "unidades": true
@@ -89050,6 +89114,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "edge": [
@@ -139944,6 +140024,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "unidades": true
@@ -144234,6 +144330,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "unidades": true
@@ -180465,6 +180577,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "unidades": true
@@ -186150,6 +186278,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoUnion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bizumConceptoPoda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_TTL_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "BIZUM_CONCEPTO_MAX"
       }
     ],
     "unidades": true

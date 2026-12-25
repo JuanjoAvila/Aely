@@ -865,6 +865,7 @@ function reciboNoDe(s,id,identity,filaId){
 }
 // Pone (`vetar`) o levanta esas claves y apunta cuándo. → {reciboNo, reciboNoAt} para el estado.
 function reciboNoPon(s,claves,vetar,ahora){
+  ahora=Number(ahora)||Date.now();
   var at=Object.assign({},s.reciboNoAt),no=(s.reciboNo||[]).filter(function(k){ return claves.indexOf(k)<0; });
   // Siempre posterior a lo que ya constaba: con el reloj de este móvil atrasado, lo que se
   // acaba de decir aquí perdería contra lo que el otro dijo antes.
@@ -878,15 +879,19 @@ function reciboNoPon(s,claves,vetar,ahora){
 /* Tampoco caducan «no es un traspaso mío» (`traspasoNo|…`) ni las parejas de dividendo, que empiezan igual: si cayeran,
    una pareja volvería sola y la otra se quedaría sin contar. */
 function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0; }
+/* Las decisiones de pago (`pagoDec|`) y elecciones de conflicto (`pagoRes|`) viven fuera del tope de 400
+   tanto en `reciboNo` como en `reciboNoAt` (sus bajas conservan la hora aunque caduquen otras marcas). */
 function reciboNoTope(no,at){
-  var claves=Object.keys(at);
+  var claves=Object.keys(at).filter(function(k){ return !(function(k){ k=String(k); return k.indexOf("pagoDec|")===0||k.indexOf("pagoRes|")===0; })(k); });
   if(claves.length>RECIBO_NO_MAX) claves.sort(function(a,b){ return (reciboNoEsAlias(b)-reciboNoEsAlias(a))||(at[b]-at[a]); }).slice(RECIBO_NO_MAX).forEach(function(k){ delete at[k]; });
-  if(no.length>RECIBO_NO_MAX){
-    var sobra=no.length-RECIBO_NO_MAX;
-    no=no.filter(function(k){ if(sobra>0&&!reciboNoEsAlias(k)){ sobra--; return false; } return true; });
-    if(no.length>RECIBO_NO_MAX) no=no.slice(-RECIBO_NO_MAX);
+  var pagos=[], otros=[];
+  no.forEach(function(k){ ((function(k){ k=String(k); return k.indexOf("pagoDec|")===0||k.indexOf("pagoRes|")===0; })(k)?pagos:otros).push(k); });
+  if(otros.length>RECIBO_NO_MAX){
+    var sobra=otros.length-RECIBO_NO_MAX;
+    otros=otros.filter(function(k){ if(sobra>0&&!reciboNoEsAlias(k)){ sobra--; return false; } return true; });
+    if(otros.length>RECIBO_NO_MAX) otros=otros.slice(-RECIBO_NO_MAX);
   }
-  return {reciboNo:no,reciboNoAt:at};
+  return {reciboNo:pagos.length?otros.concat(pagos):otros,reciboNoAt:at};
 }
 function reciboNoUnion(local,nube){
   // La regla, clave a clave, es la misma de las lápidas: vive en `unionPorHora` (00-core).
@@ -9179,4 +9184,42 @@ function patchDebtFields(set, id, patch){
       return n;
     })});
   });
+}
+
+/* Marcas de la pregunta del Bizum: solo la poda y la union se quedan en el arranque,
+   porque la bajada del estado las usa. El resto va en src/lazy/bizum-concepto.js. */
+const BIZUM_CONCEPTO_TTL_MS=21*864e5;
+const BIZUM_CONCEPTO_MAX=200;
+function bizumConceptoPoda(mapa,ahora){
+  ahora=ahora||Date.now();
+  const limite=ahora-BIZUM_CONCEPTO_TTL_MS, pares=[];
+  if(mapa&&typeof mapa==="object"&&!Array.isArray(mapa)){
+    Object.keys(mapa).forEach(function(k){
+      const t=Number(mapa[k]);
+      if(isFinite(t)&&t>0&&t>=limite) pares.push([k,t]);
+    });
+  }
+  if(pares.length>BIZUM_CONCEPTO_MAX){
+    pares.sort(function(a,b){ return b[1]-a[1]; });
+    pares.length=BIZUM_CONCEPTO_MAX;
+  }
+  const out={};
+  pares.forEach(function(p){ out[p[0]]=p[1]; });
+  return out;
+}
+function bizumConceptoUnion(local,nube,ahora){
+  const m={};
+  [local,nube].forEach(function(o){
+    if(!o||typeof o!=="object"||Array.isArray(o)) return;
+    Object.keys(o).forEach(function(k){
+      const t=Number(o[k]);
+      if(isFinite(t)&&t>0&&(!(k in m)||t>m[k])) m[k]=t;
+    });
+  });
+  const out=bizumConceptoPoda(m,ahora||Date.now());
+  if(local&&typeof local==="object"&&!Array.isArray(local)){
+    const lk=Object.keys(local), ok=Object.keys(out);
+    if(lk.length===ok.length&&ok.every(function(k){ return local[k]===out[k]; })) return local;
+  }
+  return out;
 }

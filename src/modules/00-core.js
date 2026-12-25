@@ -6027,7 +6027,7 @@ function preferBookedExpenses(rows,delSet){
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
 const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","metasQuitadas","_goalSync","reservaLog",
-  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
+  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","bizumConcepto","gemelos",
   "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
 const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
@@ -7720,8 +7720,10 @@ function planSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
     if(!linkedIds.has(d.id)||!planSyncDebtDeletedHas(gone,d))return d;
     return Object.assign({},d,{debtLinkRevision:(Number(d.debtLinkRevision)||0)+1});
   });};
+  // Bizum distintos confirmados en la misma deuda desde dos móviles: se suman antes de mezclar (19-viaje).
+  const pagos=!dropLocal&&typeof pagoDeudasJunta==="function"?pagoDeudasJunta(prev,remote,meta&&meta.base&&meta.base.debts):{local:prev.debts,nube:remote.debts};
   ["fixed","debts"].forEach(function(kind){
-    const left=kind==="debts"?protect(dropLocal?remote.debts:prev.debts):dropLocal?remote[kind]:prev[kind],right=kind==="debts"?protect(remote.debts):remote[kind];
+    const left=kind==="debts"?protect(dropLocal?remote.debts:pagos.local):dropLocal?remote[kind]:prev[kind],right=kind==="debts"?protect(pagos.nube):remote[kind];
     const merged=dropLocal?mergePlanThreeWay(remote[kind],left,right,kind,deleted):mergePlanThreeWay(meta&&meta.base&&meta.base[kind],left,right,kind,deleted,newer);
     if(merged.invalid)invalid=true;
     result[kind]=goalSyncEqual(merged.rows,prev[kind])?prev[kind]:merged.rows;
