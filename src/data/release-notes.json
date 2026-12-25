@@ -1,6 +1,6 @@
 [
  {
-  "v": "4.26.365",
+  "v": "4.26.368",
   "d": "2026-12-26",
   "t": {
    "es": "Corregir un gasto, de una vez",
@@ -34,6 +34,44 @@
     "Canvia l'import d'una despesa apuntada a mà i obre l'app en un altre mòbil. BÉ: surt una sola vegada, amb l'import nou. MALAMENT: hi falta, surt dues vegades o segueix el vell.",
     "Canvia ara el dia d'aquesta despesa i mira el gastat del mes. BÉ: compta una vegada, en el seu dia nou. MALAMENT: suma dues vegades o deixa de comptar.",
     "En mode avió, torna a canviar l'import i torna a tenir xarxa. BÉ: es queda el nou. MALAMENT: torna el d'abans."
+   ]
+  }
+ },
+ {
+  "v": "4.26.366",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus suscripciones, sin perderse",
+   "en": "Your subscriptions, always there",
+   "ca": "Les teves subscripcions, sense perdre-se"
+  },
+  "items": {
+   "es": [
+    "Si compras algo suelto en el mismo sitio donde pagas una suscripción, y cuesta casi lo mismo, la suscripción ya no desaparece de Gastos → Suscripciones.",
+    "Si pagas dos suscripciones de precio parecido en el mismo sitio, salen las dos."
+   ],
+   "en": [
+    "If you make a one-off purchase where you also pay a subscription, for nearly the same price, the subscription no longer disappears from Spending → Subscriptions.",
+    "If you pay two similarly priced subscriptions to the same company, both show up."
+   ],
+   "ca": [
+    "Si compres alguna cosa solta al mateix lloc on pagues una subscripció, i costa gairebé el mateix, la subscripció ja no desapareix de Despeses → Subscripcions.",
+    "Si pagues dues subscripcions de preu semblant al mateix lloc, surten totes dues."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira Gastos → Suscripciones. BIEN: están las de siempre, cada una con su precio. MAL: falta alguna que sigues pagando.",
+    "Si sale alguna que antes no salía, tócala y mira sus cobros. BIEN: es algo que pagas cada mes, cada dos o cada año. MAL: son compras sueltas; descártala y dilo."
+   ],
+   "en": [
+    "Look at Spending → Subscriptions. RIGHT: the usual ones are there, each with its price. WRONG: one you still pay is missing.",
+    "If one shows up that wasn't there before, tap it and look at its charges. RIGHT: it's something you pay every month, every two months or every year. WRONG: they are one-off purchases; dismiss it and tell us."
+   ],
+   "ca": [
+    "Mira Despeses → Subscripcions. BÉ: hi ha les de sempre, cadascuna amb el seu preu. MALAMENT: en falta alguna que encara pagues.",
+    "Si en surt alguna que abans no sortia, toca-la i mira'n els cobraments. BÉ: és una cosa que pagues cada mes, cada dos o cada any. MALAMENT: són compres soltes; descarta-la i digues-ho."
    ]
   }
  },

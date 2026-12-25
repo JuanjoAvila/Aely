@@ -1,4 +1,4 @@
-## [4.26.365] — 2026-12-26 · Candidata de beta: corregir un gasto es una sola escritura
+## [4.26.368] — 2026-12-26 · Candidata de beta: corregir un gasto es una sola escritura
 
 - **Un UPDATE por id** (`cloud.updateExpense`, `escribeEdicionNube`): cambiar el importe o el día borraba la fila de la nube y la daba de alta otra vez. Un móvil que leyera entre medias no veía el gasto, y si el alta fallaba seguía sin verlo. El UPDATE va condicionado a que la fila siga como se leyó.
 - **La última corrección manda**: el UPDATE renueva `created_at`, como hacía el alta; `versionesDeGasto` lo compara con la hora de las lápidas y, sin renovarlo, la corrección vieja de otro móvil pisaba la nueva. Un rechazo de la base ya no retiene las ediciones de detrás.
@@ -10,6 +10,13 @@
 - **Lo puesto sin red antes de corregir viaja con la corrección**, como hacía el alta: la nota (`notePending`), la marca de recibo y «son distintos» (`mc_marcas`) y la categoría que la nube aún tiene por cambiar (`catStale`). Solo lo que consta sin subir: una nota o una marca que puso otro móvil no se pisa.
 - **No crea nada a ciegas**: si otro móvil la cambió, la borró o el sitio lo ocupa otro gasto, no se escribe y lo decide la siguiente lectura con `versionesDeGasto` y las lápidas.
 - **Límites conocidos**: los gastos muy viejos, sin uuid, y los móviles con una versión anterior siguen borrando y dando de alta. Si uno anterior corrige sin red y es el primero, su alta al volver tapa la corrección posterior, igual que ya pasaba entre dos anteriores. Con el reloj cambiado sin red y el teléfono en reposo o la app cerrada entre medias, si el que corrigió sin red fue el primero puede quedar lo suyo, como antes. Un recibo cambiado al abrir la app sin red, sin haber leído la nube, sigue ganando al del otro móvil. Si la app se cierra antes de subir, la categoría que otro móvil cambió mientras tanto se pisa, como antes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.366] — 2026-12-26 · Candidata de beta: una compra suelta no rompe la suscripción
+
+- **`detectSubscriptions`** (01): una compra de importe parecido (menos del 10 %) en el mismo comercio entraba en el grupo de la suscripción, el grupo dejaba de cuadrar y la serie desaparecía. Ahora, solo si el grupo entero no cuadra, se rescata la serie del mismo importe exacto: mensual desde 4 cobros seguidos, bimestral desde 4 y anual desde 2, con el día a 3 como mucho. Semanal, nunca. Lo que ya cuadraba sale igual. PR 376, de Grok.
+- **Solo lee**: no escribe gastos, recibos ni saldos. Cambia lo que se propone en Suscripciones, en el calendario y en «Visto en tu banco».
+- **Límites conocidos**: cuatro compras iguales en meses seguidos y con el mismo día parecen una suscripción, como antes (se puede descartar); con solo tres cobros, o si la compra suelta cuesta exactamente lo mismo, la serie sigue sin salir.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
 ## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
