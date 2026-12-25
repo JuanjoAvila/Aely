@@ -1299,7 +1299,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
     `pruebas-beta/<VERSION>.json`. Los trozos se llaman `rapida unit (i/N)` y `rapida e2e i/N`, sin
     beta-sources ni rendimiento. El reloj no para una beta (25/12/2026): cada trabajo tiene 30 minutos (con
     aviso si pasa de 7) y sus pruebas, 900 s las de Node y 1500 s las e2e, que son para lo que se quede colgado: si se cortan por tiempo se repiten una vez, y dos
-    cortes son rojo. En e2e el segundo intento solo tiene lo que quede de los 12. Un rojo no se repite. Chromium sale de
+    cortes son rojo. El segundo intento solo tiene lo que quede de los 30. Un rojo no se repite. Chromium sale de
     la caché y sin apt: la imagen de GitHub ya trae sus librerías.
     Se corren las listas de **todo** lo que hay desde el **último run verde** que sea ancestro, no solo la
     de ese push: lo que llevaba un push rojo o cancelado se arrastra hasta que salga verde, aunque se borre
