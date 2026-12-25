@@ -890,6 +890,8 @@ Con qué mes se ancló cada cuenta lo dice `anclaReglas.ap`, la hora en que se a
 Una cuenta del banco sin `ap` la ancló una versión anterior a la 4.26.372 y no se deduce cuándo: hasta que se aplica una lectura suya,
 saldo, previsto, «Puedes gastar», estado de la cuota y cierre de mes dan lo mismo que antes (pagada desde el día 1 en Inicio, salvo
 Recibos, que la espera). Lo decide solo `cuotaSinDiaComoAntes` (07). El cargo marcado a mano la paga también ahí.
+`saldoLeidoAt` no vale en su lugar: conectar una cuenta que se tecleó conserva la hora vieja con el `value` nuevo. El puente de TR (`applyTrCash`, 00) guarda su `ap`;
+una cuenta sin banco sigue con la hora de lo tecleado.
 
 Inicio y la clasificación de fijos de Plan usan `fixedPaymentState` para separar fecha prevista
 y evidencia de pago (INC-3009-01). Un cargo BOOK hasta hoy, del banco y mes, con nombre/importe

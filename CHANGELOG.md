@@ -4,7 +4,7 @@
 - **Mes sin cerrar** (`cuotasSinDiaSinCerrar`, 07; `cierreDesde`, 01): con el saldo del mes pasado y sin cuenta diaria la cuota contaba dos veces.
 - **Cargo que enlazó la app** (`cuotaSinDiaProbada`, 08): la paga solo si el mes anterior tiene el suyo y el saldo se leyó otro día posterior. Si no, sigue pendiente.
 - **Leer otro banco** (`ap` en `anclaReglas`): `lastBankSync` se sella con cualquiera, y con el banco de la cuota caído el fin de mes la restaba dos veces. Manda la hora en que se aplicó el saldo de esa cuenta.
-- **Saldo que ancló una versión anterior** (`cuotaSinDiaComoAntes`, 07): no guarda esa hora y deducirla fallaba (860 con 800 en el banco). Hasta que se lee ese banco, saldo, previsto y estado siguen como antes.
+- **Saldo que ancló una versión anterior** (`cuotaSinDiaComoAntes`, 07): no guarda esa hora y deducirla fallaba (860 con 800 en el banco). Hasta que se lee ese banco, saldo, previsto y estado siguen como antes, también si la cuenta se tecleó antes de conectarla. El puente de TR (`applyTrCash`, 00) guarda la hora.
 - **Límites conocidos**: si no se puede probar qué mes paga el cargo, el previsto queda una cuota por debajo hasta marcarlo a mano o poner el día. Actualizada sin leer aún el banco, Inicio da la cuota por pagada y Recibos no, como antes.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 

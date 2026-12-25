@@ -241,10 +241,36 @@ test("anclada por la versión publicada, todos dicen lo de esa versión; el carg
   for(const amount of [60,15]){ const f=foto(Object.assign({},s,{expenses:[cargo({debtManual:true,amount})]})); assert.deepEqual([f.saldo,f.fin,f.pagada],[800,800,true],amount); }
   // Enlazado por la app y con las dos pruebas: hasta que se lea su banco, tampoco.
   assert.equal(c.debtPaymentState(Object.assign({},s,{expenses:[cargo({id:"nov",date:"2026-11-10"}),cargo({date:"2026-12-05"})]}),s.debts[0],Y,M,10).paid,false); });
-test("una cuenta desconectada del banco y tecleada después sigue la regla de lo tecleado",()=>{
+test("con rastro del banco y tecleada después: sin lectura suya, como en la versión publicada",()=>{
   reloj(20,11); let s=estado({debts:[deuda({asOf:YM-2})],trAnchor:"2026-11",cierreSinDiaria:"2026-11",accounts:[cuenta({value:860,balSaldo:800})],obBalAt:{"Banco Sabadell":iso(10,11)},lastBankSync:AHORA});
   s=c.manualBalanceWrite(s,[{id:"sb",typed:750,expected:c.manualBalanceTarget(s.accounts[0])}]);
-  assert.equal(saldo(s),750); assert.equal(foto(abre(s,10)).saldo,750); assert.equal(foto(abre(s,10)).fin,690); });
+  assert.equal(saldo(s),750); const f=foto(abre(s,10)); assert.deepEqual([f.saldo,f.fin,f.pagada],[690,690,true]); });
+/* TECLEADA A MANO Y LUEGO CONECTADA CON LA VERSIÓN PUBLICADA (Grok, 25/12/2026): la conexión conserva `saldoLeidoAt`
+   del mes pasado y no deja `ap`. Salía 860 con 800 en el banco. */
+for(const [m,y,ym] of [[12,2026,"2026-11"],[1,2027,"2026-12"]]) for(const [cuando,dia,h] of [["el 20",20,10],["la víspera a las 23",m===12?30:31,23]])
+  for(const conHora of [false,true]) test("tecleada "+cuando+", mes cerrado y conectada el 1/"+m+" con la publicada, "+(conHora?"saldo de la víspera":"sin hora del saldo"),()=>{
+    const am=m===12?11:12, ult=m===12?30:31;
+    for(const diaria of [true,false]){
+      alas(dia,am,2026,h); let s=Object.assign(tres(diaria),{trAnchor:ym,cierreSinDiaria:ym});
+      s=c.manualBalanceWrite(s,[{id:"sb",typed:800,expected:c.manualBalanceTarget(s.accounts[0])}]);
+      const leida=conHora?alas(ult,am,2026,22):undefined;
+      alas(1,m,y,10); s=vieja(aplica(c.reconcileTR(structuredClone(s)),"Banco Sabadell","ES00SINTETICA0001",800,leida));
+      assert.ok(s.accounts[0].saldoLeidoAt); assert.equal(s.accounts[0].value,860);
+      assert.deepEqual(cifras(s,y,m,1),[800,800]);
+      alas(3,m,y,10); s=aplica(s,"CaixaBank","ES00SINTETICA0002",100,alas(3,m,y,10)); assert.deepEqual(cifras(s,y,m,3),[800,800]);
+      s=aplica(s,"Banco Sabadell","ES00SINTETICA0001",800,alas(3,m,y,12)); assert.deepEqual(cifras(s,y,m,3),[800,740]);
+    } });
+/* EL PUENTE DE TRADE REPUBLIC ES UNA LECTURA SUYA: con rastro de Open Banking, también guarda cuándo se aplicó. */
+const puente=(s,cash)=>{ const i=c.insumosSaldoGasto(s); return c.applyTrCash(s,cash,Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest})); };
+for(const rastro of [{},{bankIban:"ES00SINTETICA0003",balSaldo:900}]) for(const rol of [{role:"ambos",spendFrom:true,inject:0,monthlyInvest:0},{role:"fijos"}])
+  test("puente de Trade Republic, "+rol.role+(rastro.balSaldo?", con rastro del banco":"")+": leído este mes o el pasado, la cuota sigue por salir",()=>{
+    const base=()=>estado({trAnchor:"2026-11",cierreSinDiaria:"2026-11",debts:[deuda({account:"trade_republic",asOf:YM-2})],accounts:[Object.assign({id:"tr",ent:"trade_republic",name:"TR",value:860},rol,rastro)]});
+    const ve=(s,dia)=>{ const T=totalsDe(s,"2026-12-"+String(dia).padStart(2,"0")); return [T.bankBal.trade_republic,T.projectedByBank.trade_republic,c.isDebtPaidThisMonth(s.debts[0],dia,s,Y,M)]; };
+    reloj(20,11); let s=puente(base(),800); assert.equal(s.accounts[0].anclaReglas.ap,AHORA);
+    assert.deepEqual(ve(abre(s,10),10),[800,740,false]);
+    s=puente(abre(s,10),790); assert.deepEqual(ve(s,10),[790,730,false]);
+    // Leído por la versión publicada: sin esa hora, lo de siempre hasta la lectura siguiente.
+    if(rastro.balSaldo){ const v=vieja(s); assert.deepEqual(ve(v,10),[790,790,true]); assert.deepEqual(ve(puente(v,790),10),[790,730,false]); } });
 test("dar uso a una cuenta del banco cuenta como lectura suya: la cuota sigue por salir",()=>{
   reloj(10); const s=estado({accounts:[],obAccounts:[{key:"u1",iban:"ES00SINTETICA0001",ent:"sabadell",aspsp:"Banco Sabadell",value:800,cur:"EUR",balanceAt:iso(10)}],lastBankSync:AHORA,obBalAt:{"Banco Sabadell":iso(10)}});
   assert.deepEqual(foto(c.promoteObAccount(s,totalsDe(s,"2026-12-10"),"u1","fijos","sb")),PENDIENTE); });

@@ -1312,24 +1312,24 @@ function cuotasSinDiaPorCobrar(s, ent, y, m, t){
     return cp.paid?a:a+cp.falta+debtBalloonIn(d,y,m);
   },0);
 }
-/* ¿LA CUOTA SIN DÍA DE ESTE BANCO SIGUE COMO EN LA VERSIÓN PUBLICADA? (26/12/2026). Su saldo lo ancló una versión que no
+/* ¿LA CUOTA SIN DÍA DE ESTE BANCO SIGUE COMO EN LA VERSIÓN PUBLICADA? (25/12/2026). Su saldo lo ancló una versión que no
    guardaba cuándo aplicó la lectura (`ap`), y deducirlo del `value` o de las horas falló tres veces: 860 con 800 en el
    banco, o la cuota restada dos veces. Hasta que se aplique una lectura suya, saldo, previsto, estado y cierre dan lo de
    siempre: lo preguntan todos aquí, porque quedarse a medias (saldo de antes y cuota pendiente) también la resta dos veces.
-   Lo tecleado y el puente de TR llevan su hora (`saldoLeidoAt`): si es lo último, no hay duda. */
+   `saldoLeidoAt` no la sustituye: conectar con aquella versión una cuenta tecleada conserva la hora vieja con el `value`
+   nuevo (860 con 800, Grok). El puente de TR pone su `ap` (`applyTrCash`, 00). Una cuenta sin banco sigue con lo tecleado. */
 function cuotaSinDiaComoAntes(s, ent){
   const c=cuentaDelNetoDeBanco(s.accounts, ent)||(s.accounts||[]).find(function(a){ return a&&a.ent===ent; });
   if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)) return false;
-  const m=anclaConReglas(c)?c.anclaReglas:null, mano=Date.parse(c.saldoLeidoAt)||0;
-  if(m&&m.ap>0) return false;
-  return !(mano>0&&mano>=Math.max(m&&Date.parse(m.t)||0, saldoLeidoDelBanco(s, ent, c)));
+  return !(anclaConReglas(c)&&c.anclaReglas.ap>0);
 }
 /* LA CUOTA SIN DÍA NO HA SALIDO TODAVÍA (PR 337, 24/12/2026). `monthNetForAccount` la resta desde el día 1
    y no se toca: con esa regla anclan el `value` todos los clientes, y uno anterior comparte la cuenta (lo
    mismo que `cobrosLeidosDelMes`). Lo que sobra se SUMA al pintar, sin guardarlo. Solo si el `value` viene
    de antes de este mes: anclado este mes, la resta ya es neutra y sumarla enseñaría la cuota de más. Lo
-   tecleado y el puente de TR llevan su hora (`saldoLeidoAt`). Del banco vale la hora en que el móvil aplicó
-   la respuesta (`ap`), no la del saldo, que el día 1 puede ser de ayer; sin ella no se suma (`cuotaSinDiaComoAntes`).
+   tecleado lleva su hora (`saldoLeidoAt`). Del banco y del puente de TR vale la hora en que el móvil aplicó la
+   respuesta (`ap`), no la del saldo, que el día 1 puede ser de ayer; sin ella no se suma (`cuotaSinDiaComoAntes`).
+   Con las dos manda la última: las dos son la hora del móvil al escribir, y la última es la que dejó el `value`.
    Con el mes cerrado se resta, como un recibo sin día. Y si el mes del ancla no llegó a cerrarse, el `value`
    lleva aún la cuota de aquel mes, que es la que compensa la resta de este (`cuotasSinDiaSinCerrar`). */
 function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
