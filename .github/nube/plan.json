@@ -1,0 +1,7 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/plan-recibos-t3.spec.mjs e2e/recibo-cargo-en-gastos.spec.mjs e2e/pulsacion-larga.spec.mjs e2e/recibos-ya-pagados-banco.spec.mjs e2e/tr-renovar-relee.spec.mjs",
+  "e2e/primer-dia.spec.mjs e2e/recibos-renombrar.spec.mjs e2e/recibos-apertura-ligera.spec.mjs e2e/sw-red-cortada.spec.mjs e2e/ux18-orden-idioma-al-momento.spec.mjs"
+ ]
+}

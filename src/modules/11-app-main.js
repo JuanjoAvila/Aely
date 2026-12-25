@@ -517,9 +517,11 @@ function App(){
         if(active&&ready===savedLang) setLangLoaded(function(n){ return n+1; });
       });
     };
+    // Textos cambiados con la app abierta (`langPackNuevos`): ya están, solo falta repintar.
+    const nuevos=function(){ load(); setLangLoaded(function(n){ return n+1; }); };
     load();
-    window.addEventListener("online",load);
-    return function(){ active=false; window.removeEventListener("online",load); };
+    window.addEventListener("online",load); window.addEventListener("mc-idioma",nuevos);
+    return function(){ active=false; window.removeEventListener("online",load); window.removeEventListener("mc-idioma",nuevos); };
   },[savedLang]);
   CURLANG = langPackReady(savedLang)?savedLang:"es";
   // `<html lang>` fijo en «es» hacía que el lector de pantalla leyera el inglés y el catalán con
@@ -1450,10 +1452,11 @@ function App(){
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
-        const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
+        // Los recibos, con el día de Madrid, el de cada cargo; la nómina de abajo va con el del saldo, que es el del móvil.
+        const hoy=madridYmdParts(+now), withProofs=reconcileFixedPaymentProofs(withTx,hoy.y,hoy.m,hoy.d);
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
-        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        const marcados=marcarCargosEnlazados(withProofs,hoy.y,hoy.m,hoy.d);
         marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
@@ -2465,7 +2468,7 @@ function App(){
      Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
      y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
   useEffect(function(){
-    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
+    const hoy=madridYmdParts(Date.now()), y=hoy.y, m=hoy.m, d=hoy.d;
     const r=marcarCargosEnlazados(stateRef.current, y, m, d);
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
@@ -3405,9 +3408,9 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
-  // Las cifras de ahora para «Pregúntame» (`helpSnapAhora`). Va detrás de `budgetMonth` porque tres pruebas del dinero recortan y
-  // ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
-  MC_ASIST.tt=totals;
+  // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
+  // porque tres pruebas del dinero recortan y ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
+  MC_ASIST.tt=totals; MC_ASIST.vista=vista;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);

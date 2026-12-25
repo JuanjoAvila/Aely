@@ -1,5 +1,187 @@
 [
  {
+  "v": "4.26.363",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada cobro, en su recibo",
+   "en": "Each charge on its own bill",
+   "ca": "Cada cobrament, al seu rebut"
+  },
+  "items": {
+   "es": [
+    "Un recibo de fin de mes que el banco cobra pasada la medianoche del día 1 cuenta para el mes que acaba, y el del día 1, para el que empieza.",
+    "Al quitar un cargo de un recibo, el recibo vuelve a «por pagar» y el saldo se queda como lo dice el banco.",
+    "Los recibos salen igual aunque el móvil esté en otra franja horaria."
+   ],
+   "en": [
+    "A month-end bill the bank charges just after midnight on the 1st counts for the month that is ending, and one due on the 1st counts for the month that is starting.",
+    "When you remove a charge from a bill, the bill goes back to “to pay” and the balance stays as the bank says.",
+    "Bills look the same even if the phone is in another time zone."
+   ],
+   "ca": [
+    "Un rebut de final de mes que el banc cobra passada la mitjanit del dia 1 compta per al mes que acaba, i el del dia 1, per al que comença.",
+    "En treure un càrrec d'un rebut, el rebut torna a «per pagar» i el saldo es queda com el diu el banc.",
+    "Els rebuts surten igual encara que el mòbil sigui en una altra franja horària."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira en Plan → Recibos los pagados de este mes. BIEN: cada uno sale pagado una sola vez y en su mes. MAL: falta uno ya cobrado o sale pagado sin haberse cobrado.",
+    "Apunta el saldo, abre un recibo pagado y toca «No es este recibo». BIEN: vuelve a «por pagar» y el saldo no cambia. MAL: el saldo sube o baja.",
+    "Vuelve a unir ese mismo cargo. BIEN: sale pagado otra vez y todo queda como al principio. MAL: el saldo cambia o el recibo sale dos veces."
+   ],
+   "en": [
+    "In Plan → Bills, look at this month's paid ones. RIGHT: each shows as paid once and in its month. WRONG: one already charged is missing, or one shows as paid without being charged.",
+    "Note the balance, open a paid bill and tap “Not this bill”. RIGHT: it goes back to “to pay” and the balance doesn't change. WRONG: the balance goes up or down.",
+    "Link that same charge again. RIGHT: it shows as paid again and everything is as it was. WRONG: the balance changes or the bill appears twice."
+   ],
+   "ca": [
+    "Mira a Pla → Rebuts els pagats d'aquest mes. BÉ: cadascun surt pagat una sola vegada i al seu mes. MALAMENT: en falta un ja cobrat o surt pagat sense haver-se cobrat.",
+    "Apunta el saldo, obre un rebut pagat i toca «No és aquest rebut». BÉ: torna a «per pagar» i el saldo no canvia. MALAMENT: el saldo puja o baixa.",
+    "Torna a unir aquell mateix càrrec. BÉ: surt pagat una altra vegada i tot queda com al principi. MALAMENT: el saldo canvia o el rebut surt dues vegades."
+   ]
+  }
+ },
+ {
+  "v": "4.26.362",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Lo que se ahorra, con destino",
+   "en": "What you save, put to use",
+   "ca": "El que s'estalvia, amb destí"
+  },
+  "items": {
+   "es": [
+    "Al elegir con la ardilla qué suscripciones quitar, ahora pregunta qué hacer con ese dinero: a una meta, a la despensa o para vivir.",
+    "«A una meta»: moviendo el dedo se ve cuánto se junta en unos meses, y se crea la meta con un toque. Se puede deshacer.",
+    "La app no mueve dinero: la meta es un plan."
+   ],
+   "en": [
+    "When you choose with the squirrel which subscriptions to drop, it now asks what to do with that money: towards a goal, to the stash or just for living.",
+    "“Towards a goal”: move your finger to see how much you gather in a few months, and create the goal with one tap. You can undo it.",
+    "The app doesn't move any money: the goal is a plan."
+   ],
+   "ca": [
+    "En triar amb l'esquirol quines subscripcions treure, ara pregunta què fer amb aquests diners: a una meta, al rebost o per viure.",
+    "«A una meta»: movent el dit es veu quant es reuneix en uns mesos, i es crea la meta amb un toc. Es pot desfer.",
+    "L'app no mou diners: la meta és un pla."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Toca la ardilla de Inicio, luego «¿En qué se me va el dinero?» y «Ver cuáles han subido», y quita una. BIEN: te pregunta qué hacer con lo que ahorras. MAL: no pregunta o la cifra no es la de esa suscripción.",
+    "Toca «A una meta», mueve el dedo y pulsa «Crear la meta». BIEN: aparece una sola vez en Plan → Metas, con esa cifra al mes, redondeada a euros. MAL: sale dos veces o con otra cifra.",
+    "Repítelo y toca «Deshacer». BIEN: la meta desaparece y todo lo demás sigue igual. MAL: se queda o cambia otra cosa."
+   ],
+   "en": [
+    "Tap the squirrel on Home, then “Where is my money going?” and “See which went up”, and drop one. RIGHT: it asks what to do with what you save. WRONG: it doesn't ask, or the figure isn't that subscription's.",
+    "Tap “Towards a goal”, move your finger and press “Create the goal”. RIGHT: it appears once in Plan → Goals, with that monthly figure rounded to whole euros. WRONG: it appears twice or with another figure.",
+    "Do it again and tap “Undo”. RIGHT: the goal goes away and everything else stays the same. WRONG: it stays or something else changes."
+   ],
+   "ca": [
+    "Toca l'esquirol d'Inici, després «En què se me'n van els diners?» i «Veure quines han pujat», i treu-ne una. BÉ: et pregunta què fer amb el que estalvies. MALAMENT: no ho pregunta o la xifra no és la d'aquella subscripció.",
+    "Toca «A una meta», mou el dit i prem «Crear la meta». BÉ: surt una sola vegada a Pla → Metes, amb aquella xifra al mes, arrodonida a euros. MALAMENT: surt dues vegades o amb una altra xifra.",
+    "Repeteix-ho i toca «Desfés». BÉ: la meta desapareix i la resta continua igual. MALAMENT: s'hi queda o canvia una altra cosa."
+   ]
+  }
+ },
+ {
+  "v": "4.26.361",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Tres guías nuevas con la ardilla",
+   "en": "Three new guides with the squirrel",
+   "ca": "Tres guies noves amb l'esquirol"
+  },
+  "items": {
+   "es": [
+    "En Ajustes → Tutoriales hay tres guías más, con datos de prueba: no cambian nada de lo tuyo.",
+    "«Cada gasto en su sitio»: cambiar un gasto de categoría y poner un límite al mes a una categoría.",
+    "«Tu presupuesto y la despensa»: poner cuánto gastar al mes, ver cuánto toca al día y usar lo guardado al llegar al límite.",
+    "«Tus suscripciones»: ver cuánto se paga al mes y marcar las que ya incluye el móvil, para no contarlas dos veces."
+   ],
+   "en": [
+    "Settings → Tutorials has three more guides, with sample data: nothing of yours changes.",
+    "“Every expense in its place”: move an expense to another category and set a monthly limit for a category.",
+    "“Your budget and the pantry”: set how much to spend a month, see how much that is per day and use what's been saved when you hit the limit.",
+    "“Your subscriptions”: see what you pay a month and mark the ones your phone plan already includes, so they aren't counted twice."
+   ],
+   "ca": [
+    "A Configuració → Tutorials hi ha tres guies més, amb dades de prova: no canvien res del que és teu.",
+    "«Cada despesa al seu lloc»: canviar una despesa de categoria i posar un límit al mes a una categoria.",
+    "«El teu pressupost i el rebost»: posar quant gastar al mes, veure quant toca al dia i fer servir el que hi ha guardat en arribar al límit.",
+    "«Les teves subscripcions»: veure quant es paga al mes i marcar les que ja inclou el mòbil, per no comptar-les dues vegades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes → Tutoriales, haz «Cada gasto en su sitio». BIEN: la ardilla te lleva paso a paso y al final pone «Hecho». MAL: se para, tapa lo que señala o cambia un gasto tuyo.",
+    "Haz «Tu presupuesto y la despensa». BIEN: al acabar, tu presupuesto de Inicio es el mismo que antes. MAL: ha cambiado.",
+    "Haz «Tus suscripciones». BIEN: ves el calendario de prueba con la barra de abajo en su sitio, y tus suscripciones siguen igual. MAL: algo queda cortado o cambian las tuyas."
+   ],
+   "en": [
+    "In Settings → Tutorials, do “Every expense in its place”. RIGHT: the squirrel takes you step by step and it ends with “Done”. WRONG: it stops, covers what it points at or changes one of your expenses.",
+    "Do “Your budget and the pantry”. RIGHT: when it ends, your budget on Home is the same as before. WRONG: it has changed.",
+    "Do “Your subscriptions”. RIGHT: you see the sample calendar with the bottom bar in its place, and your subscriptions stay the same. WRONG: something is cut off or yours change."
+   ],
+   "ca": [
+    "A Configuració → Tutorials, fes «Cada despesa al seu lloc». BÉ: l'esquirol et porta pas a pas i al final posa «Fet». MALAMENT: s'atura, tapa el que assenyala o canvia una despesa teva.",
+    "Fes «El teu pressupost i el rebost». BÉ: en acabar, el teu pressupost d'Inici és el mateix que abans. MALAMENT: ha canviat.",
+    "Fes «Les teves subscripcions». BÉ: veus el calendari de prova amb la barra de baix al seu lloc, i les teves subscripcions continuen igual. MALAMENT: alguna cosa queda tallada o canvien les teves."
+   ]
+  }
+ },
+ {
+  "v": "4.26.360",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Si una actualización se queda a medias, se termina sola",
+   "en": "An interrupted update now finishes by itself",
+   "ca": "Si una actualització es queda a mitges, s'acaba sola"
+  },
+  "items": {
+   "es": [
+    "Si se va la conexión mientras la app se actualiza, sigue funcionando y la termina más tarde; si a una pantalla le falta algo, lo dice.",
+    "Al volver a Gastos sigues en la sección que dejaste, por ejemplo Suscripciones.",
+    "Si el enlace del correo se corta a medias, la app avisa de que hay que pedir otro.",
+    "Buscar «medicinas» al elegir categoría encuentra Farmacia desde el primer momento."
+   ],
+   "en": [
+    "If the connection drops while the app is updating, it keeps working and finishes later; if a screen is missing something, it tells you.",
+    "Going back to Spending keeps you in the section you left, for example Subscriptions.",
+    "If the link from the email is interrupted halfway, the app tells you to request a new one.",
+    "Searching for «medicinas» in Spanish when choosing a category finds Pharmacy right away."
+   ],
+   "ca": [
+    "Si se'n va la connexió mentre l'app s'actualitza, continua funcionant i l'acaba més tard; si a una pantalla li falta alguna cosa, ho diu.",
+    "En tornar a Despeses continues a la secció que vas deixar, per exemple Subscripcions.",
+    "Si l'enllaç del correu es talla a mitges, l'app avisa que cal demanar-ne un altre.",
+    "Buscar «medicinas» en castellà en triar categoria troba Farmàcia des del primer moment."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Actualiza a esta versión y mira Gastos, Plan y Cartera. BIEN: está todo lo tuyo, con las mismas cifras. MAL: falta algo o cambia un total.",
+    "Con conexión, toca la ardilla de Inicio y abre en Ajustes el Informe del mes y el Conversor de monedas. Luego pon el modo avión, cierra la app del todo, ábrela y repítelo. BIEN: se abren igual. MAL: una se queda en blanco.",
+    "En Gastos → Suscripciones, ve a Plan y vuelve. BIEN: sigues en Suscripciones. MAL: te lleva a Movimientos."
+   ],
+   "en": [
+    "Update to this version and look at Spending, Plan and Portfolio. RIGHT: everything is there with the same figures. WRONG: something is missing or a total changes.",
+    "While online, tap the squirrel on Home and open Month report and Currency converter in Settings. Then turn on airplane mode, close the app completely, open it and repeat. RIGHT: they open the same way. WRONG: one stays blank.",
+    "In Spending → Subscriptions, go to Plan and come back. RIGHT: you are still in Subscriptions. WRONG: it takes you to Transactions."
+   ],
+   "ca": [
+    "Actualitza a aquesta versió i mira Despeses, Pla i Cartera. BÉ: hi és tot, amb les mateixes xifres. MALAMENT: falta alguna cosa o canvia un total.",
+    "Amb connexió, toca l'esquirol d'Inici i obre a Configuració l'informe del mes i el Convertidor de monedes. Després posa el mode avió, tanca l'app del tot, obre-la i repeteix-ho. BÉ: s'obren igual. MALAMENT: una es queda en blanc.",
+    "A Despeses → Subscripcions, ves a Pla i torna. BÉ: continues a Subscripcions. MALAMENT: et porta a Moviments."
+   ]
+  }
+ },
+ {
   "v": "4.26.359",
   "d": "2026-12-25",
   "t": {
