@@ -392,6 +392,7 @@ const steps = [
   ["calendario-subs", ["node", "--test", "tests/calendario-subs.test.mjs"]],
   ["marcas-logos", ["node", "--test", "tests/marcas-logos.test.mjs"]],
   ["chat-bajas", ["node", "--test", "tests/chat-bajas.test.mjs"]],
+  ["chat-mover", ["node", "--test", "tests/chat-mover.test.mjs"]],
   ["suscripciones-deteccion", ["node", "--test", "tests/suscripciones-deteccion.test.mjs"]],
   ["dia-uno-madrid", ["node", "--test", "tests/dia-uno-madrid.test.mjs"]],
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
