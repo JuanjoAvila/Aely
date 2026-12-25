@@ -10570,7 +10570,7 @@ function preferBookedExpenses(rows,delSet){
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
 const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
-  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
+  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","bizumConcepto","gemelos",
   "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
 const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
@@ -14371,6 +14371,9 @@ function loadState(){
 
 
 // «¿Es la misma nómina?» (23/12/2026): la pregunta de Gastos y lo que se ve luego en la ficha.
+
+
+
 
 
 
@@ -36665,6 +36668,44 @@ function patchDebtFields(set, id, patch){
     })});
   });
 }
+
+/* Marcas de la pregunta del Bizum: solo la poda y la union se quedan en el arranque,
+   porque la bajada del estado las usa. El resto va en src/lazy/bizum-concepto.js. */
+const BIZUM_CONCEPTO_TTL_MS=21*864e5;
+const BIZUM_CONCEPTO_MAX=200;
+function bizumConceptoPoda(mapa,ahora){
+  ahora=ahora||Date.now();
+  const limite=ahora-BIZUM_CONCEPTO_TTL_MS, pares=[];
+  if(mapa&&typeof mapa==="object"&&!Array.isArray(mapa)){
+    Object.keys(mapa).forEach(function(k){
+      const t=Number(mapa[k]);
+      if(isFinite(t)&&t>0&&t>=limite) pares.push([k,t]);
+    });
+  }
+  if(pares.length>BIZUM_CONCEPTO_MAX){
+    pares.sort(function(a,b){ return b[1]-a[1]; });
+    pares.length=BIZUM_CONCEPTO_MAX;
+  }
+  const out={};
+  pares.forEach(function(p){ out[p[0]]=p[1]; });
+  return out;
+}
+function bizumConceptoUnion(local,nube,ahora){
+  const m={};
+  [local,nube].forEach(function(o){
+    if(!o||typeof o!=="object"||Array.isArray(o)) return;
+    Object.keys(o).forEach(function(k){
+      const t=Number(o[k]);
+      if(isFinite(t)&&t>0&&(!(k in m)||t>m[k])) m[k]=t;
+    });
+  });
+  const out=bizumConceptoPoda(m,ahora||Date.now());
+  if(local&&typeof local==="object"&&!Array.isArray(local)){
+    const lk=Object.keys(local), ok=Object.keys(out);
+    if(lk.length===ok.length&&ok.every(function(k){ return local[k]===out[k]; })) return local;
+  }
+  return out;
+}
 /* ============================================================
    TAB: DEUDAS
    ============================================================ */
@@ -49013,6 +49054,9 @@ function PaginaAparte({el,viva,de}){
   useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
   return sale;
 }
+function BizumConceptoPuerta(p){
+  return React.createElement(PuertaTrozo,{src:"bizum-concepto.js",comp:"BizumConceptoHoja",p:p});
+}
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -50113,6 +50157,8 @@ function App(){
           // Los «no es este recibo» no se pisan con la lista de quien llegó el último: clave a
           // clave gana lo más reciente que se dijo, sea ponerlo o levantarlo (`reciboNoUnion`).
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
+          if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
+          else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;
@@ -54256,6 +54302,7 @@ function App(){
       ))
     ),
     React.createElement(AskHost,null),
+    React.createElement(BizumConceptoPuerta,{state:state,set:set,onClose:function(){},bloqueada:!!(tourOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
