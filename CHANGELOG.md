@@ -1,3 +1,22 @@
+## [4.26.372] — 2026-12-26 · Candidata de beta: la cuota de una deuda sin día no se da por pagada hasta que se cobra
+
+- **Cuota sin día** (`cuotasSinDiaEnElSaldo`, 07): `monthNetForAccount` la restaba desde el día 1; lo que aún no ha salido se suma al pintar, sin guardarlo, así que un móvil con la versión anterior lee lo mismo. Inicio la daba por pagada y Recibos no.
+- **Mes sin cerrar** (`cuotasSinDiaSinCerrar`, 07; `cierreDesde`, 01): con el saldo del mes pasado y sin cuenta diaria la cuota contaba dos veces.
+- **Cargo que enlazó la app** (`cuotaSinDiaProbada`, 08): la paga solo si el mes anterior tiene el suyo y el saldo se leyó otro día posterior. Si no, sigue pendiente.
+- **Leer otro banco** (`horaDelAncla`, 07): `lastBankSync` se sella con cualquiera, y con el banco de la cuota caído el fin de mes la restaba dos veces. Manda la hora de la marca de esa cuenta (`anclaReglas`).
+- **Límites conocidos**: si no se puede probar qué mes paga el cargo, el previsto queda una cuota por debajo hasta marcarlo a mano o poner el día.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.371] — 2026-12-26 · Candidata de beta: el cajero y el sobre de efectivo cuadran, también desde otro móvil
+
+- **Cajero** (`applySaqueCajero`, 00): en la cuenta diaria el apunte ya resta, así que no se baja además su base; en las demás baja una sola cuenta. Antes, sacar 50 de 1.000 dejaba 900.
+- **Borrar, deshacer o corregir un saque** (`saquesAlDia`, 00, desde el `set` de 11): el saque queda apuntado en las cuentas que movió (`accounts[].saques`) y sobre y banco se mueven juntos. La fila que borró el otro móvil se quita también aquí: la unión de gastos solo suma, y el banco la seguía restando con el sobre ya bajado.
+- **Efectivo** (`ensureEfectivoAccount`, 00): la base compensa lo gastado antes de crearlo.
+- **Cierre de mes** (`reconcileTR`, 01): las demás cuentas cierran aunque no haya diaria. Los meses viejos no se cierran: `cierreSinDiaria` dice desde cuándo.
+- **Importar histórico** (`src/lazy/import-banco.js`): deshacer quita los recibos que creó el lote.
+- **Límites conocidos**: los saques de versiones anteriores no se reparan; con el mes ya cerrado, borrar el saque deja el dinero en el sobre.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.370] — 2026-12-26 · Candidata de beta: Sentry con lo que se usa, y pruebas que fallaban a ratos
 
 - **`public/vendor/sentry.bundle.min.js`** pasa de 351 a 73 KB (94 KB menos por la red): entraba por el índice del paquete y arrastraba grabación de pantalla, opiniones y trazas, que la app no usa. Los avisos de errores son los mismos (PR 372).

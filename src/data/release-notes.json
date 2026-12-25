@@ -1,5 +1,96 @@
 [
  {
+  "v": "4.26.372",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Las cuotas sin día, en su sitio",
+   "en": "Payments with no set day, sorted",
+   "ca": "Les quotes sense dia, al seu lloc"
+  },
+  "items": {
+   "es": [
+    "Si una deuda no tiene día de cobro, su cuota sale como pendiente hasta que se paga, igual en Inicio y en Recibos.",
+    "El saldo de tu cuenta ya no baja por esa cuota antes de que se cobre.",
+    "Lo que puedes gastar aparta esa cuota mientras falte por salir."
+   ],
+   "en": [
+    "If a debt has no payment day, its payment shows as pending until it's paid, the same in Home and in Bills.",
+    "Your account balance no longer drops for that payment before it's charged.",
+    "What you can spend sets that payment aside while it's still to come."
+   ],
+   "ca": [
+    "Si un deute no té dia de cobrament, la seva quota surt com a pendent fins que es paga, igual a Inici i a Rebuts.",
+    "El saldo del teu compte ja no baixa per aquesta quota abans que es cobri.",
+    "El que pots gastar aparta aquesta quota mentre falti per sortir."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira en Plan una deuda sin día de cobro que no se haya cobrado este mes. BIEN: sale pendiente en Recibos y también en Inicio. MAL: en uno sale pagada y en el otro no.",
+    "Compara el saldo de su cuenta en Cartera con el de tu banco. BIEN: es el mismo. MAL: la app enseña justo una cuota de más o de menos.",
+    "Marca el cargo de este mes como cuota de esa deuda. BIEN: pasa a pagada en los dos sitios. MAL: sigue pendiente, o el saldo baja dos veces."
+   ],
+   "en": [
+    "In Plan, look at a debt with no payment day that hasn't been charged this month. RIGHT: it shows as pending in Bills and in Home. WRONG: it's paid in one and not in the other.",
+    "Compare its account balance in Portfolio with your bank's. RIGHT: they match. WRONG: the app is off by exactly one payment.",
+    "Mark this month's charge as that debt's payment. RIGHT: it turns to paid in both places. WRONG: it stays pending, or the balance drops twice."
+   ],
+   "ca": [
+    "Mira a Pla un deute sense dia de cobrament que no s'hagi cobrat aquest mes. BÉ: surt pendent a Rebuts i també a Inici. MALAMENT: en un surt pagat i a l'altre no.",
+    "Compara el saldo del seu compte a Cartera amb el del teu banc. BÉ: és el mateix. MALAMENT: l'app ensenya just una quota de més o de menys.",
+    "Marca el càrrec d'aquest mes com a quota d'aquell deute. BÉ: passa a pagada als dos llocs. MALAMENT: segueix pendent, o el saldo baixa dues vegades."
+   ]
+  }
+ },
+ {
+  "v": "4.26.371",
+  "d": "2026-12-26",
+  "t": {
+   "es": "El cajero y tu efectivo, cuadrados",
+   "en": "Cash withdrawals that add up",
+   "ca": "El caixer i el teu efectiu, quadrats"
+  },
+  "items": {
+   "es": [
+    "Sacar dinero del cajero resta una sola vez de tu cuenta y suma en Efectivo.",
+    "Si borras o corriges ese apunte, la cuenta y el efectivo se ajustan los dos, también desde otro móvil.",
+    "Al crear Efectivo, el dinero que cuentas es el que se ve, aunque ya hubieras gastado en metálico ese mes.",
+    "Deshacer una importación de meses anteriores quita también los recibos que creó."
+   ],
+   "en": [
+    "Withdrawing cash is taken from your account just once and added to Cash.",
+    "If you delete or correct that entry, both your account and your cash are adjusted, from another phone too.",
+    "When you create Cash, the amount you count is the amount you see, even if you had already spent cash that month.",
+    "Undoing an import of past months also removes the bills it created."
+   ],
+   "ca": [
+    "Treure diners del caixer resta una sola vegada del teu compte i suma a Efectiu.",
+    "Si esborres o corregeixes aquest apunt, el compte i l'efectiu s'ajusten tots dos, també des d'un altre mòbil.",
+    "En crear Efectiu, els diners que comptes són els que es veuen, encara que ja haguessis gastat en metàl·lic aquell mes.",
+    "Desfer una importació de mesos anteriors també treu els rebuts que va crear."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Apunta un saque del cajero de 20 €. BIEN: tu cuenta baja 20 y Efectivo sube 20. MAL: baja 40, o Efectivo no sube.",
+    "Corrige ese saque a 10 € y luego bórralo. BIEN: la cuenta y Efectivo vuelven a como estaban. MAL: uno de los dos se queda cambiado.",
+    "Apunta otro y bórralo desde otro móvil. BIEN: los dos móviles enseñan lo mismo que antes del saque. MAL: falta o sobra dinero en uno."
+   ],
+   "en": [
+    "Add a €20 cash withdrawal. RIGHT: your account goes down 20 and Cash goes up 20. WRONG: it goes down 40, or Cash doesn't go up.",
+    "Correct it to €10 and then delete it. RIGHT: the account and Cash go back to where they were. WRONG: one of them stays changed.",
+    "Add another one and delete it from another phone. RIGHT: both phones show the same as before the withdrawal. WRONG: money is missing or extra on one of them."
+   ],
+   "ca": [
+    "Apunta un reintegrament del caixer de 20 €. BÉ: el teu compte baixa 20 i Efectiu puja 20. MALAMENT: baixa 40, o Efectiu no puja.",
+    "Corregeix-lo a 10 € i després esborra'l. BÉ: el compte i Efectiu tornen a com estaven. MALAMENT: un dels dos es queda canviat.",
+    "Apunta'n un altre i esborra'l des d'un altre mòbil. BÉ: els dos mòbils ensenyen el mateix que abans. MALAMENT: hi falten o hi sobren diners en un."
+   ]
+  }
+ },
+ {
   "v": "4.26.370",
   "d": "2026-12-26",
   "t": {

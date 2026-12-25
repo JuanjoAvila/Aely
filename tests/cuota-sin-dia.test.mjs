@@ -1,0 +1,189 @@
+// Una deuda antigua guardada sin día de cobro (PR 337): Recibos la espera y el resto de la app la
+// daba por pagada desde el día 1, con el saldo ya bajado. Tabla cerrada, cuota de 60 y 800 en la cuenta:
+//   sin cargo ni lectura del mes ........ pendiente, saldo 800, 740 al acabar el mes
+//   saldo tecleado o leído este mes ..... pendiente, el saldo que se tecleó o leyó
+//   cargo marcado a mano como cuota ..... pagada, saldo 740
+//   cargo enlazado solo por el motor .... pendiente, salvo con el cargo del mes anterior y el saldo leído otro día posterior
+//   al cerrar el mes .................... el saldo la resta, como un recibo sin día
+//   con día puesto ...................... como siempre
+// Datos inventados; reloj de diciembre de 2026. Corre también con TZ=UTC.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
+
+let AHORA=0;
+const reloj=(dia,mes=12,anyo=2026)=>{ AHORA=new Date(anyo,mes-1,dia,12).getTime(); };
+const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
+const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>JSON.parse(read("src/build-order.json")).map(f=>read("src/modules/"+f)).join("\n")));
+c.Date=class extends Date { constructor(...a){ super(...(a.length?a:[AHORA])); } static now(){ return AHORA; } };
+const main=read("src/modules/11-app-main.js").replaceAll("\r\n","\n"),ini=main.indexOf("const totals=useMemo(()=>{"),fin=main.indexOf("\n\n  const budgetMonth=",ini);
+assert(ini>=0&&fin>ini,"callback real de totals");
+const totalsDe=vm.runInNewContext("(function(state,calendarDay){"+main.slice(ini,fin)+";return totals;})",c);
+const wi=main.indexOf("const widgetSafeLiq=(function(){"),wf=main.indexOf("})();",wi);
+assert(wi>=0&&wf>wi,"lo disponible que se manda al widget");
+const widgetDe=vm.runInNewContext("(function(state,totals,trAccW,widgetSinLeer){"+main.slice(wi,wf)+"})();return widgetSafeLiq;})",c);
+
+const Y=2026,M=12,YM=Y*12+M;
+const iso=(dia,mes=12)=>new Date(2026,mes-1,dia,9).toISOString();
+const deuda=x=>Object.assign({id:"loan",name:"Préstamo sintético",value:6000,monthly:60,account:"sabadell",asOf:YM-1},x);
+const cuenta=x=>Object.assign({id:"sb",ent:"sabadell",name:"Cuenta sintética",role:"fijos",value:800},x);
+const estado=x=>Object.assign({debts:[deuda()],accounts:[cuenta()],expenses:[],fixed:[],flows:[],oneoffs:[],bankTx:[],deleted:[],goals:[],
+  investments:[],assets:[],aportaciones:[],obAccounts:[],settings:{expenseBanks:[]},_dynBalAnchored:true,_netoUnaCuenta:true},x);
+const cargo=x=>Object.assign({id:"ch",merchant:"Prestamista sintético",obName:"Prestamista sintético",amount:60,date:"2026-12-09",ent:"sabadell",category:"deudas",source:"ob",status:"BOOK",debtId:"loan"},x);
+const saldo=s=>c.saldoCuentaMostrada(s.accounts[0],c.insumosSaldoGasto(s));
+const foto=(s,dia=10)=>{
+  reloj(dia); const T=totalsDe(s,"2026-12-"+String(dia).padStart(2,"0")),p=c.planChargesMonth(s,M,Y,dia);
+  return {recibos:p.pendingBillsTotal,pagada:c.isDebtPaidThisMonth(s.debts[0],dia,s,Y,M),saldo:T.bankBal.sabadell,inicio:T.pendingThisMonth,
+    fin:T.projectedByBank.sabadell,llega:c.planCoverState(T,"sabadell",0,p.pendingBills).min};
+};
+const PENDIENTE={recibos:60,pagada:false,saldo:800,inicio:60,fin:740,llega:740};
+
+test("control: con día 20, aún por llegar, todos dicen pendiente",()=>assert.deepEqual(foto(estado({debts:[deuda({day:20})]})),PENDIENTE));
+for(const [nombre,day] of [["sin el campo",undefined],["null",null],["cero",0]])
+  test("sin día ("+nombre+") y sin cargo: pendiente en todas partes y el saldo no baja",()=>assert.deepEqual(foto(estado({debts:[deuda({day})]})),PENDIENTE));
+test("con día 1 puesto no cambia nada: pagada por calendario",()=>{
+  const f=foto(estado({debts:[deuda({day:1})]})); assert.equal(f.pagada,true); assert.equal(f.saldo,740); });
+test("con pago final, el saldo tampoco baja la última cuota ni su final",()=>{
+  const s=estado({debts:[deuda({months:3,balloon:500,value:680,asOf:YM-1})]}); reloj(10); assert.equal(saldo(s),800); });
+
+test("saldo tecleado este mes: es el de hoy, no se le devuelve la cuota",()=>{
+  const s=estado({accounts:[cuenta({value:860,saldoLeidoAt:iso(5)})]});
+  assert.deepEqual(foto(s),PENDIENTE); });
+test("tecleado el mes pasado y ya cerrado: la cuota de este mes sigue por salir",()=>
+  assert.deepEqual(foto(estado({trAnchor:"2026-12",accounts:[cuenta({saldoLeidoAt:iso(20,11)})]})),PENDIENTE));
+for(const typed of [800,650.25]) test("teclear "+typed+" en la app enseña "+typed+", ahora y el mes que viene se cierra con la cuota",()=>{
+  reloj(10); const s=estado(), a=s.accounts[0];
+  const n=c.manualBalanceWrite(s,[{id:"sb",typed,expected:c.manualBalanceTarget(a)}]);
+  assert.equal(Math.round(saldo(n)*100),Math.round(typed*100));
+  assert.equal(c.isDebtPaidThisMonth(n.debts[0],10,n,Y,M),false); });
+
+const enlace=(bal,dia)=>[{aspsp:"Banco Sabadell",ok:true,balanceAt:iso(dia),accounts:[{uid:"u1",iban:"ES00SINTETICA0001",ok:true,balanceOk:true,balanceAt:iso(dia),
+  balances:[{type:"CLBD",amount:String(bal),currency:"EUR"}]}]}];
+const lee=(s,bal,dia)=>{ reloj(dia); return Object.assign({},c.applyBankBalances(s,enlace(bal,dia)).state,{lastBankSync:AHORA,obBalAt:{"Banco Sabadell":iso(dia)}}); };
+test("leído por el banco este mes: enseña lo del banco y la cuota sigue por salir",()=>{
+  const s=lee(estado(),800,9); assert.deepEqual(foto(s),PENDIENTE); });
+test("un ancla que dejó la versión anterior este mes no sube al actualizar",()=>{
+  // 860 = 800 del banco + los 60 que la versión anterior ya restaba al anclar.
+  const s=estado({accounts:[cuenta({value:860,bankIban:"ES00SINTETICA0001",balSaldo:800})],lastBankSync:Date.parse(iso(9))});
+  assert.equal(foto(s).saldo,800); });
+test("con rastro del banco y sin saber cuándo se leyó, no se devuelve nada",()=>{
+  const s=estado({accounts:[cuenta({value:860,bankIban:"ES00SINTETICA0001",balSaldo:800})]});
+  assert.equal(foto(s).saldo,800); });
+test("una respuesta del banco de ayer aplicada el día 1 se enseña tal cual",()=>{
+  reloj(1); const l=enlace(800,1); l[0].balanceAt=l[0].accounts[0].balanceAt=iso(30,11);
+  const s=Object.assign({},c.applyBankBalances(estado(),l).state,{lastBankSync:AHORA}); assert.equal(saldo(s),800); });
+
+test("cargo marcado a mano como cuota: pagada en Recibos y en Inicio, y el saldo la resta una vez",()=>{
+  const s=estado({expenses:[cargo({debtManual:true})]});
+  assert.deepEqual(foto(s),{recibos:0,pagada:true,saldo:740,inicio:0,fin:740,llega:740});
+  assert.equal(c.debtPaymentState(s,s.debts[0],Y,M,10).day,9); });
+test("la marca paga el mes de su cargo y ningún otro",()=>{
+  const s=estado({expenses:[cargo({debtManual:true,date:"2026-11-28"})]}); reloj(10);
+  assert.equal(c.debtPaymentState(s,s.debts[0],Y,11,30).paid,true); assert.equal(foto(s).pagada,false); });
+test("enlazado solo por el motor: el mes no se adivina e Inicio dice lo mismo que Recibos",()=>
+  assert.deepEqual(foto(estado({expenses:[cargo()]})),PENDIENTE));
+test("cargo futuro, pendiente o apuntado a mano no la paga",()=>{
+  for(const x of [{date:"2026-12-20"},{status:"PDNG"},{source:"manual"}]) assert.equal(foto(estado({expenses:[cargo(Object.assign({debtManual:true},x))]})).pagada,false,JSON.stringify(x)); });
+
+test("al cerrar el mes el saldo la resta, y el mes nuevo empieza sin restar la suya",()=>{
+  reloj(2,1,2027);
+  const s=c.reconcileTR(estado({trAnchor:"2026-12",accounts:[cuenta(),{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]}));
+  assert.equal(s.accounts[0].value,740); assert.equal(saldo(s),740); });
+test("un estado que guardaba el saldo de hoy lo sigue enseñando tras anclarlo",()=>{
+  reloj(10); const s=estado({}); delete s._dynBalAnchored; delete s._netoUnaCuenta;
+  assert.equal(saldo(c.migrate(s)),800); });
+/* LEÍDO O TECLEADO EL MES PASADO, SIN CUENTA DIARIA (revisión de la 379, 25/12/2026). El `value` lleva sumada
+   la cuota de noviembre hasta que noviembre se cierra: sumar además la de diciembre enseñaba 860 (900 con dos). */
+const DEUDAS={ "una deuda":[60,()=>[deuda({asOf:YM-2})]], "dos deudas":[100,()=>[deuda({asOf:YM-2}),deuda({id:"l2",name:"Segundo sintético",monthly:40,asOf:YM-2})]],
+  "globo en su último mes":[60,()=>[deuda({months:2,balloon:500,value:620,asOf:YM-2})],500], "última cuota":[60,()=>[deuda({months:2,value:120,asOf:YM-2})]] };
+const noviembre=(debts,banco,extra)=>{ reloj(20,11);
+  const s=estado(Object.assign({debts,trAnchor:"2026-11"},extra));
+  if(!banco) return c.manualBalanceWrite(s,[{id:"sb",typed:800,expected:c.manualBalanceTarget(s.accounts[0])}]);
+  const l=enlace(800,20); l[0].balanceAt=l[0].accounts[0].balanceAt=iso(20,11);
+  return Object.assign({},c.applyBankBalances(s,l).state,{lastBankSync:AHORA,obBalAt:{"Banco Sabadell":iso(20,11)}}); };
+const abre=(s,dia,mes=12,anyo=2026)=>{ reloj(dia,mes,anyo); return c.reconcileTR(structuredClone(s)); };
+for(const [nombre,[cuota,debts,final=0]] of Object.entries(DEUDAS)) for(const banco of [false,true]){
+  const de=nombre+", "+(banco?"leída del banco":"tecleada")+" en noviembre";
+  const DIC={recibos:cuota+final,pagada:false,saldo:800,llega:800-cuota-final};
+  // La última cuota sin día no entra en `fin` tampoco en las versiones anteriores: aquí se mira en las demás.
+  if(!nombre.includes("últim")) DIC.fin=800-cuota;
+  const mira=(s,dia)=>{ const f=foto(s,dia); return Object.fromEntries(Object.keys(DIC).map(k=>[k,f[k]])); };
+  test(de+": 800 al abrir en diciembre, también la primera vez tras actualizar",()=>{
+    for(const extra of [{cierreSinDiaria:"2026-11"},{}]) assert.deepEqual(mira(abre(noviembre(debts(),banco,extra),10),10),DIC,JSON.stringify(extra)); });
+  test(de+": 800 con la app abierta al cambiar de mes, antes de cerrar",()=>{
+    for(const extra of [{cierreSinDiaria:"2026-11"},{}]) assert.deepEqual(mira(noviembre(debts(),banco,extra),1),DIC,JSON.stringify(extra)); });
+}
+for(const banco of [false,true]) test("en enero la cuota de diciembre ya ha salido y la de enero no, "+(banco?"leída":"tecleada"),()=>{
+  const s=noviembre(DEUDAS["una deuda"][1](),banco,{cierreSinDiaria:"2026-11"});
+  assert.equal(saldo(abre(s,3,1,2027)),740); assert.equal(saldo(abre(abre(s,10),3,1,2027)),740);
+  // La penúltima de un plazo se resta al cerrar aunque la deuda ya haya acabado.
+  const u=noviembre(DEUDAS["última cuota"][1](),banco,{cierreSinDiaria:"2026-11"});
+  assert.equal(saldo(abre(u,3,1,2027)),800); assert.equal(saldo(abre(abre(u,10),3,1,2027)),800);
+  // Recién actualizada no se cierran meses de antes: se queda en lo que enseñaba, y desde ahí sigue.
+  const v=noviembre(DEUDAS["una deuda"][1](),banco,{}),ene=abre(v,3,1,2027);
+  assert.equal(saldo(ene),800); assert.equal(saldo(abre(ene,3,2,2027)),740); assert.equal(saldo(abre(abre(v,10),3,1,2027)),740); });
+test("sin noviembre cerrado, marcar la cuota de diciembre la resta una vez",()=>{
+  const s=abre(noviembre([deuda({asOf:YM-2})],false,{}),10); s.expenses=[cargo({debtManual:true})]; assert.equal(saldo(s),740); });
+test("recién actualizada y sin saber cuándo se tecleó, no se suma nada",()=>{
+  const s=abre(estado({trAnchor:"2026-08",accounts:[cuenta({value:860})]}),10); assert.equal(saldo(s),800); });
+test("con cuenta diaria, antes de cerrar noviembre también enseña 800, y 800 al cerrarlo",()=>{
+  const s=noviembre([deuda({asOf:YM-2})],false,{}); s.accounts=s.accounts.concat([{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]);
+  reloj(1); assert.equal(saldo(s),800); assert.equal(saldo(abre(s,1)),800); });
+
+/* EL CARGO QUE ENLAZÓ LA APP PAGA LA CUOTA SIN DÍA SOLO CON DOS PRUEBAS (25/12/2026): el mes anterior ya tiene el
+   suyo, y el saldo se leyó otro día posterior al cargo. Si falta una, sigue pendiente. */
+const NOV=cargo({id:"nov",date:"2026-11-10"});
+const seis=(expenses,bal,dia,extra,hoy=10)=>{ const s=lee(estado(Object.assign({trAnchor:"2026-12",cierreSinDiaria:"2026-12",debts:[deuda({asOf:YM-2})],expenses},extra)),bal,dia);
+  const f=foto(s,hoy); f.widget=widgetDe(s,totalsDe(s,"2026-12-"+hoy),s.accounts[0],false); return f; };
+const pagada=x=>({recibos:0,pagada:true,saldo:x,inicio:0,fin:x,llega:x,widget:x}), espera=x=>({recibos:60,pagada:false,saldo:x,inicio:60,fin:x-60,llega:x-60,widget:x-60});
+test("con el cargo de noviembre y el saldo leído después del de diciembre, pagada en los cuatro sitios",()=>{
+  assert.deepEqual(seis([NOV,cargo()],740,10),pagada(740));
+  assert.deepEqual(seis([cargo({id:"nov",date:"2026-11-28"}),cargo({date:"2026-12-01"})],740,2),pagada(740),"28/11 y 1/12");
+  assert.deepEqual(seis([cargo({id:"nov",date:"2026-11-10",debtManual:true}),cargo()],740,10),pagada(740),"noviembre marcado a mano"); });
+test("saldo leído antes del cargo o el mismo día: sigue por salir",()=>{
+  assert.deepEqual(seis([NOV,cargo()],800,8),espera(800)); assert.deepEqual(seis([NOV,cargo()],740,9),espera(740)); });
+for(const [nombre,filas] of Object.entries({"sin cargo de noviembre":[cargo()],"el de noviembre llegó tarde, el 1/12":[cargo({date:"2026-12-01"})],
+  "solo el de noviembre":[NOV],"dos en noviembre":[NOV,cargo({id:"n2",date:"2026-11-28"})],"dos en diciembre":[NOV,cargo(),cargo({id:"d2",date:"2026-12-03"})],
+  "noviembre sin la cuota entera":[Object.assign({},NOV,{amount:15}),cargo()],"diciembre de 59":[NOV,cargo({amount:59})],
+  "posible repetido":[NOV,cargo({possibleDup:true})],"noviembre posible repetido":[Object.assign({},NOV,{possibleDup:true}),cargo()],
+  "desenlazado":[NOV,cargo({debtId:undefined})],"pendiente en el banco":[NOV,cargo({status:"PDNG"})],"apuntado a mano":[NOV,cargo({source:"manual"})],"cobrado en otro banco":[NOV,cargo({ent:"caixabank"})]}))
+  test("no paga la cuota sin día: "+nombre,()=>assert.deepEqual(seis(filas,740,10),espera(740)));
+test("no paga la cuota sin día: borrado, en diciembre o en noviembre",()=>{
+  for(const x of [cargo(),NOV]) assert.deepEqual(seis([NOV,cargo()],740,10,{deleted:[c.keyOfExpense(x)]}),espera(740)); });
+test("marcada a mano sigue pagada sin noviembre ni lectura posterior",()=>
+  assert.deepEqual(seis([cargo({debtManual:true})],740,9),pagada(740)));
+test("sin ninguna lectura del saldo no se decide",()=>
+  assert.equal(foto(estado({debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()]})).pagada,false));
+test("tecleado al día siguiente del cargo vale como lectura",()=>{
+  reloj(10); const s=estado({debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()],trAnchor:"2026-12"});
+  const n=c.manualBalanceWrite(s,[{id:"sb",typed:740,expected:c.manualBalanceTarget(s.accounts[0])}]);
+  const f=foto(n); assert.equal(f.saldo,740); assert.equal(f.fin,740); assert.equal(f.pagada,true); });
+test("pagada así, al cerrar diciembre se resta una sola vez",()=>{
+  const s=lee(estado({trAnchor:"2026-12",cierreSinDiaria:"2026-12",debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()]}),740,10);
+  reloj(3,1,2027); assert.equal(saldo(c.reconcileTR(s)),740); });
+/* LA ÚLTIMA SINCRONIZACIÓN NO TOCÓ ESTA CUENTA (aviso de Chatin, 25/12/2026). `lastBankSync` se sella al leer
+   cualquier banco: con noviembre cerrado y Sabadell sin contestar, leer CaixaBank bajaba el saldo a 740 y el fin de mes a 680. */
+const dosBancos=()=>noviembre([deuda({asOf:YM-2})],true,{accounts:[cuenta(),{id:"ca",ent:"caixabank",role:"fijos",value:100,bankIban:"ES00SINTETICA0002"},
+  {id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]});
+const leeOtro=(s,dia)=>{ reloj(dia); const l=[{aspsp:"CaixaBank",ok:true,balanceAt:iso(dia),accounts:[{uid:"u2",iban:"ES00SINTETICA0002",ok:true,balanceOk:true,balanceAt:iso(dia),
+  balances:[{type:"CLBD",amount:"100",currency:"EUR"}]}]}]; return Object.assign({},c.applyBankBalances(s,l).state,{lastBankSync:AHORA}); };
+test("leer otro banco, o una respuesta sin saldos, no mueve esta cuenta",()=>{
+  const s=abre(dosBancos(),10); assert.equal(s.accounts[0].value,800); assert.deepEqual(foto(s),PENDIENTE);
+  assert.deepEqual(foto(leeOtro(s,10)),PENDIENTE); assert.deepEqual(foto(leeOtro(leeOtro(s,9),10)),PENDIENTE);
+  assert.deepEqual(foto(Object.assign({},s,{lastBankSync:AHORA})),PENDIENTE); });
+test("y cuando sí se lee la suya, manda lo que dice el banco",()=>{
+  const s=lee(leeOtro(abre(dosBancos(),9),9),800,10); assert.equal(s.accounts[0].value,860); assert.deepEqual(foto(s),PENDIENTE);
+  assert.deepEqual(foto(leeOtro(s,14),14),PENDIENTE); });
+
+test("efectivo del puente de Trade Republic: se enseña el que llega",()=>{
+  reloj(10); const s=estado({debts:[deuda({account:"trade_republic"})],accounts:[cuenta({ent:"trade_republic",role:"ambos",spendFrom:true,inject:0,monthlyInvest:0})]});
+  const i=c.insumosSaldoGasto(s), n=c.applyTrCash(s,900,Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}));
+  assert.equal(saldo(s),800); assert.equal(saldo(n),900); });
+test("cambiar de rol no mueve el saldo",()=>{
+  reloj(10); const s=estado(),i=c.insumosSaldoGasto(s),t=Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest});
+  const n=c.applyAccountRole(s,t,"sb","ambos"); assert.equal(saldo(n),800); });
+test("«Puedes gastar» del widget aparta la cuota que falta",()=>{
+  const s=estado(); reloj(10); const T=totalsDe(s,"2026-12-10");
+  assert.equal(widgetDe(s,T,s.accounts[0],false),740); });
