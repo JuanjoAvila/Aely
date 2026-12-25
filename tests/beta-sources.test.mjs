@@ -7016,7 +7016,7 @@ test("Catálogo249 histórico conserva las siete tandas sin veredicto, abre beta
   const current=betaRevision(nueva,source,undefined,scopes[nueva]);
   assert.ok(current.web);assert.equal(current.native,undefined);assert.equal(current.edge,undefined,"solo web");
   // Mutantes sobre la fuente real: la fecha final, la regla del traspaso, la cabecera y los pasos reabren la tanda.
-  for(const [file,a] of [[V09,"function Debts("],[M8,"function deudaAPlazos("],[M8,"function traspasoPropioDerivado("],[G4,"function GastosCabecera("],["src/lazy/recibo-pasos.js","function ReciboPasos("]]){
+  for(const [file,a] of [[V09,"function Debts("],[M8,"function deudaAPlazos("],[M8,"function traspasoPropioDerivado("],[G4,"function GastosCabecera("],[V14,"function ReciboPasos("]]){
     assert.equal(source(file).split(a).length,2,"mutante sobre fuente real: "+a);
     // Dentro del cuerpo: el primer «{» de una firma con destructuring es el de los parámetros.
     const i=source(file).indexOf("){",source(file).indexOf(a))+2;

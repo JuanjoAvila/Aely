@@ -46,10 +46,8 @@ async function tusRecibos(page) {
   await expect(page.locator('[data-bills-manage] [data-act="bill-add"]').first()).toBeVisible();
 }
 const anade = (page) => page.locator('[data-bills-manage] [data-act="bill-add"]').first().click();
-async function edita(page) {
-  await page.locator('[data-bills-manage] [data-bill-id="luz"]').first().click();
-  await ficha(page).locator('[data-act="editar"]').click();
-}
+// En Tus recibos, tocar la fila entra directo a editar; la ficha de en medio solo sale en Recibos.
+const edita = (page) => page.locator('[data-bills-manage] [data-bill-id="luz"]').first().click();
 async function abreLosDos(page) {
   await anade(page);
   await expect(hoja(page)).toHaveAttribute("data-paso", "0", { timeout: 15_000 });
@@ -93,9 +91,10 @@ test("sin la pieza: lo dice, no escribe nada, y reintentar con red la abre", asy
   await expect(aviso(page)).toBeVisible({ timeout: 20_000 });
   await expect(hoja(page)).toHaveCount(0);
   // Reintentar todavía sin red: vuelve a decirlo.
+  // Se marca el que hay, porque sin red el nuevo sale casi al instante y nunca se ven cero.
+  await aviso(page).evaluate((el) => { el.dataset.viejo = "1"; });
   await aviso(page).locator(".btn-primary").click();
-  await expect(aviso(page)).toHaveCount(0);
-  await expect(aviso(page)).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".askback:not([data-viejo])")).toBeVisible({ timeout: 20_000 });
   expect(await guardado(page), "nada escrito").toBe(antes);
   await context.setOffline(false);
   await aviso(page).locator(".btn-primary").click();
