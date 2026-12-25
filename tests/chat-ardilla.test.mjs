@@ -46,7 +46,7 @@ if(nMut!==""){ const [a,b]=MUT[+nMut]; assert.ok(cifrasJs.includes(a)||pregJs.in
 
 function motor(ahora){
   const c=cargarMotor(null,ahora);
-  vm.runInContext("var React=this.React||{createElement:function(){}};\n"+fs.readFileSync(new URL("../src/modules/16-help-assistant.js",import.meta.url),"utf8"),c);
+  vm.runInContext("var React=this.React||{createElement:function(){}};\n"+fs.readFileSync(new URL("../src/modules/16-help-assistant.js",import.meta.url),"utf8")+"\n"+lee("ayuda.js"),c);
   vm.runInContext(cifrasJs+"\nthis.eur0=eur0; this.catOf=catOf; var PREG={}, FIN=null; window.MC_CHAT={fin:function(){ return FIN; },cifras:chatCifras,estado:function(){ return ESTADO; },pregunta:function(id,texto,fn){ PREG[id]=fn; }};\n"+pregJs,c);
   return c;
 }
