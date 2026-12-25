@@ -886,6 +886,8 @@ con el día 1, como en las versiones anteriores; `cuotasSinDiaEnElSaldo` suma al
 solo si el `value` viene de antes de este mes. Al cerrar el mes la cuota se resta, como un recibo sin día.
 Si el mes en que se ancló sigue sin cerrar, el `value` lleva aún aquella cuota y se descuenta (`cuotasSinDiaSinCerrar`):
 pasa entre el cambio de mes y el cierre, y al actualizar sin cuenta diaria, porque el cierre salta esos meses (`cierreDesde`).
+Con qué mes se ancló cada cuenta lo dice `anclaReglas.ap`, la hora en que se aplicó su saldo (`horaDelAncla`, 07), y no `lastBankSync`,
+que se sella al leer cualquier banco. Sin `ap` (versiones anteriores a la 4.26.372) se deduce comparando el `value` con el saldo que dio el banco.
 
 Inicio y la clasificación de fijos de Plan usan `fixedPaymentState` para separar fecha prevista
 y evidencia de pago (INC-3009-01). Un cargo BOOK hasta hoy, del banco y mes, con nombre/importe
@@ -1205,7 +1207,7 @@ lo modelado, toque o no este mes.
 **Cerrar el mes sin cuenta de gasto diario** (24/12/2026). `reconcileTR` cierra las demás cuentas aunque no haya ninguna diaria.
 `cierreSinDiaria` guarda hasta qué mes cerró esta regla y solo vale si coincide con `trAnchor`: si no, no se cierra lo de antes y
 se cuenta desde el mes en curso, porque las versiones anteriores dejaban el ancla parada y los saldos se corregían a mano.
-En ese caso `cierreDesde` guarda el primer mes que sí se cierra: lo anterior quedó sin restar del `value`.
+En ese caso `cierreDesde` guarda los meses saltados («primero/siguiente al último»): quedaron sin restar del `value`; los de antes sí se cerraron.
 
 **El cargo de un recibo entra en Gastos, sin contar (12/10/2026).** El cargo del banco que
 casa con un recibo o un puntual del Plan ya no se descarta: entra con `reciboId`, en el sync

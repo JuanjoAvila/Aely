@@ -3903,7 +3903,7 @@ function reconcileTR(s){
   const leidaMes=new Map();
   if(!acc){
     // Lo saltado se apunta: el `value` sigue con lo que se le sumó al anclarlo (`cuotasSinDiaSinCerrar`, 07).
-    if(s.cierreSinDiaria!==anchor){ if(anchor!==cmKey) s.cierreDesde=cmKey; anchor=cmKey; }
+    if(s.cierreSinDiaria!==anchor){ if(anchor!==cmKey) s.cierreDesde=anchor+"/"+cmKey; anchor=cmKey; }
     s.accounts.forEach(function(a){ const t=saldoLeidoDelBanco(s, a.ent, a); if(t>0) leidaMes.set(a, mkOf(new Date(t))); });
   }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;
@@ -3995,7 +3995,7 @@ function reconcileTR(s){
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
-  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
+  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, a.anclaReglas.ap); });
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));

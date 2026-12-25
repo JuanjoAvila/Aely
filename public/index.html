@@ -13720,7 +13720,7 @@ function reconcileTR(s){
   const leidaMes=new Map();
   if(!acc){
     // Lo saltado se apunta: el `value` sigue con lo que se le sumó al anclarlo (`cuotasSinDiaSinCerrar`, 07).
-    if(s.cierreSinDiaria!==anchor){ if(anchor!==cmKey) s.cierreDesde=cmKey; anchor=cmKey; }
+    if(s.cierreSinDiaria!==anchor){ if(anchor!==cmKey) s.cierreDesde=anchor+"/"+cmKey; anchor=cmKey; }
     s.accounts.forEach(function(a){ const t=saldoLeidoDelBanco(s, a.ent, a); if(t>0) leidaMes.set(a, mkOf(new Date(t))); });
   }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;
@@ -13812,7 +13812,7 @@ function reconcileTR(s){
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
-  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
+  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t, a.anclaReglas.ap); });
   // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
   // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
   s.trAnchor=mkOf(ahoraDelSaldo(s));
@@ -26889,20 +26889,21 @@ function anclaConReglas(a, r){
   const m=a&&a.anclaReglas;
   return !!m&&typeof m==="object"&&Number(m.r)>=(r==null?ANCLA_REGLAS:r)&&Math.abs((Number(m.v)||0)-(Number(a.value)||0))<=0.005;
 }
-function selloAncla(value, t){ return {r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}; }
+// `ap` (ms): cuándo aplicó el móvil esa lectura, que es con qué mes se ancló (`horaDelAncla`). Quien la renueva la pasa.
+function selloAncla(value, t, ap){ return Object.assign({r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}, ap>0?{ap:ap}:null); }
 /* La cuenta con otro `value` que NO cambia con qué reglas se ancló (desplazar para conservar lo pintado,
    pasarse el neto entre hermanas, cambiar de rol, migrar, resolver un posible repetido): si la marca
    valía, se renueva con el `value` nuevo y la misma hora. Sin esto, reordenar una cuenta de Open
    Banking la dejaba sin marca y su cierre siguiente la trataba como anclada por un cliente viejo
    (revisión 240-saldos, segunda vuelta, P2-B punto 2). */
 function conValor(a, v){
-  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t)}:null);
+  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t, a.anclaReglas.ap)}:null);
 }
 // Lo mismo sobre la cuenta en su sitio, para el código que ya muta una copia o el estado recién cargado.
 function ponValor(a, v){
   const vale=anclaConReglas(a);
   a.value=v;
-  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t);
+  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t, a.anclaReglas.ap);
 }
 // Hora (ms) de la lectura con la que se ancló el `value` de la cuenta que lleva los recibos del banco; 0 si no se sabe.
 function lecturaDeSusRecibos(s, ent){
@@ -27022,14 +27023,16 @@ function cobrosLeidosDelMes(s, ent, y, m, t){
 /* Las cuotas sin día que el `value` lleva SUMADAS desde que se ancló, porque su mes no se ha cerrado (25/12/2026).
    Sumar además la de este mes enseñaba 860 con 800 en el banco: siempre en quien actualiza sin cuenta diaria, y
    en los demás desde el cambio de mes hasta el cierre. `reconcileTR` cierra lo anterior a `trAnchor`, salvo lo
-   que saltó (`cierreDesde`). Mismas deudas que `monthNetForAccount`, que es con lo que se ancló. Sin hora del
-   ancla solo se sabe el primer mes sin cerrar; si se saltaron meses, el último que se saltó. */
+   que saltó (`cierreDesde`, «primero/siguiente al último»: lo de antes del primero sí se cerró, quizá en otro móvil).
+   Mismas deudas que `monthNetForAccount`, que es con lo que se ancló. Sin hora del ancla solo se sabe el primer mes
+   sin cerrar; si se saltaron meses, el último que se saltó. */
 function cuotasSinDiaSinCerrar(s, ent, ancla){
+  const salto=String(s.cierreDesde||"").split("/");
   let k=s.trAnchor;
   if(ancla>0){
     k=mkOf(new Date(ancla));
-    if(k<s.trAnchor&&!(k<s.cierreDesde)) return 0;
-  } else if(s.cierreDesde){ const p=s.cierreDesde.split("-").map(Number); k=mkOf(new Date(p[0],p[1]-2,1)); }
+    if(k<s.trAnchor&&!(k>=salto[0]&&k<salto[1])) return 0;
+  } else if(salto[1]){ const p=salto[1].split("-").map(Number); k=mkOf(new Date(p[0],p[1]-2,1)); }
   else if(!k||k>=mkOf(new Date())) return 0;
   const p=k.split("-").map(Number);
   return (s.debts||[]).reduce(function(a,d){
@@ -27046,12 +27049,22 @@ function cuotasSinDiaPorCobrar(s, ent, y, m, t){
 }
 /* CUÁNDO SE ANCLÓ EL `value` DE ESTA CUENTA (25/12/2026). `sync` (`lastBankSync`) se sella al leer cualquier banco:
    con noviembre cerrado y el suyo sin contestar, leer otro bajaba su saldo de 800 a 740 y el fin de mes a 680.
-   Lo dice su marca (`anclaReglas`): el servidor lee el saldo en el momento, así que una sincronización de más de
-   36 h después no fue la suya (el margen deja aplicar el día 1 una respuesta de la víspera). Sin marca
-   que valga, `sync`, como antes. */
-function horaDelAncla(c, sync){
-  const mano=Date.parse(c.saldoLeidoAt)||0, t=Date.parse((c.anclaReglas||{}).t)||0;
-  return Math.max(mano, t>0&&sync-t>36*3600000&&anclaConReglas(c) ? t : sync);
+   Lo dice su marca (`ap`). Las versiones de antes no la ponen: el servidor lee en el momento, así que una
+   sincronización de más de 36 h después de la lectura no fue la suya. Más cerca, o sin marca, la hora no distingue la
+   leída el 30 de la respuesta de la víspera aplicada el 1, pero el `value` sí: con el mes cerrado queda en lo que dijo
+   el banco, y anclado en el mes de `sync` lleva sumado el neto de ese mes. En el empate, `sync`: enseña de menos. */
+function horaDelAncla(s, ent, c, sync){
+  const mano=Date.parse(c.saldoLeidoAt)||0, m=anclaConReglas(c)?c.anclaReglas:null;
+  if(!(sync>0)) return mano;
+  if(m&&m.ap>0) return Math.max(mano, m.ap);
+  const t=m&&Date.parse(m.t)||0;
+  if(t>0&&sync-t>36*3600000) return Math.max(mano, t);
+  const d=new Date(sync), fin=new Date(d.getFullYear(), d.getMonth(), 0, 12), leida=t||saldoLeidoDelBanco(s, ent, c);
+  if(c.balSaldo==null||leida>0&&mkOf(new Date(leida))>=mkOf(d)) return Math.max(mano, sync);
+  const l=new Date(leida), fy=fin.getFullYear(), fm=fin.getMonth()+1;
+  const cerrado=c.balSaldo+(leida>0&&mkOf(l)===mkOf(fin) ? monthNetForAccount(s, ent, fy, fm, null)-monthNetForAccount(s, ent, fy, fm, l.getDate()) : 0);
+  const nuevo=c.balSaldo-monthNetForAccount(s, ent, d.getFullYear(), d.getMonth()+1, d.getDate());
+  return Math.max(mano, Math.abs(c.value-cerrado)<Math.abs(c.value-nuevo)-0.005 ? (leida||+fin) : sync);
 }
 /* LA CUOTA SIN DÍA NO HA SALIDO TODAVÍA (PR 337, 24/12/2026). `monthNetForAccount` la resta desde el día 1
    y no se toca: con esa regla anclan el `value` todos los clientes, y uno anterior comparte la cuenta (lo
@@ -27066,7 +27079,7 @@ function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
   if(t==null||!c||!(s.debts||[]).some(function(d){ return d&&debtSinDia(d); })) return 0;
   const delBanco=!!(c.bankIban||c.bankUid||c.balSaldo!=null), sync=Number(s.lastBankSync)||0;
   if(delBanco&&!(sync>0)) return 0;
-  const ancla=horaDelAncla(c, delBanco?sync:0);
+  const ancla=horaDelAncla(s, ent, c, delBanco?sync:0);
   if(ancla>0){ const a=new Date(ancla); if(a.getFullYear()*12+a.getMonth()+1>=y*12+m) return 0; }
   return cuotasSinDiaPorCobrar(s, ent, y, m, t)-cuotasSinDiaSinCerrar(s, ent, ancla);
 }
@@ -30580,17 +30593,18 @@ function applyBankBalances(s, links){
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
         const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
-        const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt;
+        // La misma lectura aplicada otro mes ancla con el neto de ese otro mes: la marca se renueva (`horaDelAncla`, 07).
+        const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || mkOf(new Date(a.anclaReglas.ap||0))!==mkOf(now);
         if(!(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia) && sinMarca){
           // Solo falta (o cambia) la marca: se pone sin reescribir lo demás (el rastro sigue tal cual).
-          accounts[ownerOf[k]]=Object.assign({}, a, { anclaReglas:selloAncla(a.value, leidaAt) });
+          accounts[ownerOf[k]]=Object.assign({}, a, { anclaReglas:selloAncla(a.value, leidaAt, +now) });
           changed=true;
         } else if(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia){
           /* El rastro va también aquí: la Revolut de su padre es una cuenta PRINCIPAL re-anclada,
              no una obAccount, y era justo la que le bailaba. `balSaldo` es el saldo crudo que mandó
              el banco, sin la fórmula de dynBal encima, para poder comparar manzanas con manzanas. */
           accounts[ownerOf[k]]=Object.assign({}, a, { value:newBase, bankIban:ac.iban||a.bankIban,
-            balTipo:inf.tipo||null, balTipos:inf.tipos&&inf.tipos.length?inf.tipos:undefined, balSaldo:bal, anclaReglas:selloAncla(newBase, leidaAt) },
+            balTipo:inf.tipo||null, balTipos:inf.tipos&&inf.tipos.length?inf.tipos:undefined, balSaldo:bal, anclaReglas:selloAncla(newBase, leidaAt, +now) },
             uidCambia?{bankUid:String(ac.uid)}:null);
           changed=true;
         }
@@ -42001,7 +42015,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="b62cb9f4443ecbfc612f49f5ee1c060a67eca76778e16bbafde86c0826068ea5";
+var _rnSha="ed5f0cd6aa1248758b3a8f1fc5a00dcafa385f35bc023b415ad34c0f95620dd3";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

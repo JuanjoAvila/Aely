@@ -177,6 +177,46 @@ test("y cuando sí se lee la suya, manda lo que dice el banco",()=>{
   const s=lee(leeOtro(abre(dosBancos(),9),9),800,10); assert.equal(s.accounts[0].value,860); assert.deepEqual(foto(s),PENDIENTE);
   assert.deepEqual(foto(leeOtro(s,14),14),PENDIENTE); });
 
+/* EL CAMBIO DE MES, HORA A HORA (repaso de Grok y Chatin, 25/12/2026). Leída el último día del mes y con el mes ya cerrado,
+   leer otro banco el día 1 daba 740 y 680. `vieja`: sin la hora en que se aplicó, como lo deja la versión publicada. */
+const alas=(dia,mes,anyo,h)=>{ AHORA=new Date(anyo,mes-1,dia,h).getTime(); return new Date(AHORA).toISOString(); };
+const aplica=(s,aspsp,iban,bal,leida)=>Object.assign({},c.applyBankBalances(s,[{aspsp,ok:true,balanceAt:leida,accounts:[{uid:"u"+iban,iban,ok:true,balanceOk:true,
+  balanceAt:leida,balances:[{type:"CLBD",amount:String(bal),currency:"EUR"}]}]}]).state,{lastBankSync:AHORA,obBalAt:Object.assign({},s.obBalAt,{[aspsp]:leida})});
+const vieja=s=>{ const n=structuredClone(s); n.accounts.forEach(a=>{ if(a.anclaReglas) delete a.anclaReglas.ap; }); return n; };
+const tres=diaria=>estado({trAnchor:"2026-11",cierreSinDiaria:"2026-11",debts:[deuda({asOf:YM-2})],accounts:[cuenta(),{id:"ca",ent:"caixabank",role:"fijos",value:100,bankIban:"ES00SINTETICA0002"}]
+  .concat(diaria?[{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]:[])});
+const cifras=(s,y,m,dia)=>{ const T=totalsDe(s,y+"-"+String(m).padStart(2,"0")+"-"+String(dia).padStart(2,"0")); return [T.bankBal.sabadell,T.projectedByBank.sabadell]; };
+for(const como of ["esta versión","la versión publicada"]) for(const diaria of [true,false]){
+  const paso=como==="esta versión"?x=>x:vieja, de=", leída con "+como+(diaria?"":", sin cuenta diaria");
+  for(const h of [9,22]) test("leída el 30/11 a las "+h+" y otro banco el 1/12: 800 y 740"+de,()=>{
+    let s=tres(diaria); s=paso(aplica(s,"Banco Sabadell","ES00SINTETICA0001",800,alas(30,11,2026,h)));
+    alas(1,12,2026,10); s=paso(c.reconcileTR(structuredClone(s))); assert.deepEqual(cifras(s,2026,12,1),[800,740]);
+    s=paso(aplica(s,"CaixaBank","ES00SINTETICA0002",100,alas(1,12,2026,10))); assert.deepEqual(cifras(s,2026,12,1),[800,740]);
+    alas(10,12,2026,10); assert.deepEqual(cifras(s,2026,12,10),[800,740]);
+    s=paso(aplica(s,"Banco Sabadell","ES00SINTETICA0001",800,alas(11,12,2026,10))); assert.deepEqual(cifras(s,2026,12,11),[800,740]); });
+  test("leída el 31/12 y otro banco el 1/1: 800 y 740"+de,()=>{
+    let s=Object.assign(tres(diaria),{trAnchor:"2026-12",cierreSinDiaria:"2026-12"}); s=paso(aplica(s,"Banco Sabadell","ES00SINTETICA0001",800,alas(31,12,2026,22)));
+    alas(1,1,2027,10); s=paso(c.reconcileTR(structuredClone(s)));
+    s=paso(aplica(s,"CaixaBank","ES00SINTETICA0002",100,alas(1,1,2027,10))); assert.deepEqual(cifras(s,2027,1,1),[800,740]); });
+  test("una respuesta de la víspera aplicada el día 1 no suma la cuota, ni al leer otro banco después"+de,()=>{
+    const leida=alas(30,11,2026,23); alas(1,12,2026,9);
+    let s=paso(aplica(c.reconcileTR(tres(diaria)),"Banco Sabadell","ES00SINTETICA0001",800,leida)); assert.deepEqual(cifras(s,2026,12,1),[800,740]);
+    s=paso(aplica(s,"CaixaBank","ES00SINTETICA0002",100,alas(1,12,2026,18))); assert.deepEqual(cifras(s,2026,12,1),[800,740]); });
+}
+test("la misma respuesta aplicada otra vez el mes siguiente cuenta como de ese mes",()=>{
+  const leida=alas(30,11,2026,22), s=aplica(tres(true),"Banco Sabadell","ES00SINTETICA0001",800,leida);
+  alas(1,12,2026,10); const n=aplica(c.reconcileTR(structuredClone(s)),"Banco Sabadell","ES00SINTETICA0001",800,leida); assert.deepEqual(cifras(n,2026,12,1),[800,740]); });
+test("anclada por una versión sin marca, con noviembre cerrado: otro banco no la mueve",()=>{
+  let s=aplica(tres(true),"Banco Sabadell","ES00SINTETICA0001",800,alas(20,11,2026,10)); s.accounts.forEach(a=>{ delete a.anclaReglas; });
+  alas(10,12,2026,10); s=aplica(c.reconcileTR(structuredClone(s)),"CaixaBank","ES00SINTETICA0002",100,alas(10,12,2026,10));
+  assert.deepEqual(cifras(s,2026,12,10),[800,740]);
+  // Y si la que se leyó en diciembre es la suya, se enseña lo del banco.
+  s=aplica(s,"Banco Sabadell","ES00SINTETICA0001",800,alas(10,12,2026,11)); s.accounts.forEach(a=>{ delete a.anclaReglas; }); assert.deepEqual(cifras(s,2026,12,10),[800,740]); });
+test("otro móvil cerró noviembre y ya no hay cuenta diaria: en enero noviembre no cuenta como sin cerrar",()=>{
+  let s=aplica(tres(true),"Banco Sabadell","ES00SINTETICA0001",800,alas(20,11,2026,10));
+  alas(3,12,2026,10); s=vieja(c.reconcileTR(structuredClone(s))); delete s.cierreSinDiaria; s.accounts=s.accounts.filter(a=>a.id!=="tr");
+  alas(2,1,2027,10); s=c.reconcileTR(structuredClone(s)); assert.deepEqual(cifras(s,2027,1,2),[800,740]); });
+
 test("efectivo del puente de Trade Republic: se enseña el que llega",()=>{
   reloj(10); const s=estado({debts:[deuda({account:"trade_republic"})],accounts:[cuenta({ent:"trade_republic",role:"ambos",spendFrom:true,inject:0,monthlyInvest:0})]});
   const i=c.insumosSaldoGasto(s), n=c.applyTrCash(s,900,Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}));
