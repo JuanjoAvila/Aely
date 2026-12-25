@@ -55,6 +55,13 @@ const conAnterior = async (b, nombre) => {
   for (const u of ["./", "./index.html"]) await c.put(u, new Response("index anterior entero"));
 };
 
+// La ardilla de los tutoriales se dibuja entera con sus tiras: sin red y sin haberlas visto antes quedaban los ojos sueltos (26/12/2026).
+test("todos los dibujos de la raíz están en el SHELL", () => {
+  const dibujos = fs.readdirSync(new URL("../public/", import.meta.url)).filter((f) => f.endsWith(".webp"));
+  assert.ok(dibujos.includes("ardilla-mira.webp") && dibujos.includes("bellota.webp"), dibujos.join());
+  for (const f of dibujos) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
+});
+
 test("el index pide trozos y todos están en el SHELL", () => {
   assert.ok(TROZOS.includes("tour.js") && TROZOS.includes("paneles.js"), TROZOS.join());
   for (const f of TROZOS) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
