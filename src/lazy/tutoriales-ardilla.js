@@ -121,7 +121,7 @@ function ttEscena(raiz){
 // `clip` y no solo `hidden`: con `hidden`, el foco de un lector de pantalla en una hoja guardada abajo subía la capa y asomaba Inicio.
 const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:clip;color:var(--text);font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .tt .pag{position:absolute;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:contain;background:var(--bg);visibility:hidden;opacity:0;scrollbar-width:none}
-.tt :is(.tt-mov,.tt-mes0){position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+.tt :is(.tt-mov,.tt-mes0,.tt-car){position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 .tt .pag.on{visibility:visible;opacity:1;transition:opacity .22s var(--ease)}
 .tt .pag[data-p="Tut"]{padding:var(--safe-top) max(18px,50% - 262px) calc(26px + var(--safe-bottom))}
 .tt .pag[data-p="Tut"].on{animation:tt-entra .3s var(--ease)}
@@ -137,7 +137,8 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:cl
 .tt .tt-subs .page{display:block;height:auto;padding:0;overflow:visible;content-visibility:visible;pointer-events:none}
 .tt .tt-mov.corta .gx-head{position:static}
 .tt .cs-ardilla{display:none}
-.tt .tt-mes{position:relative;inset:auto;padding-bottom:70vh}
+.tt :is(.tt-mes,.tt-inv){position:relative;inset:auto;padding-bottom:70vh}
+.tt .tt-inv .v4-field-label .af-in{pointer-events:none}
 .tt .desp-franja{padding:14px 16px 16px;border-top:1px solid color-mix(in srgb,var(--bellota) 30%,transparent);background:color-mix(in srgb,var(--bellota) 9%,transparent)}
 .tt .desp-t{font-size:16px;font-weight:700;line-height:1.35}
 .tt .desp-t b{color:var(--bellota);font-weight:800;white-space:nowrap}

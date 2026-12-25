@@ -356,6 +356,39 @@ test("Ahorra para una meta: se crea y se aporta en las hojas de prueba, repetirl
   expect(errores).toEqual([]);
 });
 
+test("Tus inversiones: se añade el oro y se ponen al día con datos de prueba, sin leer precios ni guardar nada", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [], precios = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), prueba = page.locator(".tt .tt-inv");
+  page.on("request", (r) => { if (!r.url().startsWith(new URL(page.url()).origin)) precios.push(r.url()); });
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "inver").click(); await page.locator(".tt .fic [data-ver]").click(); } else await tarjeta(page, "inver").click();
+    await dice(page, "Tus inversiones");
+    await toca(page);
+    await dice(page, "Toca Añadir");
+    await toca(page);
+    await dice(page, "te digo si ganas");
+    await expect(prueba.locator(".tt-cuanto input").nth(1)).toHaveValue("1000", { timeout: 10_000 });
+    await prueba.locator(".tt-alta .btn-primary").evaluate((b) => b.click()); // el Guardar de prueba no es de nadie
+    await igual();
+    await sigue(page);
+    await dice(page, "con el oro ganas 60 €");
+    await expect(prueba.locator(".tt-oro")).toContainText("1.060");
+    await sigue(page);
+    await dice(page, "al día");
+    await toca(page);
+    await expect(prueba.locator(".v4-card-hero")).toContainText("3.491", { timeout: 5_000 });
+    await expect(tarjeta(page, "inver").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page)).filter((x) => x === "inver")).toHaveLength(1);
+  }
+  expect(precios, "ni un precio").toEqual([]);
+  expect(errores).toEqual([]);
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
@@ -392,7 +425,7 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"], ["inver"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);
