@@ -379,6 +379,26 @@ for (const [sin, dicho] of [[30, "30 min"], [60, "1 h"], [1440, "24 h"], [10080,
     for (const c of casos) { const hay = await dosSinRed(false, false, c); if (hay !== "15 15 15") mal.push(`nueva/nueva ${JSON.stringify(c)} → ${hay}`); }
     assert.equal(mal.length, 0, `${mal.length} mal de ${casos.length * COMBOS.length}: ${mal[0]}`);
   });
+/* CON EL RELOJ A POCOS MINUTOS TAMPOCO (25/12/2026). La anterior decide comparando sus retiradas, con la hora de su móvil, con el
+ * `created_at` de la fila: si la nueva sella las suyas con otra hora, el móvil anterior se queda con la primera corrección. */
+async function unoSinRed(aVieja, bVieja, { a, b, ultimo, sube, cierra }) {
+  const w = mundo(CARGOS["a mano"][0]), A = w.movil(a * MIN, CARGOS["a mano"][1], aVieja), B = w.movil(b * MIN, CARGOS["a mano"][1], bVieja), orden = ORDENES[0]; await asienta(w, A, B); B.red = false;
+  const deA = async () => { if (sube !== "con red") A.red = false; await A.corrige(12); if (A.red) await A.estado(); else if (cierra.includes("A")) A.cierra(); }, deB = async () => { await B.corrige(15); if (cierra.includes("B")) B.cierra(); };
+  const vuelveA = async () => { await A.vuelve(orden); await A.estado(); };
+  if (ultimo === "B") { await deA(); if (sube === "antes") { w.nube.t += MIN; await vuelveA(); } w.nube.t += 12 * 1000; await deB(); } else { await deB(); w.nube.t += 12 * 1000; await deA(); }
+  w.nube.t += MIN; if (sube === "después") { await vuelveA(); w.nube.t += MIN; }
+  await B.vuelve(orden); if (sube === "la última") { w.nube.t += MIN; await A.vuelve(orden); }
+  await asienta(w, A, B); return acaba(w, A, B).join(" ");
+}
+await test("relojes a 30 s o a 2 min, uno o los dos sin red: nunca peor que entre dos anteriores", async () => {
+  const mal = [], horas = [-2, -0.5, 0, 0.5, 2]; let casos = 0;
+  for (const a of horas) for (const b of horas) for (const ultimo of ["A", "B"]) for (const sube of ["con red", "antes", "después", "la última"]) for (const cierra of ["", "A", "B", "AB"]) {
+    if ((sube === "con red" && cierra.includes("A")) || (sube === "antes" && ultimo === "A")) continue;
+    const c = { a, b, ultimo, sube, cierra }, bien = ultimo === "B" ? "15 15 15" : "12 12 12"; casos++; if (await unoSinRed(true, true, c) !== bien) continue;
+    for (const [x, y] of COMBOS) { const hay = await unoSinRed(x, y, c); if (hay !== bien) mal.push(`${cual(x)}/${cual(y)} ${JSON.stringify(c)} → ${hay}`); }
+  }
+  assert.equal(mal.length, 0, `${mal.length} peores de ${casos * COMBOS.length}: ${mal[0]}`);
+});
 /* La fila de la anterior lleva los microsegundos que le toquen: acabada en 001 o 003 se tomaba por firmada, y su hora de subir por la de corregir. */
 await test("una fila de la versión anterior con cualquier final en su hora no pasa por firmada: nunca peor que entre dos anteriores", async () => {
   const casos = [], caso = { entre: 60, sin: 2, hueco: 60, cierra: false }, barrido = Object.assign({}, caso, { primero: "A", orden: ORDENES[0] }), mal = [];
