@@ -1,12 +1,3 @@
-## [4.26.359] — 2026-12-25 · Candidata de beta: el primer deslizamiento al abrir
-
-- **Lo de la nube caía bajo su primer gesto**: esperaba a que se posara la ardilla y entraba justo entonces, a 0,3 s de irse la carga. Ahora, recién abierta la app y con él tocando, espera en `mcEnCalma` a que suelte y pare, y sale de uno en uno; a los 8 s o al esconder la app sale igualmente. Medido a ×6 contra la 357: de 271 a 61 ms parado en el primer deslizamiento.
-- **La letra, en el `<head>`**: su clase cambia el `zoom` y React la ponía en pleno salto; la página se pintaba dos veces.
-- **`planChargesMonth`, una vez**: Inicio, Plan y el reparto pedían la misma cuenta cada uno. Se guarda lo último mientras no cambie nada del estado (`plan-recordado.test`).
-- **Gastos en la nube**: si otra fila ya ocupa la fecha, el importe y el comercio de una corrección, `versionesDeGasto` no borra la vieja: su alta se ignoraría por repetida y el gasto se perdía.
-- **Peso**: el puente de `React.createElement` pasa a llamarse `_R` en el minificado; 6 KB menos sin tocar el código.
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.358] — 2026-12-25 · Candidata de beta: el aviso rojo de Trade Republic
 
 - **«Al día» y en rojo a la vez**: cuando el banco tardaba y no daba el saldo de Trade Republic, pero el puente del bróker sí, el resumen decía que estaba al día y que el saldo era el de antes. `filasSinAvisoTr` quita el aviso solo si lo que se pinta es lo que guardó esa pulsación: `huellaTr` ata titular, cuenta, valor, fecha de lectura y sello. Con otra cuenta, otro titular, otra lectura o un saldo tocado a mano, el aviso se queda.
