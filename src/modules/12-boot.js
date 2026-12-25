@@ -400,25 +400,12 @@ window._mcSignalOtaPending=function(version){
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
 };
 
-/* La recarga cortaba la vuelta a entrar en MyInvestor a medio camino y tocaba hacerla a mano (24/12/2026).
-   Se la espera, pero con tope: una versión nueva no se queda sin poner por un banco que no contesta o que falla. */
-function mcTrasRelogin(){
-  var p=typeof _miRelogin!=="undefined"&&_miRelogin;
-  return p?Promise.race([p.catch(function(){}),new Promise(function(r){ setTimeout(r,20000); })]):Promise.resolve();
-}
-
 window._mcSignalOtaReady=function(id, version, opts){
   if(!id||!version) return;
   var silent=opts&&opts.silent;
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   window._mcOtaReady={id:id, version:version};
-  var yendo=false;   // tocar otra vez durante la espera no la pone dos veces
-  window.__mcApplyOta=function(toast){
-    if(yendo) return;
-    yendo=true;
-    if(toast&&typeof _miRelogin!=="undefined"&&_miRelogin) toast(tf("st_up_applying",{v:version}));
-    mcTrasRelogin().then(function(){ yendo=false; if(up) return up.set({id:id}); }).catch(function(){});
-  };
+  window.__mcApplyOta=function(){ try{ if(up) up.set({id:id}); }catch(e){} };
   try{ localStorage.setItem("_otaPending", version); }catch(e){}
   try{ window.dispatchEvent(new CustomEvent("mc-ota-ready")); }catch(e){}
   var lastN=null; try{ lastN=localStorage.getItem("_otaNotifVer"); }catch(e){}
@@ -454,7 +441,7 @@ window._mcDownloadOta=function(up, v, opts){
     .then(function(b){
       if(manual){
         try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
-        return mcTrasRelogin().then(function(){ return up.set({id:b.id}); }).then(function(){ return true; });
+        return up.set({id:b.id}).then(function(){ return true; });
       }
       return up.next({id:b.id}).then(function(){
         window._mcSignalOtaReady(b.id, v.version, {silent:false});
@@ -487,14 +474,14 @@ window._mcCheckOtaUpdates=function(opts){
       var pend=null; try{ pend=localStorage.getItem("_otaPending"); }catch(e){}
       if(pend===v.version){
         if(window._mcOtaReady&&window._mcOtaReady.id){
-          if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
+          if(manual&&window.__mcApplyOta) window.__mcApplyOta();
           return true;
         }
         if(up.getNext){
           return up.getNext().then(function(next){
             if(next&&next.id){
               window._mcSignalOtaReady(next.id, v.version, {silent:!manual});
-              if(manual&&window.__mcApplyOta) window.__mcApplyOta(opts.showToast);
+              if(manual&&window.__mcApplyOta) window.__mcApplyOta();
               return true;
             }
             return window._mcDownloadOta(up, v, opts);
@@ -607,7 +594,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   // recarga sola"). En su lugar, cuando hay una versión nueva ESPERANDO, avisamos con un
   // botón "Actualizar": SOLO al pulsarlo activamos el SW nuevo y recargamos (control del
   // usuario, sin sorpresas). Si no pulsa, la versión nueva entra sola al siguiente arranque.
-  var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false, _mcReg=null, _mcMirado=0, _mcHabiaControl=false;
+  var _mcWaiting=null, _mcReloading=false, _mcUserInitiated=false;
   function _mcSignalUpdate(w){ _mcWaiting=w; try{ window.dispatchEvent(new CustomEvent('mc-sw-update')); }catch(e){} }
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
@@ -624,32 +611,13 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
-  /* La ventana del PC se queda abierta semanas y el navegador solo mira si hay versión nueva al
-     cargar la página: seguía en la vieja sin enterarse (orden 82, 23/12/2026). Lo llama el tic de
-     useUpdates; dice si hay una esperando, y NUNCA recarga. El freno es de 29 min y no de 30 para
-     que el propio tic de 30 no se lo salte por unos milisegundos. */
-  window._mcCheckSwUpdate=function(){
-    if(!_mcReg) return false;
-    if(Math.abs(Date.now()-_mcMirado)>=29*60*1000){
-      _mcMirado=Date.now();
-      // Ventana abierta desde la primera visita: al cargar no había control, pero lo que llegue ya es versión nueva.
-      if(_mcReg.active){
-        _mcHabiaControl=true;
-        if(_mcReg.waiting&&_mcReg.waiting!==_mcWaiting) _mcSignalUpdate(_mcReg.waiting);
-      }
-      // Sin red no se gasta el turno: se vuelve a mirar en el siguiente tic, sin error ni aviso.
-      _mcReg.update().catch(function(){ _mcMirado=0; });
-    }
-    return !!(_mcWaiting&&_mcReg.waiting);
-  };
   window.addEventListener('load', function(){
     /* ¿Había SW controlando ANTES de registrar? Eso distingue actualización de primera instalación.
        Antes se miraba el controller vivo dentro de `statechange`, pero en WebKit (Safari/iPhone)
        el `installed` llega cuando el SW ya hizo `clients.claim()`, y la PRIMERA visita salía con
        «Nueva versión» falsa (5 de 6 arranques medidos; 2026-12-03, e2e-ios/sw-aviso-version). */
-    _mcHabiaControl=!!navigator.serviceWorker.controller;
+    var _mcHabiaControl=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(function(reg){
-      _mcReg=reg; _mcMirado=Date.now();   // registrar ya ha mirado
       if(reg.waiting && _mcHabiaControl) _mcSignalUpdate(reg.waiting);  // ya había una esperando
       reg.addEventListener('updatefound', function(){
         var nw=reg.installing; if(!nw) return;
@@ -661,40 +629,6 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
       });
     }).catch(function(){});
   });
-}
-/* UNA PÁGINA NUEVA NO ARRANCA CON LOS TROZOS DE LA ANTERIOR (Chatin, 24/12/2026). El service worker que manda
-   en un salto es el de la versión VIEJA, y el de la 4.26.330 guarda la página nueva nada más bajar: si la red cae ahí,
-   al reabrir salía la nueva con las pantallas de la otra, y las que estrenaba decían «Sin conexión». Ese worker ya está
-   en los aparatos, así que lo mira la página, antes de montar nada: la caché que contesta es la primera, y su nombre
-   dice de qué versión es. Si es otra, se repone SU portada (se guardó dos veces, «./» y «./index.html», y solo se pisa la
-   que se abre) y se recarga: sigue la anterior, entera, hasta que la nueva termine de instalarse.
-   Ante cualquier duda se arranca como siempre: sin copia entera, con un enlace de la nube o del banco en la dirección
-   (recargar podría gastarlo), si la caché no contesta en 2 s o si ya se volvió hace nada. */
-function mcVersionEntera(sigue){
-  var tope=0, listo=function(){ if(tope){ clearTimeout(tope); tope=0; sigue(); } };
-  tope=setTimeout(listo,2000);
-  try{
-    if(_mcNative||!navigator.serviceWorker||!navigator.serviceWorker.controller||!window.caches||location.search||location.hash||window._mcEnlace) return listo();
-    var de=function(r){ return r?r.clone().text().then(function(h){ return (h.match(/APP_VERSION: ?"([^"]+)"/)||[])[1]; }):Promise.resolve(); };
-    caches.keys().then(function(ks){
-      var manda=ks.filter(function(k){ return k.indexOf("micartera-")===0; })[0];
-      var ver=manda&&manda.slice(10).replace(/-\d{4}-\d\d-\d\d-[^-]*$/,"");
-      if(!ver||ver===CONFIG.APP_VERSION||Date.now()-(+sessionStorage.getItem("_mcVuelta")||0)<5000) return listo();
-      return caches.open(manda).then(function(c){
-        return Promise.all(["./","./index.html"].map(function(u){ return c.match(u); })).then(function(rs){
-          return Promise.all(rs.map(de)).then(function(vs){
-            var buena=rs[vs.indexOf(ver)];
-            if(!buena||!tope) return listo();
-            return c.put(location.href,buena).then(function(){ return caches.match(location.href,{ignoreSearch:true}); }).then(de).then(function(v){
-              if(v!==ver||!tope) return listo();
-              sessionStorage.setItem("_mcVuelta",String(Date.now()));
-              clearTimeout(tope); tope=0; location.reload();
-            });
-          });
-        });
-      });
-    }).catch(listo);
-  }catch(e){ listo(); }
 }
 /* PINTAR EL SPLASH ANTES DE MONTAR LA APP. `render()` aquí mismo encadena con el parseo del
    bundle sin soltar el hilo, así que el navegador no llegaba a pintar NADA hasta tener el árbol
@@ -719,16 +653,8 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
   };
   var trasSplash=function(){
     if(typeof requestAnimationFrame!=="function"){ montar(); return; }
-    var faltan=2, va=function(){ if(!--faltan) montar(); };
-    requestAnimationFrame(function(){ requestAnimationFrame(va); });
-    /* Solo en la beta y hasta que esta versión tenga su apertura apuntada: el apuntador de tirones (src/lazy/panel-beta.js)
-       tiene que estar antes del primer dibujo. Viene de la copia del móvil a la vez que esos dos fotogramas; si tarda, sin él. */
-    if(mcChannel()!=="beta"||localStorage.getItem("_mcTironesV")===CONFIG.APP_VERSION) return va();
-    var pon=function(){ pon=null; try{ mcApunta(); }catch(e){} va(); };
-    setTimeout(function(){ if(pon) pon(); },400);
-    trozoCarga("panel-beta.js","mcApunta").then(function(){ if(pon) pon(); },function(){});
+    requestAnimationFrame(function(){ requestAnimationFrame(montar); });
   };
-  mcVersionEntera(function(){
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";
   if(typeof ensureLangPack==="function"){
     // ready null = no llegó ni es (sin red y sin caché): se monta igual en es con lo que haya.
@@ -737,7 +663,6 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
       trasSplash();
     }, trasSplash);
   } else trasSplash();
-  });
 })();
 // Tras pintar Resumen: carga Sentry sin pelearse con el arranque (antes bloqueaba ~340 KB).
 mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
