@@ -9734,16 +9734,47 @@ function saqueApunta(a, e, v){
 /* BORRAR O CORREGIR UN SAQUE DEVUELVE LO SUYO AL SOBRE (25/12/2026). Al restar una sola vez, borrar el de 50 devolvía
    los 50 al banco y el sobre se los quedaba: dinero inventado. Pasa por el `set` de la app y no por cada botón: así
    vale igual para borrar, deshacer, corregir, cambiar de banco o lo que llegue del otro móvil, y repetirlo no mueve
-   nada. Un saque sin apuntar (los de antes) no se toca. Si la fila falta sin lápida, la lista está a medias. */
-function saquesAlDia(state){
+   nada. Un saque sin apuntar (los de antes) no se toca. Si la fila falta sin lápida, la lista está a medias.
+   LA FILA BORRADA EN EL OTRO MÓVIL TAMBIÉN SE QUITA DE AQUÍ: la unión de gastos solo suma, así que seguía en la
+   lista y el banco la restaba mientras el sobre ya había bajado (950/100: 50 menos). Solo la de un saque apuntado y
+   con su lápida; en la nube no se borra nada, y si lo deshacen vuelve con la lectura. Al corregir el importe pasaba
+   igual: quedaban la versión vieja y la nueva, y el banco restaba las dos.
+   Al bajar la nube, `prev` es lo que había aquí: si este móvil ya cerró el mes con el saque dentro del saldo a mano,
+   el sobre que baja, donde el otro ya lo devolvió, dejaba 950/100. El sobre se queda con lo que el banco pagó (`q`). */
+function saquesAlDia(state, prev){
   const cuentas=(state&&state.accounts)||[];
   if(!cuentas.some(function(a){ return a&&a.saques; })) return state;
   const delSet=expenseDeletedSet(state), filas=new Map(), ids=new Set();
   cuentas.forEach(function(a){ if(a&&a.saques) Object.keys(a.saques).forEach(function(id){ ids.add(id); }); });
-  (state.expenses||[]).forEach(function(e){ if(e&&ids.has(e.id)&&!expenseIsTombstoned(e, delSet)) filas.set(e.id, e); });
-  let accounts=cuentas;
-  const cambia=function(vieja, nueva){ accounts=accounts.map(function(a){ return a===vieja?nueva:a; }); };
+  const fuera=new Set();
+  (state.expenses||[]).forEach(function(e){
+    if(!e||!ids.has(e.id)) return;
+    if(!expenseIsTombstoned(e, delSet)) filas.set(e.id, e);
+    // Con SU clave: una lápida antigua, sin id, puede ser de otro igual y el sobre tampoco se mueve por ella.
+    else if(delSet&&delSet[expenseDeletionKey(e)]) fuera.add(e);
+  });
+  // Corregido, las cuentas llegan antes que la fila nueva: se escribe con lo apuntado en ellas. Sin ella, un mes que se cerrase justo ahí no lo restaba.
+  const corregida=function(e){
+    if(filas.has(e.id)) return null;
+    const a=cuentas.find(function(c){ const y=c&&c.saques&&c.saques[e.id]; return y&&y.v>0&&!delSet[y.k]; }), y=a&&a.saques[e.id];
+    const n=y&&Object.assign({}, e, {amount:y.v, date:y.d, ent:y.ent||undefined});
+    if(!n||expenseDeletionKey(n)!==y.k) return null;
+    filas.set(n.id, n);
+    return n;
+  };
+  if(fuera.size) state=Object.assign({}, state, {expenses:state.expenses.map(function(e){ return fuera.has(e)?corregida(e):e; }).filter(Boolean)});
   const mas=function(a, x){ return x ? conValor(a, +((a.value||0)+x).toFixed(2)) : a; };
+  let accounts=cuentas;
+  if(prev&&prev.trAnchor) fuera.forEach(function(e){
+    const suyas=accounts.filter(function(a){ return a.ent===e.ent&&!isEfectivoEnt(a); }), diaria=suyas.find(accDaily);
+    const era=diaria&&(prev.accounts||[]).find(function(a){ return a.id===diaria.id; });
+    if(!era||diaria.bankIban||era.value!==diaria.value||mkOf(new Date(e.date))>=prev.trAnchor||suyas.some(function(a){ return a.saques&&a.saques[e.id]; })) return;
+    accounts=accounts.map(function(a){
+      const y=isEfectivoEnt(a)&&a.saques&&a.saques[e.id];
+      return !y||y.q||y.v===e.amount ? a : Object.assign({}, mas(a, e.amount-y.v), {saques:Object.assign({}, a.saques, {[e.id]:Object.assign({}, y, {q:1})})});
+    });
+  });
+  const cambia=function(vieja, nueva){ accounts=accounts.map(function(a){ return a===vieja?nueva:a; }); };
   ids.forEach(function(id){
     const fila=filas.get(id), nuevoK=fila&&expenseDeletionKey(fila);
     const toca=accounts.filter(function(a){
@@ -41038,7 +41069,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="1ee2319adef7978a53b73922cb1b6f10197256178f7922e1cfd22281a1313162";
+var _rnSha="0da505d976b9342db94a72984e0505d1954a190cdc24f8eb53e51693bbd7e850";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48750,7 +48781,8 @@ function App(){
           baseObj=sellarAbonoTraspasos(baseObj);
           // Call site 2/3 de fixMovInvasion (syncFromCloud). Contención dentro de la fn, no aquí.
           baseObj=trMonthlyInvalidatePull(prev,baseObj);
-          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(baseObj))))));
+          // El saque que borró el otro móvil se va ANTES de cerrar el mes: si no, el cierre lo dejaba dentro del saldo.
+          const seeded=seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR(saquesAlDia(baseObj,prev)))))));
           const now=new Date();
           // Lo de la nube también: el otro móvil puede traer una regla borrada que aún resta.
           // Y las claves de cuenta repetidas que traiga (R8, `accountKeysUnicas`): misma clave que al cargar.
