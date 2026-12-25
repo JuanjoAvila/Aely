@@ -1709,7 +1709,7 @@ function debtPaymentState(s,d,y,m,today){
     }).length===1;
   };
   var filas=debtFilas(s,d.id);
-  var probada=day==null&&unique?cuotaSinDiaProbada(s,d,y,m,function(x){ return base(x,true); }):null;
+  var probada=day==null&&unique&&!cuotaSinDiaComoAntes(s,d.account||"sabadell")?cuotaSinDiaProbada(s,d,y,m,function(x){ return base(x,true); }):null;
   var rows=filas.filter(function(x){
     if(!base(x,x===probada)) return false;
     /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
@@ -3088,6 +3088,8 @@ function promoteObAccount(s, totals, key, role, id){
   if(o.iban) acc.bankIban=o.iban;                            // el sync del banco la re-ancla por IBAN
   else if(o.key) acc.bankUid=String(o.key);
   if(o.balanceAt) acc.balanceAt=o.balanceAt;
+  // Anclada hoy con un saldo suyo: sin la hora, sus cuotas sin día irían como en la versión publicada (`cuotaSinDiaComoAntes`, 07).
+  acc.anclaReglas=selloAncla(base, null, +now);
   if(o.stale) acc.balanceStale=true;
   let ns=Object.assign({},s,{ accounts:(s.accounts||[]).concat([acc]), obAccounts:(s.obAccounts||[]).filter(function(x){ return x.key!==key; }) });
   if(role && role!=="fijos" && !inversion) ns=applyAccountRole(ns, totals, acc.id, role);
@@ -3321,7 +3323,7 @@ function applyBankBalances(s, links){
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
         const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
-        // La misma lectura aplicada otro mes ancla con el neto de ese otro mes: la marca se renueva (`horaDelAncla`, 07).
+        // La misma lectura aplicada otro mes ancla con el neto de ese otro mes: la marca se renueva (`cuotasSinDiaEnElSaldo`, 07).
         const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt || mkOf(new Date(a.anclaReglas.ap||0))!==mkOf(now);
         if(!(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia) && sinMarca){
           // Solo falta (o cambia) la marca: se pone sin reescribir lo demás (el rastro sigue tal cual).

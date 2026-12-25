@@ -886,8 +886,10 @@ con el día 1, como en las versiones anteriores; `cuotasSinDiaEnElSaldo` suma al
 solo si el `value` viene de antes de este mes. Al cerrar el mes la cuota se resta, como un recibo sin día.
 Si el mes en que se ancló sigue sin cerrar, el `value` lleva aún aquella cuota y se descuenta (`cuotasSinDiaSinCerrar`):
 pasa entre el cambio de mes y el cierre, y al actualizar sin cuenta diaria, porque el cierre salta esos meses (`cierreDesde`).
-Con qué mes se ancló cada cuenta lo dice `anclaReglas.ap`, la hora en que se aplicó su saldo (`horaDelAncla`, 07), y no `lastBankSync`,
-que se sella al leer cualquier banco. Sin `ap` (versiones anteriores a la 4.26.372) se deduce comparando el `value` con el saldo que dio el banco.
+Con qué mes se ancló cada cuenta lo dice `anclaReglas.ap`, la hora en que se aplicó su saldo, y no `lastBankSync`, que se sella al leer cualquier banco.
+Una cuenta del banco sin `ap` la ancló una versión anterior a la 4.26.372 y no se deduce cuándo: hasta que se aplica una lectura suya,
+saldo, previsto, «Puedes gastar», estado de la cuota y cierre de mes dan lo mismo que antes (pagada desde el día 1 en Inicio, salvo
+Recibos, que la espera). Lo decide solo `cuotaSinDiaComoAntes` (07). El cargo marcado a mano la paga también ahí.
 
 Inicio y la clasificación de fijos de Plan usan `fixedPaymentState` para separar fecha prevista
 y evidencia de pago (INC-3009-01). Un cargo BOOK hasta hoy, del banco y mes, con nombre/importe

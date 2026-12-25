@@ -1,5 +1,5 @@
 {
-  "que": "la cuota de una deuda sin día sale pendiente en todas partes hasta que se cobra y el saldo coincide con el del banco",
+  "que": "la cuota de una deuda sin día sale pendiente en todas partes hasta que se cobra y el saldo coincide con el del banco; con el saldo de una versión anterior, como antes hasta que se lee ese banco",
   "e2e": [
     "plan-cuota-contabilizada",
     "listas-render",

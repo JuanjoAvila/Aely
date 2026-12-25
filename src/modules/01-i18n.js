@@ -3881,6 +3881,8 @@ function reconcileTR(s){
     const t=new Date(Date.parse(a.anclaReglas.t));
     if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, null)});
   });
+  // Con qué regla cierra cada una sus cuotas sin día (07), también antes de mutar: lo dice esa misma marca.
+  const comoAntes=new Map(s.accounts.map(function(a){ return [a, cuotaSinDiaComoAntes(s, a.ent)]; }));
   const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
   /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
@@ -3930,7 +3932,7 @@ function reconcileTR(s){
       // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
       // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
       // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
-      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
+      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null, comoAntes.get(acc)) + devueltoEn(acc, key)).toFixed(2);
       // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
       // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
       // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
@@ -3982,7 +3984,7 @@ function reconcileTR(s){
       if(a2.spendFrom || leidaMes.get(a2)>key) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
       // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
-      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null) + devueltoEn(a2, key) : 0);
+      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null, comoAntes.get(a2)) + devueltoEn(a2, key) : 0);
       // El sobre de efectivo SÍ arrastra sus propias compras al cerrar: durante el mes
       // `saldoCuentaMostrada` ya se las resta, y sin esto el saldo del sobre rebotaba hacia
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
