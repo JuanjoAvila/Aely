@@ -99,6 +99,18 @@ test("al apagar Bienes desaparece la línea de deudas, y vuelve al encenderlo", 
   await expect(lineaDeuda(page)).toHaveCount(1);
 });
 
+// La zona táctil de Bienes baja 6,5 px y se metía en esta línea: tocar su borde de arriba lo apagaba.
+test("tocar la línea de deudas, también en su borde de arriba, no apaga Bienes", async ({ page }) => {
+  await abre(page, { width: 360, height: 740 }, "es", [deuda]);
+  const bienes = tarjeta(page).locator(".v4-legend-btn", { hasText: "Bienes" });
+  const r = await lineaDeuda(page).boundingBox();
+  for (const y of [1, 3, 5, r.height / 2]) {
+    await page.mouse.click(r.x + r.width / 2, r.y + y);
+    await expect(bienes).toHaveAttribute("aria-pressed", "true");
+    await expect(lineaDeuda(page)).toHaveCount(1);
+  }
+});
+
 for (const vp of [{ width: 360, height: 740 }, { width: 412, height: 915 }]) {
   for (const lang of ["es", "en", "ca"]) {
     test("líneas a todo el ancho sin cortes a " + vp.width + " px en " + lang, async ({ page }) => {
