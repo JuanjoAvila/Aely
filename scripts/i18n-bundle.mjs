@@ -99,7 +99,27 @@ export function quitarAssignsLang(js, lang) {
    solo quedan las claves que hacen falta si la app revienta ANTES de tener el diccionario: la
    pantalla de error tiene que poder decir qué pasa y ofrecer recargar/exportar aunque el JSON
    no haya llegado. Todo lo demás espera a ensureLangPack("es") en el arranque (12-boot). */
-export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail"];
+/* Lo que estrena esta versión sobre la publicada (4.26.330) va además dentro del index, en castellano (24/12/2026): si la red
+   cae justo tras bajar el index, el móvil sigue con los idiomas guardados de la versión anterior, que no tienen estas claves,
+   y salían crudas. En inglés y catalán se ve el castellano ese rato. Al subir la siguiente a producción se cambia la lista. */
+const ES_ESTRENO = [
+  "rp4_mes_pagado", "bk_issue_corto", "bk_issue_corto_sub", "bk_noren",
+  "v4_budget_usar", "v4_budget_sug_s", "v4_budget_sug_r", "v4_budget_sug_d",
+  "av_title", "av_kw", "av_hint", "av_hint_mov", "av_hint_sin", "av_que", "av_falta", "av_sobra", "av_repetido",
+  "av_importe", "av_ajeno", "av_carga", "av_idea", "av_otra", "av_ph", "av_sent", "av_saved", "av_full", "av_mine",
+  "av_st_wait", "av_st_sent", "av_st_fixed", "av_ask", "av_yes", "av_no", "av_va", "av_no_va", "cs_titulo",
+  "cs_aria", "cs_mes_ant", "cs_mes_sig", "cs_porpagar", "cs_pagado", "cs_proximas", "cs_pagadas", "cs_pagada",
+  "cs_aparte", "cs_revisar", "cs_vacon", "cs_yava", "cs_dos", "cs_sinrecibo", "cs_vacia", "cs_anade", "cs_cual",
+  "cs_dentro", "cs_elige", "cs_dia", "cs_inc_q", "cs_mas", "cs_ninguna", "cs_llama", "cs_nombre", "cs_s_van",
+  "cs_s_ning", "cs_s_nom", "cs_que", "cs_q_sub", "cs_q_sub_d", "cs_q_rec", "cs_q_rec_d", "cs_q_no", "cs_q_no_d",
+  "cs_misma", "cs_misma_si", "cs_misma_no", "cs_distintas", "cs_esrecibo", "cs_baja_plan", "cs_s_va", "cs_s_quitada",
+  "cs_s_sinpar", "cs_s_sub", "cs_s_rec", "cs_s_no", "cs_s_baja", "cs_s_solo", "cs_s_misma", "cs_l_hoy", "cs_l_pag",
+  "cs_l_dentro", "cs_essub", "cat_sinonimos", "err_samepass", "au_newpass_later", "au_roto_title",
+  "au_roto_sub", "bank_error_cartera", "nq_t", "nq_q", "nq_q_sal", "nq_conf", "nq_h_e", "nq_h_n", "nq_h_s",
+  "nq_ninguna", "nq_si", "nq_no", "nq_si_sal", "nq_no_sal", "nq_ok_si", "nq_ok_no", "nq_ok_sal", "nq_ok_sal_no",
+  "nq_f_e", "nq_f_s", "nq_f_no",
+];
+export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail", ...ES_ESTRENO];
 
 /** Extrae es/en/ca a disco y devuelve el JS sin esos diccionarios (es deja ES_INLINE). */
 export function extraerIdiomasDelBundle(js, opts) {
