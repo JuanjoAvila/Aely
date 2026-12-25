@@ -200,8 +200,8 @@ test("cargo genérico sin nombre (Movimiento / vacío / Transferencia) en viaje:
 
 test("Deudas: propuesta de pago con nombre y genérico sin nombre, desde que existe la deuda",()=>{
   const ym=new Date().getFullYear()*12+new Date().getMonth();
-  const dAna={id:"d_ana",name:"Ana",value:30,original:30,monthly:30,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
-  const dMarta={id:"d_marta",name:"Marta",value:30,original:30,monthly:30,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
+  const dAna={id:"d_ana",name:"Ana",value:30,original:30,monthly:0,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
+  const dMarta={id:"d_marta",name:"Marta",value:30,original:30,monthly:0,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
   const E=(id,date,amount,merchant,o)=>Object.assign({id,date,amount,merchant,category:"otros",ent:"Banco Demo"},o||{});
   const st={
     accounts:[{id:"a1",ent:"banco_a"},{id:"a2",ent:"banco_b"}],
@@ -249,7 +249,7 @@ test("Deudas: propuesta de pago con nombre y genérico sin nombre, desde que exi
 
 test("un movimiento confirmado como pago en Plan → Deudas ya no se propone como pago en el viaje (y al revés)",()=>{
   const ym=new Date().getFullYear()*12+new Date().getMonth();
-  const dAna={id:"d_ana",name:"Ana",value:60,original:60,monthly:60,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
+  const dAna={id:"d_ana",name:"Ana",value:60,original:60,monthly:0,asOf:ym,startDay:"2026-11-10",account:"banco_a"};
   const E=(id,date,amount,merchant)=>({id,date,amount,merchant,category:"otros",ent:"Banco Demo"});
   const nuevo=()=>{ const g=viaje([ex("cena",60,"Ana",["Yo","Ana"])]); return {g, st:{accounts:[{id:"a1",ent:"banco_a"}],debts:[dAna],shared:[g],reciboNo:[],expenses:[
     E("conf","2026-11-20T10:00:00+01:00",30,"Bizum a Ana"),
@@ -283,7 +283,14 @@ test("un movimiento confirmado como pago en Plan → Deudas ya no se propone com
 
 /* ARREGLO 2 DEL PR #375 (revisión de Claude): un cargo confirmado no se descuenta dos veces. */
 const YM=new Date().getFullYear()*12+new Date().getMonth();
-const deuda=(id,name,v)=>({id,name,value:v,original:v,monthly:v,asOf:YM,startDay:"2026-11-10",account:"banco_a"});
+// Sin cuota: es la única deuda que admite un Bizum como pago (encargo 367b); con cuota ya baja sola.
+const deuda=(id,name,v)=>({id,name,value:v,original:v,monthly:0,asOf:YM,startDay:"2026-11-10",account:"banco_a"});
+// Lo que dejaba la 4.26.367 al decir «Sí» en una deuda con cuota: hoy no se propone, pero lo ya apuntado se tiene que poder deshacer.
+const confirma367=(s,e,id)=>{
+  const d=s.debts.find(x=>x.id===id), bal=c.debtBalance(d), imp=Math.min(e.amount,bal);
+  return Object.assign({},s,{debts:s.debts.map(x=>x===d?c.deudaAmortizada(d,bal,imp):x)},
+    c.reciboNoPon(s,["deudaPagoOk|"+e.id,"pagoDec|"+JSON.stringify([e.id,"c367"+e.id,"d",id,Math.round(imp*100)])],true,Date.now()));
+};
 const mov=(id,date,amount,merchant,o)=>Object.assign({id,date,amount,merchant,category:"otros",ent:"Banco Demo",source:"ob"},o||{});
 const saldos=st=>Object.fromEntries(st.debts.map(d=>[d.id,c.debtBalance(d)]));
 // Lo que hace la pantalla al tocar «Sí, es eso» en Viaje (src/lazy/viaje.js, `pago`).
@@ -518,14 +525,14 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
   test("Deshacer en Deudas: con otra amortización posterior, solo devuelve lo de ese cargo",()=>{
     const s=dSt(); s.debts=[Object.assign(deuda("d_ana","Ana",1000),{monthly:100,months:12,asOf:YM-2,startDay:"2026-01-10"})];
     const b0=saldo(s,"d_ana");
-    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana");
+    const uno=confirma367(s,s.expenses[0],"d_ana");
     const u=c.deudaPagoDeshacerDe(s,uno,"d_ana","bz");
     assert.equal(saldo(uno,"d_ana"),b0-30);
     const luego=Object.assign({},uno,{debts:[c.deudaAmortizada(uno.debts[0],saldo(uno,"d_ana"),50)]});
     assert.equal(saldo(luego,"d_ana"),b0-80);
     const des=c.deudaDeshacerPago(luego,u);
     assert.equal(saldo(des,"d_ana"),b0-50);
-    assert.equal(c.deudaPropuestas(des).length,1);
+    assert.equal(c.deudaPropuestas(des).length,0,"con cuota no se propone");
   });
   test("Deshacer en Deudas: si el cargo liquidó la deuda y no cambió nada después, vuelve tal cual",()=>{
     const s=dSt(); s.debts=[deuda("d_ana","Ana",30)];
@@ -628,7 +635,7 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
   });
   test("fallo 1: con plazo, deshacer tras liquidar deja el plazo acorde al saldo que queda",()=>{
     const s=dSt(); s.debts=[{id:"d1",name:"Ana",value:1000,original:1200,monthly:100,months:12,asOf:YM,startDay:"2026-11-10",account:"banco_a"}];
-    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d1");
+    const uno=confirma367(s,s.expenses[0],"d1");
     const u1=c.deudaPagoDeshacerDe(s,uno,"d1","b1");
     const b=saldo(uno,"d1");
     const dos=Object.assign({},uno,{debts:[c.deudaAmortizada(uno.debts[0],b,b)]});
@@ -977,6 +984,60 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
       assert.equal(Math.round(c.debtBalance(d2de(r.state))*100),f.applySaldo,"pago de "+imp);
     }));
   });
+}
+
+/* ENCARGO 367b: confirmar un Bizum nunca deja mal una deuda. */
+{
+  const cp=x=>JSON.parse(JSON.stringify(x));
+  const saldo=(st,id)=>c.debtBalance(st.debts.find(d=>d.id===id));
+  const est=(debts,expenses,o)=>Object.assign({accounts:[{id:"a1",ent:"banco_a"}],debts,shared:[],reciboNo:[],fixed:[],expenses},o||{});
+  const bz=(id,amount,dia)=>mov(id,"2026-12-"+(dia||"12")+"T10:00:00+01:00",amount,"Bizum a Ana");
+  // Ana, 600 en 6 cuotas de 100, tres ya pagadas: «Debes 300».
+  const anaPlazo=o=>Object.assign({id:"d_ana",name:"Ana",value:600,original:600,monthly:100,amort:100,months:6,day:31,asOf:YM-3,startMonth:YM-3,account:"banco_a"},o||{});
+  const conCuota=[
+    ["600 en 6 cuotas de 100, debe 300",anaPlazo(),300,100],
+    ["cuota sin plazo",{id:"d_ana",name:"Ana",value:600,original:600,monthly:100,asOf:YM-3,account:"banco_a"},300,100],
+    ["cuota 0 y pago final al acabar el plazo",{id:"d_ana",name:"Ana",value:300,original:300,monthly:0,amort:0,months:6,balloon:300,day:31,asOf:YM-3,account:"banco_a"},300,100],
+    ["plazo agotado con un resto debido",{id:"d_ana",name:"Ana",value:300,original:300,monthly:100,months:2,asOf:YM-4,account:"banco_a"},100,100],
+  ];
+  for(const [n,d,debe,imp] of conCuota){
+    test("367b 1: "+n+": el Bizum ni se propone ni descuenta",()=>{
+      const s=est([cp(d)],[bz("b1",imp)]);
+      assert.equal(saldo(s,"d_ana"),debe,"montaje");
+      assert.equal(c.deudaPropuestas(s).length,0,"se propone");
+      const si=c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana");
+      assert.equal(saldo(si,"d_ana"),debe,"«Sí» la deja en "+saldo(si,"d_ana"));
+      assert.equal(si,s);
+    });
+  }
+  test("367b 1: la hoja «¿Para qué fue?» no abre otro camino: con «pagar a Ana» de concepto tampoco se propone",()=>{
+    const e=Object.assign(mov("b1","2026-12-12T10:00:00+01:00",100,"Bizum"),{concept:"pagar a Ana"});
+    assert.equal(c.deudaPropuestas(est([anaPlazo()],[e])).length,0);
+  });
+  test("367b 1: dos deudas iguales, una con cuota: solo se ofrece la que no la tiene",()=>{
+    const s=est([anaPlazo({asOf:YM-5}),deuda("d_marta","Marta",100)],[mov("b1","2026-12-12T10:00:00+01:00",100,"Movimiento")]);
+    const pr=c.deudaPropuestas(s);
+    same(pr.map(p=>p.opciones.map(o=>o.id)),[["d_marta"]]);
+    assert.equal(pr[0].debtId,"d_marta");
+  });
+  test("367b 1: en «¿Dónde cuenta?», elegir una deuda con cuota cierra el aviso sin bajarle nada, y perder después no le suma",()=>{
+    const s=est([anaPlazo(),deuda("d2","Marta",100)],[bz("b1",100)],{reciboNo:[c.pagoResClave("b1","r1","d|d_ana","ok",1,["d|d2","d|d_ana"])]});
+    const g=c.pagoConflictoGuardar(s,c.pagoConflictoFoto(s,"b1"),{winKey:"d|d_ana",acciones:{}});
+    assert.equal(g.ok,true);
+    assert.equal(saldo(g.state,"d_ana"),300,"la deja en "+saldo(g.state,"d_ana"));
+    assert.equal(g.estado,"ok"); assert.equal(c.pagoConflictos(g.state).length,0);
+    // El mismo cargo aparece luego en la otra deuda y gana esa: a la de cuota no se le devuelve lo que nunca se le quitó.
+    const dos=Object.assign({},g.state,c.reciboNoPon(g.state,["pagoDec|"+JSON.stringify(["b1","otra","d","d2",10000])],true,Date.now()));
+    const h=c.pagoConflictoGuardar(dos,c.pagoConflictoFoto(dos,"b1"),{winKey:"d|d2",acciones:{}});
+    assert.equal(h.ok,true); assert.equal(saldo(h.state,"d_ana"),300,"vuelve con "+saldo(h.state,"d_ana"));
+  });
+  test("367b 1: lo confirmado por la 367 en una deuda con cuota se sigue pudiendo deshacer",()=>{
+    const s=est([anaPlazo()],[bz("b1",100)]), uno=confirma367(s,s.expenses[0],"d_ana");
+    assert.equal(saldo(uno,"d_ana"),200);
+    const des=c.deudaDeshacerPago(uno,c.deudaPagoDeshacerDe(s,uno,"d_ana","b1"));
+    same(des.debts[0],s.debts[0]);
+  });
+  /* 367b: siguiente bloque */
 }
 
 console.log(`\n${total} ok, ${fallos} fallos`);

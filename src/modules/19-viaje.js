@@ -178,8 +178,12 @@ function deudaDesdeDia(d){
   }
   return -Infinity;
 }
+/* Una deuda con cuota ya baja sola cada mes por calendario, sin mirar ningún cargo (`debtBalance`, 07), y la de
+   pago final cae al acabar el plazo. El Bizum de 100 a Ana ES esa cuota: descontarlo además la dejaba en 200
+   debiendo 300 (encargo 367b). Un pago extra no se distingue de la cuota: ese se apunta con «Amortizar». */
+function deudaBajaSola(d){ return !!d&&(vjCents(debtAmort(d))>0||(d.balloon>0&&d.months!=null)); }
 function deudaPropuestas(state){
-  const activas=(state&&state.debts||[]).filter(function(d){ return d&&d.id&&!d.settledAt&&!d.archivedAt&&vjCents(debtBalance(d))>0; });
+  const activas=(state&&state.debts||[]).filter(function(d){ return d&&d.id&&!d.settledAt&&!d.archivedAt&&!deudaBajaSola(d)&&vjCents(debtBalance(d))>0; });
   if(!activas.length) return [];
   const usados=deudaIdsUsados(state), out=[];
   (state.expenses||[]).forEach(function(e){
@@ -577,7 +581,8 @@ function pagoConflictoFoto(state, bankId){
     const p=key.split("|"), tipo=p[0], id=p.slice(1).join("|");
     const cDest=confs.filter(function(x){ return x.t===tipo&&x.d===id; });
     const hasLive=cDest.length>0;
-    const cent=cDest.reduce(function(m,x){ return Math.max(m,x.n||0); },0)||importe;
+    // Un asiento de 0 es de verdad 0 (deuda con cuota, abajo): sin esto, al perder se le devolvía el cargo entero.
+    const cent=cDest.some(function(x){ return !x.imp; })?cDest.reduce(function(m,x){ return Math.max(m,x.n||0); },0):importe;
     if(tipo==="d"){
       const d=id?(state.debts||[]).find(function(x){ return x&&String(x.id)===id; }):null;
       const estado=!id?"otro":!d?"borrada":d.archivedAt?"archivada":d.settledAt?"liquidada":"activa";
@@ -598,7 +603,9 @@ function pagoConflictoFoto(state, bankId){
         item.revertSettledAt=rev.settledAt||null; item.revertMonths=rev.months!=null?rev.months:null;
       }
       if(elegible&&!hasLive&&importe>0){
-        const bal=debtBalance(d), amt=Math.min(+(importe/100).toFixed(2),bal);
+        // Con cuota viva el cargo ya está contado: elegirla cierra el aviso y su saldo no se mueve.
+        item.sinDescuento=deudaBajaSola(d)&&!(d.months!=null&&debtCuotasDesdeAncla(d)>=d.months);
+        const bal=debtBalance(d), amt=item.sinDescuento?0:Math.min(+(importe/100).toFixed(2),bal);
         const apl=amt>0?deudaAmortizada(d,bal,amt):d;
         item.applyValue=apl.value; item.applySaldo=vjCents(debtBalance(apl));
         // Solo si queda liquidada, no la hora: con ella dentro la foto cambiaba sola a cada milisegundo y
@@ -652,8 +659,8 @@ function pagoConflictoGuardar(state, foto, eleccion, ahoraOpt){
     if(esGanador){
       if(!df.hasLive){
         if(acc==="dejar"){ estado="pend"; return; }
-        if(df.tipo==="d"&&df.applyCent>0){
-          debts=debts.map(function(d){
+        if(df.tipo==="d"&&(df.applyCent>0||df.sinDescuento)){
+          if(df.applyCent>0) debts=debts.map(function(d){
             if(!d||String(d.id)!==df.id) return d;
             // La misma cuenta que hizo la foto, ya comprobada idéntica. Copiar los campos a mano perdía
             // `restoDe`: con el plazo agotado la hoja prometía 1 € pendiente y la deuda se quedaba en 0.
