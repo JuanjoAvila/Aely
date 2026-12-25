@@ -1747,8 +1747,7 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
     }).catch(function(){ setBankLinks(function(v){ return v||[]; }); }); };
     lee();
     window.addEventListener("mc-bank-links-changed",lee);
-    // El turno sube también al irse: lo pedido con la cuenta de antes no pinta sus bancos en la siguiente.
-    return function(){ vez++; window.removeEventListener("mc-bank-links-changed",lee); };
+    return function(){ window.removeEventListener("mc-bank-links-changed",lee); };
   },[uid]);
   // Botones de opción de los desplegables (tema, moneda, letra…). Los demás controles usan el
   // sistema de filas .set-row/.swx. Bajan de tamaño para no parecer listones (feedback 2026-07-18).
