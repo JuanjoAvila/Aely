@@ -2217,7 +2217,14 @@ Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elig
   f_meta_confirm_doble:"Si ya lo sumaste a la meta, no lo marques: contaría dos veces.", f_meta_confirm_ok:"Sí, es para la meta",
   f_meta_ok:"Aportación a «{name}»: ya no cuenta como gasto", f_meta_off:"Vuelve a contar como gasto",
   g_meta_de:"Meta: {name}", g_meta_borrada:"Meta borrada", gl_from_gastos:"{x} en gastos marcados",
-  gl_delete_linked:"Tiene gastos marcados. Quítales antes la marca en su ficha."});
+  gl_delete_linked:"Tiene gastos marcados. Quítales antes la marca en su ficha.",
+  gl_vuelve:"«{name}» sigue en tus metas: se ha usado desde otro móvil.",
+  gl_choque:"Cambiaste metas o reservas en dos móviles a la vez. Se queda lo del otro: revísalas.",
+  gl_entraron:"Pusiste {x} y entraron {y} de reservas: hay {z}", gl_entraron_mas:"Entraron {y} más de reservas: hay {z}", gl_hay:"Han cambiado las reservas de «{name}»: hay {z}",
+  gl_otro_total:"El total se cambió después en otro móvil: revísalo.",
+  gl_copia_aporte:"Aportaste {x} y no se sumaron: otro móvil la cambió a la vez.", gl_copia_sumar:"Sumar {x}", gl_copia_no:"No sumar",
+  gl_copia_duda:"Aportaste {x} y otro móvil la cambió después: mira si están contados.",
+  gl_copia_total:"Habías puesto {x} y otro móvil lo cambió.", gl_copia_dos:"Se queda en {y}. Si faltan las reservas, serían {x}.", gl_copia_ok:"Entendido"});
 Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choose the goal: it won't count as spending and adds to your savings.",
   f_meta_quitar:"Not a contribution", f_meta_otra:"It already counts as an instalment or bill, so it can't go to a goal.",
   f_meta_ninguna:"You have no open goals. Create one in Plan → Goals.",
@@ -2225,7 +2232,14 @@ Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choos
   f_meta_confirm_doble:"If you already added it to the goal, don't mark it: it would count twice.", f_meta_confirm_ok:"Yes, it's for the goal",
   f_meta_ok:"Contribution to “{name}”: no longer counts as spending", f_meta_off:"Counts as spending again",
   g_meta_de:"Goal: {name}", g_meta_borrada:"Deleted goal", gl_from_gastos:"{x} in marked expenses",
-  gl_delete_linked:"It has marked expenses. Unmark them first in their details."});
+  gl_delete_linked:"It has marked expenses. Unmark them first in their details.",
+  gl_vuelve:"“{name}” is still in your goals: it was used from another phone.",
+  gl_choque:"You changed goals or set-asides on two phones at once. The other phone's version stays: check them.",
+  gl_entraron:"You set {x} and {y} came in from set-asides: there's {z}", gl_entraron_mas:"{y} more came in from set-asides: there's {z}", gl_hay:"The set-asides for “{name}” have changed: there's {z}",
+  gl_otro_total:"The total was changed later on another phone: check it.",
+  gl_copia_aporte:"You added {x} but it wasn't counted: another phone changed it at the same time.", gl_copia_sumar:"Add {x}", gl_copia_no:"Don't add",
+  gl_copia_duda:"You added {x} and another phone changed it later: check whether it's counted.",
+  gl_copia_total:"You had set {x} and another phone changed it.", gl_copia_dos:"It stays at {y}. If the set-asides are missing, it would be {x}.", gl_copia_ok:"Got it"});
 Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"Tria la meta: no comptarà com a despesa i sumarà a l'estalviat.",
   f_meta_quitar:"No és una aportació", f_meta_otra:"Ja compta com a quota o rebut: no pot anar també a una meta.",
   f_meta_ninguna:"No tens metes obertes. Crea'n una a Pla → Metes.",
@@ -2233,7 +2247,14 @@ Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"
   f_meta_confirm_doble:"Si ja el vas sumar a la meta, no el marquis: comptaria dues vegades.", f_meta_confirm_ok:"Sí, és per a la meta",
   f_meta_ok:"Aportació a «{name}»: ja no compta com a despesa", f_meta_off:"Torna a comptar com a despesa",
   g_meta_de:"Meta: {name}", g_meta_borrada:"Meta esborrada", gl_from_gastos:"{x} en despeses marcades",
-  gl_delete_linked:"Té despeses marcades. Treu-los abans la marca a la seva fitxa."});
+  gl_delete_linked:"Té despeses marcades. Treu-los abans la marca a la seva fitxa.",
+  gl_vuelve:"«{name}» continua a les teves metes: s'ha fet servir des d'un altre mòbil.",
+  gl_choque:"Has canviat metes o reserves en dos mòbils alhora. Es queda el de l'altre: revisa-les.",
+  gl_entraron:"Has posat {x} i han entrat {y} de reserves: hi ha {z}", gl_entraron_mas:"Han entrat {y} més de reserves: hi ha {z}", gl_hay:"Han canviat les reserves de «{name}»: hi ha {z}",
+  gl_otro_total:"El total s'ha canviat després en un altre mòbil: revisa'l.",
+  gl_copia_aporte:"Has aportat {x} i no s'han sumat: un altre mòbil la va canviar alhora.", gl_copia_sumar:"Suma {x}", gl_copia_no:"No sumar",
+  gl_copia_duda:"Has aportat {x} i un altre mòbil la va canviar després: mira si hi són comptats.",
+  gl_copia_total:"Havies posat {x} i un altre mòbil ho va canviar.", gl_copia_dos:"Es queda en {y}. Si hi falten les reserves, serien {x}.", gl_copia_ok:"Entesos"});
 // Fila gris de Inversiones en Gastos v5 (25/10/2026): aportaciones y compras a brókers, que ya no
 // cuentan en el gasto. El enlace lleva a Cartera hasta que exista la pestaña de inversiones.
 Object.assign(LANG.es,{gv5_cartera_open:"Abrir en Cartera", g_inv_dest:"Inversión: {name}"});

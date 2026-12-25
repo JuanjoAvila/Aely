@@ -5373,6 +5373,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "native": [
@@ -7894,6 +7914,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "native": [
@@ -14005,6 +14045,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "native": [
@@ -19428,10 +19488,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
-      },
-      {
-        "file": "src/modules/00-core.js",
         "function": "goalSyncSnapshot"
       },
       {
@@ -21609,6 +21665,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
       }
     ],
     "unidades": true
@@ -24020,6 +24140,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "unidades": true
@@ -26526,6 +26666,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "native": [
@@ -33317,6 +33477,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcLecturaNubeCbs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaDeGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "unidades": true
@@ -34819,6 +35003,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
       }
     ],
     "unidades": true
@@ -37885,6 +38097,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
       }
     ],
     "edge": [
@@ -48941,6 +49165,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -52070,6 +52330,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -54591,6 +54859,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "native": [
@@ -59562,6 +59850,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "native": [
@@ -65693,10 +66001,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
-      },
-      {
-        "file": "src/modules/00-core.js",
         "function": "goalSyncSnapshot"
       },
       {
@@ -67790,6 +68094,86 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "edge": [
@@ -69953,6 +70337,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -71405,10 +71793,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
       },
       {
         "file": "src/modules/00-core.js",
@@ -73929,6 +74313,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "edge": [
@@ -76317,6 +76773,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -78607,6 +79067,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -79894,10 +80362,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
       },
       {
         "file": "src/modules/00-core.js",
@@ -82250,6 +82714,86 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -86365,10 +86909,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
-      },
-      {
-        "file": "src/modules/00-core.js",
         "function": "goalSyncSnapshot"
       },
       {
@@ -88430,6 +88970,86 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "edge": [
@@ -90978,6 +91598,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -93863,6 +94523,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -96437,6 +97105,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -98127,6 +98803,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -99805,6 +100517,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -101604,6 +102324,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -103544,6 +104272,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -104994,6 +105730,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -106842,6 +107586,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -109288,6 +110040,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -112351,6 +113111,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -113985,6 +114753,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -115923,6 +116699,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -118296,6 +119080,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -120188,6 +120980,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "native": [
@@ -122429,6 +123229,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -125555,6 +126363,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -127822,6 +128638,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -129718,6 +130542,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "native": [
@@ -131923,6 +132755,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -135009,6 +135849,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -135824,10 +136672,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
       },
       {
         "file": "src/modules/00-core.js",
@@ -138984,6 +139828,122 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVueltas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosTras"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosSiguiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisoTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosLee"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosPaso"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosAsientos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -139922,10 +140882,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
       },
       {
         "file": "src/modules/00-core.js",
@@ -143162,6 +144118,122 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVueltas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosTras"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosSiguiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisoTexto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosLee"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosPaso"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosAsientos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -145948,6 +147020,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -147852,6 +148932,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "native": [
@@ -149839,6 +150927,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -152044,6 +153140,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -153894,6 +154998,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -156973,6 +158085,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "edge": [
@@ -158666,6 +159786,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -160432,6 +161560,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "edge": [
@@ -162290,6 +163426,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -165180,6 +166324,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -168379,6 +169531,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -171206,6 +172366,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -174014,6 +175182,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -176848,6 +178024,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -177405,10 +178589,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
       },
       {
         "file": "src/modules/00-core.js",
@@ -179213,6 +180393,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
       }
     ],
     "unidades": true
@@ -182028,6 +183280,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
       }
     ],
     "unidades": true
@@ -182598,10 +183882,6 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mergeGoalsThreeWay"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "goalSyncReserveGoalConflict"
       },
       {
         "file": "src/modules/00-core.js",
@@ -184790,6 +186070,86 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncDevuelve"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSinFecha"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncPierde"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscrita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMismo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncTotal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVino"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncConGuardado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -187631,6 +188991,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -190560,6 +191928,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -195818,6 +197194,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -198996,6 +200380,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -201642,6 +203034,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -203931,6 +205331,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -206510,6 +207918,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -208682,6 +210098,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "edge": [
@@ -211529,6 +212953,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -213685,6 +215117,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -215364,6 +216804,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "native": [
@@ -219009,6 +220457,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -220678,6 +222134,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -224207,6 +225671,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -226961,6 +228433,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -229457,6 +230937,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -232737,6 +234225,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -236911,6 +238407,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -241598,6 +243102,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -244272,6 +245784,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -245886,6 +247406,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -248017,6 +249545,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -253378,6 +254914,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -255880,6 +257424,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -258394,6 +259946,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -261931,6 +263491,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -265492,6 +267060,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -269112,6 +270688,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -272434,6 +274018,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -276065,6 +277657,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -278736,6 +280368,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -282109,6 +283749,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -284226,6 +285874,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -286597,6 +288253,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -288409,6 +290073,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -290663,6 +292335,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -292461,6 +294185,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -294925,6 +296657,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -297146,6 +298886,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -299031,6 +300779,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -302725,6 +304481,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -308023,6 +309819,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAntesDeAsentar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSuyo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncVale"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -310526,6 +312374,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -312974,6 +314830,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -315545,6 +317409,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -317936,6 +319808,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -320714,6 +322626,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncEscribe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalCopiaSuma"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncMarcaId"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true
@@ -322389,6 +324341,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalAvisosGuarda"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GOAL_AVISOS"
       }
     ],
     "unidades": true

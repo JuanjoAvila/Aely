@@ -231,7 +231,7 @@ function goalEditResult(g,form,state){
   if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
   if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
   if(target!==g.target) next.target=+target.toFixed(2);
-  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if(saved!==(g.saved||0)) Object.assign(next,goalSyncEscribe(state,next,+saved.toFixed(2),"=",uid()));
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(next.target!==g.target||next.saved!==g.saved){ next.done=(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
@@ -243,7 +243,7 @@ function goalKindEditResult(g,form,state){
   let next=Object.assign({},g);
   if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
   if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
-  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if(saved!==(g.saved||0)) Object.assign(next,goalSyncEscribe(state,next,+saved.toFixed(2),"=",uid()));
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(g.kind==="emergencia"&&form.meses!=null&&metaMesesDe({meses:form.meses})!==metaMesesDe(g)) next.meses=metaMesesDe({meses:form.meses});
@@ -588,7 +588,8 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
    y no esté cumplida. */
 function metaNueva(f){
   const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
-  return {id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+  const g={id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+  return goalSyncEscribe(null,g,g.saved,"=",uid());
 }
 function metaCrear(s,g,ruleId){
   if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;
@@ -1175,13 +1176,14 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   const contribute=function(g){ setContribGoal(g); };
   const addToGoal=function(g,amt,bank){
     if(!amt) return;
+    const wid=uid();
     set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){
       if(x.id!==g.id) return x;
-      const ns=Math.max(0,(x.saved||0)+amt);
-      const becameDone=!x.done && ns>=x.target;
-      if(becameDone){ celebrate(); if(showToast) showToast(tf("gl_celebrate",{name:x.name})); }
+      const y=goalSuma(s,x,amt,wid);
+      if(!x.done&&y.done){ celebrate(); if(showToast) showToast(tf("gl_celebrate",{name:x.name})); }
       // fromBank: recuerda el último banco de origen (para pre-seleccionarlo la próxima vez y mostrarlo).
-      return Object.assign({},x,{saved:ns,fromBank:bank||x.fromBank,done:ns>=x.target,doneAt:(ns>=x.target&&!x.doneAt)?new Date().toISOString():x.doneAt});
+      y.fromBank=bank||x.fromBank;
+      return y;
     })}); });
   };
   // Con gastos marcados como aportación a esta meta no se borra, igual que una deuda con pagos: esos
@@ -1190,7 +1192,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     if(metaTieneAportes(state, g.id)){ if(showToast) showToast(t("gl_delete_linked")); return; }
     askConfirm({title:tf("gl_delete_q",{name:g.name}),sub:t("gl_delete_sub"),ok:t("gl_delete"),danger:true}).then(function(yes){
       if(!yes) return;
-      set(function(s){ if(metaTieneAportes(s, g.id)) return s; return Object.assign({},s,{goals:(s.goals||[]).filter(function(x){return x.id!==g.id;})});}); setEditingGoal(null);
+      set(function(s){ return goalSyncQuita(s,g.id); }); setEditingGoal(null);
     });
   };
 
@@ -1207,7 +1209,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   };
   // Una bolsa vieja del presupuesto abre la meta nueva ya rellena; el objetivo lo escribe él.
   const desdeBolsa=function(x){ setForm(Object.assign({},blank,{name:x.name,monthly:String(x.amount).replace(".",numDecSep())})); setAdding(true); };
-  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
+  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind,sumarCopia:function(id,n){ set(function(s){ return goalCopiaSuma(s,id,n); }); }};
 
   // App vacía (la misma regla que Inicio y Cartera): Metas pinta su tarjeta y aquí no se repite el vacío de abajo.
   const vacia=goals.length===0&&mcSinNada(state)&&!(state.expenses||[]).length;

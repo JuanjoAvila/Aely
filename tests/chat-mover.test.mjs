@@ -13,7 +13,7 @@ const MUT=[
   ["if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;",""],
   ["||metaTieneAportes(s,g.id)||metaTieneRegla(s,g.id)",""],
   ['["name","emoji","target","saved","deadline","monthly","done"].some(','[].some('],
-  ["{goals:s.goals.filter(function(o){ return o.id!==g.id; })}","{goals:[]}"],
+  ["return goalSyncQuita(s,g.id);","return Object.assign({},s,{goals:[]});"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 let mutado=nMut==="";
@@ -43,7 +43,11 @@ test("la meta: cuota por meses exacta al céntimo, y Plan dice esos mismos meses
 });
 test("la meta: la misma que crea Plan, sin tocar nada más; dos veces es una",()=>{
   const s=st(500), antes=copia(s), g=c.cmMeta(2598,12), n=c.metaCrear(s,g);
-  assert.deepEqual(Object.keys(g).sort(),["color","createdAt","deadline","done","doneAt","emoji","id","monthly","name","saved","target"]);
+  assert.deepEqual(Object.keys(g).sort(),["color","createdAt","deadline","done","doneAt","emoji","id","marca","monthly","name","saved","target"]);
+  // Toda meta nace con identidad (tabla v7): la marca dice que empieza en 0, es distinta en cada alta y no cambia al guardarla ni al unir.
+  assert.deepEqual([g.marca.m,g.marca.s],["=",0]); assert.ok(g.marca.id); assert.notEqual(c.cmMeta(2598,12).marca.id,g.marca.id);
+  assert.deepEqual(copia(n.goals.find(x=>x.id===g.id).marca),copia(g.marca));
+  const unida=c.goalSyncPull(n,copia(n),"dueno-inventado","r1",false); assert.deepEqual(copia((unida.goals||n.goals).find(x=>x.id===g.id).marca),copia(g.marca));
   assert.deepEqual(copia(n),{...antes,goals:[...antes.goals,copia(g)]}); assert.deepEqual(copia(s),antes);
   assert.equal(c.metaCrear(n,g).goals.length,2);
   // Con la reserva de Plan, la regla entra a la vez y una sola vez.

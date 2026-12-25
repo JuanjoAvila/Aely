@@ -10,7 +10,7 @@ function cmQuitaMeta(s,g){
   var x=(s.goals||[]).find(function(o){ return o.id===g.id; });
   if(!x) return s;
   if(["name","emoji","target","saved","deadline","monthly","done"].some(function(k){ return (x[k]||null)!==(g[k]||null); })||metaTieneAportes(s,g.id)||metaTieneRegla(s,g.id)) return null;
-  return Object.assign({},s,{goals:s.goals.filter(function(o){ return o.id!==g.id; })});
+  return goalSyncQuita(s,g.id);
 }
 (function(){
   var css=document.createElement("style");
