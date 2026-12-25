@@ -4,6 +4,9 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { comprobarCsp, sellarCsp } from "../scripts/csp-sellar.mjs";
+import { nubeFalsa } from "./helpers/nube-falsa.mjs";
+import { crea } from "./helpers/bienvenida.mjs";
+import { empieza, cierraAvisos } from "./helpers/sesion.mjs";
 
 /* La red se corta a mitad de una actualización (Chatin, 23/12/2026). El index nuevo se guardaba antes que
    sus trozos: al reabrir sin red, la pantalla que va aparte no abría y en la versión anterior sí. Aquí se
@@ -251,9 +254,11 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     const cuadro = page.locator(".tabsheet").filter({ hasText: "Actualización incompleta" });
     await page.locator(".page-live .ardilla").click();
     await expect(cuadro).toBeVisible({ timeout: 15_000 });
+    // Sabiendo que falta, el aviso vuelve al instante: verlo cerrado es cuestión de suerte (25/12/2026). Se mira que sea otro.
+    await cuadro.evaluate((el) => { el.dataset.viejo = "1"; });
     await cuadro.getByRole("button", { name: "Reintentar" }).click();
-    await expect(cuadro).toHaveCount(0);
-    await expect(cuadro).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".tabsheet:not([data-viejo])").filter({ hasText: "Actualización incompleta" })).toBeVisible({ timeout: 15_000 });
+    await expect(cuadro).toHaveCount(1);
     await cuadro.getByRole("button", { name: "Cerrar" }).click();
     await expect(cuadro).toHaveCount(0);
     await page.evaluate(() => { shareMonthReport({}, {}); });
@@ -513,15 +518,7 @@ const cargada = (page) => page.waitForFunction(() => !document.getElementById("m
 const hoja = (page) => page.getByTestId("auth-nueva");
 const roto = (page) => page.getByText("Este enlace no ha funcionado", { exact: true });
 async function altaDeA(page) { // por pantalla, con 80 € en efectivo: así la app los guarda y los sube como suyos
-  await page.locator(".v4-ob-link").nth(1).click();
-  await page.locator('input[type="email"]').fill(A.email); await page.locator('input[type="password"]').fill(A.clave);
-  await page.getByTestId("auth-accept").locator("input").check();
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.getByTestId("auth-title")).toHaveCount(0);
-  await page.locator(".v4-ob-skip").click();
-  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
-  await page.getByRole("button", { name: "Entendido" }).first().click({ timeout: 1500 }).catch(() => {});
+  await crea(page, A.email, A.clave); await empieza(page); await cierraAvisos(page);
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   const raiz = page.locator(".page-scroll-host");
   await raiz.getByTestId("cartera-mas").click(); await raiz.getByRole("button", { name: "+ Efectivo" }).click();
