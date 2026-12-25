@@ -1,3 +1,56 @@
+## [4.26.365] — 2026-12-26 · Candidata de beta: corregir un gasto es una sola escritura
+
+- **Un UPDATE por id** (`cloud.updateExpense`, `escribeEdicionNube`): cambiar el importe o el día borraba la fila de la nube y la daba de alta otra vez. Un móvil que leyera entre medias no veía el gasto, y si el alta fallaba seguía sin verlo. El UPDATE va condicionado a que la fila siga como se leyó.
+- **La última corrección manda**: el UPDATE renueva `created_at`, como hacía el alta; `versionesDeGasto` lo compara con la hora de las lápidas y, sin renovarlo, la corrección vieja de otro móvil pisaba la nueva. Un rechazo de la base ya no retiene las ediciones de detrás.
+- **Lo que cambia con la corrección también sube**: quita la divisa original si cambia el importe, guarda el nombre del banco si faltaba y el ordinal que separa dos cargos iguales.
+- **Un solo reloj, el de la nube** (`relojMide`, `horaNube`): la hora de las lápidas y de la corrección sale de la cabecera `Date` de las respuestas de datos, medida en `mcDatosFetch` sin leer el cuerpo ni esperar nada, y guardada para valer sin red y tras cerrar. Con el reloj de un móvil 5 minutos mal ganaba la corrección que no era la última. Sin medida todo queda como antes; las horas ya guardadas no se convierten.
+- **La hora es la de corregir, no la de subir** (`corregidoAt`): dos móviles sin red que corregían el mismo gasto acababan con el que antes o después volvía a tener red, no con el último en corregir.
+- **Lo puesto sin red antes de corregir viaja con la corrección**, como hacía el alta: la nota (`notePending`), la marca de recibo y «son distintos» (`mc_marcas`) y la categoría que la nube aún tiene por cambiar (`catStale`). Solo lo que consta sin subir: una nota o una marca que puso otro móvil no se pisa.
+- **No crea nada a ciegas**: si otro móvil la cambió, la borró o el sitio lo ocupa otro gasto, no se escribe y lo decide la siguiente lectura con `versionesDeGasto` y las lápidas.
+- **Límites conocidos**: los gastos muy viejos, sin uuid, y los móviles con una versión anterior siguen borrando y dando de alta. Si uno anterior corrige sin red y es el primero, su alta al volver tapa la corrección posterior, igual que ya pasaba entre dos anteriores. Una respuesta que tarda más de 1,5 s no mide el reloj. Si la app se cierra antes de subir, la categoría que otro móvil cambió mientras tanto se pisa, como antes.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
+
+- **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.
+- **Si la pieza falta** se dice y se reintenta; no se escribe nada mientras tanto.
+- **Al volver la red se insiste** (`trozoInsiste`): el navegador avisa antes de que la red conteste; la petición de ese instante fallaba y «Sin conexión» seguía un minuto (1 de 3.617 en la nube, 2 de 16 en el PC). Ahora se pide además a los 1,5, 5 y 15 segundos, en todo lo que va aparte del index.
+- **Límites conocidos**: si la red tarda más de 15 segundos en contestar, el siguiente intento es al minuto; y una hoja tocada mientras baja la pieza se abre al llegar.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.363] — 2026-12-26 · Candidata de beta: cada cobro en su recibo
+
+- **El mes que paga un cargo** (`fixedPaymentDia`, `fixedPaymentNoche`, `fixedPaymentPropio`, `fixedMesCargo`): el del 1 a las 00:15 paga el recibo del que está más cerca, no el del mes de su fecha. Lo elegido a mano manda y un enlace guardado se queda en su mes.
+- **Un solo día, el de Madrid**: el plazo, la marca y la comparación del saldo ya no dependen del huso del móvil.
+- **Quitar un enlace solo quita la etiqueta** (`quitarCargoDeRecibo`, `reciboDesenlazar`): un cargo del banco es dinero que ya salió. Se retira el ramal que adivinaba con dos horas de margen si la lectura lo llevaba; el recibo espera al banco (`reciboEsperaAlBanco`) y la espera se compensa una sola vez.
+- **Límites conocidos**: en una cuenta solo de recibos, soltar desde Gastos un cargo enlazado a mano enseña el saldo sin ese cargo hasta la siguiente lectura, igual que antes. «No es» sin haber enlazado y «No es» tras enlazar y leer pueden enseñar saldos previstos distintos hasta que el banco cobre. Con otro móvil en una versión anterior, un enlace quitado allí puede seguir como pagado.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.362] — 2026-12-26 · Candidata de beta: la ardilla y lo que se ahorra
+
+- **Qué hacer con lo que se ahorra** (`src/lazy/chat-mover.js`, detrás de `chat-bajas-hoja.js`): al terminar de elegir bajas, la ardilla ofrece «A una meta», «A la despensa» o nada. Crear la meta pasa por `metaCrear`, la misma función que Plan, sacada de `Goals.addGoal` para que no haya dos reglas.
+- **No mueve dinero**: «A la despensa» no guarda nada, porque la despensa se calcula de lo que queda; subir el límite habría sido lo contrario de lo que dice el botón. Sin límite puesto no se ofrece.
+- **Deshacer quita solo lo suyo**: si a la meta ya se le aportó o se editó, se queda y se dice. Doble toque, cierre a medias o cambio de cartera no la duplican.
+- **Aparte**: las metas usadas a la vez en dos móviles no van aquí; son dinero y esperan su revisión.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.361] — 2026-12-25 · Candidata de beta: segunda tanda de tutoriales
+
+- **Tres guiados más** en `src/lazy/tutoriales.js`: «Cada gasto en su sitio», «Tu presupuesto y la despensa» y «Tus suscripciones». Los dos primeros pintan las pantallas con las clases de la app sin montarlas, porque las de verdad guardan; el tercero monta el calendario real con recibos inventados y un `set` que no hace nada.
+- **La pieza que falta se dice por su nombre**: la guía de suscripciones pide `calendario-subs.js` al tocarla. Con la actualización a medias decía «sin conexión» y mandaba a mirar el wifi; ahora sale `trozoFalta` con Reintentar.
+- **La barra de abajo, quieta**: colgaba de lo que se desplaza y subía con ello, encima de la fila señalada. En un móvil corto, además, el calendario entraba bajo la cabecera fija.
+- **La bienvenida que no llegó sale a la segunda** (`bienvenidaDebida`, `BIENV_PEND`): si su fichero no cargaba la primera vez, no volvía a salir. Solo con todo por estrenar: nunca a quien ya tiene datos o entró con su cuenta, y sin repetir el tour ya visto.
+- **La bienvenida no parpadea** al irse la pantalla de carga: se escribía dos veces y un toque en ese instante caía en un botón que ya no estaba.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.360] — 2026-12-25 · Candidata de beta: menos peso al arrancar y la actualización que se corta
+
+- **La Ayuda, el informe del mes y la proyección de las inversiones bajan aparte** (`src/lazy/ayuda.js`, `informe.js`, `proyeccion.js`): el index ya no cabía con lo que viene. Si el toque llega antes que el fichero, se espera y se dice; si no llega, se avisa.
+- **Actualización cortada**: con la red caída a mitad, la portada nueva podía acabar con trozos o textos de la versión anterior. Ahora el paquete entra entero o no entra, la portada de antes queda a salvo y ninguna pieza de otra versión se ejecuta (se compara su sello y su huella). Al volver la red se completa sola. Es el mismo mecanismo que lleva la candidata de PROD.
+- **Tres arreglos que una junta de la beta se había llevado**: el aviso al recargar con el enlace del correo a medias (7bb7d62f1), «medicinas» en castellano antes de bajar los idiomas (a2fe6f141) y los dos dedos en Suscripciones (27b619340). La causa era tener de antepasado un commit cuyo contenido se había deshecho.
+- **Gastos se queda en la sección que se dejó**: ir a Plan desde el calendario y volver la perdía. Las puertas que vienen a ver movimientos los piden al entrar (`gastosVeMovs`).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.359] — 2026-12-25 · Candidata de beta: el primer deslizamiento al abrir
 
 - **Lo de la nube caía bajo su primer gesto**: esperaba a que se posara la ardilla y entraba justo entonces, a 0,3 s de irse la carga. Ahora, recién abierta la app y con él tocando, espera en `mcEnCalma` a que suelte y pare, y sale de uno en uno; a los 8 s o al esconder la app sale igualmente. Medido a ×6 contra la 357: de 271 a 61 ms parado en el primer deslizamiento.

@@ -958,10 +958,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setReceipt=function(ex,fixedId){
     if(sourceActionBusy(ex.id))return;
     if(withdrawalPending.current[ex.id]){ showToast(t("f_withdraw_receipt_pending")); return; }
-    const ds=diaMadrid(ex.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7)),now=new Date();
-    const today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
     const f=(state.fixed||[]).find(function(x){ return x.id===fixedId; });
-    const expected={identity:fixedPaymentIdentity(expenseBankOf(ex),ex),model:f&&fixedPaymentModel(f,m),paidYm:f&&f.paidYm,paidDay:f&&f.paidDay};
+    // El mes que paga en ESE recibo: el cargo de la madrugada del día 1 puede ser del mes que acaba (24/12/2026).
+    const ds=diaMadrid(ex.date),q=fixedMesCargo(state,f,ex),y=q.y,m=q.m,today=q.today;
+    // El cargo de la madrugada del día 1 que deja su sitio al que se elige: se dice, y solo se sustituye ese (24/12/2026).
+    const cede=fixedPaymentCedeUI(state,ex,f,y,m,today);
+    const expected={identity:fixedPaymentIdentity(expenseBankOf(ex),ex),model:f&&fixedPaymentModel(f,m),paidYm:f&&f.paidYm,paidDay:f&&f.paidDay,cede:cede&&cede.identity};
     const save=function(confirmedWarnings){
       if(withdrawalPending.current[ex.id]){ showToast(t("f_withdraw_receipt_pending")); return; }
       if(fixedId!=null){
@@ -974,6 +976,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
             ok:t("f_receipt_other_payment")}).then(function(yes){if(yes) save(signature);});return;
         }
       }
+      const suben=function(e){ if(cloud.enabled()) cloud.setExpenseRecibo(e).catch(function(){}); };
       const intended=fixedId!=null&&reponerCargoDeRecibo(withdrawalState.current,ex.id,fixedId,y,m,today,expected);
       // El diálogo es asíncrono: otra sincronización puede sustituir el cargo o editar el recibo.
       const apply=function(s){
@@ -982,13 +985,15 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         if(r)return r.state;
         const l=linkFixedPayment(s,ex.id,fixedId,y,m,today,expected);
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
-        return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id).state;
+        return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id,s).state;
       };
+      if(intended&&intended.e) filasSinMarca(withdrawalState.current,intended.state).forEach(suben);
       if(intended&&intended.e)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
-      const marcada=fixedId!=null&&marcarCargosEnlazados(linkFixedPayment(withdrawalState.current,ex.id,fixedId,y,m,today,expected),y,m,today,ex.id).subir[0];
+      const link=fixedId!=null&&linkFixedPayment(withdrawalState.current,ex.id,fixedId,y,m,today,expected);
+      const marcadas=link?filasSinMarca(withdrawalState.current,link).concat(marcarCargosEnlazados(link,y,m,today,ex.id).subir.slice(0,1)):[];
       set(apply);
       // El enlace es local, como siempre (sin red también vale); la marca viaja aparte, como desde Plan.
-      if(marcada&&cloud.enabled()) cloud.setExpenseRecibo(marcada).catch(function(){});
+      marcadas.forEach(suben);
     };
     // El que enlazó él a mano (y ganó la marca al enlazar) se desenlaza como siempre, sin vetar ese cargo.
     const aMano=fixedId==null&&desenlazarCargoAMano(state,ex.id,y,m,today);
@@ -1009,7 +1014,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const repone=!!de&&reciboNoDe(state,fixedId,reciboNoIdentidad(ex),ex.id).length>0&&admiteMarcaDe(ex,de);
     if(!f&&!repone) return;
     const warnings=f?fixedPaymentManualLinkWarnings(state,ex,f,y,m,today):[], soloVeto=!!f&&!!sinVetoAMano(state,ex,f);
-    const sub=repone||soloVeto?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))});
+    const sub=repone||soloVeto?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))})+(cede?" "+tf("f_receipt_cede",{merchant:cede.x.merchant,date:fmtIsoCorto(diaMadrid(cede.x.date))}):"");
     askConfirm({title:soloVeto?de.name:tf("f_receipt_confirm",{name:de.name}),
       sub:warnings.length?React.createElement("span",null,sub,React.createElement("span",{style:{display:"block"},"data-testid":"receipt-manual-link-warning"},warnings.map(function(w){ return tf("f_receipt_possible_same",{name:w.name,date:fmtIsoCorto(w.date)}); }).join(" · "))):sub,
       ok:t(warnings.length?"f_receipt_other_payment":soloVeto?"f_recibo_si":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
@@ -1021,22 +1026,21 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const cambiaReciboAuto=function(ex,fromId,toId){
     if(sourceActionBusy(ex.id))return;
     if(withdrawalPending.current[ex.id]){ showToast(t("f_withdraw_receipt_pending")); return; }
-    const ds=diaMadrid(ex.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7)),now=new Date();
-    const today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
     const cambia=function(s){
       const from=(s.fixed||[]).find(function(f){ return f.id===fromId; }),x=(s.expenses||[]).find(function(e){ return e&&e.id===ex.id; });
       // El mes que paga, que no siempre es el del cargo: el agua del 30/11 paga diciembre.
-      const solo=x&&reciboSinMarca(x,s), u=from&&x&&(solo&&solo.f.id===fromId?reciboDesenlazar(s,from,x,solo.y,solo.m,solo.today):reciboDesenlazar(s,from,x,y,m,today));
+      const solo=x&&reciboSinMarca(x,s), de=from&&x&&(solo&&solo.f.id===fromId?solo:fixedMesCargo(s,from,x)), u=de&&reciboDesenlazar(s,from,x,de.y,de.m,de.today);
       if(!u) return null;
       if(toId==null) return {state:u.state,subir:u.e?[u.e]:[]};
-      const l=linkFixedPayment(u.state,ex.id,toId,y,m,today);
+      const a=fixedMesCargo(u.state,(u.state.fixed||[]).find(function(f){ return f.id===toId; }),x), l=linkFixedPayment(u.state,ex.id,toId,a.y,a.m,a.today), c=fixedPaymentCedeUI(u.state,x,(u.state.fixed||[]).find(function(f){ return f.id===toId; }),a.y,a.m,a.today);
       // Si el otro no admite este cargo, no se deja a medias: ni veto ni enlace.
       if(l===u.state) return null;
-      const mk=marcarCargosEnlazados(l,y,m,today,ex.id);
-      return {state:mk.state,subir:(u.e?[u.e]:[]).concat(mk.subir.slice(0,1))};
+      const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,ex.id,u.state);
+      return {state:mk.state,cede:c,subir:(u.e?[u.e]:[]).concat(filasSinMarca(u.state,l),mk.subir.slice(0,1))};
     };
     const prueba=cambia(withdrawalState.current);
     if(!prueba){ showToast(t("pr6_link_fail")); return; }
+    if(prueba.cede) showToast(tf("f_receipt_cede",{merchant:prueba.cede.x.merchant,date:fmtIsoCorto(diaMadrid(prueba.cede.x.date))}));
     set(function(s){ const r=cambia(s); return r?r.state:s; });
     if(cloud.enabled()) prueba.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
   };
@@ -1322,12 +1326,19 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       ["category","noCard"].forEach(function(k){if(upd[k]!==orig[k])pending[k]=upd[k];});
       if(Object.keys(pending).length)upd.expenseEditPending=pending;
     }
+    upd=gastoCorregido(state,orig,upd);
     set(function(s){ return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
       expenses:s.expenses.map(function(x){ return x.id===orig.id?upd:x; })
-    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd)),
+    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd),upd.corregidoAt),
     dichoAlEditar(s,orig,upd)),orig,upd),orig,upd); });
     // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
-    if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd, owner:state._historyOwner}); subeEdicionesDeGasto(editCola.current); }
+    if(cloud.enabled()){
+      const owner=state._historyOwner;
+      editCola.current.pend.push({orig:orig, upd:upd, owner:owner,
+        vivo:function(){ const s=renameState.current; return s._historyOwner===owner?(s.expenses||[]).find(function(x){ return x.id===upd.id; }):null; },
+        subida:function(e){ set(function(s){ return s._historyOwner===owner?notaConfirmada(s,e):s; }); }});
+      subeEdicionesDeGasto(editCola.current);
+    }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
   };
 
@@ -1610,15 +1621,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Con el estado de ahora y no con el diferido: contestada, la pregunta se va en el acto. La respuesta va en caché dentro.
   const nomPreg=heavyOk?nominaPreguntas(state,Date.now()):[];
   /* EL CALENDARIO DE SUSCRIPCIONES (`src/lazy/calendario-*.js`, 23/12/2026) llega aparte y en reposo, para no pesar en el
-     arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada. */
-  const [calOk,setCalOk]=useState(typeof window.CalendarioSubs==="function");
+     arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada.
+     Si no llega, se dice en su sitio y en la cabecera: vacío y con una raya parecía que se habían borrado (24/12/2026). */
   const enSubs=secc==="subs";
-  useEffect(function(){
-    if(!heavyOk||calOk) return undefined;
-    let vivo=true; marcasCarga();
-    trozoCarga("calendario-subs.js","CalendarioSubs").then(function(){ if(vivo) setCalOk(true); },function(){ if(vivo&&enSubs) showToast(t("err_offline")); });
-    return function(){ vivo=false; };
-  },[heavyOk,calOk,enSubs]);
+  const [calEst,calVa,calOtra]=useTrozo("calendario-subs.js","CalendarioSubs",heavyOk,enSubs);
+  useEffect(function(){ if(heavyOk) marcasCarga(); },[heavyOk]);
+  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:calEst==="tarda"?6:4):null;
   const calModelo=useMemo(function(){ return heavyOk&&calOk?window.calSubsModelo(stateDef,subs):null; },
     [heavyOk,calOk,subs,lapidasDef,state.fixed,state.oneoffs,state.bankTx,state.reciboNo,state.reciboBorrado,state.accounts,state.debts,state.subsDismissed,state.subsBaja,state.subsDentro,madridDay]);
   // El calendario pone la cifra y el mes en la cabecera sin repintar Gastos entero, y la «i» abre su leyenda.
@@ -2259,7 +2267,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     React.createElement("div",{className:"gx-izq"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,
       onMes:cabVista.ciclos?eligeCiclo:cabVista.fijos?eligeMes:irAMes, mesesAria:cabVista.ciclos?"gv5_ciclos":"gv5_meses", stopSwipe:stopSwipe, diasRef:diasRef, saltoForzadoRef:saltoForzadoRef,
-      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:calModelo?calModelo.ojos:0, vacia:vacia, subsLinea:subsLinea,
+      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:calModelo?calModelo.ojos:0, vacia:vacia, subsLinea:subsLinea, subsFalta:calFalta==null?null:mediasTxt(calFalta),
       onInfo:enSubs&&calModelo&&calModelo.items.length?function(){ subsInfo.current(); }:null}),
     /* CATEGORÍAS (SPEC §5): el desglose que antes iba encima de la lista. Sin barra del presupuesto
        arriba (el dueño, 26/10/2026: «quítala, no me gusta»): la cifra y la línea de estado de la
@@ -2304,8 +2312,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
         onClick:function(){ setCatalogo(true); }},t("f_cat_all_title")+" ›"))),
     /* SUSCRIPCIONES: el calendario de sus cobros, con la lista del mes debajo. Mientras la detección no ha corrido (`heavyOk`)
-       o el trozo no ha llegado no se afirma nada. */
+       o el trozo no ha llegado no se afirma nada; si no va a llegar, se dice por qué. */
     capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
+      calFalta!=null && React.createElement("div",{className:"empty",role:"status","data-testid":"gastos-subs-falta"},
+        React.createElement("div",{className:"ttl"},mediasTxt(calFalta)),
+        calFalta<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
+        calFalta<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
       calModelo && React.createElement(window.CalendarioSubs,{m:calModelo, state:state, set:set, activa:enSubs, lineaRef:subsLinea, infoRef:subsInfo, showToast:showToast, l10n:l10nKey})))),
     capa("movs", React.createElement(React.Fragment,null,
       !vacia && React.createElement("div",{className:"filters"},
@@ -2774,7 +2786,7 @@ function gxRayaExtra(compact, conMeses, fijos){ return !compact||fijos?0:conMese
    `opacity` sobre una caja de alto fijo: bajar no recoloca nada de la lista. El scroll se lee en
    un `requestAnimationFrame` y el día se busca por bisección entre los encabezados ya pintados,
    así cada frame cuesta unas pocas lecturas aunque haya meses enteros cargados. */
-function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia, subsLinea}){
+function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia, subsLinea, subsFalta}){
   const [vista,setVista]=useState({k:null, ym:null, compact:false});
   const [subsLin,setSubsLin]=useState(null); subsLinea.current=setSubsLin;
   const headRef=useRef(null), mesesRef=useRef(null), calcRef=useRef(null);
@@ -2832,7 +2844,8 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
   },[]);
   // Datos nuevos (un filtro, un gasto que entra): el día de debajo puede ser otro.
   useEffect(function(){ if(calcRef.current) calcRef.current(); },[cab,ancho]);
-  const line=secc==="subs"&&subsLin?subsLin:vista.k==null?cab.top:cab.line(vista.k, vista.ym);
+  const falta=secc==="subs"&&subsFalta;
+  const line=falta?{n:null,pre:falta}:secc==="subs"&&subsLin?subsLin:vista.k==null?cab.top:cab.line(vista.k, vista.ym);
   const ymSel=line.ym||(cab.top&&cab.top.ym);
   /* La pastilla del mes activo se DESLIZA (referencia del dueño, 20/10): una sola capa que se
      mueve con `transform` hasta el mes nuevo; su ancho se fija sin animar. Y la fila se desplaza
@@ -2874,7 +2887,7 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       !vacia && React.createElement(GxSecciones,{ancho:ancho, secc:secc, onSecc:onSecc, nSubs:nSubs})),
     /* Sin un solo gasto, solo el título: «0,00 €» en grande y «700 € por debajo» celebraban no
        haber empezado, y los iconos de sección llevaban a pantallas vacías (app vacía, 08/12/2026). */
-    !vacia && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
+    !vacia && !falta && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
     !vacia && React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
       line.hasta ? React.createElement(React.Fragment,null,React.createElement("span",{className:"gx-hasta"},line.hasta)," · ") : null,
       React.createElement("span",null,line.pre),
@@ -3774,8 +3787,12 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const metaOpciones=(state.goals||[]).filter(function(g){ return g&&g.id&&(!g.done||g.id===exp.goalId); });
   const metaOtraMarca=!exp.goalId&&esFilaDeBanco(exp)&&(!!exp.debtId||!!exp.reciboId);
   const metaRowOn=!!exp.goalId||((metaAdmiteMarca(exp)||metaOtraMarca)&&(state.goals||[]).length>0);
-  const receiptDate=diaMadrid(exp.date),receiptYear=Number(receiptDate.slice(0,4)),receiptMonth=Number(receiptDate.slice(5,7)),receiptNow=new Date();
-  const receiptToday=receiptYear===receiptNow.getFullYear()&&receiptMonth===receiptNow.getMonth()+1?receiptNow.getDate():new Date(receiptYear,receiptMonth,0).getDate();
+  const receiptDate=function(s,f){ return fixedMesCargo(s,f,exp); };
+  const receiptPaga=function(s,f){
+    const q=receiptDate(s,f);
+    return fixedExpenseEligible(s,exp,f,q.y,q.m,q.today)&&(!fixedPaymentEvidence(fixedPaymentState(s,f,q.y,q.m,q.today))||(receiptLinked&&receiptLinked.id===f.id)||!!fixedPaymentCedeUI(s,exp,f,q.y,q.m,q.today));
+  };
+  const receiptEur=function(f){ const q=receiptDate(state,f); return eur(occAmountIn(f,q.m,q.y)); };
   const receiptLinked=withdrawalReceiptLink(state,exp);
   // El recibo o puntual que se vetó para ESTE cargo: ofrecerlo es la vuelta atrás de aquel «No es
   // este recibo».
@@ -3785,8 +3802,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
      veto de uno de ellos no tenía vuelta atrás desde la ficha. */
   const receiptOptions=(state.fixed||[]).filter(function(f){
     // Bloquea solo una prueba real: un `paidYm` sin cargo detrás no puede esconder el cargo que lo paga (INC-1810-04).
-    return vetadoAqui(f)||sinVetoAMano(state,exp,f)||fixedExpenseEligible(state,exp,f,receiptYear,receiptMonth,receiptToday)&&
-      (!fixedPaymentEvidence(fixedPaymentState(state,f,receiptYear,receiptMonth,receiptToday))||(receiptLinked&&receiptLinked.id===f.id));
+    return vetadoAqui(f)||sinVetoAMano(state,exp,f)||receiptPaga(state,f);
   });
   // Los puntuales no se vinculan a mano; solo se ofrece el que se vetó para ESTE cargo (cuarta revisión).
   const receiptPuntuales=(state.oneoffs||[]).filter(vetadoAqui);
@@ -3797,10 +3813,9 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   // Cobrado a final del mes anterior, el recibo que paga es del siguiente: el mes sale de ahí y no de la fecha del cargo.
   const reciboSolo=receiptLinked||reciboDe?null:reciboSinMarca(exp,state);
   const reciboAuto=reciboSolo?reciboSolo.f:paymentRelation&&paymentRelation.kind==="fixed"&&!receiptLinked&&!reciboDe?(state.fixed||[]).find(function(f){ return f.id===paymentRelation.id; })||null:null;
-  const reciboLibre=reciboAuto&&(reciboSolo?reciboDesenlazar(state,reciboAuto,exp,reciboSolo.y,reciboSolo.m,reciboSolo.today):reciboDesenlazar(state,reciboAuto,exp,receiptYear,receiptMonth,receiptToday));
+  const reciboMes=reciboAuto&&(reciboSolo||receiptDate(state,reciboAuto)), reciboLibre=reciboAuto&&reciboDesenlazar(state,reciboAuto,exp,reciboMes.y,reciboMes.m,reciboMes.today);
   const reciboOtros=reciboLibre?(reciboLibre.state.fixed||[]).filter(function(f){
-    return f.id!==reciboAuto.id&&fixedExpenseEligible(reciboLibre.state,exp,f,receiptYear,receiptMonth,receiptToday)&&
-      !fixedPaymentEvidence(fixedPaymentState(reciboLibre.state,f,receiptYear,receiptMonth,receiptToday));
+    return f.id!==reciboAuto.id&&receiptPaga(reciboLibre.state,f);
   }):[];
   const receiptCuotas=!isIncome&&!exp.reciboId&&!reciboDe&&!reciboAuto?cuotasEnlazablesAMano(state,exp):[];
   /* Lo de debajo de las categorías, en UNA fila de baldosas como las de categoría (16/11: las filas
@@ -3835,15 +3850,15 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
           // Un cargo marcado ya es de un recibo aunque no tenga vínculo a mano: primero se deshace
           // (es lo que pide el aviso de la retirada), y solo entonces se ofrece confirmar otro.
           reciboConfirmable&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-receipt-"+reciboConfirmable.id,
-            onClick:function(){ setReceipt(exp,reciboConfirmable.id); }},reciboConfirmable.name+" · "+eur(occAmountIn(reciboConfirmable,receiptMonth,receiptYear))),
+            onClick:function(){ setReceipt(exp,reciboConfirmable.id); }},reciboConfirmable.name+" · "+receiptEur(reciboConfirmable)),
           (receiptLinked||reciboDe)&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-receipt-unlink",onClick:function(){ setReceipt(exp,null); }},t("f_receipt_unlink")),
           !receiptLinked&&!reciboDe&&!reciboAuto&&receiptOptions.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
-            onClick:function(){ setReceipt(exp,f.id); }},f.name+" · "+eur(occAmountIn(f,receiptMonth,receiptYear))); }),
+            onClick:function(){ setReceipt(exp,f.id); }},f.name+" · "+receiptEur(f)); }),
           !receiptLinked&&!reciboDe&&receiptPuntuales.map(function(o){ return React.createElement("button",{key:o.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+o.id,
             onClick:function(){ setReceipt(exp,o.id); }},o.name+" · "+eur(o.amount)); }),
-          reciboAuto&&React.createElement("button",{type:"button",className:"v4-chip on","aria-pressed":"true","data-testid":"exp-receipt-current"},reciboAuto.name+" · "+eur(occAmountIn(reciboAuto,receiptMonth,receiptYear))),
+          reciboAuto&&React.createElement("button",{type:"button",className:"v4-chip on","aria-pressed":"true","data-testid":"exp-receipt-current"},reciboAuto.name+" · "+receiptEur(reciboAuto)),
           reciboAuto&&cambiaReciboAuto&&reciboOtros.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
-            onClick:function(){ cambiaReciboAuto(exp,reciboAuto.id,f.id); }},f.name+" · "+eur(occAmountIn(f,receiptMonth,receiptYear))); }),
+            onClick:function(){ cambiaReciboAuto(exp,reciboAuto.id,f.id); }},f.name+" · "+receiptEur(f)); }),
           reciboLibre&&cambiaReciboAuto&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-receipt-auto-no",onClick:function(){ cambiaReciboAuto(exp,reciboAuto.id,null); }},t("f_recibo_no")),
           receiptCuotas.map(function(q){ return React.createElement("button",{key:"debt-"+q.d.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-debt-"+q.d.id,
             onClick:function(){ setCuota(exp,q.d.id); }},DEUDA_CAT.icon+" "+(String(q.d.name||"").trim()||catName("deudas"))+" · "+tf("pr6_parcial_falta",{c:eur(q.falta)})); })),
