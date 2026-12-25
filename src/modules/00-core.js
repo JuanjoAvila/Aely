@@ -4732,11 +4732,17 @@ function notaConfirmada(s, e){
   if(igual||(s.deleted||[]).indexOf(k)>=0||(esta(k)&&!esta(expenseDeletionKey(Object.assign({},e,{merchant:e.nube.merchant}))))) return s;
   return Object.assign({},s,lapidaPon(s,k,horaReal(e.corregidoAt)));
 }
+/* UNA RETIRADA NO VA ANTES DE LO QUE DICE EL MÓVIL (25/12/2026): la versión anterior sella las suyas con su reloj y
+   decide comparándolas con la hora de la fila. Puesta en hora de la nube, la de un móvil adelantado 2 min dejaba de
+   rescatar la última corrección, y el móvil sin actualizar se quedaba con la primera. Es el mismo instante, dicho
+   por el más adelantado de los dos relojes. */
+function horaDeRetirar(t){ return Math.max(t,t-relojDesvio()); }
 /* EDITAR UN GASTO retira su clave vieja (o el pull lo resucitaría con los datos de antes)… y
    levanta la de la clave NUEVA si constaba (13/10/2026): corregir 10 → 12 y volver a 10 dejaba
    la fila casando con la lápida de la primera edición, y el gasto desaparecía de las cuentas y
    del widget (gastado 0). → {deleted, deletedAt} */
 function lapidasAlEditar(s, keyOrig, keyUpd, ahora){
+  ahora=horaDeRetirar(ahora||horaSella());
   const pon=lapidaPon(s, keyOrig, ahora);
   return pon.deleted.indexOf(keyUpd)<0 ? pon : lapidaLevanta(Object.assign({}, s, pon), keyUpd, ahora);
 }
@@ -4947,10 +4953,11 @@ function versionesDeGasto(s, faltan, rows){
    resolvió a la vez al revés, cada uno retiraba la del otro y el gasto desaparecía de los dos. Un
    milisegundo por detrás de la retirada: en el empate exacto tampoco se pierde.
    Con el mismo importe la vencida no se retira: por su id se funde con la que gana, y un móvil sin actualizar
-   (no adopta el día) se quedaría con la suya retirada, sin el gasto. */
+   (no adopta el día) se quedaría con la suya retirada, sin el gasto.
+   Con la hora de `horaDeRetirar`. */
 function aplicaVersiones(s, v, ahora){
   if(!v.gana.length&&!v.pierde.length) return s;
-  const t0=ahora||horaNube(), fuera=new Set(v.pierde.map(keyOfExpense).concat(v.gana.map(function(p){ return keyOfExpense(p.vieja); })));
+  const t0=ahora||horaDeRetirar(horaNube()), fuera=new Set(v.pierde.map(keyOfExpense).concat(v.gana.map(function(p){ return keyOfExpense(p.vieja); })));
   const expenses=(s.expenses||[]).filter(function(e){ return !fuera.has(keyOfExpense(e)); });
   let next=expenses.length===(s.expenses||[]).length?s:Object.assign({},s,{expenses:expenses});
   v.gana.forEach(function(p){
