@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.373",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Corregir un gasto, de una vez",
+   "en": "Fixing an expense, in one go",
+   "ca": "Corregir una despesa, d'un cop"
+  },
+  "items": {
+   "es": [
+    "Al cambiar el importe o el día de un gasto, los demás móviles lo ven siempre: con el dato de antes o con el nuevo."
+   ],
+   "en": [
+    "When you change an expense's amount or date, your other phones always see it: with the old value or the new one."
+   ],
+   "ca": [
+    "En canviar l'import o el dia d'una despesa, els altres mòbils la veuen sempre: amb la dada d'abans o amb la nova."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cambia el importe de un gasto apuntado a mano y abre la app en otro móvil. BIEN: sale una sola vez, con el importe nuevo. MAL: falta, sale dos veces o sigue el viejo.",
+    "Cambia ahora el día de ese gasto y mira lo gastado del mes. BIEN: cuenta una vez, en su día nuevo. MAL: suma dos veces o deja de contar.",
+    "En modo avión, cambia otra vez el importe y vuelve a tener red. BIEN: se queda el nuevo. MAL: vuelve el de antes."
+   ],
+   "en": [
+    "Change the amount of an expense you added by hand and open the app on another phone. RIGHT: it shows once, with the new amount. WRONG: it's missing, shows twice or keeps the old one.",
+    "Now change that expense's date and look at this month's spending. RIGHT: it counts once, on its new date. WRONG: it counts twice or stops counting.",
+    "In airplane mode, change the amount again and go back online. RIGHT: the new one stays. WRONG: the old one comes back."
+   ],
+   "ca": [
+    "Canvia l'import d'una despesa apuntada a mà i obre l'app en un altre mòbil. BÉ: surt una sola vegada, amb l'import nou. MALAMENT: hi falta, surt dues vegades o segueix el vell.",
+    "Canvia ara el dia d'aquesta despesa i mira el gastat del mes. BÉ: compta una vegada, en el seu dia nou. MALAMENT: suma dues vegades o deixa de comptar.",
+    "En mode avió, torna a canviar l'import i torna a tenir xarxa. BÉ: es queda el nou. MALAMENT: torna el d'abans."
+   ]
+  }
+ },
+ {
   "v": "4.26.372",
   "d": "2026-12-26",
   "t": {
