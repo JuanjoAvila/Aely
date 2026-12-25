@@ -447,6 +447,7 @@ const steps = [
   ["ibkr-caducidad", ["node", "tests/ibkr-caducidad.test.mjs"]],
   ["parsers-revolut", ["node", "tests/parsers/revolut.test.mjs"]],
   ["motor-debt", ["node", "tests/motor-debt.test.mjs"]],
+  ["cuota-sin-dia", ["node", "tests/cuota-sin-dia.test.mjs"]],
   ["reconcile-bank", ["node", "tests/reconcile-bank.test.mjs"]],
   ["onboarding", ["node", "tests/onboarding.test.mjs"]],
   ["expense-bank", ["node", "tests/expense-bank.test.mjs"]],

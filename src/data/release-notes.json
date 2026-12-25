@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.372",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Las cuotas sin día, en su sitio",
+   "en": "Payments with no set day, sorted",
+   "ca": "Les quotes sense dia, al seu lloc"
+  },
+  "items": {
+   "es": [
+    "Si una deuda no tiene día de cobro, su cuota sale como pendiente hasta que se paga, igual en Inicio y en Recibos.",
+    "El saldo de tu cuenta ya no baja por esa cuota antes de que se cobre.",
+    "Lo que puedes gastar aparta esa cuota mientras falte por salir."
+   ],
+   "en": [
+    "If a debt has no payment day, its payment shows as pending until it's paid, the same in Home and in Bills.",
+    "Your account balance no longer drops for that payment before it's charged.",
+    "What you can spend sets that payment aside while it's still to come."
+   ],
+   "ca": [
+    "Si un deute no té dia de cobrament, la seva quota surt com a pendent fins que es paga, igual a Inici i a Rebuts.",
+    "El saldo del teu compte ja no baixa per aquesta quota abans que es cobri.",
+    "El que pots gastar aparta aquesta quota mentre falti per sortir."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira en Plan una deuda sin día de cobro que no se haya cobrado este mes. BIEN: sale pendiente en Recibos y también en Inicio. MAL: en uno sale pagada y en el otro no.",
+    "Compara el saldo de su cuenta en Cartera con el de tu banco. BIEN: es el mismo. MAL: la app enseña justo una cuota de más o de menos.",
+    "Marca el cargo de este mes como cuota de esa deuda. BIEN: pasa a pagada en los dos sitios. MAL: sigue pendiente, o el saldo baja dos veces."
+   ],
+   "en": [
+    "In Plan, look at a debt with no payment day that hasn't been charged this month. RIGHT: it shows as pending in Bills and in Home. WRONG: it's paid in one and not in the other.",
+    "Compare its account balance in Portfolio with your bank's. RIGHT: they match. WRONG: the app is off by exactly one payment.",
+    "Mark this month's charge as that debt's payment. RIGHT: it turns to paid in both places. WRONG: it stays pending, or the balance drops twice."
+   ],
+   "ca": [
+    "Mira a Pla un deute sense dia de cobrament que no s'hagi cobrat aquest mes. BÉ: surt pendent a Rebuts i també a Inici. MALAMENT: en un surt pagat i a l'altre no.",
+    "Compara el saldo del seu compte a Cartera amb el del teu banc. BÉ: és el mateix. MALAMENT: l'app ensenya just una quota de més o de menys.",
+    "Marca el càrrec d'aquest mes com a quota d'aquell deute. BÉ: passa a pagada als dos llocs. MALAMENT: segueix pendent, o el saldo baixa dues vegades."
+   ]
+  }
+ },
+ {
   "v": "4.26.371",
   "d": "2026-12-26",
   "t": {

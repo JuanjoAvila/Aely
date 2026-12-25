@@ -25,9 +25,9 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
     [totals,state.settings,state.expenses,state.flows,state.deleted]);
   const charges=useMemo(function(){
     return planChargesMonth(state, totalsMes.curMonth, totalsMes.curYear, totalsMes.today);
-  },[state.fixed,state.debts,state.oneoffs,state.flows,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,totalsMes.curMonth,totalsMes.curYear,totalsMes.today]);
+  },[state.fixed,state.debts,state.oneoffs,state.flows,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.obBalAt,totalsMes.curMonth,totalsMes.curYear,totalsMes.today]);
   const evidence=useMemo(function(){ return paymentEvidenceUI(state,totalsMes.curYear,totalsMes.curMonth,totalsMes.today); },
-    [state.fixed,state.debts,state.oneoffs,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,totalsMes.curMonth,totalsMes.curYear,totalsMes.today]);
+    [state.fixed,state.debts,state.oneoffs,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.obBalAt,totalsMes.curMonth,totalsMes.curYear,totalsMes.today]);
   const unconfirmed=charges.paidBills.filter(function(x){return evidence.confirmed[x.id]===false;}).length;
   const pick=useMemo(function(){
     return planCoverPickBank(totals, charges.pendingByBank, charges.pendingBills, charges.paidBills);
