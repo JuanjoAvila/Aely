@@ -43,7 +43,7 @@
   const dos=function(n){ return (n<10?"0":"")+n; };
   const isoDe=function(y,m,d){ return y+"-"+dos(m)+"-"+dos(d); };
   const diaValido=function(y,m,d){ return m>=1&&m<=12&&d>=1&&new Date(y,m-1,d).getMonth()===m-1; };
-  const msDia=function(iso){ return Date.parse(diaMadrid(iso)+"T00:00:00Z"); };
+  const msDia=function(iso){ return Date.parse(String(iso).slice(0,10)+"T00:00:00Z"); };
   // «1.290,41», «1,290.41», «2.700» y «230.5»: un solo separador con tres cifras detrás es de miles.
   const numeroDe=function(s){
     const c=s.lastIndexOf(","), p=s.lastIndexOf("."), i=Math.max(c,p);
@@ -94,7 +94,7 @@
   /* ---------- Movimientos ---------- */
   const palabras=function(s){ return recNorm(s).split(" ").filter(Boolean); };
   const raiz=function(w){ return w.length>3?w.replace(/s$/,""):w; };
-  const diaDe=function(x){ return diaMadrid(x.date); };
+  const diaDe=function(x){ return String(x.date||"").slice(0,10); };
   const nombreDe=function(x){ return x.merchant||x.obName||""; };
   const cargoTxt=function(x){ return [eur(Math.abs(Number(x.amount)||0)),fmtIsoCorto(diaDe(x)),nombreDe(x)].filter(Boolean).join(" · "); };
   // «112» vale para 112,67; con decimales, el céntimo exacto.
