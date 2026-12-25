@@ -40981,7 +40981,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="d524475219202d281f44d519f74e72e38a1dfdb20dfbe5642546cfb90131dad2";
+var _rnSha="d5320d41a2c8ecf8bd1021e88f2b5dff685d05f2d57561151301c6d3aca326b9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48140,7 +48140,8 @@ function App(){
     if(goalAvisosTras(antes,state,flushPersist)) setAvisosMetas(function(n){ return n+1; });
   },[state.goals,state.metasQuitadas,state.reservaLog,state._goalSync,uid]);
   useEffect(function(){
-    const mira=function(){ if(document.visibilityState!=="hidden") setAvisosMetas(function(n){ return n+1; }); };
+    // Solo si hay alguno esperando: si no, cada vuelta a la app la repintaba entera, también con la ardilla en el aire (CI del 25/12/2026).
+    const mira=function(){ if(document.visibilityState!=="hidden"&&goalAvisosSiguiente(stateRef.current)) setAvisosMetas(function(n){ return n+1; }); };
     document.addEventListener("visibilitychange",mira);
     return function(){ document.removeEventListener("visibilitychange",mira); };
   },[]);

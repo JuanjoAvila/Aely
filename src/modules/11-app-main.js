@@ -670,7 +670,8 @@ function App(){
     if(goalAvisosTras(antes,state,flushPersist)) setAvisosMetas(function(n){ return n+1; });
   },[state.goals,state.metasQuitadas,state.reservaLog,state._goalSync,uid]);
   useEffect(function(){
-    const mira=function(){ if(document.visibilityState!=="hidden") setAvisosMetas(function(n){ return n+1; }); };
+    // Solo si hay alguno esperando: si no, cada vuelta a la app la repintaba entera, también con la ardilla en el aire (CI del 25/12/2026).
+    const mira=function(){ if(document.visibilityState!=="hidden"&&goalAvisosSiguiente(stateRef.current)) setAvisosMetas(function(n){ return n+1; }); };
     document.addEventListener("visibilitychange",mira);
     return function(){ document.removeEventListener("visibilitychange",mira); };
   },[]);
