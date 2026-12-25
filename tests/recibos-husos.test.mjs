@@ -143,6 +143,122 @@ test("«aún no cobrado» solo donde el recibo ya toca",()=>{
   assert.deepEqual(espera(c,"Nueva York","2026-10-15T00:10:00+02:00",14,"2026-10-14T23:50:00+02:00"),[null,null,true]);
 });
 
+/* DESHACER Y GUARDAR SIN CAMBIAR NADA (24/12/2026). Dos fallos de dinero que se veían igual en los cuatro husos: «no es este recibo»
+   quitaba la prueba y dejaba el recibo «pagado» sin cargo detrás, y volver a guardar un recibo que el banco aún no ha cobrado
+   retiraba la espera sin devolver nada al saldo, que se restaba otra vez. Se compara al céntimo lo guardado y lo que se ve. */
+vm.runInContext(lee("src/modules/14-v4-screens.js").match(/\nfunction reciboDesenlazar\([\s\S]*?\n\}\n/)[0],c);
+const OCT=2026*12+10, mas=(iso,min)=>new Date(Date.parse(iso)+min*6e4).toISOString();
+const movil=s=>({...copia(s),_historyOwner:"yo",_planSync:{owner:"yo",revision:"r0",base:{fixed:copia(s.fixed),debts:[]},conflicts:[]}});
+// Lo que hace el pull: cuentas y gastos de la nube, el plan a tres vías y la marca recalculada. Sin subir todavía.
+const baja=(c,prev,nube,rev)=>{ const n=copia(nube); return c.planSyncDerived({...prev,accounts:n.accounts,expenses:n.expenses,reciboNo:n.reciboNo,...c.planSyncPull(prev,n,"yo",rev,false)},prev); };
+const sube=(c,s,rev)=>c.planSyncAck(s,"yo",copia(s),s._planSync.revision,rev);
+// Otro móvil escribe una nota: una fila igual que la de antes ni se vuelve a mirar.
+const nota=(s,t)=>({...s,fixed:s.fixed.map(f=>f.id==="r"?{...f,note:t}:f)});
+const ve=(c,s)=>[...marca(s),Math.round(s.accounts[0].value*100),Math.round(saldo(c,s)*100)];
+const edita2=(c,s,p)=>{ const h=c.madridYmdParts(Date.now()); return c.fixedEditarRecibo(s,"r",p,"desde",h.y,h.m,h.d); };
+const EDICIONES={"nada":null,"mismo día":(c,s,dia)=>edita(c,s,{day:dia}),"mismo día, por pasos":(c,s,dia)=>edita2(c,s,{day:dia}),
+  "mismo importe":(c,s,dia)=>edita(c,s,{amount:650,bankAmount:650,day:dia}),"otro nombre":(c,s)=>edita(c,s,{name:"OTRO NOMBRE"}),
+  "675":(c,s)=>edita(c,s,{amount:675,bankAmount:675}),"675, por pasos":(c,s)=>edita2(c,s,{amount:675,bankAmount:675})};
+
+function deshace(c,huso,otro,dia,ed,primero){
+  const k=CASOS[0], hoy=k.ahora, mal=[], pon=(que,ok)=>{ if(!ok) mal.push([huso,otro,"día "+dia,ed,primero,que].join(", ")); };
+  // Los dos parten del mismo recibo enlazado, sin marca derivada todavía: cada uno la saca de la prueba.
+  const s0=en(c,huso,hoy,()=>enlaza(c,estado(k,{day:dia})));
+  const saca=h=>en(c,h,mas(hoy,1),()=>baja(c,movil(s0),nota(s0,"a"),"r1"));
+  let A=saca(huso), B=saca(otro);
+  pon("los dos parten pagados",[A,B].every(s=>s.fixed[0].paidYm===OCT));
+  if(EDICIONES[ed]) A=en(c,huso,mas(hoy,2),()=>EDICIONES[ed](c,A,dia));
+  const antes=en(c,huso,mas(hoy,3),()=>saldo(c,A)), otros=copia(A.fixed[0].paymentProofs); delete otros[OCT];
+  A=en(c,huso,mas(hoy,3),()=>c.reciboDesenlazar(A,A.fixed[0],A.expenses[0],k.y,k.m,k.d).state);
+  const mira=(s,que,h,min)=>en(c,h,mas(hoy,min),()=>{
+    pon(que+": sin marca",marca(s)[0]===null&&marca(s)[1]===null);
+    pon(que+": sin pagar",c.fixedPaymentState(s,s.fixed[0],k.y,k.m,k.d).paid===false);
+    pon(que+": solo se va esa prueba",JSON.stringify(s.fixed[0].paymentProofs)===JSON.stringify(otros));
+    pon(que+": lo guardado",Math.round(s.accounts[0].value*100)===Math.round(A.accounts[0].value*100));
+    if(h===huso) pon(que+": lo que se ve",Math.round(saldo(c,s)*100)===Math.round(antes*100));
+  });
+  mira(A,"deshecho",huso,3);
+  // En los dos sentidos: el otro ya había subido su marca, o la tenía solo para él.
+  if(primero==="el otro subió la suya"){ B=sube(c,B,"s1"); A={...A,_planSync:{...A._planSync,base:{fixed:copia(B.fixed),debts:[]}}}; }
+  B=en(c,otro,mas(hoy,4),()=>baja(c,B,nota(A,"b"),"r2")); mira(B,"en el otro",otro,4);
+  A=en(c,huso,mas(hoy,5),()=>baja(c,sube(c,A,"s2"),nota(B,"c"),"r3")); mira(A,"de vuelta",huso,5);
+  // Y otra lectura del banco, más tarde y sin cargos nuevos.
+  B=en(c,otro,mas(hoy,600),()=>baja(c,sube(c,{...B,lastBankSync:Date.parse(hoy)+599*6e4},"s3"),nota(A,"d"),"r4")); mira(B,"lectura posterior",otro,600);
+  return mal;
+}
+test("«no es este recibo» deja el recibo sin pagar, también en el otro móvil",()=>{
+  const mal=[];
+  for(const h in HUSOS) for(const o in HUSOS) for(const dia of [1,20]) for(const ed in EDICIONES) for(const p of ["el otro no había subido","el otro subió la suya"]) mal.push(...deshace(c,h,o,dia,ed,p));
+  assert.deepEqual(mal.slice(0,12),[],mal.length+" fallos");
+});
+test("deshacer un cargo no toca lo que se pagó por otro lado",()=>{
+  const k=CASOS[0];
+  for(const h in HUSOS) en(c,h,k.ahora,()=>{
+    const quita=s=>c.reciboDesenlazar(s,s.fixed[0],s.expenses[0],k.y,k.m,k.d).state;
+    // Marcado a mano: se queda pagado por eso.
+    const mano=quita(llega(c,enlaza(c,estado(k,{pagadoAMano:{[OCT]:1}}))));
+    assert.deepEqual(copia(mano.fixed[0].pagadoAMano),{[OCT]:1},h);
+    // Una marca de otro día no salió de este cargo.
+    const otra=enlaza(c,estado(k)); Object.assign(otra.fixed[0],{paidYm:OCT,paidDay:2});
+    assert.deepEqual(marca(quita(otra)),[OCT,2,null],h);
+    // La del mes de antes, tampoco.
+    const vieja=enlaza(c,estado(k)); Object.assign(vieja.fixed[0],{paidYm:OCT-1,paidDay:1});
+    assert.deepEqual(marca(quita(vieja)),[OCT-1,1,null],h);
+    // Otro recibo con el mismo nombre, el mismo día y su propio cargo sigue pagado.
+    let dos=estado(k); dos.fixed.push({...dos.fixed[0],id:"r2"}); dos.expenses.push({...dos.expenses[0],id:"x2",extId:"ref-x2",merchant:"TERCER COMERCIO"});
+    dos=c.linkFixedPayment(enlaza(c,dos),"x2","r2",k.y,k.m,k.d); dos=llega(c,dos);
+    const q=quita(dos); assert.deepEqual(marca(q),[null,null,null],h); assert.deepEqual(copia(q.fixed[1]),copia(dos.fixed[1]),h);
+    assert.equal(c.fixedPaymentState(q,q.fixed[1],k.y,k.m,k.d).paid,true,h);
+  });
+});
+
+const NOCHE="2026-10-15T00:30:00+02:00";
+function pendiente(){
+  const s=estado({cargo:NOCHE,d:15}); s.expenses=[]; s.lastBankSync=Date.parse("2026-10-15T00:20:00+02:00");
+  s.bankTx=[{id:"b1",ent:"revolut",date:"2026-10-02",amount:9,merchant:"PANADERIA EJEMPLO",status:"BOOK"}];
+  return s;
+}
+/* `huso` decide «aún no cobrado» y lo compensa (5000 -> 4350); `otro` guarda el recibo antes o después de enterarse. Nadie más
+   ha movido dinero: en todas las vueltas tiene que seguir en 4350, en los dos, y con la espera puesta. */
+function repite(c,huso,otro,ed,primero,min){
+  const mal=[], bien=JSON.stringify([null,null,OCT,435000,435000]), s0=pendiente();
+  let nube=nota(s0,"a"), A=en(c,huso,NOCHE,()=>baja(c,movil(s0),nube,"r1")), B=movil(s0), i=1;
+  const mira=(s,que,h,m)=>{ const v=en(c,h,mas(NOCHE,m),()=>JSON.stringify(ve(c,s))); if(v!==bien) mal.push([huso,otro,ed,primero,min+" min",que,v].join(" | ")); };
+  mira(A,"decide",huso,0);
+  const guarda=m=>{ if(EDICIONES[ed]) B=en(c,otro,mas(NOCHE,m),()=>EDICIONES[ed](c,B,15)); };
+  if(primero==="guarda antes de enterarse") guarda(min-1);
+  B=en(c,otro,mas(NOCHE,min),()=>baja(c,B,A,"r2"));
+  if(primero==="guarda después") guarda(min);
+  mira(B,"el otro",otro,min);
+  for(const m of [min+1,min+2,min+15,18*60]){
+    const lee=m===18*60?{lastBankSync:Date.parse(NOCHE)+(m-1)*6e4}:{};
+    B=sube(c,B,"b"+(++i)); A=en(c,huso,mas(NOCHE,m),()=>baja(c,{...sube(c,A,"a"+i),...lee},nota(B,"b"+i),"ra"+i)); mira(A,"vuelta a los "+m,huso,m);
+    A=sube(c,A,"c"+i); B=en(c,otro,mas(NOCHE,m),()=>baja(c,{...B,...lee},nota(A,"c"+i),"rb"+i)); mira(B,"y en el otro",otro,m);
+  }
+  return mal;
+}
+test("«aún no cobrado» se compensa una sola vez, guarde quien guarde y cuando guarde",()=>{
+  const mal=[];
+  for(const h of ["Madrid","Tokio"]) for(const o in HUSOS) for(const ed in EDICIONES) for(const p of ["guarda antes de enterarse","guarda después"]) for(const min of [2,45]) mal.push(...repite(c,h,o,ed,p,min));
+  assert.deepEqual(mal.slice(0,12),[],mal.length+" fallos");
+});
+test("un solo móvil: volver a guardar lo que espera al banco no mueve el saldo",()=>{
+  for(const h in HUSOS) for(const min of [1,45]) for(const ed in EDICIONES){
+    const s=en(c,"Madrid",NOCHE,()=>llega(c,pendiente()));
+    const e=en(c,h,mas(NOCHE,min),()=>{ const r=EDICIONES[ed]?EDICIONES[ed](c,s,15):s; return ve(c,r); });
+    assert.deepEqual(e,[null,null,OCT,435000,435000],[h,min,ed].join(", "));
+  }
+});
+test("la espera se retira cuando de verdad cambia algo",()=>{
+  for(const h in HUSOS) en(c,h,mas(NOCHE,45),()=>{
+    const s=en(c,"Madrid",NOCHE,()=>llega(c,pendiente()));
+    assert.equal(marca(edita(c,s,{day:20}))[2],null,h+": a un día que no ha llegado");
+    assert.equal(marca(edita(c,s,{account:"sabadell"}))[2],null,h+": a otro banco");
+    const x={...estado({cargo:mas(NOCHE,30),d:15}).expenses[0]}, pagado=edita(c,enlaza(c,{...s,expenses:[x]}),{day:15,amount:650});
+    assert.equal(c.fixedPaymentState(pagado,pagado.fixed[0],2026,10,15).paid,true,h);
+  });
+});
+
 test("cada pieza del día hace falta",()=>{
   const viejo="const mv=new Date(d),hoy={y:mv.getFullYear(),m:mv.getMonth()+1,d:mv.getDate()}";
   const pruebas=c2=>{ if(difieren(c2).length) return true; for(const k of CASOS){ const v=vaiven(c2,k,"Nueva York"); if(new Set(v.visto).size>1) return true; } return false; };
