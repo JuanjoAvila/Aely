@@ -1,3 +1,11 @@
+## [4.26.370] — 2026-12-26 · Candidata de beta: Sentry con lo que se usa, y pruebas que fallaban a ratos
+
+- **`public/vendor/sentry.bundle.min.js`** pasa de 351 a 73 KB (94 KB menos por la red): entraba por el índice del paquete y arrastraba grabación de pantalla, opiniones y trazas, que la app no usa. Los avisos de errores son los mismos (PR 372).
+- **Pruebas e2e**: once ficheros que podían fallar a ratos esperan ahora a lo que miran, y la del cambio sin guardar pone su espía antes de que arranque la app (PR 371 y 374).
+- **`scripts/sync-memoria.mjs`** conserva horas, duraciones y recuentos sin aflojar el filtro de importes, y también corta un teléfono separado con puntos o guiones (PR 373).
+- **Fuera seis scripts** que ya no usaba nadie (PR 370).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.368] — 2026-12-26 · Candidata de beta: Bizum enviados, su concepto y a qué pagan
 
 - **Concepto de un Bizum enviado** (`src/lazy/bizum-concepto.js`; poda y unión entre móviles en 08): al aparecer un Bizum enviado sin concepto se pregunta para qué fue, una vez por movimiento. Solo escribe la nota; importe, categoría y fecha no cambian. Las marcas van en `state.bizumConcepto`, fuera de `reciboNo`, para no gastar su tope de 400. No pregunta si el cargo ya es pago de una deuda o de un viaje. PR 378, de Grok.

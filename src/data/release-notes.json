@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.370",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Actualizaciones más ligeras",
+   "en": "Lighter updates",
+   "ca": "Actualitzacions més lleugeres"
+  },
+  "items": {
+   "es": [
+    "Cada actualización gasta menos datos."
+   ],
+   "en": [
+    "Each update uses less data."
+   ],
+   "ca": [
+    "Cada actualització gasta menys dades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre la app y recorre Inicio, Gastos, Plan y Cartera. BIEN: todo se ve y funciona como antes. MAL: algo no abre o sale en blanco.",
+    "Cierra la app, pon el modo avión y ábrela. BIEN: se abre con tus datos. MAL: se queda en blanco."
+   ],
+   "en": [
+    "Open the app and go through Home, Expenses, Plan and Portfolio. RIGHT: everything looks and works as before. WRONG: something doesn't open or is blank.",
+    "Close the app, turn on airplane mode and open it. RIGHT: it opens with your data. WRONG: it stays blank."
+   ],
+   "ca": [
+    "Obre l'app i recorre Inici, Despeses, Pla i Cartera. BÉ: tot es veu i funciona com abans. MALAMENT: alguna cosa no s'obre o surt en blanc.",
+    "Tanca l'app, posa el mode avió i obre-la. BÉ: s'obre amb les teves dades. MALAMENT: es queda en blanc."
+   ]
+  }
+ },
+ {
   "v": "4.26.368",
   "d": "2026-12-26",
   "t": {
