@@ -3902,7 +3902,8 @@ function reconcileTR(s){
      Y una cuenta leída o tecleada después del mes que se cierra ya lo lleva dentro. */
   const leidaMes=new Map();
   if(!acc){
-    if(s.cierreSinDiaria!==anchor) anchor=cmKey;
+    // Lo saltado se apunta: el `value` sigue con lo que se le sumó al anclarlo (`cuotasSinDiaSinCerrar`, 07).
+    if(s.cierreSinDiaria!==anchor){ if(anchor!==cmKey) s.cierreDesde=cmKey; anchor=cmKey; }
     s.accounts.forEach(function(a){ const t=saldoLeidoDelBanco(s, a.ent, a); if(t>0) leidaMes.set(a, mkOf(new Date(t))); });
   }
   let [ay,am]=anchor.split("-").map(Number); am=am-1;

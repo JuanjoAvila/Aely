@@ -28517,6 +28517,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
       }
     ]
   },

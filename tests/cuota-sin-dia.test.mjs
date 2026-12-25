@@ -51,8 +51,8 @@ test("con pago final, el saldo tampoco baja la última cuota ni su final",()=>{
 test("saldo tecleado este mes: es el de hoy, no se le devuelve la cuota",()=>{
   const s=estado({accounts:[cuenta({value:860,saldoLeidoAt:iso(5)})]});
   assert.deepEqual(foto(s),PENDIENTE); });
-test("tecleado el mes pasado: la cuota de este mes sigue por salir",()=>
-  assert.deepEqual(foto(estado({accounts:[cuenta({saldoLeidoAt:iso(20,11)})]})),PENDIENTE));
+test("tecleado el mes pasado y ya cerrado: la cuota de este mes sigue por salir",()=>
+  assert.deepEqual(foto(estado({trAnchor:"2026-12",accounts:[cuenta({saldoLeidoAt:iso(20,11)})]})),PENDIENTE));
 for(const typed of [800,650.25]) test("teclear "+typed+" en la app enseña "+typed+", ahora y el mes que viene se cierra con la cuota",()=>{
   reloj(10); const s=estado(), a=s.accounts[0];
   const n=c.manualBalanceWrite(s,[{id:"sb",typed,expected:c.manualBalanceTarget(a)}]);
@@ -94,6 +94,44 @@ test("al cerrar el mes el saldo la resta, y el mes nuevo empieza sin restar la s
 test("un estado que guardaba el saldo de hoy lo sigue enseñando tras anclarlo",()=>{
   reloj(10); const s=estado({}); delete s._dynBalAnchored; delete s._netoUnaCuenta;
   assert.equal(saldo(c.migrate(s)),800); });
+/* LEÍDO O TECLEADO EL MES PASADO, SIN CUENTA DIARIA (revisión de la 379, 25/12/2026). El `value` lleva sumada
+   la cuota de noviembre hasta que noviembre se cierra: sumar además la de diciembre enseñaba 860 (900 con dos). */
+const DEUDAS={ "una deuda":[60,()=>[deuda({asOf:YM-2})]], "dos deudas":[100,()=>[deuda({asOf:YM-2}),deuda({id:"l2",name:"Segundo sintético",monthly:40,asOf:YM-2})]],
+  "globo en su último mes":[60,()=>[deuda({months:2,balloon:500,value:620,asOf:YM-2})],500], "última cuota":[60,()=>[deuda({months:2,value:120,asOf:YM-2})]] };
+const noviembre=(debts,banco,extra)=>{ reloj(20,11);
+  const s=estado(Object.assign({debts,trAnchor:"2026-11"},extra));
+  if(!banco) return c.manualBalanceWrite(s,[{id:"sb",typed:800,expected:c.manualBalanceTarget(s.accounts[0])}]);
+  const l=enlace(800,20); l[0].balanceAt=l[0].accounts[0].balanceAt=iso(20,11);
+  return Object.assign({},c.applyBankBalances(s,l).state,{lastBankSync:AHORA,obBalAt:{"Banco Sabadell":iso(20,11)}}); };
+const abre=(s,dia,mes=12,anyo=2026)=>{ reloj(dia,mes,anyo); return c.reconcileTR(structuredClone(s)); };
+for(const [nombre,[cuota,debts,final=0]] of Object.entries(DEUDAS)) for(const banco of [false,true]){
+  const de=nombre+", "+(banco?"leída del banco":"tecleada")+" en noviembre";
+  const DIC={recibos:cuota+final,pagada:false,saldo:800,llega:800-cuota-final};
+  // La última cuota sin día no entra en `fin` tampoco en las versiones anteriores: aquí se mira en las demás.
+  if(!nombre.includes("últim")) DIC.fin=800-cuota;
+  const mira=(s,dia)=>{ const f=foto(s,dia); return Object.fromEntries(Object.keys(DIC).map(k=>[k,f[k]])); };
+  test(de+": 800 al abrir en diciembre, también la primera vez tras actualizar",()=>{
+    for(const extra of [{cierreSinDiaria:"2026-11"},{}]) assert.deepEqual(mira(abre(noviembre(debts(),banco,extra),10),10),DIC,JSON.stringify(extra)); });
+  test(de+": 800 con la app abierta al cambiar de mes, antes de cerrar",()=>{
+    for(const extra of [{cierreSinDiaria:"2026-11"},{}]) assert.deepEqual(mira(noviembre(debts(),banco,extra),1),DIC,JSON.stringify(extra)); });
+}
+for(const banco of [false,true]) test("en enero la cuota de diciembre ya ha salido y la de enero no, "+(banco?"leída":"tecleada"),()=>{
+  const s=noviembre(DEUDAS["una deuda"][1](),banco,{cierreSinDiaria:"2026-11"});
+  assert.equal(saldo(abre(s,3,1,2027)),740); assert.equal(saldo(abre(abre(s,10),3,1,2027)),740);
+  // La penúltima de un plazo se resta al cerrar aunque la deuda ya haya acabado.
+  const u=noviembre(DEUDAS["última cuota"][1](),banco,{cierreSinDiaria:"2026-11"});
+  assert.equal(saldo(abre(u,3,1,2027)),800); assert.equal(saldo(abre(abre(u,10),3,1,2027)),800);
+  // Recién actualizada no se cierran meses de antes: se queda en lo que enseñaba, y desde ahí sigue.
+  const v=noviembre(DEUDAS["una deuda"][1](),banco,{}),ene=abre(v,3,1,2027);
+  assert.equal(saldo(ene),800); assert.equal(saldo(abre(ene,3,2,2027)),740); assert.equal(saldo(abre(abre(v,10),3,1,2027)),740); });
+test("sin noviembre cerrado, marcar la cuota de diciembre la resta una vez",()=>{
+  const s=abre(noviembre([deuda({asOf:YM-2})],false,{}),10); s.expenses=[cargo({debtManual:true})]; assert.equal(saldo(s),740); });
+test("recién actualizada y sin saber cuándo se tecleó, no se suma nada",()=>{
+  const s=abre(estado({trAnchor:"2026-08",accounts:[cuenta({value:860})]}),10); assert.equal(saldo(s),800); });
+test("con cuenta diaria, antes de cerrar noviembre también enseña 800, y 800 al cerrarlo",()=>{
+  const s=noviembre([deuda({asOf:YM-2})],false,{}); s.accounts=s.accounts.concat([{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]);
+  reloj(1); assert.equal(saldo(s),800); assert.equal(saldo(abre(s,1)),800); });
+
 test("efectivo del puente de Trade Republic: se enseña el que llega",()=>{
   reloj(10); const s=estado({debts:[deuda({account:"trade_republic"})],accounts:[cuenta({ent:"trade_republic",role:"ambos",spendFrom:true,inject:0,monthlyInvest:0})]});
   const i=c.insumosSaldoGasto(s), n=c.applyTrCash(s,900,Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}));
