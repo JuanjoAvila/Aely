@@ -480,7 +480,7 @@ test("Conoce Fuvy: la ardilla te lleva por la app y nada cambia; a medias no cue
     await dice(page, "Tócame en Inicio");
     await toca(page);
     await expect(tarjeta(page, "conoce").locator(".hec")).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator(".settings-push.open")).toHaveCount(0);
+    await expect(page.locator(".settings-push.open")).toBeHidden(); // debajo, sin verse
     await limpio(page);
     await igual();
     expect(JSON.parse(await hechos(page))).toEqual(["conoce"]);

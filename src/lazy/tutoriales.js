@@ -175,7 +175,7 @@ function ttPaginaHtml(){
     +'<div class="capa" data-c="ficha"><div class="velo"></div><div class="sube panel fic" role="dialog" aria-modal="true"></div></div><div class="capa" data-c="chat"><div class="velo"></div><div class="sube"></div></div>'+ttCapas();
 }
 /* `d()` son las props al día; `avisa("guia"|"ficha"|"")` dice a React qué cierra Atrás. */
-function ttTutoriales(S,d,avisa){
+function ttTutoriales(S,d,avisa,fuera){
   const {raiz,$,$$,quieto,espera,ancho,alto,donde,ahora,confeti,corro,ella}=S, TUTS=ttLista(), MINIS=TUTS.flatMap(x=>(x.mas||[]).map(y=>Object.assign({madre:x.id},y))), cual=id=>TUTS.find(x=>x.id===id)||MINIS.find(x=>x.id===id), cuantos=()=>TUTS.filter(x=>hechos.has(x.id)).length, pTut=$('[data-p="Tut"]'), F=$(".fic");
   const CASA={e:$(".ap"),a:112,x:0,y:8,lado:1,k:1};
   let hechos=new Set(), pag="Tut", capa, fichaDe="", tHoja=0, banco=TT_BANCOS[0], hoja=null, gx=0;
@@ -328,7 +328,7 @@ function ttTutoriales(S,d,avisa){
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
   const doble=()=>performance.now()-tHoja<350;
   /* la hoja de cada uno: ella se sienta en el borde y mira los pasos. Cada paso se toca */
-  const ficha=(id,mini)=>{ const x=cual(id),j=!!JUEGO[id];gx++;fichaDe=id;tHoja=performance.now();F.setAttribute("aria-label",x.n);
+  const ficha=(id,mini)=>{ const x=cual(id),j=!!JUEGO[id];gx++;fichaDe=id;tHoja=performance.now();F.style.cssText=S.vuelo.style.cssText="";F.setAttribute("aria-label",x.n);
     F.innerHTML=`<i class="asa"></i><div style="--k:var(--${x.k})">${dib(x)}</div><h1 tabindex="-1">${x.n}</h1><p class="q">${x.q}</p>${j?`<p class="tq">${t("tt_toca")}</p>`:""}<ol>${x.s.map((s,i)=>j?`<li class="to"><button type="button" data-paso="${i}"><i>${i+1}</i><span>${s}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`:`<li><i>${i+1}</i><span>${s}</span></li>`).join("")}</ol>${x.mas?`<h2 class="ade">${t("tt_ademas")}</h2>${x.mas.map(y=>`<button type="button" class="peq${hechos.has(y.id)?" ya":""}" data-mini="${y.id}"${hechos.has(y.id)?` aria-label="${y.n} ${t("tt_hecho")}"`:""}><i aria-hidden="true">✓</i><span>${y.n}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("")}`:""}<div class="pie"><button type="button" class="btn pri" data-ver>${j?t(hechos.has(id)?"tt_otra":"tt_ver"):t("tt_c_vale")}</button>${j?`<button type="button" class="btn nada" data-no>${t("tt_cerrar")}</button>`:""}</div>`;
     modo("ficha");abre("ficha");const b=F.querySelector(".dib"),s=F.scrollHeight-F.clientHeight;if(s>0&&s<=44)b.style.height=Math.max(48,b.offsetHeight-s)+"px";const m=mini&&F.querySelector(`[data-mini="${mini}"]`);F.scrollTop=m?F.scrollHeight:0;(m||F.querySelector("h1")).focus({preventScroll:true});
     const y=alto()-F.offsetHeight,a=Math.min(98,Math.floor(y/1.075));ella.baja();ella.ve({a,x:ancho()-26-a,y:y+4-.93*a,lado:1},{alto:36}).then(v=>{ if(v&&S.viva()&&capa==="ficha"){ ella.mira(ancho()*.3,y+190);ella.menea(); } }); };
@@ -338,28 +338,38 @@ function ttTutoriales(S,d,avisa){
   raiz.addEventListener("click",ev=>{ const b=ev.target.closest("button,.velo");if(!b||g.activo())return;
     if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.dataset.mini)cierraFicha(b.dataset.mini);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
     if(b.dataset.tu){ if(doble())return;tHoja=performance.now();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
-    if(b.closest(".barra-t"))d().onClose(); });
+    if(b.closest(".barra-t"))fuera(); });
   // Con un aviso de la app encima, Escape y el tabulador son suyos.
-  const tecl=ev=>{ if(g.activo()||ev.isComposing||document.querySelector(".askback"))return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():d().onClose(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };
+  const tecl=ev=>{ if(g.activo()||ev.isComposing||document.querySelector(".askback"))return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():fuera(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };
   document.addEventListener("keydown",tecl,true);
+  /* La hoja, bajada con el dedo: ella va sentada en su borde. Al soltarla para irse, el velo se va a la vez que la hoja. */
+  const baja=()=>{ if(capa!=="ficha")return;ella.para();S.vuelo.style.cssText="";tHoja=0;cierraFicha(); };
+  const sigueDedo=()=>{ if(capa!=="ficha")return;const a=F.style,b=S.vuelo.style;if(a.transform.includes("110%"))return baja();b.transition=F.classList.contains("dragging")?"none":a.transition;b.transform=a.transform; };
   refresca();
   if(primera){ ella.pon(enBoton());modo("guia");g.empieza("conoce",estreno()); }
   else{ ir("Tut");ella.pon(CASA);$(".barra-t h1").focus({preventScroll:true});ella.menea(); }
-  return { atras(){ if(g.activo())g.termina({salta:true});else if(capa==="ficha")cierraFicha(); },
+  return { atras(){ if(g.activo())g.termina({salta:true});else if(capa==="ficha")cierraFicha(); },baja,sigueDedo,hoja:F,
     fin(){ g.fin();document.removeEventListener("keydown",tecl,true);document.documentElement.classList.remove("tt-guia");abreApuntar(false);P.fin();const l=[...raices.values()];setTimeout(()=>l.forEach(r=>r.unmount()),0); } };
 }
 function TutorialesHoja(props){
   const raiz=useRef(null), vivo=useRef(null), datos=useRef(null);
   const [clave,setClave]=useState("");
   datos.current=props;
+  const hoja=useSheetSwipe(clave==="ficha",function(){ vivo.current.baja(); },{nativeScroll:true,soloVelo:true});
+  // Solo con la lista a la vista: en una guía el dedo es de la app que se enseña, y con una hoja puesta, de la hoja.
+  const lado=useEdgePageClose(true,function(){ datos.current.onClose(); },clave==="",raiz,{plainScroll:true,opaca:true});
   useEffect(function(){
     ttEstilo();
     raiz.current.innerHTML=ttPaginaHtml();
-    const S=ttEscena(raiz.current), h=ttTutoriales(S,function(){ return datos.current; },setClave);
-    vivo.current=h;
+    const S=ttEscena(raiz.current), h=ttTutoriales(S,function(){ return datos.current; },setClave,lado.close);
+    vivo.current=h;hoja.sheetRef.current=h.hoja;
     return function(){ h.fin(); S.fin(); };
   },[]);
-  useBackClose(true,function(){ datos.current.onClose(); });
+  useBackClose(true,lado.close);
   useBackClose(!!clave,function(){ vivo.current.atras(); },clave);
-  return ReactDOM.createPortal(React.createElement("div",{className:"tt tt-tut",ref:raiz,role:"dialog","aria-modal":"true","aria-label":t("tt_tit")}),document.body);
+  const toques={};
+  ["onTouchStart","onTouchMove","onTouchEnd","onTouchCancel"].forEach(function(k){
+    toques[k]=function(e){ const h=vivo.current; if(clave!=="ficha"||!h.hoja.contains(e.target)) return; hoja.sheetTouch[k](e); h.sigueDedo(); };
+  });
+  return ReactDOM.createPortal(React.createElement("div",Object.assign(toques,{className:"tt tt-tut",ref:raiz,role:"dialog","aria-modal":"true","aria-label":t("tt_tit")})),document.body);
 }

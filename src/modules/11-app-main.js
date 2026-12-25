@@ -2824,12 +2824,14 @@ function App(){
       else appShellRef.current.classList.remove("settings-dim");
     }
   };
+  /* Tutoriales se abre desde Ajustes y vuelve ahí: se queda puesto debajo para verse al apartarla con el dedo. */
+  const ajustesPuestos=drawerOpen||tutOpen===true;
   useEffect(function(){
     document.documentElement.classList.toggle("settings-open", !!drawerOpen);
     if(!dragging.current && gestureMode.current!=="drawer"){
       setSettingsProgress(drawerOpen?1:0);
       if(drawerRef.current){
-        drawerRef.current.classList.toggle("open", !!drawerOpen);
+        drawerRef.current.classList.toggle("open", ajustesPuestos);
         drawerRef.current.style.transform="";
         cajonRecorte(null);
       }
@@ -5402,11 +5404,11 @@ function App(){
     // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
     React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
-    React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
+    React.createElement("div",{className:"aj-velo"+(ajustesPuestos?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
       onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
     React.createElement("div",{
-      className:"settings-push aj-cajon"+(drawerOpen?" open":""),
+      className:"settings-push aj-cajon"+(ajustesPuestos?" open":""),
       ref:drawerRef,
       onTouchStart:drawerOpen?drawerStart:undefined,
       onTouchMove:drawerOpen?drawerMove:undefined,
