@@ -40,9 +40,10 @@ async function abreFicha(page) {
 // suyas de las que solo se ve la segunda; «esconde» deja la app de aquí en segundo plano antes de que lea nada.
 const otroMovil = (page, que, toca, esconde) => page.evaluate(([que, toca, esconde]) => {
   const f = window.__e2eCloudRows.app_state[0], d = JSON.parse(JSON.stringify(f.data)), ahora = Date.now() + 1000, i = d.goals.findIndex((g) => g.id === "v");
-  if (que === "aporta" || que === "dos") d.goals[i] = goalSuma(d, d.goals[i], 50, "otro-movil");
-  if (que === "dos") d.goals[i].marca.de = "otro-movil-antes";
-  else { d.reservaLog = (d.reservaLog || []).concat([{ id: "e1", ruleId: "rx", goalId: "v", name: "Reserva", amount: 50, aportado: 50, date: new Date(ahora).toISOString(), incomeKey: "e1" }]); d.goals[i].saved += 50; }
+  if (que === "aporta" || que === "dos") {
+    d.goals[i] = goalSuma(d, d.goals[i], 50, "otro-movil");
+    if (que === "dos") d.goals[i].marca.de = "otro-movil-antes";
+  } else { d.reservaLog = (d.reservaLog || []).concat([{ id: "e1", ruleId: "rx", goalId: "v", name: "Reserva", amount: 50, aportado: 50, date: new Date(ahora).toISOString(), incomeKey: "e1" }]); d.goals[i].saved += 50; }
   d._savedAt = ahora; window.__e2eCloudRows.app_state[0] = Object.assign({}, f, { data: d, updated_at: new Date(ahora).toISOString() }); window.__e2ePersistCloud();
   if (toca) document.querySelector(".v4-apuntar-amt").closest(".v4-sheet").querySelector(".v4-cta").click();
   if (esconde) Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
