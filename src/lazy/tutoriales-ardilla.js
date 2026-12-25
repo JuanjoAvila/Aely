@@ -148,6 +148,23 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:cl
 .tt .tt-per h1{font-size:21px}
 .tt .tt-per p{color:var(--muted);font-size:15.5px;line-height:1.45;margin-bottom:8px}
 html.tt-guia .v4-sheet-back{background:transparent}
+.tt-plan{position:fixed;inset:0;z-index:60;overflow:hidden;overflow:clip;background:var(--bg);color:var(--text)}
+.tt-plan-in{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;padding:calc(var(--safe-top) + 16px) max(18px,50% - 262px) 70vh}
+.tt-plan-in .v4-plan{position:static;transform:none;padding:0;overflow:visible;content-visibility:visible}
+.tt-plan.abre .pr6-paid .pr6-fold{grid-template-rows:1fr;opacity:1}
+.tt .tt-nueva{margin:0 -18px}
+.tt-nueva .rp4-foot{margin-top:18px}
+.tt-nueva .rp4-name{line-height:50px}
+@media (max-height:660px){.tt-nueva h2.rp4-h{font-size:18px}.tt [data-c=meta] .rpt-sg>:last-child{display:none}}
+.tt :is(.pr6-cta,.pr6-btn,.pr6-back,.rpa-emo,.v4-cta){text-align:center}
+.tt .fic .ade{margin:16px 0 4px;font-size:15px;font-weight:800}
+.tt .fic .peq{display:flex;gap:12px;align-items:center;width:calc(100% + 16px);min-height:50px;margin:0 -8px;padding:6px 8px;border-radius:14px;font-size:16px;font-weight:600;line-height:1.35;text-align:left;transition:transform .15s var(--ease)}
+.tt .fic .peq:active{transform:scale(.975)}
+.tt .fic .peq i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 14px Manrope;border:2px solid var(--line-2);color:transparent}
+.tt .fic .peq.ya i{border-color:var(--mint);background:var(--mint);color:var(--on-mint)}
+.tt .fic .peq span{flex:1}
+.tt .fic .peq svg{flex:none;width:19px;height:19px;fill:none;stroke:var(--mint-hi);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tt .fic:has(.ade) .dib.dib{height:58px}
 .tt.tt-hola.tec .h-esc{display:none}
 .tt.tt-hola.tec .tt-vuelo{visibility:hidden}
 .tt.tt-hola.tec .hola{overflow-y:auto}

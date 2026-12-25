@@ -8,7 +8,8 @@ banco:'<path class="a" d="M20 42L49 22l29 20v5H20z"/><rect class="b" x="26" y="5
 gasto:'<path class="s" d="M62 34q-6-6 0-12t0-12M78 34q-6-6 0-12t0-12"/><path class="l" d="M94 50h7a9.500 9.500 0 0 1 0 19h-9" style="stroke-width:5"/><path class="a" d="M45 42h50v23a18 18 0 0 1-18 18H63a18 18 0 0 1-18-18z"/><path class="s" d="M38 90h64"/><circle class="c" cx="118" cy="33" r="15"/><path class="l" d="M118 26v14M111 33h14"/>',
 sitio:'<rect class="b" x="16" y="52" width="128" height="36" rx="11"/><circle class="w" cx="42" cy="70" r="11"/><rect class="w" x="69" y="59" width="22" height="22" rx="5"/><path class="w" d="M118 58l13 22h-26z" style="stroke-width:3;stroke:var(--bg-2)"/><circle class="a" cx="42" cy="70" r="7.500"/><rect class="a" x="71" y="10" width="18" height="18" rx="4.500" transform="rotate(9 80 19)"/><path class="l pu" d="M80 35v14"/><path class="a" d="M124 14l10 17h-20z" transform="rotate(-12 124 24)"/>',
 despensa:'<rect class="a" x="55" y="10" width="50" height="12" rx="5"/><rect class="c" x="50" y="25" width="60" height="64" rx="15"/><g><path class="b" d="M60 66q0 15 8.500 17Q77 81 77 66z"/><path class="a" d="M58 66q0-8 10.500-8T79 66q0 2-2 2H60q-2 0-2-2zM67 54h3v5h-3z"/></g><path class="b" d="M82 66q0 15 8.500 17Q99 81 99 66z"/><path class="a" d="M80 66q0-8 10.500-8t10.500 8q0 2-2 2H82q-2 0-2-2zM89 54h3v5h-3z"/><path class="b" d="M71 45q0 11 8.500 12Q88 56 88 45z"/><path class="a" d="M69 45q0-8 10.500-8T90 45q0 2-2 2H71q-2 0-2-2zM78 33h3v5h-3z"/><path class="l pu" d="M22 80a22 22 0 0 1 20-33M138 80a22 22 0 0 0-20-33"/>',
-subs:'<rect class="c" x="40" y="17" width="80" height="72" rx="13"/><path class="b" d="M53 18.300h54a11.700 11.700 0 0 1 11.700 11.700v5H41.300v-5A11.700 11.700 0 0 1 53 18.300z"/><path class="l" d="M58 10v13M102 10v13" style="stroke-width:4.500"/><circle class="b" cx="56" cy="49" r="6"/><circle class="b" cx="104" cy="49" r="6"/><circle class="b" cx="56" cy="70" r="6"/><circle class="a" cx="80" cy="49" r="8"/><circle class="a" cx="104" cy="71" r="8"/><circle cx="80" cy="71" r="8" style="stroke-width:2.400;stroke-dasharray:4 3.500;stroke:var(--k)"/>'};
+subs:'<rect class="c" x="40" y="17" width="80" height="72" rx="13"/><path class="b" d="M53 18.300h54a11.700 11.700 0 0 1 11.700 11.700v5H41.300v-5A11.700 11.700 0 0 1 53 18.300z"/><path class="l" d="M58 10v13M102 10v13" style="stroke-width:4.500"/><circle class="b" cx="56" cy="49" r="6"/><circle class="b" cx="104" cy="49" r="6"/><circle class="b" cx="56" cy="70" r="6"/><circle class="a" cx="80" cy="49" r="8"/><circle class="a" cx="104" cy="71" r="8"/><circle cx="80" cy="71" r="8" style="stroke-width:2.400;stroke-dasharray:4 3.500;stroke:var(--k)"/>',
+recibos:'<path class="c" d="M50 10h54v72l-9-7-9 7-9-7-9 7-9-7-9 7z"/><path class="s" d="M61 26h32M61 38h32M61 50h18"/><circle class="a" cx="108" cy="58" r="17"/><path class="o" d="M100.500 58.500l5.500 5.500 10-11" style="stroke-width:3.600"/>'};
 /* `s` son los pasos de su hoja y, los que se tocan, también lo que dice ella. `min` va en la tarjeta. */
 function ttLista(){
   return [
@@ -16,7 +17,11 @@ function ttLista(){
     {id:"gasto",g:t("tt_g_dia"),n:t("tt_gasto_n"),k:"tan",q:t("tt_gasto_q"),s:[t("tt_gasto_1"),t("tt_gasto_2"),t("tt_gasto_3"),tf("tt_gasto_4",{x:tf("f_cta_add",{x:""}).trim()})]},
     {id:"sitio",g:t("tt_g_dia"),n:t("tt_sitio_n"),k:"blue",q:t("tt_sitio_q"),s:[t("tt_sitio_1"),tf("tt_sitio_2",{x:t("done").replace(" ✓","")}),t("tt_sitio_3"),t("tt_sitio_4")]},
     {id:"despensa",g:t("tt_g_dia"),n:t("tt_desp_n"),k:"bellota",q:t("tt_desp_q"),s:[t("tt_desp_1"),t("tt_desp_2"),t("tt_desp_3"),tf("tt_desp_4",{x:t("desp_usar")})]},
-    {id:"subs",g:t("tt_g_dia"),n:t("tt_subs_n"),k:"mint",q:t("tt_subs_q"),s:[t("tt_subs_1"),t("tt_subs_2"),t("tt_subs_3"),tf("tt_subs_4",{x:t("save")}),t("tt_subs_5")]}];
+    {id:"subs",g:t("tt_g_dia"),n:t("tt_subs_n"),k:"mint",q:t("tt_subs_q"),s:[t("tt_subs_1"),t("tt_subs_2"),t("tt_subs_3"),tf("tt_subs_4",{x:t("save")}),t("tt_subs_5")]},
+    {id:"recibos",g:t("tt_g_plan"),n:t("tt_rec_n"),k:"mint",q:t("tt_rec_q"),s:[tf("tt_rec_1",{a:t("pr6_todos"),b:t("mg_anadir")}),t("tt_rec_2"),tf("tt_rec_3",{x:t("pr6_llega_t")}),tf("tt_rec_4",{x:t("pr6_ya_pagados")})],
+     // Los pequeños van al pie de su hoja y no cuentan en «n de m»: quien no comparte un recibo no tiene nada pendiente.
+     mas:[{id:"r-varios",n:t("tt_vs_n"),s:[tf("tt_vs_1",{x:t("rp5_mas")}),tf("tt_vs_2",{x:t("rp5_con_alguien")}),tf("tt_vs_3",{x:t("rp5_tu_parte")})]},{id:"r-meses",n:t("tt_ms_n"),s:[tf("tt_ms_1",{x:t("rp4_t_when")}),t("tt_ms_2")]},
+      {id:"r-varia",n:t("tt_va_n"),s:[tf("tt_va_1",{x:t("rp4_variable")})]},{id:"r-pagado",n:t("tt_pg_n"),s:[t("tt_pg_1"),tf("tt_pg_2",{x:t("pr6_ya_pagado_btn")}),tf("tt_pg_3",{x:t("pr6_marcar_a_mano")})]}]}];
 }
 /* Bancos inventados: un tutorial no enseña marcas ajenas ni parece que ya tengas una cuenta allí. */
 const TT_BANCOS=[["Banco Faro","#3E7FC4"],["Banco Lago","#1F9E8A"],["Caja Olmo","#4E9B4A"],["Banco Brisa","#7A68D8"],["Banco Cometa","#D9783C"]];
@@ -51,9 +56,10 @@ function TtPermiso({banco}){
     e("button",{type:"button",className:"btn btn-primary tt-dar"},t("tt_dar"))));
 }
 /* «Gastos» de prueba. `cab` le pone la cabecera de la app, `v` la vista, `sup` la categoría del primer gasto y `lim` el límite del súper. */
-function TtGastos({cab,v,sup,lim}){
+function TtGastos({cab,v,sup,lim,cuota}){
   const e=React.createElement, nada=function(){}, dia=function(d){ const x=new Date(); x.setDate(x.getDate()-d); return isoLocal(x); };
   const g=[[0,[["tt_sitio_super",sup||"super",42.18],["tt_canas","bares",12.6]]],[1,[["tt_abrigo","ropa",59.9],["tt_abono","transporte",21.8]]]];
+  if(cuota) g[0][1].unshift(["tt_cuota","otros",150]);
   const mes=[["super",84.36],["ropa",59.9],["transporte",43.6],["bares",38.2]];
   return e("div",{className:"tt-app tt-gastos"},
     cab?e("div",{className:"gx-head"},e("div",{className:"gx-titulo"},e("h1",{className:"v4-title serif"},t("v4_gastos_title")),e(GxSecciones,{secc:v||"movs",onSecc:nada,nSubs:0})),
@@ -151,12 +157,12 @@ function ttPaginaHtml(){
   return '<section class="pag" data-p="Tut"><div class="barra-t"><button type="button" class="v" aria-label="'+t("v4_back")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 tabindex="-1">'+t("tt_tit")+'</h1></div>'
     +'<div class="portada"><p>'+t("tt_portada")+'</p><div class="ap"></div></div><div class="avan"><span></span><div><i></i></div></div><div class="grupos"></div></section>'
     +'<section class="pag" data-p="Bancos" aria-hidden="true"></section><section class="pag" data-p="Gastos" aria-hidden="true"><div class="tt-mov"></div></section><section class="pag" data-p="Mes" aria-hidden="true"><div class="tt-mes0"></div></section>'
-    +["elige","permiso","cat","limite","presu","incluye"].map(function(c){ return '<div class="capa" data-c="'+c+'"><div class="velo"></div><div class="sube panel tt-hoja"></div></div>'; }).join("")
+    +["elige","permiso","cat","limite","presu","incluye","nueva","cuota","meta","aporta","pagado"].map(function(c){ return '<div class="capa" data-c="'+c+'"><div class="velo"></div><div class="sube panel tt-hoja"></div></div>'; }).join("")
     +'<div class="capa" data-c="ficha"><div class="velo"></div><div class="sube panel fic" role="dialog" aria-modal="true"></div></div>'+ttCapas();
 }
 /* `d()` son las props al día; `avisa("guia"|"ficha"|"")` dice a React qué cierra Atrás. */
 function ttTutoriales(S,d,avisa){
-  const {raiz,$,$$,quieto,espera,ancho,alto,donde,ahora,confeti,corro,ella}=S, TUTS=ttLista(), cual=id=>TUTS.find(x=>x.id===id), pTut=$('[data-p="Tut"]'), F=$(".fic");
+  const {raiz,$,$$,quieto,espera,ancho,alto,donde,ahora,confeti,corro,ella}=S, TUTS=ttLista(), MINIS=TUTS.flatMap(x=>(x.mas||[]).map(y=>Object.assign({madre:x.id},y))), cual=id=>TUTS.find(x=>x.id===id)||MINIS.find(x=>x.id===id), cuantos=()=>TUTS.filter(x=>hechos.has(x.id)).length, pTut=$('[data-p="Tut"]'), F=$(".fic");
   const CASA={e:$(".ap"),a:112,x:0,y:8,lado:1,k:1};
   let hechos=new Set(), pag="Tut", capa, fichaDe="", tHoja=0, banco=TT_BANCOS[0], hoja=null, gx=0;
   try{ hechos=new Set((JSON.parse(localStorage.getItem(TT_HECHOS))||[]).filter(cual)); }catch(e){}
@@ -165,7 +171,7 @@ function ttTutoriales(S,d,avisa){
   const raices=new Map(), pinta=(donde_,el)=>{ let r=raices.get(donde_);if(!r)raices.set(donde_,r=ReactDOM.createRoot(donde_,{identifierPrefix:"tt"+raices.size}));ReactDOM.flushSync(()=>r.render(el)); };
   const E=React.createElement, app=s=>document.querySelector(s);
   const bancos=(f,ya)=>pinta($('[data-p="Bancos"]'),E(TtBancos,{f,ya,banco}));
-  const ir=p=>{ pag=p;$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
+  const ir=p=>{ pag=p;if(p==="Plan"||p==="Todos")P.entra(p);else P.cierra();$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
     if(p==="Gastos"){ $(".tt-mov").scrollTop=0;$(".tt-mov").classList.remove("corta");pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
   const circulo=()=>[...document.querySelectorAll(".v4-avatar")].find(e=>{ const x=e.getBoundingClientRect();return x.width>0&&x.left>=0&&x.right<=innerWidth+1; });
   /* «Gastos» con lo que va cambiando: la categoría del súper y su límite */
@@ -191,7 +197,8 @@ function ttTutoriales(S,d,avisa){
   const calen=()=>$(".tt-subs .cs-cal"), pregunta=()=>$('.tt-subs [data-testid="sub-pregunta"]'), incluida=()=>$(".tt-subs .cs-lista .cs-va").closest(".cs-fila"), media=()=>alto()*.52;
   /* la barra de abajo, copiada tal cual y con la pestaña que toca encendida. Cuelga de la página, que no se desplaza: se desplaza
      lo de dentro (`.tt-mov`, `.tt-mes0`). Dentro de lo que se mueve subía con ello y tapaba la fila señalada (24/12/2026). */
-  const barraDe=(pagina,tour)=>{ const p=$('[data-p="'+pagina+'"]'),v=p.querySelector(".botnav"),n=app(".botnav:not(.tt .botnav)");if(v)v.remove();if(!n)return;const c=n.cloneNode(true),tabs=[...n.querySelectorAll(".botnav-tab")],i=tabs.findIndex(e=>e.dataset.tour===tour),de=tabs.findIndex(e=>e.classList.contains("active"));
+  const barraDe=(pagina,tour)=>barraEn($('[data-p="'+pagina+'"]'),tour);
+  const barraEn=(p,tour)=>{ const v=p.querySelector(".botnav"),n=app(".botnav:not(.tt .botnav,.tt-plan .botnav)");if(v)v.remove();if(!n)return;const c=n.cloneNode(true),tabs=[...n.querySelectorAll(".botnav-tab")],i=tabs.findIndex(e=>e.dataset.tour===tour),de=tabs.findIndex(e=>e.classList.contains("active"));
     c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));c.classList.remove("botnav-hidden");c.querySelectorAll(".botnav-tab").forEach((e,k)=>{ e.classList.toggle("active",k===i);e.removeAttribute("aria-current"); });
     const ind=c.querySelector(".botnav-ind");if(ind&&i>=0&&de>=0)ind.style.translate=(donde_x(tabs[i])-donde_x(tabs[de]))+"px 0";p.append(c); };
   const donde_x=e=>e.getBoundingClientRect().left;
@@ -200,7 +207,7 @@ function ttTutoriales(S,d,avisa){
     const e=document.createElement("div"),r=ReactDOM.createRoot(e,{identifierPrefix:"tta"}),nada=()=>{};e.className="tt-apuntar";document.body.append(e);hoja={e,r};van=0;
     const estado={_dataVer:6,onboarded:true,budget:700,monthStartNet:0,history:[],accounts:[{id:"tt1",ent:"Banco Faro",name:"Banco Faro",type:"cuenta",balance:1820.6,role:"diario"},{id:"tt2",ent:"efectivo",name:"Efectivo",type:"efectivo",balance:40}],investments:[],assets:[],debts:[],fixed:[],flows:[],oneoffs:[],goals:[],expenses:[],settings:{}};
     ReactDOM.flushSync(()=>r.render(E(ApuntarSheet,{open:true,ensayo:{banco:"Banco Faro"},state:estado,set:nada,onClose:nada,showToast:nada}))); };
-  const abre=c=>{ if(c===capa)return;const a=capa;capa=c;if(a==="apuntar")abreApuntar(false);$$(".capa").forEach(e=>e.classList.toggle("on",e.dataset.c===c));
+  const abre=c=>{ if(c===capa)return;const a=capa;capa=c;if(a==="apuntar")abreApuntar(false);P.capa(c);$$(".capa").forEach(e=>e.classList.toggle("on",e.dataset.c===c));
     if(c==="apuntar")abreApuntar(true);else if(c==="elige")pinta($('[data-c="elige"] .sube'),E(TtElige,{}));else if(c==="permiso")pinta($('[data-c="permiso"] .sube'),E(TtPermiso,{banco}));
     else if(c==="cat")ponCat("otros");else if(c==="limite")ponLim(0);else if(c==="presu")ponPresu(presu);else if(c==="incluye")ponInc(""); };
   /* lo que se rellena delante de ti: teclas y concepto de la hoja de verdad */
@@ -215,9 +222,10 @@ function ttTutoriales(S,d,avisa){
   const elige=(e,s)=>{ const b=e.closest&&e.closest(s);if(!b)return false;b.click();ella.toque();return true; };
   const eligeBanco=i=>{ banco=TT_BANCOS[i];pinta($('[data-c="elige"] .sube'),E(TtElige,{si:i})); };
   const alDia=async()=>{ if(!g.ocupa())return;const id=g.id();ella.toque();const s=$(".bk-rf svg");if(!quieto){ s.animate([{transform:"none"},{transform:"rotate(360deg)"}],{duration:620,easing:"ease-in-out"});await espera(560); }if(id!==g.id()||!S.viva())return;bancos(1,true);await espera(quieto?200:340);if(id===g.id()&&S.viva())g.avanza(); };
-  const g=ttGuia(S,{ir,abre,barra:()=>pag==="Gastos"||pag==="Mes"?$('[data-p="'+pag+'"] .botnav'):pag==="Inicio"?app(".botnav"):null,acaba:(id,r)=>termina(id,r)});
+  const g=ttGuia(S,{ir,abre,barra:()=>pag==="Plan"?P.barra():pag==="Gastos"||pag==="Mes"?$('[data-p="'+pag+'"] .botnav'):pag==="Inicio"?app(".botnav"):null,acaba:(id,r)=>termina(id,r)});
   const dice=(id,i)=>()=>cual(id).s[i], di=k=>()=>t(k), nace=()=>{ if(!quieto)[...$$(".tt-gastos .v4-mov")].slice(0,2).forEach((e,i)=>e.animate([{opacity:0,transform:"translateY(-14px) scale(.96)"},{opacity:1,transform:"none"}],{duration:380,delay:300+i*260,fill:"backwards",easing:"cubic-bezier(.3,1.35,.5,1)"})); };
   const supermercado=()=>$('.tt-gastos .gx-cat[data-cat="super"]');
+  const P=ttPlan(S,{g:()=>g,pinta,barraEn,di,dice,gastos:o=>{ pinta($(".tt-mov"),E(TtGastos,o)); }});
   const JUEGO={
   banco:{puntos:5,pasos:[
    {n:0,pag:"Inicio",tocalo:1,foco:circulo,m:7,r:40,t:di("tt_banco_0")},
@@ -256,18 +264,20 @@ function ttTutoriales(S,d,avisa){
    {n:3,pag:"Gastos",capa:"incluye",antes:()=>{ if(!pregunta())subs(pregunta,media); },foco:()=>$('[data-c="incluye"] .sube'),aro:()=>$('[data-c="incluye"] .cs-pill'),ar:25,como:"sobre",solo:true,t:()=>tf("tt_subs_marca",{y:TT_INCLUIDAS[0],x:t("save")}),
     toca:e=>{ const b=e.closest(".cs-pill");if(b){ ponInc(b.textContent);return g.marca($('[data-c="incluye"] .cs-btn.p'),4,20); }e.closest(".cs-btn.p")&&inc?g.avanza():g.late(); },va:()=>g.avanza()},
    {n:4,pag:"Gastos",antes:()=>{ inc=inc||TT_INCLUIDAS[0];subs(incluida,media); },foco:incluida,m:5,r:24,t:di("tt_subs_ya")}]}};
+  Object.assign(JUEGO,P.juego);
   const dib=x=>`<span class="dib"><svg viewBox="0 0 160 98" aria-hidden="true">${TT_DIB[x.id]}</svg></span>`;
   $(".grupos").innerHTML=[...new Set(TUTS.map(x=>x.g))].map(q=>{ const l=TUTS.filter(x=>x.g===q);return`<h2 class="grupo">${q}</h2><div class="rej">${l.map((x,i)=>`<button type="button" class="tu${l.length%2&&i===l.length-1?" ancha":""}" data-tu="${x.id}" style="--k:var(--${x.k})">${dib(x)}<b>${x.n}</b><em>${tf("tt_pasos",{n:JUEGO[x.id]?JUEGO[x.id].puntos:x.s.length})}</em><span class="pil"></span><span class="hec">✓ ${t("tt_hecho")}</span></button>`).join("")}</div>`; }).join("");
-  const refresca=()=>{ $$(".tu").forEach(e=>{ const v=hechos.has(e.dataset.tu);e.classList.toggle("hecho",v);e.querySelector(".pil").textContent=t(v?"tt_repetir":"tt_empezar");e.querySelector(".hec").toggleAttribute("hidden",!v); });const n=hechos.size;$(".avan span").textContent=tf("tt_avance",{n,m:TUTS.length});$(".avan i").style.transform=`scaleX(${n/TUTS.length})`; };
+  const refresca=()=>{ $$(".tu").forEach(e=>{ const v=hechos.has(e.dataset.tu);e.classList.toggle("hecho",v);e.querySelector(".pil").textContent=t(v?"tt_repetir":"tt_empezar");e.querySelector(".hec").toggleAttribute("hidden",!v); });const n=cuantos();$(".avan span").textContent=tf("tt_avance",{n,m:TUTS.length});$(".avan i").style.transform=`scaleX(${n/TUTS.length})`; };
   const tarjeta=id=>$(`[data-tu="${id}"]`);
   /* vuelves a la sección con su tarjeta a la vista */
   const aLaVista=id=>{ const e=tarjeta(id),y0=donde(e)[1]+pTut.scrollTop;pTut.scrollTop=y0+e.offsetHeight+20>alto()?y0-alto()*.42:0; };
   /* a su sitio; si ha quedado fuera de la vista, ya está allí sentada: nunca cruza la pantalla corriendo */
   const aCasa=async o=>{ ella.baja(120);const y=donde(CASA.e)[1];if(y<0){ ella.pon(CASA);return true; }return ella.ve(CASA,o); };
   /* celebrar al volver: corto, y distinto en cada uno */
-  const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); }};
+  const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); },
+   recibos:()=>{ corro(["💡","💧","📱"]);ella.saltitos(); }};
   const premia=async(id,entra)=>{ const nuevo=!hechos.has(id),e=tarjeta(id),k=++gx;refresca();aLaVista(id);const llega=await aCasa({alto:entra?44:30});if(!S.viva())return;apunta(id);if(k!==gx||g.activo())return;refresca();if(!llega||pag!=="Tut")return;
-    if(!quieto)e.animate([{transform:"none"},{transform:"scale(1.045)",offset:.4},{transform:"none"}],{duration:480,easing:"ease-in-out"});if(entra&&fiesta[id])fiesta[id]();else ella.colazo();if(nuevo&&hechos.size===TUTS.length)confeti();
+    if(!quieto)e.animate([{transform:"none"},{transform:"scale(1.045)",offset:.4},{transform:"none"}],{duration:480,easing:"ease-in-out"});if(entra&&fiesta[id])fiesta[id]();else ella.colazo();if(nuevo&&cuantos()===TUTS.length)confeti();
     if(entra&&id==="gasto")d().showToast(t("tt_gasto_fin")); };
   /* una capa puesta: lo de debajo no se lee ni se tabula */
   const modo=m=>{ avisa(m);document.documentElement.classList.toggle("tt-guia",m==="guia");pTut.inert=!!m; };
@@ -276,19 +286,21 @@ function ttTutoriales(S,d,avisa){
     // a medias hay red de sobra: «sin conexión» mandaba a mirar el wifi, y lo que toca es reintentar.
     if(j.trae){ try{ await j.trae(); }catch(e){ if(S.viva()&&k===gx){ if(e.medias)trozoFalta(e,()=>{ if(S.viva()&&k===gx)empieza(id,q); });else d().showToast(t("err_offline")); }return; }if(!S.viva()||k!==gx)return; }
     modo("guia");abre(undefined);ella.para();g.empieza(id,j,q); };
-  const termina=(id,r)=>{ modo("");ir("Tut");if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
+  const termina=(id,r)=>{ modo("");ir("Tut");
+    // Un pequeño vuelve a la hoja de la que salió, con su marca puesta y a la vista.
+    const madre=cual(id).madre;if(madre){ if(r.hecho)apunta(id);refresca();aLaVista(madre);ficha(madre,id);if(r.hecho&&!quieto)ella.colazo();return; }if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
   const doble=()=>performance.now()-tHoja<350;
   /* la hoja de cada uno: ella se sienta en el borde y mira los pasos. Cada paso se toca */
-  const ficha=id=>{ const x=cual(id),j=!!JUEGO[id];gx++;fichaDe=id;tHoja=performance.now();F.setAttribute("aria-label",x.n);
-    F.innerHTML=`<i class="asa"></i><div style="--k:var(--${x.k})">${dib(x)}</div><h1 tabindex="-1">${x.n}</h1><p class="q">${x.q}</p>${j?`<p class="tq">${t("tt_toca")}</p>`:""}<ol>${x.s.map((s,i)=>j?`<li class="to"><button type="button" data-paso="${i}"><i>${i+1}</i><span>${s}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`:`<li><i>${i+1}</i><span>${s}</span></li>`).join("")}</ol><div class="pie"><button type="button" class="btn pri" data-ver>${j?t(hechos.has(id)?"tt_otra":"tt_ver"):t("tt_c_vale")}</button>${j?`<button type="button" class="btn nada" data-no>${t("tt_cerrar")}</button>`:""}</div>`;
-    modo("ficha");abre("ficha");const b=F.querySelector(".dib"),s=F.scrollHeight-F.clientHeight;if(s>0&&s<=44)b.style.height=Math.max(48,b.offsetHeight-s)+"px";F.scrollTop=0;F.querySelector("h1").focus({preventScroll:true});
+  const ficha=(id,mini)=>{ const x=cual(id),j=!!JUEGO[id];gx++;fichaDe=id;tHoja=performance.now();F.setAttribute("aria-label",x.n);
+    F.innerHTML=`<i class="asa"></i><div style="--k:var(--${x.k})">${dib(x)}</div><h1 tabindex="-1">${x.n}</h1><p class="q">${x.q}</p>${j?`<p class="tq">${t("tt_toca")}</p>`:""}<ol>${x.s.map((s,i)=>j?`<li class="to"><button type="button" data-paso="${i}"><i>${i+1}</i><span>${s}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></li>`:`<li><i>${i+1}</i><span>${s}</span></li>`).join("")}</ol>${x.mas?`<h2 class="ade">${t("tt_ademas")}</h2>${x.mas.map(y=>`<button type="button" class="peq${hechos.has(y.id)?" ya":""}" data-mini="${y.id}"${hechos.has(y.id)?` aria-label="${y.n} ${t("tt_hecho")}"`:""}><i aria-hidden="true">✓</i><span>${y.n}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join("")}`:""}<div class="pie"><button type="button" class="btn pri" data-ver>${j?t(hechos.has(id)?"tt_otra":"tt_ver"):t("tt_c_vale")}</button>${j?`<button type="button" class="btn nada" data-no>${t("tt_cerrar")}</button>`:""}</div>`;
+    modo("ficha");abre("ficha");const b=F.querySelector(".dib"),s=F.scrollHeight-F.clientHeight;if(s>0&&s<=44)b.style.height=Math.max(48,b.offsetHeight-s)+"px";const m=mini&&F.querySelector(`[data-mini="${mini}"]`);F.scrollTop=m?F.scrollHeight:0;(m||F.querySelector("h1")).focus({preventScroll:true});
     const y=alto()-F.offsetHeight,a=Math.min(98,Math.floor(y/1.075));ella.baja();ella.ve({a,x:ancho()-26-a,y:y+4-.93*a,lado:1},{alto:36}).then(v=>{ if(v&&S.viva()&&capa==="ficha"){ ella.mira(ancho()*.3,y+190);ella.menea(); } }); };
   /* q: "ver" (el botón verde), el número de un paso, o nada para cerrar */
-  const cierraFicha=q=>{ if(doble())return;tHoja=performance.now();const id=fichaDe,j=JUEGO[id];if(j&&q==="ver")return empieza(id);if(j&&q!==undefined)return empieza(id,{suelto:true,desde:j.pasos.findIndex(p=>p.n===q)});
+  const cierraFicha=q=>{ if(doble())return;tHoja=performance.now();const id=fichaDe,j=JUEGO[id];if(JUEGO[q]&&cual(q).madre===id)return empieza(q);if(j&&q==="ver")return empieza(id);if(j&&q!==undefined)return empieza(id,{suelto:true,desde:j.pasos.findIndex(p=>p.n===q)});
     modo("");abre(undefined);const e=tarjeta(id);if(e)e.focus({preventScroll:true});return q?premia(id):aCasa({alto:30}); };
   raiz.addEventListener("click",ev=>{ const b=ev.target.closest("button,.velo");if(!b||g.activo())return;
-    if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
+    if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.dataset.mini)cierraFicha(b.dataset.mini);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
     if(b.dataset.tu){ if(doble())return;tHoja=performance.now();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
     if(b.closest(".barra-t"))d().onClose(); });
   // Con un aviso de la app encima, Escape y el tabulador son suyos.
@@ -296,7 +308,7 @@ function ttTutoriales(S,d,avisa){
   document.addEventListener("keydown",tecl,true);
   ir("Tut");refresca();ella.pon(CASA);$(".barra-t h1").focus({preventScroll:true});ella.menea();
   return { atras(){ if(g.activo())g.termina({salta:true});else if(capa==="ficha")cierraFicha(); },
-    fin(){ g.fin();document.removeEventListener("keydown",tecl,true);document.documentElement.classList.remove("tt-guia");abreApuntar(false);const l=[...raices.values()];setTimeout(()=>l.forEach(r=>r.unmount()),0); } };
+    fin(){ g.fin();document.removeEventListener("keydown",tecl,true);document.documentElement.classList.remove("tt-guia");abreApuntar(false);P.fin();const l=[...raices.values()];setTimeout(()=>l.forEach(r=>r.unmount()),0); } };
 }
 function TutorialesHoja(props){
   const raiz=useRef(null), vivo=useRef(null), datos=useRef(null);
