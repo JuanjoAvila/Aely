@@ -1,3 +1,10 @@
+## [4.26.366] — 2026-12-26 · Candidata de beta: una compra suelta no rompe la suscripción
+
+- **`detectSubscriptions`** (01): una compra de importe parecido (menos del 10 %) en el mismo comercio entraba en el grupo de la suscripción, el grupo dejaba de cuadrar y la serie desaparecía. Ahora, solo si el grupo entero no cuadra, se rescata la serie del mismo importe exacto: mensual desde 4 cobros seguidos, bimestral desde 4 y anual desde 2, con el día a 3 como mucho. Semanal, nunca. Lo que ya cuadraba sale igual. PR 376, de Grok.
+- **Solo lee**: no escribe gastos, recibos ni saldos. Cambia lo que se propone en Suscripciones, en el calendario y en «Visto en tu banco».
+- **Límites conocidos**: cuatro compras iguales en meses seguidos y con el mismo día parecen una suscripción, como antes (se puede descartar); con solo tres cobros, o si la compra suelta cuesta exactamente lo mismo, la serie sigue sin salir.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
 
 - **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.
