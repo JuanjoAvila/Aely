@@ -265,17 +265,18 @@ function pagoPropuestaViva(state, tipo, gid, e, destino){
   if(vjCents(ahora.amount)!==vjCents(e.amount)) return null;
   return ahora;
 }
-/* ARREGLO 6 DEL PR #375 (NO de Chatin sobre 79fa3b09): registro de decisión por cargo.
+/* ARREGLO 6 DEL PR #375: registro de decisión por cargo.
    Cada confirmación de un cargo como pago (en una deuda o en un viaje) deja en `reciboNo` un asiento duradero
    `pagoDec|[cargo, confirmación, tipo, destino, céntimos]`, con la identidad de ESA confirmación, el destino y lo
    que bajó. Viaja y se une con `reciboNo` (clave a clave, por hora), así que un «Deshacer» lo retira en todos los
-   móviles. Al juntar dos móviles, `pagoDecisionesConcilia` mira cada cargo: si sus asientos vivos apuntan a
-   destinos distintos, se queda uno, el de clave menor (mismo ganador en los dos móviles y en cualquier orden), y
-   los demás se deshacen: se devuelve a esa deuda lo que bajó o se quita ese pago del viaje. El asiento perdedor
-   se retira con `reciboNoPon`, que lo fecha después de lo que constaba, para que no vuelva del otro móvil.
+   móviles. Al juntar dos móviles NO se deshace al perdedor ni se mueve ninguna cifra: si el mismo cargo queda
+   apuntado en más de un sitio, `pagoConflictos` lo marca «sin conciliar» y el aviso sale en la deuda y en el viaje
+   afectados, también en las listas. La persona elige dónde cuenta; la elección se guarda como `pagoRes|` con hora
+   y vale en los dos móviles. Si dos móviles sin red eligen distinto, gana la elección más reciente y no se cambia
+   ninguna cifra; si aún no cuadra, el aviso vuelve. `pagoDecisionesConcilia` solo retira bajas explícitas de
+   versiones anteriores y las elecciones perdedoras, fechándolas después para que no resuciten.
    Una deuda confirmada por un móvil con versión anterior solo tiene `deudaPagoOk|cargo`, sin asiento: cuenta como
-   decisión de deuda de destino desconocido y, si choca con un viaje, gana la deuda (no se sabe cuánto bajó ni de
-   qué deuda). Un pago de viaje sin asiento (versión anterior) cuenta como decisión de ese viaje. */
+   confirmación de deuda. Un pago de viaje sin asiento (versión anterior) cuenta como confirmación de ese viaje. */
 const PAGO_DEC="pagoDec|", PAGO_RES="pagoRes|";
 function pagoDecClave(bankId,conf,tipo,dest,cent){ return PAGO_DEC+JSON.stringify([String(bankId),String(conf),tipo,String(dest),cent]); }
 function pagoDecLee(k){
