@@ -80,9 +80,13 @@ test("Bienvenida: un solo botón principal, «Ya tengo cuenta» de 44 px y Atrá
   await page.goto("/");
   await espera(page);
   await expect(page.locator(".tt-hola .h-bot .btn")).toHaveCount(1);
-  const [e, a] = [await principal(page).boundingBox(), await yaTengo(page).boundingBox()];
-  expect(a.y, "el enlace va debajo de Empezar").toBeGreaterThan(e.y + e.height - 1);
-  expect(a.height).toBeGreaterThanOrEqual(44);
+  // Al irse la carga, la bienvenida vuelve a poner sus botones (hasta 50 ms después): medir justo ahí daba una caja vacía,
+  // 2 de 12 veces en la 4.26.360 (25/12/2026). Se mide hasta que están los dos.
+  await expect(async () => {
+    const [e, a] = [await principal(page).boundingBox(), await yaTengo(page).boundingBox()];
+    expect(a.y, "el enlace va debajo de Empezar").toBeGreaterThan(e.y + e.height - 1);
+    expect(a.height).toBeGreaterThanOrEqual(44);
+  }).toPass({ timeout: 5_000 });
   // Entrar es alcanzable, y el Atrás del móvil vuelve a donde estabas sin salir de la app.
   await yaTengo(page).click();
   await expect(page.locator('.tt-hola input[type="email"]')).toBeVisible();
