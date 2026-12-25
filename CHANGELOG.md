@@ -5,6 +5,8 @@
 - **Pago saliente a una persona con viaje o deuda** (19, 18, 09): se propone en Viaje o en Plan › Deudas, por nombre o, si el cargo no trae nombre, por importe exacto al céntimo. Nada se apunta sin el toque; se puede descartar y deshacer. Al confirmar se vuelve a mirar el movimiento, y si cambió no se toca nada. PR 375, de Grok.
 - **Dos móviles sin red**: cada decisión deja su asiento (`pagoDec|`) y cada elección el suyo (`pagoRes|`), fuera del tope de 400 de `reciboNo`. Si el mismo cargo queda en dos sitios no se compensa solo: sale «Sin conciliar» y la persona elige dónde cuenta.
 - **Al integrarlo, «Sin conciliar»**: la foto de la hoja llevaba dentro la hora, así que si la deuda quedaba liquidada «Guardar» contestaba siempre que algo había cambiado (`applyLiquida` en su lugar). Y guardar copiaba a mano los campos de la deuda sin `restoDe`: con el plazo agotado prometía 1 € pendiente y dejaba 0. Ahora aplica `deudaAmortizada`, la misma cuenta que enseña.
+- **Una deuda con cuota, plazo o pago final no se propone ni se descuenta**: ya baja sola por calendario y el Bizum puede ser esa misma cuota. Tampoco si su saldo se cambió a mano (inicial menos lo confirmado no cuadra). La tarjeta enseña el saldo de antes y el de después.
+- **Dos móviles sin red con Bizum distintos de la misma deuda**: cuentan los dos (unión en 08); repetir la unión no baja más. Al devolver un pago, la deuda a plazo recupera sus cuotas.
 - **Límite conocido**: si el Bizum llega sin nombre y se escribe un concepto, deja de proponerse como pago de una deuda, porque la propuesta sin nombre exige un texto genérico. No cambia ninguna cifra; la deuda se baja a mano.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 

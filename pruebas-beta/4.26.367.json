@@ -5,7 +5,8 @@
     "viaje",
     "hogar-endurecido",
     "sw-red-cortada",
-    "revisar-beta"
+    "revisar-beta",
+    "apuntar-sheet"
   ],
   "node": [
     "bizum-concepto",
@@ -13,7 +14,6 @@
     "valor-con-marca",
     "check-syntax",
     "sw-trozos-sin-red",
-    "beta-sources",
     "huella-bundle",
     "i18n-bundle",
     "i18n-keys",
