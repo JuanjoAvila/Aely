@@ -1610,15 +1610,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Con el estado de ahora y no con el diferido: contestada, la pregunta se va en el acto. La respuesta va en caché dentro.
   const nomPreg=heavyOk?nominaPreguntas(state,Date.now()):[];
   /* EL CALENDARIO DE SUSCRIPCIONES (`src/lazy/calendario-*.js`, 23/12/2026) llega aparte y en reposo, para no pesar en el
-     arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada. */
-  const [calOk,setCalOk]=useState(typeof window.CalendarioSubs==="function");
+     arranque. El modelo sale con la misma foto que la lista (`stateDef`) y con las porciones que lee: abrirlo no guarda nada.
+     Si no llega, se dice en su sitio y en la cabecera: vacío y con una raya parecía que se habían borrado (24/12/2026). */
   const enSubs=secc==="subs";
-  useEffect(function(){
-    if(!heavyOk||calOk) return undefined;
-    let vivo=true; marcasCarga();
-    trozoCarga("calendario-subs.js","CalendarioSubs").then(function(){ if(vivo) setCalOk(true); },function(){ if(vivo&&enSubs) showToast(t("err_offline")); });
-    return function(){ vivo=false; };
-  },[heavyOk,calOk,enSubs]);
+  const [calEst,calVa,calOtra]=useTrozo("calendario-subs.js","CalendarioSubs",heavyOk,enSubs);
+  useEffect(function(){ if(heavyOk) marcasCarga(); },[heavyOk]);
+  const calOk=calEst==="ok", calFalta=!calOk&&calEst?(calEst==="medias"?0:calEst==="tarda"?6:4):null;
   const calModelo=useMemo(function(){ return heavyOk&&calOk?window.calSubsModelo(stateDef,subs):null; },
     [heavyOk,calOk,subs,lapidasDef,state.fixed,state.oneoffs,state.bankTx,state.reciboNo,state.reciboBorrado,state.accounts,state.debts,state.subsDismissed,state.subsBaja,state.subsDentro,madridDay]);
   // El calendario pone la cifra y el mes en la cabecera sin repintar Gastos entero, y la «i» abre su leyenda.
@@ -2259,7 +2256,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     React.createElement("div",{className:"gx-izq"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,
       onMes:cabVista.ciclos?eligeCiclo:cabVista.fijos?eligeMes:irAMes, mesesAria:cabVista.ciclos?"gv5_ciclos":"gv5_meses", stopSwipe:stopSwipe, diasRef:diasRef, saltoForzadoRef:saltoForzadoRef,
-      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:calModelo?calModelo.ojos:0, vacia:vacia, subsLinea:subsLinea,
+      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:calModelo?calModelo.ojos:0, vacia:vacia, subsLinea:subsLinea, subsFalta:calFalta==null?null:mediasTxt(calFalta),
       onInfo:enSubs&&calModelo&&calModelo.items.length?function(){ subsInfo.current(); }:null}),
     /* CATEGORÍAS (SPEC §5): el desglose que antes iba encima de la lista. Sin barra del presupuesto
        arriba (el dueño, 26/10/2026: «quítala, no me gusta»): la cifra y la línea de estado de la
@@ -2304,8 +2301,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
         onClick:function(){ setCatalogo(true); }},t("f_cat_all_title")+" ›"))),
     /* SUSCRIPCIONES: el calendario de sus cobros, con la lista del mes debajo. Mientras la detección no ha corrido (`heavyOk`)
-       o el trozo no ha llegado no se afirma nada. */
+       o el trozo no ha llegado no se afirma nada; si no va a llegar, se dice por qué. */
     capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
+      calFalta!=null && React.createElement("div",{className:"empty",role:"status","data-testid":"gastos-subs-falta"},
+        React.createElement("div",{className:"ttl"},mediasTxt(calFalta)),
+        calFalta<6 && React.createElement("div",{style:{marginBottom:14}},mediasTxt(calFalta+1)),
+        calFalta<6 && React.createElement("button",{type:"button",className:"btn btn-primary",disabled:calVa,onClick:calOtra},mediasTxt(2))),
       calModelo && React.createElement(window.CalendarioSubs,{m:calModelo, state:state, set:set, activa:enSubs, lineaRef:subsLinea, infoRef:subsInfo, showToast:showToast, l10n:l10nKey})))),
     capa("movs", React.createElement(React.Fragment,null,
       !vacia && React.createElement("div",{className:"filters"},
@@ -2774,7 +2775,7 @@ function gxRayaExtra(compact, conMeses, fijos){ return !compact||fijos?0:conMese
    `opacity` sobre una caja de alto fijo: bajar no recoloca nada de la lista. El scroll se lee en
    un `requestAnimationFrame` y el día se busca por bisección entre los encabezados ya pintados,
    así cada frame cuesta unas pocas lecturas aunque haya meses enteros cargados. */
-function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia, subsLinea}){
+function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia, subsLinea, subsFalta}){
   const [vista,setVista]=useState({k:null, ym:null, compact:false});
   const [subsLin,setSubsLin]=useState(null); subsLinea.current=setSubsLin;
   const headRef=useRef(null), mesesRef=useRef(null), calcRef=useRef(null);
@@ -2832,7 +2833,8 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
   },[]);
   // Datos nuevos (un filtro, un gasto que entra): el día de debajo puede ser otro.
   useEffect(function(){ if(calcRef.current) calcRef.current(); },[cab,ancho]);
-  const line=secc==="subs"&&subsLin?subsLin:vista.k==null?cab.top:cab.line(vista.k, vista.ym);
+  const falta=secc==="subs"&&subsFalta;
+  const line=falta?{n:null,pre:falta}:secc==="subs"&&subsLin?subsLin:vista.k==null?cab.top:cab.line(vista.k, vista.ym);
   const ymSel=line.ym||(cab.top&&cab.top.ym);
   /* La pastilla del mes activo se DESLIZA (referencia del dueño, 20/10): una sola capa que se
      mueve con `transform` hasta el mes nuevo; su ancho se fija sin animar. Y la fila se desplaza
@@ -2874,7 +2876,7 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       !vacia && React.createElement(GxSecciones,{ancho:ancho, secc:secc, onSecc:onSecc, nSubs:nSubs})),
     /* Sin un solo gasto, solo el título: «0,00 €» en grande y «700 € por debajo» celebraban no
        haber empezado, y los iconos de sección llevaban a pantallas vacías (app vacía, 08/12/2026). */
-    !vacia && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
+    !vacia && !falta && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
     !vacia && React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
       line.hasta ? React.createElement(React.Fragment,null,React.createElement("span",{className:"gx-hasta"},line.hasta)," · ") : null,
       React.createElement("span",null,line.pre),

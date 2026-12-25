@@ -1,6 +1,6 @@
 /* LA GUÍA: el foco, el bocadillo y la ardilla que va de un sitio a otro. No sabe de tutoriales ni guarda nada: recibe una lista de
    pasos y pregunta a su dueño cómo se cambia de pantalla (`o.ir`), cómo se abre una hoja (`o.abre`) y qué barra de abajo hay (`o.barra`).
-   Un paso: `{n, pag, capa, foco(), aro(), m, r, am, ar, lx, como:'sobre'|'centro', x(F), suelo(F), t(), b(), solo, antes(), tras(), deshace(), va(), toca(el), tocalo}`.
+   Un paso: `{n, pag, capa, foco(), aro(), m, r, am, ar, lx, como:'sobre'|'centro', x(F), suelo(F), t(), b(), solo, antes(), tras(), deshace(), va(), toca(el), tocalo, manten}`.
    `foco` y `aro` pueden apuntar a la app de verdad (el «+», tu círculo): se mide donde se ve. */
 function ttCapas(){
   const f='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -88,12 +88,16 @@ function ttGuia(S,o){
     let el=e.target;if(el===raiz)el=document.elementsFromPoint(e.clientX,e.clientY).find(x=>!raiz.contains(x))||el;p.toca(el); };
   const alPulsar=e=>{ if(!T||e.isComposing)return;const n=e.key;if(n==="Tab"){ mcTabTrap(e,boc);return; }
     if(n==="Escape")termina({salta:true});else if(n==="ArrowRight")sigue();else if(n==="ArrowLeft"&&!bAtr.disabled)vuelve();else return;e.preventDefault();e.stopPropagation(); };
+  /* Donde un paso pide mantener pulsado, con un toque corto también vale: quien no puede sostener el dedo no se queda parado. */
+  let tMan=0;
+  const alBajar=e=>{ clearTimeout(tMan);if(T&&listo&&T.pasos[iP].manten&&!e.target.closest(".boc,.foco"))tMan=setTimeout(()=>{ if(T&&listo)T.pasos[iP].toca(e.target); },GX_LARGA_MS); }, alSoltar=()=>clearTimeout(tMan);
+  raiz.addEventListener("pointerdown",alBajar,true);["pointerup","pointercancel"].forEach(n=>raiz.addEventListener(n,alSoltar,true));raiz.addEventListener("contextmenu",e=>{ if(T)e.preventDefault(); });
   raiz.addEventListener("click",alTocar,true);document.addEventListener("keydown",alPulsar,true);
   const marca=(e,m=4,r=20)=>{ const A=T.aro=mide(e,m,r);ponAro(A);ella.toque();apunta(A);quietud(); };
   const empieza=(id,juego,q={})=>{ clearTimeout(tId);T={id,puntos:juego.puntos,pasos:juego.pasos,suelto:q.suelto,capa:undefined,pag:undefined};raiz.classList.add("guia");return pasa(q.desde||0); };
   /* quita la guía sin dejar rastro */
   const recoge=()=>{ G++;T=null;listo=false;clearTimeout(tId);raiz.classList.remove("guia");foco.classList.remove("on");aro.classList.remove("on","ya");bocC.getAnimations().forEach(a=>a.cancel());bocC.style.opacity=0;boc.classList.remove("on");o.abre(undefined); };
   const termina=(r={})=>{ const q=T;if(!q)return;recoge();o.acaba(q.id,r); };
-  return { empieza, termina, avanza, late, marca, talla, id:()=>G, activo:()=>!!T, listo:()=>listo, ocupa:()=>{ if(!listo)return false;listo=false;clearTimeout(tId);return true; },
-    fin(){ clearTimeout(tId);T=null;G++;document.removeEventListener("keydown",alPulsar,true); } };
+  return { empieza, termina, avanza, late, marca, talla, fondo, id:()=>G, activo:()=>!!T, listo:()=>listo, ocupa:()=>{ if(!listo)return false;listo=false;clearTimeout(tId);return true; },
+    fin(){ clearTimeout(tId);clearTimeout(tMan);T=null;G++;document.removeEventListener("keydown",alPulsar,true); } };
 }
