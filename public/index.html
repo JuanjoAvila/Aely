@@ -7318,9 +7318,12 @@ const cloud = (function(){
     /* CAMBIAR EL IMPORTE O EL DÍA DE UN GASTO ES UN SOLO UPDATE POR ID (25/12/2026). Antes se borraba la
        fila y se volvía a dar de alta: otro móvil que leyera entre medias no veía el gasto, y si el alta
        fallaba seguía sin verlo. El UPDATE va condicionado a que la fila siga como se leyó (user_id, id,
-       fecha, importe, comercio, source), igual que renameExpense. Solo se escriben fecha, importe y
-       comercio: nota, categoría, ob_name, source, ingest_event_id y las marcas de recibo y deuda se quedan
-       como estén en la nube, también si las cambió otro móvil. El id y created_at no se tocan.
+       fecha, importe, comercio, source), igual que renameExpense. Se escriben fecha, importe y
+       comercio, y lo que esa corrección cambia de verdad; nota, ingest_event_id y las marcas de recibo y deuda se quedan
+       como estén en la nube, también si las cambió otro móvil. El id no se toca.
+       created_at SÍ se renueva, como hacía el alta de antes: `versionesDeGasto` lo compara con la hora de
+       las lápidas para saber qué corrección es la última. Con el del primer día, la corrección vieja de
+       otro móvil ganaba a la nueva y la nube acababa con el importe equivocado.
        → "ok" | "falta" (no está en la nube) | "otra" (otro móvil la cambió) | "borrada" | "choque" (clave
        única ocupada por otro gasto) | "ajena" (la sesión ya es de otro titular) | null (no salió). */
     async updateExpense(orig, upd, owner){
@@ -7350,13 +7353,20 @@ const cloud = (function(){
       if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb)||!await misma())return null;
       // La categoría y «no tarjeta» solo si esta edición las cambió (marcar como ingreso): lo que otro móvil
       // puso mientras tanto no se pisa.
-      const patch={fecha:upd.date,importe:upd.amount,comercio:upd.merchant||""};
+      const patch={fecha:upd.date,importe:upd.amount,comercio:upd.merchant||"",created_at:new Date().toISOString()};
       // También si la nube se quedó con otra (un cambio de categoría que no llegó): el alta de antes
       // escribía la fila entera con la categoría de aquí.
       // O si el renombre del banco dejó la categoría pendiente de subir (`expenseEditPending`): el alta de
       // antes la escribía. Una categoría que otro móvil cambió en la nube no se pisa.
       if(catPend)patch.cat=String(upd.category);
       if(ncPend)patch.no_card=!!upd.noCard;
+      // Lo demás que el alta de antes también dejaba al día, solo si hace falta: con otro importe ya no
+      // vale «eran 1.520 ₺»; sin el nombre del banco su siguiente lectura metía el gasto otra vez; y el
+      // ordinal separa dos cargos iguales (`ranuraLibre`): sin él se fundían en uno.
+      if(!upd.origCur&&Number(upd.amount)!==Number(row.importe)&&(row.importe_orig!=null||row.divisa!=null)){ patch.importe_orig=null; patch.divisa=null; }
+      if(upd.obName!=null&&row.ob_name==null)patch.ob_name=String(upd.obName).slice(0,160);
+      const deFila=expenseFromRow(row);
+      if(obOrdinalOf(upd)!==obOrdinalOf(deFila))patch.source=expenseSourceForCloud(Object.assign({},deFila,{obOrd:upd.obOrd}));
       let q=sb.from('expenses').update(patch).eq('user_id',uid).eq('id',row.id)
         .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio);
       q=row.source==null?q.is('source',null):q.eq('source',row.source);
@@ -9349,7 +9359,9 @@ function escribeEdicionNube(orig, upd, owner){
     return r!=null;
   }).catch(function(err){
     cloud.logEvent("error","updateExpense gastos-editar: "+keyOfExpense(orig), _errCloudMsg(err));
-    return false;
+    // Un rechazo de la base (dato o permiso) no cambia por repetirlo: no retiene las ediciones de detrás,
+    // y la siguiente lectura lo vuelve a intentar. Sin red o sin sesión sí se queda en la cola.
+    return /^(22|23|42)/.test(String((err&&err.code)||""));
   });
 }
 /* El nombre confirmado sigue en merchant; el borrador vive con el gasto, en la partición
@@ -40591,7 +40603,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="82192103f6fd709036632cefdd297e34b22016fe2580dec97e787baac32b5d4a";
+var _rnSha="9514a7cef65a5b20559143acfb49eef1088c9fdeb17411101ff4c7bc92b6d902";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

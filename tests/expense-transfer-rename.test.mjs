@@ -74,6 +74,7 @@ for(const source of ["ob","ob-hist"])for(const category of ["traspaso","inversio
   const wire={user_id:owner,fecha:original.date,importe:amount,comercio:"Nombre elegido",cat:category,
     source:source+":sabadell#refsynthetic#accsynthetic#n2",no_card:true,id:uuid(1),nota:"Nota intacta",
     ob_name:"Nombre bancario"}; // el UPDATE por id (25/12/2026) no reescribe divisa ni nota_edit: siguen como estaban
+  wire.created_at=env.remote[0].created_at;assert.ok(Number.isFinite(Date.parse(wire.created_at))); // se renueva: es lo que dice cuál es la última corrección
   assert.deepEqual(plain(env.remote),[wire],"fila completa subida por el writer real, sin ingreso falso");
   assert.deepEqual(saved,[chosen],"guardado completo sin categoría pendiente falsa");
   assert.deepEqual(reloaded,[chosen],"reinicio previo al writer");

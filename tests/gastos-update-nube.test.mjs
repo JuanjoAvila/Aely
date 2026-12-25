@@ -38,6 +38,7 @@ function nube(options = {}) {
           if (options.antes) options.antes(rows);
           const hit = rows.filter(casa);
           log.push({ op, patch: copy(patch), filtros: copy(filters) });
+          if (options.rechazo) return { data: null, error: { code: options.rechazo, message: "rechazado" } };
           if (options.red) return { data: null, error: { message: "TypeError: Failed to fetch" } };
           const choca = hit.some((r) => rows.some((o) => o !== r && o.user_id === r.user_id && Date.parse(o.fecha) === Date.parse(patch.fecha ?? r.fecha) && Number(o.importe) === Number(patch.importe ?? r.importe) && o.comercio === (patch.comercio ?? r.comercio)));
           if (choca) return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint \"expenses_dedup_idx\"" } };
@@ -65,13 +66,13 @@ function nube(options = {}) {
 }
 const escrituras = (n) => n.log.map((l) => l.op);
 
-await test("regla 1: un solo UPDATE por id; el id y created_at no cambian; el parche no lleva id, created_at ni user_id", async () => {
+await test("regla 1: un solo UPDATE por id; el id no cambia, created_at se renueva; el parche no lleva id ni user_id", async () => {
   const n = nube(), antes = copy(n.rows[0]);
   assert.equal(await n.cloud.updateExpense(orig, upd, "owner"), "ok");
   assert.deepEqual(escrituras(n), ["update"]);
-  assert.equal(n.rows.length, 1); assert.equal(n.rows[0].id, antes.id); assert.equal(n.rows[0].created_at, antes.created_at);
+  assert.equal(n.rows.length, 1); assert.equal(n.rows[0].id, antes.id); assert.ok(Date.now() - Date.parse(n.rows[0].created_at) < 60000);
   assert.equal(Number(n.rows[0].importe), 12);
-  for (const k of ["id", "created_at", "user_id"]) assert.ok(!(k in n.log[0].patch), k);
+  for (const k of ["id", "user_id"]) assert.ok(!(k in n.log[0].patch), k);
   const f = n.log[0].filtros.map((x) => x[0]).sort();
   assert.deepEqual(f, ["comercio", "fecha", "id", "importe", "source", "user_id"]);
 });
@@ -168,6 +169,46 @@ await test("sin red la edición se queda en la cola y se repite después", async
   const cola = { pend: [{ orig, upd, owner: "owner" }], fin: Promise.resolve() };
   await n.ctx.subeEdicionesDeGasto(cola);
   assert.equal(cola.pend.length, 1); assert.equal(Number(n.rows[0].importe), 10);
+});
+
+/* Dos móviles corrigen el mismo gasto: manda la última corrección. `versionesDeGasto` lo decide con el
+   created_at de la fila, y sin renovarlo en el UPDATE ganaba la vieja (revisión del 25/12/2026). */
+const corregido = (c, a, b, at) => Object.assign({ expenses: [b], _historyOwner: "owner" }, c.lapidasAlEditar({ expenses: [a], deleted: [], deletedAt: {} }, c.expenseDeletionKey(a), c.expenseDeletionKey(b), at));
+await test("la corrección vieja de otro móvil no pisa la nueva, ni rehace la que otro deshizo", async () => {
+  const vieja = Object.assign({}, orig, { amount: 15 }), n = nube();
+  // El otro móvil puso 15 hace una hora, sin red; aquí se pone 12 ahora.
+  const otro = corregido(n.ctx, orig, vieja, Date.now() - 3600e3);
+  assert.equal(await n.cloud.updateExpense(orig, upd, "owner"), "ok");
+  const v = n.ctx.versionesDeGasto(otro, otro.expenses, n.rows);
+  assert.deepEqual([v.cambia.length, v.gana.length, v.pierde.length], [0, 0, 1]);
+  // Aquí se puso 12 hace un minuto y el otro móvil lo devuelve a 10: no se vuelve a subir el 12.
+  const m = nube(), aqui = corregido(m.ctx, orig, upd, Date.now() - 60000);
+  await m.cloud.updateExpense(orig, upd, "owner"); await m.cloud.updateExpense(upd, orig, "owner");
+  const w = m.ctx.versionesDeGasto(aqui, aqui.expenses, m.rows);
+  assert.deepEqual([w.cambia.length, w.gana.length, w.pierde.length], [0, 0, 0]);
+});
+
+await test("la corrección deja al día la divisa, el nombre del banco y el ordinal, y nada más", async () => {
+  const banco = { source: "ob:sabadell~recibo.r1#refX#accA", ob_name: null }, e = nube().ctx.expenseFromRow(fila(orig, Object.assign({ importe_orig: 520, divisa: "TRY" }, banco)));
+  const u = Object.assign({}, e, { amount: 12, merchant: "Pan", obName: "Panaderia", obOrd: 2 }); delete u.origAmount; delete u.origCur;
+  const n = nube({ rows: [fila(orig, Object.assign({ importe_orig: 520, divisa: "TRY" }, banco))] });
+  assert.equal(await n.cloud.updateExpense(e, u, "owner"), "ok");
+  const f = n.rows[0], v = n.ctx.expenseFromRow(f);
+  assert.equal(f.importe_orig, null); assert.equal(f.divisa, null); assert.equal(f.ob_name, "Panaderia");
+  assert.equal(v.obOrd, 2); assert.equal(f.source, n.ctx.expenseSourceForCloud(u)); assert.equal(v.reciboId, e.reciboId); assert.ok(e.reciboId);
+  // Solo el día: la divisa sigue valiendo y no se escribe nada de más.
+  const m = nube({ rows: [fila(orig, Object.assign({}, banco, { importe_orig: 520, divisa: "TRY", ob_name: "PAN SL" }))] });
+  const e2 = m.ctx.expenseFromRow(m.rows[0]);
+  assert.equal(await m.cloud.updateExpense(e2, Object.assign({}, e2, { date: "2026-12-03T00:00:00.000Z" }), "owner"), "ok");
+  assert.deepEqual(Object.keys(m.log[0].patch).sort(), ["comercio", "created_at", "fecha", "importe"]);
+  assert.equal(m.rows[0].divisa, "TRY");
+});
+
+await test("un rechazo de la base no retiene las ediciones de detrás", async () => {
+  const n = nube({ rechazo: "42501" });
+  const cola = { pend: [{ orig, upd, owner: "owner" }, { orig, upd, owner: "owner" }], fin: Promise.resolve() };
+  await n.ctx.subeEdicionesDeGasto(cola);
+  assert.equal(cola.pend.length, 0); assert.deepEqual(escrituras(n), ["update", "update"]);
 });
 
 console.log((fallos ? "FALLOS " : "OK ") + (total - fallos) + "/" + total);

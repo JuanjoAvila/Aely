@@ -1,6 +1,8 @@
 ## [4.26.365] — 2026-12-26 · Candidata de beta: corregir un gasto es una sola escritura
 
 - **Un UPDATE por id** (`cloud.updateExpense`, `escribeEdicionNube`): cambiar el importe o el día borraba la fila de la nube y la daba de alta otra vez. Un móvil que leyera entre medias no veía el gasto, y si el alta fallaba seguía sin verlo. El UPDATE va condicionado a que la fila siga como se leyó.
+- **La última corrección manda**: el UPDATE renueva `created_at`, como hacía el alta; `versionesDeGasto` lo compara con la hora de las lápidas y, sin renovarlo, la corrección vieja de otro móvil pisaba la nueva. Un rechazo de la base ya no retiene las ediciones de detrás.
+- **Lo que cambia con la corrección también sube**: quita la divisa original si cambia el importe, guarda el nombre del banco si faltaba y el ordinal que separa dos cargos iguales.
 - **No crea nada a ciegas**: si otro móvil la cambió, la borró o el sitio lo ocupa otro gasto, no se escribe y lo decide la siguiente lectura con `versionesDeGasto` y las lápidas.
 - **Límites conocidos**: los gastos muy viejos, sin uuid, y los móviles con una versión anterior siguen borrando y dando de alta.
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).

@@ -113,6 +113,7 @@ for(const f of fixtures.map(f=>({...f,category:'ingreso'})))test('FIN19 R8 real 
  const wire={user_id:owner,fecha:original.date,importe:f.amount,comercio:'Nombre elegido',cat:'bares',
   source:'ob:sabadell#refincome-a#accaccount-a#n2',no_card:true,id:uuid(1),nota:'Nota sintética',
   ob_name:f.merchant}; // el UPDATE por id (25/12/2026) no reescribe divisa ni nota_edit: siguen como estaban, ausentes si nunca se pusieron
+ wire.created_at=env.remote[0].created_at;assert.ok(Number.isFinite(Date.parse(wire.created_at))); // se renueva: es lo que dice cuál es la última corrección
  assert.deepEqual(plain(env.remote),[wire],'exact row inserted by the unmodified writer');
  r.stages.push(exactIncome(env,f,chosen,'fulfilled writer alone keeps pending'));
  await env.pull();
