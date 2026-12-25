@@ -45,7 +45,7 @@ function mundo(filaMas, sufijo) {
             if (tabla !== "expenses") return { data: [], error: null };
             const hit = nube.rows.filter(casa);
             if (op === "delete") nube.rows = nube.rows.filter((r) => !hit.includes(r));
-            if (op === "update") { if (hit.some((r) => ocupa(Object.assign({}, r, body), r))) return { data: null, error: { code: "23505", message: "duplicate key" } }; hit.forEach((r) => enPg(Object.assign(r, copy(body)))); }
+            if (op === "update") { if (hit.some((r) => ocupa(Object.assign({}, r, body), r))) return { data: null, error: { code: "23505", message: "duplicate key" } }; hit.forEach((r) => enPg(Object.assign(r, copy(body), body.created_at === "now" ? { created_at: nace() } : {}))); }
             if (op === "upsert") { const out = []; for (const n of [].concat(body)) { if (ocupa(n)) continue; if (nube.rows.some((r) => r.id === n.id)) return { data: null, error: { code: "23505", message: "duplicate key" } }; const r = enPg(Object.assign({ created_at: nace() }, copy(n))); nube.rows.push(r); out.push(r); } return { data: copy(out), error: null }; }
             return { data: copy(hit), error: null };
           }).then(ok, no); } };
@@ -63,7 +63,7 @@ function mundo(filaMas, sufijo) {
     delete ctx.Date; const c = vm.createContext(ctx);
     vm.runInContext("{const D=Date;globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(hora());}static now(){return hora();}};}", c);
     guion.runInContext(c); m.ctx = c;
-    const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,firmaCorreccion:typeof firmaCorreccion==='function'?firmaCorreccion:null,horaDeFila:typeof horaDeFila==='function'?horaDeFila:null,correccionFirmada:typeof correccionFirmada==='function'?correccionFirmada:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;if(typeof _relojSellos!=='undefined')_relojSellos=null;if(typeof _marcaNube!=='undefined')_marcaNube=new Map();if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
+    const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,mcSaveRaw,mcStateKey,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,subirGasto,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,expenseRenameDraft,expenseRenameAck,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,firmaCorreccion:typeof firmaCorreccion==='function'?firmaCorreccion:null,horaDeFila:typeof horaDeFila==='function'?horaDeFila:null,correccionFirmada:typeof correccionFirmada==='function'?correccionFirmada:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;if(typeof _relojSellos!=='undefined')_relojSellos=null;if(typeof _marcaNube!=='undefined')_marcaNube=new Map();if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
     if (anterior) { g.gastoCorregido = null; g.cloud.updateExpense = null; }
     m.cierra = () => { m.cola.pend = []; m.abre = nube.t; m.dormido = 0; g.reabre(); };
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
@@ -102,6 +102,8 @@ function mundo(filaMas, sufijo) {
       const sc = g.expenseIdentityScopes(m.s.expenses, incoming), kept = g.keepCategoryChoices(m.s.expenses, incoming, desde, sc);
       set({ expenses: g.mergeExpensesFromCloud(kept.prev, kept.incoming, desde, g.expenseDeletedSet(m.s), sc, leidas).list });
       for (const p of van) await g.subeVersion(p, "owner", subida);
+      const aparte = new Set(ver.pierde.concat(van.map((p) => p.buena))), enNube = new Set(clave.keys());
+      for (const e of faltan) if (!aparte.has(e) && !enNube.has(g.expenseDeletionKey(e))) await g.subirGasto(e, "backfill");
       for (const r of kept.recat) await g.cloud.setExpenseCat(r.expense, r.cat);
     };
     m.vuelve = async (orden) => { m.red = true; for (const x of (orden || "estado,sube,lee").split(",")) await m[x](); };
@@ -493,6 +495,60 @@ await test("sin cabecera, de otra dirección o con el reloj en hora (también si
   for (const [mas, url, desfase] of [[{ sinHora: true }, null, 5], [{ ida: 4000 }, null, 0], [{ ida: 20000 }, null, 0], [{ ida: 600000 }, null, 5], [{}, "https://otra.example/rest/v1/x", 5], [{}, URL_NUBE + "/functions/v1/prices", 5], [{}, null, 0]]) {
     const w = mundo(), m = Object.assign(w.movil(desfase * MIN), mas); await pide(m, url);
     assert.equal(m.g.relojDesvio(), 0, JSON.stringify([mas, url])); assert.equal(m.g.horaNube(), w.nube.t + desfase * MIN);
+  }
+});
+
+/* DOS MÓVILES DECIDEN COMO LA VERSIÓN ANTERIOR, NUNCA PEOR (25/12/2026). La hora de corregir viajaba firmada en los
+ * microsegundos de `fecha`: dejaba de chocar la clave única (dos filas del mismo gasto) y, con los relojes a unos minutos,
+ * había cadenas en que el gasto desaparecía de los dos. Cada caso se mide contra dos móviles con la versión anterior. */
+const dia = (f) => String(f).slice(5, 10);
+const deTodos = (w, ...moviles) => [w.nube.rows.map((r) => `${Number(r.importe)}@${dia(r.fecha)} ${r.comercio}`).sort().join("+") || "nada", ...moviles.map((m) => m.vistos().map((e) => `${e.amount}@${dia(e.date)} ${e.merchant}`).sort().join("+") || "nada")];
+const CUATRO = [[false, false], [false, true], [true, false]], quienes = (x) => x.map((y) => y ? "anterior" : "nueva").join("/");
+// Cadenas de dos a cuatro correcciones con los relojes a ±5 min: la misma semilla da siempre la misma.
+function cadena(s) {
+  let x = (s * 2654435761 + 12345) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }, de = (a) => a[Math.floor(rnd() * a.length)];
+  for (let k = 0; k < 9; k++) rnd();
+  const D = [-5, -2, -0.5, 0, 0.5, 2, 5], V = ["estado,sube,lee", "lee,estado,sube", "sube,lee,estado"], a = de(D), b = de(D), ops = [], n = 2 + Math.floor(rnd() * 3);
+  for (let k = 0; k < n; k++) { if (k === n - 1) rnd(); ops.push({ q: de(["A", "B"]), v: de([{ amount: 10 }, { amount: 12 }, { amount: 15 }, { date: "2026-12-19T00:00:00.000Z" }, { date: "2026-12-20T09:00:00.000Z" }]), red: rnd() < 0.4, g: de([0.2, 1, 10]), cierra: rnd() < 0.3, vuelve: rnd() < 0.4, ord: de(V) }); }
+  return { a, b, ops, primero: de(["A", "B"]), sin: de([1, 30, 1440]), orden: de(V) };
+}
+async function correCadena([va, vb], c) {
+  const w = mundo(), M = { A: w.movil(c.a * MIN, null, va), B: w.movil(c.b * MIN, null, vb) }; await asienta(w, M.A, M.B); let debe = null;
+  for (const o of c.ops) {
+    const m = M[o.q]; w.nube.t += o.g * MIN; if (o.vuelve) await m.vuelve(o.ord); m.red = o.red;
+    const e = m.gasto(); if (!e || Object.keys(o.v).every((k) => String(e[k]) === String(o.v[k]))) continue;
+    await m.corrige(o.v); if (m.red) await m.estado(); const h = m.gasto(); debe = `${h.amount}@${dia(h.date)} Panaderia`; if (o.cierra) m.cierra();
+  }
+  w.nube.t += c.sin * MIN; for (const m of c.primero === "A" ? [M.A, M.B] : [M.B, M.A]) { await m.vuelve(c.orden); w.nube.t += 12000; }
+  await asienta(w, M.A, M.B); const hay = deTodos(w, M.A, M.B); return { hay, debe, bien: debe === null || hay.every((y) => y === debe), nada: debe !== null && hay.includes("nada") };
+}
+for (const [que, semillas] of [["las que hacían desaparecer el gasto", [1981, 5903]], ["las que lo dejaban peor", [4573, 4504, 8, 714, 2048, 2453, 4153, 4770, 5128]], ["otras 120", Array.from({ length: 120 }, (_, i) => i)]])
+  await test(`correcciones al azar con los relojes a ±5 min, ${que}: nunca peor que entre dos anteriores`, async () => {
+    const mal = [];
+    for (const s of semillas) {
+      const antes = await correCadena([true, true], cadena(s));
+      for (const x of CUATRO) { const r = await correCadena(x, cadena(s)); if ((antes.bien && !r.bien) || (r.nada && !antes.nada)) mal.push(`${s} ${quienes(x)}: ${antes.hay.join(" | ")} → ${r.hay.join(" | ")}`); }
+    }
+    assert.equal(mal.length, 0, `${mal.length}: ${mal.join("; ")}`);
+  });
+/* Corregir y volver a como estaba deja la fila como nació: el mismo apunte que vuelve a entrar, por la puerta que sea y desde un
+ * móvil con otra versión, choca con ella en la clave única. */
+const PUERTAS = { "a mano": ["manual", (c, e) => c.addExpense(e, "owner")], "del histórico": ["ob-hist", (c, e) => c.addExpensesBatch([e])], "de un CSV": ["import", (c, e) => c.addExpensesBatch([e])], "de un aviso": ["macrodroid", (c, e) => c.addExpense(e, "owner")] };
+for (const [que, ida, vuelta] of [["el importe", { amount: 12 }, { amount: 10 }], ["el día", { date: "2026-12-19T00:00:00.000Z" }, { date: base.date }], ["el nombre", { merchant: "Horno" }, { merchant: "Panaderia" }]])
+  await test(`${que} corregido y devuelto a como estaba: la fila queda igual y el mismo apunte no entra dos veces`, async () => {
+    for (const [puerta, [source, entra]] of Object.entries(PUERTAS)) for (const x of CUATRO) {
+      const mas = source === "ob-hist" ? { source, ent: "caixa" } : { source }, w = mundo({ source: source === "ob-hist" ? "ob-hist:caixa" : source }), A = w.movil(0, mas, x[0]), B = w.movil(0, mas, x[1]); await asienta(w, A, B);
+      await A.corrige(ida); await A.estado(); w.nube.t += 10 * MIN; await A.corrige(vuelta); await asienta(w, A, B);
+      assert.equal(micros(w.nube.rows[0].fecha), micros(base.date), `${puerta} ${quienes(x)}: ${w.nube.rows[0].fecha}`);
+      await entra(B.g.cloud, Object.assign({}, base, mas, { id: ID.replace(/a/g, "c") })); await asienta(w, A, B);
+      assert.deepEqual(deTodos(w, A, B), Array(3).fill("10@12-20 Panaderia"), `${puerta} ${quienes(x)}`);
+    }
+  });
+await test("dos móviles corrigen a la vez hacia el mismo valor: queda uno, con ese valor", async () => {
+  for (const x of CUATRO) for (const v of [{ amount: 12 }, { date: "2026-12-19T00:00:00.000Z" }]) for (const orden of ORDENES) {
+    const w = mundo(), A = w.movil(0, null, x[0]), B = w.movil(0, null, x[1]); await asienta(w, A, B); A.red = B.red = false;
+    await Promise.all([A.corrige(v), B.corrige(v)]); w.nube.t += MIN; await A.vuelve(orden); await B.vuelve(orden); await asienta(w, A, B);
+    const n = v.amount ? "12@12-20 Panaderia" : "10@12-19 Panaderia"; assert.deepEqual(deTodos(w, A, B), [n, n, n], quienes(x) + " " + orden);
   }
 });
 
