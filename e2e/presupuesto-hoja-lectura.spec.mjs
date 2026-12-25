@@ -123,6 +123,9 @@ const chip = (page) => hoja(page).getByTestId("budget-sheet-sugerido");
 const euros = (s) => Number(String(s).replace(/\D/g, ""));
 const contador = async (page) => euros(await hoja(page).locator(".v4-ob-stepper .serif").textContent());
 const abreHoja = async (page) => {
+  // Con la máquina lenta, el clic desplaza Inicio y la barra se esconde, como al bajar: se vuelve arriba (24/12).
+  await page.evaluate(() => document.querySelectorAll(".page").forEach((p) => { p.scrollTop = 0; }));
+  await expect(page.locator(".botnav")).not.toHaveClass(/botnav-hidden/);
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
   await page.getByRole("button", { name: "Ponle un presupuesto" }).or(page.locator(".v4-budget")).first().click();
   await expect(hoja(page)).toBeVisible();

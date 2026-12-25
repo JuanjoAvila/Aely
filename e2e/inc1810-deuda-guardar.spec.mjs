@@ -50,7 +50,7 @@ test('INC1810 FIN16: bajar cuota insuficiente responde cada vez y cancelar no es
  await open(page);const before=await saved(page),alert=sheet(page).getByRole('alert');
  for(const monthly of ['100','90']){
   await ponCelda(sheet(page),"data-debt-field","monthly",monthly);await save(page).click();
-  await expect(alert).toContainText('El plazo y la cuota no encajan con lo que debes. Revisa uno de los dos.');
+  await expect(alert).toContainText('El plazo y la cuota no encajan con el saldo pendiente. Revisa el plazo o la cuota.');
   await expect(alert).toContainText('entre 200,00 € y 239,99 €');
   await expect(alert).toBeFocused();await expect(alert).toBeInViewport({ratio:1});
   await expect(sheet(page)).toBeVisible();await expect(save(page)).toBeEnabled();expect(await saved(page)).toEqual(before);
