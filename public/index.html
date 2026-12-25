@@ -40513,7 +40513,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="b91433405a79f3fdd2edc7d6fcf91f1319a5717abfe4f73c95289fcc35a25505";
+var _rnSha="6b41ca2bc351c5e9cb4ae0708cd3992b4ff169b47fac8a30c87f9f74d668df7c";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -44970,7 +44970,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   const pop=React.useCallback(function(){
     if(detail){ setDetail(null); return; }
     if(addStep){ setAddStep(null); return; }
-    if(pasos){ setPasos(null); return; }
+    if(pasos){ closePasos(); return; }   // como cerrar la hoja: si aún carga, desde Recibos vuelve a Recibos
     pageSwipe.close();
   },[detail, addStep, pasos]);
   popRef.current=pop; detailRef.current=detail; addStepRef.current=addStep||pasos||persona;

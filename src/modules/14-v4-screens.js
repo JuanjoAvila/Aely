@@ -3141,7 +3141,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   const pop=React.useCallback(function(){
     if(detail){ setDetail(null); return; }
     if(addStep){ setAddStep(null); return; }
-    if(pasos){ setPasos(null); return; }
+    if(pasos){ closePasos(); return; }   // como cerrar la hoja: si aún carga, desde Recibos vuelve a Recibos
     pageSwipe.close();
   },[detail, addStep, pasos]);
   popRef.current=pop; detailRef.current=detail; addStepRef.current=addStep||pasos||persona;
