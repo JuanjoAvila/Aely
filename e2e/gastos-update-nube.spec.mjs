@@ -125,3 +125,36 @@ test("regla 8: de 10 a 12, los dos móviles acaban con el mismo saldo y el mismo
   expect((nube.tablas.expenses || []).filter((r) => r.comercio === "Panaderia").length).toBe(1);
   await otro.context().close();
 });
+
+/* SIN RED Y CON EL RELOJ 5 MIN ATRASADO (25/12/2026). Otro móvil corrige el importe y DESPUÉS este, sin red, pone
+ * una nota y otro importe. Es el último: al volver manda el suyo, y la nota va con él. Con la hora de cada móvil
+ * ganaba el otro, y con el UPDATE de solo lo tocado la nota no llegaba. */
+for (const cierra of [false, true])
+  test("sin red y con el reloj atrasado: la nota y el importe del último llegan" + (cierra ? " (cerrando la app)" : ""), async ({ page, context, browser }) => {
+    await context.addInitScript((off) => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } }; }, -300000);
+    let red = true;
+    const { nube } = await conGastos(page, context, [["Panaderia", 10, { nota: null, nota_edit: false }], ["Quieto", 50]]);
+    nube.conHora = true; await recarga(page);
+    await context.route(/\.supabase\.co\//, (route) => red ? route.fallback() : route.abort("internetdisconnected"));
+    const otro = await otroMovil(browser, nube);
+    const enNube = () => (nube.tablas.expenses || []).filter((r) => r.comercio === "Panaderia").map((r) => [Number(r.importe), r.nota]);
+    red = false;
+    await corrige(otro, "Panaderia", { importe: 12 });
+    await expect.poll(enNube, { timeout: 20_000 }).toEqual([[12, null]]);
+    await cierraAvisos(page); await pestana(page, "gastos"); await gastosAbreGasto(page, "Panaderia");
+    await hoja(page).getByRole("button", { name: /Nota/ }).last().click();
+    await page.locator(".v4-exp-note-in").fill("la mia"); await page.locator(".v4-exp-note-in").press("Tab");
+    await hoja(page).locator(".v4-ficha-done").click(); await expect(hoja(page)).toHaveCount(0);
+    await corrige(page, "Panaderia", { importe: 15 });
+    await page.waitForTimeout(1500); expect(enNube()).toEqual([[12, null]]);
+    if (cierra) await recarga(page);
+    red = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("online"))); await alFrente(page);
+    await recarga(page);
+    await expect.poll(enNube, { timeout: 20_000 }).toEqual([[15, "la mia"]]);
+    for (const m of [otro, page, otro]) await recarga(m);
+    expect(enNube()).toEqual([[15, "la mia"]]);
+    for (const m of [page, otro]) expect(await m.evaluate(() => { const s = loadState(), del = expenseDeletedSet(s);
+      return s.expenses.filter((e) => e.merchant === "Panaderia" && !expenseIsTombstoned(e, del)).map((e) => [e.amount, e.note, !!e.notePending]); })).toEqual([[15, "la mia", false]]);
+    await otro.context().close();
+  });
