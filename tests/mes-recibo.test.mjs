@@ -217,7 +217,7 @@ test("el gasto dice que paga el mismo mes que su recibo",()=>{
 const OTRO={merchant:"OTRO COMERCIO"}, DIARIO={accounts:[{id:"rv",ent:BANCO,role:"ambos",value:5000,bankUid:"u"}],settings:{expenseBanks:[BANCO]}};
 function cedeMal(c){
   const mal=[], dice=(n,r,q)=>{ if(JSON.stringify(r)!==JSON.stringify(q)) mal.push(n+": "+JSON.stringify(r)+", debe dar "+JSON.stringify(q)); };
-  const une=(s,id,mes,exp)=>{ const h=mes===9?30:31, q=c.linkFixedPayment(s,id,"r",2026,mes,h,exp); return q===s?null:c.marcarCargosEnlazados(q,2026,mes,h,id).state; };
+  const une=(s,id,mes,exp)=>{ const h=mes===9?30:31, q=c.linkFixedPayment(s,id,"r",2026,mes,h,exp); return q===s?null:c.marcarCargosEnlazados(q,2026,mes,h,id,s).state; };
   const marcas=s=>s.expenses.map(e=>e.id+(e.reciboId?"+":"-")).join(" "), b3=p=>fila("b",madrid(2026,10,3,"12:00"),p), a3=fila("a",madrid(2026,9,3,"12:00"),OTRO);
   ahora(2026,10,31);
   const base=xs=>estado(Object.assign({fixed:[recibo(3)],expenses:xs},copia(DIARIO)));

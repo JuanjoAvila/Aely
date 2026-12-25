@@ -47,7 +47,7 @@ function estado(k,recibo={}){
 // Lo que hace la ficha de Gastos al enlazar.
 function enlaza(c,s){
   const a=c.fixedMesCargo(s,s.fixed[0],s.expenses[0]), l=c.linkFixedPayment(s,"x","r",a.y,a.m,a.today);
-  return c.marcarCargosEnlazados(l,a.y,a.m,a.today,"x").state;
+  return c.marcarCargosEnlazados(l,a.y,a.m,a.today,"x",s).state;
 }
 // Lo que hace el pull del plan: las filas llegan nuevas y se les vuelve a calcular la marca.
 const llega=(c,s)=>c.planSyncDerived({...s,fixed:s.fixed.map(f=>({...f}))},{...s,fixed:[]});
@@ -71,11 +71,16 @@ function dice(c,k,huso,recibo){
   return o.dice;
 }
 const RECIBOS={"con su día":{},"sin día":{day:undefined},"esperando el del mes anterior":k=>({wait:k.y*12+k.m-1})};
+/* Un recibo SIN DÍA se da por cobrado el día de su cargo. Donde el móvil va por el día de antes, o ya por el mes de después, el saldo
+   guardado es el de ese otro día y se queda como estaba antes del 24/12/2026 (4350); el resto de lo que se dice, lo de Madrid. */
+const EN_OTRO_DIA=["cambio de hora de marzo, sin día, Nueva York","cambio de hora de octubre, sin día, Nueva York","víspera del cambio de mes, sin día, Tokio"];
 function difieren(c){
   const mal=[];
   for(const k of CASOS) for(const r in RECIBOS){
     const rec=typeof RECIBOS[r]==="function"?RECIBOS[r](k):RECIBOS[r], madrid=dice(c,k,"Madrid",rec);
-    for(const h in HUSOS){ const d=dice(c,k,h,rec); try{ assert.deepEqual(d,madrid); }catch(e){ mal.push(k.n+", "+r+", "+h); } }
+    for(const h in HUSOS){ const d=dice(c,k,h,rec);
+      if(EN_OTRO_DIA.includes(k.n+", "+r+", "+h)){ if(d.valores.enlazar!==4350||madrid.valores.enlazar!==5000) mal.push(k.n+", "+r+", "+h+": el saldo"); d.valores=madrid.valores; d.luego=madrid.luego; }
+      try{ assert.deepEqual(d,madrid); }catch(e){ mal.push(k.n+", "+r+", "+h); } }
   }
   return mal;
 }
@@ -297,12 +302,64 @@ test("la espera se retira cuando de verdad cambia algo",()=>{
   });
 });
 
+/* EL RECIBO DEL 5 QUE EL BANCO COBRÓ EL 1 (24/12/2026). La fila ya restaba sus 650 €; al enlazarla los restaba además el recibo, y
+   el saldo se sujetaba con la cuenta ya bajada: 650 € de menos, que deshacer tampoco devolvía hasta otra lectura del banco. Aquí se
+   sigue el mismo recibo los días 1, 2, 5 y 6 y tras leer el banco, sin tocar, enlazado y deshecho. En céntimos: [guardado, a la vista]. */
+const OCTUBRE=(d,h)=>"2026-10-"+String(d).padStart(2,"0")+"T"+h+":00+02:00", UNO={...CASOS[0],cargo:OCTUBRE(1,"12:00"),ahora:OCTUBRE(1,"12:30")};
+const lectura=(c,s,real)=>{ const d=real-saldo(c,s); return {...s,lastBankSync:reloj.ms,accounts:s.accounts.map(a=>({...a,value:+(a.value+d).toFixed(2)}))}; };
+function sigue(c,h,s){
+  const o=[1,2,5,6].map(d=>en(c,h,OCTUBRE(d,"13:00"),()=>ve(c,s).slice(3))), l=en(c,h,OCTUBRE(2,"14:00"),()=>lectura(c,s,4350));
+  return JSON.stringify(o.concat([en(c,h,OCTUBRE(2,"14:00"),()=>ve(c,l).slice(3))]));
+}
+const cent=(...v)=>JSON.stringify(v.map(x=>x.map(e=>e*100))), PAGADO=cent([5000,4350],[5000,4350],[5000,4350],[5000,4350],[5000,4350]), SIN_PAGAR=cent([5000,4350],[5000,4350],[5000,3700],[5000,3700],[5000,4350]);
+// Las tres puertas de deshacer: «no es este recibo» en el Plan, la ficha de Gastos y el Deshacer del aviso.
+const DESHACEN={"Plan":(c,s)=>c.reciboDesenlazar(s,s.fixed[0],s.expenses[0],2026,10,1).state,"Gastos":(c,s)=>c.desenlazarCargoAMano(s,"x",2026,10,1).state,
+  "aviso":(c,s)=>c.desmarcarCargoEnlazado(c.linkFixedPayment(s,"x",null,2026,10,1),"x","r",s).state};
+function adelantado(c,husos=Object.keys(HUSOS)){
+  const mal=[], pon=(n,v,bien)=>{ if(v!==bien) mal.push(n+": "+v+", debe dar "+bien); };
+  for(const h of husos){
+    const s0=estado(UNO,{day:5}), hace=(min,f)=>en(c,h,mas(UNO.ahora,min),f), L=hace(0,()=>enlaza(c,s0)), S=hace(5,()=>llega(c,L));
+    pon(h+", sin tocar",sigue(c,h,s0),SIN_PAGAR); pon(h+", enlazado",sigue(c,h,L),PAGADO); pon(h+", enlazado y sincronizado",sigue(c,h,S),PAGADO);
+    for(const [n,s] of [["al momento",L],["sincronizado",S]]) for(const q in DESHACEN){
+      const u=hace(6,()=>DESHACEN[q](c,s)); pon([h,n,"deshecho en "+q].join(", "),sigue(c,h,u),SIN_PAGAR);
+      pon([h,n,"deshecho en "+q,"y otra vuelta"].join(", "),sigue(c,h,hace(8,()=>llega(c,u))),SIN_PAGAR);
+      // Tres idas y vueltas: no se pone ni se quita dos veces.
+      let v=u; for(let i=0;i<3;i++) v=hace(9+i,()=>DESHACEN[q](c,llega(c,enlaza(c,v)))); pon([h,n,"tres veces en "+q].join(", "),sigue(c,h,v),SIN_PAGAR);
+    }
+    // Leído el banco con el recibo enlazado, deshacer no mueve lo que se ve.
+    const leido=en(c,h,OCTUBRE(6,"12:00"),()=>lectura(c,S,4350)); en(c,h,OCTUBRE(6,"12:30"),()=>{ for(const q in DESHACEN) pon(h+", tras leer, "+q,String(ve(c,DESHACEN[q](c,leido))[4]),"435000"); });
+  }
+  return mal;
+}
+test("un recibo del 5 cobrado el 1: enlazarlo y deshacerlo no mueve el saldo ni un céntimo",()=>{ assert.deepEqual(adelantado(c).slice(0,12),[]); });
+
+/* A LA VEZ, un móvil sube el importe a 675 y el otro deshace el enlace, con seis vueltas de sincronización. */
+function ala_vez(c,otro,primero){
+  const entera=(prev,nube,rev)=>{ const n=copia(nube), m=c.mergeExpensesFromCloud(prev.expenses||[],n.expenses||[]).list;
+    const x=c.planSyncDerived({...prev,accounts:n.accounts,expenses:m,...c.reciboNoUnion(prev,n),...c.planSyncPull({...prev,expenses:m},n,"yo",rev,false)},prev); return c.planSyncAck(x,"yo",copia(x),rev,"s"+rev); };
+  const ini=en(c,"Madrid",UNO.ahora,()=>llega(c,enlaza(c,estado(UNO,{day:5}))));
+  let a=en(c,"Madrid",UNO.ahora,()=>c.fixedEditarRecibo(movil(ini),"r",{amount:675,bankAmount:675},"desde",2026,10,1)), b=en(c,otro,UNO.ahora,()=>DESHACEN.Plan(c,movil(ini))), nube=primero==="deshace"?b:a;
+  for(let i=0;i<6;i++){ const esA=(primero==="deshace")===(i%2===0); en(c,esA?"Madrid":otro,mas(UNO.ahora,i/2),()=>{ nube=entera(esA?a:b,nube,"r"+i); if(esA) a=nube; else b=nube; }); }
+  return [["Madrid",a],[otro,b]].filter(([h,s])=>s.fixed[0].amount!==675||sigue(c,h,s)!==SIN_PAGAR).map(([h,s])=>[otro,primero,h,s.fixed[0].amount,sigue(c,h,s)].join(" | "));
+}
+test("a la vez, un móvil lo sube a 675 y el otro lo deshace: el saldo acaba igual en los dos, sea cual sea el orden",()=>{
+  const mal=[]; for(const o in HUSOS) for(const p of ["deshace","cambia"]) mal.push(...ala_vez(c,o,p)); assert.deepEqual(mal,[]);
+});
+// Las pantallas llaman con el estado de antes: sin él vuelve la resta doble y ninguna de las pruebas de arriba lo ve.
+test("quien enlaza o deshace en pantalla pasa el estado de antes",()=>{
+  const src=["src/modules/00-core.js","src/modules/04-tab-gastos.js","src/modules/14-v4-screens.js","src/lazy/asistente.js","src/lazy/asistente-ejecutor.js"].map(lee).join("\n");
+  const pone=[...src.matchAll(/marcarCargosEnlazados\(([^()]*)\)(\.subir)?/g)].filter(m=>!m[2]), quita=[...src.matchAll(/desmarcarCargoEnlazado\(([^()]*)\)/g)].map(m=>m[1].split(",").length).sort();
+  assert.deepEqual(pone.map(m=>m[1].split(",").length),[6,6,6,6,6]);
+  // El de tres es «ya llegó»: solo pone y quita la marca, sin enlace de por medio.
+  assert.deepEqual(quita,[3,4,4,4]);
+});
+
 test("cada pieza del día hace falta",()=>{
   const viejo="const mv=new Date(d),hoy={y:mv.getFullYear(),m:mv.getMonth()+1,d:mv.getDate()}";
   const dos=c2=>{ vm.runInContext(lee("src/modules/14-v4-screens.js").match(/\nfunction reciboDesenlazar\([\s\S]*?\n\}\n/)[0],c2);
     return ["el otro no había subido","el otro subió la suya"].some(p=>["nada","nada, fila sin marca"].some(ed=>deshace(c2,"Madrid","Nueva York",1,ed,p).length))||[true,false].some(s=>sinPrueba(c2,"Madrid","Madrid",s).length)||
       ["mismo día","675"].some(ed=>["guarda antes de enterarse","guarda después"].some(p=>[2,45].some(min=>["Madrid","Nueva York"].some(o=>repite(c2,"Madrid",o,ed,p,min).length)))); };
-  const pruebas=c2=>{ if(difieren(c2).length||dos(c2)) return true; for(const k of CASOS){ const v=vaiven(c2,k,"Nueva York"); if(new Set(v.visto).size>1) return true; } return false; };
+  const pruebas=c2=>{ if(difieren(c2).length||dos(c2)||adelantado(c2,["Madrid"]).length) return true; for(const k of CASOS){ const v=vaiven(c2,k,"Nueva York"); if(new Set(v.visto).size>1) return true; } return false; };
   for(const [que,a,b] of [
     ["el plazo","function billsHoyDe(y, m){ return fixedHoyDe(y,m); }","function billsHoyDe(y, m){ const n=new Date(); return n.getFullYear()===y&&n.getMonth()+1===m?n.getDate():new Date(y,m,0).getDate(); }"],
     ["la marca","const d=+new Date(),hoy=madridYmdParts(d)","const d=+new Date(); "+viejo],
@@ -314,6 +371,9 @@ test("cada pieza del día hace falta",()=>{
     ["la marca del otro móvil","e.paidYm===ym&&prueba(old)&&!prueba(e)","false"],
     ["el veto que llega solo","if(s.fixed===prev.fixed&&!no.length)return s;","if(s.fixed===prev.fixed)return s;"],
     ["una sola compensación","if(ya.length)antes.set(e.id,e);",""],
+    ["el saldo de antes al enlazar","return { state:conSaldoDeFila(s, con, antes, subir[0]), subir:subir };","return { state:conSaldoMostrado(s, con), subir:subir };"],
+    ["el saldo de antes al deshacer","return { state:conSaldoDeFila(s, con, antes, x), e:e };","return { state:conSaldoMostrado(s, con), e:e };"],
+    ["el saldo, solo en el mes del cargo","return antes && r!==con && Number(ds.slice(0,4))===hoy.getFullYear() && Number(ds.slice(5,7))===hoy.getMonth()+1 ?","return antes && r!==con ?"],
     ["reponer la espera","if(igual||dayIn","if(dayIn"],
   ]) assert.ok(pruebas(carga([[a,b]])),"nadie nota que falte "+que);
 });

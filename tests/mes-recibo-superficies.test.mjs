@@ -34,7 +34,7 @@ const mesAntes=([y,m])=>m===1?[y-1,12]:[y,m-1], fin=(y,m)=>new Date(y,m,0).getDa
 // Lo que hace la ficha de Gastos al enlazar: el vínculo en el mes del cargo y la marca de la fila.
 function enlaza(c,s,id){
   const f=s.fixed[0], a=c.fixedMesCargo(s,f,s.expenses.find(e=>e.id===id)), l=c.linkFixedPayment(s,id,f.id,a.y,a.m,a.today);
-  return l===s?s:c.marcarCargosEnlazados(l,a.y,a.m,a.today,id).state;
+  return l===s?s:c.marcarCargosEnlazados(l,a.y,a.m,a.today,id,s).state;
 }
 function dicen(c,k){
   reloj.ms=Date.parse(k.ahora);
