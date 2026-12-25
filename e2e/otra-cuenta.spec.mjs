@@ -23,12 +23,6 @@ const gastosNube = (nube, id) => (nube.tablas.expenses || []).filter((r) => r.us
 const idDe = (nube, mail) => nube.usuarios.get(mail).id;
 
 async function lista(page) { await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 }); }
-// Al cerrarse, la hoja deshace su entrada del historial con un «atrás» que acaba un poco después: si se recarga en medio,
-// ese «atrás» corta la recarga (net::ERR_ABORTED). Falló a la primera en la 357 y dos veces seguidas en la 359.
-async function hojaCerrada(page) {
-  await expect(page.locator(".v4-exp-sheet")).toHaveCount(0);
-  await page.waitForFunction(() => !_mcBackPending && !(history.state && history.state.mcOverlay));
-}
 async function recarga(page) { await page.waitForTimeout(800); await page.reload(); await lista(page); await page.waitForTimeout(3500); }
 async function cierraAvisos(page) { await page.getByRole("button", { name: /^(Entendido|Got it|D'acord)$/i }).first().click({ timeout: 1500 }).catch(() => {}); }
 async function alta(page, mail) {
@@ -468,6 +462,26 @@ for (const caso of ["a medio arrastrar", "con una ficha abierta"])
     else await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     expect(enNube(nube, ID2)).toEqual(["efectivo:25"]); expect(gastosNube(nube, ID2)).toEqual([]);
   });
+// La Ayuda y el informe van en ficheros aparte (23/12/2026): lo que tocó la 1 y llega con la sesión cerrada no se abre.
+for (const [que, fichero, listo] of [["la Ayuda", "ayuda", "HelpAssistant"], ["el informe del mes", "informe", "informeMes"]])
+  test("tocar " + que + " y cerrar la sesión antes de que llegue: no se abre", async ({ page, context }) => {
+    const pedidas = []; let suelto = false;
+    await page.route(new RegExp("/" + fichero + "\\.js"), (r) => suelto ? r.continue() : void pedidas.push(r));
+    await conUno(page, context, false); await cierraAvisos(page); await pestana(page, "inicio"); await page.waitForTimeout(800);
+    if (fichero === "ayuda") await page.locator(".page-live .ardilla").tap();
+    let toque = Date.now();
+    await raiz(page).locator(".v4-avatar").first().tap();
+    await page.getByRole("button", { name: /Ajustes/ }).first().click();
+    if (fichero === "informe") { toque = Date.now(); await page.locator(".set-row:visible", { hasText: "Informe del mes" }).tap(); }
+    await abreTuCuenta(page);
+    await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
+    await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
+    await expect.poll(() => sesiones(page)).toBe(0);
+    expect(Date.now() - toque, "todavía dentro de los 8 s de espera").toBeLessThan(7500);
+    suelto = true; for (const r of pedidas.splice(0)) await r.continue();
+    await page.waitForFunction((n) => typeof window[n] === "function", listo); await page.waitForTimeout(1500);
+    await expect(page.locator('[data-sheet="help"], .askback.ask-preview')).toHaveCount(0);
+  });
 
 /* Los ensayos en seco esperan en cola a que nadie toque, y cada uno lleva dentro la cartera de cuando se pidió. Al salir de
    la cuenta con la cola llena, la ficha del gasto de la 1 se montaba ya fuera de ella (revisión del 24/12/2026). */
@@ -507,7 +521,7 @@ test("entrar con hojas por ensayar de la cartera sin cuenta las tira, y la carte
   await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 12);
   await expect.poll(async () => importes(await local(page))).toEqual([12]);
   await page.addInitScript(() => { window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); }; });
-  await hojaCerrada(page); await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
   await cierraAvisos(page); await pestana(page, "gastos");
   await expect.poll(() => page.evaluate(() => _mcEnsayos.length), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.evaluate(() => { window.__viejos = _mcEnsayos.slice(); });
