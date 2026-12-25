@@ -5385,7 +5385,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:goGastosMovs}),
-    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },showToast:showToast,goTab:goTab}}),
+    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },onTour:function(){ setTutOpen(false); openTour(); },showToast:showToast,goTab:goTab}}),
     tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
       goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
