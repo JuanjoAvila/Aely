@@ -35,7 +35,7 @@ function csUltima(s,vale){
 function csTipoFijo(s,f){ const d=csUltima(s,function(d){ return d.tipo&&d.fijo===f.id; }); return csTipo(f.name,f.category,d&&d.tipo); }
 function csYm(y,m){ return y*12+m-1; }
 function csAM(ym){ return {y:Math.floor(ym/12), m:ym%12+1}; }
-function csYmDe(ds){ ds=diaMadrid(ds); return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
+function csYmDe(ds){ return Number(ds.slice(0,4))*12+Number(ds.slice(5,7))-1; }
 function csFin(ym){ const a=csAM(ym); return new Date(a.y,a.m,0).getDate(); }
 function csCent(x){ return Math.round(Number(x)*100); }
 function csPone(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
@@ -343,7 +343,7 @@ function csModelo(s, subs, ahora){
     const o=items.find(function(o){ return o.serie===v&&!o.baja; });
     it.duda=o?{item:o}:null;
   });
-  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(diaMadrid(r.e.date))===ym; }); };
+  const deMes=function(it,ym){ return it.filas.filter(function(r){ return csFirme(r.e)&&csYmDe(String(r.e.date))===ym; }); };
   const cobro=function(it,dia,imp,pag,mas){ return Object.assign({item:it,key:it.key,nombre:it.nombre,cat:it.cat,dia:dia,imp:imp,pag:pag,dentro:false,ojo:!!it.ojo,duda:!!it.duda,dos:!!it.dos},mas); };
   /* Un cobro que el banco apuntó del 1 al 4 cuando su día es a final de mes es el del mes de antes: el de
      este mes sigue pendiente. Solo si aquel mes no tuvo el suyo. */
@@ -365,7 +365,7 @@ function csModelo(s, subs, ahora){
   };
   const semanas=function(it,ym,imp){
     const out=[], ult=it.filas[it.filas.length-1]; if(!ult) return out;
-    const b=diaMadrid(ult.e.date).split("-").map(Number), a=csAM(ym), fin=csFin(ym), base=Date.UTC(b[0],b[1]-1,b[2]);
+    const b=String(ult.e.date).slice(0,10).split("-").map(Number), a=csAM(ym), fin=csFin(ym), base=Date.UTC(b[0],b[1]-1,b[2]);
     for(let d=1;d<=fin;d++){ const n=(Date.UTC(a.y,a.m-1,d)-base)/CS_DIA; if(n>0&&n%7===0) out.push(cobro(it,d,imp,false)); }
     return out;
   };

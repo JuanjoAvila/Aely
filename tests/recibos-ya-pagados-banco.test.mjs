@@ -28,7 +28,7 @@ test("cargo exacto del banco del recibo: pasa a «Ya pagados» con fecha e impor
   assert.equal(r.paid,true);assert.equal(r.day,6,"día del cargo, no el previsto");
   assert.equal(r.paidAmount,54.30);assert.equal(r.paidBank,"sabadell");
   assert.deepEqual(pagados(s),["fixed_luz"]);
-  assert.equal(c.paymentEvidenceUI(s,Y,M,HOY).confirmed.fixed_luz,true,"con cargo detrás: no va a «Por revisar»");
+  assert.equal(c.paymentEvidenceUI(s,Y,M,HOY).confirmed.fixed_luz,true,"con cargo detrás: no va a «Para revisar»");
   const pack=c.planChargesMonth(s,M,Y,HOY),v=c.planRecibosVista(pack,c.paymentEvidenceUI(s,Y,M,HOY),HOY,{},{});
   assert.deepEqual(JSON.parse(JSON.stringify(v.paid.map(x=>x.id))),["fixed_luz"]);assert.equal(v.review.length,0);
 });

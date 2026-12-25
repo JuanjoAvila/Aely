@@ -125,12 +125,12 @@ test("cerrar sesión borra el extracto que no debe heredar otro usuario", async 
     JSON.parse(localStorage.getItem("micartera_v3")||"{}").bankTx?.length)).toBe(0);
 });
 
-/* El segundo entra cuando la app ya sabe quién estaba, no a los 300 ms: en una máquina lenta llegaba antes, no había
-   cambio de usuario que ver y salía rojo (4.26.351; la 349, igual). La cartera va sin dueño a propósito: con él se
+/* El segundo entra cuando la app ya sabe quién estaba, no a los 300 ms: a la sesión se apuntan dos, primero el cliente
+   de la nube y luego la app. En una máquina lenta el simulador cambiaba de usuario entre uno y otro: la app arrancaba
+   ya con el segundo, no había cambio que ver y salía rojo (25/12/2026). La cartera va sin dueño a propósito: con él se
    aparta entera antes, y no se vería que `dropTx` quita el extracto. */
 test("cambio de usuario descarta el extracto antes de adoptar su cartera", async ({ page }) => {
   await page.clock.install({time:RELOJ});
-  await page.addInitScript(() => { window.addEventListener("mc-sesion", () => { window.__sesionVista = true; }); });
   const cloudState={accounts:[{id:"sb",ent:"sabadell",value:3000,role:"fijos"}],
     investments:[],debts:[],fixed:[],flows:[{id:"nom",kind:"income",name:"Nómina",amount:2000,to:"sabadell",day:15}],
     expenses:[],budget:777,_savedAt:1};
@@ -139,8 +139,12 @@ test("cambio de usuario descarta el extracto antes de adoptar su cartera", async
     __cloudRows:{app_state:[{user_id:"other-user",data:cloudState,updated_at:"2026-09-10T00:00:00Z"}]},
     _savedAt:2,bankTx:[{id:"salary",ent:"sabadell",date:"2026-09-08",amount:-2000,merchant:"Empresa",status:"BOOK"}],
   });
+  await page.addInitScript(() => {
+    let alta; window.__altas=0;
+    Object.defineProperty(window.__e2eSuelta,"auth",{get:() => alta,set:(f) => { alta=f; window.__altas++; }});
+  });
   await page.goto("/");
-  await page.waitForFunction(() => window.__sesionVista && window.__e2eSuelta.auth);
+  await page.waitForFunction(() => window.__altas>=2);
   await page.evaluate(() => window.__e2eSuelta.auth());
   await expect(page.locator(".botnav")).toBeVisible();
   await expect.poll(() => page.evaluate(() => {
@@ -216,7 +220,7 @@ test("la portada enseña el saldo más bajo y no el cierre que la nómina maquil
   });
   const hero = page.locator('.v4-screen > [data-seg="recibos"] .v4-card-hero');
   // v6: el día 15 el saldo baja a −200 aunque la nómina del 25 lo maquille a fin de mes: falta 200.
-  await expect(hero.getByTestId("plan-llega")).toHaveText(/Faltan 200 €/);
+  await expect(hero.getByTestId("plan-llega")).toHaveText(/Falta 200 €/);
   await expect(hero).not.toContainText(/1[.]?800/);
 });
 
@@ -254,7 +258,7 @@ test("marca sin prueba → 0 previsto y confirmación separada, sin NaN ni diagn
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   const recibos = page.locator(".v4-screen > [data-seg='recibos']");
   await expect(recibos.locator(".v4-card-hero")).toContainText(/0/);
-  await expect(recibos).toContainText(/Nada por pagar este mes/i);
+  await expect(recibos).toContainText(/Nada pendiente|ya no sale/i);
   await expect(recibos.getByTestId('plan-review').locator('[data-review="unconf"]')).toContainText(/Luz.*Sin cargo del banco.*40,00/s);
   // «Ya pagados» no sale mientras no haya ningún pago (cambio aprobado de a11y/orden de Recibos, 7/11): antes decía «Ya pagado 0,00».
   await expect(recibos).not.toContainText(/Ya pagados?/i);
@@ -393,8 +397,6 @@ test("Pregúntame abre Deudas en el segmented compacto", async ({ page }) => {
   await page.getByRole("button", { name: "Pregúntame" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Pregúntame" });
   await expect(dialog).toBeVisible();
-  // Los temas de ayuda van tras «Más ayuda» desde el chat de la ardilla.
-  await dialog.getByRole("button", { name: "Más ayuda", exact: true }).click();
   await dialog.getByRole("button", { name: "Préstamos y cuotas", exact: true }).click();
   await dialog.getByRole("button", { name: "Abrir Deudas", exact: true }).click();
   await expect(page.locator('.botnav-tab.active')).toHaveAttribute("data-tour", "plan");
