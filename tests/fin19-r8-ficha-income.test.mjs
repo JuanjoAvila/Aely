@@ -8,7 +8,7 @@ import {environment,section,plain,owner,uuid,cents,now} from './helpers/fin19-r4
 const html=fs.readFileSync(process.env.FIN19_R8_HTML||new URL('../public/index.html',import.meta.url),'utf8');
 const callback=section(html,'  const saveEdit=function(orig, extra){','  const todayKey='),evidence=[];
 function categoryHandler(env){
- const source=section(html,'  const setCat=function(ex,newCat,sub){','  const setCuota=');
+ const source=section(html,'  const subeCat=function(fila,cat){','  const setCuota=');
  const busy=section(html,'  const sourceActionBusy=function(id){','  const sourceActionMounted=');
  // La categoría comparte el guard real de source, con su ref al estado fresco.
  return vm.runInContext('(function(api){const set=api.set,cloud=api.cloud,showToast=null,withdrawalPending={current:{}},sourceActionPending={current:{}},withdrawalState=api.stateRef;'+busy+source+'return setCat;})',env.c)(env);

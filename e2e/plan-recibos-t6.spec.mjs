@@ -66,7 +66,7 @@ test("mes cerrado: cifra, comparación y detalle en una línea; la × lo pliega 
   await expect(card).toContainText("Octubre cerrado");
   const linea = card.getByTestId("plan-cerrado-linea"), vs = card.getByTestId("plan-cerrado-vs");
   await expect(linea).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(vs).toHaveText("−" + await eurDe(page, 40) + " vs. sep");
+  await expect(vs).toHaveText("−" + await eurDe(page, 40) + " frente a sep");
   // Una página premontada ya tiene contenido mientras se mueve el carrusel.
   // Medir la tarjeta al quedar en su posición final, sin redondear las dianas.
   await expect(page.locator(".track.scroll-host-park .page-scroll-host").getByTestId("plan-cerrado")).toBeVisible();
@@ -110,7 +110,7 @@ test("mes cerrado (revisión): un recibo borrado en octubre no le cambia la cifr
   });
   // Octubre sin el Gimnasio (ya no estaba): 62,99. Septiembre, como fue: 102,99 → −40,00.
   await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 40) + " vs. sep");
+  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 40) + " frente a sep");
 });
 
 /* Rechazo de la beta 206 (1/11/2026): «salía pero no salía el vs». Septiembre no tiene foto (la
@@ -121,7 +121,7 @@ test("mes cerrado (rechazo 206): sin foto de septiembre pero todo pagado, la com
   await conFoto(page, OCT);
   const recibos = await otroDia(page, "2026-11-03T12:00:00+01:00");
   await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 40) + " vs. sep");
+  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("−" + await eurDe(page, 40) + " frente a sep");
 });
 
 test("mes cerrado (rechazo 206): sin foto y con un recibo de septiembre sin prueba, dice por qué", async ({ page }) => {
@@ -130,7 +130,7 @@ test("mes cerrado (rechazo 206): sin foto y con un recibo de septiembre sin prue
   await conFoto(page, OCT);
   const recibos = await otroDia(page, "2026-11-03T12:00:00+01:00");
   await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("vs. sep: sin datos de septiembre");
+  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("Frente a sep: sin datos de septiembre");
 });
 
 test("mes cerrado sin cifra (auditoría 222, P2-7): octubre sin foto y con un recibo sin prueba, la tarjeta no sale", async ({ page }) => {
@@ -149,7 +149,7 @@ test("mes cerrado (revisión t6-vs): todos dados de alta en octubre, la comparac
   await conFoto(page, OCT);
   const recibos = await otroDia(page, "2026-11-03T12:00:00+01:00");
   await expect(recibos.getByTestId("plan-cerrado-linea")).toHaveText(await eurDe(page, 62.99) + " en recibos");
-  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("vs. sep: sin recibos en septiembre");
+  await expect(recibos.getByTestId("plan-cerrado-vs")).toHaveText("Frente a sep: sin recibos en septiembre");
 });
 
 test("mes cerrado (revisión): lo marcado a mano como pagado no es «no llegó»", async ({ page }) => {
