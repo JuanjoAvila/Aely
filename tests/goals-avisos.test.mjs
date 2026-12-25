@@ -18,6 +18,8 @@ const MUT = [
   ["out[x.id]=[x.amount,typeof x.aportado===\"number\"?x.aportado:x.amount]", "out[x.id]=[0,0]"],
   // 70 y 74: sin poder demostrarlo no se dice que hubo choque.
   ["tipo:vino===\"no\"?\"70\":\"74\"", "tipo:\"70\""],
+  // Quitada aquí y aún quitada, nada (fila 72).
+  ["if((meta.mias||[]).indexOf(g.id)<0||(s.goals||[]).indexOf(g)>=0) encola(", "encola("],
   // La copia no se ofrece si el aporte ya está, y sumarla dos veces es sumarla una.
   ["!esta(x[0])&&!esta(\"r\"+x[0])", "true"],
   ["goalSyncLleva(x,\"r\"+y[0])||goalSyncLleva(x,y[0])?x:", ""],
@@ -343,6 +345,16 @@ test("71: la meta que vuelve se dice al mirar, una vez, también tras reiniciar;
     A.oculta = false; A.ensena(); assert.equal(vueltas(A), como === "otra vez fuera" ? 0 : 1); assert.equal(vueltas(B), 0);
     A = await A.reinicia(); await va(A); assert.equal(vueltas(A), 0, "visto, no se repite"); await quieto(sv, [A, B]);
   }
+});
+test("72: los dos ponen un total y la quitan: nada mientras siga quitada; si vuelve, se dice eso y queda la copia", async () => {
+  const sv = nube(semilla(), GASTOS); let [A, B, C] = await varios(sv, [0, 0, 0]);
+  pon(A, 10); A.borraEnPlan("v"); pon(B, 80); B.borraEnPlan("v"); await va(B); await va(A); await quieto(sv, [A, B]);
+  assert.deepEqual(copia(A.c.goalAvisosLee(DUENO).cola), []); assert.equal(de(A) + vueltas(A) + de(B) + vueltas(B), 0);
+  A = await A.reinicia(); await va(A); assert.equal(de(A) + vueltas(A), 0);
+  // El tercero aún la veía y le aporta un gasto.
+  C.aporta(uuid(1), "v"); await C.subeMarcas(); await C.lee(); await C.sube(); await asienta(sv, [A, B, C]);
+  assert.equal(A.estado().goals.find((g) => g.id === "v").saved, 80); assert.equal(vueltas(A), 1); assert.equal(de(A), 0);
+  assert.deepEqual(copia(A.c.goalAvisosLee(DUENO).copias).map((x) => [x.total, x.queda]), [[10, 80]]);
 });
 test("70 y 71: van delante de los de cifras, y un choque guardado sin llegar a apuntarse sale al arrancar", async () => {
   const [A] = await varios(nube(semilla(), GASTOS), [0]), { c } = A, s = A.estado(), nada = c.goalAvisosLee("nadie");

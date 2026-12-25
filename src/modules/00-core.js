@@ -7250,7 +7250,8 @@ function goalAvisosPaso(v,prev,s){
       const vino=ap.id===id||!m?"?":goalSyncVino(ap,m,ap.de);
       cierra();
       if(tocadas[g.id]||vino==="si"||vino==="no"&&queda===goalSyncNum(ap.dicho)) return;
-      encola({tipo:vino==="no"?"70":"74",goalId:g.id,id:ap.id});
+      // La quitó este móvil y sigue quitada: el resultado es el que ya tenía (fila 72). Queda la copia, y si vuelve se le dice (71).
+      if((meta.mias||[]).indexOf(g.id)<0||(s.goals||[]).indexOf(g)>=0) encola({tipo:vino==="no"?"70":"74",goalId:g.id,id:ap.id});
       guarda(g,{id:ap.id,total:ap.dicho,queda:queda},vino==="no"?null:{duda:true});
       return;
     }
