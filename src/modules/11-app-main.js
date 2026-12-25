@@ -49,6 +49,22 @@ function receiptEveProducer(state,totals,now){
     return eve;
   };
 }
+/* LOS CARGOS DEL MES, UNA VEZ (24/12/2026). Inicio, Plan, el reparto, la despensa y el asistente piden lo mismo por su
+   lado: medido en su móvil, tres veces en los primeros 6 s y 100 ms de parón (el peor, al entrar en Gastos). Se guarda lo
+   último calculado mientras no cambie NADA del estado: la clave son todos sus campos, no una lista de los que se leen, para
+   que uno nuevo no deje una cifra vieja. Fuera solo quedan la hora de guardado, el histórico de saldos y los ajustes que
+   no son el perfil: `plan-recordado.test` comprueba que el cálculo no los lee. Además, el día (el suyo y el de Madrid), el
+   idioma y de quién es la cartera. Va aquí y no dentro para no mover la cuenta. Lo devuelto es compartido: no se modifica. */
+const _planMemo=[];
+planChargesMonth=(function(calcula){ return function(s,m,y,today){
+  s=s||{};
+  const k=[m,y,today,netWorthDay(),new Date().toDateString(),mcStateKey(),t("db_balloon_tag"),t("fj_income"),t("fj_transfer"),(s.settings||{}).profile];
+  Object.keys(s).forEach(function(c){ if(!/^(_savedAt|accountBalanceHistory|settings)$/.test(c)) k.push(c,s[c],(s[c]||{}).length); });
+  const i=_planMemo.findIndex(function(x){ return x.k.length===k.length&&x.k.every(function(v,n){ return v===k[n]; }); });
+  const x=i<0?{k:k,v:calcula(s,m,y,today)}:_planMemo.splice(i,1)[0];
+  _planMemo.unshift(x); _planMemo.splice(4);
+  return x.v;
+}; })(planChargesMonth);
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
@@ -501,9 +517,11 @@ function App(){
         if(active&&ready===savedLang) setLangLoaded(function(n){ return n+1; });
       });
     };
+    // Textos cambiados con la app abierta (`langPackNuevos`): ya están, solo falta repintar.
+    const nuevos=function(){ load(); setLangLoaded(function(n){ return n+1; }); };
     load();
-    window.addEventListener("online",load);
-    return function(){ active=false; window.removeEventListener("online",load); };
+    window.addEventListener("online",load); window.addEventListener("mc-idioma",nuevos);
+    return function(){ active=false; window.removeEventListener("online",load); window.removeEventListener("mc-idioma",nuevos); };
   },[savedLang]);
   CURLANG = langPackReady(savedLang)?savedLang:"es";
   // `<html lang>` fijo en «es» hacía que el lector de pantalla leyera el inglés y el catalán con
@@ -2167,10 +2185,13 @@ function App(){
   // al volver a primer plano (visibilitychange). Solo hace algo en la app nativa (natPlugin+consumeGoto).
   /* Al volver de autorizar un banco: quita YA el cartel de los que la nube marca activos, sin esperar
      al sync de todos (ver `issuesTrasReconectar`). Si falla la consulta, no pasa nada: el sync de
-     detrás lo arregla como antes. */
+     detrás lo arregla como antes. La respuesta puede esperar a que él pare (`mcEnCalma`): si mientras
+     entró otra cuenta, esos bancos no son los suyos y su aviso se queda (Chatin, 25/12/2026). */
   const limpiaCartelReconectado=function(){
+    const quien=function(){ return ((sessionRef.current||{}).user||{}).id; }, u=quien(), o=stateRef.current._historyOwner;
     Promise.resolve().then(function(){ return cloud.bankLinks(); }).then(function(db){
       set(function(s){
+        if(quien()!==u||(o&&s._historyOwner!==o)) return s;
         const nx=issuesTrasReconectar(s.bankIssues, db);
         return nx===s.bankIssues ? s : Object.assign({}, s, { bankIssues:nx });
       });
@@ -3386,9 +3407,9 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
-  // Las cifras de ahora para «Pregúntame» (`helpSnapAhora`). Va detrás de `budgetMonth` porque tres pruebas del dinero recortan y
-  // ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
-  MC_ASIST.tt=totals;
+  // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
+  // porque tres pruebas del dinero recortan y ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
+  MC_ASIST.tt=totals; MC_ASIST.vista=vista;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
