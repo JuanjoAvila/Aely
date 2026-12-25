@@ -23,7 +23,7 @@ function mundo(filaMas) {
   const nube = { t: T0 + 60 * MIN, rows: [enTabla(base, filaMas)], estado: { deleted: [], deletedAt: {}, _savedAt: T0 } };
   const iso = () => new Date(nube.t).toISOString();
   function movil(desfase, gastoMas) {
-    const m = { desfase, red: true, cola: { pend: [], fin: Promise.resolve() } };
+    const m = { desfase, red: true, ctx: null, cola: { pend: [], fin: Promise.resolve() } };
     const caido = { data: null, error: { message: "TypeError: Failed to fetch" } };
     const sb = { auth: { getSession: async () => ({ data: { session: { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
       from(tabla) {
@@ -49,7 +49,7 @@ function mundo(filaMas) {
     ctx.window.fetch = ctx.fetch;
     delete ctx.Date; const c = vm.createContext(ctx);
     vm.runInContext("{const D=Date;globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(hora());}static now(){return hora();}};}", c);
-    guion.runInContext(c);
+    guion.runInContext(c); m.ctx = c;
     const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
     const set = (x) => { m.s = Object.assign({}, m.s, x, { _savedAt: ctx.hora() }); };
@@ -176,6 +176,15 @@ await test("una marca que quedó sin subir y ya no es la de aquí no se lleva a 
   const r = await sinRed({ source: FUENTE("~recibo.r2") }, Object.assign({ reciboId: "r2" }, DE_BANCO), async (A) => {
     await assert.rejects(A.g.cloud.setExpenseRecibo(Object.assign({}, A.gasto(), { reciboId: "r1" }))); }, T19, false);
   assert.equal(r.fila.source, FUENTE("~recibo.r2"));
+});
+
+await test("borrar la cuenta se lleva sus marcas sin subir, y las de otra cuenta de este móvil se quedan", async () => {
+  const A = mundo().movil(0, DE_BANCO), quien = (u) => vm.runInContext("mcMiUid=" + JSON.stringify(u), A.ctx);
+  A.red = false; quien("uno"); await assert.rejects(A.g.cloud.setExpenseRecibo(Object.assign(A.gasto(), { reciboId: "r1" })));
+  quien("dos"); await assert.rejects(A.g.cloud.setExpenseRecibo(Object.assign({}, A.gasto(), { id: "otro", reciboId: "r2" })));
+  assert.deepEqual(Object.keys(A.g.store.get("mc_marcas")), [ID, "otro"]);
+  vm.runInContext("mcOlvidaCuenta('uno')", A.ctx);
+  assert.deepEqual(Object.keys(A.g.store.get("mc_marcas")), ["otro"]);
 });
 
 const pide = async (m, url) => { const r = await m.g.mcDatosFetch(url || URL_NUBE + "/rest/v1/expenses", {}); await new Promise((ok) => setTimeout(ok, 0)); return r; };

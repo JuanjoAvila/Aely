@@ -2177,6 +2177,9 @@ function mcOlvidaCuenta(de){
   todos[de]={borrada:true}; store.set(key,todos);
   if(typeof brkOlvida==="function") brkOlvida(de);
   mcAvisosClaves(de).forEach(function(k){ localStorage.removeItem(k); });
+  const marcas=store.get("mc_marcas")||{};
+  Object.keys(marcas).forEach(function(k){ if((marcas[k].de||de)===de) delete marcas[k]; });
+  store.set("mc_marcas",marcas);
 }
 /* «Contar un problema» (orden 69). Lo ve solo el administrador y en beta: su familia también puede tener la
    beta, así que el canal por sí solo no basta. `mcMiUid` es la sesión que pinta App; la seña de administrador
@@ -4593,12 +4596,12 @@ function gastoCorregido(s, orig, upd){
 /* LO QUE SE LE PUSO A UN GASTO Y NO LLEGÓ A LA NUBE (25/12/2026): la marca de recibo y la de repetido se suben
    una sola vez. Sin red se quedaban aquí, y solo llegaban si luego se corregía el gasto, porque el alta escribía
    la fila entera. Ahora consta en el móvil qué falta por subir y la corrección lo lleva; lo que no consta pudo
-   cambiarlo otro móvil y no se toca. Sin `v`, la nube ya lo tiene. */
+   cambiarlo otro móvil y no se toca. Sin `v`, la nube ya lo tiene. `de` es la cuenta: al borrarla se van las suyas. */
 function marcaSinSubir(id, campo, v){
-  const todas=store.get("mc_marcas")||{}, suya=Object.assign({},todas[id]);
+  const todas=store.get("mc_marcas")||{}, suya=Object.assign({de:mcMiUid},todas[id]);
   if(v===undefined){ if(!(campo in suya)) return; delete suya[campo]; } else suya[campo]=v;
   const out=Object.assign({},todas); delete out[id];
-  if(Object.keys(suya).length) out[id]=suya;
+  if(Object.keys(suya).length>1) out[id]=suya;
   Object.keys(out).slice(0,-100).forEach(function(k){ delete out[k]; });   // las 100 últimas
   store.set("mc_marcas",out);
 }

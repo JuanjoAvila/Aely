@@ -3,9 +3,11 @@
   "e2e": [
     "gastos-update-nube",
     "dos-moviles-convergen",
-    "dos-moviles-relojes"
+    "dos-moviles-relojes",
+    "gastos-ficha-ingreso"
   ],
   "node": [
+    "gastos-relojes",
     "gastos-update-nube",
     "expense-transfer-rename",
     "fin19-r8-ficha-income",
