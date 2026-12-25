@@ -60,7 +60,7 @@ function pantalla(c,state){
   a.fila=n=>a.state.expenses.find(e=>e.id===uuid(n));
   a.setCat=(n,cat)=>f.setCat(a.fila(n),cat); a.div=n=>f.setCat(a.fila(n),"inversion",true); a.setSub=(n,sub)=>f.setSub(a.fila(n),sub); a.no=n=>f.no(a.fila(n));
   a.borra=n=>f.borra(a.fila(n)); a.deshaz=()=>f.deshaz(); a.fecha=(n,dia)=>f.fecha(a.fila(n),dia);
-  a.enlaza=n=>{ const s=c.linkFixedPayment(a.state,uuid(n),"r",2026,12,22); a.state=c.marcarCargosEnlazados(s,2026,12,22,uuid(n)).state; };
+  a.enlaza=n=>{ const s=c.linkFixedPayment(a.state,uuid(n),"r",2026,12,22); a.state=c.marcarCargosEnlazados(s,2026,12,22,uuid(n),a.state).state; };
   return a;
 }
 // Lo que queda cuando la persona pulsa, en la ficha de la fila `n`, que es un dividendo.
