@@ -1,8 +1,5 @@
 import { test, expect, devices } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "./fixtures.mjs";
-import { sellarCsp } from "../scripts/csp-sellar.mjs";
-// La página que se publica lleva sellada la huella de cada script: si la prueba cambia uno, se vuelve a sellar, o el navegador no lo ejecuta.
-const resellar=(antes,html)=>/'sha256-/.test(antes)?sellarCsp(html).html:html;
 
 test.use({ viewport:{width:412,height:915},timezoneId:"Europe/Madrid",serviceWorkers:"block" });
 test.describe.configure({retries:0});
@@ -25,18 +22,9 @@ async function abrir(page,mode,prior=false,lang="es"){
   if(mode==="transfer-pair")state.expenses.push({id:"own-in",date:"2026-10-04T23:59:00+02:00",amount:-300.07,merchant:"Entrada sintética",category:"otros",ent:"caixabank"});
   if(prior) await page.route(/http:\/\/127\.0\.0\.1:\d+\/$/,async route=>{
     const response=await route.fetch(),html=await response.text();
-    // Cada regla de antes, escrita como en la fuente y como queda al minificar: la que se publica es la segunda.
-    const cambios=confirmed?[['(e.withdrawalConfirmedAt||m.atm)','m.atm']]:transfer?[
-      ['if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push','if(!transit&&!row.ownTransfer&&e.category==="traspaso"&&!linked) return;\n    if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push'],
-      [';transit||e.category==="inversion"||e.category==="traspaso"&&linked?contribs.push(',';if(!transit&&!row.ownTransfer&&e.category==="traspaso"&&!linked)return;transit||e.category==="inversion"||e.category==="traspaso"&&linked?contribs.push('],
-    ]:[
-      ['if(!hasCash) daily[day]=(daily[day]||0)-row.cents;','if(false) daily[day]=(daily[day]||0)-row.cents;'],
-      ['hasCash||(daily[day]=(daily[day]||0)-row.cents);',';'],
-    ];
-    const cambio=cambios.find(([de])=>html.split(de).length===2);
-    const old=cambio?html.replace(cambio[0],()=>cambio[1]):html;
+    const old=confirmed?html.replace('(e.withdrawalConfirmedAt||m.atm)','m.atm'):transfer?html.replace('if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push','if(!transit&&!row.ownTransfer&&e.category==="traspaso"&&!linked) return;\n    if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push'):html.replace('if(!hasCash) daily[day]=(daily[day]||0)-row.cents;', 'if(false) daily[day]=(daily[day]||0)-row.cents;');
     expect(old).not.toBe(html);
-    await route.fulfill({response,body:resellar(html,old)});
+    await route.fulfill({response,body:old});
   });
   // Como installFixtureClock: Date parte del día financiero y sigue avanzando. Fijarlo
   // del todo deja el splash y el importe animado a cero; los temporizadores quedan nativos.

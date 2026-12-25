@@ -286,8 +286,7 @@ VIEJO: **un solo push de una de ellas vuelve a subir esos datos.**
 - Pruébalo **en el navegador** con datos reales antes de cantar victoria. En la v3.100.0, el parser
   de metales estaba perfecto y aun así el oro no se auto-emparejaba: eso **no se ve leyendo el
   código**, solo abriéndolo.
-- **El Service Worker sirve portada, trozos y textos de su paquete guardado**: si recargas y ves código
-  viejo, no estás loco. En local `sw.js` no va sellado, así que no cambia solo por más que recargues.
+- **El Service Worker es stale-while-revalidate**: si recargas y ves código viejo, no estás loco.
   Desregístralo y borra cachés antes de dar nada por bueno.
 - Si parseas un fichero (CSV de bróker…), monta un banco de pruebas en Node contra el fichero
   REAL y comprueba el resultado por **dos vías independientes** (así se validó el oro: saldo
