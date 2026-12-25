@@ -39398,8 +39398,20 @@ function deudaDesdeDia(d){
    pago final cae al acabar el plazo. El Bizum de 100 a Ana ES esa cuota: descontarlo además la dejaba en 200
    debiendo 300 (encargo 367b). Un pago extra no se distingue de la cuota: ese se apunta con «Amortizar». */
 function deudaBajaSola(d){ return !!d&&(vjCents(debtAmort(d))>0||(d.balloon>0&&d.months!=null)); }
+/* ¿El saldo es el del alta menos los Bizum confirmados aquí? Si no cuadra, alguien lo cambió a mano («Amortizar» o
+   Editar), y ese cambio puede ser justo el Bizum que el banco trae ahora: con 5 de 20 ya apuntados, cinco «Sí»
+   dejaban en 0 una deuda de 100 (encargo 367b). No se guarda CUÁNDO se cambió, así que no hay forma de salvar los
+   posteriores: ante la duda no se propone ninguno. El mismo cargo aceptado en dos móviles deja dos asientos: cuenta uno. */
+function deudaPagadoPorId(state){
+  const por={}, out={};
+  (state&&state.reciboNo||[]).forEach(function(k){ const x=pagoDecLee(k); if(x&&x.t==="d"){ const m=por[x.d]=por[x.d]||{}; m[x.b]=Math.max(m[x.b]||0,x.n); } });
+  Object.keys(por).forEach(function(id){ out[id]=Object.keys(por[id]).reduce(function(a,b){ return a+por[id][b]; },0); });
+  return out;
+}
+function deudaTocadaAMano(d, pagado){ return !(Number(d.original)>0)||vjCents(d.original)!==vjCents(d.value)+(pagado[String(d.id)]||0); }
 function deudaPropuestas(state){
-  const activas=(state&&state.debts||[]).filter(function(d){ return d&&d.id&&!d.settledAt&&!d.archivedAt&&!deudaBajaSola(d)&&vjCents(debtBalance(d))>0; });
+  const pagado=deudaPagadoPorId(state);
+  const activas=(state&&state.debts||[]).filter(function(d){ return d&&d.id&&!d.settledAt&&!d.archivedAt&&!deudaBajaSola(d)&&!deudaTocadaAMano(d,pagado)&&vjCents(debtBalance(d))>0; });
   if(!activas.length) return [];
   const usados=deudaIdsUsados(state), out=[];
   (state.expenses||[]).forEach(function(e){

@@ -631,7 +631,8 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     const des=c.deudaDeshacerPago(dos,u1);
     assert.equal(saldo(des,"d1"),30);
     assert.ok(!des.debts[0].settledAt, "sigue settledAt de la segunda amortización: "+JSON.stringify(des.debts[0]));
-    assert.equal(c.deudaPropuestas(des).length,1);
+    // Los otros 70 los amortizó a mano: desde ahí el banco ya no propone (encargo 367b).
+    assert.equal(c.deudaPropuestas(des).length,0);
   });
   test("fallo 1: con plazo, deshacer tras liquidar deja el plazo acorde al saldo que queda",()=>{
     const s=dSt(); s.debts=[{id:"d1",name:"Ana",value:1000,original:1200,monthly:100,months:12,asOf:YM,startDay:"2026-11-10",account:"banco_a"}];
@@ -1036,6 +1037,41 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     assert.equal(saldo(uno,"d_ana"),200);
     const des=c.deudaDeshacerPago(uno,c.deudaPagoDeshacerDe(s,uno,"d_ana","b1"));
     same(des.debts[0],s.debts[0]);
+  });
+  // Punto 2: lo que la persona ya apuntó a mano.
+  const cinco=()=>[1,2,3,4,5].map(i=>bz("b"+i,20,"1"+i));
+  const siATodo=s=>s.expenses.reduce((st,e)=>c.deudaAplicarPropuesta(st,e,"d_ana"),s);
+  test("367b 2: la persona bajó 200 a 100 con «Amortizar» por sus cinco Bizum de 20: no se proponen y cinco «Sí» no la dejan en 0",()=>{
+    const d=deuda("d_ana","Ana",200), s=est([c.deudaAmortizada(d,200,100)],cinco());
+    assert.equal(saldo(s,"d_ana"),100);
+    assert.equal(c.deudaPropuestas(s).length,0,"se proponen "+c.deudaPropuestas(s).length);
+    assert.equal(saldo(siATodo(s),"d_ana"),100);
+  });
+  test("367b 2: con el saldo corregido a mano (a menos o a más) o sin importe inicial, tampoco se propone",()=>{
+    const d=deuda("d_ana","Ana",200);
+    for(const x of [{value:100},{value:250},{original:undefined}]){
+      const s=est([Object.assign({},d,x)],cinco());
+      assert.equal(c.deudaPropuestas(s).length,0,JSON.stringify(x));
+    }
+  });
+  test("367b 2: sin tocarla a mano se siguen proponiendo, cada «Sí» baja una vez, y tras deshacer vuelve a salir",()=>{
+    const s=est([deuda("d_ana","Ana",200)],cinco());
+    assert.equal(c.deudaPropuestas(s).length,5);
+    const uno=c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana");
+    assert.equal(c.deudaPropuestas(uno).length,4);
+    const des=c.deudaDeshacerPago(uno,c.deudaPagoDeshacerDe(s,uno,"d_ana","b1"));
+    assert.equal(c.deudaPropuestas(des).length,5);
+    assert.equal(saldo(siATodo(s),"d_ana"),100);
+    // Tras uno confirmado, amortizar a mano corta las propuestas que quedan.
+    const mano=Object.assign({},uno,{debts:[c.deudaAmortizada(uno.debts[0],180,80)]});
+    assert.equal(c.deudaPropuestas(mano).length,0);
+  });
+  test("367b 2: el mismo cargo confirmado en dos móviles cuenta una vez y los demás se siguen proponiendo",()=>{
+    const base=sellos(est([deuda("d_ana","Ana",200)],cinco(),{_savedAt:1000,_dataVer:1}));
+    const A=Object.assign(c.deudaAplicarPropuesta(cp(base),base.expenses[0],"d_ana"),{_savedAt:2000});
+    const B=Object.assign(c.deudaAplicarPropuesta(cp(base),base.expenses[0],"d_ana"),{_savedAt:3000});
+    const m=sincroniza(A,B,"u").out;
+    assert.equal(saldo(m,"d_ana"),180); assert.equal(c.deudaPropuestas(m).length,4);
   });
   /* 367b: siguiente bloque */
 }
