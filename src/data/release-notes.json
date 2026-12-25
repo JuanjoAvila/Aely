@@ -9,17 +9,17 @@
   },
   "items": {
    "es": [
-    "Si dos móviles aportan a la misma meta, ninguno se cuenta dos veces ni se pierde sin avisar.",
+    "Si dos móviles aportan a la misma meta, ninguno se cuenta dos veces.",
     "Si uno de los dos no se puede sumar, la app avisa y lo deja apuntado en la ficha de la meta, para que decidas tú.",
     "La app baja con menos peso: la hoja para añadir o editar un recibo se carga al usarla, también sin conexión."
    ],
    "en": [
-    "If two phones add to the same goal, none is counted twice or lost without telling you.",
+    "If two phones add to the same goal, none is counted twice.",
     "If one of them can't be added, the app tells you and keeps a note of it in the goal's details, so you can decide.",
     "The app is a lighter download: the sheet for adding or editing a bill loads when you use it, even offline."
    ],
    "ca": [
-    "Si dos mòbils aporten a la mateixa meta, cap no es compta dues vegades ni es perd sense avisar.",
+    "Si dos mòbils aporten a la mateixa meta, cap no es compta dues vegades.",
     "Si una de les dues no es pot sumar, l'app avisa i la deixa apuntada a la fitxa de la meta, perquè ho decideixis tu.",
     "L'app baixa amb menys pes: el full per afegir o editar un rebut es carrega en fer-lo servir, també sense connexió."
    ]
