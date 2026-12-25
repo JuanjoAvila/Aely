@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot } from "./fixtures.mjs";
 
 /* PLAN › BARRA DE REPARTO, HOJA «A DÓNDE VA TU SUELDO», DEUDAS Y METAS NUEVAS (prototipo aprobado).
    Con el DOM real: la barra dice Libre con el reparto en su barra, la hoja suma 100 %, cada deuda y
@@ -145,7 +145,7 @@ test("Deudas: puertas de siempre — editar, amortizar, poner día y archivadas 
   await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
   const deudas = page.locator('[data-seg="deudas"]');
   // Deuda sin día: la fila lo dice y la ficha deja ponerlo.
-  await expect(deudas.locator('[data-debt-id="d3"]')).toContainText("Falta el día");
+  await expect(deudas.locator('[data-debt-id="d3"]')).toContainText("Sin día de cargo");
   await deudas.locator('[data-debt-id="d3"]').click();
   const ficha = page.getByTestId("plan-deuda-ficha");
   await ficha.locator('[data-act="ficha-poner-dia"]').click();
@@ -192,7 +192,7 @@ test("Mi ciclo: la línea y la hoja siguen cuadrando", async ({ page }) => {
   await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
 });
 
-// Bugs 1 y 2 del 21/12/2026: «Ya pagados» lleva también las cuotas cobradas (se dice en Recibos) y el
+// Bugs 1 y 2 del 21/12/2026: la cuota cobrada se cuenta en la fila Deudas, que es donde va su importe, y el
 // Ahorro sin ninguna aportación dice que no hay plan, en vez de un «0,00 €» con dinero ya invertido.
 test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo invertido", async ({ page }) => {
   const prestamoPronto = Object.assign({}, prestamo, { day: 5 });
@@ -202,10 +202,31 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(hoja).toBeVisible();
-  await expect(hoja.locator('.cas-row[data-k="rec"]')).toContainText("+1 cuota en Deudas");
+  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-sub')).toHaveText("1 recibo");
+  await expect(hoja.locator('.cas-row[data-k="deu"] .cas-sub')).toHaveText("1 deuda");
   await hoja.locator('.cas-row[data-k="aho"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
-  await expect(det).toContainText("Sin aportación configurada");
+  await expect(det).toContainText("Sin aportación");
   await expect(det.getByTestId("rpt-aho-sugerencia")).toContainText(/52,00/);
   await expect(det).toContainText("Fondo indexado");
+});
+
+/* «Entran» 1.620 con una nómina de 1.500 (22/12/2026): la llegada de un traspaso tuyo que el banco manda como «ingreso»
+   sumaba en el Plan y en Gastos no. Las dos mitades caen en meses distintos: la pareja se busca en todo el histórico. */
+test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", async ({ page }) => {
+  const banco = (id, ent, f, amount, merchant, category) => ({ id, ent, date: f + "T10:00:00.000Z", amount, merchant, obName: merchant, category, source: "ob", status: "BOOK" });
+  await abrePlan(page, base({ budget: 0, fixed: [{ id: "r1", name: "Comunidad", amount: 95, freq: "mes", day: 28, account: "cx" }], debts: [], goals: [], aportaciones: [],
+    settings: Object.assign({}, settings, { reservaRules: [], gTotalMode: "net", expenseBanks: ["caixabank", "trade_republic"], profile: { fullName: "Marta Vidal Ejemplo" } }),
+    accounts: [{ id: "cx", ent: "caixabank", name: "Cuenta", value: 1000, role: "ambos" }, { id: "tr", ent: "trade_republic", name: "Efectivo", value: 900, role: "diario", spendFrom: true }],
+    expenses: [banco("n", "caixabank", "2026-09-03", -1500, "NOMINA ACME SL", "ingreso"), banco("g", "caixabank", "2026-09-20", 3.2, "Panaderia Ejemplo", "super"),
+      banco("s", "caixabank", "2026-08-31", 120, "Traspaso a Trade Republic", "otros"), banco("e", "trade_republic", "2026-09-02", -120, "Marta Vidal Ejemplo", "ingreso")] }));
+  await page.getByTestId("plan-reparto-chip").click();
+  const hoja = page.getByTestId("plan-reparto-hoja");
+  await expect(page.getByTestId("plan-reparto-entra")).toContainText(/1\.500,00/);
+  await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/1\.401,80/);
+  await expect(hoja).toContainText(/Traspaso propio · no suma\s*120,00/);
+  await hoja.locator(".rpt-sx").click();
+  await expect(hoja).toHaveCount(0);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText(/entran 1\.500,00.*salen 3,20/);
 });

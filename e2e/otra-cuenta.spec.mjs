@@ -4,6 +4,7 @@
  * no llegó a subir la espera para cuando vuelva. */
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
+import { crea, entra, saltar, yaTengo } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 120_000 });
 // En modo parallel (14/12/2026): 23 tests en serie eran 914 s en un solo worker y el trozo 4/6 acababa
@@ -22,20 +23,21 @@ const gastosNube = (nube, id) => (nube.tablas.expenses || []).filter((r) => r.us
 const idDe = (nube, mail) => nube.usuarios.get(mail).id;
 
 async function lista(page) { await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 }); }
+// Al cerrarse, la hoja deshace su entrada del historial con un «atrás» que acaba un poco después: si se recarga en medio,
+// ese «atrás» corta la recarga (net::ERR_ABORTED). Falló a la primera en la 357 y dos veces seguidas en la 359.
+async function hojaCerrada(page) {
+  await expect(page.locator(".v4-exp-sheet")).toHaveCount(0);
+  await page.waitForFunction(() => !_mcBackPending && !(history.state && history.state.mcOverlay));
+}
 async function recarga(page) { await page.waitForTimeout(800); await page.reload(); await lista(page); await page.waitForTimeout(3500); }
 async function cierraAvisos(page) { await page.getByRole("button", { name: /^(Entendido|Got it|D'acord)$/i }).first().click({ timeout: 1500 }).catch(() => {}); }
 async function alta(page, mail) {
   await page.goto("/"); await lista(page);
-  await page.locator(".v4-ob-link").nth(1).click();
-  await page.locator('input[type="email"]').fill(mail);
-  await page.locator('input[type="password"]').fill(CLAVE);
-  await page.getByTestId("auth-accept").locator("input").check();
-  await page.getByRole("button", { name: /^(Crear cuenta|Create account|Crea un compte)$/ }).click();
-  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+  await crea(page, mail, CLAVE);
   await empieza(page);
 }
 async function empieza(page) {
-  await page.locator(".v4-ob-skip").click();
+  await saltar(page).click();
   await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
@@ -60,12 +62,13 @@ async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesi
   await page.waitForTimeout(1500); // Ajustes se cierra con un Atrás del historial
 }
 async function entrar(page, mail) {
-  const bienvenida = page.locator(".v4-ob-link");
-  if (await bienvenida.count()) await bienvenida.nth(0).click();
-  else { await perfil(page); await page.locator('[data-act="perfil-entrar"]').click(); }
-  await page.locator('input[type="email"]').fill(mail);
-  await page.locator('input[type="password"]').fill(CLAVE);
-  await page.locator('input[type="password"] ~ button').first().click();
+  if (await yaTengo(page).count()) await entra(page, mail, CLAVE);
+  else {
+    await perfil(page); await page.locator('[data-act="perfil-entrar"]').click();
+    await page.locator('input[type="email"]').fill(mail);
+    await page.locator('input[type="password"]').fill(CLAVE);
+    await page.locator('input[type="password"] ~ button').first().click();
+  }
   await expect.poll(() => sesiones(page)).toBe(1);
   await page.waitForTimeout(4500); // la mezcla con la nube va después de entrar
 }
@@ -123,7 +126,7 @@ for (const filaDos of [false, true]) for (const recargas of [false, true])
     await limpiaParaDos(page, nube, suyas);
     await page.waitForTimeout(4000); await recarga(page);
     await limpiaParaDos(page, nube, suyas);
-    if (await page.locator(".v4-ob-skip").count()) await empieza(page);
+    if (await saltar(page).count()) await empieza(page);
     await cierraAvisos(page); await pestana(page, "cartera");
     await expect(raiz(page)).not.toContainText("80,00");
     // Y la 1, al volver, encuentra lo suyo y nada de la 2.
@@ -142,7 +145,7 @@ for (const otra of [true, false]) test("lo que la 1 no llegó a subir la espera:
   expect(antes).not.toEqual(["efectivo:80"]);
   await salir(page); await conRed();
   if (otra) { await entrar(page, DOS); await limpiaParaDos(page, nube, []); await recarga(page);
-    if (await page.locator(".v4-ob-skip").count()) await empieza(page); await efectivo(page, 5);
+    if (await saltar(page).count()) await empieza(page); await efectivo(page, 5);
     await expect.poll(() => enNube(nube, ID2)).toEqual(["efectivo:5"]); await salir(page); }
   await entrar(page, UNO);
   const l = await local(page);
@@ -188,7 +191,7 @@ test("nube frenada y varias cuentas seguidas: lo apuntado sin cuenta es de la pr
     await entrar(page, mail);
     const l = await local(page);
     expect(l.cuentas, mail).toEqual(suyo ? ["efectivo:30"] : []); expect(importes(l), mail).toEqual(suyo ? [9] : []);
-    if (mail === TRES && await page.locator(".v4-ob-skip").count()) await empieza(page);
+    if (mail === TRES && await saltar(page).count()) await empieza(page);
     await salir(page);
   }
   await context.unroute(/rest\/v1\//, frena); await Promise.all(frenadas.map((f) => f()));
@@ -327,7 +330,7 @@ for (const primero of [0, 1]) test("5 y 10 en dos móviles que estrenan la cuent
   const ps = [await cs[0].newPage(), await cs[1].newPage()], redes = [await sinSubir(cs[0]), await sinSubir(cs[1])];
   await alta(ps[0], UNO); const uno = idDe(nube, UNO);
   await ps[1].goto("/"); await lista(ps[1]); await entrar(ps[1], UNO);
-  if (await ps[1].locator(".v4-ob-skip").count()) await empieza(ps[1]);
+  if (await saltar(ps[1]).count()) await empieza(ps[1]);
   await efectivo(ps[0], 5); await efectivo(ps[1], 10);
   await expect.poll(async () => (await local(ps[0])).cuentas).toEqual(["efectivo:5"]);
   await expect.poll(async () => (await local(ps[1])).cuentas).toEqual(["efectivo:10"]);
@@ -433,4 +436,86 @@ test("borrar la cuenta borra también su copia apartada del móvil, y no vuelve 
   await entrar(page, DOS);
   expect(await copia(), "ni se vuelve a apartar al entrar otra").toEqual([0, 0]);
   expect((await local(page)).cuentas).toEqual([]);
+});
+
+/* Las pestañas que no se ven se ponen al día un poco después (`PaginaAparte`), y al cambiar de cuenta eso no vale: ni un
+   instante puede quedar una con el dinero de la anterior cuando otra ya es de quien entra (24/12/2026). Se cambia de
+   sesión sin pasar por Ajustes, como desde otra pestaña, con el dedo a medio arrastrar o con una ficha abierta. */
+for (const caso of ["a medio arrastrar", "con una ficha abierta"])
+  test("al cambiar de cuenta " + caso + " ninguna pestaña se queda con lo de la anterior", async ({ page, context }) => {
+    const nube = await conUno(page, context, true), dedo = await context.newCDPSession(page), ficha = caso !== "a medio arrastrar";
+    for (const tour of ["plan", "cartera", "gastos"]) { await cierraAvisos(page); await pestana(page, tour); await page.waitForTimeout(800); }
+    if (ficha) { await pestana(page, "cartera"); await raiz(page).locator("[data-account-id]").first().click(); await expect(page.locator(".v4-sheet-back")).toBeVisible(); }
+    else { // de Gastos hacia Plan, y el dedo se queda puesto
+      const toca = (type, x) => dedo.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y: 200 }] });
+      await toca("touchStart", 320); for (let x = 300; x >= 160; x -= 20) { await toca("touchMove", x); await page.waitForTimeout(16); }
+      expect(await page.locator(".track").evaluate((el) => Math.round(new DOMMatrix(getComputedStyle(el).transform).m41 / innerWidth * 10) / 10 % 1), "premisa: a medio camino").not.toBe(0);
+    }
+    await page.evaluate(() => {
+      // De Gastos, el total: su lista de categorías espera a las lápidas unos ms por su cuenta, y eso es de antes.
+      const con = window.__con = [], mira = () => { con.push([...document.querySelectorAll(".page[data-pag]")]
+        .filter((x) => (x.dataset.pag === "gastos" ? /^Tus gastos12,00/ : /80,00/).test(x.textContent)).map((x) => x.dataset.pag).join()); };
+      mira(); new MutationObserver(mira).observe(document.querySelector(".track"), { subtree: true, childList: true, characterData: true });
+    });
+    await dedo.send("Emulation.setCPUThrottlingRate", { rate: 6 }); // como un móvil: aquí el hueco dura
+    await page.evaluate(([mail, clave]) => cloud.signInPassword(mail, clave), [DOS, CLAVE]);
+    await expect.poll(async () => (await local(page)).dueno, { timeout: 30_000 }).toBe(ID2);
+    await page.waitForTimeout(3000);
+    const con = await page.evaluate(() => window.__con);
+    expect(con[0], "premisa: el dinero de la 1 estaba delante y detrás").toBe("dash,gastos,cartera");
+    expect([...new Set(con)], "o todas o ninguna").toEqual(["dash,gastos,cartera", ""]);
+    if (ficha) await expect(page.locator(".v4-sheet-back", { hasText: "80,00" })).toHaveCount(0);
+    else await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    expect(enNube(nube, ID2)).toEqual(["efectivo:25"]); expect(gastosNube(nube, ID2)).toEqual([]);
+  });
+
+/* Los ensayos en seco esperan en cola a que nadie toque, y cada uno lleva dentro la cartera de cuando se pidió. Al salir de
+   la cuenta con la cola llena, la ficha del gasto de la 1 se montaba ya fuera de ella (revisión del 24/12/2026). */
+test("salir con hojas por ensayar vacía la cola: no se monta nada de la 1, no se escribe y su saldo sigue igual", async ({ page, context }) => {
+  const nube = await conUno(page, context, false), nubeAntes = [enNube(nube, idDe(nube, UNO)), gastosNube(nube, idDe(nube, UNO))];
+  // Un dedo puesto (solo para la ventana, no mueve nada) deja los ensayos esperando.
+  await page.addInitScript(() => {
+    window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); };
+    window.__montados = [];
+    document.addEventListener("DOMContentLoaded", () => new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+      if (n.nodeType === 1 && !document.documentElement.classList.contains("sheet-open") && n.querySelector('[data-testid="exp-bank"]')) window.__montados.push("ficha");
+    }))).observe(document.body, { childList: true }));
+  });
+  await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await cierraAvisos(page); await pestana(page, "gastos");
+  const cola = () => page.evaluate(() => _mcEnsayos.length);
+  await expect.poll(cola, { timeout: 20_000 }).toBe(2);
+  const antes = await local(page);
+  expect([antes.cuentas, importes(antes)]).toEqual([["efectivo:80"], [12]]);
+  await salir(page);
+  const subidas = []; page.on("request", (r) => { if (/PATCH|POST|DELETE|PUT/.test(r.method()) && /rest\/v1/.test(r.url())) subidas.push(r.url()); });
+  expect(await cola(), "la cola seguía con las hojas de la 1").toBe(0);
+  await page.evaluate(() => window.__dedo(0));
+  await page.waitForTimeout(8000);
+  expect(await page.evaluate(() => window.__montados)).toEqual([]);
+  expect(subidas).toEqual([]);
+  expect([enNube(nube, idDe(nube, UNO)), gastosNube(nube, idDe(nube, UNO))]).toEqual(nubeAntes);
+  await entrar(page, UNO);
+  const l = await local(page);
+  expect([l.cuentas, l.gastos]).toEqual([antes.cuentas, antes.gastos]);
+});
+
+// Y al revés: lo que quedó por ensayar sin haber entrado en ninguna cuenta tampoco vale para la que entra.
+test("entrar con hojas por ensayar de la cartera sin cuenta las tira, y la cartera pasa entera a la que entra", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  nube.usuarios.set(DOS, { id: ID2, email: DOS, clave: CLAVE });
+  await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 12);
+  await expect.poll(async () => importes(await local(page))).toEqual([12]);
+  await page.addInitScript(() => { window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); }; });
+  await hojaCerrada(page); await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await cierraAvisos(page); await pestana(page, "gastos");
+  await expect.poll(() => page.evaluate(() => _mcEnsayos.length), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => { window.__viejos = _mcEnsayos.slice(); });
+  expect((await local(page)).dueno).toBe(null);
+  await entrar(page, DOS);
+  expect(await page.evaluate(() => _mcEnsayos.filter((x) => window.__viejos.includes(x)).length), "la cola seguía con las hojas de antes de entrar").toBe(0);
+  await page.evaluate(() => window.__dedo(0));
+  const l = await local(page);
+  expect([l.dueno, l.cuentas, importes(l)]).toEqual([ID2, ["efectivo:30"], [12]]);
+  await expect.poll(() => [enNube(nube, ID2), gastosNube(nube, ID2).length]).toEqual([["efectivo:30"], 1]);
 });

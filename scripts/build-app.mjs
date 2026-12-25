@@ -73,6 +73,9 @@ fs.writeFileSync(pubNotes, notesJson);
 fs.writeFileSync(path.join(root, "public/beta-delivery.json"), JSON.stringify(betaDelivery(allNotes, leerFuente)));
 console.log(`  · public/release-notes.json (${(fs.statSync(pubNotes).size / 1024).toFixed(0)} KB, ${allNotes.length} versiones)`);
 
+/* Avisos ya arreglados (orden 69): [{id, v}], lo lee «Tus avisos» (src/lazy/paneles.js). */
+fs.writeFileSync(path.join(root, "public", "avisos-resueltos.json"), JSON.stringify(JSON.parse(leerFuente("src/data/avisos-resueltos.json"))));
+
 /* A/B idiomas (4.19.103; es desde recorte-lang 12/12): es/en/ca fuera del index → public/i18n/*.json. La fuente sigue
    con los tres; solo se vacía el JS que entra al bundle (si no, el gzip no baja). */
 const i18n = extraerIdiomasDelBundle(js);
@@ -103,6 +106,26 @@ console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(
 const copias = fs.readFileSync(path.join(root, "src", "lazy", "copias.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "copias.js"), copias);
 console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Actividad, Privacidad y Sugerencias (4.26.319): se piden al abrirlas (PuertaPanel, 10-app-components). */
+const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);
+console.log(`  · public/paneles.js (${(paneles.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Tour guiado (4.26.319): sale una vez o desde Ajustes (Tour, 02-ui-shared). */
+const tour = fs.readFileSync(path.join(root, "src", "lazy", "tour.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "tour.js"), tour);
+console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Revisar esta beta» (23/12): solo en el canal beta (BetaReviewPanel, 10-app-components). */
+const panelBeta = fs.readFileSync(path.join(root, "src", "lazy", "panel-beta.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "panel-beta.js"), panelBeta);
+console.log(`  · public/panel-beta.js (${(panelBeta.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Modo viaje: la pantalla y el alta (23/12/2026). Las cuentas siguen en 19-viaje.js. */
+const viaje = fs.readFileSync(path.join(root, "src", "lazy", "viaje.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "viaje.js"), viaje);
+console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Compartido: el hogar, «Hogar este mes» y los grupos (23/12/2026). Las cuentas siguen en 08, 10 y 13. */
+const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "compartido.js"), compartido);
+console.log(`  · public/compartido.js (${(compartido.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
@@ -111,6 +134,31 @@ console.log(`  · public/ardilla.js (${(ardilla.length / 1024).toFixed(0)} KB, a
 const despensa = ["despensa-oferta.js", "despensa.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
 console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* El chat de la ardilla: sus cifras, ella, la hoja y las preguntas. Se pide al tocarla (HelpHost, 16-help-assistant). */
+const chat = ["chat-cifras.js", "chat-ardilla.js", "chat.js", "chat-preguntas.js", "chat-bajas-puerta.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "chat.js"), chat);
+console.log(`  · public/chat.js (${(chat.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* La primera apertura y Ajustes → Tutoriales: el escenario con la ardilla, la guía sobre la app, la bienvenida y la lista. */
+const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-bienvenida.js", "tutoriales.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
+console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* «Ver cuáles han subido»: las cuentas, el aviso y sus hojas. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
+const bajas = ["chat-bajas.js", "chat-bajas-hoja.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
+console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* El calendario de suscripciones: las cuentas, la hoja que se pasa y la pantalla. Se pide en reposo (Expenses, 04-tab-gastos). */
+const calendario = ["calendario-logica.js", "calendario-hoja.js", "calendario-subs.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "calendario-subs.js"), calendario);
+console.log(`  · public/calendario-subs.js (${(calendario.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
+/* Los logos de Suscripciones, Gastos y Recibos: los trazos y la tabla de qué nombre es de quién. Se piden en reposo (marcasCarga, 02-ui-shared). */
+const marcas = ["marcas-trazos.js", "marcas.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "marcas.js"), marcas);
+console.log(`  · public/marcas.js (${(marcas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

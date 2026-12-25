@@ -1,0 +1,33 @@
+{
+  "que": "Lo corregido en un gasto llega a los otros móviles de la cuenta, también sin red o sin sesión, y dos compras iguales siguen siendo dos",
+  "e2e": [
+    "sin-sesion",
+    "modo-pruebas",
+    "gastos-dividendo",
+    "dos-moviles-medianoche",
+    "subida-ob",
+    "compras-identicas-ids",
+    "gastos-ficha-importe",
+    "gastos-ficha-ingreso",
+    "apuntar-rediseno",
+    "recibo-soltar",
+    "recibo-homonimo",
+    "invitada-local-apartado"
+  ],
+  "node": [
+    "versiones-gasto",
+    "sondeo-estado",
+    "dividendo-reinvertido",
+    "categoria-manual-persistente",
+    "ob-iguales-ordinal",
+    "recibos-bajas-y-union",
+    "refund-polarity",
+    "tr-monthly-invest-confirm",
+    "subida-ob",
+    "ob-renombrar",
+    "presupuesto-rendimiento",
+    "relevant-tests",
+    "i18n-keys",
+    "docs-frescura"
+  ]
+}
