@@ -1636,6 +1636,24 @@ function debtFilas(s,id){
   }
   return por.get(id)||[];
 }
+/* El cargo que enlazó la app y paga la cuota de una deuda SIN DÍA en ese mes, o null (25/12/2026). Sin día no se sabe
+   de qué mes es, y con el banco ya en 740 «Puedes gastar» restaba otra vez los 60. Hacen falta dos pruebas:
+   - el mes anterior tiene ya el suyo, así que este no es aquel que llegó tarde. Dos en un mes no deciden nada;
+   - el saldo se leyó otro día posterior al cargo, y lo lleva dentro. El banco da el día y no la hora: el mismo día no
+     se sabe. Y del mismo banco que carga la deuda, que es de donde se descuenta. */
+function cuotaSinDiaProbada(s,d,y,m,vale){
+  var deleted=expenseDeletedSet(s);
+  var unico=function(yy,mm){
+    var ym=yy+"-"+String(mm).padStart(2,"0"),q=Math.round((debtCuotaIn(d,yy,mm)+debtBalloonIn(d,yy,mm))*100);
+    // El gemelo automático es el mismo cobro que su aviso; cualquier otra fila repetida deja la duda.
+    var l=debtFilas(s,d.id).filter(function(x){ return !x.autoGemelo&&diaMadrid(x.date).slice(0,7)===ym&&!expenseIsTombstoned(x,deleted); });
+    return l.length===1&&vale(l[0])&&(l[0].debtManual||Math.round(Number(l[0].amount)*100)===q)?l[0]:null;
+  };
+  var x=unico(y,m),bank=d.account||"sabadell";
+  if(!x||x.debtManual||expenseBankOf(x)!==bank||!unico(m===1?y-1:y,m===1?12:m-1)) return null;
+  var leido=saldoLeidoDelBanco(s,bank);
+  return leido>0&&diaMadrid(new Date(leido).toISOString())>diaMadrid(x.date)?x:null;
+}
 /* Una cuota vinculada ya contabilizada puede adelantarse al vencimiento. El vínculo identifica
    la deuda; el cargo cercano identifica SU mes, también al cruzar el día 1. No reanclamos el
    saldo ni el principal: el banco ya incluye el pago (feedback 2/10/2026). */
@@ -1649,10 +1667,10 @@ function debtPaymentState(s,d,y,m,today){
   // El día que se espera el cobro: el del banco si cobra otro (`debtDiaBanco`, fallo real 08/12).
   var esperado=day==null?null:debtChargeDay(d,y,m,s);
   // Lo que hace falta para que una fila cuente como cobro de esta deuda, sea la cuota o un trozo.
-  var base=function(x){
-    // Sin día no se adivina de qué mes es un cargo que enlazó el motor. El que él marcó a mano sí la paga
+  var base=function(x,sinDiaVale){
+    // Sin día no se adivina de qué mes es un cargo que enlazó el motor (salvo `cuotaSinDiaProbada`). El que él marcó a mano sí la paga
     // (decisión de la 4.26.200), en el mes del cargo: si no, no habría forma de darla por cobrada.
-    if(!unique||day==null&&!(x&&x.debtManual)) return false;
+    if(!unique||day==null&&!sinDiaVale&&!(x&&x.debtManual)) return false;
     // amount ya está normalizado a EUR; origCur solo conserva el rastro bancario. Un
     // esquema externo que aún rotule amount con otra moneda no acredita euros.
     if(x&&(x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return false;
@@ -1686,8 +1704,9 @@ function debtPaymentState(s,d,y,m,today){
     }).length===1;
   };
   var filas=debtFilas(s,d.id);
+  var probada=day==null&&unique?cuotaSinDiaProbada(s,d,y,m,function(x){ return base(x,true); }):null;
   var rows=filas.filter(function(x){
-    if(!base(x)) return false;
+    if(!base(x,x===probada)) return false;
     /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
        175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
        Ahí basta un importe parecido (`recAmtClose`), el mismo margen con el que el motor la enlazó. */

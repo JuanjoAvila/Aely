@@ -3,7 +3,7 @@
 //   sin cargo ni lectura del mes ........ pendiente, saldo 800, 740 al acabar el mes
 //   saldo tecleado o leído este mes ..... pendiente, el saldo que se tecleó o leyó
 //   cargo marcado a mano como cuota ..... pagada, saldo 740
-//   cargo enlazado solo por el motor .... pendiente, como ya decía Recibos
+//   cargo enlazado solo por el motor .... pendiente, salvo con el cargo del mes anterior y el saldo leído otro día posterior
 //   al cerrar el mes .................... el saldo la resta, como un recibo sin día
 //   con día puesto ...................... como siempre
 // Datos inventados; reloj de diciembre de 2026. Corre también con TZ=UTC.
@@ -132,6 +132,37 @@ test("con cuenta diaria, antes de cerrar noviembre también enseña 800, y 800 a
   const s=noviembre([deuda({asOf:YM-2})],false,{}); s.accounts=s.accounts.concat([{id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]);
   reloj(1); assert.equal(saldo(s),800); assert.equal(saldo(abre(s,1)),800); });
 
+/* EL CARGO QUE ENLAZÓ LA APP PAGA LA CUOTA SIN DÍA SOLO CON DOS PRUEBAS (25/12/2026): el mes anterior ya tiene el
+   suyo, y el saldo se leyó otro día posterior al cargo. Si falta una, sigue pendiente. */
+const NOV=cargo({id:"nov",date:"2026-11-10"});
+const seis=(expenses,bal,dia,extra,hoy=10)=>{ const s=lee(estado(Object.assign({trAnchor:"2026-12",cierreSinDiaria:"2026-12",debts:[deuda({asOf:YM-2})],expenses},extra)),bal,dia);
+  const f=foto(s,hoy); f.widget=widgetDe(s,totalsDe(s,"2026-12-"+hoy),s.accounts[0],false); return f; };
+const pagada=x=>({recibos:0,pagada:true,saldo:x,inicio:0,fin:x,llega:x,widget:x}), espera=x=>({recibos:60,pagada:false,saldo:x,inicio:60,fin:x-60,llega:x-60,widget:x-60});
+test("con el cargo de noviembre y el saldo leído después del de diciembre, pagada en los cuatro sitios",()=>{
+  assert.deepEqual(seis([NOV,cargo()],740,10),pagada(740));
+  assert.deepEqual(seis([cargo({id:"nov",date:"2026-11-28"}),cargo({date:"2026-12-01"})],740,2),pagada(740),"28/11 y 1/12");
+  assert.deepEqual(seis([cargo({id:"nov",date:"2026-11-10",debtManual:true}),cargo()],740,10),pagada(740),"noviembre marcado a mano"); });
+test("saldo leído antes del cargo o el mismo día: sigue por salir",()=>{
+  assert.deepEqual(seis([NOV,cargo()],800,8),espera(800)); assert.deepEqual(seis([NOV,cargo()],740,9),espera(740)); });
+for(const [nombre,filas] of Object.entries({"sin cargo de noviembre":[cargo()],"el de noviembre llegó tarde, el 1/12":[cargo({date:"2026-12-01"})],
+  "solo el de noviembre":[NOV],"dos en noviembre":[NOV,cargo({id:"n2",date:"2026-11-28"})],"dos en diciembre":[NOV,cargo(),cargo({id:"d2",date:"2026-12-03"})],
+  "noviembre sin la cuota entera":[Object.assign({},NOV,{amount:15}),cargo()],"diciembre de 59":[NOV,cargo({amount:59})],
+  "posible repetido":[NOV,cargo({possibleDup:true})],"noviembre posible repetido":[Object.assign({},NOV,{possibleDup:true}),cargo()],
+  "desenlazado":[NOV,cargo({debtId:undefined})],"pendiente en el banco":[NOV,cargo({status:"PDNG"})],"apuntado a mano":[NOV,cargo({source:"manual"})],"cobrado en otro banco":[NOV,cargo({ent:"caixabank"})]}))
+  test("no paga la cuota sin día: "+nombre,()=>assert.deepEqual(seis(filas,740,10),espera(740)));
+test("no paga la cuota sin día: borrado, en diciembre o en noviembre",()=>{
+  for(const x of [cargo(),NOV]) assert.deepEqual(seis([NOV,cargo()],740,10,{deleted:[c.keyOfExpense(x)]}),espera(740)); });
+test("marcada a mano sigue pagada sin noviembre ni lectura posterior",()=>
+  assert.deepEqual(seis([cargo({debtManual:true})],740,9),pagada(740)));
+test("sin ninguna lectura del saldo no se decide",()=>
+  assert.equal(foto(estado({debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()]})).pagada,false));
+test("tecleado al día siguiente del cargo vale como lectura",()=>{
+  reloj(10); const s=estado({debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()],trAnchor:"2026-12"});
+  const n=c.manualBalanceWrite(s,[{id:"sb",typed:740,expected:c.manualBalanceTarget(s.accounts[0])}]);
+  const f=foto(n); assert.equal(f.saldo,740); assert.equal(f.fin,740); assert.equal(f.pagada,true); });
+test("pagada así, al cerrar diciembre se resta una sola vez",()=>{
+  const s=lee(estado({trAnchor:"2026-12",cierreSinDiaria:"2026-12",debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()]}),740,10);
+  reloj(3,1,2027); assert.equal(saldo(c.reconcileTR(s)),740); });
 test("efectivo del puente de Trade Republic: se enseña el que llega",()=>{
   reloj(10); const s=estado({debts:[deuda({account:"trade_republic"})],accounts:[cuenta({ent:"trade_republic",role:"ambos",spendFrom:true,inject:0,monthlyInvest:0})]});
   const i=c.insumosSaldoGasto(s), n=c.applyTrCash(s,900,Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}));
