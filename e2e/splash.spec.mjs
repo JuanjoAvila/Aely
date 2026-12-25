@@ -128,6 +128,27 @@ async function entra(page, estado = {}) {
   return visto;
 }
 
+/* La letra es el `zoom` del body. Hasta el 24/12 su clase la ponía React al arrancar: la palabra salía a un
+   tamaño y encogía de golpe con la ardilla en el aire (medido en un vídeo suyo, 249 → 231 px). */
+for (const [letra, zoom] of [["small", 0.92], ["big", 1.12], ["huge", 1.26]]) {
+  test(`con la letra «${letra}» la carga sale ya a su tamaño y no cambia`, async ({ page }) => {
+    await seedLoggedInDashboard(page, { settings: { autoPrices: false, theme: "green", lang: "es", textSize: letra } });
+    await page.addInitScript(() => {
+      window.__anchos = [];
+      const mira = () => {
+        const n = document.querySelector("#mc-load .mcl-name");
+        if (n && !document.documentElement.classList.contains("mc-cargando")) return; // ya se va: la salida sí la encoge
+        if (n) window.__anchos.push(+n.getBoundingClientRect().width.toFixed(1));
+        requestAnimationFrame(mira);
+      };
+      requestAnimationFrame(mira);
+    });
+    await page.goto("/");
+    await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 });
+    expect([...new Set(await page.evaluate(() => window.__anchos))]).toEqual([+(90 * zoom).toFixed(1)]);
+  });
+}
+
 test("sin JavaScript la ardilla y «Fuvy» se ven enteras y quietas", async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();

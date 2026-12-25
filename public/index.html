@@ -45,6 +45,8 @@
      De paso deja puestas las dos cosas que el splash necesita saber ANTES de pintarse y que solo
      sabe JS: si el usuario pidió reducir animaciones en Ajustes, y que se está cargando (ver
      `mc-cargando` junto a `#mc-load`).
+     Y la letra (24/12/2026): su clase cambia el `zoom` de la página, y puesta al arrancar React
+     encogía a la ardilla y a la palabra en pleno salto y obligaba a pintarlo todo dos veces.
      Y `mc-ancho` (22/12/2026): tableta de verdad, 720x600 px YA descontada la letra (con Enorme un
      iPad mini en vertical no da para dos columnas). Aquí para que el primer pintado salga con su
      maqueta; la repasan `resize` (girar, pantalla partida) y `applyTextSize`. El teclado de Android
@@ -54,7 +56,7 @@
      portátil a 150 % el navegador deja 585 y la app volvía a la columna de móvil.
      `mc-dvh-fijo`: el WebKit de iPadOS 26.3 y anteriores no multiplica `dvh` por el zoom de la letra y
      el de 26.4 sí. Se mide una sola vez, al estrenar la maqueta ancha (el móvil no lo paga), con una
-     caja a zoom 2 del alto de la pantalla: si el motor multiplica, 100dvh mide dentro el doble. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);var _se=_s&&_s.settings&&_s.settings.season;if(_se&&_se!=="none")document.documentElement.setAttribute("data-season",_se);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,u=navigator,pc=matchMedia("(hover:hover) and (pointer:fine)").matches&&!/Android|iPhone|iPad/.test(u.userAgent)&&!(/Mac/.test(u.platform)&&u.maxTouchPoints>1),on=w/z>=720&&innerHeight/z>=(pc?420:600);var f=document.activeElement,esc=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName),igual=w===mcAncho.w;mcAncho.w=w;if(!on&&!letra&&w/z>=720&&(igual||esc)&&h.classList.contains("mc-ancho"))return;mcAncho.z=z;h.classList.toggle("mc-ancho",on);h.classList.toggle("mc-pc",on&&pc);if(on&&!mcAncho.dvh){var p=document.createElement("div"),d=document.createElement("div");p.style.cssText="position:fixed;inset:0;visibility:hidden;zoom:2";d.style.cssText="height:100dvh";p.appendChild(d);h.appendChild(p);if(p.offsetHeight){mcAncho.dvh=1;h.classList.toggle("mc-dvh-fijo",d.offsetHeight<p.offsetHeight*1.5);}p.remove();}}catch(e){}};var _st=_s&&_s.settings||{};mcAncho({small:.92,big:1.12,huge:1.26}[_st.textSize||(_st.bigText?"big":"")]||1);addEventListener("resize",function(){mcAncho();});document.documentElement.classList.add("mc-cargando");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
+     caja a zoom 2 del alto de la pantalla: si el motor multiplica, 100dvh mide dentro el doble. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);var _se=_s.settings.season;if(_se&&_se!=="none")document.documentElement.setAttribute("data-season",_se);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,u=navigator,pc=matchMedia("(hover:hover) and (pointer:fine)").matches&&!/Android|iPhone|iPad/.test(u.userAgent)&&!(/Mac/.test(u.platform)&&u.maxTouchPoints>1),on=w/z>=720&&innerHeight/z>=(pc?420:600);var f=document.activeElement,esc=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName),igual=w===mcAncho.w;mcAncho.w=w;if(!on&&!letra&&w/z>=720&&(igual||esc)&&h.classList.contains("mc-ancho"))return;mcAncho.z=z;h.classList.toggle("mc-ancho",on);h.classList.toggle("mc-pc",on&&pc);if(on&&!mcAncho.dvh){var p=document.createElement("div"),d=document.createElement("div");p.style.cssText="position:fixed;inset:0;visibility:hidden;zoom:2";d.style.cssText="height:100dvh";p.appendChild(d);h.appendChild(p);if(p.offsetHeight){mcAncho.dvh=1;h.classList.toggle("mc-dvh-fijo",d.offsetHeight<p.offsetHeight*1.5);}p.remove();}}catch(e){}};var _st=_s&&_s.settings||{},_tl=_st.textSize||(_st.bigText?"big":""),_tz={small:.92,big:1.12,huge:1.26}[_tl];mcAncho(_tz||1);addEventListener("resize",function(){mcAncho();});document.documentElement.classList.add("mc-cargando",_tz?_tl+"text":"text");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
      Antes venía de cdn.jsdelivr.net con la etiqueta @2 flotante: una versión nueva con breaking change
      podía romper la app sin tocar nosotros nada. Si falla (offline), la app sigue con localStorage. --><!-- Sentry: NO bloquea el arranque (~340 KB). Se inyecta tras el primer pintado si hay DSN (12-boot). -->
 
@@ -4705,15 +4707,32 @@ function mcMuelle(v0, rebote){
    posarse, o al irse sin voltereta; tiene su propio tope, así que lo que espera aquí siempre acaba entrando. */
 function mcAlPosarse(fn){
   if(window.__mcVuelo===2||(!window.__mcVuelo&&!document.getElementById("mc-load"))) fn();
-  else window.addEventListener("mc-posada",fn,{once:true});
+  else window.addEventListener("mc-suelo",fn,{once:true});
 }
 // Para la cadena de una promesa. Un fotograma después de posarse: a ella se la ve ya quieta en su botón antes
-// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano).
-function mcEnTierra(v){
-  if(window.__mcVuelo!==1) return v;
+// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano). Sin nada que esperar
+// devuelve `v` tal cual, no una promesa: quien la llama sin `v` sabe así si le toca esperar.
+function mcEnTierra(v,acuse){
+  const w=window.__mcVuelo;
+  if(w!==1) return acuse||!w||!mcMoviendo(900)?v:new Promise(mcEnCalma).then(()=>v);
   return new Promise(function(ok){ mcAlPosarse(function(){
-    requestAnimationFrame(function(){ setTimeout(ok,0,v); }); setTimeout(ok,250,v);
-  }); });
+    requestAnimationFrame(function(){ setTimeout(ok,0); }); setTimeout(ok,250);
+  }); }).then(()=>mcEnTierra(v,acuse));
+}
+/* NI ENCIMA DE SU PRIMER GESTO (24/12/2026, en vídeo: desliza a 0,3 s de irse la carga y la pantalla le sigue 95 ms
+   tarde, con dos saltos de un tercio). Lo que esperaba a la ardilla caía justo entonces. Recién abierta la app, con el
+   dedo puesto o la pantalla aún moviéndose, espera a que pare y sale de uno en uno, con aire para pintar entre medias.
+   Nada se queda sin hacer: a los 4 s le basta una pausa corta, a los 8 sale aunque siga tocando, y al esconder la app
+   sale todo a la vez (Android puede cerrarla ahí, y con la bajada sin aplicar no se sube lo que acabe de apuntar). */
+const _mcCola=[];
+let _mcReloj=0;   // uno solo: con dos, lo que llegaba al vaciarse la cola salía pegado a lo anterior
+function mcEnCalma(fn){ _mcCola.push([fn,Date.now()]); if(!_mcReloj) _mcSale(); }
+function _mcSale(){
+  clearTimeout(_mcReloj); _mcReloj=0;
+  const x=_mcCola[0]; if(!x) return;
+  const edad=Date.now()-x[1];
+  _mcReloj=setTimeout(_mcSale,50);   // antes de hacer nada: si una falla, las de detrás salen igual
+  if(document.hidden||edad>8000||!mcMoviendo(edad<4000?900:450)){ _mcCola.shift(); x[0](); }
 }
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
@@ -4730,7 +4749,8 @@ function _mcIdleBombea(){
     _mcIdleEnCurso=false;
     // El tope de 6 s puede abrir la cola con la carga aún puesta: lo que quede sigue al posarse la ardilla. En WebKit
     // se montaban Apuntar, Deudas y Metas con ella en el aire (22/12).
-    if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleBombea); return; }
+    const e=mcEnTierra();
+    if(e){ e.then(_mcIdleBombea); return; }
     var fn=_mcIdleCola.shift();
     // Un fallo de una tarea no puede atascar a las que vienen detrás; se relanza aparte para que
     // siga llegando al registro de errores como antes.
@@ -4738,11 +4758,7 @@ function _mcIdleBombea(){
     _mcIdleBombea();
   }, 60);
 }
-function _mcIdleAbre(){
-  if(_mcIdleAbierta) return;
-  if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleAbre); return; }
-  _mcIdleAbierta=true; _mcIdleBombea();
-}
+function _mcIdleAbre(){ _mcIdleAbierta=true; _mcIdleBombea(); }
 // Los relojes se arman con la PRIMERA tarea, no al cargar: así no hay temporizadores sueltos donde
 // nadie encola nada.
 function _mcIdleArma(){
@@ -4765,10 +4781,11 @@ function mcScheduleIdle(fn, timeoutMs, modo){
   timeoutMs=timeoutMs||2500;
   try{
     if(typeof requestIdleCallback==="function"){
-      // El hueco puede tocar (o vencer su plazo) en plena voltereta: entonces se pide otro al posarse.
+      // El hueco puede tocar (o vencer su plazo) en plena voltereta o con él deslizando: entonces se pide otro después.
       // La primera lectura de la nube no: se pide ya, y es su respuesta la que espera (`mcEnTierra`).
       requestIdleCallback(modo==="arranque"?fn:function(d){
-        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);
+        const e=mcEnTierra();
+        if(e) e.then(()=>mcScheduleIdle(fn,timeoutMs)); else fn(d);
       },{timeout:timeoutMs});
       return;
     }
@@ -8736,12 +8753,15 @@ const CLOUD_READS_QUE_LLENAN=[
 // Lo que contesta la nube repinta la app entera: con la ardilla de la carga en el aire, espera a que se pose. También
 // el acuse de lo subido, que llega algo más de un segundo después de lo bajado, y la lista de bancos, que lee Ajustes.
 // Y si falla, también: el aviso de que no hay conexión repinta igual.
+// A que él pare de deslizar solo espera lo bajado, que al llegar mira de quién es. Los bancos no: quien los pidió
+// puede haberse cerrado, y con otra cuenta dentro le cambiaría si tiene banco (Chatin, 25/12/2026).
 (function(){
+  const alVuelo={pushState:1,bankLinks:1};
   ["pullState","pullExpenses","pushState","bankLinks"].forEach(function(name){
     const real=cloud[name];
     if(typeof real!=="function") return;
-    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(mcEnTierra,function(e){
-      return Promise.resolve(mcEnTierra()).then(function(){ throw e; });
+    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(v=>mcEnTierra(v,alVuelo[name]),function(e){
+      return Promise.resolve(mcEnTierra(0,alVuelo[name])).then(function(){ throw e; });
     }); };
   });
 })();
@@ -9161,6 +9181,10 @@ function versionesDeGasto(s, faltan, rows){
   const porId=new Map(), ids=new Set(cand.map(function(e){ return e.id; }));
   (rows||[]).forEach(function(r){ if(r&&ids.has(r.id)) porId.set(r.id,r); });
   if(!porId.size) return out;
+  /* Si otro gasto ya ocupa en la nube la fecha, el importe y el comercio de la corrección, su alta se ignora
+     por repetida: borrar antes la fila vieja dejaba a la nube sin el gasto (Chatin, 24/12/2026). No se toca nada. */
+  const ocupada=function(e,fila){ return (rows||[]).some(function(r){ return !!r&&r.id!==e.id&&r.user_id===fila.user_id
+    &&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===Number(e.amount)&&(r.comercio||"")===(e.merchant||""); }); };
   const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
   cand.forEach(function(e){
     const fila=porId.get(e.id), nacio=fila?Date.parse(fila.created_at):NaN;
@@ -9172,7 +9196,7 @@ function versionesDeGasto(s, faltan, rows){
       return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
-      if(claves.some(function(k){ return at[k]>nacio; })) out.cambia.push(par);
+      if(claves.some(function(k){ return at[k]>nacio; })&&!ocupada(e,fila)) out.cambia.push(par);
       return;
     }
     // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
@@ -9184,7 +9208,7 @@ function versionesDeGasto(s, faltan, rows){
     let hora=0;
     puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
     if(!hora) return;
-    if(hora>nacio+VERSION_MARGEN_MS) out.gana.push(par); else out.pierde.push(e);
+    if(hora<=nacio+VERSION_MARGEN_MS) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(par);
   });
   return out;
 }
@@ -16713,22 +16737,27 @@ function mcCalentarCapa(el){
    Tampoco hay ya un tope de esperas: agotado, el ensayo se hacía igual, justo con el dedo puesto. */
 /* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
    gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
-let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+let _mcDedos=-1, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
 const _mcEnsayos=[];
 let _mcEnsayoGen=0;
 function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
     window.addEventListener("mc-splash-gone",function(){ _mcGestoMs=_mcEntradaMs=performance.now(); },{once:true});
+    // Inicio cuelga de este otro aviso: si al posarse ella él ya está deslizando, repinta cuando pare. La cifra ya es la buena.
+    addEventListener("mc-suelo",()=>mcEnCalma(()=>dispatchEvent(new Event("mc-posada"))));
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
     window.addEventListener("touchend",marca,o);
     window.addEventListener("touchcancel",marca,o);
     window.addEventListener("scroll",function(){ _mcGestoMs=performance.now(); },o);
+    document.addEventListener("visibilitychange",()=>{ while(document.hidden&&_mcCola[0]) _mcSale(); });
   }catch(e){}
 })();
 function mcGestoVivo(){ const ya=performance.now(); return _mcDedos>0||ya-_mcGestoMs<(ya-_mcEntradaMs<12000?2500:600); }
+// Lo mismo para lo que repinta al abrir (`mcEnCalma`), pero solo si él ya ha tocado (`_mcDedos` nace en -1): el scroll que hace sola la app no cuenta.
+function mcMoviendo(quieto){ const ya=performance.now(); return _mcDedos>=0&&ya-_mcEntradaMs<12000&&(_mcDedos>0||ya-_mcGestoMs<quieto); }
 function mcEnsayar(el){ if(_mcEnsayos.push(el)===1) mcEnsayaUno(_mcEnsayoGen); }
 // Cambia quien mira la app: la cola se vacía y el turno que quedara esperando ya no vale.
 function mcEnsayosFuera(){ _mcEnsayos.length=0; _mcEnsayoGen++; }
@@ -41201,7 +41230,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="2b33bcdd6154116e654e3cb4671fffc76d4dde5a0d8e6d9219c62a95d1e46991";
+var _rnSha="e37a706709ed6dd921ea596401dca09bbf6509fd362ec427a1ab889c9bae0865";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41613,7 +41642,8 @@ function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTu
     }).catch(function(){ setBankLinks(function(v){ return v||[]; }); }); };
     lee();
     window.addEventListener("mc-bank-links-changed",lee);
-    return function(){ window.removeEventListener("mc-bank-links-changed",lee); };
+    // El turno sube también al irse: lo pedido con la cuenta de antes no pinta sus bancos en la siguiente.
+    return function(){ vez++; window.removeEventListener("mc-bank-links-changed",lee); };
   },[uid]);
   // Botones de opción de los desplegables (tema, moneda, letra…). Los demás controles usan el
   // sistema de filas .set-row/.swx. Bajan de tamaño para no parecer listones (feedback 2026-07-18).
@@ -48948,6 +48978,22 @@ function receiptEveProducer(state,totals,now){
     return eve;
   };
 }
+/* LOS CARGOS DEL MES, UNA VEZ (24/12/2026). Inicio, Plan, el reparto, la despensa y el asistente piden lo mismo por su
+   lado: medido en su móvil, tres veces en los primeros 6 s y 100 ms de parón (el peor, al entrar en Gastos). Se guarda lo
+   último calculado mientras no cambie NADA del estado: la clave son todos sus campos, no una lista de los que se leen, para
+   que uno nuevo no deje una cifra vieja. Fuera solo quedan la hora de guardado, el histórico de saldos y los ajustes que
+   no son el perfil: `plan-recordado.test` comprueba que el cálculo no los lee. Además, el día (el suyo y el de Madrid), el
+   idioma y de quién es la cartera. Va aquí y no dentro para no mover la cuenta. Lo devuelto es compartido: no se modifica. */
+const _planMemo=[];
+planChargesMonth=(function(calcula){ return function(s,m,y,today){
+  s=s||{};
+  const k=[m,y,today,netWorthDay(),new Date().toDateString(),mcStateKey(),t("db_balloon_tag"),t("fj_income"),t("fj_transfer"),(s.settings||{}).profile];
+  Object.keys(s).forEach(function(c){ if(!/^(_savedAt|accountBalanceHistory|settings)$/.test(c)) k.push(c,s[c],(s[c]||{}).length); });
+  const i=_planMemo.findIndex(function(x){ return x.k.length===k.length&&x.k.every(function(v,n){ return v===k[n]; }); });
+  const x=i<0?{k:k,v:calcula(s,m,y,today)}:_planMemo.splice(i,1)[0];
+  _planMemo.unshift(x); _planMemo.splice(4);
+  return x.v;
+}; })(planChargesMonth);
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
@@ -51066,10 +51112,13 @@ function App(){
   // al volver a primer plano (visibilitychange). Solo hace algo en la app nativa (natPlugin+consumeGoto).
   /* Al volver de autorizar un banco: quita YA el cartel de los que la nube marca activos, sin esperar
      al sync de todos (ver `issuesTrasReconectar`). Si falla la consulta, no pasa nada: el sync de
-     detrás lo arregla como antes. */
+     detrás lo arregla como antes. La respuesta puede esperar a que él pare (`mcEnCalma`): si mientras
+     entró otra cuenta, esos bancos no son los suyos y su aviso se queda (Chatin, 25/12/2026). */
   const limpiaCartelReconectado=function(){
+    const quien=function(){ return ((sessionRef.current||{}).user||{}).id; }, u=quien(), o=stateRef.current._historyOwner;
     Promise.resolve().then(function(){ return cloud.bankLinks(); }).then(function(db){
       set(function(s){
+        if(quien()!==u||(o&&s._historyOwner!==o)) return s;
         const nx=issuesTrasReconectar(s.bankIssues, db);
         return nx===s.bankIssues ? s : Object.assign({}, s, { bankIssues:nx });
       });
@@ -55048,7 +55097,7 @@ mcScheduleIdle(function(){ mcLoadSentryDeferred(); }, 1800);
      de Inicio iban a saltos, y si la hoja le tapaba el botón no llegaba ni a volar. `mcAlPosarse` espera a esto. */
   function posada(){
     if(window.__mcVuelo===2) return; window.__mcVuelo=2;
-    try{ window.dispatchEvent(new Event("mc-posada")); }catch(e){}
+    try{ dispatchEvent(new Event("mc-suelo")); }catch(e){}
   }
   function quitar(){
     if(fuera) return; fuera=true;
