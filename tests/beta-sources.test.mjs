@@ -367,8 +367,24 @@ const recorte312=u=>{
 const MUDADOPESO=new Map([
   ["src/modules/10-app-components.js|BetaReviewPanel",{file:"src/lazy/panel-beta.js",function:"BetaReviewHoja"}],
   ["src/modules/13-hogar.js|HogarSection",{file:"src/lazy/compartido.js",function:"HogarSection"}],
+  ["src/modules/06-sync-brokers.js|Projection",{file:"src/lazy/proyeccion.js",function:"Projection"}],
+  ["src/modules/06-sync-brokers.js|TRSync",{file:"src/lazy/brokers.js",function:"TRSync"}],
+  ["src/modules/06-sync-brokers.js|MyInvestorSync",{file:"src/lazy/brokers.js",function:"MyInvestorSync"}],
+  ["src/modules/06-sync-brokers.js|BrokerApiSheet",{file:"src/lazy/brokers.js",function:"BrokerApiSheet"}],
+  ["src/modules/06-sync-brokers.js|BrokerApiCard",{file:"src/lazy/brokers.js",function:"BrokerApiCard"}],
+  ["src/modules/06-sync-brokers.js|BRK_API_UI",{file:"src/lazy/brokers.js",data:"BRK_API_UI"}],
+  ["src/modules/05-dialogs-inv.js|BrokerImport",{file:"src/lazy/brokers.js",function:"BrokerImport"}],
+  ["src/modules/05-dialogs-inv.js|BrokerFilePreview",{file:"src/lazy/brokers.js",function:"BrokerFilePreview"}],
+  ["src/modules/05-dialogs-inv.js|BROKER_FILE_CARDS",{file:"src/lazy/brokers.js",data:"BROKER_FILE_CARDS"}],
+  ["src/modules/02-ui-shared.js|shareMonthReport",{file:"src/lazy/informe.js",function:"informeMes"}],
+  ["src/modules/02-ui-shared.js|monthReportPreview",{file:"src/lazy/informe.js",function:"monthReportPreview"}],
+  ["src/modules/02-ui-shared.js|saveMonthReport",{file:"src/lazy/informe.js",function:"saveMonthReport"}],
+  // La hoja de «Pregúntame»: las citas por texto conservan el suyo; la última acababa en la función de detrás, que se queda.
+  ["src/modules/16-help-assistant.js|  /* El teclado móvil reduce visualViewport",{file:"src/lazy/ayuda.js",from:"  /* El teclado móvil reduce visualViewport",to:"  },[]);"}],
+  ["src/modules/16-help-assistant.js|  const sheetStyle=kbPad?",{file:"src/lazy/ayuda.js",from:"  const sheetStyle=kbPad?",to:"\"data-help-kb\":kbPad?\"1\":\"0\"},"}],
+  ["src/modules/16-help-assistant.js|        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",{file:"src/lazy/ayuda.js",from:"        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",to:"t(busy?\"help_wait\":\"help_send\")))\n"}],
 ]);
-const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+u.function)||u;
+const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+(u.function||u.data||u.from))||u;
 const limpieza129=u=>{
   if(!u||typeof u==="string")return u;
   if(u.function==="freqLabel"||u.data==="FREQ_LABEL"||u.data==="FREQ_OPTS"||(u.function==="Fijos"&&u.file==="src/modules/08-motor-bank.js"))return null;
@@ -17950,14 +17966,14 @@ test("las tres correcciones UI vigilan también sus reglas y lectores",()=>{
     ["inc-2709-12-cyber-fab","src/shell.html","height:58px;border-radius:50%;margin-top:-26px","height:58px;border-radius:50%;margin-top:-10px"],
     ["inc-2709-14-preguntar","src/shell.html","padding-bottom:calc(52px + var(--safe-bottom));","padding-bottom:calc(60px + var(--safe-bottom));"],
     ["inc-2709-14-preguntar","src/shell.html",".v4-sheet.aely-help-sheet{",".aely-help-sheet{"],
-    ["inc-2709-14-preguntar","src/modules/16-help-assistant.js","setKbPad(pad>24?Math.round(pad):0);","setKbPad(pad>240?Math.round(pad):0);"],
+    ["inc-2709-14-preguntar","src/lazy/ayuda.js","setKbPad(pad>24?Math.round(pad):0);","setKbPad(pad>240?Math.round(pad):0);"],
     ["inc-2709-10-perfil","src/modules/14-v4-screens.js","fullName:p.fullName||\"\"","fullName:\"\""],
     ["inc-2709-10-perfil","src/modules/14-v4-screens.js","empty?\" pr-val-empty\":\"\"","empty?\" empty\":\"\""],
     ["inc-2709-10-perfil","src/shell.html",".profile-row .pr-val.pr-val-empty{",".profile-row .pr-val.empty{"],
     // El CSS vigilado no pinta nada si el elemento deja de llevar la clase: el vínculo está
     // en el render, y renombrarla ahí no movía el digest (NO-GO del revisor a 4c97b43d).
     ["inc-2709-12-cyber-fab","src/modules/11-app-main.js","{className:\"botnav-fab\",","{className:\"botnav-mas\","],
-    ["inc-2709-14-preguntar","src/modules/16-help-assistant.js","{className:\"aely-help-composer\",","{className:\"aely-help-caja\","],
+    ["inc-2709-14-preguntar","src/lazy/ayuda.js","{className:\"aely-help-composer\",","{className:\"aely-help-caja\","],
   ];
   for(const [id,file,from,to] of cases){
     assert.ok(read(file).includes(from),id+": mutante debe cambiar fuente real");

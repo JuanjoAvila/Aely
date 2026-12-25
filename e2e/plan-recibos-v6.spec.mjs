@@ -154,11 +154,13 @@ test("«No es este recibo» → elegir otro cargo funciona aunque el sync ya esc
   await expect(paid.locator(".v4-paid").filter({ hasText: "Luz" })).toContainText("cargo de Sabadell");
 });
 
-test("«Aún no se ha cobrado» con la marca de pago del banco: el aviso dice que pasa a revisar", async ({ page }) => {
-  // Cargo con la marca del recibo y `paidYm` derivada: vetar el cargo no borra esa marca.
+/* La marca que dejó el propio cargo se va con él; antes se quedaba y el recibo salía pagado sin cargo detrás (24/12/2026). La de
+   otro día es otra confirmación: se conserva, y sin cargo del banco toca revisarla. */
+for (const [marca, dia, aviso] of [["del propio cargo", 14, "Luz vuelve a Por pagar"], ["de otro día", 12, "Luz pasa a Por revisar"]])
+test("«Aún no se ha cobrado» con una marca de pago " + marca + ": " + aviso, async ({ page }) => {
   const x1 = { id: "x1", merchant: "IBERDROLA CLIENTES SAU", date: "2026-10-14", amount: 47.9, ent: "sabadell", category: "otros", source: "ob", reciboId: "luz" };
   const luz = recibo("luz", "Luz", 48.2, 16);
-  luz.paymentProofs = { [YM]: prueba(luz, x1) }; luz.paidYm = YM; luz.paidDay = 14;
+  luz.paymentProofs = { [YM]: prueba(luz, x1) }; luz.paidYm = YM; luz.paidDay = dia;
   const recibos = await abrePlan(page, { accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 2000 }], fixed: [luz, recibo("agua", "Agua", 20, 25)], expenses: [x1] });
   const paid = recibos.getByTestId("plan-paid");
   await paid.getByRole("button", { name: /Ya pagados/ }).click();
@@ -167,7 +169,12 @@ test("«Aún no se ha cobrado» con la marca de pago del banco: el aviso dice qu
   await ficha.locator('[data-act="no-es"]').click();
   await ficha.locator('[data-act="aun-no"]').click();
   await expect(ficha).toHaveCount(0);
-  await expect(page.locator(".toast")).toHaveText("Luz pasa a Por revisar");
+  await expect(page.locator(".toast")).toHaveText(aviso);
+  if (dia === 14) {
+    await expect(recibos.getByTestId("plan-due").locator('[data-recibo="fixed_luz"]')).toContainText("Luz");
+    await expect(recibos.getByTestId("plan-review").locator('[data-review="unconf"]')).toHaveCount(0);
+    return;
+  }
   await expect(recibos.getByTestId("plan-review").locator('[data-review="unconf"]')).toContainText("Luz");
   await expect(recibos.getByTestId("plan-review").locator('[data-review="unconf"]')).toContainText("Sin cargo del banco");
 });

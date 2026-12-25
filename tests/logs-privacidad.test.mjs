@@ -33,13 +33,13 @@ let failed=0;
 async function t(name,fn){try{await fn();console.log("  ✓ "+name);}catch(e){failed++;console.log("  ✗ "+name+": "+e.message);}}
 const trDetail=(code="unknown",origin="unknown",snapshotAge="unknown")=>({schema:1,code,origin,snapshotAge});
 function trCard(x,bridge){
- const src=read("src/modules/06-sync-brokers.js"),start=src.indexOf("function TRSync("),end=src.indexOf("  const mappedN=",start),helper=src.indexOf("function trLogFailure(");
+ const src=read("src/modules/06-sync-brokers.js"),ficha=read("src/lazy/brokers.js"),start=ficha.indexOf("function TRSync("),end=ficha.indexOf("  const mappedN=",start),helper=src.indexOf("function trLogFailure(");
  assert.ok(start>=0&&end>start);
- if(helper>=0)vm.runInContext(src.slice(helper,start),x.c);
+ if(helper>=0)vm.runInContext(src.slice(helper,src.indexOf("/* LA PUERTA de los paneles")),x.c);
  let hook=0;const marks=[],effects=[];
  Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,trAuthExpiredSaved:()=>false,localStorage:{setItem:()=>{}}});
  Object.assign(x.c.window,{addEventListener(){},removeEventListener(){}}); // la ficha escucha si la sesión caduca con ella abierta
- vm.runInContext(src.slice(start,end)+"return {doSync,doLogin,doVerify};}\nglobalThis.card=TRSync({state:{investments:[]}});",x.c);
+ vm.runInContext(ficha.slice(start,end)+"return {doSync,doLogin,doVerify};}\nglobalThis.card=TRSync({state:{investments:[]}});",x.c);
  return {card:x.c.card,marks,effects};
 }
 for(const [status,phone,emit]of [[{authExpired:true,connected:true},false,true],[{connected:false},true,true],[{connected:false},false,false],[{connected:true},true,false],[null,true,false],[{},true,false]])await t("TR arranque: status="+JSON.stringify(status)+" teléfono="+phone,async()=>{
@@ -58,7 +58,7 @@ await t("TR tarjeta: brokerSuggest que lanza es client_error, sin falso sync_rej
 });
 await t("TR bundle generado contiene los productores y sanitizador EXACTOS de fuente",()=>{
  const built=read("public/index.html").replace(/\r\n/g,"\n"),src=read("src/modules/06-sync-brokers.js").replace(/\r\n/g,"\n"),normalizedCore=core.replace(/\r\n/g,"\n");
- const helpers=src.slice(src.indexOf("function trLogFailure("),src.indexOf("function TRSync("));assert.ok(helpers.includes("function trLogStartupStatus("));assert.ok(built.includes(helpers));
+ const helpers=src.slice(src.indexOf("function trLogFailure("),src.indexOf("/* LA PUERTA de los paneles"));assert.ok(helpers.includes("function trLogStartupStatus("));assert.ok(built.includes(helpers));
  const sanitizer=normalizedCore.slice(normalizedCore.indexOf("function mcLogEvent("),normalizedCore.indexOf("function mcSentryEvent("));assert.ok(built.includes(sanitizer));
 });
 await t("TR: el INSERT real conserva solo el contrato cerrado",async()=>{
@@ -91,7 +91,7 @@ await t("TR tarjeta: rechazo de sync se registra sin texto; éxito no emite erro
  for(const reject of [true,false]){const x=client(),{card,marks}=trCard(x,{sync:async()=>{if(reject)throw error();return {ok:true,positions:[],cash:0};}});await card.doSync();await new Promise(setImmediate);clean(x.rows);assert.equal(x.rows.length,reject?1:0);if(reject)assert.deepEqual(JSON.parse(x.rows[0].detail),trDetail("sync_rejected","tr_card_sync"));else assert.deepEqual(marks,["alive"]);}
 });
 await t("TR: best-effort, dedupe, tope20 y banco de pruebas permanecen",async()=>{
- const x=client();const helper=read("src/modules/06-sync-brokers.js"),a=helper.indexOf("function trLogFailure("),b=helper.indexOf("function TRSync(",a);assert.ok(a>=0&&b>a);vm.runInContext(helper.slice(a,b),x.c);
+ const x=client();const helper=read("src/modules/06-sync-brokers.js"),a=helper.indexOf("function trLogFailure("),b=helper.indexOf("/* LA PUERTA de los paneles",a);assert.ok(a>=0&&b>a);vm.runInContext(helper.slice(a,b),x.c);
  x.c.trLogFailure("tr_card_sync","auth_expired");x.c.trLogFailure("tr_card_sync","auth_expired");await new Promise(setImmediate);assert.equal(x.rows.length,1);
  x.c.cloud._evN=20;x.c.trLogFailure("broker_manual_sync","soft_fail");await new Promise(setImmediate);assert.equal(x.rows.length,1);
  const sandboxStart=core.indexOf("const CLOUD_WRITES="),sandboxEnd=core.indexOf("/* LA CUOTA DE DEUDA",sandboxStart);assert.ok(sandboxStart>=0&&sandboxEnd>sandboxStart);

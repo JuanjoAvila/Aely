@@ -7,12 +7,12 @@ import { planFromFiles } from "../scripts/relevant-tests.mjs";
 // salía tal cual en la tarjeta y TR no llegaba a pedir el código. Aquí se vigila el contrato
 // web↔puente y lo que pinta/manda la tarjeta; el HTTP real contra TR no se puede probar sin su cuenta.
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8").replace(/\r\n/g,"\n");
-const web=read("src/modules/06-sync-brokers.js"),core=read("src/modules/00-core.js");
+const web=read("src/modules/06-sync-brokers.js"),ficha=read("src/lazy/brokers.js"),core=read("src/modules/00-core.js");
 const java=read("android/app/src/main/java/com/micartera/app/TradeRepublicPlugin.java");
 let failed=0;
 async function t(name,fn){try{await fn();console.log("  ✓ "+name);}catch(e){failed++;console.log("  ✗ "+name+": "+e.message);}}
 
-const helpers=web.slice(web.indexOf("function trLogFailure("),web.indexOf("function TRSync("));
+const helpers=web.slice(web.indexOf("function trLogFailure("),web.indexOf("/* LA PUERTA de los paneles"));
 function mount(bridge){
   const events=[],sets={},c=vm.createContext({cloud:{logEvent:(k,m,d)=>{events.push(JSON.parse(d));}},localStorage:{setItem(){},getItem(){return null;},removeItem(){}}});
   vm.runInContext(helpers,c);
@@ -21,8 +21,8 @@ function mount(bridge){
   const init={1:"612345678",2:"1234",3:"5678"};
   Object.assign(c,{trBridge:()=>bridge,trPhoneSaved:()=>"",useEffect(){},markTrAuthExpired(){},markTrConnected(){},brokerSuggest:()=>null,t:k=>k,
     useState:initial=>{const i=hook++;return [i in init?init[i]:initial,v=>{sets[i]=v;}];}});
-  const s=web.indexOf("function TRSync("),e=web.indexOf("  const mappedN=",s);
-  vm.runInContext(web.slice(s,e)+"return {doLogin,doVerify,doSync};}\nglobalThis.card=TRSync({state:{investments:[]}});",c);
+  const s=ficha.indexOf("function TRSync("),e=ficha.indexOf("  const mappedN=",s);
+  vm.runInContext(ficha.slice(s,e)+"return {doLogin,doVerify,doSync};}\nglobalThis.card=TRSync({state:{investments:[]}});",c);
   return {card:c.card,events,sets,c};
 }
 const tick=()=>new Promise(r=>setImmediate(r));
@@ -58,8 +58,8 @@ function fichas(){
     TR_V2_CLIENT:{},t:k=>k,trErrKey:()=>"tr_err",trLogFailure(){log.push("fallo");},trAuthExpiredSaved:()=>false,markTrAuthExpired(){},trSignalStatus(){},
     markTrConnected(){log.push("conectado");},trNotifyApproved(k){log.push(k);},
     useState:i=>{const n=hook++;return [n===1?"612345678":n===2?"1234":n===3?"5678":i,v=>{if(n===9&&v)log.push("pinta");if(n===6&&v)log.push("error");}];}});
-  const a=web.indexOf("function TRSync("),z=web.indexOf("  const inpStyle=",a);
-  vm.runInContext(web.slice(a,z)+"return {doLogin,doVerify,disconnect,wait};}",c);
+  const a=ficha.indexOf("function TRSync("),z=ficha.indexOf("  const inpStyle=",a);
+  vm.runInContext(ficha.slice(a,z)+"return {doLogin,doVerify,disconnect,wait};}",c);
   const abre=()=>{hook=0;return vm.runInContext("TRSync({state:{investments:[]},set(){}})",c);};
   const contesta=async(what,r)=>{const i=espera.findIndex(x=>x.what===what);assert.ok(i>=0,"nadie espera "+what);espera.splice(i,1)[0].ok(r);await tick();await tick();};
   return {abre,contesta,log,espera};

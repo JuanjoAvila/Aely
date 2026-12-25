@@ -118,8 +118,10 @@ function ttEscena(raiz){
   return { raiz, $, $$, quieto, viva, espera, entre, ancho, alto, donde, ahora, trozo, confeti, corro, ella, vuelo, fin(){ vivo=false; ella.n++; ella.caja.remove(); } };
 }
 /* El estilo viaja con el trozo: quien no abre ni la bienvenida ni los tutoriales no lo descarga. */
-const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;color:var(--text);font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+// `clip` y no solo `hidden`: con `hidden`, el foco de un lector de pantalla en una hoja guardada abajo subía la capa y asomaba Inicio.
+const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:clip;color:var(--text);font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .tt .pag{position:absolute;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:contain;background:var(--bg);visibility:hidden;opacity:0;scrollbar-width:none}
+.tt :is(.tt-mov,.tt-mes0){position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 .tt .pag.on{visibility:visible;opacity:1;transition:opacity .22s var(--ease)}
 .tt .pag[data-p="Tut"]{padding:var(--safe-top) max(18px,50% - 262px) calc(26px + var(--safe-bottom))}
 .tt .pag[data-p="Tut"].on{animation:tt-entra .3s var(--ease)}
@@ -130,6 +132,18 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;color:var(-
 .tt .tt-si .tt-logo{outline:3px solid var(--mint);outline-offset:2px}
 .tt .tt-hoja{padding:10px 18px calc(22px + var(--safe-bottom))}
 .tt .tt-hoja .sub-push-h h1{flex:1;font-size:20px}
+.tt .tt-hoja :is(.v4-ficha-cat,.v4-cta,.v4-ob-stepper button,.cs-btn){text-align:center}
+.tt .tt-subs{position:relative;inset:auto;padding-bottom:60vh}
+.tt .tt-subs .page{display:block;height:auto;padding:0;overflow:visible;content-visibility:visible;pointer-events:none}
+.tt .tt-mov.corta .gx-head{position:static}
+.tt .cs-ardilla{display:none}
+.tt .tt-mes{position:relative;inset:auto;padding-bottom:70vh}
+.tt .desp-franja{padding:14px 16px 16px;border-top:1px solid color-mix(in srgb,var(--bellota) 30%,transparent);background:color-mix(in srgb,var(--bellota) 9%,transparent)}
+.tt .desp-t{font-size:16px;font-weight:700;line-height:1.35}
+.tt .desp-t b{color:var(--bellota);font-weight:800;white-space:nowrap}
+.tt .desp-s{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:3px}
+.tt .desp-franja .btn{width:auto;margin-top:12px;height:44px;padding:0 18px}
+.tt .tt-hoja .v4-ficha-concept{margin-bottom:14px}
 .tt .tt-per{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 0;text-align:center}
 .tt .tt-per h1{font-size:21px}
 .tt .tt-per p{color:var(--muted);font-size:15.5px;line-height:1.45;margin-bottom:8px}
