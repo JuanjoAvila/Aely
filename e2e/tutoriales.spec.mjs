@@ -306,8 +306,11 @@ test("Una deuda, de principio a fin: el alta, la cuota y amortizar se practican,
   await toca(page);
   await dice(page, "y elige");
   await toca(page);
-  await expect(capa("cuota").locator('[data-deuda="0"]')).toBeVisible();
-  await page.waitForTimeout(900);
+  const coche = capa("cuota").locator('[data-deuda="0"]');
+  await expect(coche).toBeVisible();
+  // La hoja crece al salir las deudas: la guía volvía a medir y devolvía el aro a «Deuda» (25/12/2026).
+  const [ax, ay] = await aro(page), c = await coche.boundingBox();
+  expect(ax > c.x && ax < c.x + c.width && ay > c.y && ay < c.y + c.height, "el aro pasa a «Coche»").toBe(true);
   await capa("cuota").locator('[data-deuda="0"]').click({ force: true });
   await expect(page.locator(".tt-plan .tt-amort")).toBeVisible({ timeout: 10_000 });
   await toca(page);

@@ -55,12 +55,12 @@ function ttGuia(S,o){
       const h=bien?l.map(e=>ahora(e).map(v=>v.toFixed(1)).join()).join(";"):""; n=h&&h===antes?n+1:0; antes=h;
       if(n>=3) return true; if(performance.now()-t0>1600) return bien;
       await new Promise(r=>requestAnimationFrame(r)); if(!S.viva()||!T) return false; } };
-  const luces=p=>{ let F=mide(p.foco(),p.m,p.r);if(p.capa)F={x:-1,y:F.y+(p.m??8),w:ancho()+2,h:alto()-F.y+60,r:27};return[F,p.aro?mide(p.aro(),p.am??5,p.ar??18):F]; };
+  const luces=p=>{ let F=mide(p.foco(),p.m,p.r);if(p.capa)F={x:-1,y:F.y+(p.m??8),w:ancho()+2,h:alto()-F.y+60,r:27};const s=T.sena;return[F,s&&s[0].isConnected?mide(...s):p.aro?mide(p.aro(),p.am??5,p.ar??18):F]; };
   /* Lo de la app puede moverse con el paso ya puesto (al escribir el concepto, la hoja saca las subcategorías y crece): la luz va detrás. */
   const persigue=(p,id)=>{ let antes="";const tic=()=>{ if(id!==G||!S.viva())return;setTimeout(tic,140);if(!listo)return;const e=[].concat(p.foco(),p.aro?p.aro():[]);if(!e.every(x=>x&&x.isConnected))return;
       const [F,A]=luces(p),h=[F.x,F.y,F.w,F.h,A.x,A.y,A.w,A.h].map(Math.round).join();if(antes&&h!==antes)T.mueve=1;else if(T.mueve){ T.mueve=0;lleva(F,260);T.aro=A;ponAro(A);apunta(A); }antes=h; };tic(); };
   /* de un paso a otro */
-  async function pasa(i){ const id=++G,p=T.pasos[i],vale=()=>id===G&&S.viva();iP=i;ella.baja(120);await calla();if(!vale())return;
+  async function pasa(i){ const id=++G,p=T.pasos[i],vale=()=>id===G&&S.viva();iP=i;T.sena=null;ella.baja(120);await calla();if(!vale())return;
     if(p.capa!==T.capa){ T.capa=p.capa;o.abre(p.capa); }
     if(p.pag!==T.pag){ T.pag=p.pag;o.ir(p.pag); }
     if(p.antes)p.antes();
@@ -93,7 +93,8 @@ function ttGuia(S,o){
   const alBajar=e=>{ clearTimeout(tMan);if(T&&listo&&T.pasos[iP].manten&&!e.target.closest(".boc,.foco"))tMan=setTimeout(()=>{ if(T&&listo)T.pasos[iP].toca(e.target); },GX_LARGA_MS); }, alSoltar=()=>clearTimeout(tMan);
   raiz.addEventListener("pointerdown",alBajar,true);["pointerup","pointercancel"].forEach(n=>raiz.addEventListener(n,alSoltar,true));raiz.addEventListener("contextmenu",e=>{ if(T)e.preventDefault(); });
   raiz.addEventListener("click",alTocar,true);document.addEventListener("keydown",alPulsar,true);
-  const marca=(e,m=4,r=20)=>{ const A=T.aro=mide(e,m,r);ponAro(A);ella.toque();apunta(A);quietud(); };
+  /* Se recuerda lo señalado: si al tocar crece la hoja, `persigue` vuelve a medir y devolvía el aro al del principio del paso. */
+  const marca=(e,m=4,r=20)=>{ T.sena=[e,m,r];const A=T.aro=mide(e,m,r);ponAro(A);ella.toque();apunta(A);quietud(); };
   const empieza=(id,juego,q={})=>{ clearTimeout(tId);T={id,puntos:juego.puntos,pasos:juego.pasos,suelto:q.suelto,capa:undefined,pag:undefined};raiz.classList.add("guia");return pasa(q.desde||0); };
   /* quita la guía sin dejar rastro */
   const recoge=()=>{ G++;T=null;listo=false;clearTimeout(tId);raiz.classList.remove("guia");foco.classList.remove("on");aro.classList.remove("on","ya");bocC.getAnimations().forEach(a=>a.cancel());bocC.style.opacity=0;boc.classList.remove("on");o.abre(undefined); };
