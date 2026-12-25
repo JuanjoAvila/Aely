@@ -300,7 +300,7 @@ function BizumConceptoHoja({state,set,bloqueada}){
             React.createElement("div",{className:"row",style:{display:"flex",justifyContent:"space-between",gap:8}},
               React.createElement("span",null,React.createElement("b",null,comercioVisto(e,state.merchantAlias)||e.merchant||"—"),
                 React.createElement("small",{className:"meta",style:{display:"block"}},meta)),
-              React.createElement("span",{className:"num"},"−"+eur(Math.abs(e.amount)))),
+              React.createElement("span",{className:"num",style:{whiteSpace:"nowrap",flexShrink:0}},"−"+eur(Math.abs(e.amount)))),
             React.createElement("input",{className:"af-in ask-in",type:"text",maxLength:NOTE_MAX,"data-testid":"bizum-concepto-in",
               placeholder:t("bz_c_ph"),"aria-label":t("bz_c_ph"),value:textos[e.id]||"",
               onChange:function(ev){ const v=ev.target.value; setTextos(function(p){ const n=Object.assign({},p); n[e.id]=v; return n; }); },

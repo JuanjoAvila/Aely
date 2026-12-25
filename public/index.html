@@ -3508,6 +3508,7 @@
   .rpt-nm{grid-area:n;min-width:0;font-size:15px;font-weight:700;line-height:1.5;overflow-wrap:anywhere;align-self:end;}
   .rpt-sub{grid-area:s;min-width:0;font-size:12.5px;font-weight:500;line-height:1.5;color:var(--muted);margin-top:2px;align-self:start;}
   .rpt-sub.go{color:var(--mint-ink,var(--mint));font-weight:700;}
+  .rpt-sub.neg{color:var(--coral);font-weight:700;}
   .rpt-am{grid-area:a;font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap;}
   .rpt-am.q{color:var(--muted);}
   .rpt-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tan);margin-right:6px;vertical-align:1px;}
@@ -38681,7 +38682,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     const mesFila=d.months!=null&&typeof d.asOf==="number"&&d.asOf>ymNow()?d.asOf%12:hoy.m-1;
     const sinConc=typeof pagoConflictosDe==="function"&&pagoConflictosDe(state,"d",d.id).length>0;
     let sub, subCls="", subTest, l, amCls=tipo==="hecha"?"q":"";
-    if(sinConc){ sub=t("pg_sin_conciliar"); subCls="go"; subTest="debt-sin-conciliar"; }
+    if(sinConc){ sub=t("pg_sin_conciliar"); subCls="neg"; subTest="debt-sin-conciliar"; }
     else if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
     else if(tipo==="pend"&&x&&x.parcial){ sub=pr6ParcialPartes(x.parcial).join(" · "); subTest="debt-parcial"; }
     else if(desc&&desc.amt>0){ sub=tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")}); subTest="debt-descuento"; }
@@ -38720,6 +38721,10 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
           React.createElement("div",{className:"vj-cobro-t"}, titulo),
           meta&&React.createElement("div",{className:"meta"}, meta),
           React.createElement("div",{className:"vj-cobro-amt neg"}, "-"+amtStr),
+          React.createElement("div",{style:{marginBottom:12}}, pr.opciones.map(function(o){
+            const d=(state.debts||[]).find(function(x){ return x.id===o.id; }), p=d&&deudaPagoPasa(d,pr.e.amount);
+            return p&&React.createElement("div",{key:o.id,"data-testid":"deuda-pago-pasa"}, multi?o.name+": "+eur(p.de)+" → "+eur(p.a):tf("vj_deuda_pasa",{a:eur(p.de),b:eur(p.a)}));
+          })),
           React.createElement("div",{className:"vj-cobro-btns"},
             multi
               ? pr.opciones.map(function(o){
@@ -39557,6 +39562,12 @@ function deudaDevuelve(x,cent,antes){
   }
   return nd;
 }
+/* Lo que hará el «Sí»: la tarjeta lo enseña antes del toque y `deudaAplicarPropuesta` hace esto mismo (encargo 367b). */
+function deudaPagoPasa(d, amount){
+  const bal=debtBalance(d), amt=Math.min(+(vjCents(amount)/100).toFixed(2), bal);
+  const upd=amt>0?deudaAmortizada(d, bal, amt):d;
+  return {de:bal, a:debtBalance(upd), amt:amt, upd:upd};
+}
 function deudaAplicarPropuesta(state, e, debtId){
   if(!state||!e||!e.id||!debtId) return state;
   if(pagoYaContado(state,e.id)) return state;
@@ -39565,9 +39576,7 @@ function deudaAplicarPropuesta(state, e, debtId){
   e=viva;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
   if(!d) return state;
-  const bal=debtBalance(d), amt=Math.min(+(vjCents(e.amount)/100).toFixed(2), bal);
-  if(!(amt>0)) return state;
-  const upd=deudaAmortizada(d, bal, amt);
+  const {amt, upd}=deudaPagoPasa(d, e.amount);
   if(upd===d) return state;
   const ahora=Date.now();
   const debts=(state.debts||[]).map(function(x){ return x.id===debtId?upd:x; });
@@ -41343,7 +41352,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="25f55cb39917e19fb12efe9e5a207c9944181018706490c6302285ea390fbf6d";
+var _rnSha="a51187ae0c9a9678fd6af8981bdc0248f83938623e2245712ec97a1eeb2d139c";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

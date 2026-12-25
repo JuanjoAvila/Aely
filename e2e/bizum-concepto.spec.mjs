@@ -35,6 +35,17 @@ test("un Bizum enviado sin concepto: pregunta una vez y guarda lo escrito sin to
   await expect(hoja(page)).toHaveCount(0);
 });
 
+test("a 412 px el importe sale entero en una línea, también con un nombre largo", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await abre(page, [biz("bzl", { amount: 1234.56, merchant: "Bizum a Maria Antonia Fernandez de la Vega Montalban", obName: "Bizum a Maria Antonia Fernandez de la Vega Montalban" })]);
+  await expect(hoja(page)).toBeVisible({ timeout: 10_000 });
+  const im = hoja(page).locator(".bz-c-fila .num");
+  await expect(im).toHaveText(/1\.?234,56/);
+  const m = await im.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return { lineas: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, der: el.getBoundingClientRect().right, ancho: innerWidth }; });
+  expect(m.lineas).toBe(1);
+  expect(m.der).toBeLessThanOrEqual(m.ancho);
+});
+
 test("«No lo sé» o cerrar: no se vuelve a preguntar al recargar", async ({ page }) => {
   await abre(page, [biz("bzb")]);
   await expect(hoja(page)).toBeVisible({ timeout: 10_000 });

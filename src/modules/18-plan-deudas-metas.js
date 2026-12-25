@@ -397,7 +397,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     const mesFila=d.months!=null&&typeof d.asOf==="number"&&d.asOf>ymNow()?d.asOf%12:hoy.m-1;
     const sinConc=typeof pagoConflictosDe==="function"&&pagoConflictosDe(state,"d",d.id).length>0;
     let sub, subCls="", subTest, l, amCls=tipo==="hecha"?"q":"";
-    if(sinConc){ sub=t("pg_sin_conciliar"); subCls="go"; subTest="debt-sin-conciliar"; }
+    if(sinConc){ sub=t("pg_sin_conciliar"); subCls="neg"; subTest="debt-sin-conciliar"; }
     else if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
     else if(tipo==="pend"&&x&&x.parcial){ sub=pr6ParcialPartes(x.parcial).join(" · "); subTest="debt-parcial"; }
     else if(desc&&desc.amt>0){ sub=tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")}); subTest="debt-descuento"; }
@@ -436,6 +436,10 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
           React.createElement("div",{className:"vj-cobro-t"}, titulo),
           meta&&React.createElement("div",{className:"meta"}, meta),
           React.createElement("div",{className:"vj-cobro-amt neg"}, "-"+amtStr),
+          React.createElement("div",{style:{marginBottom:12}}, pr.opciones.map(function(o){
+            const d=(state.debts||[]).find(function(x){ return x.id===o.id; }), p=d&&deudaPagoPasa(d,pr.e.amount);
+            return p&&React.createElement("div",{key:o.id,"data-testid":"deuda-pago-pasa"}, multi?o.name+": "+eur(p.de)+" → "+eur(p.a):tf("vj_deuda_pasa",{a:eur(p.de),b:eur(p.a)}));
+          })),
           React.createElement("div",{className:"vj-cobro-btns"},
             multi
               ? pr.opciones.map(function(o){

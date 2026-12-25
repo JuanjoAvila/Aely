@@ -341,6 +341,12 @@ function deudaDevuelve(x,cent,antes){
   }
   return nd;
 }
+/* Lo que hará el «Sí»: la tarjeta lo enseña antes del toque y `deudaAplicarPropuesta` hace esto mismo (encargo 367b). */
+function deudaPagoPasa(d, amount){
+  const bal=debtBalance(d), amt=Math.min(+(vjCents(amount)/100).toFixed(2), bal);
+  const upd=amt>0?deudaAmortizada(d, bal, amt):d;
+  return {de:bal, a:debtBalance(upd), amt:amt, upd:upd};
+}
 function deudaAplicarPropuesta(state, e, debtId){
   if(!state||!e||!e.id||!debtId) return state;
   if(pagoYaContado(state,e.id)) return state;
@@ -349,9 +355,7 @@ function deudaAplicarPropuesta(state, e, debtId){
   e=viva;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===debtId; });
   if(!d) return state;
-  const bal=debtBalance(d), amt=Math.min(+(vjCents(e.amount)/100).toFixed(2), bal);
-  if(!(amt>0)) return state;
-  const upd=deudaAmortizada(d, bal, amt);
+  const {amt, upd}=deudaPagoPasa(d, e.amount);
   if(upd===d) return state;
   const ahora=Date.now();
   const debts=(state.debts||[]).map(function(x){ return x.id===debtId?upd:x; });

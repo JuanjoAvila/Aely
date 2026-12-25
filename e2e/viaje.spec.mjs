@@ -133,7 +133,7 @@ test("Viaje › Bizum de salida con nombre y genérico sin nombre desde el banco
 test("Deudas › propuesta de pago genérico sin nombre deja la deuda en 0", async ({ page }) => {
   const ym = new Date().getFullYear() * 12 + new Date().getMonth();
   const debts = [
-    { id: "d_ana", ent: "familia", name: "Ana", value: 30, original: 30, monthly: 30, asOf: ym, startDay: "2026-11-01", account: "banco_a", day: 25 },
+    { id: "d_ana", ent: "familia", name: "Ana", value: 30, original: 30, monthly: 0, asOf: ym, startDay: "2026-11-01", account: "banco_a", day: 25 },
   ];
   const ex = [
     { id: "dm1", date: "2026-11-20T12:00:00+01:00", amount: 30, merchant: "Movimiento", category: "otros", source: "manual", ent: "Banco Demo" },
@@ -157,7 +157,7 @@ const guardado = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("
 
 test("Deudas › confirmar un pago enseña «Deshacer», que devuelve la deuda y deja aceptar otra vez", async ({ page }) => {
   const ym = new Date().getFullYear() * 12 + new Date().getMonth();
-  const debts = [{ id: "d_ana", ent: "familia", name: "Ana", value: 100, original: 100, monthly: 100, asOf: ym, startDay: "2026-11-01", account: "banco_a", day: 25 }];
+  const debts = [{ id: "d_ana", ent: "familia", name: "Ana", value: 100, original: 100, monthly: 0, asOf: ym, startDay: "2026-11-01", account: "banco_a", day: 25 }];
   const ex = [{ id: "du1", date: "2026-11-20T12:00:00+01:00", amount: 30, merchant: "Bizum a Ana", category: "otros", source: "manual", ent: "Banco Demo" }];
   await seedLoggedInDashboard(page, { debts, expenses: ex });
   await page.goto("/");
@@ -167,6 +167,8 @@ test("Deudas › confirmar un pago enseña «Deshacer», que devuelve la deuda y
   await page.locator('.v4-seg-btn').filter({ hasText: /Deudas|Debts|Deutes/i }).click();
   const card = page.getByTestId("deuda-pago");
   await expect(card).toHaveCount(1);
+  // Lo que va a pasar se lee ANTES del toque (encargo 367b).
+  await expect(card.getByTestId("deuda-pago-pasa")).toHaveText(/^Debes 100,00\s€ → 70,00\s€$/);
   await card.locator('[data-act="deuda-pago-si"]').click();
   await expect(card).toHaveCount(0);
   await expect.poll(async () => (await guardado(page)).debts[0].value).toBe(70);
@@ -179,6 +181,26 @@ test("Deudas › confirmar un pago enseña «Deshacer», que devuelve la deuda y
   await expect(card).toHaveCount(1);
   await card.locator('[data-act="deuda-pago-si"]').click();
   await expect.poll(async () => (await guardado(page)).debts[0].value).toBe(70);
+});
+
+test("Deudas › el Bizum genérico que casa con dos deudas dice cómo queda cada una, y con cuota mensual no se propone", async ({ page }) => {
+  const ym = new Date().getFullYear() * 12 + new Date().getMonth();
+  const deuda = (id, name, o) => Object.assign({ id, ent: "familia", name, value: 30, original: 30, monthly: 0, asOf: ym, startDay: "2026-11-01", account: "banco_a" }, o);
+  const debts = [deuda("d_ana", "Ana"), deuda("d_marta", "Marta"), deuda("d_luis", "Luis", { value: 300, original: 300, monthly: 100, day: 25 })];
+  const ex = [
+    { id: "g1", date: "2026-11-20T12:00:00+01:00", amount: 30, merchant: "Movimiento", category: "otros", source: "manual", ent: "Banco Demo" },
+    { id: "g2", date: "2026-11-21T12:00:00+01:00", amount: 100, merchant: "Bizum a Luis", category: "otros", source: "manual", ent: "Banco Demo" },
+  ];
+  await seedLoggedInDashboard(page, { debts, expenses: ex });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn').filter({ hasText: /Deudas|Debts|Deutes/i }).click();
+  const card = page.getByTestId("deuda-pago");
+  await expect(card).toHaveCount(1);
+  await expect(card).not.toContainText("Luis");
+  await expect(card.getByTestId("deuda-pago-pasa")).toHaveText([/^Ana: 30,00\s€ → 0,00\s€$/, /^Marta: 30,00\s€ → 0,00\s€$/]);
 });
 
 test("Viaje › confirmar un pago enseña «Deshacer», que quita solo ese pago y deja aceptar otra vez", async ({ page }) => {
@@ -214,8 +236,8 @@ test("Viaje › confirmar un pago enseña «Deshacer», que quita solo ese pago 
 
 test("Conflicto sin conciliar: marca en lista y ficha de Deudas y Viaje, abre la hoja de elección con cifras exactas y resuelve", async ({ page }) => {
   const YM = new Date().getFullYear() * 12 + new Date().getMonth();
-  const d1 = { id: "d1", name: "Ana", value: 70, original: 100, monthly: 30, asOf: YM, startDay: "2026-11-10", account: "banco_a" };
-  const d2 = { id: "d2", name: "Marta", value: 70, original: 100, monthly: 30, asOf: YM, startDay: "2026-11-10", account: "banco_a" };
+  const d1 = { id: "d1", name: "Ana", value: 70, original: 100, monthly: 0, asOf: YM, startDay: "2026-11-10", account: "banco_a" };
+  const d2 = { id: "d2", name: "Marta", value: 70, original: 100, monthly: 0, asOf: YM, startDay: "2026-11-10", account: "banco_a" };
   const vConf = {
     id: "vjc", name: "Lisboa", emoji: "✈️", people: ["Yo", "Ana"],
     expenses: [{ id: "x1", desc: "Cena", amount: 60, payer: "Ana", parts: ["Yo", "Ana"], date: "2026-11-15T20:00:00" }],
@@ -243,12 +265,17 @@ test("Conflicto sin conciliar: marca en lista y ficha de Deudas y Viaje, abre la
   // 1) Lista de Deudas: «Sin conciliar» visible antes de abrir la ficha
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   await page.locator('.v4-seg-btn').filter({ hasText: /Deudas|Debts|Deutes/i }).click();
-  await expect(page.getByTestId("debt-sin-conciliar").first()).toBeVisible();
+  const marca = page.getByTestId("debt-sin-conciliar").first();
+  await expect(marca).toBeVisible();
+  // Es un aviso: del mismo color en la lista que en la ficha (salía en verde aquí y en rojo dentro, encargo 367b).
+  const color = (el) => getComputedStyle(el).color;
+  const enLista = await marca.evaluate(color);
 
   // 2) Ficha de Ana: aviso con cargo, importe y sitios + abrir hoja de elección
   await page.locator('[data-debt-id="d1"][data-act="debt-open"]').click();
   const aviso = page.getByTestId("pago-conflicto-aviso");
   await expect(aviso).toBeVisible();
+  expect(enLista).toBe(await page.getByTestId("plan-deuda-ficha").getByTestId("debt-sin-conciliar").evaluate(color));
   await expect(aviso).toContainText("Bizum a Ana");
   await expect(aviso).toContainText("30");
   await expect(aviso).toContainText("Ana");

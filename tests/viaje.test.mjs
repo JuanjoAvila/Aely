@@ -1073,6 +1073,14 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     const m=sincroniza(A,B,"u").out;
     assert.equal(saldo(m,"d_ana"),180); assert.equal(c.deudaPropuestas(m).length,4);
   });
+  // Punto 3: la tarjeta enseña lo mismo que luego hace el «Sí».
+  test("367b 3: lo que enseña la tarjeta es lo que queda al confirmar, sin bajar de 0",()=>{
+    for(const [val,amt,de,a] of [[300,100,300,200],[20,30,20,0],[0.3,0.1,0.3,0.2]]){
+      const d=deuda("d_ana","Ana",val), s=est([d],[bz("b1",amt)]), pasa=c.deudaPagoPasa(d,amt);
+      same([pasa.de,pasa.a],[de,a]);
+      assert.equal(saldo(c.deudaAplicarPropuesta(s,s.expenses[0],"d_ana"),"d_ana"),a);
+    }
+  });
   /* 367b: siguiente bloque */
 }
 
