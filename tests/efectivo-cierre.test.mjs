@@ -261,5 +261,17 @@ t("quien deja de tener cuenta diaria a mitad de mes también cierra ese mes", ()
   assert.deepEqual(valores(ctx.reconcileTR(s)), [80, 470]);
 });
 
+t("sin diaria: el sobre creado antes de cerrar el mes pasado se queda en lo contado", () => {
+  // 25/12/2026: los 100 se cuentan hoy, y los 20 del mes pasado ya no estaban en la cartera. El cierre los volvía a restar.
+  const s = sinDiaria({ anchor: prev.key, expenses: [gasto(prev, 20)] });
+  s.accounts = s.accounts.filter((a) => a.ent !== "efectivo");
+  const con = ctx.ensureEfectivoAccount(s, 100);
+  const ve = (x) => ctx.saldoCuentaMostrada(cuenta(x, "efectivo"), ctx.insumosSaldoGasto(x));
+  assert.equal(ve(con), 100);
+  const ns = ctx.reconcileTR(JSON.parse(JSON.stringify(con)));
+  assert.equal(ve(ns), 100);
+  assert.equal(cuenta(ns, "sabadell").value, 470, "los recibos del mes sí se cierran");
+});
+
 if (failed) { console.error("\nefectivo-cierre: " + failed + " fallo(s)"); process.exit(1); }
 console.log("efectivo-cierre: OK");

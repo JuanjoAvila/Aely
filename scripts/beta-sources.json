@@ -2682,6 +2682,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -5393,6 +5409,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -7934,6 +7966,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -11680,6 +11728,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -14221,6 +14285,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -14921,6 +15001,214 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDeRecibo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboVetado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoIdentidad"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentIdentity"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
       }
     ],
     "auditoria": {
@@ -17298,6 +17586,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -17972,6 +18276,214 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDeRecibo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboVetado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoIdentidad"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentIdentity"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
       }
     ]
   },
@@ -21885,6 +22397,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "metaTieneAportes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -24316,6 +24844,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -26842,6 +27386,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -30563,6 +31123,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -32124,6 +32708,130 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -33657,6 +34365,154 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -35187,6 +36043,134 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncNum"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -38265,6 +39249,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncConMias"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "edge": [
@@ -39092,6 +40100,206 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "huellaTr"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDeRecibo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboVetado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoIdentidad"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentIdentity"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
       }
     ],
     "unidades": true
@@ -41704,6 +42912,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -44527,6 +45759,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -46544,6 +47800,206 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDeRecibo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboVetado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoIdentidad"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentIdentity"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
       }
     ],
     "unidades": true
@@ -49357,6 +50813,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -50085,6 +51697,214 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDeRecibo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboVetado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoIdentidad"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentIdentity"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
       }
     ]
   },
@@ -55035,6 +56855,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -57500,6 +59336,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -60026,6 +61878,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "native": [
@@ -62498,6 +64366,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -64956,6 +66840,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "edge": [
@@ -68370,6 +70270,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "REPARTO_VIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "edge": [
@@ -70537,6 +72453,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -74581,6 +76521,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "edge": [
@@ -76973,6 +78929,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -79271,6 +81251,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -82990,6 +84986,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -84891,6 +86903,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -89246,6 +91274,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "edge": [
@@ -89927,6 +91971,214 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "startOfMonth"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accFixed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "inicioDeMesMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cargoDeRecibo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboVetado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reciboNoIdentidad"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentIdentity"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
       }
     ],
     "edge": [
@@ -91834,6 +94086,158 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -94727,6 +97131,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -97309,6 +99737,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -99035,6 +101619,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -100721,6 +103461,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -102528,6 +105424,158 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -104476,6 +107524,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -107790,6 +110866,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -113315,6 +116415,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -114957,6 +118081,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -116907,6 +120187,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -121188,6 +124484,158 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "native": [
@@ -123437,6 +126885,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -126571,6 +130043,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -128846,6 +132334,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -130750,6 +134262,158 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "native": [
@@ -132963,6 +136627,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -140144,6 +143832,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -144434,6 +148138,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -147228,6 +150948,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -149140,6 +152884,158 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "native": [
@@ -155206,6 +159102,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -158293,6 +162213,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "edge": [
@@ -159994,6 +163938,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -161768,6 +165868,130 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "edge": [
@@ -163634,6 +167858,134 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -166532,6 +170884,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -169739,6 +174115,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -172574,6 +176974,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -175390,6 +179814,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -178232,6 +182680,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -180665,6 +185137,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_metaAportesMemo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -183512,6 +188000,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncAsentado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -186350,6 +190862,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -189199,6 +193727,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -192136,6 +196688,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -197402,6 +201978,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -200588,6 +205188,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -203242,6 +207866,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -205539,6 +210187,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -208126,6 +212798,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -210306,6 +215002,146 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "edge": [
@@ -213165,6 +218001,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -215329,6 +220181,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -217016,6 +221892,154 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "native": [
@@ -220669,6 +225693,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -222346,6 +227394,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -225883,6 +231087,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       }
     ],
     "unidades": true
@@ -228645,6 +233869,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       }
     ],
     "unidades": true
@@ -231149,6 +236393,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -234437,6 +239705,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -235962,6 +241254,146 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -238619,6 +244051,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -241308,6 +246764,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -243314,6 +248794,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -245996,6 +251500,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -247618,6 +253146,162 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accDaily"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -249757,6 +255441,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -252381,6 +258089,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -255126,6 +260858,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -257636,6 +263392,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -260158,6 +265938,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -263703,6 +269507,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -267272,6 +273100,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -270904,6 +276756,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -274234,6 +280102,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -277905,6 +283797,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -280588,6 +286504,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -283973,6 +289905,22 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -286098,6 +292046,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
       }
     ],
     "unidades": true
@@ -288477,6 +294445,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
       }
     ],
     "unidades": true
@@ -290297,6 +296281,130 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -292603,6 +298711,154 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true
@@ -294409,6 +300665,130 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -296881,6 +303261,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
       }
     ],
     "unidades": true
@@ -299110,6 +305506,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -301003,6 +307423,130 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -304737,6 +311281,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -305832,6 +312400,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -307237,6 +313829,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -310087,6 +316703,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -312598,6 +319238,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -315054,6 +321718,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -317633,6 +324321,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -320064,6 +326776,126 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
       }
     ],
     "unidades": true
@@ -322882,6 +329714,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
       }
     ],
     "unidades": true
@@ -324565,6 +331421,154 @@
       {
         "file": "src/modules/00-core.js",
         "data": "GOAL_AVISOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saquesAlDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueRestaSolo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saqueApunta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pagaSaque"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "insumosSaldoGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "llevaNetoDeBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsCash"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "ahoraDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "nominaYaEntro"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInject"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasEstimadas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDelMesPorBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastoDelSobre"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasPendientes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaDelNetoDeBanco"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseBankEnts"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "lastWorkingDay"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensasReales"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "roundupOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "savebackOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "filasRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "isCardSpend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "spareOf"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "filasRecompensaCache"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "RECOMPENSA_POR_NOMBRE"
       }
     ],
     "unidades": true

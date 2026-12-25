@@ -444,6 +444,8 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    // Un saque borrado o corregido, aquí o en el otro móvil, mueve también el sobre (`saquesAlDia`, 00).
+    if(next.expenses!==prev.expenses||next.accounts!==prev.accounts||next.deleted!==prev.deleted) next=saquesAlDia(next);
     // Solo la lectura que acaba de llegar recién abierta la app. Después de los gemelos, que pueden rehacer filas.
     const lee=edited?null:next[cloudMergeKey.current];
     if(lee&&lee!==prev[cloudMergeKey.current]&&lee.read.conserva) next=goalSyncKeepEqual(prev,next);
