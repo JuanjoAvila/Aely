@@ -1017,6 +1017,17 @@
   .v4-legend-btn{position:relative;padding:6px 0;justify-self:start;}
   .v4-legend-btn::after{content:"";position:absolute;inset:-6.5px -8px;}
   .v4-legend:has(>.v4-legend-btn){display:grid;grid-template-columns:1fr 1fr;row-gap:4px;column-gap:18px;}
+  /* Cartera, «Patrimonio neto»: una línea por cosa a todo el ancho, punto y nombre a la izquierda e
+     importe a la derecha (lo pidió el dueño, 25/12/2026). Solo esta leyenda lleva .v4-legend-lineas:
+     la de Inversiones (06) sigue igual. Las reglas de arriba se quedan porque las citan los ámbitos
+     de pruebas-beta. */
+  .v4-legend.v4-legend-lineas:has(>.v4-legend-btn){display:flex;flex-direction:column;gap:2px;}
+  .v4-legend-lineas>.v4-legend-btn{display:flex;width:100%;justify-self:stretch;}
+  .v4-legend-lineas .v4-legend-nom{margin-right:auto;padding-right:12px;}
+  /* Las deudas no son botón: misma línea, en gris, con el punto coral de lo que se debe. El relative las
+     pinta encima de la zona táctil de Bienes, que baja 6,5 px y apagaba Bienes al tocar aquí (25/12/2026). */
+  .v4-legend-deuda{position:relative;display:flex;align-items:center;width:100%;padding:6px 0;color:var(--muted);font-size:12.5px;font-weight:650;}
+  .v4-legend-deuda b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;flex:none;}
   .v4-seg{display:flex;gap:4px;background:var(--sur);border:1px solid var(--line-soft);border-radius:16px;padding:4px;margin-bottom:14px;}
   .v4-seg-btn{flex:1;min-height:46px;border-radius:12px;font-size:13.5px;font-weight:700;color:var(--muted);padding:6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
   .v4-paid-fold{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:12px 4px;margin-top:8px;background:transparent;border:0;border-top:1px solid var(--line);color:var(--text);font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;}
@@ -4022,6 +4033,8 @@
   html.mc-ancho .v4-cartera-cols>*{display:block;grid-column:2;min-width:0;}
   html.mc-ancho .v4-cartera-cols>[data-bloque="cuentas"]{grid-column:1;grid-row:1/span 2;}
   html.mc-ancho .v4-legend:has(>.v4-legend-btn){display:flex;column-gap:28px;}
+  /* En tableta la leyenda de Cartera sigue en líneas, una debajo de otra. */
+  html.mc-ancho .v4-legend.v4-legend-lineas:has(>.v4-legend-btn){display:flex;flex-direction:column;column-gap:0;}
   /* Ajustes es un panel pegado a la izquierda, con la app a la vista bajo un velo. Sin el recorte de
      la columna: lo que quitaría ya está fuera de la pantalla y cuesta un repintado por fotograma. */
   html.mc-ancho .settings-push.aj-cajon{margin:0;clip-path:none;}
@@ -42013,7 +42026,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="16a0a0bdcf1eda096dabad27a67ae7621afebfffff005fcd616530ce4f5fb53b";
+var _rnSha="2993844e9a2daf90fda91b7a3ac7285b53a5be842baa75cfd0dcd037416e2080";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -47555,7 +47568,9 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           return React.createElement("i",{key:x.k,style:{flex:Math.max(0.02,(x.v/sum)*100),background:x.color}});
         })
       ),
-      !sinNada && React.createElement("div",{className:"v4-legend"},
+      // Una línea por cosa a todo el ancho, con el importe a la derecha (lo pidió el dueño, 25/12/2026):
+      // en dos columnas «Bienes» quedaba suelto debajo y las deudas iban en una frase pequeña aparte.
+      !sinNada && React.createElement("div",{className:"v4-legend v4-legend-lineas"},
         parts.map(function(x){
           const on=!!selParts[x.k];
           // Punto y texto, sin cápsula: con ella «Bienes» bajaba solo a otro renglón a 393 y a 360
@@ -47564,13 +47579,18 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           const nada=x.k==="liq"&&totals.ningunSaldo&&!DISP.oculto;
           return React.createElement("button",{key:x.k,type:"button",className:"v4-legend-btn"+(on?"":" off"),
             "aria-pressed":on,onClick:function(){ togglePart(x.k); }},
-            React.createElement("b",{style:{background:x.color}}), x.lab+" "+(nada?"—":eur0(x.v)));
-        })
+            React.createElement("b",{style:{background:x.color}}),
+            React.createElement("span",{className:"v4-legend-nom"}, x.lab), " ",
+            nada?"—":eur0(x.v));
+        }),
+      // Las deudas, la última línea, igual que las demás pero sin botón: no se encienden ni apagan.
+      // Solo con todo encendido (con una selección parcial el total no las descuenta) y solo si hay
+      // deuda: una de cero no se enseña. Mismo eur0 y mismo totals.debtTotal que la frase de antes.
+      allOn && (totals.debtTotal||0)>0 && React.createElement("div",{className:"v4-legend-deuda","data-testid":"cartera-deudas-linea"},
+        React.createElement("b",{style:{background:"var(--coral)"}}),
+        React.createElement("span",{className:"v4-legend-nom"}, t("v4_debts_foot_a")+", "+t("v4_debts_foot_b")), " ",
+        eur0(-(totals.debtTotal||0)))
       ),
-      allOn && !sinNada && React.createElement("div",{style:{marginTop:12,fontSize:13,color:"var(--muted)"}},
-        t("v4_debts_foot_a"),
-        React.createElement("span",{style:{color:(totals.debtTotal||0)>0?"var(--coral)":"var(--text)",fontWeight:700}}, " "+eur0(-(totals.debtTotal||0))+" "),
-        t("v4_debts_foot_b"))
     ),
     React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los

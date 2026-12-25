@@ -164,7 +164,7 @@ fs.writeFileSync(path.join(root, "public", "chat.js"), chat);
 console.log(`  · public/chat.js (${(chat.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 /* La primera apertura y Ajustes → Tutoriales: el escenario con la ardilla, la guía sobre la app, la bienvenida y la lista. */
-const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-bienvenida.js", "tutoriales.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-bienvenida.js", "tutoriales-plan.js", "tutoriales.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
 console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 

@@ -1,0 +1,92 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/tutoriales.spec.mjs",
+  "e2e/cartera-deudas-linea.spec.mjs e2e/app-vacia.spec.mjs e2e/atras-y-bienvenida.spec.mjs e2e/csp.spec.mjs e2e/smoke.spec.mjs",
+  "e2e/primer-dia.spec.mjs e2e/alta-terminos.spec.mjs e2e/revisar-beta.spec.mjs e2e/inicio-offline.spec.mjs",
+  "e2e/persistencia.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/otra-cuenta.spec.mjs e2e/arranque-offline-idiomas.spec.mjs"
+ ],
+ "maquinas": [
+  "n1"
+ ],
+ "trabajos": {
+  "n1": [
+   [
+    "tests/i18n-keys.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/relevant-tests.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/auth-disposal.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/auth-disposal-fit.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/docs-frescura.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/onboarding.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/presupuesto-rendimiento.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/persist-commit.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/state-merge-3way.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/aislamiento-dos-usuarios.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/saldos-240.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/debts.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "scripts/check-syntax.mjs",
+    []
+   ]
+  ]
+ }
+}
