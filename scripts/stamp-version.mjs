@@ -10,7 +10,7 @@
  * Uso: node scripts/stamp-version.mjs
  *      MC_STAMP_VERSION=4.11.0.8 node scripts/stamp-version.mjs   (canal beta, ver abajo)
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -57,11 +57,19 @@ console.log(`✅ Service Worker sellado: VERSION = "${stamp}"`);
 // Sella también la versión visible en la app (CONFIG.APP_VERSION)
 const idxPath = join(root, "public", "index.html");
 let idx = readFileSync(idxPath, "utf8");
-const idxBefore = idx;
-idx = idx.replace(/APP_VERSION: ".*?"/, `APP_VERSION: "${version}"`);
-if (idx === idxBefore) {
-  console.error('⚠️  No se encontró `APP_VERSION: "..."` en public/index.html');
-} else {
-  writeFileSync(idxPath, idx);
-  console.log(`✅ App sellada: APP_VERSION = "${version}"`);
+/* El mismo sello en la portada, en sus trozos y en sus textos (Chatin, 24/12/2026): recién publicada una versión, el
+   servidor puede dar un fichero de la de antes, y sin esto el service worker lo guardaba como suyo. Repetible: volver
+   a sellar cambia el sello, no añade otro. Lo de vendor/ no es nuestro y no lo lleva. */
+idx = idx.replace(/<html([^>]*?)(?: data-mc="[^"]*")?>/, `<html$1 data-mc="${stamp}">`);
+const pub = join(root, "public");
+for (const f of readdirSync(pub).filter((f) => f.endsWith(".js") && f !== "sw.js")) {
+  writeFileSync(join(pub, f), readFileSync(join(pub, f), "utf8").replace(/\n\/\*mc:[^*]*\*\/\n$/, "") + `\n/*mc:${stamp}*/\n`);
 }
+const textos = join(pub, "i18n");
+if (existsSync(textos)) for (const f of readdirSync(textos).filter((f) => f.endsWith(".json"))) {
+  writeFileSync(join(textos, f), readFileSync(join(textos, f), "utf8").replace(/^\{(\s*)(?:"_v": ?"[^"]*",\s*)?/, `{$1"_v":"mc:${stamp}",$1`));
+}
+if (!/APP_VERSION: ".*?"/.test(idx)) console.error('⚠️  No se encontró `APP_VERSION: "..."` en public/index.html');
+idx = idx.replace(/APP_VERSION: ".*?"/, `APP_VERSION: "${version}"`);
+writeFileSync(idxPath, idx);
+console.log(`✅ App sellada: APP_VERSION = "${version}"`);
