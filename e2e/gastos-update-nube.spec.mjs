@@ -17,6 +17,8 @@ const hoja = (page) => page.locator(".v4-exp-sheet");
 
 export async function conGastos(page, context, filas) {
   const nube = await nubeFalsa(context);
+  // La nube real dice su hora en cada respuesta. Sin ella la corrección se escribe como antes, en dos pasos, a propósito.
+  nube.conHora = true;
   await alta(page, UNO); const uno = idDe(nube, UNO);
   await expect.poll(() => (nube.tablas.app_state || []).length).toBe(1);
   nube.tablas.expenses = filas.map(([nombre, importe, mas], i) => fila(uno, i + 1, nombre, importe, mas));
