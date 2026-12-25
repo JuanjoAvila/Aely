@@ -15,7 +15,8 @@ for(const pairs of [380,5708])test("CPU6: 20000 filas y "+pairs+" pares, categor
   await page.route(/\/$/,route=>route.fulfill({contentType:"text/html",body:html}));
   await page.goto("/");await expect(page.locator(".botnav")).toBeVisible();await dismissNews(page);
   expect(await page.evaluate(()=>typeof reconcileGemelosAutomaticos==="function"&&String(reconcileGemelosAutomaticos).includes("gemeloCache"))).toBe(name==="candidate");
-  const match=/setStateRaw\(prev=>\{([\s\S]*?)\}\); \},\[\]\);/.exec(html);expect(match).toBeTruthy();
+  const match=/setStateRaw\(prev=>\{([\s\S]*?)\}\)(?:; )?\},\[\]\)[;,]/.exec(html); // la segunda forma es la minificada
+  expect(match).toBeTruthy();
   const cdp=await page.context().newCDPSession(page);await cdp.send("Emulation.setCPUThrottlingRate",{rate:6});
   result.sources[name]=await page.evaluate(({pairs,body})=>{
    const set=new Function("prev","updater","edited",body),upd=(prev,updater)=>set(prev,updater,true),expenses=[];
