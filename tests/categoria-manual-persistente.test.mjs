@@ -227,8 +227,17 @@ test("catStaleAfter acumula lo que la nube puede devolver y olvida la categoría
   assert.deepEqual(Array.from(cli.catStaleAfter({ category: "recibos", source: "ob" }, "bares")), ["recibos"]);
   assert.deepEqual(Array.from(cli.catStaleAfter({ category: "bares", source: "ob", catStale: ["recibos"] }, "super")), ["recibos", "bares"]);
   assert.deepEqual(Array.from(cli.catStaleAfter({ category: "bares", source: "ob", catStale: ["recibos"] }, "recibos")), ["bares"]);
-  assert.equal(cli.catStaleAfter({ category: "otros", source: "manual" }, "bares"), undefined, "un apunte manual ya no lo pisa el pull");
+  assert.deepEqual(Array.from(cli.catStaleAfter({ category: "otros", source: "manual" }, "bares")), ["otros"], "a mano también: si la subida falla, la repite la siguiente lectura");
   assert.deepEqual(Array.from(cli.catStaleAfter({ category: "bares", source: "ob", catStale: ["recibos"] }, "bares")), ["recibos"], "elegir la misma no cambia nada");
+});
+
+test("la categoría de un apunte a mano que no llegó a la nube se vuelve a subir hasta el acuse, y solo entonces se suelta", () => {
+  const cli = app(), en = (cat) => fila(60, T2, cat, { source: "manual" }), e = cli.expenseFromRow(en("recibos"));
+  const local = [Object.assign({}, e, { category: "bares", catStale: cli.catStaleAfter(e, "bares") })];
+  const a = pull(cli, local, [en("recibos")]);
+  assert.deepEqual([cats(a.list), Array.from(a.kept.recat, (x) => x.cat)], [["bares"], ["bares"]]);
+  const b = pull(cli, a.list, [en("bares")]);
+  assert.deepEqual([cats(b.list), b.kept.recat.length, "catStale" in b.list[0]], [["bares"], 0, false]);
 });
 
 test("lo aprendido antes de las reglas se deduce de lo ya corregido, una vez y desde hoy", () => {

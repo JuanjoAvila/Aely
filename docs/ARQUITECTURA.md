@@ -274,6 +274,14 @@ estado (todo menos los gastos, que viven en su tabla) viaja entero por «último
    un login de otro titular conserva su lectura propia con las opciones de aislamiento.
 2. **Nada sube antes.** `pushAppState` sin lectura confirmada del mismo titular no envía:
    relanza la lectura. El debounce (1,2 s) toma la copia comprometida al dispararse.
+   Desde el 23/12/2026 (#1106) esconder la app adelanta ese envío: Android congela la página y el
+   cambio se quedaba en el móvil. Con una lectura en vuelo no se adelanta y con otra subida en vuelo
+   espera a su acuse. Lo que falla se repite solo mientras la app se ve: sin red a los 5, 10, 20… s con
+   tope de 5 min (`subidaEspera`); un rechazo del servidor (`subidaRechazada`), tres veces más y luego
+   una prueba por vuelta. Lo fallido conserva su hora: entrar y salir no la adelanta, el evento
+   `online` sí. **Límites:** la hora es la del reloj del móvil, así que con él atrasado cada entrada y
+   salida la aplaza; una red que cae y vuelve sin parar lanza un intento por aviso; y si un reintento
+   choca con un cambio real de otro móvil, lee y junta igual pero sin el aviso `st_sync_conflict`.
 3. **INSERT o CAS.** Sin fila en la nube se crea con `insert` (nunca `upsert`); si el otro
    móvil la creó entre medias (23505), una relectura limitada. Con fila, `update` con CAS por
    titular y `updated_at` leído; cero filas = conflicto → aviso `st_sync_conflict` y relectura.
@@ -925,6 +933,9 @@ se presentan como una respuesta de IA. Activación, coste y límites están en
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
 `src/lazy/import-hoja.js` y se piden al tocar la fila de Ajustes. El SW lo precachea y el OTA y el APK lo
 llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fila se puede volver a tocar.
+Los 8 s son de quien espera, no de la petición: tocar mientras la precarga en reposo sigue en camino estrena plazo, y a los 4 s
+sin respuesta (o si aquella falla) se pide una vez más. Lo que está en camino no se tira al vencer: manda la primera que
+trae la pantalla y la otra ya no se ejecuta; nunca hay más de dos (`tests/puerta-trozo`, `e2e/compartir-perezoso`).
 
 La carga (`trozoCarga`) y la puerta (`PuertaTrozo`) son comunes: desde i307 (20/12/2026) también van así
 «Compartir cartera» (`19-compartir-datos.js` → `src/lazy/compartir-datos.js` → `public/compartir-datos.js`) y el
@@ -932,6 +943,29 @@ conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/con
 Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
 usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
+Desde la 4.26.319, Actividad, Privacidad y Términos, y Sugerencias (`PuertaPanel` → `src/lazy/paneles.js` →
+`public/paneles.js`), y el tour guiado (`Tour` → `src/lazy/tour.js` → `public/tour.js`).
+Desde el 23/12/2026, «Revisar esta beta» (`BetaReviewPanel` → `src/lazy/panel-beta.js` → `public/panel-beta.js`); la
+lista, las huellas y los veredictos siguen en 10. Y la pantalla y el alta de un viaje (`ViajeView` y `ViajeCrear` →
+`src/lazy/viaje.js` → `public/viaje.js`), con sus cuentas en 19. Y lo de dentro de
+Compartido (`Shared`, `HogarMesCard` y `HogarSection` → `src/lazy/compartido.js` → `public/compartido.js`): la foto del
+hogar y las cuentas siguen en 08, 10 y 13. Y el calendario de Suscripciones (`CalendarioSubs`), tres ficheros en uno:
+`src/lazy/calendario-logica.js` (qué es suscripción y qué cobra cada mes), `calendario-hoja.js` (la hoja que se pasa,
+un lienzo WebGL movido fuera de React) y `calendario-subs.js` (la pantalla) → `public/calendario-subs.js`. La detección
+(`detectSubscriptions`) sigue en 01. `trozosCalienta` los deja leídos en reposo,
+ya arrancada la app (cuando se premonta Ajustes), para que abrirlo no tarde más que antes.
+
+«Contar un problema» (orden 69, `AvisosHoja` en `paneles.js`) solo existe con la seña de administrador, en beta y
+fuera del modo pruebas (`mcAvisosDe`, 00-core). El aviso se guarda antes en `localStorage`, cada uno en su clave
+(`micartera_aviso:<uid>:<id>`, para que una pestaña no pise lo de otra) y fuera del estado, y `avisosVacia` lo manda con `cloud.aviso` a `app_events` (kind `aviso`, id propio en `message`):
+busca su id antes de insertar y exige la fila devuelta. La tabla no tiene clave única, así que el intento se apunta en la
+cola justo antes del insert y, sin respuesta, no se manda otro en 2 minutos (contados con `performance.now()`: la hora del móvil salta): solo se busca la fila. Pasados esos 2 minutos, un envío que no
+acaba tampoco frena el siguiente; si al final llegaban los dos, quedan dos filas con el mismo id. Entre pestañas, Web
+Locks (`mc-avisos`) y esa misma marca. Se reintenta al abrir, al volver la red, al abrir la hoja y solo, de 1 a 30 min.
+`mcAvisoDetalle` acota por campos (el JSON sale entero) y el diagnóstico solo cuenta motivos, sin datos de otros recibos.
+«Tus avisos» es de ese móvil. Lo arreglado se apunta en `src/data/avisos-resueltos.json` (`[{id, v}]`), que
+`build-app` publica aparte. `scripts/avisos.mjs` ordena filas ya guardadas en un JSON local; no lee de la nube.
+
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
@@ -1045,6 +1079,15 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   (`11-app-main.js`), que solo confirma si este móvil salió a conectar. Repetir la vuelta del
   banco no da falsa alarma (22/12/2026): del último token aceptado queda en el móvil su huella
   (`mc_bk_hecho`), y con ella la vuelta repetida ni avisa ni llama al servidor.
+- **Renovar no toca lo que funciona (23/12).** Pulsar «Renovar» ponía el enlace en `pending`: si el
+  banco fallaba o la vuelta caía en otro navegador, se paraban saldo y movimientos de un permiso
+  todavía vivo. Con el enlace `active` y con sesión, `bank-connect` solo guarda el `state` y su hora
+  en `renov_issued_at`. El permiso nuevo espera en `renov` y `bank-confirm` lo cambia todo de una
+  vez (sesión, cuentas, vigencia y `state_issued_at`); sin modo confirmación lo hace `bank-callback`.
+  Si no llega, o vuelve sin cuentas legibles, el enlace sigue como estaba. Un enlace nuevo, caducado
+  o a medias pasa por `pending`, como siempre. Quitar el banco o borrar la cuenta cierran también el
+  permiso que esperaba; al borrar la cuenta va después de los activos y con tope propio, sin quitarles
+  sitio. Lo vigilan `tests/bank-renovar.test.mjs` y `delete-account/revocacion.test.ts`.
 - Un cliente que no manda `recoverGaps` recibe solo la ventana; con hueco, su `last_sync` no sube
   para no quemar el tramo que un cliente nuevo sí puede guardar.
 - **Acuse (12/10).** El cursor se escribía al leer del banco, antes de que el móvil tuviera las
@@ -1073,7 +1116,8 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   - **El banco de pruebas no acusa.** Allí `obAckLoad` devuelve vacío y `obAckSave` no escribe:
     `acks` viaja vacío, el servidor espera y el cursor real no se mueve (lo vigila `security`).
   - **Reconectar invalida los acuses anteriores.** La clave del enlace (`ackLinkKey`) es su id
-    y su `state_issued_at`, que `bank-connect` renueva en cada autorización. Tras reconectar,
+    y su `state_issued_at`, que cambia con cada autorización: al pulsar si el enlace no funcionaba,
+    y al entrar el permiso nuevo si se renovaba uno activo. Tras reconectar,
     el cursor lo decide solo `bank-callback` (conservado o null) y un acuse emitido antes no
     lo mueve: lo que ese móvil tuviera de más se lee otra vez y se deduplica por `ext_id`.
   - Quitar un banco borra su acuse (`obAckDrop`).
@@ -1224,8 +1268,13 @@ gasto retira la clave vieja y levanta la nueva si constaba (10 → 12 → 10 esc
 en la nube encadena el borrado de la fila vieja y el alta de la corregida (`subeEdicionesDeGasto`;
 misma id: en paralelo el alta chocaba con la clave primaria, `23505`). Si el borrado falla, el
 alta no se lanza y la edición espera en una cola en memoria hasta la siguiente edición o el
-evento `online`; **límite:** si la app se cierra antes, la fila vieja queda en la nube y el
-repaso dará `23505` con origen `backfill`. Los eventos de error de `addExpense`/`deleteExpense`
+evento `online`. Lo que se quede sin subir (sin sesión, o la app cerrada antes de volver la red) lo
+arregla la lectura siguiente desde el 23/12/2026: `versionesDeGasto` compara lo corregido aquí con la
+fila de su mismo id y, si la lápida es posterior a la fila, `subeVersion` la cambia. Con un banco, una
+cuenta o una referencia conocidos y distintos no se toca. Si dos móviles corrigen el mismo apunte a mano
+queda la última corrección (`aplicaVersiones`); a menos de 5 s manda la nube. `ranuraLibre` deja como
+dos las compras iguales llevadas al mismo día o importe. **Límite:** dos móviles sin red que corrigen a
+la vez dos compras iguales al mismo importe chocan en el índice único y en uno puede faltar una. Los eventos de error de `addExpense`/`deleteExpense`
 llevan la puerta de origen (`GASTO_ORIGENES`).
 
 **Condición de publicación (medida en la revisión del 13/10).** Un dispositivo con la 4.26.120
@@ -1276,7 +1325,28 @@ La app usa `React.createElement` directo. Meter JSX + Babel en el navegador prov
 **Tests:** unit (Node), Deno (Edge Functions), Playwright E2E — ver [TESTING.md](TESTING.md).
 
 ### 3. Service Worker stale-while-revalidate
-Caché al instante + revalidación en segundo plano. Cadena de versión sellada en CI.
+Caché al instante + revalidación en segundo plano para iconos, notas y avisos. Cadena de versión sellada en CI.
+La portada, sus trozos (`public/*.js` sacados del index), `vendor/` y los textos de `i18n/` van en paquete: el worker
+lee de la portada recién bajada qué piezas pide, las baja a memoria y comprueba que son de esa versión por el sello que
+`stamp-version` pone en la portada (`data-mc`), en los trozos (`/*mc:…*/`) y en los textos (`_v`). Si falta una, aunque
+sea un 404, o es de otra versión, no guarda nada, no se activa y no borra lo anterior; un icono o un logo no frenan.
+Antes de bajar nada copia la portada anterior a `mc-antes`, porque el worker de la 4.26.330 pisa la suya: con ella
+`mcVersionEntera` (`12-boot.js`) vuelve a la anterior entera. El paquete se sirve solo de su
+propia caché. Una versión entra entera con el botón «Nueva versión» o al cerrar y abrir, no al recargar; si la descarga se corta, sigue
+la anterior entera y se reintenta al abrir (`tests/sw-trozos-sin-red`). Los dos botones «Recargar» de emergencia
+también dejan pasar a la que espera.
+Queda un caso sin anterior que reponer: el worker viejo pisa sus dos portadas («./» y «./index.html») y el nuevo no llega
+a bajar. Se ve la portada nueva con sus datos y se puede apuntar; `mcPon` (`shell.html`) lee el sello de cada trozo antes de
+ejecutarlo y el de otra versión cuenta como que falta. La pantalla que falta dice «Actualización incompleta», con
+«Reintentar» (`useTrozo`, `15-import-hoja.js`), y no guarda nada. Al volver la red se completa sola, sin recargar
+(`_mcMedias`, `12-boot.js`): lo bajado se copia a la caché que contesta (`_mcLlena`), porque Chromium puede tardar 5 minutos en dejar
+entrar al worker nuevo si el viejo recibe una petición justo al pararse; por eso la orden espera a que no haya piezas en camino
+(`_mcEntra`). Con la versión entera y sin red, el aviso sigue siendo «Sin conexión».
+
+**Web con la ventana abierta:** el navegador solo busca un `sw.js` nuevo al cargar la página. Con ella
+abierta lo pregunta `_mcCheckSwUpdate` (`12-boot.js`) desde el tic de `useUpdates()`: cada 30 min y al
+volver a primer plano, como mucho una vez cada media hora. Si hay versión esperando sale la pastilla;
+nunca recarga sola. En la APK no existe.
 
 **Android OTA (v3.107+ / 4.0.9):** chequeo de `version.json` al abrir / volver a primer plano / cada ~30 min **con la app abierta**, y además un **WorkManager** (~15 min, con red) que avisa con noti local **con la app cerrada**. Al tocar la noti se abre la app y aplica el bundle. Sin FCM (no hace falta cuenta Google ni tokens). APK nativo alineado: `versionName`/`versionCode` en `android/app/build.gradle` + `public/apk.json` → release GitHub.
 
@@ -1583,7 +1653,8 @@ que repetir un botón no vuelva a gastar peticiones durante la ventana indicada 
 CHANGELOG 4.1.0 y en el comentario del propio código.
 
 **El `state` del OAuth (v4.10.0).** `bank-connect` genera un `state` (uuid, con sufijo `.app` si la
-petición viene de la APK) y lo guarda en `bank_links` junto a `state_issued_at`. `bank-callback`
+petición viene de la APK) y lo guarda en `bank_links` junto a su hora (`state_issued_at`, o
+`renov_issued_at` si renueva un enlace activo). `bank-callback`
 —que no tiene sesión— localiza al usuario por ese `state`, y es lo ÚNICO que ata la vuelta del banco
 con una cuenta. Como viaja en la URL de vuelta (historial del navegador, Referer, logs por el
 camino), ahora **caduca a los 30 minutos** y **se gasta**: se pone a `null` ANTES de canjear el
@@ -1971,7 +2042,9 @@ Guardianes dirigidos: `tests/lo-descuento-undo.test.mjs` y `e2e/lo-descuento-und
 
 ## Plan › reparto del periodo y «Restar del presupuesto» (fase 1)
 
-`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. Todo se calcula al vuelo: no escribe en el estado.
+`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. La llegada de un traspaso entre cuentas propias que el banco manda como «ingreso» no suma solo con prueba de que es tuya (`traspasoSeguro`, 08; con duda se queda); Gastos e Inicio usan el detector más amplio, `traspasoPropioDerivado` sin `seguro`. Todo se calcula al vuelo: no escribe en el estado.
+
+`limiteSugerido(state, nowMs)`, en el mismo módulo, propone el presupuesto de Gastos: sueldos − Recibos − las Deudas que el límite no resta ya por `restarPres`, dejando un 20 % de los sueldos para ahorrar, a la baja a 10 €. Lo que este periodo ya se ha apartado para metas (los apuntes de `reservaLog`, menos la despensa, siga la meta activa, cumplida o borrada) baja el límite por su lado, así que va dentro de ese 20 % y no se quita otra vez; si aparta más, manda lo que aparta. Lo que una regla mensual aún va a apartar hasta el fin previsto del periodo (`fin`) se prevé preguntándoselo a `applyReservaMensual`, que es quien lo asienta: es una vez por mes civil, así que se le pregunta por hoy y por el día 1 que quede dentro del ciclo, encadenados. Se le pasa la propia propuesta como límite, porque una regla en % depende de ella. Con un % y una meta a la que le falta poco puede haber varias cifras que cuadren consigo mismas o ninguna (al subir el límite, el primer apunte cumple la meta y el segundo ya no sale): se propone la más alta que cuadra y que, con lo de hoy ya apartado, sigue siendo la más alta, para que al reabrir salga la misma; si no hay ninguna, no propone nada. Con la nómina retrasada, el día 1 siguiente no se prevé: no se sabe si será de este ciclo. Si el 20 % no cabe, el ahorro que quepa sin dejar menos de 100 € en Inicio. La despensa no entra. La hoja enseña sueldos, recibos, deudas y ahorro en euros enteros (`limiteCuenta`): si al redondear no suman, se corrige la cifra que más se movió; si las metas ya cubren el 20 %, no se escribe ahorro y, cuando el redondeo a 10 € deja algo, la línea acaba en « = lo que queda». Recibos y Deudas son los de `planReparto` con `unMes`, que elige los cargos con `repCargosDeUnMes`: cada recibo y cada cuota mensual cuenta una vez, caiga donde caiga el borde del ciclo (del 31/01 al 28/02 un cargo del 30 no cae en ningún mes; el Plan lo deja para el ciclo siguiente) y aunque de una nómina retrasada salgan dos; lo anual, lo bimestral y lo puntual, solo si sale de esta nómina, por la fecha en que se cobró. Mensual es «Cada mes» o más de seis meses al año; un seguro anual en dos plazos seguidos son dos pagos, y si los dos salen de esta nómina se restan los dos. Lo mismo un recibo de cada mes al que le cambias el día una vez, o que el banco cobra otro día: si por eso salen dos cargos de esta nómina, cuentan los dos. El sueldo lo da `repSueldoHabitual`, por pagador y por ritmo de cobro (20-40 días entre cobros), no por meses de calendario: una nómina que se adelanta al 30 no cuenta dos veces y la paga extra no lo sube. **Si el histórico no permite saberlo, no propone nada**: un solo cobro, menos de 40 días de histórico, dos cobros al mes del mismo pagador, un pagador a medias, una bajada sin confirmar, un sueldo que depende de algo pendiente en el banco, dos recibos o dos deudas con el mismo identificador, una cuota con «Restar» en el borde del ciclo (este no la descuenta y el siguiente sí), o una nómina que puedes haberte reenviado tú a otra cuenta, del mismo banco o de otro (misma cifra, salida a la vista, tu nombre, tu banco o nadie que diga quién paga). La cuenta la dice `expenseKnownIdentity`; dos sueldos en la misma cuenta sí se suman. Sin recibos ni deudas en el Plan, o si salen menos de 100 €, tampoco. Lo usa `BudgetSheet` solo con la hoja abierta y no guarda nada por su cuenta.
 
 El interruptor por deuda `restarPres` (apagado = campo ausente) significa «mi presupuesto ya incluye esta cuota»: `reservaDeudasPeriodo` calcula por deuda y periodo lo que baja el límite de Gastos, sin tocar `reservaLog`. `monthBudgetStats` lo suma a lo reservado y saca del gastado el cargo de cuota aún sin enlazar (`cuotasDeDeudaPorMarcar`), para que no reste dos veces; sin ningún interruptor el resultado es el de antes. El widget lo espeja en `supabase/functions/_shared/presupuesto.ts` (`reservadoDeudas`); `tests/presupuesto-deudas-servidor.test.mjs` exige la misma cifra en cliente y servidor. Lo que el espejo no conoce: recibos en pausa o prueba ya pagados, y el cargo de cuota sin enlazar (llega al servidor ya con su marca o cuenta como gasto hasta que la app lo enlaza).
 

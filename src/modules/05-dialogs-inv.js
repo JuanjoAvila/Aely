@@ -136,6 +136,37 @@ function AskHost(){
       });
     };
   },[cur]);
+  /* En iPhone y en Chrome sin APK el teclado va ENCIMA de la página: no encoge la ventana, solo
+     `visualViewport`, y «Cancelar» y «Aceptar» quedaban detrás (22/12/2026). El hueco va como relleno del
+     velo, que sigue tapando la pantalla entera. En la APK encoge la ventana y el hueco es 0. */
+  useLayoutEffect(function(){
+    const vv=window.visualViewport, sheet=sheetRef.current, velo=sheet&&sheet.parentElement;
+    if(!cur||!cur.input||!vv||!velo) return undefined;
+    let puesto=0;
+    const quita=function(){
+      velo.removeAttribute("data-kb"); velo.style.removeProperty("--ask-kb"); velo.style.removeProperty("--ask-vt");
+    };
+    const sync=function(){
+      const tapa=Math.round(window.innerHeight-(vv.height+vv.offsetTop));
+      // Menos de 80 px son barras del navegador; con la página ampliada con los dedos no se sabe qué tapa.
+      const kb=tapa>80&&Math.abs(vv.scale-1)<.05?tapa:0;
+      if(kb){
+        velo.style.setProperty("--ask-kb",kb+"px"); velo.style.setProperty("--ask-vt",Math.max(0,Math.round(vv.offsetTop))+"px");
+        velo.setAttribute("data-kb",vv.height<=520?"bajo":"1");
+      } else quita();
+      /* Safari avisa una sola vez y la hoja saltaba 300 px: ese salto se anima. Si el aviso llega por
+         pasos, cada paso ya es pequeño y otra transición encima rebota (como en la ayuda). */
+      const salto=kb-puesto; puesto=kb;
+      if(Math.abs(salto)>120&&sheet.animate&&!mcReduced())
+        sheet.animate([{transform:"translateY(calc("+salto+"px / var(--zoom,1)))"},{transform:"none"}],{duration:240,easing:"cubic-bezier(.22,.61,.36,1)"});
+    };
+    sync();
+    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync); window.addEventListener("resize",sync);
+    return function(){
+      vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); window.removeEventListener("resize",sync);
+      quita();
+    };
+  },[cur]);
   if(!cur) return React.createElement(HelpHost,null);
   return React.createElement(React.Fragment,null,
     React.createElement(HelpHost,null),

@@ -1,0 +1,26 @@
+{
+  "que": "«¿Es la misma nómina?» en Gastos: pregunta y, con el sí, la cuenta una vez; y el servidor de renovar un banco, ya en producción",
+  "e2e": [
+    "gastos-misma-nomina",
+    "presupuesto-fluido",
+    "plan-reparto"
+  ],
+  "node": [
+    "nomina-reenviada",
+    "dividendo-reinvertido",
+    "traspaso-propio-derivado",
+    "limite-sugerido",
+    "plan-reparto",
+    "recibos-bajas-y-union",
+    "inicio-deps-ajustes",
+    "bank-renovar",
+    "bank-reconnect",
+    "bank-rate-contracts",
+    "presupuesto-rendimiento",
+    "auth-disposal",
+    "relevant-tests",
+    "i18n-keys",
+    "security",
+    "docs-frescura"
+  ]
+}
