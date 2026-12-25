@@ -9787,24 +9787,26 @@ function saquesAlDia(state, prev){
     const n=fila?fila.amount:0, foto=accounts;
     const restaba=function(a, y){ return y.v!==0&&saqueRestaSolo(state, a, antes(y)); };
     toca.forEach(function(a){
-      const y=a.saques[id], ent=fila?fila.ent||"":y.ent, e=fila||Object.assign(antes(y), {amount:0});
-      const apunta=function(b){ return fila ? saqueApunta(b, e, n) : Object.assign({}, b, {saques:Object.assign({}, b.saques, {[id]:Object.assign({}, y, {v:0})})}); };
+      const y=a.saques[id], ent=fila?fila.ent||"":y.ent, suyas=foto.filter(function(b){ return b.ent===y.ent&&!isEfectivoEnt(b); }), diaria=suyas.find(accDaily);
+      const solo=!!diaria&&restaba(diaria, y), e=fila||Object.assign(antes(y), {amount:0});
+      const apunta=function(b){ return fila ? saqueApunta(b, e, n) : Object.assign({}, b, {saques:Object.assign({}, b.saques, {[id]:Object.assign({}, y, {v:0}, solo?{s:1}:null)})}); };
       if(!isEfectivoEnt(a)){
         // La cuenta que pagó, mientras el saque sea de su banco. Lo que ya baja el propio apunte (pasó a ser la diaria) no se devuelve otra vez, y con IBAN lo trae el banco.
         const tenia=a.ent!==y.ent||restaba(a, y)?0:y.v, debe=!fila||a.ent!==ent||saqueRestaSolo(state, a, fila)?0:n;
         cambia(a, apunta(a.bankIban?a:mas(a, tenia-debe)));
         return;
       }
-      const suyas=foto.filter(function(b){ return b.ent===y.ent&&!isEfectivoEnt(b); }), diaria=suyas.find(accDaily);
-      const pagada=suyas.some(function(b){ return b.saques&&b.saques[id]; }), solo=!!diaria&&restaba(diaria, y);
+      const pagada=suyas.some(function(b){ return b.saques&&b.saques[id]; });
       /* Mes ya cerrado en una cuenta a mano: el saque está dentro de su saldo y el banco no lo devuelve. Bajar el
          sobre haría desaparecer el dinero, así que se queda (`q`, para que deshacer tampoco lo suba). */
       const quieto=!!y.q||(y.v!==0&&!pagada&&!solo&&(diaria?!diaria.bankIban:suyas.some(function(b){ return !b.bankIban; })));
       const b=apunta(quieto?a:mas(a, n-y.v));
       if(quieto) b.saques[id].q=1;
       cambia(a, b);
-      // Otro banco, u otro mes en el que el apunte ya no resta: lo paga quien toque ahora, si no lo ha pagado ya.
-      if(!fila||!n||quieto||(ent===y.ent&&!solo)) return;
+      /* Otro banco, u otro mes en el que el apunte ya no resta: lo paga quien toque ahora, si no lo ha pagado ya.
+         `s`: lo restaba el propio apunte cuando se devolvió. Al pasarlo de mes en el otro móvil, la lápida llega antes
+         que la fila nueva: sin recordarlo, volvía al sobre y no lo pagaba nadie (1.000/150). */
+      if(!fila||!n||quieto||(ent===y.ent&&!solo&&!y.s)) return;
       const paga=pagaSaque(Object.assign({}, state, {accounts:accounts}), fila);
       if(paga&&!(paga.saques&&paga.saques[id])) cambia(paga, saqueApunta(mas(paga, -n), fila));
     });
@@ -41999,7 +42001,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="326d4eb8cf40da401f5c3c61fbf9651ec41a026939ad2eb8ff3e153028b5c071";
+var _rnSha="b62cb9f4443ecbfc612f49f5ee1c060a67eca76778e16bbafde86c0826068ea5";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
