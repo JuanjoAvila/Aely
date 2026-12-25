@@ -10,19 +10,19 @@
   "items": {
    "es": [
     "En Ajustes → Tutoriales hay tres guías más, con datos de prueba: no cambian nada de lo tuyo.",
-    "«Cada gasto en su sitio»: cambiar un gasto de categoría y poner un límite a la que se quiera.",
+    "«Cada gasto en su sitio»: cambiar un gasto de categoría y poner un límite al mes a una categoría.",
     "«Tu presupuesto y la despensa»: poner cuánto gastar al mes, ver cuánto toca al día y usar lo guardado al llegar al límite.",
     "«Tus suscripciones»: ver cuánto se paga al mes y marcar las que ya incluye el móvil, para no contarlas dos veces."
    ],
    "en": [
     "Settings → Tutorials has three more guides, with sample data: nothing of yours changes.",
-    "“Every expense in its place”: move an expense to another category and set a limit for any category.",
+    "“Every expense in its place”: move an expense to another category and set a monthly limit for a category.",
     "“Your budget and the pantry”: set how much to spend a month, see how much that is per day and use what's been saved when you hit the limit.",
     "“Your subscriptions”: see what you pay a month and mark the ones your phone plan already includes, so they aren't counted twice."
    ],
    "ca": [
     "A Configuració → Tutorials hi ha tres guies més, amb dades de prova: no canvien res del que és teu.",
-    "«Cada despesa al seu lloc»: canviar una despesa de categoria i posar un límit a la que es vulgui.",
+    "«Cada despesa al seu lloc»: canviar una despesa de categoria i posar un límit al mes a una categoria.",
     "«El teu pressupost i el rebost»: posar quant gastar al mes, veure quant toca al dia i fer servir el que hi ha guardat en arribar al límit.",
     "«Les teves subscripcions»: veure quant es paga al mes i marcar les que ja inclou el mòbil, per no comptar-les dues vegades."
    ]
