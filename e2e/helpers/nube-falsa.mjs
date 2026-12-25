@@ -18,7 +18,7 @@ export async function nubeFalsa(context, otra) {
   await context.route("**/*", async (route) => {
     const req = route.request(), url = new URL(req.url());
     if (url.hostname === "127.0.0.1") return route.continue();
-    const json = (status, body, extra) => route.fulfill({ status, headers: Object.assign({ "content-type": "application/json" }, CORS, extra), body: body == null ? "" : JSON.stringify(body) });
+    const json = (status, body, extra) => route.fulfill({ status, headers: Object.assign({ "content-type": "application/json" }, CORS, nube.conHora ? { date: new Date().toUTCString() } : null, extra), body: body == null ? "" : JSON.stringify(body) });
     if (!/\.supabase\.co$/.test(url.hostname)) { nube.fuera.push(req.url()); return route.abort(); }
     if (req.method() === "OPTIONS") return json(200, {});
     const cuerpo = () => { try { return req.postDataJSON(); } catch (e) { return null; } };

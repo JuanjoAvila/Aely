@@ -163,11 +163,11 @@ caso("A final de mes la semana cruza al siguiente, también en diciembre",()=>{
   assert.equal(ct(DIC.planChargesMonth(base({expenses:[],fixed:f}),1,2027,0).pendingBills.find(x=>x.id==="fixed_r2").amount),2025);
 });
 
-caso("Los días de «esta semana» son los del aparato, como en Recibos, aunque en Madrid ya sea otro día",()=>{
+caso("Los días de «esta semana» son los de Madrid, que es el día de cada cargo, aunque el aparato vaya por la víspera",()=>{
   const antes=process.env.TZ; process.env.TZ="America/New_York";
   try{ // Sábado 21 a las 20:00 allí; en Madrid, domingo 22.
     const NY=motor(Date.parse("2026-11-22T01:00:00Z")), r=di("semana",base({fixed:[recibo("r1",10,21),recibo("r2",20,23)]}),NY);
-    assert.deepEqual(copia(r.tarjeta.lista.map(x=>[x.dia,x.mes,x.sub])),[[21,"sáb","hoy"],[23,"lun","el lunes"]]); assert.equal(r.estado,"Dos cargos hasta el viernes");
+    assert.deepEqual(copia(r.tarjeta.lista.map(x=>[x.dia,x.mes,x.sub])),[[23,"lun","mañana"]]); assert.equal(r.estado,"Un cargo hasta el sábado"); assert.equal(r.datos.tarde,1,"el del 21 ya debería estar");
   }finally{ if(antes==null) delete process.env.TZ; else process.env.TZ=antes; }
 });
 
@@ -219,8 +219,8 @@ caso("En enero se miran los seis últimos meses, no solo los del año",()=>{
   assert.equal(q.yms[0],"2026-08"); assert.equal(q.yms[q.en],"2026-12"); assert.equal(ct(q.vals[q.en]),enGastos(s,"2026-12",q.id,ENE)); assert.equal(q.id,"super"); assert.equal(ct(q.sube),2000);
 });
 /* El cobro del día 1 a las 00:15 de España baja de la nube (`expenseFromRow`) con la fecha UTC del día anterior (4.26.349): el chat no
-   puede pedirlo otra vez ni ponerlo en el mes que no es. Con el móvil en Canarias, la última hora del mes aún es la víspera: Recibos
-   lo sigue enseñando en el mes que viene (`hoy`=0) y el chat dice lo mismo que Recibos. */
+   puede pedirlo otra vez ni ponerlo en el mes que no es. Con el móvil en Canarias, la última hora del mes aún es la víspera, pero el
+   día de un cargo es el de Madrid: el chat contesta lo mismo que allí. */
 for(const tz of ["Europe/Madrid","Atlantic/Canary"]) for(const [cuando,ahora,noche,previos,y,m] of [
   ["1 de octubre","2026-10-01T09:00:00Z","2026-09-30T22:15:00Z",[7,8,9],2026,10],
   ["1 de enero","2027-01-01T09:00:00Z","2026-12-31T23:15:00Z",[10,11,12],2027,1],
@@ -229,11 +229,11 @@ for(const tz of ["Europe/Madrid","Atlantic/Canary"]) for(const [cuando,ahora,noc
   const antes=process.env.TZ; process.env.TZ=tz;
   try{
     const M=motor(Date.parse(ahora)), cobro=(id,fecha)=>M.expenseFromRow({id,fecha,comercio:"Música Ejemplo",importe:10,cat:"suscripciones",source:"ob:sabadell"});
-    const expenses=previos.map(x=>cobro("p"+x,dia(1,x))).concat([cobro("noche",noche)]), vispera=new M.Date().getDate()!==1;
+    const expenses=previos.map(x=>cobro("p"+x,dia(1,x))).concat([cobro("noche",noche)]);
     const s=base({expenses,fixed:[recibo("mus",10,1,{name:"Música Ejemplo",category:"suscripciones"}),recibo("luz",20.5,3,{name:"Luz Ejemplo"})]});
-    const q=M.chatCifras.semana(s), pend=M.planChargesMonth(s,m,y,vispera?0:1).pendingBills;
+    const q=M.chatCifras.semana(s), pend=M.planChargesMonth(s,m,y,1).pendingBills;
     assert.deepEqual(copia(q.lista.map(x=>[x.id,x.dia,ct(x.importe)])),copia(pend.map(x=>[x.id,x.day,ct(x.amount)])),"lo mismo que Recibos");
-    if(!vispera){ assert.deepEqual(copia(q.lista.map(x=>x.id)),["fixed_luz"],"lo cobrado no se vuelve a pedir"); assert.equal(ct(q.total),2050); }
+    assert.deepEqual(copia(q.lista.map(x=>x.id)),["fixed_luz"],"lo cobrado no se vuelve a pedir"); assert.equal(ct(q.total),2050);
     // Con recibo, el cargo no cuenta en Gastos: los meses se miran sin él.
     const ym=y+"-"+String(m).padStart(2,"0"), ant=M.gastosYmPrev(ym), sin=base({expenses}), d=M.chatCifras.gasto(sin);
     assert.equal(d.hoy.ym,ym);

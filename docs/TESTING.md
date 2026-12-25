@@ -2153,12 +2153,22 @@ vigilado sobreviva a juntar dos móviles, a la copia y a cambiar de móvil) y `e
 el aviso una sola vez, los puntos de las barras y la letra «Enorme» a 360 px).
 Primera apertura y tutoriales (24/12/2026): `e2e/app-vacia.spec.mjs` mira que las cinco pantallas quepan enteras en un móvil de 360x640 y
 en un iPad, y que el tope elegido sea el que queda; `e2e/tutoriales.spec.mjs`, que los guiados se hagan tocando lo que señalan y que al
-acabar no haya cambiado ningún dato ni se haya llamado al banco. Quien empiece de cero en un spec usa `e2e/helpers/bienvenida.mjs`.
+acabar no haya cambiado ningún dato ni se haya llamado al banco; en los de práctica, `vigila` compara además el estado entero y lo que
+sube, pulsando los botones por debajo de la capa. Quien empiece de cero en un spec usa `e2e/helpers/bienvenida.mjs`.
+
+Lo que se ahorra con una baja, a una meta o a la despensa: `tests/chat-mover.test.mjs` (cuota por meses al céntimo, doble toque y
+deshacer sin perder lo cambiado entre medias; `--mutante=<n>` tiene que ponerse roja) y `e2e/chat-mover.spec.mjs`, que llega por el
+chat y mira lo GUARDADO: nada antes del botón, una sola meta, con otra cartera delante no se crea ni se deshace nada, y «A la
+despensa» deja el estado, el límite y la despensa iguales antes y después.
 
 Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests/sondeo-estado.test.mjs`, y en el navegador
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta
 que entre en el mismo móvil ni lo vea ni se lo lleve, y que dos compras iguales sigan siendo dos. Pesa 815 s y va repartida.
+
+Dos móviles corrigen el mismo gasto con el reloj mal o sin red (25/12/2026): `tests/gastos-relojes.test.mjs` (nube en memoria con su
+reloj y dos móviles con el suyo, de −60 a +60 minutos, en los cuatro órdenes de vuelta) y `e2e/gastos-update-nube.spec.mjs`. Vigilan
+que gane la última corrección, que la nota y las marcas puestas sin red lleguen con ella y que no se pise lo que puso otro móvil.
 
 Subir al esconder la app y repetir lo que falla (23/12/2026): `tests/subida-repite.test.mjs` ejecuta el efecto de subida de App con
 reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador con dos móviles y una nube de mentira que se corta, se

@@ -6,7 +6,8 @@
 # del historial viejo: un push despistado de cualquiera de ellas (nuestro, de un obrero o de
 # Cursor) volvería a subir esos datos. Esta guarda rechaza el push si lo que se empuja:
 #   1. lleva (en cualquier punto de su ascendencia) un commit del historial viejo, o
-#   2. añade un objeto que era un fichero de docs/memoria anterior a la reescritura.
+#   2. añade un objeto que era un fichero de docs/memoria anterior a la reescritura, o
+#   3. lleva un commit nuevo cuyo autor o committer no usa un correo noreply (orden 266, 25/12/2026).
 #
 # Las listas viven en el .git común (no en el repo) porque solo existen en las máquinas que
 # tuvieron el historial viejo; en un clon nuevo no hay nada viejo que empujar y la guarda calla.
@@ -15,16 +16,24 @@
 G=$(git rev-parse --git-common-dir)
 SHAS="$G/aely-shas-viejos.txt"
 BLOBS="$G/aely-blobs-memoria-viejos.txt"
-if [ ! -s "$SHAS" ]; then
-  echo "pre-push: sin lista de commits viejos ($SHAS); clon posterior a la reescritura, nada que vigilar." >&2
-  exit 0
-fi
+[ -s "$SHAS" ] || echo "pre-push: sin lista de commits viejos ($SHAS); solo se mira el correo de los commits nuevos." >&2
 
 Z=0000000000000000000000000000000000000000
 fallo=0
 while read -r lref lsha rref rsha; do
   [ "$lsha" = "$Z" ] && continue   # borrar una rama remota no sube nada
-  viejo=$(git rev-list "$lsha" 2>/dev/null | grep -m1 -F -x -f "$SHAS")
+  # Autor y committer de lo que GitHub aún no tiene: solo correos noreply (25/12/2026: un clon cogió la
+  # identidad general del PC y subió un commit con nombre y correo del trabajo). No se imprime el correo.
+  base=""; [ "$rsha" != "$Z" ] && git cat-file -e "$rsha^{commit}" 2>/dev/null && base=$rsha
+  correo=$(git log --format='%H %ae %ce' "$lsha" --not --remotes $base) || { echo "pre-push RECHAZADO: no puedo leer los commits de $lref." >&2; fallo=1; continue; }
+  correo=$(printf '%s\n' "$correo" | awk 'function ok(c){return c ~ /@users[.]noreply[.]github[.]com$/ || c ~ /^noreply@(github|anthropic)[.]com$/} NF&&(NF!=3||!ok($2)||!ok($3)){n++; if(n==1)s=substr($1,1,9)} END{if(n)print n" (el primero, "s")"}')
+  if [ -n "$correo" ]; then
+    echo "pre-push RECHAZADO: $lref -> $rref lleva commits nuevos con un correo que no es noreply: $correo." >&2
+    echo "  Pon el user.name y el user.email noreply de E:/Mi cartera en este clon y rehaz esos commits. Nunca --no-verify." >&2
+    fallo=1
+    continue
+  fi
+  viejo=""; [ -s "$SHAS" ] && viejo=$(git rev-list "$lsha" 2>/dev/null | grep -m1 -F -x -f "$SHAS")
   if [ -n "$viejo" ]; then
     echo "pre-push RECHAZADO: $lref -> $rref lleva el commit $viejo del historial VIEJO (anterior a la reescritura del 30/11)." >&2
     echo "  Rehaz el trabajo sobre la rama nueva (git rebase --onto / cherry-pick sobre origin/beta). Nunca --no-verify." >&2
