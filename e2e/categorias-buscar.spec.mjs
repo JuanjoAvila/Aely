@@ -1,9 +1,5 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosSeccion, gastosRoot } from "./fixtures.mjs";
-import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
-import { ES_INLINE } from "../scripts/i18n-bundle.mjs";
 
 /* BUSCAR UNA CATEGORÍA ESCRIBIENDO (23/12/2026). «Medicinas» o «un café» estaban, pero dentro de Salud y de Bares:
    quien no lo sabía no las encontraba. Aquí se escriben en Apuntar, en Modificar y en el catálogo, y se comprueba
@@ -14,7 +10,7 @@ const W = 360, H = 792, TECLADO = 299;
 const gasto = (id, merchant, category, amount, dia = 22) => ({ id, merchant, category, amount, date: `2026-09-${dia}T12:00:00Z`, source: "manual", ent: "trade_republic" });
 const GASTOS = [gasto("f1", "Farmacia Antigua", "salud", 9.7), gasto("x1", "Comercio Inventado", "otros", 6), gasto("b1", "Bar Inventado", "bares", 8, 21)];
 
-async function arranca(page, lang = "es", ajustes = {}, estado = {}, url = "/") {
+async function arranca(page, lang = "es", ajustes = {}, estado = {}) {
   await page.setViewportSize({ width: W, height: H });
   await installFixtureClock(page);
   await page.addInitScript(() => {
@@ -33,7 +29,7 @@ async function arranca(page, lang = "es", ajustes = {}, estado = {}, url = "/") 
   await seedLoggedInDashboard(page, { __seedOnce: true, budget: 500, expenses: GASTOS,
     accounts: [{ id: "d", ent: "trade_republic", name: "Diario", value: 2000, role: "diario", spendFrom: true }],
     settings: Object.assign({ lang, autoPrices: false, expenseBanks: ["trade_republic"], gTotalMode: "split" }, ajustes), ...estado });
-  await page.goto(url); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);
+  await page.goto("/"); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);
   await page.waitForFunction(() => !document.getElementById("mc-load"));
 }
 const hoja = (page) => page.locator(".v4-ficha-cat-sheet");
@@ -179,41 +175,22 @@ for (const [lang, theme, textSize, texto, id] of [["es", "green", "normal", "med
   });
 }
 
-/* La página ya es la nueva y los idiomas guardados, los de la 4.26.335, con el service worker de verdad y sin red. Desde
-   que portada e idiomas salen del mismo paquete (23/12/2026) solo pasa si el servidor da idiomas atrasados al instalar.
-   Se publica así, y no tocando la caché a mano: ese paquete no se corrige por detrás, lo cambia entero la versión siguiente. */
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
-const DE_ANTES = { es: "Farmacia", en: "Pharmacy", ca: "Farmàcia" };
-async function servidor() {
-  const raiz = path.resolve("public"), s = { siguiente: false };
-  const srv = http.createServer((req, r) => {
-    let ruta = decodeURIComponent(new URL(req.url, "http://x").pathname); if (ruta.endsWith("/")) ruta += "index.html";
-    const f = path.join(raiz, ruta), idioma = (ruta.match(/^\/i18n\/(es|en|ca)\.json$/) || [])[1];
-    if (!f.startsWith(raiz) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; }
-    let cuerpo = fs.readFileSync(f);
-    if (idioma && !s.siguiente) { const d = JSON.parse(cuerpo); delete d.cat_sinonimos; d.sub_farmacia = DE_ANTES[idioma]; cuerpo = JSON.stringify(d); }
-    if (ruta === "/sw.js" && s.siguiente) cuerpo = cuerpo.toString("utf8").replace(/const VERSION = "[^"]+";/, 'const VERSION = "9.99.999-idiomas";');
-    r.writeHead(200, { "content-type": TIPOS[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); r.end(cuerpo);
-  });
-  await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
-  s.url = `http://127.0.0.1:${srv.address().port}/`;
-  s.cierra = () => { srv.closeAllConnections(); return new Promise((ok) => srv.close(ok)); };
-  return s;
-}
-const workers = (page) => page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration();
-  return r ? [r.installing, r.waiting, r.active].filter(Boolean).map((w) => w.state).join() + (navigator.serviceWorker.controller ? "" : " sin mando") : ""; });
-for (const [lang, ahora, texto] of [["es", "Farmacia y medicinas", "medicinas"], ["en", "Pharmacy & medicines", "medicines"], ["ca", "Farmàcia i medicines", "medicaments"]]) {
-  test(`${lang}: con los idiomas de antes y sin red se busca igual y no sale ninguna clave; luego se cura solo`, async ({ context }) => {
-    test.setTimeout(90_000);
-    const srv = await servidor(), antes = DE_ANTES[lang];
-    try {
-    const page = await context.newPage(); await arranca(page, lang, {}, {}, srv.url);
-    await expect.poll(() => workers(page), { timeout: 30_000 }).toBe("activated");
+/* Una actualización cortada a medias: la página ya es la nueva y los idiomas guardados, los de la 4.26.335. Con el
+   service worker de verdad y sin red; al volver la red, los nuevos entran solos. */
+for (const [lang, antes, ahora, texto] of [["es", "Farmacia", "Farmacia y medicinas", "medicinas"], ["en", "Pharmacy", "Pharmacy & medicines", "medicines"], ["ca", "Farmàcia", "Farmàcia i medicines", "medicaments"]]) {
+  test(`${lang}: con los idiomas de antes y sin red se busca igual y no sale ninguna clave; luego se cura solo`, async ({ page, context }) => {
+    await arranca(page, lang);
+    const viejos = () => page.evaluate(async (v) => { let n = 0;
+      if (!navigator.serviceWorker.controller) return 0;
+      for (const k of await caches.keys()) { const c = await caches.open(k);
+        for (const l of ["es", "en", "ca"]) { const u = `./i18n/${l}.json`, r = await c.match(u); if (!r) continue;
+          const d = await r.json(); delete d.cat_sinonimos; d.sub_farmacia = v[l];
+          await c.put(u, new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } })); n++; } }
+      return n; }, { es: "Farmacia", en: "Pharmacy", ca: "Farmàcia" });
+    await expect.poll(viejos, { timeout: 30_000 }).toBeGreaterThanOrEqual(3);
     await context.setOffline(true); await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);
     await page.waitForFunction(() => !document.getElementById("mc-load"));
-    // En castellano los sinónimos pueden venir dentro de la página (`ES_INLINE`); el nombre de antes solo sale de los idiomas guardados.
-    const banco = await page.evaluate(() => ({ nombre: LANG[CURLANG].sub_farmacia, sinonimos: LANG[CURLANG].cat_sinonimos !== undefined }));
-    expect(banco, "el banco de pruebas sí tiene los de antes").toEqual({ nombre: antes, sinonimos: lang === "es" && ES_INLINE.includes("cat_sinonimos") });
+    expect(await page.evaluate(() => LANG[CURLANG].cat_sinonimos), "el banco de pruebas sí tiene los de antes").toBe(undefined);
     let s = await apuntar(page); await s.locator('[data-testid="ap-cat-more"]').click();
     await busca(page).fill(texto); await expect(res(page, "farmacia")).toContainText(antes);
     await busca(page).fill("tap"); await expect(res(page, "bares")).toBeVisible();
@@ -222,13 +199,7 @@ for (const [lang, ahora, texto] of [["es", "Farmacia y medicinas", "medicinas"],
     expect(await page.locator("body").innerText()).not.toMatch(/\b(sub|cat)_[a-z]/);
     await res(page, "farmacia").click(); await expect(s.locator('[data-testid="ap-sub-farmacia"]')).toHaveAttribute("aria-pressed", "true");
     expect(await s.innerText()).not.toMatch(/\b(sub|cat)_[a-z]/);
-    // Vuelve la red y sale la versión siguiente: entra sola al cerrar y abrir, con sus idiomas.
-    await context.setOffline(false); srv.siguiente = true;
-    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
-    await expect.poll(() => workers(page), { timeout: 30_000 }).toBe("installed,activated");
-    await page.close(); await new Promise((ok) => setTimeout(ok, 2000));
-    const otra = await context.newPage(); await arranca(otra, lang, {}, {}, srv.url);
-    expect(await otra.evaluate(() => [subName("farmacia"), !!LANG[CURLANG].cat_sinonimos])).toEqual([ahora, true]);
-    } finally { await context.close(); await srv.cierra(); }
+    await context.setOffline(false);
+    await expect.poll(async () => { await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); return page.evaluate(() => subName("farmacia")); }, { timeout: 30_000 }).toBe(ahora);
   });
 }

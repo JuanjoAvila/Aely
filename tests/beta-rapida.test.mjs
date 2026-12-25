@@ -130,6 +130,17 @@ try {
     assert.deepEqual(extras(await plan(BASE)), ["dos", "uno-nuevo"]);
   });
 
+  await t("una de rendimiento frena hasta que se corrige la lista, y las demás de la lista vieja siguen contando", async () => {
+    nueva(lista(["uno", "rendimiento"]));
+    commit({ "src/modules/01.js": "c" });
+    await assert.rejects(plan(BASE), /corre con la suite entera/);
+    commit({ "pruebas-beta/1.0.1.json": lista(["dos"]) });
+    const r = await plan(BASE);
+    assert.deepEqual(extras(r), ["dos", "uno"]);
+    assert.ok(!r.plan.e2e.includes("e2e/rendimiento.spec.mjs"));
+    assert.ok(r.avisos.some((a) => /rendimiento\.spec\.mjs es de rendimiento/.test(a)), r.avisos.join());
+  });
+
   await t("un test.only olvidado sale rojo en CI en vez de callar a los demás", () => {
     assert.match(lee("playwright.config.mjs"), /\n  forbidOnly: !!process\.env\.CI,\n/);
   });

@@ -17,7 +17,6 @@
  * La huella se calcula sobre TODO `public/`, con dos cosas normalizadas para que no ensucien:
  *   · `APP_VERSION: "…"` en index.html — es el sello, cambia en cada compilación por definición;
  *   · `const VERSION = "…"` en sw.js — lo mismo, lo pone `stamp-version.mjs`;
- *   · la marca `mc:…` de la portada, los trozos y los textos, que pone el mismo script;
  *   · las `'sha256-…'` de la CSP sellada, que dependen del sello de arriba.
  * Sin normalizarlas, la huella cambiaría siempre y esto no serviría de nada.
  *
@@ -45,13 +44,10 @@ function ficheros(dir, base = "") {
 
 function contenidoNormalizado(rel, abs) {
   const bin = readFileSync(abs);
-  if (/^[^/]+\.js$|^i18n\/.+\.json$/.test(rel) && rel !== "sw.js") return Buffer.from(
-    bin.toString("utf8").replace(/\n\/\*mc:[^*]*\*\/\n$/, "").replace(/^\{(\s*)"_v": ?"[^"]*",\s*/, "{$1"), "utf8");
   if (rel !== "index.html" && rel !== "sw.js") return bin;
   return Buffer.from(
     bin.toString("utf8")
       .replace(/APP_VERSION: *"[^"]*"/g, 'APP_VERSION:"<sello>"')
-      .replace(/(<html[^>]*?) data-mc="[^"]*"/, "$1")
       .replace(/const VERSION = "[^"]*";/g, 'const VERSION = "<sello>";')
       // Las huellas de la CSP sellada (`csp-sellar.mjs`) cubren el script que lleva el sello de
       // versión, así que cambian con él. Lo que tapan ya entra en la huella por el propio script.
