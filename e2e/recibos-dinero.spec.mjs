@@ -23,7 +23,7 @@ async function abrePlan(page, overrides, when) {
 const guardado = (page, id) => page.evaluate((rid) => mcLoadRaw(mcStateKey()).fixed.find((x) => x.id === rid) || null, id);
 const queda = (recibos) => recibos.getByTestId("plan-summary").locator(".serif.num");
 
-test("lo pagué de otra forma: sale de Por revisar, deja de sumar, se deshace y se desmarca", async ({ page }) => {
+test("lo pagué de otra forma: sale de Para revisar, deja de sumar, se deshace y se desmarca", async ({ page }) => {
   const recibos = await abrePlan(page, { fixed: [recibo("agua", "Agua", 28.15, 3), recibo("luz", "Luz", 50, 25)] });
   const eur = (x) => page.evaluate((v) => eur(v), x);
   await expect(recibos.getByTestId("plan-review").locator('[data-recibo="fixed_agua"]')).toHaveCount(1);
@@ -60,7 +60,7 @@ test("lo pagué de otra forma: sale de Por revisar, deja de sumar, se deshace y 
   await expect(ficha.getByTestId("recibo-a-mano")).toContainText("Marcado a mano");
   await expect(ficha.locator('[data-act="pagado"]')).toHaveCount(0);
   await ficha.locator('[data-act="desmarcar"]').click();
-  await expect(toast).toContainText("Agua pasa a Por revisar");
+  await expect(toast).toContainText("Agua pasa a Para revisar");
   await expect(recibos.getByTestId("plan-review").locator('[data-recibo="fixed_agua"]')).toHaveCount(1);
   await expect(queda(recibos)).toHaveText(await eur(78.15));
 });
@@ -75,7 +75,7 @@ test("un recibo saltado vuelve al mes con un toque, dice dónde cae y se deshace
   await pagados.locator('[data-pausado="1"][data-recibo="fixed_com"]').click();
   // Tocaba el 3 y estamos a 18: no vuelve a Pendiente, cae en Para revisar, y el aviso lo dice.
   const toast = recibos.getByTestId("plan-deshacer");
-  await expect(toast).toContainText("Comunidad pasa a Por revisar");
+  await expect(toast).toContainText("Comunidad pasa a Para revisar");
   await expect(recibos.getByTestId("plan-review").locator('[data-recibo="fixed_com"]')).toHaveCount(1);
   await toast.getByRole("button", { name: "Deshacer" }).click();
   await expect(recibos.getByTestId("plan-review")).toHaveCount(0);
