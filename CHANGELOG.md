@@ -1,3 +1,28 @@
+## [4.26.362] — 2026-12-26 · Candidata de beta: la ardilla y lo que se ahorra
+
+- **Qué hacer con lo que se ahorra** (`src/lazy/chat-mover.js`, detrás de `chat-bajas-hoja.js`): al terminar de elegir bajas, la ardilla ofrece «A una meta», «A la despensa» o nada. Crear la meta pasa por `metaCrear`, la misma función que Plan, sacada de `Goals.addGoal` para que no haya dos reglas.
+- **No mueve dinero**: «A la despensa» no guarda nada, porque la despensa se calcula de lo que queda; subir el límite habría sido lo contrario de lo que dice el botón. Sin límite puesto no se ofrece.
+- **Deshacer quita solo lo suyo**: si a la meta ya se le aportó o se editó, se queda y se dice. Doble toque, cierre a medias o cambio de cartera no la duplican.
+- **Aparte**: las metas usadas a la vez en dos móviles no van aquí; son dinero y esperan su revisión.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.361] — 2026-12-25 · Candidata de beta: segunda tanda de tutoriales
+
+- **Tres guiados más** en `src/lazy/tutoriales.js`: «Cada gasto en su sitio», «Tu presupuesto y la despensa» y «Tus suscripciones». Los dos primeros pintan las pantallas con las clases de la app sin montarlas, porque las de verdad guardan; el tercero monta el calendario real con recibos inventados y un `set` que no hace nada.
+- **La pieza que falta se dice por su nombre**: la guía de suscripciones pide `calendario-subs.js` al tocarla. Con la actualización a medias decía «sin conexión» y mandaba a mirar el wifi; ahora sale `trozoFalta` con Reintentar.
+- **La barra de abajo, quieta**: colgaba de lo que se desplaza y subía con ello, encima de la fila señalada. En un móvil corto, además, el calendario entraba bajo la cabecera fija.
+- **La bienvenida que no llegó sale a la segunda** (`bienvenidaDebida`, `BIENV_PEND`): si su fichero no cargaba la primera vez, no volvía a salir. Solo con todo por estrenar: nunca a quien ya tiene datos o entró con su cuenta, y sin repetir el tour ya visto.
+- **La bienvenida no parpadea** al irse la pantalla de carga: se escribía dos veces y un toque en ese instante caía en un botón que ya no estaba.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.360] — 2026-12-25 · Candidata de beta: menos peso al arrancar y la actualización que se corta
+
+- **La Ayuda, el informe del mes y la proyección de las inversiones bajan aparte** (`src/lazy/ayuda.js`, `informe.js`, `proyeccion.js`): el index ya no cabía con lo que viene. Si el toque llega antes que el fichero, se espera y se dice; si no llega, se avisa.
+- **Actualización cortada**: con la red caída a mitad, la portada nueva podía acabar con trozos o textos de la versión anterior. Ahora el paquete entra entero o no entra, la portada de antes queda a salvo y ninguna pieza de otra versión se ejecuta (se compara su sello y su huella). Al volver la red se completa sola. Es el mismo mecanismo que lleva la candidata de PROD.
+- **Tres arreglos que una junta de la beta se había llevado**: el aviso al recargar con el enlace del correo a medias (7bb7d62f1), «medicinas» en castellano antes de bajar los idiomas (a2fe6f141) y los dos dedos en Suscripciones (27b619340). La causa era tener de antepasado un commit cuyo contenido se había deshecho.
+- **Gastos se queda en la sección que se dejó**: ir a Plan desde el calendario y volver la perdía. Las puertas que vienen a ver movimientos los piden al entrar (`gastosVeMovs`).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.359] — 2026-12-25 · Candidata de beta: el primer deslizamiento al abrir
 
 - **Lo de la nube caía bajo su primer gesto**: esperaba a que se posara la ardilla y entraba justo entonces, a 0,3 s de irse la carga. Ahora, recién abierta la app y con él tocando, espera en `mcEnCalma` a que suelte y pare, y sale de uno en uno; a los 8 s o al esconder la app sale igualmente. Medido a ×6 contra la 357: de 271 a 61 ms parado en el primer deslizamiento.
