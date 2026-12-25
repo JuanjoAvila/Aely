@@ -2687,6 +2687,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -5383,6 +5411,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -7909,6 +7961,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -9265,6 +9341,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -11499,6 +11587,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -14025,6 +14125,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -14725,6 +14849,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "auditoria": {
@@ -17102,6 +17238,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -17776,6 +17924,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ]
   },
@@ -21634,6 +21794,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -24050,6 +24234,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -26561,6 +26769,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -30287,6 +30519,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -31848,6 +32108,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -33357,6 +33633,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcLecturaNubeCbs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -34859,6 +35151,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -37930,6 +38234,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -38757,6 +39089,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "huellaTr"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -41374,6 +41718,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -44202,6 +44574,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -46219,6 +46619,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -48996,6 +49408,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -49724,6 +50156,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ]
   },
@@ -52125,6 +52569,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -54651,6 +55115,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -57116,6 +57604,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -59627,6 +60131,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -62104,6 +62632,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -64562,6 +65118,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -67864,6 +68436,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -70027,6 +70623,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -74007,6 +74615,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -76395,6 +77031,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -78685,6 +79333,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -82332,6 +83000,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -84233,6 +84929,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -88516,6 +89224,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -89197,6 +89929,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -91064,6 +91808,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -93953,6 +94717,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -96527,6 +97319,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -98217,6 +99029,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -99895,6 +100727,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -101694,6 +102546,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -103634,6 +104506,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -105084,6 +105976,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -106932,6 +107844,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -109378,6 +110310,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -112445,6 +113397,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -114079,6 +115059,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -116017,6 +117017,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -118390,6 +119410,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -120282,6 +121322,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -122523,6 +123583,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -125653,6 +126733,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -127920,6 +129028,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -129816,6 +130944,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -132021,6 +133169,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -135107,6 +136275,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -139086,6 +140274,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -143268,6 +144480,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -146058,6 +147294,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -147962,6 +149226,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -149949,6 +151233,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -152154,6 +153458,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -154004,6 +155328,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -157087,6 +158431,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -158780,6 +160152,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -160546,6 +161938,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -162404,6 +163816,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -165298,6 +166730,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -168501,6 +169961,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -171332,6 +172820,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -174144,6 +175660,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -176982,6 +178526,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -179352,6 +180924,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -182172,6 +183768,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -184938,6 +186562,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -187783,6 +189431,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -190716,6 +192392,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -195978,6 +197682,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -199160,6 +200892,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -201806,6 +203566,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -204095,6 +205875,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -206674,6 +208474,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -208850,6 +210670,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "edge": [
@@ -211697,6 +213545,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -213853,6 +215721,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -215532,6 +217420,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "native": [
@@ -219177,6 +221085,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -220846,6 +222774,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -224375,6 +226323,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -227129,6 +229097,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -229625,6 +231613,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -232905,6 +234913,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -234430,6 +236458,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -237079,6 +239119,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -239773,6 +241833,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -241771,6 +243859,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -244445,6 +246553,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -246059,6 +248187,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -248190,6 +250338,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -250819,6 +252987,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -253556,6 +255752,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -256058,6 +258274,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -258572,6 +260808,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -262113,6 +264369,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -265678,6 +267962,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -269302,6 +271614,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -272628,6 +274968,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -276263,6 +278631,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -278934,6 +281330,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -282311,6 +284727,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -284428,6 +286872,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -286799,6 +289263,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -288611,6 +291095,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -290865,6 +293369,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -292663,6 +295187,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -295127,6 +297671,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -297348,6 +299912,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -299233,6 +301817,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -302931,6 +305535,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -304026,6 +306658,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -305440,6 +308084,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -308238,6 +310906,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -310741,6 +313425,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -313189,6 +315893,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -315760,6 +318484,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -318151,6 +320895,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -320929,6 +323693,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
@@ -322604,6 +325388,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
       }
     ],
     "unidades": true
