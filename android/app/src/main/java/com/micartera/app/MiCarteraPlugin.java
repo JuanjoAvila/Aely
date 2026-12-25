@@ -10,6 +10,7 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -64,6 +65,9 @@ import com.getcapacitor.annotation.PermissionCallback;
  *   - saveToDownloads({name, mime, data, title, body}) -> guarda el fichero (base64) en Descargas
  *                                y avisa con una noti que lo abre. { ok, uri, name, inDownloads }.
  *                                Desde la APK 65; antes la web no podía guardar nada (FileSaver).
+ *   - openBankTab({url, msg}) -> abre la web del banco en una pestaña del navegador, con `msg` encima
+ *                                (BankTab). { ok:false } si ningún navegador sabe o la URL no es
+ *                                https: la web la abre entonces como siempre. Desde la APK 74.
  *   - evento JS `bankNotif`   -> cuando llega noti de Caixa/Sabadell/… (app en caliente)
  */
 @CapacitorPlugin(
@@ -529,6 +533,29 @@ public class MiCarteraPlugin extends Plugin {
                 call.reject("guardar falló: " + e.getMessage());
             }
         }).start();
+    }
+
+    /** La web del banco sin saltar a su app (ver BankTab). Nunca rechaza: con ok=false la web usa el enlace de siempre. */
+    @PluginMethod
+    public void openBankTab(PluginCall call) {
+        final String url = call.getString("url"), msg = call.getString("msg", "");
+        final AppCompatActivity act = getActivity();
+        if (!BankTab.urlValida(url) || act == null) { call.resolve(new JSObject().put("ok", false)); return; }
+        act.runOnUiThread(() -> {
+            boolean ok = false;
+            try {
+                String nav = BankTab.navegador(act);
+                if (nav != null) {
+                    act.startActivity(BankTab.intent(url, nav));
+                    ok = true;
+                }
+            } catch (Exception ignored) {}
+            // El aviso de la web queda tapado por la pestaña; este se ve encima.
+            if (ok && msg != null && !msg.isEmpty()) {
+                try { Toast.makeText(act.getApplicationContext(), msg, Toast.LENGTH_LONG).show(); } catch (Exception ignored) {}
+            }
+            call.resolve(new JSObject().put("ok", ok));
+        });
     }
 
     @PluginMethod
