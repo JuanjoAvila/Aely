@@ -84,6 +84,9 @@ function PaginaAparte({el,viva,de}){
   useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
   return sale;
 }
+function BizumConceptoPuerta(p){
+  return React.createElement(PuertaTrozo,{src:"bizum-concepto.js",comp:"BizumConceptoHoja",p:p});
+}
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -1184,6 +1187,8 @@ function App(){
           // Los «no es este recibo» no se pisan con la lista de quien llegó el último: clave a
           // clave gana lo más reciente que se dijo, sea ponerlo o levantarlo (`reciboNoUnion`).
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
+          if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
+          else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;
@@ -5327,6 +5332,7 @@ function App(){
       ))
     ),
     React.createElement(AskHost,null),
+    React.createElement(BizumConceptoPuerta,{state:state,set:set,onClose:function(){},bloqueada:!!(tourOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,

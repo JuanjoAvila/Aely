@@ -121,6 +121,8 @@ export const E2E_MAP = [
   // «Restar del presupuesto» (motor en 17, pantallas en 18; las listas viven en 09 y la barra en 14).
   // Modo viaje (VIAJE-01): pantalla en 19, puerta en Compartido (10).
   { file: "src/modules/19-viaje.js", specs: ["e2e/viaje.spec.mjs"] },
+  // Preguntar el concepto de un Bizum enviado (24/12): cuentas en 08, hoja en 11, textos en 01.
+  ...["01-i18n", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/bizum-concepto.spec.mjs"] })),
   { file: "src/modules/10-app-components.js", specs: ["e2e/viaje.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-reparto.spec.mjs"] },
   // Varios sueldos (21/12/2026): el ciclo empieza en la nómina más antigua y el reparto las suma.

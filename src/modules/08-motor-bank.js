@@ -8918,3 +8918,41 @@ function patchDebtFields(set, id, patch){
     })});
   });
 }
+
+/* Marcas de la pregunta del Bizum: solo la poda y la union se quedan en el arranque,
+   porque la bajada del estado las usa. El resto va en src/lazy/bizum-concepto.js. */
+const BIZUM_CONCEPTO_TTL_MS=21*864e5;
+const BIZUM_CONCEPTO_MAX=200;
+function bizumConceptoPoda(mapa,ahora){
+  ahora=ahora||Date.now();
+  const limite=ahora-BIZUM_CONCEPTO_TTL_MS, pares=[];
+  if(mapa&&typeof mapa==="object"&&!Array.isArray(mapa)){
+    Object.keys(mapa).forEach(function(k){
+      const t=Number(mapa[k]);
+      if(isFinite(t)&&t>0&&t>=limite) pares.push([k,t]);
+    });
+  }
+  if(pares.length>BIZUM_CONCEPTO_MAX){
+    pares.sort(function(a,b){ return b[1]-a[1]; });
+    pares.length=BIZUM_CONCEPTO_MAX;
+  }
+  const out={};
+  pares.forEach(function(p){ out[p[0]]=p[1]; });
+  return out;
+}
+function bizumConceptoUnion(local,nube,ahora){
+  const m={};
+  [local,nube].forEach(function(o){
+    if(!o||typeof o!=="object"||Array.isArray(o)) return;
+    Object.keys(o).forEach(function(k){
+      const t=Number(o[k]);
+      if(isFinite(t)&&t>0&&(!(k in m)||t>m[k])) m[k]=t;
+    });
+  });
+  const out=bizumConceptoPoda(m,ahora||Date.now());
+  if(local&&typeof local==="object"&&!Array.isArray(local)){
+    const lk=Object.keys(local), ok=Object.keys(out);
+    if(lk.length===ok.length&&ok.every(function(k){ return local[k]===out[k]; })) return local;
+  }
+  return out;
+}
