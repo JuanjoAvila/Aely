@@ -575,8 +575,8 @@ for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["con
       const r = await page.evaluate(() => {
         const caja = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; };
         // Lo señalado es el hueco entre las tapas del foco: la de arriba y la de abajo.
-        const cab = document.querySelector(".tt .pag.on .gx-head"), plan = document.querySelector(".tt-plan");
-        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: [...document.querySelectorAll(".tt .capa.on .sube, .v4-sheet")].filter((e) => e.offsetHeight).map((e) => Math.round(e.getBoundingClientRect().top))[0], ella: caja(".tt .ella .ard"), derecha: Math.round(document.querySelector(".tt .ella .ard").getBoundingClientRect().right), ancho: innerWidth, alto: innerHeight, // En «Inicio» la barra es la de la app.
+        const cab = document.querySelector(".tt .pag.on .gx-head"), plan = document.querySelector(".tt-plan"), chat = document.querySelector(".tt .capa.on .ch-hoja");
+        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: [...document.querySelectorAll(".tt .capa.on .sube, .v4-sheet")].filter((e) => e.offsetHeight && !chat).map((e) => Math.round(e.getBoundingClientRect().top))[0], chat: !!chat, ella: caja(".tt .ella .ard"), derecha: Math.round(document.querySelector(".tt .ella .ard").getBoundingClientRect().right), ancho: innerWidth, alto: innerHeight, // En «Inicio» la barra es la de la app.
           barra: caja(plan ? ".tt-plan .botnav" : document.querySelector(".tt .pag.on") ? ".tt .pag.on .botnav" : "body > :not(.tt) .botnav"),
           aro: [...document.querySelectorAll(".tt .aro")].filter((e) => getComputedStyle(e).opacity > 0.5).map((e) => { const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; }), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"), cuerpo: caja(".v4-sheet .rp4-body"),
           cab: cab && getComputedStyle(cab).position === "sticky" ? caja(".tt .pag.on .gx-head") : null };
@@ -588,7 +588,8 @@ for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["con
         if (Math.abs(barra.f - r.alto) > 1) di("la barra no toca abajo");
         // Con una hoja delante, lo señalado es la hoja. La luz lleva unos píxeles de aire alrededor: por eso los 10 de la cabecera.
         if (r.hoja === undefined) {
-          if (luz.f > barra.y + 1 && !(id === "gasto" && i === 0 || id === "conoce" && i === 1)) di("bajo la barra"); // ahí se señala el «+», que está en ella
+          // En el chat se señala un trozo de su hoja, que va delante de la barra: los dos se ponen sobre lo que queda a oscuras.
+          if (luz.f > barra.y + 1 && !r.chat && !(id === "gasto" && i === 0 || id === "conoce" && i === 1)) di("bajo la barra"); // ahí se señala el «+», que está en ella
           if (cab && (luz.y + luz.f) / 2 > cab.f && luz.y < cab.f - 10) di("bajo la cabecera");
           if (luz.y < 0) di("fuera por arriba");
           if (globo.y < luz.f && globo.f > luz.y) di("bajo el globo");
