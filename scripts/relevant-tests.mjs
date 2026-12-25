@@ -745,7 +745,7 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/tutoriales.spec.mjs"] },
   // «Tus suscripciones» monta el calendario de verdad; «Tus recibos», la hoja del recibo. «Pregúntale a la ardilla» usa el estilo del chat.
   ...["calendario-logica", "calendario-hoja", "calendario-subs", "recibo-pasos", "chat"].map((m) => ({ file: "src/lazy/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
-  { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
+  { file: "src/lazy/tour.js", specs: ["e2e/tutoriales.spec.mjs", "e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
   { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs", "e2e/beta-tirones.spec.mjs"] },
   { file: "src/modules/12-boot.js", specs: ["e2e/beta-tirones.spec.mjs"] },

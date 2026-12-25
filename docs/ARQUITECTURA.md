@@ -971,7 +971,7 @@ Seis ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mira
 bocadillo y pasar de paso), `tutoriales-bienvenida.js` (las cinco pantallas de quien abre la app por primera vez, con crear cuenta y
 entrar dentro), `tutoriales-plan.js` (los de «Tu plan»), `tutoriales-dinero.js` (los de «Tu dinero») y `tutoriales.js`
 (Ajustes → Tutoriales). «Tus inversiones» no se monta de verdad: lee precios de la red; se pinta con sus clases y datos inventados. El chat
-tampoco: de `chat.js` solo se usa el estilo, y la respuesta es inventada. En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
+tampoco: de `chat.js` solo se usa el estilo, y la respuesta es inventada. «Conoce Fuvy» no es una guía de aquí: cierra Tutoriales y abre el recorrido (`tour.js`). En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
 
 `Onboarding` pinta un fondo en `#root`, y con él se retira la pantalla de carga; la bienvenida cuelga del `body`. Quien guarda el tope y
 da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:false`; `__mcBootReady` espera entonces a este fichero.

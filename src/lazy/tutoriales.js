@@ -5,6 +5,7 @@
 const TT_HECHOS="micartera_tut_hechos";
 const TT_DIB={
 viaje:'<circle class="a" cx="27" cy="38" r="11.500"/><path class="a" d="M8 84V74a19 19 0 0 1 38 0v10z"/><circle class="b" cx="133" cy="38" r="11.500"/><path class="b" d="M114 84V74a19 19 0 0 1 38 0v10z"/><g transform="rotate(-7 64 46)"><path class="c" d="M53 15h22l-4 9 6 9-6 9 6 9-6 9 4 9-5.500 6-5.500-6-5.500 6-5.500-6z"/><path class="s" d="M60 27h5M60 39h5M60 51h5"/></g><g transform="rotate(7 96 46)"><path class="c" d="M107 15H85l-4 9 6 9-6 9 6 9-6 9 4 9 5.500 6 5.500-6 5.500 6 5.500-6z"/><path class="s" d="M95 27h5M95 39h5M95 51h5"/></g>',
+conoce:'<rect class="c" x="53" y="9" width="54" height="104" rx="12"/><rect class="b" x="61" y="19" width="38" height="18" rx="6"/><rect class="b" x="61" y="42" width="17" height="15" rx="5"/><rect class="b" x="82" y="42" width="17" height="15" rx="5"/><circle class="a" cx="80" cy="77" r="11"/><path class="o" d="M80 72v10M75 77h10"/><path class="l pu" d="M16 80Q24 26 50 27"/><path class="l pu" d="M112 29Q136 32 140 56"/><path class="a" d="M140 62l3.400 8 8 3.400-8 3.400-3.400 8-3.400-8-8-3.400 8-3.400z"/>',
 banco:'<path class="a" d="M20 42L49 22l29 20v5H20z"/><rect class="b" x="26" y="51" width="8" height="22" rx="2"/><rect class="b" x="45" y="51" width="8" height="22" rx="2"/><rect class="b" x="64" y="51" width="8" height="22" rx="2"/><rect class="a" x="19" y="77" width="60" height="7" rx="3"/><path class="l pu" d="M84 60h22"/><rect class="c" x="110" y="18" width="36" height="66" rx="9"/><rect class="a" x="117" y="28" width="22" height="8" rx="4"/><rect class="b" x="117" y="41" width="22" height="8" rx="4"/><rect class="b" x="117" y="54" width="22" height="8" rx="4"/>',
 gasto:'<path class="s" d="M62 34q-6-6 0-12t0-12M78 34q-6-6 0-12t0-12"/><path class="l" d="M94 50h7a9.500 9.500 0 0 1 0 19h-9" style="stroke-width:5"/><path class="a" d="M45 42h50v23a18 18 0 0 1-18 18H63a18 18 0 0 1-18-18z"/><path class="s" d="M38 90h64"/><circle class="c" cx="118" cy="33" r="15"/><path class="l" d="M118 26v14M111 33h14"/>',
 sitio:'<rect class="b" x="16" y="52" width="128" height="36" rx="11"/><circle class="w" cx="42" cy="70" r="11"/><rect class="w" x="69" y="59" width="22" height="22" rx="5"/><path class="w" d="M118 58l13 22h-26z" style="stroke-width:3;stroke:var(--bg-2)"/><circle class="a" cx="42" cy="70" r="7.500"/><rect class="a" x="71" y="10" width="18" height="18" rx="4.500" transform="rotate(9 80 19)"/><path class="l pu" d="M80 35v14"/><path class="a" d="M124 14l10 17h-20z" transform="rotate(-12 124 24)"/>',
@@ -18,6 +19,8 @@ pregunta:'<path class="c" d="M44 12h60a16 16 0 0 1 16 16v16a16 16 0 0 1-16 16H64
 /* `s` son los pasos de su hoja y, los que se tocan, también lo que dice ella. `min` va en la tarjeta. */
 function ttLista(){
   return [
+    // Es el recorrido de la app (`tour.js`), con sus diez pasos: la tarjeta lo abre y no tiene hoja.
+    {id:"conoce",g:t("tt_g_empezar"),n:t("tt_con_n"),k:"mint",s:Array(10)},
     {id:"banco",g:t("tt_g_empezar"),n:t("tt_banco_n"),k:"blue",q:t("tt_banco_q"),s:[t("tt_banco_1"),tf("tt_banco_2",{a:t("bp_title"),b:t("mb_connect")}),t("tt_banco_3"),t("tt_banco_4"),t("tt_banco_5")]},
     {id:"gasto",g:t("tt_g_dia"),n:t("tt_gasto_n"),k:"tan",q:t("tt_gasto_q"),s:[t("tt_gasto_1"),t("tt_gasto_2"),t("tt_gasto_3"),tf("tt_gasto_4",{x:tf("f_cta_add",{x:""}).trim()})]},
     {id:"sitio",g:t("tt_g_dia"),n:t("tt_sitio_n"),k:"blue",q:t("tt_sitio_q"),s:[t("tt_sitio_1"),tf("tt_sitio_2",{x:t("done").replace(" ✓","")}),t("tt_sitio_3"),t("tt_sitio_4")]},
@@ -302,6 +305,9 @@ function ttTutoriales(S,d,avisa){
   const termina=(id,r)=>{ modo("");ir("Tut");
     // Un pequeño vuelve a la hoja de la que salió, con su marca puesta y a la vista.
     const madre=cual(id).madre;if(madre){ if(r.hecho)apunta(id);refresca();aLaVista(madre);ficha(madre,id);if(r.hecho&&!quieto)ella.colazo();return; }if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
+  /* Se pide antes de irse: si no llega, sigues aquí y no cuenta como hecho. */
+  const conoce=async()=>{ const k=++gx;try{ await trozoCarga("tour.js","TourGuiado"); }catch(e){ if(S.viva()&&k===gx){ if(e.medias)trozoFalta(e,()=>{ if(S.viva()&&k===gx)conoce(); });else d().showToast(t("err_offline")); }return; }
+    if(S.viva()&&k===gx){ apunta("conoce");d().onTour(); } };
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
   const doble=()=>performance.now()-tHoja<350;
   /* la hoja de cada uno: ella se sienta en el borde y mira los pasos. Cada paso se toca */
@@ -314,7 +320,7 @@ function ttTutoriales(S,d,avisa){
     modo("");abre(undefined);const e=tarjeta(id);if(e)e.focus({preventScroll:true});return q?premia(id):aCasa({alto:30}); };
   raiz.addEventListener("click",ev=>{ const b=ev.target.closest("button,.velo");if(!b||g.activo())return;
     if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.dataset.mini)cierraFicha(b.dataset.mini);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
-    if(b.dataset.tu){ if(doble())return;tHoja=performance.now();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
+    if(b.dataset.tu){ if(doble())return;tHoja=performance.now();if(b.dataset.tu==="conoce")return conoce();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
     if(b.closest(".barra-t"))d().onClose(); });
   // Con un aviso de la app encima, Escape y el tabulador son suyos.
   const tecl=ev=>{ if(g.activo()||ev.isComposing||document.querySelector(".askback"))return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():d().onClose(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };

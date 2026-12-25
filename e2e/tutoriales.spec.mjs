@@ -436,6 +436,35 @@ test("Viajes y gastos a medias: es solo su hoja, no entra en ninguna guía y al 
   expect(JSON.parse(await hechos(page))).toEqual(["viaje"]);
 });
 
+test("Conoce Fuvy: sin red lo dice y no cuenta; con ella abre el recorrido de la app, y repetirlo también", async ({ page }) => {
+  let corta = true;
+  await page.route(/\/tour\.js/, (r) => corta ? r.abort() : r.continue());
+  await seccion(page);
+  const igual = await vigila(page), globo = page.locator(".tour-tip");
+  await expect(tarjeta(page, "conoce")).toContainText("10 pasos");
+  await tarjeta(page, "conoce").click();
+  await expect(page.locator(".toast")).toBeVisible({ timeout: 10_000 });
+  await expect(tarjeta(page, "conoce").locator(".hec")).toBeHidden();
+  expect(JSON.parse(await hechos(page) || "[]")).toEqual([]);
+  corta = false;
+  await page.waitForTimeout(400); // dos toques en menos de 350 ms cuentan como uno
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.locator(".v4-avatar:visible").first().click(); await page.getByRole("button", { name: /Ajustes/ }).first().click();
+      await page.locator(".settings-push.open input").first().fill("tutoriales"); await page.locator(".settings-push.open").getByText("Tutoriales", { exact: true }).click();
+      await expect(tarjeta(page, "conoce").locator(".hec")).toBeVisible(); await page.waitForTimeout(600); }
+    await tarjeta(page, "conoce").click();
+    await expect(globo).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tt, .settings-push.open")).toHaveCount(0);
+    await expect(globo.locator(".tour-dots .td"), "los mismos pasos que dice la tarjeta").toHaveCount(10);
+    await page.waitForTimeout(1200); // el Atrás de Tutoriales, al irse, no se lleva el recorrido por delante
+    await expect(globo).toBeVisible();
+    await globo.locator(".tour-skip").click();
+    await expect(globo).toHaveCount(0);
+  }
+  expect(JSON.parse(await hechos(page))).toEqual(["conoce"]);
+  await igual();
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
