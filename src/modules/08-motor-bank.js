@@ -5064,6 +5064,12 @@ function marcaDeCargo(s, f){
   const y=Math.floor((k-1)/12), m=k-y*12, st=fixedPaymentState(s, f, y, m, billsHoyDe(y,m));
   return st.bankTx && f.paidDay===fixedPaymentDerivedDay(s, st) ? reciboPagadoCon(st) : null;
 }
+/* Al soltar un cargo del banco antes del día del recibo, ese día no llega «cobrado» solo: el calendario restaba otros 650 € con el
+   único cargo ya contado. Espera al banco (`wait`), que es quien dirá si se cobró aparte (25/12/2026). */
+function reciboEsperaAlBanco(f, k){
+  const h=madridYmdParts(Date.now()), d=dayIn(f, h.m, h.y);
+  return k===h.y*12+h.m && d!=null && d>h.d ? Object.assign({}, f, { wait:k }) : f;
+}
 /* «No es este recibo» desde la ficha. Pura: quita la marca, veta ese cargo para ese recibo y
    retira la prueba de pago que dependiera de él, para que el recibo vuelva a pendiente salvo que
    otro cargo lo pague. Sin esto la fila pasaba a contar como gasto y el recibo seguía pagado con
@@ -5074,27 +5080,21 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
   const id=orig.reciboId, identity=fixedPaymentIdentity(expenseBankOf(orig), orig);
   const e=Object.assign({}, orig); delete e.reciboId;
   const ds=diaMadrid(orig.date), ym=Number(ds.slice(0,4))*12+Number(ds.slice(5,7));
-  let aMano=false;
   const fixed=(s.fixed||[]).map(function(f){
     if(!f || f.id!==id) return f;
     const clave=fixedPaymentClaveDe(f, ym, orig), k=clave==null ? ym : clave, p=f.paymentProofs && f.paymentProofs[k];
     // Con el cargo se va la marca de pagado que dejó, en su mes o en el anterior: el recibo salía pagado sin cargo detrás (24/12/2026).
     const suya=marcaDeCargo(s, f)===identity, prueba=p && p.identity===identity;
     if(!prueba && !suya) return f;
-    aMano=prueba && p.kind==="expense";
     const n=Object.assign({}, f);
     if(prueba){ n.paymentProofs=Object.assign({}, f.paymentProofs); delete n.paymentProofs[k]; }
     if(suya){ delete n.paidYm; delete n.paidDay; }
-    return n;
+    return suya || fixedPaymentDerivedDay(s,{proof:p}) ? reciboEsperaAlBanco(n, k) : n;
   });
   const sin=Object.assign({}, s, { expenses:s.expenses.map(function(x){ return x===orig ? e : x; }), fixed:fixed },
     reciboNoPon(s, reciboNoClaves(id, reciboNoIdentidad(orig), orig.id), true, ahora||Date.now()));
-  const bank=expenseBankOf(orig), diaria=(s.accounts||[]).some(function(a){ return accDaily(a) && a.ent===bank; });
-  /* En una cuenta de solo recibos la fila no resta y enlazarla a mano no tocó el saldo guardado: soltarla tampoco, igual que en
-     `desenlazarCargoAMano`. Bajarlo dejaba 650 de menos al llegar el día del recibo (24/12/2026). Si el banco ya leyó el saldo
-     con el cargo dentro, o el recibo lo casó el motor, se sujeta lo pintado como siempre. */
-  if(!diaria && aMano && saldoLeidoDelBanco(s, bank)<Date.parse(ds)-72e5) return { state:sin, e:e };
-  return { state:conSaldoMostrado(s, sin, diaria ? hoyDelCargo() : undefined), e:e };
+  // Se quita una etiqueta, no un cargo: lo que se ve no cambia, haya leído el banco antes o después (25/12/2026).
+  return { state:conSaldoMostrado(s, sin, hoyDelCargo()), e:e };
 }
 /* «No es este recibo» cuando lo pagó el extracto sin marca en la fila (revisión del 8/11/2026):
    el camino por importe no marca la fila y la prueba BOOK no la quitaba nadie, así que un cargo
@@ -5305,6 +5305,10 @@ function desmarcarCargoEnlazado(s, expenseId, fixedId, antes){
   if(!x||x.reciboId!==fixedId) return null;
   const e=Object.assign({}, x); delete e.reciboId;
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
+  // Donde la fila ya resta. En una cuenta de solo recibos no: allí el calendario es lo único que baja el saldo.
+  const f=antes&&(antes.fixed||[]).find(function(r){ return r && r.id===fixedId; }), ds=diaMadrid(x.date), bank=expenseBankOf(x);
+  const k=f&&(s.accounts||[]).some(function(a){ return accDaily(a) && a.ent===bank; }) ? fixedPaymentClaveDe(f, Number(ds.slice(0,4))*12+Number(ds.slice(5,7)), x) : null;
+  if(k!=null&&fixedPaymentDerivedDay(antes,{proof:f.paymentProofs[k]})) con.fixed=s.fixed.map(function(r){ return r && r.id===fixedId ? reciboEsperaAlBanco(r, k) : r; });
   return { state:conSaldoDeFila(s, con, antes, x), e:e };
 }
 /* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la
