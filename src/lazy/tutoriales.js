@@ -10,7 +10,8 @@ sitio:'<rect class="b" x="16" y="52" width="128" height="36" rx="11"/><circle cl
 despensa:'<rect class="a" x="55" y="10" width="50" height="12" rx="5"/><rect class="c" x="50" y="25" width="60" height="64" rx="15"/><g><path class="b" d="M60 66q0 15 8.500 17Q77 81 77 66z"/><path class="a" d="M58 66q0-8 10.500-8T79 66q0 2-2 2H60q-2 0-2-2zM67 54h3v5h-3z"/></g><path class="b" d="M82 66q0 15 8.500 17Q99 81 99 66z"/><path class="a" d="M80 66q0-8 10.500-8t10.500 8q0 2-2 2H82q-2 0-2-2zM89 54h3v5h-3z"/><path class="b" d="M71 45q0 11 8.500 12Q88 56 88 45z"/><path class="a" d="M69 45q0-8 10.500-8T90 45q0 2-2 2H71q-2 0-2-2zM78 33h3v5h-3z"/><path class="l pu" d="M22 80a22 22 0 0 1 20-33M138 80a22 22 0 0 0-20-33"/>',
 subs:'<rect class="c" x="40" y="17" width="80" height="72" rx="13"/><path class="b" d="M53 18.300h54a11.700 11.700 0 0 1 11.700 11.700v5H41.300v-5A11.700 11.700 0 0 1 53 18.300z"/><path class="l" d="M58 10v13M102 10v13" style="stroke-width:4.500"/><circle class="b" cx="56" cy="49" r="6"/><circle class="b" cx="104" cy="49" r="6"/><circle class="b" cx="56" cy="70" r="6"/><circle class="a" cx="80" cy="49" r="8"/><circle class="a" cx="104" cy="71" r="8"/><circle cx="80" cy="71" r="8" style="stroke-width:2.400;stroke-dasharray:4 3.500;stroke:var(--k)"/>',
 recibos:'<path class="c" d="M50 10h54v72l-9-7-9 7-9-7-9 7-9-7-9 7z"/><path class="s" d="M61 26h32M61 38h32M61 50h18"/><circle class="a" cx="108" cy="58" r="17"/><path class="o" d="M100.500 58.500l5.500 5.500 10-11" style="stroke-width:3.600"/>',
-deuda:'<rect class="b" x="20" y="24" width="20" height="62" rx="6"/><rect class="b" x="45" y="38" width="20" height="48" rx="6"/><rect class="b" x="70" y="53" width="20" height="33" rx="6"/><rect class="a" x="95" y="69" width="20" height="17" rx="6"/><path class="l pu" d="M31 14Q76 22 103 58"/><path class="l" d="M131 86V38"/><path class="a" d="M131 37h19l-5.500 8.500L150 54h-19z"/>'};
+deuda:'<rect class="b" x="20" y="24" width="20" height="62" rx="6"/><rect class="b" x="45" y="38" width="20" height="48" rx="6"/><rect class="b" x="70" y="53" width="20" height="33" rx="6"/><rect class="a" x="95" y="69" width="20" height="17" rx="6"/><path class="l pu" d="M31 14Q76 22 103 58"/><path class="l" d="M131 86V38"/><path class="a" d="M131 37h19l-5.500 8.500L150 54h-19z"/>',
+meta:'<path class="b" d="M10 88L62 27q4-4 8 0l20 24 9-9q4-4 8 0l43 46z"/><path class="a" d="M52 39l10-12q4-4 8 0l10 12-7.500 5-6.500-5-7 5z"/><path class="l" d="M66 25V7"/><path class="a" d="M66 6h20l-6 7 6 7H66z"/><path class="pu" d="M34 86Q62 80 56 66T66 47" style="stroke-width:3;stroke:var(--bg-2)"/>'};
 /* `s` son los pasos de su hoja y, los que se tocan, también lo que dice ella. `min` va en la tarjeta. */
 function ttLista(){
   return [
@@ -23,7 +24,8 @@ function ttLista(){
      // Los pequeños van al pie de su hoja y no cuentan en «n de m»: quien no comparte un recibo no tiene nada pendiente.
      mas:[{id:"r-varios",n:t("tt_vs_n"),s:[tf("tt_vs_1",{x:t("rp5_mas")}),tf("tt_vs_2",{x:t("rp5_con_alguien")}),tf("tt_vs_3",{x:t("rp5_tu_parte")})]},{id:"r-meses",n:t("tt_ms_n"),s:[tf("tt_ms_1",{x:t("rp4_t_when")}),t("tt_ms_2")]},
       {id:"r-varia",n:t("tt_va_n"),s:[tf("tt_va_1",{x:t("rp4_variable")})]},{id:"r-pagado",n:t("tt_pg_n"),s:[t("tt_pg_1"),tf("tt_pg_2",{x:t("pr6_ya_pagado_btn")}),tf("tt_pg_3",{x:t("pr6_marcar_a_mano")})]}]},
-    {id:"deuda",g:t("tt_g_plan"),n:t("tt_deu_n"),k:"coral",q:t("tt_deu_q"),s:[tf("tt_deu_1",{a:t("v4_plan_deudas"),b:t("mg_anadir")}),t("tt_deu_2"),tf("tt_deu_3",{x:t("f_adj_deuda")}),tf("tt_deu_4",{x:t("da_title")}),tf("tt_deu_5",{x:t("rpt_d_terminadas")})]}];
+    {id:"deuda",g:t("tt_g_plan"),n:t("tt_deu_n"),k:"coral",q:t("tt_deu_q"),s:[tf("tt_deu_1",{a:t("v4_plan_deudas"),b:t("mg_anadir")}),t("tt_deu_2"),tf("tt_deu_3",{x:t("f_adj_deuda")}),tf("tt_deu_4",{x:t("da_title")}),tf("tt_deu_5",{x:t("rpt_d_terminadas")})]},
+    {id:"meta",g:t("tt_g_plan"),n:t("tt_met_n"),k:"tan",q:t("tt_met_q"),s:[tf("tt_met_1",{a:t("v4_plan_metas"),b:t("mg_anadir")}),t("tt_met_2"),tf("tt_met_3",{x:t("gl_contribute")}),t("tt_met_4")]}];
 }
 /* Bancos inventados: un tutorial no enseña marcas ajenas ni parece que ya tengas una cuenta allí. */
 const TT_BANCOS=[["Banco Faro","#3E7FC4"],["Banco Lago","#1F9E8A"],["Caja Olmo","#4E9B4A"],["Banco Brisa","#7A68D8"],["Banco Cometa","#D9783C"]];
@@ -277,7 +279,7 @@ function ttTutoriales(S,d,avisa){
   const aCasa=async o=>{ ella.baja(120);const y=donde(CASA.e)[1];if(y<0){ ella.pon(CASA);return true; }return ella.ve(CASA,o); };
   /* celebrar al volver: corto, y distinto en cada uno */
   const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); },
-   recibos:()=>{ corro(["💡","💧","📱"]);ella.saltitos(); },deuda:()=>{ confeti();ella.voltereta(); }};
+   recibos:()=>{ corro(["💡","💧","📱"]);ella.saltitos(); },deuda:()=>{ confeti();ella.voltereta(); },meta:()=>{ corro(["✈️","🎯","🏖️"]);ella.saltitos(); }};
   const premia=async(id,entra)=>{ const nuevo=!hechos.has(id),e=tarjeta(id),k=++gx;refresca();aLaVista(id);const llega=await aCasa({alto:entra?44:30});if(!S.viva())return;apunta(id);if(k!==gx||g.activo())return;refresca();if(!llega||pag!=="Tut")return;
     if(!quieto)e.animate([{transform:"none"},{transform:"scale(1.045)",offset:.4},{transform:"none"}],{duration:480,easing:"ease-in-out"});if(entra&&fiesta[id])fiesta[id]();else ella.colazo();if(nuevo&&cuantos()===TUTS.length)confeti();
     if(entra&&id==="gasto")d().showToast(t("tt_gasto_fin")); };

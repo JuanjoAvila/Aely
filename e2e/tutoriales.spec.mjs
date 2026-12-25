@@ -321,6 +321,38 @@ test("Una deuda, de principio a fin: el alta, la cuota y amortizar se practican,
   expect(errores).toEqual([]);
 });
 
+test("Ahorra para una meta: se crea y se aporta en las hojas de prueba, repetirla no la cuenta dos veces, y nada cambia", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), capa = (c) => page.locator('.tt [data-c="' + c + '"]');
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "meta").click(); await page.locator(".tt .fic [data-ver]").click(); } else await tarjeta(page, "meta").click();
+    await dice(page, "Metas");
+    await toca(page);
+    await expect(capa("nueva")).toContainText("1.200 €", { timeout: 10_000 });
+    await sigue(page);
+    await dice(page, "sale en tus metas");
+    await sigue(page);
+    await dice(page, "Toca tu meta");
+    await toca(page);
+    await dice(page, "Toca Aportar");
+    await toca(page);
+    await expect(capa("aporta")).toContainText("Aportar 150 €", { timeout: 10_000 });
+    await page.waitForTimeout(1200);
+    await capa("aporta").locator(".v4-cta").evaluate((b) => b.click());
+    await dice(page, "si llegas a tiempo");
+    await expect(page.locator('.tt-plan [data-goal-id="ttviaje"]')).toContainText("150 €");
+    await sigue(page);
+    await expect(tarjeta(page, "meta").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page)).filter((x) => x === "meta")).toHaveLength(1);
+  }
+  expect(errores).toEqual([]);
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
@@ -357,7 +389,7 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);

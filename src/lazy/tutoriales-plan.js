@@ -180,7 +180,15 @@ function ttPlan(S,o){
     toca:e=>{ if(e.closest(".tt-deuda")){ pon("cuota",1);ella.toque();return g().marca(cs("cuota",'[data-deuda="0"]'),5,18); }if(e.closest('[data-deuda="0"]')){ pon("cuota",2);return tras_(650); }g().late(); },va:()=>{ pon("cuota",2);tras_(650); }},
    {n:3,pag:"Plan",antes:()=>{ plan("deudas",1);sube(".tt-amort"); },tocalo:1,foco:()=>p(".tt-amort"),m:5,r:20,t:dice("deuda",3)},
    {n:3,pag:"Plan",antes:()=>{ plan("deudas",3);sube(".tt-amort .dbx-res"); },foco:()=>p(".tt-amort .dbx-res"),m:6,r:18,solo:true,t:di("tt_deu_quitas")},
-   {n:4,pag:"Plan",antes:()=>{ plan("deudas",2);sube('[data-sec="cero"]'); },foco:()=>p('[data-sec="cero"]'),m:6,r:20,t:dice("deuda",4)}]}};
+   {n:4,pag:"Plan",antes:()=>{ plan("deudas",2);sube('[data-sec="cero"]'); },foco:()=>p('[data-sec="cero"]'),m:6,r:20,t:dice("deuda",4)}]},
+  meta:{puntos:4,pasos:[
+   {n:0,pag:"Plan",antes:()=>plan("metas",0),tocalo:1,foco:()=>p('[data-act="goal-new"]'),m:6,r:22,t:dice("meta",0)},
+   {n:1,pag:"Plan",capa:"nueva",antes:()=>{ if(ve!=="metas")plan("metas",0);pon("nueva",0); },foco:()=>cs("nueva"),x:()=>innerWidth-48,aro:()=>cs("nueva",".rpa-in"),ar:18,am:4,como:"sobre",t:dice("meta",1),tras:rellena("nueva",3)},
+   {n:1,pag:"Plan",antes:()=>{ plan("metas",1);sube('[data-goal-id="ttviaje"]'); },foco:()=>p('[data-goal-id="ttviaje"]'),m:5,r:20,solo:true,t:di("tt_met_sale")},
+   {n:2,pag:"Plan",antes:()=>{ plan("metas",1);sube('[data-goal-id="ttviaje"]'); },tocalo:1,foco:()=>p('[data-goal-id="ttviaje"]'),m:5,r:20,t:di("tt_met_toca")},
+   {n:2,pag:"Plan",capa:"meta",foco:()=>cs("meta"),aro:()=>cs("meta",".rpt-btn"),ar:20,am:4,como:"sobre",solo:true,t:()=>tf("tt_met_aporta",{x:t("gl_contribute")}),toca:e=>e.closest(".rpt-btn")?g().avanza():g().late()},
+   {n:2,pag:"Plan",capa:"aporta",foco:()=>cs("aporta"),aro:()=>[cs("aporta",".v4-apuntar-amt"),cs("aporta",".v4-cta")],ar:20,am:7,como:"sobre",solo:true,t:di("tt_met_pon"),tras:rellena("aporta",1),toca:e=>e.closest(".v4-cta")?g().avanza():g().late()},
+   {n:3,pag:"Plan",antes:()=>{ plan("metas",2);sube('[data-goal-id="ttviaje"]'); },foco:()=>p('[data-goal-id="ttviaje"]'),m:5,r:20,t:dice("meta",3)}]}};
   function abreMas(){ const b=rp('[data-act="mas-opciones"]');if(b&&b.getAttribute("aria-expanded")!=="true")b.click(); }
   function aCuando(){ if(hr()&&+hr().dataset.paso!==2)toque('[data-rp4-fila="2"]'); }
   return {juego,capa,pestana,entra:x=>{ if(x==="Todos")return monta("todos");if(hoja&&hoja.c==="todos")capa("");if(!caja)plan("recibos",0); },cierra,barra:()=>p(".botnav"),fin(){ cierra();capa(""); }};
