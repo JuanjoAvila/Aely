@@ -157,8 +157,8 @@ const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-b
 fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
 console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
-/* «Ver cuáles han subido»: las cuentas, el aviso y sus hojas. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
-const bajas = ["chat-bajas.js", "chat-bajas-hoja.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+/* «Ver cuáles han subido»: las cuentas, el aviso, sus hojas y qué hacer con lo ahorrado. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
+const bajas = ["chat-bajas.js", "chat-bajas-hoja.js", "chat-mover.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
 console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
