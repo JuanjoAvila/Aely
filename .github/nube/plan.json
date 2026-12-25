@@ -1,0 +1,1 @@
+{"rojos":[],"verdes":["e2e/sw-red-cortada.spec.mjs e2e/web-version-nueva.spec.mjs","e2e/sw-red-cortada.spec.mjs:546 --repeat-each=4","e2e/nueva-contrasena.spec.mjs e2e/otra-cuenta.spec.mjs e2e/sesion-cerrada.spec.mjs e2e/alta-perfil.spec.mjs e2e/sin-sesion.spec.mjs e2e/primer-dia.spec.mjs e2e/csp.spec.mjs"]}
