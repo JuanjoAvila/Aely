@@ -3,7 +3,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const read=(p)=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8");
-const core=read("src/modules/00-core.js"),app=read("src/modules/11-app-main.js"),sheet=read("src/modules/06-sync-brokers.js");
+const core=read("src/modules/00-core.js"),app=read("src/modules/11-app-main.js"),sheet=read("src/lazy/brokers.js");
 const method=core.match(/async myinvestorSync\([^)]*\)\{[\s\S]*?\n    \}/)[0];
 const calls=[];
 const cloud=vm.runInNewContext("({"+method+"})",{sb:{functions:{invoke:async(name,options)=>{ calls.push({name,options});return {data:{ok:true}}; }}}});
