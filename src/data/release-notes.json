@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.362",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Lo que se ahorra, con destino",
+   "en": "What you save, put to use",
+   "ca": "El que s'estalvia, amb destí"
+  },
+  "items": {
+   "es": [
+    "Al elegir con la ardilla qué suscripciones quitar, ahora pregunta qué hacer con ese dinero: a una meta, a la despensa o para vivir.",
+    "«A una meta»: moviendo el dedo se ve cuánto se junta en unos meses, y se crea la meta con un toque. Se puede deshacer.",
+    "La app no mueve dinero: la meta es un plan."
+   ],
+   "en": [
+    "When you choose with the squirrel which subscriptions to drop, it now asks what to do with that money: towards a goal, to the stash or just for living.",
+    "“Towards a goal”: move your finger to see how much you gather in a few months, and create the goal with one tap. You can undo it.",
+    "The app doesn't move any money: the goal is a plan."
+   ],
+   "ca": [
+    "En triar amb l'esquirol quines subscripcions treure, ara pregunta què fer amb aquests diners: a una meta, al rebost o per viure.",
+    "«A una meta»: movent el dit es veu quant es reuneix en uns mesos, i es crea la meta amb un toc. Es pot desfer.",
+    "L'app no mou diners: la meta és un pla."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Toca la ardilla de Inicio, luego «¿En qué se me va el dinero?» y «Ver cuáles han subido», y quita una. BIEN: te pregunta qué hacer con lo que ahorras. MAL: no pregunta o la cifra no es la de esa suscripción.",
+    "Toca «A una meta», mueve el dedo y pulsa «Crear la meta». BIEN: aparece una sola vez en Plan → Metas, con esa cifra al mes, redondeada a euros. MAL: sale dos veces o con otra cifra.",
+    "Repítelo y toca «Deshacer». BIEN: la meta desaparece y todo lo demás sigue igual. MAL: se queda o cambia otra cosa."
+   ],
+   "en": [
+    "Tap the squirrel on Home, then “Where is my money going?” and “See which went up”, and drop one. RIGHT: it asks what to do with what you save. WRONG: it doesn't ask, or the figure isn't that subscription's.",
+    "Tap “Towards a goal”, move your finger and press “Create the goal”. RIGHT: it appears once in Plan → Goals, with that monthly figure rounded to whole euros. WRONG: it appears twice or with another figure.",
+    "Do it again and tap “Undo”. RIGHT: the goal goes away and everything else stays the same. WRONG: it stays or something else changes."
+   ],
+   "ca": [
+    "Toca l'esquirol d'Inici, després «En què se me'n van els diners?» i «Veure quines han pujat», i treu-ne una. BÉ: et pregunta què fer amb el que estalvies. MALAMENT: no ho pregunta o la xifra no és la d'aquella subscripció.",
+    "Toca «A una meta», mou el dit i prem «Crear la meta». BÉ: surt una sola vegada a Pla → Metes, amb aquella xifra al mes, arrodonida a euros. MALAMENT: surt dues vegades o amb una altra xifra.",
+    "Repeteix-ho i toca «Desfés». BÉ: la meta desapareix i la resta continua igual. MALAMENT: s'hi queda o canvia una altra cosa."
+   ]
+  }
+ },
+ {
   "v": "4.26.361",
   "d": "2026-12-25",
   "t": {

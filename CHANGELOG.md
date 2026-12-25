@@ -1,3 +1,11 @@
+## [4.26.362] — 2026-12-26 · Candidata de beta: la ardilla y lo que se ahorra
+
+- **Qué hacer con lo que se ahorra** (`src/lazy/chat-mover.js`, detrás de `chat-bajas-hoja.js`): al terminar de elegir bajas, la ardilla ofrece «A una meta», «A la despensa» o nada. Crear la meta pasa por `metaCrear`, la misma función que Plan, sacada de `Goals.addGoal` para que no haya dos reglas.
+- **No mueve dinero**: «A la despensa» no guarda nada, porque la despensa se calcula de lo que queda; subir el límite habría sido lo contrario de lo que dice el botón. Sin límite puesto no se ofrece.
+- **Deshacer quita solo lo suyo**: si a la meta ya se le aportó o se editó, se queda y se dice. Doble toque, cierre a medias o cambio de cartera no la duplican.
+- **Aparte**: las metas usadas a la vez en dos móviles no van aquí; son dinero y esperan su revisión.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.361] — 2026-12-25 · Candidata de beta: segunda tanda de tutoriales
 
 - **Tres guiados más** en `src/lazy/tutoriales.js`: «Cada gasto en su sitio», «Tu presupuesto y la despensa» y «Tus suscripciones». Los dos primeros pintan las pantallas con las clases de la app sin montarlas, porque las de verdad guardan; el tercero monta el calendario real con recibos inventados y un `set` que no hace nada.
