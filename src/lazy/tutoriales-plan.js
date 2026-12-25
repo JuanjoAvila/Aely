@@ -170,7 +170,17 @@ function ttPlan(S,o){
    {n:0,pag:"Plan",antes:()=>{ plan("recibos",1);sube(luz); },tocalo:1,foco:()=>p(luz),m:5,r:20,t:dice("r-pagado",0)},
    {n:1,pag:"Plan",capa:"pagado",antes:()=>pon("pagado",0),foco:()=>cs("pagado"),aro:()=>cs("pagado",".tt-pagado"),ar:18,am:1,como:"sobre",t:()=>tf("tt_toca_x",{x:t("pr6_ya_pagado_btn")}),toca:e=>e.closest(".tt-pagado")?g().avanza():g().late()},
    {n:2,pag:"Plan",capa:"pagado",antes:()=>pon("pagado",1),foco:()=>cs("pagado"),aro:()=>[cs("pagado",".pr6-cands"),cs("pagado",".pr6-btn-wide")],ar:20,am:1,como:"sobre",t:()=>tf("tt_pg_g3",{x:t("pr6_marcar_a_mano")}),
-    toca:e=>{ if(e.closest(".pr6-btn-wide"))return tras_(200);if(e.closest(".pr6-cand")!==cs("pagado",".pr6-cand"))return g().late();pon("pagado",2);tras_(700); }}]}};
+    toca:e=>{ if(e.closest(".pr6-btn-wide"))return tras_(200);if(e.closest(".pr6-cand")!==cs("pagado",".pr6-cand"))return g().late();pon("pagado",2);tras_(700); }}]},
+  deuda:{puntos:5,pasos:[
+   {n:0,pag:"Plan",antes:()=>plan("deudas",0),tocalo:1,foco:()=>p('[data-act="debt-add"]'),m:6,r:22,t:dice("deuda",0)},
+   {n:1,pag:"Plan",capa:"nueva",antes:()=>{ if(ve!=="deudas")plan("deudas",0);pon("nueva",0); },foco:()=>cs("nueva"),x:()=>innerWidth-48,aro:()=>[cs("nueva",".rp4-amt"),cs("nueva",".rpa-grid")],ar:18,am:4,como:"sobre",t:dice("deuda",1),tras:rellena("nueva",4)},
+   {n:1,pag:"Plan",antes:()=>{ plan("deudas",1);sube('[data-debt-id="ttcoche"]'); },foco:()=>p('[data-debt-id="ttcoche"]'),m:5,r:20,solo:true,t:di("tt_deu_sale")},
+   {n:2,pag:"Gastos",antes:()=>o.gastos({cuota:1}),tocalo:1,foco:()=>$(".tt-gastos .v4-mov"),m:5,r:22,t:di("tt_deu_gasto")},
+   {n:2,pag:"Gastos",capa:"cuota",antes:()=>pon("cuota",0),foco:()=>cs("cuota"),aro:()=>cs("cuota",".tt-deuda"),ar:20,am:4,como:"sobre",solo:true,t:()=>tf("tt_deu_es",{x:t("f_adj_deuda"),y:t("tt_coche")}),
+    toca:e=>{ if(e.closest(".tt-deuda")){ pon("cuota",1);ella.toque();return g().marca(cs("cuota",'[data-deuda="0"]'),5,18); }if(e.closest('[data-deuda="0"]')){ pon("cuota",2);return tras_(650); }g().late(); },va:()=>{ pon("cuota",2);tras_(650); }},
+   {n:3,pag:"Plan",antes:()=>{ plan("deudas",1);sube(".tt-amort"); },tocalo:1,foco:()=>p(".tt-amort"),m:5,r:20,t:dice("deuda",3)},
+   {n:3,pag:"Plan",antes:()=>{ plan("deudas",3);sube(".tt-amort .dbx-res"); },foco:()=>p(".tt-amort .dbx-res"),m:6,r:18,solo:true,t:di("tt_deu_quitas")},
+   {n:4,pag:"Plan",antes:()=>{ plan("deudas",2);sube('[data-sec="cero"]'); },foco:()=>p('[data-sec="cero"]'),m:6,r:20,t:dice("deuda",4)}]}};
   function abreMas(){ const b=rp('[data-act="mas-opciones"]');if(b&&b.getAttribute("aria-expanded")!=="true")b.click(); }
   function aCuando(){ if(hr()&&+hr().dataset.paso!==2)toque('[data-rp4-fila="2"]'); }
   return {juego,capa,pestana,entra:x=>{ if(x==="Todos")return monta("todos");if(hoja&&hoja.c==="todos")capa("");if(!caja)plan("recibos",0); },cierra,barra:()=>p(".botnav"),fin(){ cierra();capa(""); }};

@@ -286,6 +286,41 @@ test("Los cuatro pequeños de los recibos: se hacen, vuelven a su hoja con la ma
   expect(await page.locator(".tt .avan span").textContent()).toBe(total);
 });
 
+test("Una deuda, de principio a fin: el alta, la cuota y amortizar se practican, y ninguna deuda cambia", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), capa = (c) => page.locator('.tt [data-c="' + c + '"]');
+  await tarjeta(page, "deuda").click();
+  await dice(page, "Deudas");
+  await toca(page);
+  await expect(capa("nueva")).toContainText("150 €", { timeout: 10_000 });
+  await expect(capa("nueva")).toContainText("4.500 €");
+  await page.waitForTimeout(1200);
+  await capa("nueva").locator(".rp4-cta").evaluate((b) => b.click());
+  await igual();
+  await expect(page.locator('.tt-plan [data-debt-id="ttcoche"]')).toBeVisible({ timeout: 10_000 });
+  await sigue(page);
+  await expect(page.locator(".tt .tt-gastos .v4-mov").first()).toContainText("Cuota");
+  await toca(page);
+  await dice(page, "y elige");
+  await toca(page);
+  await expect(capa("cuota").locator('[data-deuda="0"]')).toBeVisible();
+  await page.waitForTimeout(900);
+  await capa("cuota").locator('[data-deuda="0"]').click({ force: true });
+  await expect(page.locator(".tt-plan .tt-amort")).toBeVisible({ timeout: 10_000 });
+  await toca(page);
+  await expect(page.locator(".tt-plan .tt-amort .dbx-res")).toContainText("3", { timeout: 10_000 });
+  await sigue(page);
+  await dice(page, "Terminadas");
+  await sigue(page);
+  await expect(tarjeta(page, "deuda").locator(".hec")).toBeVisible({ timeout: 10_000 });
+  await limpio(page);
+  await igual();
+  expect(errores).toEqual([]);
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
@@ -322,7 +357,7 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);
