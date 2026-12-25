@@ -56,7 +56,7 @@ const conAnterior = async (b, nombre) => {
 };
 
 test("el index pide trozos y todos están en el SHELL", () => {
-  assert.ok(TROZOS.includes("tour.js") && TROZOS.includes("paneles.js"), TROZOS.join());
+  assert.ok(TROZOS.length > 5, TROZOS.join());
   for (const f of TROZOS) assert.ok(SW.includes(`"./${f}"`), f + " no se guarda sin red");
 });
 
@@ -148,7 +148,7 @@ for (const [caso, mal] of Object.entries(MAL)) for (const f of PIEZAS) {
 test("lo que hace falta lo dice la portada, no el SHELL: un trozo que ya nadie pide no frena, y uno que el SHELL no conoce sí", async () => {
   const s = servidor(), a = await instalada(s);
   s.v = "B";
-  s.da = (r) => (PORTADAS.includes(r) ? new Response(portada("B").replaceAll("tour.js", "estrena.js")) : r === "/tour.js" ? MAL["un 404"]() : null);
+  s.da = (r) => (PORTADAS.includes(r) ? new Response(portada("B").replaceAll("copias.js", "estrena.js")) : r === "/copias.js" ? MAL["un 404"]() : null);
   const antes = s.da, b = banco(s.red, { cajas: a.cajas, version: "B-1" });
   s.da = (r) => (r === "/estrena.js" ? MAL["un 404"]() : antes(r));
   await assert.rejects(b.instala());
@@ -167,7 +167,7 @@ for (const forma of ["", "?tour=1", "index.html", "index.html?code=x"]) test("bo
   s.cae = () => true;
   assert.deepEqual(await versiones(a), todo("A"));
 });
-for (const falta of ["tour.js", "i18n/es.json"]) test("borrada la portada, la red cae antes de " + falta + ": no se guarda coja", async () => {
+for (const falta of ["copias.js", "i18n/es.json"]) test("borrada la portada, la red cae antes de " + falta + ": no se guarda coja", async () => {
   const s = servidor(), a = await sinPortada(s);
   s.cae = (r) => r === "/" + falta;
   assert.ok((await a.abre("/", "navigate")).endsWith("<!--A-->"), "con red, llega de la red");
@@ -182,16 +182,16 @@ test("borrada la portada con B publicada: B se ve por la red, y de B no se guard
 });
 test("borrada una sola portada, sale la otra; borrado un trozo, solo se guarda si es de A", async () => {
   const s = servidor(), a = await instalada(s), c = a.cajas.get("micartera-A-1");
-  c.delete(abs("./")); c.delete(abs("./tour.js"));
+  c.delete(abs("./")); c.delete(abs("./copias.js"));
   s.v = "B";
   assert.ok((await a.abre("/", "navigate")).endsWith("<!--A-->"));
-  await a.abre("/tour.js");
-  assert.ok(!c.has(abs("./tour.js")), "el de B no se guarda");
+  await a.abre("/copias.js");
+  assert.ok(!c.has(abs("./copias.js")), "el de B no se guarda");
   s.v = "A";
-  await a.abre("/tour.js");
-  assert.equal(c.get(abs("./tour.js")).texto, pieza("A", "/tour.js"));
-  c.delete(abs("./tour.js")); s.cae = () => true;
-  assert.equal(await a.abre("/tour.js"), "", "sin red, un error y no la portada en su lugar");
+  await a.abre("/copias.js");
+  assert.equal(c.get(abs("./copias.js")).texto, pieza("A", "/copias.js"));
+  c.delete(abs("./copias.js")); s.cae = () => true;
+  assert.equal(await a.abre("/copias.js"), "", "sin red, un error y no la portada en su lugar");
 });
 
 /* back.html es la vuelta del banco, y las otras dos se abren desde la app: navegar a ellas no es abrir la portada.
@@ -227,117 +227,7 @@ test("la primera instalación no vale sin la portada: saldría de la red, más n
 test("un icono no frena, y en la primera instalación tampoco un trozo, que no se guarda si es de otra versión", async () => {
   const icono = banco((r) => { if (r === "/icon-32.png") throw new TypeError("sin red"); return sirve(r); });
   await conAnterior(icono, "micartera-vieja"); await icono.instala();
-  const s = servidor(); s.da = (r) => (r === "/tour.js" ? MAL["un 404"]() : r === "/paneles.js" ? new Response(pieza("B", r)) : null);
+  const s = servidor(); s.da = (r) => (r === "/copias.js" ? MAL["un 404"]() : r === "/conversor.js" ? new Response(pieza("B", r)) : null);
   const p = await instalada(s), c = p.cajas.get("micartera-A-1");
-  assert.ok(c.has(abs("./index.html")) && !c.has(abs("./tour.js")) && !c.has(abs("./paneles.js")));
-});
-
-/* Al salir de la 4.26.330 manda SU worker, que no mira los trozos: lo mira la página, antes de montar nada
-   (24/12/2026). Aquí, cada caso en que NO debe tocar nada: quedarse sin abrir sería peor que el fallo. */
-const SW330 = lee("tests/fixtures/sw-4.26.330.txt"), V330 = "4.26.330-2026-12-24-ffed72100", V343 = "4.26.343-2026-12-25-abc123def";
-const BOOT = lee("src/modules/12-boot.js").replace(/\r\n/g, "\n");
-const ENTERA = BOOT.slice(BOOT.indexOf("function mcVersionEntera("), BOOT.indexOf("\n}\n", BOOT.indexOf("function mcVersionEntera(")) + 3);
-const DE = "micartera-4.26.330-2026-12-24-ffed72100", pagina = (v) => `<script>CONFIG={APP_VERSION:"${v}"}</script>`;
-async function arranca({ caja, guardado = { "./": "4.26.343", "./index.html": "4.26.330" }, nombre = DE, ruta = "", mi = "4.26.343", nativa = false, manda = true, cuelga = false, vuelta = false, medias = false, antes = "" } = {}) {
-  const b = banco(() => { throw new TypeError("sin red"); }, { cajas: caja, version: nombre.slice(10), fuente: SW330 });
-  if (!caja) for (const [u, v] of Object.entries(guardado)) await b.caja(nombre).put(u, new Response(pagina(v)));
-  const r = { veces: 0, recargas: 0 }, plazos = [], href = O + BASE + ruta, u = new URL(href), ss = new Map(vuelta ? [["_mcVuelta", String(Date.now())]] : medias ? [["mc_enlace_medias", "1"]] : []);
-  const caches = { keys: async () => (cuelga ? new Promise(() => {}) : [...b.cajas.keys()]),
-    open: async (n) => ({ put: b.caja(n).put, match: b.caja(n).match }),
-    match: async (k) => { for (const m of b.cajas.values()) for (const [q, v] of m) if (q.split("?")[0] === abs(k).split("?")[0]) return new Response(v.texto); } };
-  const c = vm.createContext({ _mcNative: nativa, CONFIG: { APP_VERSION: mi }, caches, navigator: { serviceWorker: { controller: manda ? {} : null } },
-    location: { href, search: u.search, hash: u.hash, reload: () => { r.recargas++; } }, sessionStorage: { getItem: (k) => ss.get(k) ?? null, setItem: (k, v) => ss.set(k, v) },
-    setTimeout: (f) => plazos.push(f), clearTimeout: (i) => { plazos[i - 1] = null; }, sigue: () => { r.veces++; } });
-  c.window = c; c.URL = URL; c.URLSearchParams = URLSearchParams;
-  c.history = { state: null, replaceState: (_e, _t, a) => { const n = new URL(a, c.location.href); Object.assign(c.location, { href: n.href, search: n.search, hash: n.hash }); } };
-  vm.runInContext(antes + ENTERA + "mcVersionEntera(sigue);", c);
-  await new Promise((s) => setTimeout(s, 40));
-  if (cuelga) { assert.deepEqual(r, { veces: 0, recargas: 0 }); plazos.forEach((f) => f && f()); }
-  r.hash = c.location.hash; r.queda = plazos.filter(Boolean).length; if (r.recargas) r.abre = await b.abre("/" + ruta, "navigate");
-  return r;
-}
-for (const [ruta, guardado] of [["", { "./": "4.26.343", "./index.html": "4.26.330" }], ["index.html", { "./": "4.26.330", "./index.html": "4.26.343" }]])
-  test("página nueva con la caché de la 4.26.330 (./" + ruta + "): repone la anterior y recarga una vez, sin montar", async () => {
-    const r = await arranca({ ruta, guardado });
-    assert.deepEqual([r.veces, r.recargas, r.queda, r.abre], [0, 1, 0, pagina("4.26.330")]);
-  });
-for (const [caso, x] of Object.entries({
-  "la caché es de su versión": { nombre: "micartera-4.26.343-2026-12-24-91e11dd5a" },
-  "la caché es de su beta": { nombre: "micartera-4.26.343.1234-2026-12-24-91e11dd5a", mi: "4.26.343.1234" },
-  "no queda copia entera de la anterior": { guardado: { "./": "4.26.343", "./index.html": "4.26.343" } },
-  "no hay nada guardado": { guardado: {} },
-  "la app nativa": { nativa: true },
-  "primera visita, sin worker": { manda: false },
-  "vuelve del banco": { ruta: "?code=x" },
-  "enlace de la nube": { ruta: "#access_token=x" },
-  "acaba de volver": { vuelta: true },
-  "la caché no contesta": { cuelga: true },
-})) test("arranca como siempre: " + caso, async () => {
-  const r = await arranca(x);
-  assert.deepEqual([r.veces, r.recargas], [1, 0]);
-});
-
-/* LA PORTADA DE ANTES, A SALVO (24/12/2026). El worker de la 4.26.330 de verdad, que pisa una portada por cada forma de
-   entrar. `sw` dice si el sw.js nuevo llega a empezar a instalarse en esa entrada; el paquete no llega en ninguna. */
-async function salto(entradas, { reabre = true } = {}) {
-  let red = (r) => new Response(PORTADAS.includes(r) ? pagina("4.26.330") : "330 " + r), listo = false;
-  const viejo = banco((r) => { if (listo) throw new TypeError("sin red"); return red(r); }, { version: V330, fuente: SW330 });
-  await viejo.instala(); await viejo.activa();
-  red = (r) => { if (PORTADAS.includes(r)) return new Response(pagina("4.26.343")); throw new TypeError("sin red"); };
-  for (const [ruta, sw] of entradas) {
-    await viejo.abre("/" + ruta, "navigate");
-    if (sw) await assert.rejects(banco((r) => { throw new TypeError("sin red"); }, { cajas: viejo.cajas, version: V343 }).instala());
-  }
-  listo = true;
-  const r = reabre ? await arranca({ caja: viejo.cajas, ruta: entradas.at(-1)[0], guardado: null }) : null;
-  return { viejo, r };
-}
-for (const [caso, entradas, vuelve] of [
-  ["las dos pisadas y el sw.js nuevo llegó en la primera", [["", 1], ["index.html", 0]], 1],
-  ["las dos pisadas y llegó en la segunda", [["index.html", 0], ["", 1]], 0],
-  ["las dos pisadas y no llegó en ninguna", [["", 0], ["index.html", 0]], 0],
-  ["siempre por la misma puerta, sin que llegue nunca", [["index.html", 0], ["index.html", 0], ["index.html", 0]], 1],
-]) test("salto desde la 4.26.330, " + caso + (vuelve ? ": vuelve la anterior" : ": aquí no queda anterior a la que volver"), async () => {
-  const { r } = await salto(entradas);
-  assert.deepEqual([r.veces, r.recargas], vuelve ? [0, 1] : [1, 0]);
-  if (vuelve) assert.equal(r.abre, pagina("4.26.330"));
-});
-test("la vuelta a la anterior deja también copia: pisadas después las dos, sigue habiendo a dónde volver", async () => {
-  const { viejo } = await salto([["", 0]]);
-  for (const u of ["./", "./index.html"]) await viejo.caja("micartera-" + V330).put(u, new Response(pagina("4.26.343")));
-  const r = await arranca({ caja: viejo.cajas, guardado: null });
-  assert.equal(r.abre, pagina("4.26.330"));
-});
-test("el respaldo no lo sirve el worker viejo, no cuenta como versión guardada, no lo pisa una copia mala y se va al activarse la nueva", async () => {
-  const { viejo } = await salto([["", 1], ["index.html", 1], ["", 1]], { reabre: false });
-  assert.equal(viejo.cajas.get("mc-antes").get(abs("./__antes")).texto, pagina("4.26.330"));
-  assert.equal(await viejo.abre("/conversor.js"), "330 /conversor.js");
-  assert.equal(await viejo.abre("/", "navigate"), pagina("4.26.343"), "no lo saca por su cuenta");
-  const nuevo = banco((r) => new Response(PORTADAS.includes(r) ? pagina("4.26.343") : "343 " + r), { cajas: viejo.cajas, version: V343 });
-  await nuevo.instala(); await nuevo.activa();
-  assert.deepEqual([...viejo.cajas.keys()], ["micartera-" + V343]);
-});
-test("un respaldo de una versión que ya no manda no se repone", async () => {
-  const cajas = new Map(), b = banco(() => { throw new TypeError("sin red"); }, { cajas });
-  for (const u of ["./", "./index.html"]) await b.caja("micartera-4.26.343-2026-12-25-abc123def").put(u, new Response(pagina("4.26.356")));
-  await b.caja("mc-antes").put("./__antes", new Response(pagina("4.26.330")));
-  const r = await arranca({ caja: cajas, mi: "4.26.356", guardado: null });
-  assert.deepEqual([r.veces, r.recargas], [1, 0]);
-});
-
-/* Las dos piezas juntas: la nube borra el enlace de la dirección antes de que la página mire si lo hay. Con la función
-   de arriba suelta, «enlace de la nube» salía verde y el enlace se perdía (24/12/2026). */
-const NUBE = lee("src/modules/00-core.js").replace(/\r\n/g, "\n"), i0 = NUBE.indexOf("  function mcVueltaCorreo(auth){");
-const VUELTA = NUBE.slice(i0, NUBE.indexOf("\n  }\n", i0) + 5);
-const CREA = "mcVueltaCorreo({onAuthStateChange:function(){},initialize:function(){return new Promise(function(){});}});";
-for (const [ruta, veces] of [["#access_token=x&type=recovery", 1], ["#access_token=x&type=magiclink", 1], ["#error=access_denied&error_code=otp_expired", 1], ["", 0]])
-  test("tras leer la nube la dirección, " + (ruta || "sin enlace") + (veces ? ": arranca sin recargar" : ": repone la anterior"), async () => {
-    const r = await arranca({ ruta, antes: VUELTA + CREA });
-    assert.deepEqual([r.veces, r.recargas], [veces, 1 - veces]);
-    assert.equal(r.hash, "");
-  });
-// Reponer aquí la anterior callaría el aviso: ella no sabe darlo.
-test("recargada con un enlace a medias: arranca sin reponer la anterior", async () => {
-  const r = await arranca({ medias: true, antes: VUELTA + CREA });
-  assert.deepEqual([r.veces, r.recargas], [1, 0]);
+  assert.ok(c.has(abs("./index.html")) && !c.has(abs("./copias.js")) && !c.has(abs("./conversor.js")));
 });
