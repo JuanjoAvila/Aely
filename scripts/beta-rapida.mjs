@@ -53,7 +53,7 @@ export const PAQUETE_FIJO = {
 /* Los 10 minutos: plan 0:30 + preparar la máquina 1:40 + trozo + veredicto y publicar 1:00, más las
    colas (medido en el run 51050345392). Queda sitio para trozos de hasta 330 s. El suelo del paquete
    fijo es otra-cuenta: 944 s de worker en un solo fichero, 264 s de reloj con los 4 workers. El corte de cada
-   trozo (TOPE_S en beta.yml) es 1,8 veces esto o más: con 330 s para lo que tardaba 385 no se publicaba nunca. */
+   trozo (TOPE_S en beta.yml) es 4 veces esto o más: es para algo colgado, no para una beta lenta. */
 export const TOPE_TROZO_S = { unit: 180, e2e: 330 };
 /* Medido en el run 51158290732: los workers van ocupados al 82 %, y abrir la app y Playwright son 10 s. */
 const OCUPACION = 0.82, ARRANQUE_S = 10;
