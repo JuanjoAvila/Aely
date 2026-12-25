@@ -15,7 +15,7 @@
     "Al elegir la categoría de un gasto se puede escribir: con «medicinas» sale Farmacia.",
     "Lo que se corrige en un gasto llega a los demás móviles. Y si una nómina o un recibo salen dos veces, cuentan una sola; cuando no está claro, la app lo pregunta.",
     "El enlace para cambiar la contraseña pide directamente la nueva. Y si renovar un banco no llega al final, se dice hasta qué día sigue funcionando.",
-    "Si una actualización se queda a medias por falta de conexión, la app lo dice en la pantalla que falta y la termina sola al volver la red. Tus datos siguen guardados."
+    "Si una actualización se queda a medias y falta una pantalla, la app avisa y permite reintentar. Al volver la conexión intenta completarla. Tus datos siguen guardados."
    ],
    "en": [
     "In Spending, subscriptions now sit on a calendar: which day each one is charged, how much is left to pay this month and which ones come with a bill.",
@@ -23,7 +23,7 @@
     "Categories can now be found by typing: “medicines” brings up Pharmacy.",
     "A correction made to an expense reaches the other phones. And if a salary or a bill shows up twice, it counts once; when it isn't clear, the app asks.",
     "The link to change the password goes straight to choosing a new one. And if renewing a bank doesn't finish, the app says until which day it keeps working.",
-    "If an update is cut short by a lost connection, the app says so on the missing screen and finishes it by itself once you are back online. Your data is still saved."
+    "If an update is cut short and a screen is missing, the app says so and lets you try again. Once you are back online it tries to complete it. Your data is still saved."
    ],
    "ca": [
     "A Despeses, les subscripcions surten en un calendari: quin dia es cobra cadascuna, quant falta per pagar aquest mes i quines vénen dins d'un rebut.",
@@ -31,7 +31,7 @@
     "En triar la categoria d'una despesa es pot escriure: amb «medicines» surt Farmàcia.",
     "El que es corregeix en una despesa arriba als altres mòbils. I si una nòmina o un rebut surten dues vegades, compten una de sola; quan no és clar, l'app ho pregunta.",
     "L'enllaç per canviar la contrasenya demana directament la nova. I si renovar un banc no arriba al final, es diu fins a quin dia continua funcionant.",
-    "Si una actualització queda a mitges per falta de connexió, l'app ho diu a la pantalla que falta i l'acaba sola quan torna la xarxa. Les teves dades continuen desades."
+    "Si una actualització queda a mitges i falta una pantalla, l'app avisa i permet tornar-ho a provar. Quan torna la connexió intenta completar-la. Les teves dades continuen desades."
    ]
   },
   "tandas": [],
