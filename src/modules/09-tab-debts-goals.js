@@ -583,6 +583,18 @@ function metaReservaSync(s,goalId,on,monthly,ruleId){
   if(una&&una.value!==v) return editReservaRule(s,una,{name:una.name||"",kind:"fixed",value:v,goalId:goalId});
   return s;
 }
+/* Una meta nueva y cómo entra en el estado. La usan «Nueva meta» y el chat de la ardilla: las dos tienen que dar la misma. PURAS.
+   Con el mismo `g` dos veces entra una (doble toque), y con `ruleId` su reserva nace en la MISMA escritura: necesita que la meta exista
+   y no esté cumplida. */
+function metaNueva(f){
+  const done=(f.saved||0)>=f.target, ya=new Date().toISOString();
+  return {id:uid(),name:f.name||t("gl_newdefault"),emoji:f.emoji||"🎯",target:f.target,saved:f.saved||0,deadline:f.deadline||null,monthly:f.monthly>0?f.monthly:null,color:"#5FD08A",createdAt:ya,done:done,doneAt:done?ya:null};
+}
+function metaCrear(s,g,ruleId){
+  if((s.goals||[]).some(function(x){ return x.id===g.id; })) return s;
+  const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])});
+  return ruleId&&g.monthly>0&&!g.done?metaReservaSync(n,g.id,true,g.monthly,ruleId):n;
+}
 function metaTieneRegla(state,goalId){ return ((state.settings&&state.settings.reservaRules)||[]).some(function(r){ return r&&r.goalId===goalId; }); }
 function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
   const [form,setForm]=useState(function(){ return Object.assign(goalEditDraft(goal),{restarPres:metaTieneRegla(state,goal.id)&&reservaMetaActiva(state,goal.id)}); });
@@ -872,8 +884,27 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const rep=useMemo(function(){ return planReparto(state,{}); },RPT_DEPS_REPARTO(state));
   const [fichaId,setFichaId]=useState(null);
   const fichaDeuda=fichaId?state.debts.find(function(x){ return x.id===fichaId; }):null;
+  const [pagoAviso,setPagoAviso]=useState(null);
+  const pagoAvisoT=useRef(null);
+  const avisarPago=function(u){
+    clearTimeout(pagoAvisoT.current);
+    setPagoAviso({u:u,msg:t("vj_pago_done")});
+    pagoAvisoT.current=setTimeout(function(){ setPagoAviso(null); },6000);
+  };
+  const deshacerPago=function(){
+    const a=pagoAviso; clearTimeout(pagoAvisoT.current); setPagoAviso(null);
+    if(a&&a.u) set(function(s){ return deudaDeshacerPago(s,a.u); });
+  };
   const hFicha={abrir:function(d){ setFichaId(d.id); },amortizar:amortize,eliminar:delDebt,archivar:archiveDebt,liquidada:confirmSettled,ponerDia:openDay,
-    editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); }};
+    editar:function(d){ setDayFocus(false);setReviewDebt(null);setEditingDebt(d); },
+    confirmarPago:function(e,debtId){
+      // Deshacer: se guarda dentro del `set` cómo estaba la deuda antes y cómo queda (PR #375).
+      let antes=null, despues=null;
+      set(function(s){ antes=s; despues=deudaAplicarPropuesta(s,e,debtId); return despues; });
+      const u=antes&&despues!==antes?deudaPagoDeshacerDe(antes,despues,debtId,e&&e.id):null;
+      if(u) avisarPago(u);
+    },
+    descartarPago:function(bankId){ set(function(s){ return deudaDescartarPropuesta(s,bankId); }); }};
   if(editorOnly) return editor;
   return React.createElement("div",null,
     orphaned.map(function(record){return React.createElement("div",{key:record.id,className:"v4-card","data-plan-orphan":record.id},
@@ -883,6 +914,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
       React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-act":"plan-orphan-discard",onClick:function(){
         askConfirm({title:t("plan_discard_draft_q"),sub:t("plan_discard_draft_sub"),ok:t("plan_conflict_discard"),danger:true}).then(function(yes){if(yes)set(function(s){return planSyncDiscard(s,record);});});
       }},t("plan_conflict_discard")));}),
+    React.createElement(PagoDeshacerAviso,{aviso:pagoAviso,onDeshacer:deshacerPago}),
     React.createElement(RptDeudasVista,{state:state,r:rep,visibles:visibleDebts,archivadas:archivedDebts,h:hFicha,total:total,showArchive:showArchive,setShowArchive:setShowArchive,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setForm(Object.assign({},DEBT_BLANK,{account:cuentaHabitual()})); setAdding(true); }}),
     // Asesor y archivadas en UNA tarjeta con dos filas plegables (antes: caja de borde amarillo, botón ghost suelto y
     // otro ghost para añadir; dueño 23/11/2026). `.v4-tip` se queda como nombre: los e2e lo usan de ancla.
@@ -1154,11 +1186,8 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     sentRef.current=true;
     const sv=parseFloat(String(form.saved).replace(',','.'))||0;
     const mo=parseFloat(String(form.monthly).replace(',','.'))||0;
-    const done=sv>=tg;
-    const rid=uid();
-    const g={id:uid(),name:form.name||t("gl_newdefault"),emoji:form.emoji||"🎯",target:tg,saved:sv,deadline:form.deadline||null,monthly:mo>0?mo:null,color:"#5FD08A",createdAt:new Date().toISOString(),done:done,doneAt:done?new Date().toISOString():null};
-    // Con el interruptor puesto, la regla nace en la MISMA escritura que la meta (necesita que exista y no esté cumplida).
-    set(function(s){ const n=Object.assign({},s,{goals:(s.goals||[]).concat([g])}); return form.restarPres===true&&mo>0&&!done?metaReservaSync(n,g.id,true,mo,rid):n; });
+    const g=metaNueva({name:form.name,emoji:form.emoji,target:tg,saved:sv,deadline:form.deadline,monthly:mo}), rid=form.restarPres===true?uid():null;
+    set(function(s){ return metaCrear(s,g,rid); });
     closeAdd();
   };
   // Aportar a una meta: hoja propia con teclado numérico in-app (como el + de gastos) y elección

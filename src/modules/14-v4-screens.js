@@ -2095,7 +2095,7 @@ function reciboCargosElegibles(s,f,y,m,today){
     if(id) usados.add(id);
   });
   return (s.expenses||[]).filter(function(x){
-    if(!x||!(Number(x.amount)>0)||diaMadrid(x.date).slice(0,7)!==ym||x.debtId||x.possibleDup) return false;
+    if(!x||!(Number(x.amount)>0)||fixedPaymentDia(s,f,x).slice(0,7)!==ym||x.debtId||x.possibleDup) return false;
     if(x.reciboId&&x.reciboId!==f.id) return false;
     if(usados.has(fixedPaymentIdentity(expenseBankOf(x),x))) return false;
     return fixedExpenseEligible(s,x,f,y,m,today);
@@ -2110,10 +2110,10 @@ function reciboCargosPorConfirmar(s,f,y,m,today,elegibles){
   const ym=y+"-"+String(m).padStart(2,"0"), bank=accOf(f), deleted=expenseDeletedSet(s);
   const ya=new Set((elegibles||[]).map(function(x){ return x.id; }));
   return (s.expenses||[]).filter(function(x){
-    if(!x||ya.has(x.id)||!(Number(x.amount)>0)||diaMadrid(x.date).slice(0,7)!==ym||x.debtId||x.possibleDup||metaDeGasto(x)) return false;
+    if(!x||ya.has(x.id)||!(Number(x.amount)>0)||fixedPaymentDia(s,f,x).slice(0,7)!==ym||x.debtId||x.possibleDup||metaDeGasto(x)) return false;
     if(x.reciboId&&x.reciboId!==f.id) return false;
     if(expenseBankOf(x)!==bank||CAT_NEUTRAS[x.category]||x.category==="ingreso"||expenseIsTombstoned(x,deleted)) return false;
-    const st=String(x.status||"").toUpperCase(), d=recDay(x.date);
+    const st=String(x.status||"").toUpperCase(), d=recDay(fixedPaymentDia(s,f,x));
     return !!x.obPending||(!!st&&st!=="BOOK")||(d!=null&&d>today);
   }).sort(function(a,b){ return dateMs(diaMadrid(b.date))-dateMs(diaMadrid(a.date)); });
 }
@@ -2338,7 +2338,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         if(n===s2) return null;
         if(r&&r.e) subir.push(r.e);
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
-        const mk=r?null:marcarCargosEnlazados(n,y,m,today,x.id);
+        const mk=r?null:marcarCargosEnlazados(n,y,m,today,x.id,s2);
         if(mk&&mk.subir.length){ subir.push(mk.subir[0]); return {state:mk.state,subir:subir}; }
         return {state:n,subir:subir};
       };
@@ -2503,14 +2503,14 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     if(enlazado===state){ cerrarCon(t("pr6_link_fail")); return; }
     // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
     const marca=marcarCargosEnlazados(enlazado,y,m,today,x.id).subir[0]||null;
-    set(function(s){ const l=linkFixedPayment(s,x.id,f.id,y,m,today,expected); return l===s?s:marcarCargosEnlazados(l,y,m,today,x.id).state; });
+    set(function(s){ const l=linkFixedPayment(s,x.id,f.id,y,m,today,expected); return l===s?s:marcarCargosEnlazados(l,y,m,today,x.id,s).state; });
     if(marca&&cloud.enabled()) cloud.setExpenseRecibo(marca).catch(function(){});
     mcTickHaptic();
     const deshacer=function(){
       set(function(s){
         const e=(s.fixed||[]).find(function(o){ return o.id===f.id; }), p=e&&e.paymentProofs&&e.paymentProofs[ym];
         if(!(p&&p.kind==="expense"&&p.expenseId===x.id)) return s;
-        const l=linkFixedPayment(s,x.id,null,y,m,today), d=marca&&desmarcarCargoEnlazado(l,x.id,f.id);
+        const l=linkFixedPayment(s,x.id,null,y,m,today), d=marca&&desmarcarCargoEnlazado(l,x.id,f.id,s);
         return d?d.state:l;
       });
       // La fila vuelve a la nube sin la marca que se le puso al enlazar.
@@ -2641,7 +2641,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement(Mono,{ent:pagoBanco,size:34}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, pagoTxt||entOf(pagoBanco).label),
-        React.createElement("span",{className:"pr6-cand-s"}, (pagoDia!=null?pagoDia+" "+monthShort(mesDelDia(st&&st.expense,m)-1)+" · ":"")+entOf(pagoBanco).label)),
+        React.createElement("span",{className:"pr6-cand-s"}, (pagoDia!=null?pagoDia+" "+monthShort(mesDelDia(st,m)-1)+" · ":"")+entOf(pagoBanco).label)),
       React.createElement("span",{className:"pr6-ring on","aria-hidden":"true"},"✓")),
     par.length>0&&React.createElement("div",{className:"pr6-btns","data-testid":"recibo-par"},par),
     baja&&React.createElement("a",{className:"pr6-baja",href:baja.url,target:"_blank",rel:"noopener noreferrer","data-testid":"recibo-baja"}, tf("pr6_baja",{name:baja.name})),
@@ -3257,7 +3257,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
         const st=fixedEstadoMes(state,e,y,m,i===0?totals.today:31);
         if(!st.paid) continue;
         const prev=e.bankAmount>0?Number(e.bankAmount):occAmountIn(e,m,y), x=Math.abs(Number(st.paidAmount)||0);
-        if(x>0&&Math.abs(x-prev)>=0.5) out[e.id]={x:x,day:st.day,m:mesDelDia(st.expense,m)};
+        if(x>0&&Math.abs(x-prev)>=0.5) out[e.id]={x:x,day:st.day,m:mesDelDia(st,m)};
         return;
       }
     });

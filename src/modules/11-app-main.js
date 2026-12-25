@@ -84,6 +84,12 @@ function PaginaAparte({el,viva,de}){
   useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
   return sale;
 }
+// Está montada siempre y nadie la ha tocado: si su trozo tarda o falta, se calla y espera. Con `PuertaTrozo`, una
+// actualización a medias sacaba al abrir un aviso que no se podía cerrar (25/12/2026).
+function BizumConceptoPuerta(p){
+  const [e]=useTrozo("bizum-concepto.js","BizumConceptoHoja",true);
+  return e==="ok"?React.createElement(window.BizumConceptoHoja,p):null;
+}
 function App(){
   const [state,setStateRaw]=useState(loadState);
   useEffect(function(){ mcScheduleIdle(mcCalentarGlifos,6000); },[]);
@@ -1186,6 +1192,10 @@ function App(){
           // Los «no es este recibo» no se pisan con la lista de quien llegó el último: clave a
           // clave gana lo más reciente que se dijo, sea ponerlo o levantarlo (`reciboNoUnion`).
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
+          if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
+          else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
+          // Un mismo cargo aceptado sin red en dos móviles con destinos distintos cuenta una sola vez (PR #375).
+          baseObj=pagoDecisionesConcilia(baseObj);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;
@@ -1452,10 +1462,11 @@ function App(){
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
-        const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
+        // Los recibos, con el día de Madrid, el de cada cargo; la nómina de abajo va con el del saldo, que es el del móvil.
+        const hoy=madridYmdParts(+now), withProofs=reconcileFixedPaymentProofs(withTx,hoy.y,hoy.m,hoy.d);
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
-        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        const marcados=marcarCargosEnlazados(withProofs,hoy.y,hoy.m,hoy.d);
         marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
@@ -2467,7 +2478,7 @@ function App(){
      Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
      y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
   useEffect(function(){
-    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
+    const hoy=madridYmdParts(Date.now()), y=hoy.y, m=hoy.m, d=hoy.d;
     const r=marcarCargosEnlazados(stateRef.current, y, m, d);
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
@@ -5329,6 +5340,7 @@ function App(){
       ))
     ),
     React.createElement(AskHost,null),
+    React.createElement(BizumConceptoPuerta,{state:state,set:set,bloqueada:!!(tourOpen||tutOpen||whatsNew||apuntarOpen||syncReport||showAuth||banks||drawerOpen||profileOpen)}),
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,

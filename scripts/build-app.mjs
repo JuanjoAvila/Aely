@@ -121,6 +121,9 @@ console.log(`  · public/panel-beta.js (${(panelBeta.length / 1024).toFixed(0)} 
 /* Modo viaje: la pantalla y el alta (23/12/2026). Las cuentas siguen en 19-viaje.js. */
 const viaje = fs.readFileSync(path.join(root, "src", "lazy", "viaje.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "viaje.js"), viaje);
+const bizumConcepto = fs.readFileSync(path.join(root, "src", "lazy", "bizum-concepto.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "bizum-concepto.js"), bizumConcepto);
+console.log("  bizum-concepto lazy escrito");
 console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* Compartido: el hogar, «Hogar este mes» y los grupos (23/12/2026). Las cuentas siguen en 08, 10 y 13. */
 const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";
@@ -134,6 +137,10 @@ console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, apart
 const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
 console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Los paneles de bróker de «Mis bancos» (25/12/2026): conectar, leer y revisar. La puerta sigue en 06. */
+const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);
+console.log(`  · public/brokers.js (${(brokers.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
 const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "informe.js"), informe);
@@ -157,8 +164,8 @@ const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-b
 fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
 console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
-/* «Ver cuáles han subido»: las cuentas, el aviso y sus hojas. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
-const bajas = ["chat-bajas.js", "chat-bajas-hoja.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+/* «Ver cuáles han subido»: las cuentas, el aviso, sus hojas y qué hacer con lo ahorrado. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
+const bajas = ["chat-bajas.js", "chat-bajas-hoja.js", "chat-mover.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
 console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 

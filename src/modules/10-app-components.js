@@ -672,10 +672,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement("div",{className:"bk-grid","data-bk-grid":"inv"},
             [["trade_republic","Trade Republic"],["myinvestor","MyInvestor"]].map(function(b){
               return tileBtn(b[0],b[0],b[1],brSt(b[0])==="ok",function(){ abreBroker(b[0]); },{"data-bk-tile":b[0]}); }),
-            /* IBKR y Kraken por API (rama brokers-api): sus baldosas solo salen si esa conexión
-               existe en el bundle, y la abren por evento (`mc-open-broker-api`), así esta pantalla no
-               depende de su código ni deja botones muertos sin ella. */
-            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
+            /* IBKR y Kraken por conexión: se abren por evento (`mc-open-broker-api`), que atiende `BrokerApiSection` (06). Su
+               hoja vive en src/lazy/brokers.js: si no ha llegado, la baldosa sigue y al tocarla se dice. */
+            [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
                 if(fuera&&b[0]!=="degiro"){ pideEntrar(); return; }
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
@@ -724,9 +723,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             React.createElement("h2",null, entOf(fbk).label),
             chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
-        fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
-        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
-        fbk==="revolut" && React.createElement(BrokerImport,{state:state,set:set,fetchPrices:fetchPrices})
+        fbk==="trade_republic" && React.createElement(PanelBroker,{comp:"TRSync",p:{state:state,set:set,totals:totals}}),
+        fbk==="myinvestor" && React.createElement(PanelBroker,{comp:"MyInvestorSync",p:{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}}),
+        fbk==="revolut" && React.createElement(PanelBroker,{comp:"BrokerImport",p:{state:state,set:set,fetchPrices:fetchPrices}})
       )), document.body);
   })();
   const fichaHoja=fichaBroker || fl && (function(){
@@ -2393,11 +2392,12 @@ function Onboarding({set, cuenta, showToast}){
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
-    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
+    let otraVez=false;
+    try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); otraVez=!!localStorage.getItem(BIENV_PEND); localStorage.removeItem(BIENV_PEND); }catch(e){}
     set(function(s){
       return Object.assign({},s,{
         budget:bud, monthStartNet:0, history:[0],
-        onboarded:true, setupHint:true, tourSeen:false,
+        onboarded:true, setupHint:true, tourSeen:otraVez&&!!s.tourSeen,   // el tour ya visto solo se respeta con la bienvenida a la segunda
         /* LETRA DE SALIDA «NORMAL» (valor `small`), Y SOLO EN INSTALACIONES NUEVAS (11/9, suyo: «pon la
            letra en pequeño para comenzar»; el 26/10 esa letra pasó a llamarse «Normal»). Se pone AQUÍ y
            no como defecto global: `textSizeOf` sigue cayendo en `normal` para que su padre y su pareja,
@@ -2411,7 +2411,9 @@ function Onboarding({set, cuenta, showToast}){
   // `key`: el catalán y el inglés pueden llegar con la bienvenida ya puesta, y lo suyo no se repinta solo.
   return React.createElement("div",{className:"v4-ob",style:{position:"fixed",inset:0,zIndex:90,background:"var(--bg)"}},
     React.createElement(PuertaTrozo,{key:CURLANG+t("tt_h0_t"),src:"tutoriales.js",comp:"BienvenidaArdilla",
-      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){ finish(700); }}}));
+      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){
+        finish(700); try{ localStorage.setItem(BIENV_PEND,"1"); }catch(e){}   // no llegó: a la próxima (`bienvenidaDebida`)
+      }}}));
 }
 
 /* ============================================================
