@@ -1,0 +1,80 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/cartera-deudas-linea.spec.mjs e2e/recibos-cartera-sin-cortes.spec.mjs e2e/smoke.spec.mjs e2e/csp.spec.mjs e2e/inicio-menores-235.spec.mjs e2e/tr-efectivo-total.spec.mjs",
+  "e2e/cartera-parte-mia.spec.mjs e2e/patrimonio-otros-sitios.spec.mjs e2e/fin31-cartera-moneda.spec.mjs e2e/bancos-no-renovado.spec.mjs e2e/cartera-inversiones.spec.mjs e2e/tableta-ancho.spec.mjs",
+  "e2e/persistencia.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/otra-cuenta.spec.mjs e2e/arranque-offline-idiomas.spec.mjs",
+  "e2e/revisar-beta.spec.mjs e2e/listas-render.spec.mjs e2e/inicio-offline.spec.mjs"
+ ],
+ "maquinas": [
+  "n1"
+ ],
+ "trabajos": {
+  "n1": [
+   [
+    "tests/i18n-keys.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/relevant-tests.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/auth-disposal.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/auth-disposal-fit.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/docs-frescura.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/persist-commit.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/state-merge-3way.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/aislamiento-dos-usuarios.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/saldos-240.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "tests/debts.test.mjs",
+    [
+     "--test"
+    ]
+   ],
+   [
+    "scripts/check-syntax.mjs",
+    []
+   ]
+  ]
+ }
+}

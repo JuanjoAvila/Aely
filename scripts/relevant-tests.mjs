@@ -478,6 +478,11 @@ export const E2E_MAP = [
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/recibos-cartera-sin-cortes.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recibos-cartera-sin-cortes.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/recibos-cartera-sin-cortes.spec.mjs"] },
+  // Cartera, «Patrimonio neto»: las deudas en su propia línea bajo la barra (25/12/2026). La leyenda
+  // la pintan 14 y el shell; los textos de las deudas salen de 01.
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/cartera-deudas-linea.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/cartera-deudas-linea.spec.mjs"] },
+  { file: "src/modules/01-i18n.js", specs: ["e2e/cartera-deudas-linea.spec.mjs"] },
   // Tus recibos de tres en tres, sin «¿Me lo puedo permitir?», el aviso de duplicado y filas compactas (11/11/2026).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-tres-y-duplicado.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/recibos-tres-y-duplicado.spec.mjs"] },
