@@ -194,7 +194,7 @@ caso("deshacer lo de la salida deja en pie el sí a la llegada",()=>{
 caso("editar una fila de la que ya se habló no cambia lo dicho, tampoco en el otro móvil",()=>{
   for(const [id,r] of [["e","si"],["s","si"],["n","si"],["e","no"]]){
     const dicho=r==="si"?dice(estado(PAR),"e","si","n","s"):dice(estado(PAR),"e","no"), antes=de(dicho,id), nueva={...antes,date:"2026-11-14T12:00:00Z",extId:undefined};
-    const aqui=Object.assign({},dicho,c.dichoAlEditar(dicho,antes,nueva),{expenses:dicho.expenses.map(x=>x===antes?nueva:x)});
+    const aqui=Object.assign({},dicho,c.nominaEdita(dicho,antes,nueva),{expenses:dicho.expenses.map(x=>x===antes?nueva:x)});
     const alli=Object.assign({},junta(dicho,aqui),{expenses:dicho.expenses.map(x=>x===antes?{...nueva,id:"nuevo"}:x)});
     for(const s of [aqui,alli]){ assert.equal(ve(s).split(" ")[0],r==="si"?BIEN:CUENTA,id+" "+r); assert.equal(pregunta(s),""); }
   }
@@ -278,7 +278,7 @@ caso("él cambia el importe a mano: aquí, en el otro móvil y desde uno sin act
     if(r==="no"&&id==="s") continue;   // el «no» solo habla de la llegada
     const quita=x=>ref?x:{...x,extId:undefined}, dos=PAR.map(quita), dicho=r==="si"?dice(estado(dos),"e","si","n","s"):dice(estado(dos),"e","no"), antes=de(dicho,id), nueva={...antes,amount:imp,...(ref&&id==="s"?{merchant:"Otro nombre",obName:"Otro nombre"}:{})};
     const lap=c.lapidaPon(dicho,c.expenseDeletionKey(antes)), pon=x=>dicho.expenses.map(y=>y===antes?x:y);
-    const aqui=Object.assign({},dicho,lap,c.dichoAlEditar(dicho,antes,nueva),{expenses:pon(nueva)}), alli=Object.assign({},junta(dicho,aqui),lap,{expenses:pon({...nueva,id:"nuevo"})}), viejo=Object.assign({},dicho,lap,{expenses:pon({...nueva,id:"nuevo"})});
+    const aqui=Object.assign({},dicho,lap,c.nominaEdita(dicho,antes,nueva),{expenses:pon(nueva)}), alli=Object.assign({},junta(dicho,aqui),lap,{expenses:pon({...nueva,id:"nuevo"})}), viejo=Object.assign({},dicho,lap,{expenses:pon({...nueva,id:"nuevo"})});
     for(const s of [aqui,alli,viejo]){ assert.equal(ve(s),cuenta,[id,ref,r]+""); assert.match(pregunta(s),/^llegada (e|nuevo) n$/); }
   }
 });
@@ -315,7 +315,7 @@ const B="08-motor-bank.js", MUTANTES=[
   [B,"||r!==\"conflicto\"&&!nominaConceptoVale(s,e,ns)",""],
   [B,"if(nominaVetoSuelto(s,reg,e)) return;",""],
   [B,"dateMs(e.date)<desde||",""],
-  [B,"return Object.assign({},d,nominaEdita(d?Object.assign({},s,d):s,antes,ahora));","return d;"],
+  [B,"function nominaEdita(s,antes,ahora,cuando){","function nominaEdita(s,antes,ahora,cuando){ return null;"],
   ["17-plan-reparto.js","nominaEnDuda(state,now)","false"],
   [B,"return Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&","return expenseBankOf(x)===f[0]&&"],
   [B,"return Number(x.amount)===f[2]&&expenseBankOf(x)===f[0]&&","return Number(x.amount)===f[2]&&"],
