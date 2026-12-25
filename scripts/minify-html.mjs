@@ -32,12 +32,12 @@ const html = readFileSync(srcPath, "utf8");
 const before = Buffer.byteLength(html);
 
 /* PESO (06/12/2026, claude/trim-bundle): la app llama ~3.600 veces a `React.createElement(` (20 bytes
-   cada una, ~70 KB del minificado). En el bloque de la app esa llamada pasa por `_RcE`, un puente
+   cada una, ~70 KB del minificado). En el bloque de la app esa llamada pasa por `_R`, un puente
    que llama SIEMPRE al `React.createElement` vigente con `this` = React: mismo resultado, y lo que
    lo envuelva en tiempo de ejecución (p. ej. los e2e que cuentan renders) sigue viéndolo todo.
    `define` de esbuild solo toca la expresión global, nunca textos ni variables locales; no se
    renombra ningún identificador. React y ReactDOM (bloques de proveedor) se minifican como antes. */
-const RCE = "_RcE";
+const RCE = "_R";
 const RCE_PUENTE = "function " + RCE + "(){return React.createElement.apply(React,arguments)}";
 const esVendor = (code) => /^\s*\/\*\s*React(DOM)?\s*\*\//.test(code);
 // Primera cuenta y revisión de recibos (13/12/2026). Para que quepan sin

@@ -31,6 +31,15 @@ await test("lo que ya está bien en la nube, lo que no está y lo de otro id no 
   es(que(s,[fila(mia,T)]),NADA); es(que(s,[]),NADA);
   es(que(s,[fila(gasto(12,{id:"44444444-4444-4444-8444-444444444444"}),T-60000)]),NADA);
 });
+await test("si otro gasto ya ocupa el sitio de la corrección, ni borrado ni alta: la nube se queda como estaba",()=>{
+  const s=edita(con(viejo),viejo,mia,T), otra=(mas)=>Object.assign(fila(gasto(15,{id:"44444444-4444-4444-8444-444444444444"}),T+1000),mas);
+  const z=(e)=>e.date.replace(".000Z","+00:00");
+  for(const v of [fila(viejo,T-60000),fila(suya,T-60000)]){
+    es(que(s,[v,otra()]),NADA); es(que(s,[otra({fecha:z(mia),importe:"15.00"}),v]),NADA);
+    // Con otra hora, otro comercio u otro dueño no choca: la corrección sube como siempre.
+    for(const m of [{fecha:"2026-12-20T09:00:01.000Z"},{comercio:"Bar"},{user_id:"u2"}]) assert.equal(que(s,[v,otra(m)]).cambia.length+que(s,[v,otra(m)]).gana.length,1);
+  }
+});
 await test("si la fila es más nueva que la lápida (la volvió a poner otro móvil) o la lápida no tiene hora, no se toca",()=>{
   const s=edita(con(viejo),viejo,mia,T);
   es(que(s,[fila(viejo,T+60000)]),NADA);
