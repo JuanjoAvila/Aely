@@ -377,6 +377,47 @@ test("en una cuenta de solo recibos ya leída del banco, deshacer deja a la vist
   }
 });
 
+/* QUITAR EL ENLACE ES QUITAR UNA ETIQUETA (25/12/2026). El banco cobró 650 € el 15 y el recibo es del 20: soltarlo enseñaba 5.000 con
+   4.350 en el banco, y 5.650 si su última lectura era de antes del cargo. Lo que se ve justo antes y justo después es lo mismo, y el
+   cargo cuenta una vez los días siguientes, el del recibo y tras la próxima lectura. Se lee con `applyBankBalances`, el de verdad. */
+const EL=(d,h)=>"2026-10-"+String(d).padStart(2,"0")+"T"+h+":00+02:00";
+function leeBanco(c,s,at,real,parcial){
+  const cuentas=[{uid:"u1",ok:true,balances:[{type:"ITAV",amount:real,currency:"EUR"}],transactions:[]}], l={aspsp:"REVOLUT",ok:true,accounts:cuentas};
+  if(at) cuentas[0].balanceAt=at;
+  if(parcial) cuentas.push({uid:"u2",ok:false,balanceError:"eb_503",balances:[]}); else if(at) l.balanceAt=at;
+  const r=c.applyBankBalances(s,[l]).state;
+  return {...r,lastBankSync:reloj.ms,...(at&&!parcial?{obBalAt:{REVOLUT:at}}:{})};
+}
+// [horas desde el cargo o null si la lectura no trae hora, saldo que dice el banco, si falló otra cuenta del enlace]
+const LECTURAS={"sin leer":null,"leído el día antes":[-24,5000],"leído esa mañana":[-7,5000],"leído después":[1,4350],"a medias, antes":[-7,5000,true],"a medias, después":[1,4350,true],"sin hora, sin el cargo":[null,5000],"sin hora, con el cargo":[null,4350]};
+const SUELTAN={"Gastos":(c,s)=>c.quitarCargoDeRecibo(s,"x").state,"Plan":(c,s,a)=>c.reciboDesenlazar(s,s.fixed[0],s.expenses[0],a.y,a.m,a.today).state};
+function etiqueta(c,husos=["Madrid","Nueva York"],recibos=[[1,15],[2,20],[15,20],[15,15]]){
+  const mal=[], ver=(h,t,s)=>en(c,h,t,()=>saldo(c,s));
+  for(const h of husos) for(const role of ["fijos","ambos","diario"]) for(const [cd,rd] of recibos) for(const n in LECTURAS) for(const q in SUELTAN) for(const sinc of [true,false]) for(const extracto of [false,true]){
+    const s0=estado({cargo:EL(cd,"16:00"),d:rd}), L=LECTURAS[n], donde=[h,role,"cobrado el "+cd+", recibo del "+rd,n,q,sinc?"sincronizado":"seguido",extracto?"con extracto":"sin extracto"].join(", ");
+    const pon=(que,v,bien)=>{ if(v!==bien) mal.push(donde+", "+que+": "+v+", debe dar "+bien); };
+    s0.accounts[0].role=role; if(role==="fijos") delete s0.accounts[0].spendFrom;
+    const fila=(id,d,merchant)=>({id,ent:"revolut",date:EL(d,"16:00").slice(0,10),amount:650,merchant,status:"BOOK",extId:"ref-"+id});
+    if(extracto) s0.bankTx=[fila("x",cd,"OTRO COMERCIO")];
+    let s=en(c,h,EL(cd,"18:00"),()=>{ const l=enlaza(c,s0), x=sinc?llega(c,l):l; return L?leeBanco(c,x,L[0]==null?null:new Date(Date.parse(EL(cd,"16:00"))+L[0]*36e5).toISOString(),L[1],L[2]):x; });
+    const antes=ver(h,EL(cd,"18:30"),s), a=en(c,h,EL(cd,"18:30"),()=>c.fixedMesCargo(s,s.fixed[0],s.expenses[0]));
+    // Una lectura de antes del cargo no lo lleva: se deja como estaba hasta la siguiente. Con lo demás, lo del banco.
+    pon("antes de soltarlo",antes,L&&L[1]===5000?5000:4350);
+    const u=en(c,h,EL(cd,"18:30"),()=>SUELTAN[q](c,s,a)), v=en(c,h,EL(cd,"18:40"),()=>llega(c,u));
+    if(u.expenses[0].reciboId||u.fixed[0].paidYm||Object.keys(u.fixed[0].paymentProofs||{}).length) mal.push(donde+": queda rastro del enlace");
+    pon("al soltarlo",ver(h,EL(cd,"18:30"),u),antes); pon("sincronizado",ver(h,EL(cd,"18:40"),v),antes);
+    for(const d of [1,2,15,16,20,21]) if(d>cd) pon("el día "+d,ver(h,EL(d,"13:00"),v),antes);
+    // La siguiente lectura, sin más cargos: 4.350 ese día, el del recibo y el siguiente.
+    const l=en(c,h,EL(cd+1,"10:00"),()=>llega(c,leeBanco(c,v,new Date(EL(cd+1,"09:59")).toISOString(),4350)));
+    for(const d of [2,15,16,20,21]) if(d>cd) pon("leído al día siguiente y visto el "+d,ver(h,EL(d,"13:00"),l),4350);
+    // Y si el recibo de verdad se cobra su día, cuenta una vez él también.
+    if(rd>cd){ const o={...l,bankTx:l.bankTx.concat(fila("y",rd,"RECIBO EJEMPLO")),expenses:l.expenses.concat({...s0.expenses[0],id:"y",extId:"ref-y",merchant:"RECIBO EJEMPLO",date:new Date(EL(rd,"16:00")).toISOString()})};
+      const p=en(c,h,EL(21,"10:00"),()=>llega(c,leeBanco(c,o,new Date(EL(21,"09:59")).toISOString(),3700))); pon("cobrado el suyo",ver(h,EL(21,"13:00"),p),3700); }
+  }
+  return mal;
+}
+test("quitar el enlace de un cargo del banco no mueve el saldo, ni ese día ni después",()=>{ const mal=etiqueta(c); assert.deepEqual(mal.slice(0,12),[],mal.length+" fallos"); });
+
 /* A LA VEZ, un móvil sube el importe a 675 y el otro deshace el enlace, con seis vueltas de sincronización. */
 function ala_vez(c,otro,primero){
   const entera=(prev,nube,rev)=>{ const n=copia(nube), m=c.mergeExpensesFromCloud(prev.expenses||[],n.expenses||[]).list;
