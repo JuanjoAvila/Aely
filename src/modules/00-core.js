@@ -7392,7 +7392,7 @@ function planSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
     return Object.assign({},d,{debtLinkRevision:(Number(d.debtLinkRevision)||0)+1});
   });};
   // Bizum distintos confirmados en la misma deuda desde dos móviles: se suman antes de mezclar (19-viaje).
-  const pagos=!dropLocal&&typeof pagoDeudasJunta==="function"?pagoDeudasJunta(prev,remote):{local:prev.debts,nube:remote.debts};
+  const pagos=!dropLocal&&typeof pagoDeudasJunta==="function"?pagoDeudasJunta(prev,remote,meta&&meta.base&&meta.base.debts):{local:prev.debts,nube:remote.debts};
   ["fixed","debts"].forEach(function(kind){
     const left=kind==="debts"?protect(dropLocal?remote.debts:pagos.local):dropLocal?remote[kind]:prev[kind],right=kind==="debts"?protect(pagos.nube):remote[kind];
     const merged=dropLocal?mergePlanThreeWay(remote[kind],left,right,kind,deleted):mergePlanThreeWay(meta&&meta.base&&meta.base[kind],left,right,kind,deleted,newer);

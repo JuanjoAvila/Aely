@@ -11971,7 +11971,7 @@ function planSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
     return Object.assign({},d,{debtLinkRevision:(Number(d.debtLinkRevision)||0)+1});
   });};
   // Bizum distintos confirmados en la misma deuda desde dos móviles: se suman antes de mezclar (19-viaje).
-  const pagos=!dropLocal&&typeof pagoDeudasJunta==="function"?pagoDeudasJunta(prev,remote):{local:prev.debts,nube:remote.debts};
+  const pagos=!dropLocal&&typeof pagoDeudasJunta==="function"?pagoDeudasJunta(prev,remote,meta&&meta.base&&meta.base.debts):{local:prev.debts,nube:remote.debts};
   ["fixed","debts"].forEach(function(kind){
     const left=kind==="debts"?protect(dropLocal?remote.debts:pagos.local):dropLocal?remote[kind]:prev[kind],right=kind==="debts"?protect(pagos.nube):remote[kind];
     const merged=dropLocal?mergePlanThreeWay(remote[kind],left,right,kind,deleted):mergePlanThreeWay(meta&&meta.base&&meta.base[kind],left,right,kind,deleted,newer);
@@ -39409,47 +39409,57 @@ function deudaBajaSola(d){ return !!d&&(vjCents(debtAmort(d))>0||(d.balloon>0&&d
    Editar), y ese cambio puede ser justo el Bizum que el banco trae ahora: con 5 de 20 ya apuntados, cinco «Sí»
    dejaban en 0 una deuda de 100 (encargo 367b). No se guarda CUÁNDO se cambió, así que no hay forma de salvar los
    posteriores: ante la duda no se propone ninguno. El mismo cargo aceptado en dos móviles deja dos asientos: cuenta uno. */
-function deudaPagadoPorId(state){
-  const por={}, out={};
+function deudaPagosPor(state){
+  const por={};
   (state&&state.reciboNo||[]).forEach(function(k){ const x=pagoDecLee(k); if(x&&x.t==="d"){ const m=por[x.d]=por[x.d]||{}; m[x.b]=Math.max(m[x.b]||0,x.n); } });
-  Object.keys(por).forEach(function(id){ out[id]=Object.keys(por[id]).reduce(function(a,b){ return a+por[id][b]; },0); });
+  return por;
+}
+function deudaSuma(m){ return Object.keys(m||{}).reduce(function(a,b){ return a+m[b]; },0); }
+function deudaPagadoPorId(state){
+  const por=deudaPagosPor(state), out={};
+  Object.keys(por).forEach(function(id){ out[id]=deudaSuma(por[id]); });
   return out;
 }
-/* DOS MÓVILES, BIZUM DISTINTOS (encargo 367b). Sin red, uno confirma 30 y el otro 20 sobre 100: la mezcla de deudas solo
-   ve dos saldos cambiados y se quedaba con uno (80 o 70), perdiendo un pago. Cada pago lleva su asiento, así que el saldo
-   de ANTES de los Bizum (saldo + los suyos) tiene que salir igual en los dos lados: es la prueba de que solo los separan
-   esos pagos. Entonces se restan una vez los que siguen en pie tras unir las marcas. Si no sale igual (un cambio a mano,
-   un móvil de una versión sin asientos) o la deuda baja sola, no se toca y decide la mezcla de siempre. Si un lado ya
-   tiene justo los pagos de la unión, también: así repetir la unión no resta nada.
+/* Lo pagado de más: 30 y 30 confirmados en dos móviles sobre 50 la dejan en 0 con 60 en asientos. Sin apartar esos 10,
+   quitar uno la devolvía a 30 cuando faltan 20 (encargo 367d). Con saldo no sobra nada. */
+function deudaSobra(d, pagado){ return vjCents(d.value)>0||!(Number(d.original)>0)?0:Math.max(0,pagado-vjCents(d.original)); }
+/* DOS MÓVILES, LOS MISMOS BIZUM (encargos 367b y 367d). El saldo y los asientos viajan por separado: la mezcla de deudas
+   elige UN saldo y la de marcas las une o las retira, así que el saldo elegido podía no llevar un pago que sí queda (70
+   por 50) o seguir descontando otro que se acaba de deshacer (70 por 100). Aquí se rehace a partir de los asientos que
+   QUEDAN en pie: los de la unión ya conciliada, la misma cuenta que hará la sincronización después.
+   - El saldo de antes de los Bizum (saldo + los suyos) sale igual en los dos lados: solo los separan esos pagos. Se restan
+     una vez los que quedan. Es una resta desde el mismo punto, así que da igual el orden y repetirlo no mueve nada.
+   - Si no sale igual (cambio a mano, móvil sin asientos), la deuda baja sola o falta en un lado, no se suma nada y decide
+     la mezcla de siempre; pero cada lado recupera lo que descontó por un Bizum que se cae, que nadie más devolvería. La
+     fila que sigue como en la última copia (`base`) no se mueve: parecería un cambio suyo y taparía el del otro.
    → {local, nube} con las filas de deuda ya igualadas. */
-function pagoDeudasJunta(prev, remote){
-  const L=prev&&prev.debts, R=remote&&remote.debts, fuera={local:L, nube:R};
-  if(!Array.isArray(L)||!Array.isArray(R)) return fuera;
-  const union=reciboNoUnion(prev,remote), sl=deudaPagadoPorId(prev), sr=deudaPagadoPorId(remote), su=deudaPagadoPorId(union), junta={};
-  L.forEach(function(l){
-    const r=l&&R.find(function(x){ return x&&x.id===l.id; });
-    if(!r||[l,r].some(function(d){ return deudaBajaSola(d)||d.months!=null||d.archivedAt||(d.settledAt&&vjCents(d.value)>0); })) return;
-    const id=String(l.id), a=sl[id]||0, b=sr[id]||0, u=su[id]||0, antes=vjCents(l.value)+a;
-    if(antes!==vjCents(r.value)+b) return;
-    const todos=pagoClavesDeuda(union,id);
-    if(pagoClavesDeuda(prev,id)===todos||pagoClavesDeuda(remote,id)===todos) return;
-    const cent=Math.max(0,antes-u);
-    /* La fecha de liquidada sale de los asientos, no del reloj: los dos móviles tienen que escribir la misma. */
-    const horas=(union.reciboNo||[]).map(pagoDecLee).filter(function(x){ return x&&x.t==="d"&&x.d===id; }).map(function(x){ return Number((union.reciboNoAt||{})[x.k])||0; });
-    junta[id]={value:cent/100, settledAt:cent>0?null:new Date(Math.max.apply(null,horas.concat(0))||Date.now()).toISOString()};
-  });
-  const pon=function(d){
-    const j=d&&junta[String(d.id)]; if(!j) return d;
-    const nd=Object.assign({},d,{value:j.value});
-    if(j.settledAt) nd.settledAt=j.settledAt; else delete nd.settledAt;
-    return nd;
-  };
-  return Object.keys(junta).length?{local:L.map(pon), nube:R.map(pon)}:fuera;
-}
-// Los cargos confirmados en una deuda, en una cadena comparable (el mismo cargo aceptado en dos móviles es uno).
-function pagoClavesDeuda(state, id){
-  const v={}; (state.reciboNo||[]).forEach(function(k){ const x=pagoDecLee(k); if(x&&x.t==="d"&&x.d===id) v[x.b]=1; });
-  return JSON.stringify(Object.keys(v).sort());
+function pagoDeudasJunta(prev, remote, base){
+  const L=prev&&prev.debts, R=remote&&remote.debts;
+  if(!Array.isArray(L)||!Array.isArray(R)) return {local:L, nube:R};
+  const marcas=function(s){ return pagoDecisionesConcilia({reciboNo:s.reciboNo,reciboNoAt:s.reciboNoAt}); };
+  const union=marcas(reciboNoUnion(prev,remote)), pu=deudaPagosPor(union), pl=deudaPagosPor(marcas(prev)), pr=deudaPagosPor(marcas(remote));
+  const de=function(rows,d){ return (rows||[]).find(function(x){ return x&&x.id===d.id; }); };
+  const antes=function(d,m){ const n=deudaSuma(m); return vjCents(d.value)+n-deudaSobra(d,n); };
+  const sinNombre=function(d){ return Object.assign({},d,{name:0,note:0,debtLinkRevision:0}); };
+  const lado=function(rows,otras,mios,suyos){ return rows.map(function(d){
+    if(!d) return d;
+    const id=String(d.id), o=de(otras,d), m=mios[id], u=pu[id]||{};
+    if(!m&&!suyos[id]) return d;
+    if(o&&![d,o].some(function(x){ return deudaBajaSola(x)||x.months!=null||x.archivedAt||(x.settledAt&&vjCents(x.value)>0); })&&antes(d,m)===antes(o,suyos[id])){
+      const cent=Math.max(0,antes(d,m)-deudaSuma(u));
+      /* La fecha de liquidada no sale del reloj: los dos móviles tienen que escribir la misma. La primera que ya la
+         tuviera, o la del último asiento si se liquida al juntar. */
+      const f=cent>0?null:[d,o].map(function(x){ return x.settledAt; }).filter(Boolean).sort()[0]||new Date(Math.max.apply(null,(union.reciboNo||[]).map(function(k){ const x=pagoDecLee(k); return x&&x.t==="d"&&x.d===id&&Number((union.reciboNoAt||{})[k])||0; }))||Date.now()).toISOString();
+      if(vjCents(d.value)===cent&&(d.settledAt||null)===f) return d;
+      const nd=Object.assign({},d,{value:cent/100});
+      if(f) nd.settledAt=f; else delete nd.settledAt;
+      return nd;
+    }
+    const caen=Object.keys(m||{}).reduce(function(a,k){ return u[k]==null?a+m[k]:a; },0), b=o&&de(base,d);
+    if(!caen||(d.settledAt&&vjCents(d.value)>0)||(b&&goalSyncEqual(sinNombre(d),sinNombre(b)))) return d;
+    return deudaDevuelve(d,caen-deudaSobra(d,deudaSuma(m)));
+  }); };
+  return {local:lado(L,R,pl,pr), nube:lado(R,L,pr,pl)};
 }
 function deudaTocadaAMano(d, pagado){ return !(Number(d.original)>0)||vjCents(d.original)!==vjCents(d.value)+(pagado[String(d.id)]||0); }
 function deudaPropuestas(state){
@@ -39645,12 +39655,17 @@ function deudaDeshacerPago(state, u){
   if(u.conf){ if(!decs.some(function(x){ return x.c===String(u.conf); })) return state; }
   else if(decs.length) return state;
   const d=(state.debts||[]).find(function(x){ return x&&x.id===u.debtId; });
+  const fuera=[ok].concat(decs.map(function(x){ return x.k; })), sin=reciboNoPon(state,fuera,false,Date.now());
   let debts=state.debts;
   if(d){
-    let nd;
-    if(JSON.stringify(d)===JSON.stringify(u.despues)) nd=pagoCopia(u.antes);
+    let nd, devuelto=+(Number(u.antes.value)-Number(u.despues.value)).toFixed(2);
+    // Tras juntar dos móviles, lo que vuelve es lo que dejan de sumar los asientos, no lo que bajó aquel toque (367d).
+    if(decs.length&&!deudaBajaSola(d)&&d.months==null){
+      const n=deudaPagadoPorId(state)[u.debtId]||0;
+      devuelto=Math.max(0,n-(deudaPagadoPorId(sin)[u.debtId]||0)-deudaSobra(d,n))/100;
+    }
+    if(JSON.stringify(d)===JSON.stringify(u.despues)&&vjCents(devuelto)===vjCents(u.antes.value)-vjCents(u.despues.value)) nd=pagoCopia(u.antes);
     else{
-      const devuelto=+(Number(u.antes.value)-Number(u.despues.value)).toFixed(2);
       nd=Object.assign({},d,{value:+((Number(d.value)||0)+(devuelto>0?devuelto:0)).toFixed(2)});
       if(nd.settledAt&&!u.antes.settledAt&&debtBalance(nd)>0.005){
         delete nd.settledAt;
@@ -39665,8 +39680,7 @@ function deudaDeshacerPago(state, u){
     }
     debts=state.debts.map(function(x){ return x===d?nd:x; });
   }
-  const fuera=[ok].concat(decs.map(function(x){ return x.k; }));
-  return Object.assign({},state,{debts:debts},reciboNoPon(state,fuera,false,Date.now()));
+  return Object.assign({},state,{debts:debts},sin);
 }
 function viajePagoDeshacerDe(despues, gid, bankId){
   const g=((despues&&despues.shared)||[]).find(function(x){ return x&&x.id===gid&&x.viaje; });
@@ -39857,11 +39871,13 @@ function pagoConflictoFoto(state, bankId){
     const cDest=confs.filter(function(x){ return x.t===tipo&&x.d===id; });
     const hasLive=cDest.length>0;
     // Un asiento de 0 es de verdad 0 (deuda con cuota, abajo): sin esto, al perder se le devolvía el cargo entero.
-    const cent=cDest.some(function(x){ return !x.imp; })?cDest.reduce(function(m,x){ return Math.max(m,x.n||0); },0):importe;
+    let cent=cDest.some(function(x){ return !x.imp; })?cDest.reduce(function(m,x){ return Math.max(m,x.n||0); },0):importe;
     if(tipo==="d"){
       const d=id?(state.debts||[]).find(function(x){ return x&&String(x.id)===id; }):null;
       const estado=!id?"otro":!d?"borrada":d.archivedAt?"archivada":d.settledAt?"liquidada":"activa";
       const elegible=!!(d&&!d.archivedAt);
+      // Lo pagado de más entre dos móviles no vuelve (`deudaSobra`).
+      if(d&&hasLive) cent=Math.max(0,cent-deudaSobra(d,deudaPagadoPorId(state)[id]||0));
       const item={
         key:key, tipo:"d", id:id, nombre:d?String(d.name||""):"",
         value:d?(Number(d.value)||0):null, saldo:d?vjCents(debtBalance(d)):null,

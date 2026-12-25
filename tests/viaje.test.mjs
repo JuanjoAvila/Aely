@@ -1137,6 +1137,76 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     const cA=Object.assign(confirma367(cp(cuota),cuota.expenses[0],"d_ana"),{_savedAt:2000}), cB=Object.assign(confirma367(cp(cuota),cuota.expenses[1],"d_ana"),{_savedAt:3000});
     assert.equal(sincroniza(cp(cA),cp(cB),"u").conflictosPlan.length,1);
   });
+  /* ENCARGO 367d: el saldo sale siempre de los Bizum que siguen en pie tras juntar, también de los que se caen AL juntar. */
+  const deshace=(s,antes,tras,id,t)=>Object.assign(c.deudaDeshacerPago(cp(s),c.deudaPagoDeshacerDe(antes,tras,"d_ana",id)),{_savedAt:t});
+  test("367d: el mismo Bizum confirmado en los dos y deshecho en uno devuelve los 100, en cualquier orden y al repetir",()=>{
+    const base=partida(100,bz("b1",30)), t=Date.now(), A=si(base,"b1",2000), B1=si(base,"b1",3000), B=deshace(B1,base,B1,"b1",t+5000);
+    for(const [l,r] of [[A,B],[B,A]]){
+      const x=sincroniza(cp(l),cp(r),"u"), m=Object.assign(x.out,{_savedAt:9000});
+      assert.equal(saldo(m,"d_ana"),100,"queda "+saldo(m,"d_ana"));
+      assert.equal(x.conflictosPlan.length,0);
+      assert.equal(m.reciboNo.filter(k=>/^(pagoDec|deudaPagoOk)/.test(k)).length,0);
+      assert.equal(c.deudaPropuestas(m).length,1,"se puede volver a decir que sí");
+      for(const z of [A,B,m]) assert.equal(saldo(une(subido(m),z),"d_ana"),100,"al repetir");
+      assert.equal(saldo(une(r,m),"d_ana"),100);
+    }
+  });
+  test("367d: uno confirma 30 y 20 y el otro solo el de 30: quedan 50 suba quien suba primero",()=>{
+    const base=partida(100,bz("b1",30),bz("b2",20)), A=si(si(base,"b1",2000),"b2",2500), B=si(base,"b1",3000);
+    for(const [l,r] of [[A,B],[B,A]]){
+      const x=sincroniza(cp(l),cp(r),"u"), m=Object.assign(x.out,{_savedAt:9000});
+      assert.equal(saldo(m,"d_ana"),50,"queda "+saldo(m,"d_ana")); assert.equal(x.conflictosPlan.length,0);
+      assert.equal(saldo(une(subido(r),m),"d_ana"),50); assert.equal(saldo(une(subido(m),r),"d_ana"),50);
+    }
+  });
+  test("367d: si entre los dos pagan de más, deshacer uno deja lo que falta de verdad",()=>{
+    const base=partida(50,bz("b1",30),bz("b2",30)), A=si(base,"b1",2000), B=si(base,"b2",3000), m=une(A,B);
+    assert.equal(saldo(m,"d_ana"),0);
+    const des=deshace(m,base,A,"b1",9500);
+    assert.equal(saldo(des,"d_ana"),20,"queda "+saldo(des,"d_ana")); assert.ok(!des.debts[0].settledAt);
+    for(const z of [A,B,m]) for(const [l,r] of [[subido(m),des],[des,z]]) assert.equal(saldo(une(l,r),"d_ana"),20);
+  });
+  test("367d: pagada de más entre dos, si el mismo Bizum era de otra deuda vuelve solo lo que falta",()=>{
+    const dos=cp(partida(50,bz("b1",30),bz("b2",30))); dos.debts.push(Object.assign(cp(dos.debts[0]),{id:"d_marta",name:"Marta",value:80,original:80}));
+    const base=sellos(dos), A=si(base,"b1",2000), B=si(base,"b2",3000);
+    const otro=cp(base); otro.expenses[0].merchant="Bizum a Marta"; // en el tercer móvil, el mismo cargo va a la otra deuda
+    const C=Object.assign(c.deudaAplicarPropuesta(otro,otro.expenses[0],"d_marta"),{_savedAt:4000});
+    const m=une(subido(une(A,B)),C), f=c.pagoConflictoFoto(m,"b1"), g=c.pagoConflictoGuardar(m,f,{winKey:"d|d_marta"},9000);
+    assert.equal(saldo(m,"d_ana"),0); assert.equal(saldo(m,"d_marta"),50);
+    assert.equal(f.destinos.find(x=>x.id==="d_ana").revertSaldo,2000);
+    assert.ok(g.ok); assert.equal(saldo(g.state,"d_ana"),20); assert.equal(saldo(g.state,"d_marta"),50);
+  });
+  test("367d: con el saldo cambiado a mano o sin la deuda en el otro móvil, el Bizum que se cae al juntar también vuelve",()=>{
+    const base=partida(100,bz("b1",30)), A=si(base,"b1",2000), B1=si(base,"b1",3000), B=deshace(B1,base,B1,"b1",Date.now()+5000);
+    // A pagó además 10 a mano: 100 - 10. Lo hizo solo A, así que manda A, sin aviso.
+    const mano=Object.assign(cp(A),{debts:[c.deudaAmortizada(A.debts[0],70,10)]});
+    for(const [l,r] of [[mano,B],[B,mano]]){ const x=sincroniza(cp(l),cp(r),"u"); assert.equal(saldo(x.out,"d_ana"),90,"queda "+saldo(x.out,"d_ana")); assert.equal(x.conflictosPlan.length,0); }
+    // Una deuda con cuota (367) recupera también su plazo.
+    const cuota=sellos(est([anaPlazo()],[bz("b1",100)],{_savedAt:1000,_dataVer:1})), cA=Object.assign(confirma367(cp(cuota),cuota.expenses[0],"d_ana"),{_savedAt:2000});
+    const cB=deshace(cA,cuota,cA,"b1",Date.now()+5000); cA.reciboNo=cA.reciboNo.map(k=>k.replace("c367b1","otra")); cA.reciboNoAt=Object.fromEntries(Object.entries(cA.reciboNoAt).map(([k,v])=>[k.replace("c367b1","otra"),v]));
+    for(const [l,r] of [[cA,cB],[cB,cA]]) same(une(l,r).debts,cuota.debts);
+    // La deuda solo existe en A.
+    const sin=Object.assign(cp(B),{debts:[]}), vacia=Object.assign(cp(A),{_planSync:{owner:"u",base:{fixed:[],debts:[]}}});
+    assert.equal(saldo(une(vacia,sin),"d_ana"),100);
+  });
+  test("367d: 400 historias al azar en tres móviles: el saldo es siempre el inicial menos los Bizum en pie",()=>{
+    let n=7; const azar=k=>{ n=(n*48271)%2147483647; return n%k; };
+    for(const total of [100,50]) for(let h=0;h<200;h++){
+      const base=partida(total,bz("b0",30),bz("b1",20),bz("b2",10.55),bz("b3",0.45),bz("b4",25)), D=[0,1,2].map(()=>cp(base)), undo=[[],[],[]], pasos=[];
+      let nube=cp(base), t=Date.now();
+      const baja=i=>{ const x=sincroniza(D[i],cp(nube),"u"); assert.equal(x.conflictosPlan.length,0,pasos.join(" ")); D[i]=subido(Object.assign(x.out,{_savedAt:++t})); nube=cp(D[i]); };
+      for(let p=0;p<9;p++){
+        const i=azar(3), op=azar(10), ps=c.deudaPropuestas(D[i]);
+        if(op<4&&ps.length){ const e=ps[azar(ps.length)].e, a=D[i]; D[i]=si(a,e.id,++t); undo[i].push(c.deudaPagoDeshacerDe(a,D[i],"d_ana",e.id)); pasos.push("sí"+i+e.id); }
+        else if(op<6&&undo[i].length){ D[i]=Object.assign(c.deudaDeshacerPago(D[i],undo[i].pop()),{_savedAt:++t}); pasos.push("deshace"+i); }
+        else{ baja(i); pasos.push("baja"+i); }
+      }
+      for(const i of [0,1,2,0,1,2]) baja(i);
+      const pie={}; D[0].reciboNo.map(c.pagoDecLee).filter(Boolean).forEach(x=>{ pie[x.b]=Math.max(pie[x.b]||0,x.n); });
+      const debe=Math.max(0,total*100-Object.values(pie).reduce((a,b)=>a+b,0));
+      for(const d of D) assert.equal(Math.round(saldo(d,"d_ana")*100),debe,pasos.join(" "));
+    }
+  });
   // Punto 5: el reparto le devuelve el pago a una deuda a plazo que ya lo había descontado (versión 367).
   const plazo=o=>Object.assign({id:"d_ana",name:"Ana",value:1200,original:1200,monthly:100,months:12,asOf:YM-3,account:"banco_a"},o||{});
   const devuelto=(d,imp,cambia)=>{
