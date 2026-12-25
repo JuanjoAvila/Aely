@@ -35,7 +35,7 @@ async function abre(disco, red = "va", idioma = {}, dueno = "uno") {
     CustomEvent: class { constructor(t) { this.type = t; } }, document: { visibilityState: "hidden", baseURI: loc.href, addEventListener() {} }, history: { state: null, replaceState() {} },
     CONFIG: { SUPABASE_URL: "https://nube.supabase.co", SUPABASE_ANON_KEY: "publica" },
     store: { get: (k) => (disco.has(k) ? JSON.parse(disco.get(k)) : null), set: (k, v) => { disco.set(k, JSON.stringify(v)); }, del: (k) => { disco.delete(k); } },
-    statePushCache: new Map(), bankRenuevaCierra() {}, mcSandbox: () => false, mcStateKey: () => "k", MC_APARTADO_SUFIJO: "_apartado", mcAvisosClaves: () => [], edgeErrorCode: async () => "", t: (k) => (k in idioma ? idioma[k] : k),
+    statePushCache: new Map(), bankRenuevaCierra() {}, goalAvisosGuarda() {}, mcSandbox: () => false, mcStateKey: () => "k", MC_APARTADO_SUFIJO: "_apartado", mcAvisosClaves: () => [], edgeErrorCode: async () => "", t: (k) => (k in idioma ? idioma[k] : k),
     useState: (v) => [v, () => {}], useEffect() {}, React: { createElement: (tipo, p, ...h) => ({ tipo, p, h }) },
     mcDatosFetch: async (url, o) => {
       if (/delete-account|\/logout/.test(url)) app.pide.push((/logout/.test(url) ? "salir " : "borrar ") + quien(new Headers(o.headers).get("authorization")));
