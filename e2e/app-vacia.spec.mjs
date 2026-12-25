@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
-import { espera, hola, principal, titulo } from "./helpers/bienvenida.mjs";
+import { espera, hola, principal, saltaPaseo, titulo } from "./helpers/bienvenida.mjs";
 
 /* APP VACÍA (cuenta recién estrenada, 08/12/2026: «la app vacía es horrible»). Cada pantalla sin datos
  * enseña una sola salida en vez de cifras a cero, cabeceras sin nada debajo y botones repetidos; y con
@@ -171,24 +171,11 @@ test("bienvenida: el tope que se elige es el que queda, también si vuelves atr�
   await expect.poll(tope).toBe(750);
 });
 
-test("cuenta nueva sin sesión: tour de 4 pasos desde el +, perfil con Entrar y Crear cuenta, hoja con la letra y colores de la casa", async ({ page }) => {
+test("cuenta nueva sin sesión: perfil con Entrar y Crear cuenta, hoja con la letra y colores de la casa", async ({ page }) => {
   await bienvenida(page);
   for (let i = 0; i < 4; i++) await principal(page).click();
   await page.locator(".tt-hola .h-bot .gho").click();
-  // Tour corto: el primero señala el +, y en cuatro pasos se acaba.
-  await expect(page.locator(".tour-tip")).toBeVisible({ timeout: 10_000 });
-  await page.waitForTimeout(900);
-  const [spot, fab] = [await page.locator(".tour-spot").boundingBox(), await page.locator(".botnav-fab").boundingBox()];
-  expect(Math.abs(spot.x + spot.width / 2 - (fab.x + fab.width / 2)), "el paso 1 no señala el +").toBeLessThan(16);
-  expect(Math.abs(spot.y + spot.height / 2 - (fab.y + fab.height / 2)), "el paso 1 no señala el +").toBeLessThan(16);
-  let pasos = 1;
-  for (; pasos < 12; pasos++) {
-    const btn = page.locator(".tour-btns button.btn-primary");
-    if (/listo|done|fet/i.test((await btn.textContent()) || "")) { await btn.click(); break; }
-    await btn.click(); await page.waitForTimeout(500);
-  }
-  expect(pasos, "pasos del tour en una cuenta vacía").toBe(4);
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  await saltaPaseo(page);
   // Perfil: sin sesión, lo primero es entrar o crear cuenta (antes no había ninguna de las dos).
   await page.locator(".v4-avatar").click();
   const cuenta = page.getByTestId("perfil-cuenta");

@@ -1,193 +1,122 @@
-/* TOUR DE BIENVENIDA (coach-marks) — `TourGuiado` en src/lazy/tour.js.
+/* LA PRIMERA VEZ EN FUVY: tras la bienvenida, la ardilla ofrece «Conoce Fuvy» y te lleva por la app (tutoriales.js, `estreno`).
  *
- * Causa real del descuadre en su Oppo (CDP 4/8): `html.smalltext body{zoom:0.92}` — el rect
- * viene en px de pantalla y left/top fixed se leían en espacio pre-zoom. Aquí se prueba también
- * con letra pequeña. tipOnly = velo a pantalla entera (mismo tono), sin recorte.
- */
+ * Con la letra «Normal» (`html.smalltext body{zoom:0.92}`) el foco del recorrido viejo salía descuadrado en su Oppo (4/8): el rect
+ * viene en px de pantalla y left/top se leían antes del zoom. Es la letra que deja la bienvenida, así que se mira aquí siempre. */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { espera, saltaPaseo, saltar } from "./helpers/bienvenida.mjs";
 
-async function appLista(page) {
+test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 755 }, serviceWorkers: "block", locale: "es-ES" });
+
+const boc = (page) => page.locator(".tt .boc");
+const aro = async (page) => { await page.waitForTimeout(1200); const a = await page.locator(".tt .aro").first().boundingBox(); return [a.x + a.width / 2, a.y + a.height / 2]; };
+const guardado = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")));
+const hechos = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_tut_hechos") || "[]"));
+async function bienvenida(page) {
+  await page.goto("/");
+  await espera(page);
+  await saltar(page).click();
+}
+// Dónde tiene que caer la luz en cada paso; el del café va en la hoja de apuntar, que sube sola.
+const PASOS = [".tt-mes .v42-net", '.tt [data-p="Mes"] .botnav-fab', ".v4-exp-sheet .v4-cta", null, ".tt-gastos .gx-cats-lista", ".tt-plan .v4-plan-tabs", '.tt [data-p="Cartera"] .v4-card-hero', "button.ardilla"];
+async function caeEn(page, sel) {
+  await expect(async () => {
+    const a = await page.locator(".tt .aro").first().boundingBox(), b = await page.locator(sel).locator("visible=true").first().boundingBox();
+    expect(Math.abs(a.x + a.width / 2 - b.x - b.width / 2), sel + ": centro x").toBeLessThan(12);
+    expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2), sel + ": centro y").toBeLessThan(12);
+    expect(a.width, sel + ": lo coge entero").toBeGreaterThanOrEqual(b.width - 2);
+  }).toPass({ timeout: 10_000 });
+}
+
+for (const [lang, locale, vamos, sig, no] of [["es", "es-ES", "Vamos", /^(Siguiente|Listo)$/, "Ahora no"], ["en", "en-GB", "Let's go", /^(Next|Done)$/, "Not now"], ["ca", "ca-ES", "Som-hi", /^(Següent|Fet|Llest)$/, "Ara no"]]) test.describe(lang, () => {
+  test.use({ locale });
+  test("la primera vez, entera: de la bienvenida al paseo sin cortes, la luz cae en su sitio y solo queda que lo has visto", async ({ page }) => {
+    test.setTimeout(120_000);
+    await bienvenida(page);
+    await expect(boc(page).getByRole("button", { name: vamos })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".tour-wrap, .settings-push.open, .wn-panel")).toHaveCount(0);
+    const antes = await guardado(page);
+    expect(antes.tourSeen).toBe(false);
+    await page.waitForTimeout(1200);
+    await boc(page).getByRole("button", { name: vamos }).click();
+    for (const sel of PASOS) {
+      if (sel) await caeEn(page, sel);
+      await page.waitForTimeout(1200);
+      await boc(page).getByRole("button", { name: sig }).click();
+    }
+    await expect(boc(page).getByRole("button", { name: no })).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => hechos(page)).toEqual(["conoce"]);
+    await page.waitForTimeout(1200);
+    await boc(page).getByRole("button", { name: no }).click();
+    await expect(page.locator(".tt")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.locator(".settings-push.open")).toHaveCount(0);
+    await expect(page.locator('.botnav-tab[data-tour="inicio"]')).toHaveClass(/active/);
+    await expect.poll(async () => (await guardado(page)).tourSeen).toBe(true);
+    const sin = (s) => { for (const k of ["tourSeen", "_savedAt", "lastSync", "lastBackup", "_stateSync", "_goalSync", "_planSync"]) delete s[k]; return s; };
+    expect(sin(await guardado(page)), "el café de prueba no se guarda").toEqual(sin(antes));
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]"))).toEqual([]);
+    await page.reload();
+    await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3000);
+    await expect(page.locator(".tt"), "una vez y ya").toHaveCount(0);
+  });
+});
+
+test("«Ahora no» y «Saltar»: dice dónde está, no cuenta como hecho y no vuelve a salir", async ({ page }) => {
+  await bienvenida(page);
+  await expect(boc(page).getByRole("button", { name: "Ahora no" })).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  await boc(page).getByRole("button", { name: "Ahora no" }).click();
+  await expect(page.locator(".toast")).toContainText("Tutoriales");
+  await expect(page.locator(".tt")).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(async () => (await guardado(page)).tourSeen).toBe(true);
+  expect(await hechos(page)).toEqual([]);
+  // Con otra cuenta a cero y a mitad del paseo, lo mismo.
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); s.tourSeen = false; localStorage.setItem("micartera_v3", JSON.stringify(s)); });
+  await page.reload();
+  await expect(boc(page).getByRole("button", { name: "Vamos" })).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1200);
+  await boc(page).getByRole("button", { name: "Vamos" }).click();
+  await page.mouse.click(...await aro(page));
+  await page.waitForTimeout(1200);
+  await saltaPaseo(page);
+  await expect.poll(async () => (await guardado(page)).tourSeen).toBe(true);
+  expect(await hechos(page)).toEqual([]);
+});
+
+test("al final, «Enséñamelo» sigue con el banco y de ahí se vuelve a Inicio, no a Ajustes", async ({ page }) => {
+  test.setTimeout(90_000);
+  await bienvenida(page);
+  await expect(boc(page).getByRole("button", { name: "Vamos" })).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  await boc(page).getByRole("button", { name: "Vamos" }).click();
+  for (let i = 0; i < 8; i++) { await page.waitForTimeout(1500); await boc(page).getByRole("button", { name: /^(Siguiente|Listo)$/ }).click(); }
+  await page.waitForTimeout(1500);
+  await boc(page).getByRole("button", { name: "Enséñamelo" }).click();
+  await expect(boc(page)).toContainText("entra con tu cuenta", { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  await page.locator(".tt.guia .sal").click();
+  await expect(page.locator('.tt [data-tu="conoce"] .hec')).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(600);
+  if (await page.locator(".tt").count()) await page.evaluate(() => history.back()); // la hoja del banco, si se ha quedado puesta
+  await expect(page.locator(".tt")).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator(".settings-push.open")).toHaveCount(0);
+  await expect(page.locator('.botnav-tab[data-tour="inicio"]')).toHaveClass(/active/);
+});
+
+test("la tarjeta fija de gestos y «Ver el tutorial» ya no existen en Ajustes", async ({ page }) => {
+  await seedLoggedInDashboard(page);
+  await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
   await dismissNews(page);
-}
-
-async function abrirAjustesConGesto(page) {
-  const cdp = await page.context().newCDPSession(page);
-  const y = 200,
-    x0 = 30,
-    x1 = page.viewportSize().width - 20,
-    pasos = 16;
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y }] });
-  for (let i = 1; i <= pasos; i++) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + ((x1 - x0) * i) / pasos, y }] });
-    await new Promise((r) => setTimeout(r, 16));
-  }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect(page.locator(".settings-push.open")).toBeVisible({ timeout: 5_000 });
-}
-
-/* Mismo orden que `steps` en src/lazy/tour.js. tipOnly = velo sin recorte. */
-const PASOS = [
-  { sel: ".page .v4-hero-amt, [data-tour='hero-amt']", pad: 18 },
-  { tipOnly: true },
-  { sel: '.botnav-tab[data-tour="gastos"]' },
-  { sel: ".botnav-fab", round: true },
-  { sel: '.botnav-tab[data-tour="plan"]' },
-  // El de Plan (`data-seg`): desde la 235 Gastos también lleva un `.v4-seg` (sus secciones) y,
-  // premontado a la izquierda, `.first()` medía ese y no el que enseña el tour.
-  { sel: ".v4-seg:has(> .v4-seg-btn[data-seg])" },
-  { sel: '.botnav-tab[data-tour="cartera"]' },
-  { sel: ".v4-avatar, [data-tour='avatar']", round: true },
-  { tipOnly: true },
-  { sel: ".botnav-row" },
-];
-
-async function targetBoxDe(page, paso) {
-  return page.locator(paso.sel).first().boundingBox();
-}
-
-async function assertSpotSobreTarget(page, paso, i, tol) {
-  if (paso.tipOnly) {
-    const spot = page.locator(".tour-spot");
-    await expect(spot).toHaveClass(/tiponly/, { timeout: 5_000 });
-    // Velo visible a pantalla (no opacity:0): mismo tono de tutorial.
-    const box = await spot.boundingBox();
-    const vp = page.viewportSize();
-    expect(box, `paso ${i}: tipOnly sin velo`).toBeTruthy();
-    expect(box.width, `paso ${i}: velo estrecho`).toBeGreaterThan(vp.width * 0.9);
-    expect(box.height, `paso ${i}: velo bajo`).toBeGreaterThan(vp.height * 0.9);
-    return;
-  }
-  const spotBox = await page.locator(".tour-spot").boundingBox();
-  const targetBox = await targetBoxDe(page, paso);
-  expect(spotBox, `paso ${i}: no hay .tour-spot`).toBeTruthy();
-  expect(targetBox, `paso ${i}: sin target`).toBeTruthy();
-  const pad = paso.pad != null ? paso.pad : paso.round ? 8 : 10;
-  const sx = spotBox.x + spotBox.width / 2,
-    sy = spotBox.y + spotBox.height / 2;
-  const tx = targetBox.x + targetBox.width / 2,
-    ty = targetBox.y + targetBox.height / 2;
-  expect(Math.abs(sx - tx), `paso ${i}: centro x descuadrado`).toBeLessThan(tol);
-  expect(Math.abs(sy - ty), `paso ${i}: centro y descuadrado`).toBeLessThan(tol);
-  expect(spotBox.width, `paso ${i}: foco más estrecho que el target`).toBeGreaterThanOrEqual(targetBox.width - 2);
-  expect(spotBox.height, `paso ${i}: foco más bajo que el target`).toBeGreaterThanOrEqual(targetBox.height - 2);
-  expect(pad).toBeGreaterThan(0);
-}
-
-async function assertTipNoTapaSpot(page, i, tipOnly) {
-  if (tipOnly) return;
-  const spot = await page.locator(".tour-spot").boundingBox();
-  const tip = await page.locator(".tour-tip").boundingBox();
-  expect(spot, `paso ${i}: spot`).toBeTruthy();
-  expect(tip, `paso ${i}: tip`).toBeTruthy();
-  const solapa = !(tip.x + tip.width < spot.x || tip.x > spot.x + spot.width || tip.y + tip.height < spot.y || tip.y > spot.y + spot.height);
-  expect(solapa, `paso ${i}: la tarjeta tapa el foco (tip y=${tip.y} h=${tip.height}, spot y=${spot.y} h=${spot.height})`).toBe(false);
-}
-
-async function comprobarPasos(page) {
-  for (let i = 0; i < PASOS.length; i++) {
-    await expect(page.locator(".tour-tip")).toBeVisible({ timeout: 5_000 });
-    await page.waitForTimeout(1_100);
-    await assertSpotSobreTarget(page, PASOS[i], i, 16);
-    await assertTipNoTapaSpot(page, i, !!PASOS[i].tipOnly);
-    const btn = page.locator(".tour-btns button.btn-primary");
-    const texto = (await btn.textContent()) || "";
-    if (/listo|done|fet/i.test(texto)) break;
-    await btn.click();
-  }
-}
-
-test("tour de bienvenida: los 10 pasos caen sobre su sitio y el tip no los tapa", async ({ page }) => {
-  await seedLoggedInDashboard(page, { tourSeen: false });
-  await page.goto("/");
-  await appLista(page);
-  await expect(page.locator(".tour-wrap")).toBeVisible({ timeout: 5_000 });
-  await comprobarPasos(page);
-  await page.locator(".tour-btns button.btn-primary").click();
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
-  await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3") || "{}").tourSeen), { timeout: 5_000 })
-    .toBe(true);
-});
-
-test("tour con letra pequeña (zoom body 0.92): el foco sigue al target — regresión Oppo", async ({ page }) => {
-  await seedLoggedInDashboard(page, {
-    tourSeen: false,
-    settings: { autoPrices: false, theme: "green", textSize: "small", lang: "es" },
-  });
-  await page.goto("/");
-  await appLista(page);
-  await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).zoom), { timeout: 5_000 })
-    .toBe("0.92");
-  await expect(page.locator(".tour-wrap")).toBeVisible({ timeout: 5_000 });
-  await comprobarPasos(page);
-});
-
-const TOLERANCIA_RAPIDA = 18;
-test("al tocar «Siguiente» el recorte llega al sitio nuevo sin hacerte esperar", async ({ page }) => {
-  await seedLoggedInDashboard(page, { tourSeen: false });
-  await page.goto("/");
-  await appLista(page);
-  await expect(page.locator(".tour-wrap")).toBeVisible({ timeout: 5_000 });
-
-  for (let i = 1; i < PASOS.length; i++) {
-    await page.waitForTimeout(1_100);
-    await page.locator(".tour-btns button.btn-primary").click();
-    await page.waitForTimeout(400);
-    await assertSpotSobreTarget(page, PASOS[i], i, TOLERANCIA_RAPIDA);
-  }
-});
-
-test("Ajustes → Ver el tutorial reabre el mismo tour, ya con los pasos de gestos", async ({ page }) => {
-  await seedLoggedInDashboard(page);
-  await page.goto("/");
-  await appLista(page);
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
-
-  await abrirAjustesConGesto(page);
-
-  await page.locator(".settings-push.open input").first().fill("tutorial");
-  await page
-    .locator(".settings-push.open")
-    .getByText(/Ver el tutorial|See the tour|Veure el tutorial/i)
-    .first()
-    .click();
-
-  await expect(page.locator(".tour-wrap")).toBeVisible({ timeout: 5_000 });
-  await expect(page.locator(".settings-push.open")).toHaveCount(0);
-  await page.waitForTimeout(1_100);
-  await assertSpotSobreTarget(page, PASOS[0], 0, 16);
-  await assertTipNoTapaSpot(page, 0, false);
-});
-
-test("la tarjeta fija de gestos ya no existe en Ajustes", async ({ page }) => {
-  await seedLoggedInDashboard(page);
-  await page.goto("/");
-  await appLista(page);
-  await abrirAjustesConGesto(page);
-  await expect(page.locator(".settings-push.open .coach-card, .settings-push.open .coach-pill")).toHaveCount(0);
-});
-
-test("mensajes del tour: sin «verde», sin «borde», sin «arriba del todo»", async ({ page }) => {
-  await seedLoggedInDashboard(page, { tourSeen: false });
-  await page.goto("/");
-  await appLista(page);
-  await expect(page.locator(".tour-wrap")).toBeVisible({ timeout: 5_000 });
-
-  const textos = [];
-  for (let i = 0; i < PASOS.length; i++) {
-    await page.waitForTimeout(700);
-    textos.push(((await page.locator(".tour-txt").textContent()) || "").toLowerCase());
-    const btn = page.locator(".tour-btns button.btn-primary");
-    const t = (await btn.textContent()) || "";
-    if (/listo|done|fet/i.test(t)) break;
-    await btn.click();
-  }
-  const todo = textos.join(" | ");
-  expect(todo).not.toMatch(/verde|green|verd\b/);
-  expect(todo).not.toMatch(/borde izquierdo|left edge|vora esquerra/);
-  expect(todo).not.toMatch(/si estás arriba del todo|while you're at the very top|si ets a dalt de tot/);
+  await page.locator(".v4-avatar:visible").first().click();
+  await page.getByRole("button", { name: /Ajustes/ }).first().click();
+  const ajustes = page.locator(".settings-push.open");
+  await ajustes.locator("input").first().fill("tutorial");
+  await expect(ajustes.getByText("Tutoriales", { exact: true })).toBeVisible();
+  await expect(ajustes.getByText("Ver el tutorial")).toHaveCount(0);
+  await expect(ajustes.locator(".coach-card, .coach-pill")).toHaveCount(0);
 });

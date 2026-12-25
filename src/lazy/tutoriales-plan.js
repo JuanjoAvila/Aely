@@ -191,5 +191,5 @@ function ttPlan(S,o){
    {n:3,pag:"Plan",antes:()=>{ plan("metas",2);sube('[data-goal-id="ttviaje"]'); },foco:()=>p('[data-goal-id="ttviaje"]'),m:5,r:20,t:dice("meta",3)}]}};
   function abreMas(){ const b=rp('[data-act="mas-opciones"]');if(b&&b.getAttribute("aria-expanded")!=="true")b.click(); }
   function aCuando(){ if(hr()&&+hr().dataset.paso!==2)toque('[data-rp4-fila="2"]'); }
-  return {juego,capa,pestana,entra:x=>{ if(x==="Todos")return monta("todos");if(hoja&&hoja.c==="todos")capa("");if(!caja)plan("recibos",0); },cierra,barra:()=>p(".botnav"),fin(){ cierra();capa(""); }};
+  return {juego,plan,capa,pestana,entra:x=>{ if(x==="Todos")return monta("todos");if(hoja&&hoja.c==="todos")capa("");if(!caja)plan("recibos",0); },cierra,barra:()=>p(".botnav"),fin(){ cierra();capa(""); }};
 }

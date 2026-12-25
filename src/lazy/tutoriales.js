@@ -19,8 +19,7 @@ pregunta:'<path class="c" d="M44 12h60a16 16 0 0 1 16 16v16a16 16 0 0 1-16 16H64
 /* `s` son los pasos de su hoja y, los que se tocan, también lo que dice ella. `min` va en la tarjeta. */
 function ttLista(){
   return [
-    // Es el recorrido de la app (`tour.js`), con sus diez pasos: la tarjeta lo abre y no tiene hoja.
-    {id:"conoce",g:t("tt_g_empezar"),n:t("tt_con_n"),k:"mint",s:Array(10)},
+    {id:"conoce",g:t("tt_g_empezar"),n:t("tt_con_n"),k:"mint",q:t("tt_con_q"),s:[1,2,3,4,5,6].map(function(i){ return t("tt_con_"+i); })},
     {id:"banco",g:t("tt_g_empezar"),n:t("tt_banco_n"),k:"blue",q:t("tt_banco_q"),s:[t("tt_banco_1"),tf("tt_banco_2",{a:t("bp_title"),b:t("mb_connect")}),t("tt_banco_3"),t("tt_banco_4"),t("tt_banco_5")]},
     {id:"gasto",g:t("tt_g_dia"),n:t("tt_gasto_n"),k:"tan",q:t("tt_gasto_q"),s:[t("tt_gasto_1"),t("tt_gasto_2"),t("tt_gasto_3"),tf("tt_gasto_4",{x:tf("f_cta_add",{x:""}).trim()})]},
     {id:"sitio",g:t("tt_g_dia"),n:t("tt_sitio_n"),k:"blue",q:t("tt_sitio_q"),s:[t("tt_sitio_1"),tf("tt_sitio_2",{x:t("done").replace(" ✓","")}),t("tt_sitio_3"),t("tt_sitio_4")]},
@@ -241,7 +240,19 @@ function ttTutoriales(S,d,avisa){
   const dice=(id,i)=>()=>cual(id).s[i], di=k=>()=>t(k), nace=()=>{ if(!quieto)[...$$(".tt-gastos .v4-mov")].slice(0,2).forEach((e,i)=>e.animate([{opacity:0,transform:"translateY(-14px) scale(.96)"},{opacity:1,transform:"none"}],{duration:380,delay:300+i*260,fill:"backwards",easing:"cubic-bezier(.3,1.35,.5,1)"})); };
   const supermercado=()=>$('.tt-gastos .gx-cat[data-cat="super"]');
   const P=ttPlan(S,{g:()=>g,pinta,barraEn,di,dice,gastos:o=>{ pinta($(".tt-mov"),E(TtGastos,o)); }}), D=ttDinero(S,{g:()=>g,pinta,barraDe,di,dice,ardilla});
+  const otroMas=()=>$('[data-p="Mes"] .botnav-fab');
   const JUEGO={
+  // El recorrido de la app. Todo de prueba salvo el final, que señala a la ardilla de Inicio en su sitio.
+  conoce:{puntos:6,pasos:[
+   {n:0,pag:"Mes",antes:()=>{ presu=900;mes(0);$(".tt-mes0").scrollTop=0; },foco:()=>$(".tt-mes .v42-net"),m:6,r:26,t:dice("conoce",0)},
+   {n:1,pag:"Mes",tocalo:1,foco:otroMas,m:8,r:40,como:"sobre",x:F=>F.x+F.w+g.talla()*.44,suelo:()=>donde($('[data-p="Mes"] .botnav'))[1]+7,t:dice("conoce",1)},
+   {n:1,pag:"Inicio",capa:"apuntar",foco:()=>app(".v4-exp-sheet"),aro:()=>[hs(".v4-ficha-amount"),hs(".v4-ficha-concept")],como:"sobre",solo:true,t:()=>tf("tt_con_cafe",{x:tf("f_cta_add",{x:""}).trim()}),
+    tras:async vale=>{ await despacio(vale);if(vale())g.marca(hs(".v4-cta"),4,20); },toca:e=>e.closest(".v4-cta")?g.avanza():g.late()},
+   {n:1,pag:"Mes",solo:true,t:di("tt_gasto_fin"),tras:()=>{ ella.feliz(2200);ella.colazo(); }},
+   {n:2,pag:"Gastos",antes:()=>{ limite=0;gastos("cats"); },foco:()=>$(".tt-gastos .gx-cats-lista"),m:5,r:24,t:dice("conoce",2)},
+   {n:3,pag:"Plan",antes:()=>P.plan("recibos",1),foco:()=>app(".tt-plan .v4-plan-tabs"),m:6,r:24,t:dice("conoce",3)},
+   {n:4,pag:"Cartera",foco:()=>$('[data-p="Cartera"] .v4-card-hero'),m:6,r:28,t:dice("conoce",4)},
+   {n:5,pag:"Inicio",tocalo:1,foco:ardilla,m:7,r:40,t:dice("conoce",5)}]},
   banco:{puntos:5,pasos:[
    {n:0,pag:"Inicio",tocalo:1,foco:circulo,m:7,r:40,t:di("tt_banco_0")},
    {n:1,pag:"Bancos",antes:()=>bancos(0),tocalo:1,foco:()=>$(".tt-con"),m:8,r:20,t:dice("banco",1)},
@@ -280,6 +291,11 @@ function ttTutoriales(S,d,avisa){
     toca:e=>{ const b=e.closest(".cs-pill");if(b){ ponInc(b.textContent);return g.marca($('[data-c="incluye"] .cs-btn.p'),4,20); }e.closest(".cs-btn.p")&&inc?g.avanza():g.late(); },va:()=>g.avanza()},
    {n:4,pag:"Gastos",antes:()=>{ inc=inc||TT_INCLUIDAS[0];subs(incluida,media); },foco:incluida,m:5,r:24,t:di("tt_subs_ya")}]}};
   Object.assign(JUEGO,P.juego,D.juego);
+  /* La primera vez en Fuvy: los mismos pasos entre un saludo y qué hacer después. */
+  const estreno=()=>({puntos:6,pasos:[
+   {pag:"Inicio",t:di("tt_con_hola"),b:()=>[[t("tt_con_si"),()=>g.avanza()],[t("tt_con_no"),()=>g.termina({salta:true})]],tras:()=>{ ella.saluda();ella.menea(); }},
+   ...JUEGO.conoce.pasos,
+   {pag:"Inicio",t:di("tt_con_fin"),b:()=>[[t("tt_ver"),()=>g.termina({hecho:true,sigue:"banco"})],[t("tt_con_no"),()=>g.termina({hecho:true})]],tras:()=>{ apunta("conoce");confeti();ella.voltereta(); }}]});
   const dib=x=>`<span class="dib"><svg viewBox="0 0 160 98" aria-hidden="true">${TT_DIB[x.id]}</svg></span>`;
   $(".grupos").innerHTML=[...new Set(TUTS.map(x=>x.g))].map(q=>{ const l=TUTS.filter(x=>x.g===q);return`<h2 class="grupo">${q}</h2><div class="rej">${l.map((x,i)=>`<button type="button" class="tu${l.length%2&&i===l.length-1?" ancha":""}" data-tu="${x.id}" style="--k:var(--${x.k})">${dib(x)}<b>${x.n}</b><em>${tf("tt_pasos",{n:JUEGO[x.id]?JUEGO[x.id].puntos:x.s.length})}</em><span class="pil"></span><span class="hec">✓ ${t("tt_hecho")}</span></button>`).join("")}</div>`; }).join("");
   const refresca=()=>{ $$(".tu").forEach(e=>{ const v=hechos.has(e.dataset.tu);e.classList.toggle("hecho",v);e.querySelector(".pil").textContent=t(v?"tt_repetir":"tt_empezar");e.querySelector(".hec").toggleAttribute("hidden",!v); });const n=cuantos();$(".avan span").textContent=tf("tt_avance",{n,m:TUTS.length});$(".avan i").style.transform=`scaleX(${n/TUTS.length})`; };
@@ -289,7 +305,7 @@ function ttTutoriales(S,d,avisa){
   /* a su sitio; si ha quedado fuera de la vista, ya está allí sentada: nunca cruza la pantalla corriendo */
   const aCasa=async o=>{ ella.baja(120);const y=donde(CASA.e)[1];if(y<0){ ella.pon(CASA);return true; }return ella.ve(CASA,o); };
   /* celebrar al volver: corto, y distinto en cada uno */
-  const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); },
+  const fiesta={conoce:()=>{ corro(["🏠","💶","🌰"]);ella.voltereta(); },banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); },
    recibos:()=>{ corro(["💡","💧","📱"]);ella.saltitos(); },deuda:()=>{ confeti();ella.voltereta(); },meta:()=>{ corro(["✈️","🎯","🏖️"]);ella.saltitos(); },
    inver:()=>{ corro(["📈","🪙","📊"]);ella.colazo(); },pregunta:()=>{ ella.saluda();ella.feliz(1700);ella.menea(); }};
   const premia=async(id,entra)=>{ const nuevo=!hechos.has(id),e=tarjeta(id),k=++gx;refresca();aLaVista(id);const llega=await aCasa({alto:entra?44:30});if(!S.viva())return;apunta(id);if(k!==gx||g.activo())return;refresca();if(!llega||pag!=="Tut")return;
@@ -302,12 +318,13 @@ function ttTutoriales(S,d,avisa){
     // a medias hay red de sobra: «sin conexión» mandaba a mirar el wifi, y lo que toca es reintentar.
     if(j.trae){ try{ await j.trae(); }catch(e){ if(S.viva()&&k===gx){ if(e.medias)trozoFalta(e,()=>{ if(S.viva()&&k===gx)empieza(id,q); });else d().showToast(t("err_offline")); }return; }if(!S.viva()||k!==gx)return; }
     modo("guia");abre(undefined);ella.para();g.empieza(id,j,q); };
-  const termina=(id,r)=>{ modo("");ir("Tut");
+  /* su botón de Inicio: de ahí sale la primera vez y ahí vuelve */
+  const enBoton=()=>{ const e=ardilla();if(!e)return{a:90,x:ancho()/2-45,y:-140,lado:1};const [x,y,w]=ahora(e);return{a:w,x,y,lado:1}; };
+  let primera=!!d().primera;
+  const termina=(id,r)=>{ if(primera){ primera=false;d().alVerlo();if(!r.sigue){ if(!hechos.has("conoce"))d().showToast(t("tt_con_salta"));ir("Inicio");return ella.ve(enBoton(),{alto:40}).then(()=>{ if(S.viva())d().onClose(); }); }modo("");ir("Tut");refresca();return empieza(r.sigue); }
+    modo("");ir("Tut");
     // Un pequeño vuelve a la hoja de la que salió, con su marca puesta y a la vista.
     const madre=cual(id).madre;if(madre){ if(r.hecho)apunta(id);refresca();aLaVista(madre);ficha(madre,id);if(r.hecho&&!quieto)ella.colazo();return; }if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
-  /* Se pide antes de irse: si no llega, sigues aquí y no cuenta como hecho. */
-  const conoce=async()=>{ const k=++gx;try{ await trozoCarga("tour.js","TourGuiado"); }catch(e){ if(S.viva()&&k===gx){ if(e.medias)trozoFalta(e,()=>{ if(S.viva()&&k===gx)conoce(); });else d().showToast(t("err_offline")); }return; }
-    if(S.viva()&&k===gx){ apunta("conoce");d().onTour(); } };
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
   const doble=()=>performance.now()-tHoja<350;
   /* la hoja de cada uno: ella se sienta en el borde y mira los pasos. Cada paso se toca */
@@ -320,12 +337,14 @@ function ttTutoriales(S,d,avisa){
     modo("");abre(undefined);const e=tarjeta(id);if(e)e.focus({preventScroll:true});return q?premia(id):aCasa({alto:30}); };
   raiz.addEventListener("click",ev=>{ const b=ev.target.closest("button,.velo");if(!b||g.activo())return;
     if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.dataset.mini)cierraFicha(b.dataset.mini);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
-    if(b.dataset.tu){ if(doble())return;tHoja=performance.now();if(b.dataset.tu==="conoce")return conoce();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
+    if(b.dataset.tu){ if(doble())return;tHoja=performance.now();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
     if(b.closest(".barra-t"))d().onClose(); });
   // Con un aviso de la app encima, Escape y el tabulador son suyos.
   const tecl=ev=>{ if(g.activo()||ev.isComposing||document.querySelector(".askback"))return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():d().onClose(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };
   document.addEventListener("keydown",tecl,true);
-  ir("Tut");refresca();ella.pon(CASA);$(".barra-t h1").focus({preventScroll:true});ella.menea();
+  refresca();
+  if(primera){ ella.pon(enBoton());modo("guia");g.empieza("conoce",estreno()); }
+  else{ ir("Tut");ella.pon(CASA);$(".barra-t h1").focus({preventScroll:true});ella.menea(); }
   return { atras(){ if(g.activo())g.termina({salta:true});else if(capa==="ficha")cierraFicha(); },
     fin(){ g.fin();document.removeEventListener("keydown",tecl,true);document.documentElement.classList.remove("tt-guia");abreApuntar(false);P.fin();const l=[...raices.values()];setTimeout(()=>l.forEach(r=>r.unmount()),0); } };
 }

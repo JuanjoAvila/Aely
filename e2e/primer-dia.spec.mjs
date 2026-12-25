@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
-import { aCrear, crea, espera, hola, principal, saltar, titulo, yaTengo } from "./helpers/bienvenida.mjs";
+import { aCrear, crea, espera, hola, principal, saltaPaseo, saltar, titulo, yaTengo } from "./helpers/bienvenida.mjs";
 
 /* PRIMER DÍA de una persona ajena (13/12/2026): alta real contra una nube simulada por red, sin estado
  * sembrado. Lo que aquí falla no lo ve `seedLoggedInDashboard`, que arranca con la cuenta ya hecha. */
@@ -15,8 +15,7 @@ async function alta(page) {
 }
 async function empieza(page) {
   await saltar(page).click();
-  await page.locator(".tour-btns button").first().click({ timeout: 10_000 }); // saltar el tour
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  await saltaPaseo(page);
 }
 const pestana = (page, tour) => page.locator('.botnav-tab[data-tour="' + tour + '"]').click();
 const raiz = (page) => page.locator(".page-scroll-host");

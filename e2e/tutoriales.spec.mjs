@@ -436,33 +436,82 @@ test("Viajes y gastos a medias: es solo su hoja, no entra en ninguna guía y al 
   expect(JSON.parse(await hechos(page))).toEqual(["viaje"]);
 });
 
-test("Conoce Fuvy: sin red lo dice y no cuenta; con ella abre el recorrido de la app, y repetirlo también", async ({ page }) => {
-  let corta = true;
-  await page.route(/\/tour\.js/, (r) => corta ? r.abort() : r.continue());
+test("Conoce Fuvy: la ardilla te lleva por la app y nada cambia; a medias no cuenta, y repetirlo abre su hoja", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errores = [], hoja = page.locator(".tt .fic"), apuntar = page.locator(".v4-exp-sheet");
+  page.on("pageerror", (e) => errores.push(e.message));
   await seccion(page);
-  const igual = await vigila(page), globo = page.locator(".tour-tip");
-  await expect(tarjeta(page, "conoce")).toContainText("10 pasos");
+  const igual = await vigila(page);
+  await expect(tarjeta(page, "conoce")).toContainText("6 pasos");
   await tarjeta(page, "conoce").click();
-  await expect(page.locator(".toast")).toBeVisible({ timeout: 10_000 });
-  await expect(tarjeta(page, "conoce").locator(".hec")).toBeHidden();
+  await dice(page, "todo tu dinero junto");
+  await sigue(page);
+  await dice(page, "un gasto en dos toques");
+  await sigue(page);
+  await expect(apuntar).toBeVisible();
+  await page.waitForTimeout(500); // a mitad de escribir el café
+  await page.locator(".tt.guia .sal").click();
+  await expect(hoja.locator("[data-ver]")).toHaveText("Enséñamelo", { timeout: 10_000 });
+  await expect(apuntar).toHaveCount(0);
   expect(JSON.parse(await hechos(page) || "[]")).toEqual([]);
-  corta = false;
-  await page.waitForTimeout(400); // dos toques en menos de 350 ms cuentan como uno
-  for (const vez of [1, 2]) {
-    if (vez === 2) { await page.locator(".v4-avatar:visible").first().click(); await page.getByRole("button", { name: /Ajustes/ }).first().click();
-      await page.locator(".settings-push.open input").first().fill("tutoriales"); await page.locator(".settings-push.open").getByText("Tutoriales", { exact: true }).click();
-      await expect(tarjeta(page, "conoce").locator(".hec")).toBeVisible(); await page.waitForTimeout(600); }
-    await tarjeta(page, "conoce").click();
-    await expect(globo).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator(".tt, .settings-push.open")).toHaveCount(0);
-    await expect(globo.locator(".tour-dots .td"), "los mismos pasos que dice la tarjeta").toHaveCount(10);
-    await page.waitForTimeout(1200); // el Atrás de Tutoriales, al irse, no se lleva el recorrido por delante
-    await expect(globo).toBeVisible();
-    await globo.locator(".tour-skip").click();
-    await expect(globo).toHaveCount(0);
-  }
-  expect(JSON.parse(await hechos(page))).toEqual(["conoce"]);
   await igual();
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "conoce").click(); await expect(hoja.locator("[data-ver]")).toHaveText("Enséñamelo otra vez"); }
+    await page.waitForTimeout(600);
+    await hoja.locator("[data-ver]").click();
+    await dice(page, "todo tu dinero junto");
+    await sigue(page);
+    await dice(page, "un gasto en dos toques");
+    await toca(page);
+    await expect(apuntar.locator(".v4-ficha-concept")).toHaveValue("Café", { timeout: 10_000 });
+    await dice(page, "Un café");
+    await page.waitForTimeout(2500);
+    await apuntar.locator(".v4-cta").evaluate((x) => x.click()); // un lector de pantalla llega al botón por debajo: es de ensayo
+    await igual();
+    await toca(page);
+    await expect(apuntar).toHaveCount(0);
+    await sigue(page);
+    await dice(page, "en qué se te va");
+    await sigue(page);
+    await dice(page, "recibos, deudas y metas");
+    await sigue(page);
+    await dice(page, "tus cuentas y tus inversiones");
+    await sigue(page);
+    await dice(page, "Tócame en Inicio");
+    await toca(page);
+    await expect(tarjeta(page, "conoce").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".settings-push.open")).toHaveCount(0);
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page))).toEqual(["conoce"]);
+  }
+  expect(errores).toEqual([]);
+});
+
+test("Conoce Fuvy hecho de antes: a la primera sale su hoja, y cada paso lleva al suyo y vuelve", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("micartera_tut_hechos", '["conoce"]'));
+  await seccion(page);
+  const igual = await vigila(page), hoja = page.locator(".tt .fic");
+  await expect(tarjeta(page, "conoce").locator(".hec")).toBeVisible();
+  await tarjeta(page, "conoce").click();
+  await expect(hoja).toContainText("Conoce Fuvy");
+  await expect(hoja.locator("[data-paso]")).toHaveCount(6);
+  await expect(hoja.locator("[data-ver]")).toHaveText("Enséñamelo otra vez");
+  await expect(hoja.locator("[data-no]")).toHaveText("Cerrar");
+  await expect(page.locator(".tt.guia")).toHaveCount(0);
+  for (const [i, x] of ["todo tu dinero junto", "un gasto en dos toques", "en qué se te va", "recibos, deudas y metas", "tus cuentas y tus inversiones", "Tócame en Inicio"].entries()) {
+    await page.waitForTimeout(700);
+    await hoja.locator("[data-paso]").nth(i).click();
+    await dice(page, x);
+    await sigue(page);
+    if (i === 1) { await dice(page, "Un café"); await page.waitForTimeout(2500); await sigue(page); await sigue(page); }
+    await expect(page.locator(".tt.guia")).toHaveCount(0, { timeout: 10_000 });
+    await expect(hoja.locator("[data-ver]")).toBeVisible();
+  }
+  await limpio(page);
+  await igual();
+  await hoja.locator("[data-no]").click();
+  await expect(tarjeta(page, "conoce")).toBeVisible();
 });
 
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
@@ -501,7 +550,7 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "gasto", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"], ["r-varios", "r-meses", "r-varia", "r-pagado"], ["inver", "pregunta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["conoce"], ["banco", "gasto", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"], ["r-varios", "r-meses", "r-varia", "r-pagado"], ["inver", "pregunta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);
@@ -539,7 +588,7 @@ for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["ban
         if (Math.abs(barra.f - r.alto) > 1) di("la barra no toca abajo");
         // Con una hoja delante, lo señalado es la hoja. La luz lleva unos píxeles de aire alrededor: por eso los 10 de la cabecera.
         if (r.hoja === undefined) {
-          if (luz.f > barra.y + 1 && (id !== "gasto" || i)) di("bajo la barra"); // el primero de «gasto» señala el «+», que está en ella
+          if (luz.f > barra.y + 1 && !(id === "gasto" && i === 0 || id === "conoce" && i === 1)) di("bajo la barra"); // ahí se señala el «+», que está en ella
           if (cab && (luz.y + luz.f) / 2 > cab.f && luz.y < cab.f - 10) di("bajo la cabecera");
           if (luz.y < 0) di("fuera por arriba");
           if (globo.y < luz.f && globo.f > luz.y) di("bajo el globo");
