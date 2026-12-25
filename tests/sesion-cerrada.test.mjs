@@ -8,12 +8,14 @@ import { execFileSync } from "node:child_process";
 
 const commit = process.argv[2];
 const lee = (f) => (commit ? execFileSync("git", ["show", commit + ":" + f], { encoding: "utf8", maxBuffer: 16e6 }) : fs.readFileSync(new URL("../" + f, import.meta.url), "utf8")).replace(/\r\n/g, "\n");
-const core = lee("src/modules/00-core.js"), ui = lee("src/modules/02-ui-shared.js"), i18n = lee("src/modules/01-i18n.js");
+const core = lee("src/modules/00-core.js"), ui = lee("src/modules/02-ui-shared.js"), i18n = lee("src/modules/01-i18n.js"), banco = lee("src/modules/08-motor-bank.js");
 const sdk = fs.readFileSync(new URL("../public/vendor/supabase.min.js", import.meta.url), "utf8");
 const trozo = (s, a, z) => { const i = s.indexOf(a), f = s.indexOf(z, i); assert.ok(i >= 0 && f > i, "fragmento: " + a); return s.slice(i, f); };
 const fuente = trozo(core, "let _haySesion=null;", "function mcApartado(de)")
   + trozo(core, "const cloud = (function(){", "    async pullState(){") + trozo(core, "    async deleteAccount(password){", "    // ---- Hogar compartido")
   + "  };\n})();\nthis.cloud=cloud;\n" + trozo(core, "function mcApartado(de)", "// El `sub` del JWT") + trozo(core, "function mcOlvidaCuenta(de){", "/* «Contar un problema»")
+  // La franja pregunta con la función de verdad si su texto ha llegado.
+  + trozo(banco, "function bankTexto(k)", "function bankCorto(")
   + trozo(ui, "function useSesionCerrada(", "\nfunction AvisoBancoFranja(") + trozo(ui, "function AvisoBancoFranja(", "  if(!issues||!issues.length) return null;") + "  return null;\n}";
 const textos = vm.createContext({ Intl, NF: new Intl.NumberFormat("es-ES"), DISP: { sym: "€", k: 1 }, SIMPLEMODE: false });
 vm.runInContext(i18n + "\n;globalThis.LANG=LANG;", textos);
