@@ -1194,6 +1194,8 @@ function App(){
           if(prev.reciboNo||cloudState.reciboNo) Object.assign(baseObj, reciboNoUnion(prev, cloudState));
           if(sameOwner&&(prev.bizumConcepto||cloudState.bizumConcepto)) baseObj.bizumConcepto=bizumConceptoUnion(prev.bizumConcepto, cloudState.bizumConcepto);
           else if(!sameOwner&&cloudState.bizumConcepto) baseObj.bizumConcepto=bizumConceptoPoda(cloudState.bizumConcepto);
+          // Un mismo cargo aceptado sin red en dos móviles con destinos distintos cuenta una sola vez (PR #375).
+          baseObj=pagoDecisionesConcilia(baseObj);
           // Las fotos del mes de Plan › Recibos se mezclan mes a mes con lo que más sabe cada una
           // (`pr6FotosUnion`, 08): gane quien gane el estado, los dos móviles acaban con la misma.
           const fotosL=sameOwner&&(prev.settings||{}).pr6Fotos, fotosN=(cloudState.settings||{}).pr6Fotos;
