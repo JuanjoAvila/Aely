@@ -49,8 +49,8 @@ t("el toast NUNCA incluye el texto inventado", () => {
 
 const main = fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8");
 t("los DOS retornos del banco (APK y web) usan bankCallbackErrorToast", () => {
-  assert.ok(/falloBanco\(bankCallbackErrorToast\(parts\.slice\(2\)\.join/.test(main), "puente nativo bank|error");
-  assert.ok(/falloBanco\(bankCallbackErrorToast\(params\.get\(\"msg\"\)/.test(main), "web ?bank=error");
+  assert.ok(/showToast\(bankCallbackErrorToast\(parts\.slice\(2\)\.join/.test(main), "puente nativo bank|error");
+  assert.ok(/showToast\(bankCallbackErrorToast\(params\.get\(\"msg\"\)/.test(main), "web ?bank=error");
   assert.ok(!/t\(\"bank_error\"\)\s*\+\s*\(m\s*\?\s*\": \"\s*\+\s*m/.test(main), "ya no se concatena el msg crudo");
 });
 
