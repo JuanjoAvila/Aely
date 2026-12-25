@@ -103,7 +103,7 @@ export function cambiaApp(f) {
 }
 /** Scripts que solo prueban o publican: no entran en el bundle. */
 export const HERRAMIENTAS = ["beta-rapida", "suite-verificada", "relevant-tests", "run-tests",
-  "unit-shards", "e2e-shards", "paso-con-plazo"].map((n) => "scripts/" + n + ".mjs");
+  "unit-shards", "e2e-shards", "paso-con-plazo", "trozo-cortado"].map((n) => "scripts/" + n + ".mjs");
 
 function gitDe(raiz) {
   return (...args) => {

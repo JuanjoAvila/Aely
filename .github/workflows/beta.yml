@@ -325,7 +325,7 @@ jobs:
           for vez in 1 2; do
             e=0; MC_E2E_PORT=$([ $vez = 1 ] || echo 4302) timeout -k 10 "$TOPE_S" node scripts/run-tests.mjs --plan relevant-plan.json --part unit --shard ${{ matrix.shard }} 2>&1 | tee trozo.log || e=$?
             [ $e = 124 ] || [ $e = 137 ] || exit $e
-            ! grep -qE "FAILED|✘|✗|✕|✖|^ *not ok" trozo.log || exit 1
+            node scripts/trozo-cortado.mjs --vez "$vez" --parte unit trozo.log || exit 1
             echo "::warning::trozo cortado a los $TOPE_S s (vez $vez de 2)"
             pkill -9 -f ms-playwright || true
           done
@@ -429,7 +429,7 @@ jobs:
           for vez in 1 2; do
             e=0; MC_E2E_PORT=$([ $vez = 1 ] || echo 4302) timeout -k 10 "$TOPE_S" node scripts/run-tests.mjs --plan relevant-plan.json --part "$PART" ${SHARD:+--shard "$SHARD"} 2>&1 | tee trozo.log || e=$?
             [ $e = 124 ] || [ $e = 137 ] || exit $e
-            ! grep -qE "FAILED|✘|✗|✕|✖|^ *not ok" trozo.log || exit 1
+            node scripts/trozo-cortado.mjs --vez "$vez" --parte e2e trozo.log || exit 1
             echo "::warning::trozo cortado a los $TOPE_S s (vez $vez de 2)"
             pkill -9 -f ms-playwright || true
           done
