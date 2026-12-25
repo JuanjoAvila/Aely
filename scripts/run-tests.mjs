@@ -125,6 +125,8 @@ const steps = [
   ["din05-dia-31", ["node", "tests/din05-dia-31.test.mjs"]],
   ["backfill-lotes", ["node", "tests/backfill-lotes.test.mjs"]],
   ["versiones-gasto", ["node", "tests/versiones-gasto.test.mjs"]],
+  ["gastos-update-nube", ["node", "tests/gastos-update-nube.test.mjs"]],
+  ["gastos-relojes", ["node", "tests/gastos-relojes.test.mjs"]],
   ["f10-actualizar-en-curso", ["node", "tests/f10-actualizar-en-curso.test.mjs"]],
   ["din06-te-deben-remates", ["node", "tests/din06-te-deben-remates.test.mjs"]],
   ["deuda-ultima-marca", ["node", "tests/deuda-ultima-marca.test.mjs"]],

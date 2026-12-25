@@ -1,0 +1,27 @@
+{
+  "que": "corregir el importe o el día de un gasto es un solo UPDATE, sin que otro móvil deje de verlo",
+  "e2e": [
+    "gastos-update-nube",
+    "dos-moviles-convergen",
+    "dos-moviles-relojes",
+    "gastos-ficha-ingreso"
+  ],
+  "node": [
+    "gastos-relojes",
+    "gastos-update-nube",
+    "expense-transfer-rename",
+    "fin19-r8-ficha-income",
+    "recibos-bajas-y-union",
+    "expense-id-cloud",
+    "merge-expenses-cloud",
+    "versiones-gasto",
+    "huella-bundle",
+    "i18n-bundle",
+    "i18n-keys",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "relevant-tests",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}

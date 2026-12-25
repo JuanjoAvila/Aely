@@ -23,7 +23,7 @@ function repo() {
   const work = join(dir, "work"), remote = join(dir, "remote.git");
   execFileSync("git", ["init", "-q", "--bare", remote], { cwd: dir, env: GIT_ENV });
   execFileSync("git", ["init", "-q", work], { cwd: dir, env: GIT_ENV });
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.invalid"], ["core.hooksPath", HOOKS]]) git(work, ["config", k, v]);
+  for (const [k, v] of [["user.name", "t"], ["user.email", "t@users.noreply.github.com"], ["core.hooksPath", HOOKS]]) git(work, ["config", k, v]);
   git(work, ["remote", "add", "origin", remote]);
   // Un commit con un solo fichero, sin tocar el árbol de trabajo (plumbing puro).
   const commit = (name, content, parent) => {
@@ -71,6 +71,21 @@ test("deja pasar el historial nuevo", () => {
     const out = r.push(nuevo.sha, "rama-nueva");
     assert.equal(out.status, 0, out.stderr);
     assert.match(git(r.work, ["ls-remote", "origin"]), new RegExp(nuevo.sha));
+  } finally { rmSync(r.dir, { recursive: true, force: true }); }
+});
+
+// Orden del 25/12/2026: un clon cogió la identidad general del PC y subió un commit con el correo del trabajo.
+test("un commit nuevo con un correo que no es noreply no sube, sea del autor o del committer, y no se imprime", () => {
+  const r = repo();
+  try {
+    const { sha } = r.commit("e.txt", "correo\n"), tree = git(r.work, ["rev-parse", `${sha}^{tree}`]);
+    for (const quien of ["GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"]) {
+      const malo = execFileSync("git", ["commit-tree", tree, "-m", "x"], { cwd: r.work, env: { ...GIT_ENV, [quien]: "otro@example.invalid" }, encoding: "utf8" }).trim();
+      const out = r.push(malo, "correo");
+      assert.notEqual(out.status, 0, quien);
+      assert.match(out.stderr, /RECHAZADO.*no es noreply/);
+      assert.doesNotMatch(out.stderr, /example\.invalid/);
+    }
   } finally { rmSync(r.dir, { recursive: true, force: true }); }
 });
 

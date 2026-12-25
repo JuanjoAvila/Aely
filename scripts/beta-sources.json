@@ -683,7 +683,8 @@
           "enabled",
           "logEvent",
           "setExpenseRecibo",
-          "renameExpense"
+          "renameExpense",
+          "updateExpense"
         ]
       },
       {
@@ -2682,6 +2683,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -3322,7 +3391,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -5373,6 +5443,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -5843,7 +5977,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -7894,6 +8029,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -9250,6 +9449,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "native": [
@@ -11484,6 +11715,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "native": [
@@ -11954,7 +12217,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -14005,6 +14269,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -14705,6 +15033,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "auditoria": {
@@ -17082,6 +17442,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -17756,6 +18148,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ]
   },
@@ -18705,7 +19129,8 @@
           "datosDudoso",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -21609,6 +22034,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -22056,7 +22545,8 @@
           "addExpensesBatch",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -24020,6 +24510,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -24475,7 +25029,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -26526,6 +27081,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -28065,7 +28684,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -30247,6 +30867,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -31808,6 +32496,54 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -33317,6 +34053,50 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcLecturaNubeCbs"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -34819,6 +35599,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -35050,7 +35862,8 @@
           "addExpensesBatch",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -37885,6 +38698,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -38712,6 +39589,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "huellaTr"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -39137,7 +40046,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -41324,6 +42234,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -41960,7 +42938,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -44147,6 +45126,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -46164,6 +47211,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_expRowLista"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -48941,6 +50020,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -49669,6 +50804,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ]
   },
@@ -52070,6 +53237,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -52540,7 +53751,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -54591,6 +55803,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -57056,6 +58332,54 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -57511,7 +58835,8 @@
           "peekStateRevision",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -59562,6 +60887,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -60035,7 +61424,8 @@
           "enabled",
           "logEvent",
           "setExpenseRecibo",
-          "renameExpense"
+          "renameExpense",
+          "updateExpense"
         ]
       },
       {
@@ -62034,6 +63424,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -64492,6 +65950,54 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -67790,6 +69296,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -69953,6 +71523,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -73929,6 +75531,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -76317,6 +77983,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -78607,6 +80305,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -82250,6 +84000,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -84151,6 +85965,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -88430,6 +90276,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -89111,6 +91021,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncKeepEqual"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "edge": [
@@ -90978,6 +92920,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -93863,6 +95861,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -96437,6 +98503,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -98127,6 +100249,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -99805,6 +101983,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -101604,6 +103838,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -103544,6 +105834,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -104994,6 +107340,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -106842,6 +109232,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -109288,6 +111734,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -112351,6 +114837,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -113985,6 +116535,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -115923,6 +118529,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -118296,6 +120958,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -120188,6 +122890,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -122429,6 +125183,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -125555,6 +128365,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -127822,6 +130696,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -129718,6 +132648,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -131923,6 +134905,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -135009,6 +138047,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -138984,6 +142062,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -143162,6 +146300,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -145948,6 +149146,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -147852,6 +151118,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -149839,6 +153157,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -152044,6 +155402,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -153894,6 +157292,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -156973,6 +160427,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -158666,6 +162184,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -160432,6 +164006,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -162290,6 +165920,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -165180,6 +168866,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -168379,6 +172133,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -171206,6 +175028,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -174014,6 +177904,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -176848,6 +180806,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -176931,7 +180957,8 @@
           "datosDudoso",
           "datosMiDueno",
           "datosSabido",
-          "datosUid"
+          "datosUid",
+          "updateExpense"
         ]
       },
       {
@@ -179213,6 +183240,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -179362,7 +183449,8 @@
           "decideOwnTransfer",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -182028,6 +186116,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -184790,6 +188942,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -187631,6 +191847,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -190560,6 +194844,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -195818,6 +200170,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -198996,6 +203416,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -201642,6 +206130,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -203931,6 +208475,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -206510,6 +211110,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -208682,6 +213338,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -211529,6 +216257,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -213685,6 +218469,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -215364,6 +220204,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -219009,6 +223905,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -220678,6 +225630,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -224207,6 +229215,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -226961,6 +232025,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -229457,6 +234577,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -232737,6 +237913,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -234262,6 +239494,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -236911,6 +242175,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -237022,7 +242342,8 @@
           "renameExpense",
           "canConfirmOwnTransfer",
           "setIncomeOwnTransfer",
-          "canSetIncomeOwnTransfer"
+          "canSetIncomeOwnTransfer",
+          "updateExpense"
         ]
       },
       {
@@ -239600,6 +244921,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -241598,6 +246983,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -244272,6 +249713,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -245886,6 +251383,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -248017,6 +253570,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -248062,7 +253671,8 @@
           "setExpenseNoCard",
           "deleteExpense",
           "addExpense",
-          "renameExpense"
+          "renameExpense",
+          "updateExpense"
         ]
       },
       {
@@ -250641,6 +256251,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -253378,6 +259052,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -255880,6 +261610,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -258394,6 +264180,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -261931,6 +267773,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -265492,6 +271398,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -269112,6 +275082,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -272434,6 +278468,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -276065,6 +282163,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -278736,6 +284898,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -282109,6 +288323,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -284226,6 +290508,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -286597,6 +292935,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -288409,6 +294803,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -290663,6 +297113,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -292461,6 +298963,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -294925,6 +301483,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -297146,6 +303760,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -299031,6 +305697,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -302725,6 +309447,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoCorregido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -303820,6 +310606,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -303938,7 +310756,8 @@
           "bankConnect",
           "addExpense",
           "setExpenseRecibo",
-          "deleteExpense"
+          "deleteExpense",
+          "updateExpense"
         ]
       },
       {
@@ -305225,6 +312044,78 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "escribeEdicionNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "notaConfirmada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -308023,6 +314914,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -310526,6 +317461,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -312974,6 +319961,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -315545,6 +322588,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -317936,6 +325035,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -320714,6 +327869,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -322389,6 +329600,62 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "marcasDeEdicion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
