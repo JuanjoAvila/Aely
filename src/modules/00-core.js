@@ -152,32 +152,15 @@ function mcMuelle(v0, rebote){
    posarse, o al irse sin voltereta; tiene su propio tope, así que lo que espera aquí siempre acaba entrando. */
 function mcAlPosarse(fn){
   if(window.__mcVuelo===2||(!window.__mcVuelo&&!document.getElementById("mc-load"))) fn();
-  else window.addEventListener("mc-suelo",fn,{once:true});
+  else window.addEventListener("mc-posada",fn,{once:true});
 }
 // Para la cadena de una promesa. Un fotograma después de posarse: a ella se la ve ya quieta en su botón antes
-// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano). Sin nada que esperar
-// devuelve `v` tal cual, no una promesa: quien la llama sin `v` sabe así si le toca esperar.
-function mcEnTierra(v,acuse){
-  const w=window.__mcVuelo;
-  if(w!==1) return acuse||!w||!mcMoviendo(900)?v:new Promise(mcEnCalma).then(()=>v);
+// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano).
+function mcEnTierra(v){
+  if(window.__mcVuelo!==1) return v;
   return new Promise(function(ok){ mcAlPosarse(function(){
-    requestAnimationFrame(function(){ setTimeout(ok,0); }); setTimeout(ok,250);
-  }); }).then(()=>mcEnTierra(v,acuse));
-}
-/* NI ENCIMA DE SU PRIMER GESTO (24/12/2026, en vídeo: desliza a 0,3 s de irse la carga y la pantalla le sigue 95 ms
-   tarde, con dos saltos de un tercio). Lo que esperaba a la ardilla caía justo entonces. Recién abierta la app, con el
-   dedo puesto o la pantalla aún moviéndose, espera a que pare y sale de uno en uno, con aire para pintar entre medias.
-   Nada se queda sin hacer: a los 4 s le basta una pausa corta, a los 8 sale aunque siga tocando, y al esconder la app
-   sale todo a la vez (Android puede cerrarla ahí, y con la bajada sin aplicar no se sube lo que acabe de apuntar). */
-const _mcCola=[];
-let _mcReloj=0;   // uno solo: con dos, lo que llegaba al vaciarse la cola salía pegado a lo anterior
-function mcEnCalma(fn){ _mcCola.push([fn,Date.now()]); if(!_mcReloj) _mcSale(); }
-function _mcSale(){
-  clearTimeout(_mcReloj); _mcReloj=0;
-  const x=_mcCola[0]; if(!x) return;
-  const edad=Date.now()-x[1];
-  _mcReloj=setTimeout(_mcSale,50);   // antes de hacer nada: si una falla, las de detrás salen igual
-  if(document.hidden||edad>8000||!mcMoviendo(edad<4000?900:450)){ _mcCola.shift(); x[0](); }
+    requestAnimationFrame(function(){ setTimeout(ok,0,v); }); setTimeout(ok,250,v);
+  }); });
 }
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
@@ -194,8 +177,7 @@ function _mcIdleBombea(){
     _mcIdleEnCurso=false;
     // El tope de 6 s puede abrir la cola con la carga aún puesta: lo que quede sigue al posarse la ardilla. En WebKit
     // se montaban Apuntar, Deudas y Metas con ella en el aire (22/12).
-    const e=mcEnTierra();
-    if(e){ e.then(_mcIdleBombea); return; }
+    if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleBombea); return; }
     var fn=_mcIdleCola.shift();
     // Un fallo de una tarea no puede atascar a las que vienen detrás; se relanza aparte para que
     // siga llegando al registro de errores como antes.
@@ -203,7 +185,11 @@ function _mcIdleBombea(){
     _mcIdleBombea();
   }, 60);
 }
-function _mcIdleAbre(){ _mcIdleAbierta=true; _mcIdleBombea(); }
+function _mcIdleAbre(){
+  if(_mcIdleAbierta) return;
+  if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleAbre); return; }
+  _mcIdleAbierta=true; _mcIdleBombea();
+}
 // Los relojes se arman con la PRIMERA tarea, no al cargar: así no hay temporizadores sueltos donde
 // nadie encola nada.
 function _mcIdleArma(){
@@ -226,11 +212,10 @@ function mcScheduleIdle(fn, timeoutMs, modo){
   timeoutMs=timeoutMs||2500;
   try{
     if(typeof requestIdleCallback==="function"){
-      // El hueco puede tocar (o vencer su plazo) en plena voltereta o con él deslizando: entonces se pide otro después.
+      // El hueco puede tocar (o vencer su plazo) en plena voltereta: entonces se pide otro al posarse.
       // La primera lectura de la nube no: se pide ya, y es su respuesta la que espera (`mcEnTierra`).
       requestIdleCallback(modo==="arranque"?fn:function(d){
-        const e=mcEnTierra();
-        if(e) e.then(()=>mcScheduleIdle(fn,timeoutMs)); else fn(d);
+        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);
       },{timeout:timeoutMs});
       return;
     }
@@ -4198,15 +4183,12 @@ const CLOUD_READS_QUE_LLENAN=[
 // Lo que contesta la nube repinta la app entera: con la ardilla de la carga en el aire, espera a que se pose. También
 // el acuse de lo subido, que llega algo más de un segundo después de lo bajado, y la lista de bancos, que lee Ajustes.
 // Y si falla, también: el aviso de que no hay conexión repinta igual.
-// A que él pare de deslizar solo espera lo bajado, que al llegar mira de quién es. Los bancos no: quien los pidió
-// puede haberse cerrado, y con otra cuenta dentro le cambiaría si tiene banco (Chatin, 25/12/2026).
 (function(){
-  const alVuelo={pushState:1,bankLinks:1};
   ["pullState","pullExpenses","pushState","bankLinks"].forEach(function(name){
     const real=cloud[name];
     if(typeof real!=="function") return;
-    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(v=>mcEnTierra(v,alVuelo[name]),function(e){
-      return Promise.resolve(mcEnTierra(0,alVuelo[name])).then(function(){ throw e; });
+    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(mcEnTierra,function(e){
+      return Promise.resolve(mcEnTierra()).then(function(){ throw e; });
     }); };
   });
 })();
@@ -4626,10 +4608,6 @@ function versionesDeGasto(s, faltan, rows){
   const porId=new Map(), ids=new Set(cand.map(function(e){ return e.id; }));
   (rows||[]).forEach(function(r){ if(r&&ids.has(r.id)) porId.set(r.id,r); });
   if(!porId.size) return out;
-  /* Si otro gasto ya ocupa en la nube la fecha, el importe y el comercio de la corrección, su alta se ignora
-     por repetida: borrar antes la fila vieja dejaba a la nube sin el gasto (Chatin, 24/12/2026). No se toca nada. */
-  const ocupada=function(e,fila){ return (rows||[]).some(function(r){ return !!r&&r.id!==e.id&&r.user_id===fila.user_id
-    &&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===Number(e.amount)&&(r.comercio||"")===(e.merchant||""); }); };
   const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
   cand.forEach(function(e){
     const fila=porId.get(e.id), nacio=fila?Date.parse(fila.created_at):NaN;
@@ -4641,7 +4619,7 @@ function versionesDeGasto(s, faltan, rows){
       return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
-      if(claves.some(function(k){ return at[k]>nacio; })&&!ocupada(e,fila)) out.cambia.push(par);
+      if(claves.some(function(k){ return at[k]>nacio; })) out.cambia.push(par);
       return;
     }
     // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
@@ -4653,7 +4631,7 @@ function versionesDeGasto(s, faltan, rows){
     let hora=0;
     puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
     if(!hora) return;
-    if(hora<=nacio+VERSION_MARGEN_MS) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(par);
+    if(hora>nacio+VERSION_MARGEN_MS) out.gana.push(par); else out.pierde.push(e);
   });
   return out;
 }
