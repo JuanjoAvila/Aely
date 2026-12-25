@@ -78,7 +78,7 @@ function useUpdates(){
   // Acciones (la pill/el toast las pinta App; aquí solo la lógica).
   const applyUpdate=function(showToast){
     if(otaReady){
-      if(window.__mcApplyOta){ window.__mcApplyOta(); return; }
+      if(window.__mcApplyOta){ window.__mcApplyOta(showToast); return; }
       if(showToast) showToast(t("upd_downloading"));   // pending sin bundle listo aún
       return;
     }
@@ -175,7 +175,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const btn={width:"100%",padding:"12px",borderRadius:"12px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"15px",marginTop:"8px",cursor:"pointer"};
   /* Enlaces en menta y «Cancelar» en gris, como los de la bienvenida que abre esta hoja; el título
      con la serif de la casa (08/12, app vacía: en azul y Manrope parecía una hoja de otra app). 44 px
-     de alto para acertar con el dedo, igual que `.v4-ob-link`. */
+     de alto para acertar con el dedo, igual que el resto de botones de texto. */
   const link={background:"none",border:"none",color:"var(--mint)",cursor:"pointer",fontSize:"14px",fontWeight:700,fontFamily:"inherit",marginTop:"6px",minHeight:44,padding:"10px 4px",width:"100%"};
   const linkSoft=Object.assign({},link,{color:"var(--muted)",fontWeight:600});
   const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
@@ -299,7 +299,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
 /* IMPORTAR HISTÓRICO vía Open Banking (~90 días PSD2). Cargos + ingresos; por fila eliges
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
-function SyncReportSheet({items,onClose}){
+function SyncReportSheet({items,onClose,onTr}){
   const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
   return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
@@ -307,10 +307,11 @@ function SyncReportSheet({items,onClose}){
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
-        const warn=/^[⚠✕✗]/.test(msg);
+        const warn=/^[⚠✕✗]/.test(msg), falta=onTr&&trQueFalta(msg);
         return React.createElement("div",{key:i,className:"sync-report-row",style:{display:"flex",gap:10,alignItems:"flex-start",padding:"11px 12px",marginBottom:8,borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--surface)",color:"var(--text)",fontSize:13,lineHeight:1.45}},
           React.createElement("span",{style:{color:warn?"var(--coral)":"var(--mint)",fontWeight:900,flex:"0 0 auto"}},warn?"!":"✓"),
-          React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
+          React.createElement("span",{style:{flex:1,minWidth:0}},msg.replace(/^[⚠✕✗✓]\s*/,"")),
+          falta && React.createElement("button",{type:"button",className:"bk-renew",style:{alignSelf:"center"},onClick:function(){ swipe.close(); onTr(falta); }},t("bs_cta"))
         );
       })),
       React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
@@ -342,7 +343,7 @@ var BROKER_CHIPS=[["trade_republic","Trade Republic"],["myinvestor","MyInvestor"
    desde Cartera ya no hay Ajustes debajo. `origen` es a dónde vuelve; `accion` llega cuando se
    vuelve de autorizar un banco. Lo que se hizo aquí dentro viaja en `onClose(accion)`, y solo
    entonces la pantalla de origen resalta la fila y avisa: un atrás sin cambios vuelve callado. */
-function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, origen, accion}){
+function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fetchPrices, focusAspsp, focusVez, origen, accion}){
   const sr=useRef(null), accionRef=useRef(accion||null);
   useEffect(function(){ if(accion) accionRef.current=accion; },[accion]);
   const [vis,setVis]=useState(false);
@@ -392,7 +393,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const el=focusRef.current; if(!el || !el.scrollIntoView) return;
     const tm=setTimeout(function(){ try{ el.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} }, 220);
     return function(){ clearTimeout(tm); };
-  },[focusAspsp,links]);
+  },[focusAspsp,focusVez,links]);
   /* Atrás va por pasos: primero baja la hoja del selector y después sale la pantalla. Mientras
      la hoja está arriba, el borde no arrastra la página de debajo (`on` = sin hoja). */
   const pk=useSheetSwipe(picking, function(){ setPicking(false); setOtro(false); setQ(""); });
@@ -444,19 +445,23 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      de su fila en la nube. Sin puente (web) TR no está conectado aquí, tenga o no posiciones. */
   useEffect(function(){
     const b=trBridge();
-    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
+    if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(trAuthExpiredSaved()?"dead":(r&&r.connected?"ok":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
     Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
   const linksVez=useRef(0);   // solo vale la última lectura: la de otra cartera puede llegar después
-  const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } const n=++linksVez.current; cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
+  const fuera=useSesionCerrada(state&&state._historyOwner);
+  // Sin sesión la nube contesta «ninguno» y no es verdad: ni se pregunta ni se da por hecho que no hay bancos
+  // (apagaba `hasBankLink`). Con la sesión renovándose o sin cobertura, la lista está por saber.
+  // El turno sube ANTES de salir por cualquier lado: si no, lo pedido con la sesión de antes llega tarde y repinta sus bancos.
+  const loadLinks=function(){ const n=++linksVez.current; if(!cloud.enabled()){ setLinks([]); return; } if(!uid){ setLinks(mcSesionGuardada()?null:[]); return; } cloud.bankLinks().then(function(rows){ if(n!==linksVez.current) return; setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links",{detail:rows||[]})); }catch(e){}
     if((rows||[]).some(function(r){return r.status==='active'||r.status==='pending';})) set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     else if((rows||[]).length===0) set(function(s){ return s.hasBankLink?Object.assign({},s,{hasBankLink:false}):s; });   // sin bancos → dejar de llamar a bank-sync
   }).catch(function(){ if(n===linksVez.current) setLinks([]); }); };
-  useEffect(loadLinks,[uid]);
+  useEffect(loadLinks,[uid,fuera]);
   /* Y CADA VEZ QUE LA LISTA PUEDE HABER CAMBIADO (2026-09-12, suyo desde la app: «si conectas un
      banco… no te aparece hasta que no tires para atrás y vuelvas a entrar en la zona de bancos»).
      El `useEffect` de arriba corre UNA vez por `uid`: si esta pantalla ya estaba montada cuando
@@ -469,12 +474,14 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     return function(){ window.removeEventListener("mc-bank-links-changed", alRefrescar); };
   },[uid]);
   const loadAspsps=function(){ if(aspsps!==null||loadingA) return; setLoadingA(true); cloud.bankAspsps("ES").then(function(rows){ setAspsps(rows||[]); }).catch(function(e){ setAspsps([]); showToast(errTxt(e)); }).finally(function(){ setLoadingA(false); }); };
-  const openPicker=function(){ setPicking(true); loadAspsps(); };
+  // Sin sesión la hoja se abre igual: Trade Republic y DEGIRO van por el móvil. Solo entra quien toca algo de la nube.
+  const openPicker=function(){ setPicking(true); if(!fuera) loadAspsps(); };
+  const pideEntrar=function(){ if(picking) pk.close(); mcPideEntrar(showToast); };
   // Candado compartido con el banner de Cartera: dos toques no gastan el permiso dos veces
   // (invalid_request de Enable Banking — 2026-07-26).
   const connect=function(name,country){
-    if(!cloud.enabled()||!uid){ showToast(t("bp_need_login")); return; }
-    setBusy(name); showToast(t("bank_connecting"));
+    if(!cloud.enabled()||!uid){ pideEntrar(); return; }
+    setBusy(name); showToast(bancoAbriendoTxt(name));
     set(function(s){ return Object.assign({},s,{hasBankLink:true}); });
     bankConnectOnce(name, country||"ES", uid).then(function(d){
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
@@ -660,7 +667,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           loadingA && React.createElement("div",{className:"hint"}, t("bp_loading")),
           React.createElement("div",{className:"bk-grid","data-bk-grid":"bancos"},
             conocidos.map(function(a){ const e=entFromAspsp(a.name); return tileBtn(a.name,e,entOf(e).label,!!connected[(a.name||"").toLowerCase()],function(){ connect(a.name,a.country); },{"data-bk-tile":e}); }),
-            tileBtn("__otro",null,t("mb_other"),false,function(){ irOtro(true); },{"data-bk-tile":"otro"})),
+            tileBtn("__otro",null,t("mb_other"),false,function(){ if(fuera) pideEntrar(); else irOtro(true); },{"data-bk-tile":"otro"})),
           React.createElement("div",{className:"bk-sec"}, t("mb_sec_inv")),
           React.createElement("div",{className:"bk-grid","data-bk-grid":"inv"},
             [["trade_republic","Trade Republic"],["myinvestor","MyInvestor"]].map(function(b){
@@ -670,6 +677,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
                depende de su código ni deja botones muertos sin ella. */
             (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
+                if(fuera&&b[0]!=="degiro"){ pideEntrar(); return; }
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
               },{"data-bk-tile":b[0]}); }))),
         otro && React.createElement(React.Fragment,null,
@@ -717,7 +725,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
-        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
+        fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,showToast:showToast,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
         fbk==="revolut" && React.createElement(BrokerImport,{state:state,set:set,fetchPrices:fetchPrices})
       )), document.body);
   })();
@@ -743,6 +751,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
         /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
            que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
+        (roto||st.soon||st.pending) && ent==="trade_republic" && React.createElement("div",{className:"hint tr-va",style:{margin:"0 0 10px"}}, t("tr_bk_va")),
         (roto||st.soon||st.pending) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, t(st.noAcct?"bp_retry_link":(st.pending?"bank_reconnect":"mb_renew_long"))),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
@@ -756,13 +765,17 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       React.createElement("button",{type:"button",className:"back","data-act":"back","aria-label":t("v4_back"),onClick:pg.close},"‹"),
       React.createElement("h1",null, t("bp_title")),
       React.createElement("button",{type:"button",className:"bk-add","data-act":"bk-conectar","aria-label":t("bp_add"),onClick:openPicker},"+")),
-    links===null && React.createElement("div",{className:"hint"}, "…"),
+    links===null && React.createElement("div",{className:"hint"}, !uid&&_haySesion===false?t("err_offline"):"…"),
     /* Arriba, una línea: cuándo se leyó por última vez y ↻. Sin tarjeta de estado: lo que va mal
        lo dice su propia fila (filtro de diseño 19/11). */
     masNuevo>0 && React.createElement("div",{className:"bk-upd"},
       React.createElement("span",null, bkHace(masNuevo)),
       React.createElement("button",{type:"button",className:"bk-rf","aria-label":t("mb_refresh_aria"),disabled:!!busy,onClick:refresh}, REFRESH_ICO())),
-    links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
+    fuera && React.createElement("div",{className:"bk-vacio","data-testid":"bk-sesion-cerrada"},
+      React.createElement("div",{className:"bk-vacio-t"}, mcSesTxt("ses_cerrada")),
+      React.createElement("div",{className:"hint",style:{marginBottom:16}}, mcSesTxt("ses_cerrada_bancos")),
+      React.createElement("button",{type:"button",className:"btn btn-primary","data-act":"bk-entrar",onClick:pideEntrar}, mcSesTxt("ses_entrar"))),
+    !fuera && links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
       React.createElement("div",{className:"bk-vacio-t"}, t("mb_vacio")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:openPicker}, t("mb_connect"))),
     activos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
@@ -799,7 +812,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
         const abre=function(){ setFicha("br:"+k); };
         const nPos=its.length===1?t("v4_inv_position"):tf("iv_positions",{n:its.length});
         const linea=k==="revolut" ? t("mb_rev_csv")
-          : s==="dead" ? React.createElement("span",{className:"bad"}, t("mb_st_ses"))
+          : s==="dead" ? React.createElement(React.Fragment,null, React.createElement("span",{className:"bad"}, t("mb_st_ses")), at?trozo(bkHace(at)):null)
           : s==="off" ? React.createElement("span",{className:"warn"}, t("mb_st_off"))
           : s==="ok" ? (at?React.createElement("span",{className:"nw"}, bkHace(at)):null) : null;
         return React.createElement("div",{key:k,"data-broker":k,
@@ -1392,10 +1405,7 @@ function ReleaseNotesRetry({onReady}){
 }
 function WhatsNew({onClose, showToast, set, state}){
   useBackClose(true, onClose);
-  const [todas,setNotes]=useState(function(){ return (RELEASE_NOTES||[]).slice(); });
-  // Una nota con `resume` ya cuenta en pocas líneas todo lo que hay desde esa versión: las de en medio no llegaron a
-  // producción y saldrían doce tarjetas repitiendo lo mismo (24/12/2026). Siguen en el fichero para el panel de pruebas.
-  const notes=todas.filter(function(r,i){ return !i||!todas[0].resume||!mcIsNewer(r.v,todas[0].resume); });
+  const [notes,setNotes]=useState(function(){ return (RELEASE_NOTES||[]).slice(); });
   const [openV,setOpenV]=useState(null);
   useEffect(function(){
     var alive=true;
@@ -1505,6 +1515,7 @@ const SET_ICO=(function(){
     widget:[["rect",{x:3.5,y:3.5,width:7,height:7,rx:1.8}],["rect",{x:13.5,y:3.5,width:7,height:7,rx:1.8}],["rect",{x:3.5,y:13.5,width:7,height:7,rx:1.8}],["rect",{x:13.5,y:13.5,width:7,height:7,rx:1.8}]],
     easy:[["path",{d:"M5 19C5 10.5 10.5 5 20 4c-.8 9.5-6.3 15-15 15z"}],["path",{d:"M5 19l7.5-7.5"}]],
     simple:[["rect",{x:2.5,y:7,width:19,height:10,rx:5}],["circle",{cx:7.5,cy:12,r:2.5}]],
+    tutoriales:[["rect",{x:3,y:5,width:18,height:14,rx:3}],["path",{d:"M10 9.2v5.6l4.8-2.8z"}]],
     tour:[["circle",{cx:12,cy:12,r:9}],["path",{d:"M15.5 8.5l-2 5-5 2 2-5z"}]],
     import:[["path",{d:"M12 4v11"}],["path",{d:"M7 10l5 5 5-5"}],["path",{d:"M5 20h14"}]],
     imphoja:[["rect",{x:3.5,y:4,width:17,height:16,rx:2}],["path",{d:"M3.5 9.5h17M3.5 14.5h17M9.5 4v16"}]],
@@ -1541,7 +1552,7 @@ function setIco(k, fallback){
 }
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
-function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+function SettingsPanel({state, vista, set, onClose, showToast, uid, onTour, onTutoriales, totals, refreshFx, goGastos}){
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
@@ -1736,7 +1747,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     }).catch(function(){ setBankLinks(function(v){ return v||[]; }); }); };
     lee();
     window.addEventListener("mc-bank-links-changed",lee);
-    return function(){ window.removeEventListener("mc-bank-links-changed",lee); };
+    // El turno sube también al irse: lo pedido con la cuenta de antes no pinta sus bancos en la siguiente.
+    return function(){ vez++; window.removeEventListener("mc-bank-links-changed",lee); };
   },[uid]);
   // Botones de opción de los desplegables (tema, moneda, letra…). Los demás controles usan el
   // sistema de filas .set-row/.swx. Bajan de tamaño para no parecer listones (feedback 2026-07-18).
@@ -1785,6 +1797,21 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   // recuerda el estado abierto entre sesiones — solo dentro de la sesión actual (grps en memoria).
   const isOpen=function(id){ const v=grps[id]; return v!=null ? v : false; };
   const toggleGrp=function(id){ const v=!isOpen(id); setGrps(function(g){ const n=Object.assign({},g); n[id]=v; return n; }); };
+  // «Ir a Ajustes» desde un aviso: deja abierta su sección y a la vista (solo se mueve el cajón, no la página).
+  useEffect(function(){
+    const h=function(e){
+      const id=e.detail;
+      setQ(""); setGrps(function(g){ const n=Object.assign({},g); n[id]=true; return n; });
+      setTimeout(function(){
+        const el=document.querySelector('.settings-push.open [data-grp="'+id+'"]'); if(!el) return;
+        let c=el.parentElement;
+        while(c&&!(c.scrollHeight>c.clientHeight&&/auto|scroll/.test(getComputedStyle(c).overflowY))) c=c.parentElement;
+        if(c) c.scrollTop+=el.getBoundingClientRect().top-c.getBoundingClientRect().top-72;
+      },360);
+    };
+    window.addEventListener("mc-settings-grupo",h);
+    return function(){ window.removeEventListener("mc-settings-grupo",h); };
+  },[]);
   let grpMatches=0;   // cuántos grupos pasan el filtro del buscador (para el «sin resultados»)
   const grp=function(id,icon,title,keywords,val){
     const kids=Array.prototype.slice.call(arguments,5);
@@ -1796,7 +1823,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     // sentía «robótico» (feedback 2026-07-18). El contenido queda siempre montado (solo Ajustes,
     // coste asumible) y la altura transiciona suave en ambos sentidos.
     // Es una fila de la tarjeta de su `seccion`, no una tarjeta propia (DIS-40).
-    return React.createElement("div",{className:"set-sub"},
+    return React.createElement("div",{className:"set-sub","data-grp":id},
       React.createElement("button",{className:"set-row",onClick:function(){ toggleGrp(id); }},
         React.createElement("span",{className:"sr-ic"},setIco(id,icon)),
         React.createElement("span",{className:"sr-lb",style:{fontWeight:800}},title),
@@ -1844,7 +1871,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
       (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
     avisoFila && React.createElement("div",{className:"set-card"},avisoFila),
-    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
+    avisoOpen && ReactDOM.createPortal(React.createElement(AvisosPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les
@@ -2122,12 +2149,13 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       ),
       React.createElement("div",{className:"hint",style:{padding:12}},t("st_widget_bank_hint"))
     ),
-    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tour empezar fácil easy start",null,
+    grp("easy","🍃",t("v4_set_easy"),"modo sencillo simple mode tutorial tutoriales tutorials tour empezar fácil easy start",null,
       row("simple","🍃",t("st_simple_lbl"),null,function(){
         const sim=!simOn;
         setS({simpleMode:sim});
       }, sw(simOn)),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",padding:"0 14px 10px"}}, t("st_mode_hint")),
+      onTutoriales && row("tutoriales","🐿️",t("tt_tit"),null,onTutoriales),
       onTour && row("tour","🎓",t("v4_set_tour"),null,onTour)
     )),
     // (Hogar y gastos compartidos se movió FUERA de Ajustes 2026-07-18: es una funcionalidad de
@@ -2163,7 +2191,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
-      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
+      totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(vista, totals, showToast); }),
     grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
@@ -2356,28 +2384,12 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
 /* ============================================================
    ONBOARDING — bienvenida para usuarios nuevos (arranque vacío)
    ============================================================ */
-/* Onboarding v4 (SPEC §8): 3 pasos claros — claim, demo gastos, presupuesto con stepper.
-   Saltar marca onboarded con presupuesto por defecto; cuentas/deudas se añaden luego en Cartera/Plan. */
-function Onboarding({set, onCloud, onSignup}){
-  const [step,setStep]=useState(0);
-  const [budget,setBudget]=useState(700);
-  const wrap={position:"fixed",inset:0,zIndex:90,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 20px) 22px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto",position:"relative"};
-  /* Arriba «Saltar», en medio lo que se cuenta y abajo el botón con los puntos (08/12, app vacía): los
-     pasos 2 y 3 dejaban media pantalla vacía debajo del botón y en el iPad todo quedaba pegado arriba.
-     El reparto lo hace shell.html (`.v4-ob-in`); aquí solo se separa el cuerpo del pie. */
-  const paso=function(cuerpo, pie){
-    return React.createElement("div",{style:wrap,className:"v4-ob","data-ob-step":step},
-      React.createElement("div",{style:inner,className:"v4-ob-in"},
-        skipBtn,
-        React.createElement.apply(null,["div",{className:"v4-ob-body"}].concat(cuerpo)),
-        React.createElement.apply(null,["div",{className:"v4-ob-foot"}].concat(pie,[dots]))));
-  };
-  /* «Notificaciones que convierten el pago en un apunte» solo donde hay lector: la app de Android. En
-     iPhone/iPad y en el navegador no existe y la bienvenida prometía algo que no iba a pasar (08/12). */
-  const conLector=!mcIsIOS() && !!natPlugin();
+/* La primera apertura son cinco pantallas con la ardilla (24/12/2026) y viven en `tutoriales.js`, que solo descarga quien la ve.
+   Aquí queda lo que toca el estado: con qué se empieza. Saltar deja el presupuesto que hubiera puesto (700 si ninguno), y si el
+   trozo no llega (primera vez sin red) se entra igual con ese mismo punto de partida: no puede quedarse en blanco. */
+function Onboarding({set, cuenta, showToast}){
   const finish=function(b){
-    const bud=Math.max(100, Math.round(b||budget)||700);
+    const bud=Math.max(100, Math.round(b)||700);
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
     // (ver comentario en 11-app-main.js, bug 2026-08-05) para que un usuario que se da de alta
     // EN BETA no se lleve el popup de Novedades en la siguiente compilación sin haber nada nuevo.
@@ -2395,69 +2407,11 @@ function Onboarding({set, onCloud, onSignup}){
       });
     });
   };
-  const skip=function(){ finish(budget); };
-  const dots=React.createElement("div",{className:"v4-ob-dots"},
-    [0,1,2].map(function(i){ return React.createElement("span",{key:i,className:i===step?"on":""}); }));
-  const skipBtn=React.createElement("div",{className:"v4-ob-top"},React.createElement("button",{type:"button",className:"v4-ob-skip",onClick:skip},t("v4_ob_skip")));
-  const cta={width:"100%",padding:"16px",borderRadius:"16px",border:"none",background:"linear-gradient(160deg,var(--mint-hi),var(--mint))",color:"var(--on-mint)",fontWeight:800,fontSize:"15.5px",cursor:"pointer",marginTop:22,boxShadow:"0 14px 28px -10px color-mix(in srgb,var(--mint) 45%,transparent)"};
-
-  if(step===0) return paso([
-    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Fuvy"},
-      React.createElement("div",{className:"v4-ob-lockup-badge"},React.createElement(I.logo,{width:40,height:40})),
-      React.createElement("div",{className:"v4-ob-word"},"Fuvy")
-    ),
-    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title1")),
-    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub1")),
-    /* Las tres tarjetas del brief. Existen para decir QUÉ ES la app antes de pedirle nada, porque
-       el brief es explícito en el posicionamiento: esto no es «una app de control de gastos», es
-       el mapa entero del dinero. Textos literales del brief; en inglés y catalán traducida la VOZ
-       y no las palabras — el brief prohíbe el copy de agencia, y el castellano copiado en en/ca ya
-       es un agujero conocido (OPS-03). */
-    React.createElement("div",{key:"c",className:"v4-ob-cards"},
-      [["c1","🗺"],["c2","⚡"],["c3","🧭"]].map(function(c){
-        return React.createElement("div",{key:c[0],className:"v4-ob-card"},
-          React.createElement("span",{className:"v4-ob-card-ic","aria-hidden":"true"},c[1]),
-          React.createElement("div",{className:"v4-ob-card-tx"},
-            React.createElement("div",{className:"v4-ob-card-t"},t("v4_ob_"+c[0]+"t")),
-            React.createElement("div",{className:"v4-ob-card-s"},t(c[0]==="c2"&&!conLector?"v4_ob_c2s_banco":"v4_ob_"+c[0]+"s"))));
-      }))
-  ],[
-    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(1); }},t("ob2_go")+" →"),
-    // Empezar NO crea cuenta (solo termina la bienvenida en local): por eso «Crear cuenta nueva»
-    // sigue aquí, como enlace, igual que «Ya tengo cuenta».
-    (onCloud||onSignup) && React.createElement("div",{key:"ln",className:"v4-ob-links"},
-      onCloud && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onCloud},t("ob_haveacc")),
-      onSignup && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onSignup},t("ob_signup")))
-  ]);
-
-  if(step===1) return paso([
-    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title2")),
-    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
-    React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
-      React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},t("g_today"))),
-      React.createElement("div",{className:"am num"},eur(42.18))
-    ),
-    React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
-      React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},t("g_yesterday"))),
-      React.createElement("div",{className:"am num"},eur(2.4))
-    )
-  ],[
-    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")
-  ]);
-
-  return paso([
-    React.createElement("h1",{key:"h",className:"serif v4-ob-title",style:{fontSize:28}},t("ob2_budget_t")),
-    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("ob2_budget_d")),
-    React.createElement("div",{key:"st",className:"v4-ob-stepper"},
-      React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setBudget(function(b){ return Math.max(100,b-50); }); }},"−"),
-      React.createElement("div",{className:"serif num"}, eur0(budget)),
-      React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setBudget(function(b){ return b+50; }); }},"+")
-    )
-  ],[
-    React.createElement("button",{key:"go",style:cta,onClick:function(){ finish(budget); }},tf("v4_ob_start",{x:budget}))
-  ]);
+  // El fondo se pinta aquí y no solo en el trozo: es lo que mira la pantalla de carga para saber que ya hay app y retirarse.
+  // `key`: el catalán y el inglés pueden llegar con la bienvenida ya puesta, y lo suyo no se repinta solo.
+  return React.createElement("div",{className:"v4-ob",style:{position:"fixed",inset:0,zIndex:90,background:"var(--bg)"}},
+    React.createElement(PuertaTrozo,{key:CURLANG+t("tt_h0_t"),src:"tutoriales.js",comp:"BienvenidaArdilla",
+      p:{cuenta:cuenta,termina:finish,showToast:showToast,onClose:function(){ finish(700); }}}));
 }
 
 /* ============================================================
@@ -2542,8 +2496,7 @@ class ErrorBoundary extends React.Component{
       React.createElement("div",{style:{color:"#9fb3a8",fontSize:14,maxWidth:340,lineHeight:1.5}}, t("eb_msg")),
       React.createElement("button",{style:btn,onClick:dl}, t("eb_export")),
       this.state.dlFail && React.createElement("div",{role:"alert",style:{color:"#E8F0EB",fontSize:13,maxWidth:340}}, t("eb_export_fail")),
-      // Si ya hay una versión esperando, entra esa: recargar a secas repite la que acaba de fallar (23/12/2026).
-      React.createElement("button",{style:btn2,onClick:function(){ try{ if(window.__mcApplyUpdate) window.__mcApplyUpdate(); else location.reload(); }catch(e){} }}, t("eb_reload")),
+      React.createElement("button",{style:btn2,onClick:function(){ try{ location.reload(); }catch(e){} }}, t("eb_reload")),
       React.createElement("div",{style:{color:"#80978A",fontSize:11,maxWidth:340,marginTop:6,wordBreak:"break-word"}}, String((this.state.err&&this.state.err.message)||this.state.err||""))
     );
   }

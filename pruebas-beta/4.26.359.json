@@ -1,0 +1,18 @@
+{
+  "que": "el primer deslizamiento al abrir no se para, y corregir un gasto que choca con otro no lo borra de la nube",
+  "e2e": [
+    "splash",
+    "swipe-pestanas",
+    "persistencia",
+    "listas-render"
+  ],
+  "node": [
+    "apertura-fluida",
+    "plan-recordado",
+    "versiones-gasto",
+    "relevant-tests",
+    "i18n-keys",
+    "docs-frescura",
+    "presupuesto-rendimiento"
+  ]
+}
