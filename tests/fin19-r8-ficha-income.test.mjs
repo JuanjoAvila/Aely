@@ -109,10 +109,11 @@ for(const f of fixtures.map(f=>({...f,category:'ingreso'})))test('FIN19 R8 real 
  env.persist();r.stages.push(exactIncome(env,f,chosen,'pending survives reload'));
  await writeRealQueue(env);
  // addExpense may return false without select even after a real insertion: the promise is no ACK.
- assert.equal(env.deletes,1);assert.equal(env.inserts.length,1);assert.equal(env.uploadResults.at(-1),false);
+ assert.equal(env.deletes,0);assert.equal(env.inserts.length,0); // desde el 25/12/2026 es un solo UPDATE por id, sin borrar ni dar de alta
  const wire={user_id:owner,fecha:original.date,importe:f.amount,comercio:'Nombre elegido',cat:'bares',
   source:'ob:sabadell#refincome-a#accaccount-a#n2',no_card:true,id:uuid(1),nota:'Nota sintética',
-  nota_edit:false,importe_orig:null,divisa:null,ob_name:f.merchant};
+  ob_name:f.merchant}; // el UPDATE por id (25/12/2026) no reescribe divisa ni nota_edit: siguen como estaban, ausentes si nunca se pusieron
+ wire.created_at=env.remote[0].created_at;assert.ok(Number.isFinite(Date.parse(wire.created_at))); // se renueva: es lo que dice cuál es la última corrección
  assert.deepEqual(plain(env.remote),[wire],'exact row inserted by the unmodified writer');
  r.stages.push(exactIncome(env,f,chosen,'fulfilled writer alone keeps pending'));
  await env.pull();

@@ -458,14 +458,14 @@ function mcLogEvent(kind,message,detail){
     if(out.stage&&out.http===undefined&&p.http===null) out.http=null;
     return {message:"tr_sync",detail:JSON.stringify(out)};
   }
-  const routes=[[/^addExpense\b/,"addExpense"],[/^deleteExpense\b/,"deleteExpense"],[/^setExpenseDup\b/,"setExpenseDup"],[/^setExpenseDeuda\b/,"setExpenseDeuda"],[/^MI:/,"myinvestor"],[/^bankConnect\b/,"bank_connect"],[/^OB /,"ob_balance"],[/^bankSync sin pull/,"bank_sync_pull"],[/^CRASH:/,"render_crash"],[/^TOAST:/,"toast"],[/^Promise:/,"unhandled_promise"],[/^canal /,"channel_update"],[/^OTA /,"ota_update"],[/^APK /,"apk_update"],[/^import hoja:/,"import_sheet"]];
+  const routes=[[/^addExpense\b/,"addExpense"],[/^deleteExpense\b/,"deleteExpense"],[/^updateExpense\b/,"updateExpense"],[/^setExpenseDup\b/,"setExpenseDup"],[/^setExpenseDeuda\b/,"setExpenseDeuda"],[/^MI:/,"myinvestor"],[/^bankConnect\b/,"bank_connect"],[/^OB /,"ob_balance"],[/^bankSync sin pull/,"bank_sync_pull"],[/^CRASH:/,"render_crash"],[/^TOAST:/,"toast"],[/^Promise:/,"unhandled_promise"],[/^canal /,"channel_update"],[/^OTA /,"ota_update"],[/^APK /,"apk_update"],[/^import hoja:/,"import_sheet"]];
   let route="unhandled_error";
   routes.some(function(r){ if(r[0].test(m)){ route=r[1]; return true; } return false; });
   /* DESDE DÓNDE se escribía el gasto (13/10/2026): un `23505` de `addExpense` no decía si venía
      de editar, del repaso tras el pull o del banco, y hubo que deducirlo leyendo código. Solo
      viaja si es una de las puertas conocidas: el resto del mensaje lleva el movimiento (SEC-03). */
   const out={code:mcLogCode(detail||m)};
-  const origen=/^(?:addExpense|deleteExpense) ([a-z0-9-]+):/.exec(m);
+  const origen=/^(?:addExpense|deleteExpense|updateExpense) ([a-z0-9-]+):/.exec(m);
   if(origen&&GASTO_ORIGENES.indexOf(origen[1])>=0) out.origin=origen[1];
   return {message:route,detail:JSON.stringify(out)};
 }
@@ -2264,7 +2264,7 @@ function mcSesionCerrada(dueno){
    lleguen se dice con los de la hoja de entrar, que si no saldrían las claves. */
 function mcSesTxt(k){
   const v=t(k);
-  return v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
+  return v&&v!==k?v:k==="ses_cerrada_bancos"?"":t(k==="ses_entrar"?"au_enter":"au_signin");
 }
 // Lo que pide sesión lleva a entrar, no a un aviso que se lee y se olvida. Sin cobertura no hay por dónde entrar.
 function mcPideEntrar(showToast){
@@ -2344,8 +2344,17 @@ const cloud = (function(){
     const K="mc_recupera", u=new URL(location.href), q=u.searchParams, h=new URLSearchParams(u.hash.slice(1));
     // `code` no se puede canjear aquí (este cliente no lo pide): cuenta como enlace que no sirve.
     const code=q.has("code"), enlace=code||["access_token","error_code"].some(function(k){ return h.has(k)||q.has(k); });
+    // Si la ventana se recarga antes de que la nube conteste, del enlace ya no queda nada y se seguía dentro sin decirlo
+    // (24/12/2026). Queda esta marca, sin datos y solo en esta pestaña, para avisar una vez de que hay que pedir otro.
+    const marca=function(op){ try{ return sessionStorage[op]("mc_enlace_medias","1"); }catch(e){} }, quita=function(){ marca("removeItem"); };
+    let medias=!enlace&&!!marca("getItem");
+    // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+    if(enlace||medias) window._mcEnlace=true;
     if(enlace){
-      window._mcEnlace=true;   // mcVersionEntera lo mira al arrancar: aquí se borra de la dirección y recargar lo perdería
+      marca("setItem");
+      // Al recargar, el navegador corta la petición y eso también llega aquí como respuesta: en el turno siguiente,
+      // que una página que se va ya no ejecuta, la marca solo se quita si la nube ha contestado.
+      const luego=function(){ setTimeout(quita,0); }; auth.initialize().then(luego,luego);
       ["code","access_token","refresh_token","expires_in","expires_at","token_type","type","error","error_code","error_description"].forEach(function(k){ q.delete(k); });
       history.replaceState(history.state,"",u.pathname+u.search);
     }
@@ -2354,8 +2363,10 @@ const cloud = (function(){
       else if(ev==="USER_UPDATED"||ev==="SIGNED_OUT") store.del(K);
     });
     return function(s,cb){
+      const avisa=medias; if(avisa){ medias=false; quita(); }
       if(s&&store.get(K)===s.user.id) cb(s,"PASSWORD_RECOVERY");
       else if(enlace) auth.initialize().then(function(r){ if(code||r.error) cb(s,"ENLACE_ROTO"); });
+      else if(avisa) cb(s,"ENLACE_ROTO");
     };
   }
   try {
@@ -2725,6 +2736,72 @@ const cloud = (function(){
       const after=await sb.auth.getSession(), still=!after.error&&after.data&&after.data.session;
       if(!still||mcDataUid(still)!==mcDataUid(session)||!ack||ack.id!==row.id||ack.user_id!==mcDataUid(session)||ack.comercio!==name||Number(ack.importe)!==Number(row.importe)||Date.parse(ack.fecha)!==Date.parse(row.fecha)||ack.source!==row.source)throw new Error("rename unconfirmed");
       return ack;
+    },
+    /* CAMBIAR EL IMPORTE O EL DÍA DE UN GASTO ES UN SOLO UPDATE POR ID (25/12/2026). Antes se borraba la
+       fila y se volvía a dar de alta: otro móvil que leyera entre medias no veía el gasto, y si el alta
+       fallaba seguía sin verlo. El UPDATE va condicionado a que la fila siga como se leyó (user_id, id,
+       fecha, importe, comercio, source), igual que renameExpense. Se escriben fecha, importe y
+       comercio, y lo que esa corrección cambia de verdad; nota, ingest_event_id y las marcas de recibo y deuda se quedan
+       como estén en la nube, también si las cambió otro móvil. El id no se toca.
+       created_at SÍ se renueva, como hacía el alta de antes: `versionesDeGasto` lo compara con la hora de
+       las lápidas para saber qué corrección es la última. Con el del primer día, la corrección vieja de
+       otro móvil ganaba a la nueva y la nube acababa con el importe equivocado.
+       → "ok" | "falta" (no está en la nube) | "otra" (otro móvil la cambió) | "borrada" | "choque" (clave
+       única ocupada por otro gasto) | "ajena" (la sesión ya es de otro titular) | null (no salió). */
+    async updateExpense(orig, upd, owner){
+      if(!sb||!isExpenseUuid(orig&&orig.id))return null;
+      const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
+      if(!session)return null;
+      const uid=mcDataUid(session);
+      if(owner&&uid!==owner)return "ajena";
+      const misma=async function(){ const r=await sb.auth.getSession(), s=!r.error&&r.data&&r.data.session; return !!s&&mcDataUid(s)===uid; };
+      const lee=async function(){ const r=await sb.from('expenses').select('*').eq('user_id',uid).eq('id',orig.id); if(r.error)throw r.error; return r.data||[]; };
+      const igual=function(row,e){ return Date.parse(row.fecha)===Date.parse(e.date)&&Number(row.importe)===Number(e.amount)&&(row.comercio||"")===(e.merchant||""); };
+      if(!await obConfirmedCanUpload(orig,uid,sb))return null;
+      const rows=await lee();
+      if(!rows.length)return "falta";
+      const row=rows.length===1&&rows[0];
+      if(!row)return "otra";
+      // Ya está como la corregida, también en la categoría y «no tarjeta» que esta edición sube: respuesta
+      // perdida tras escribir, y repetir no cambia nada.
+      const pend=upd.expenseEditPending||{};
+      const catPend=!!upd.category&&upd.category!==row.cat&&(upd.category!==orig.category||pend.category===upd.category);
+      const ncPend=!!upd.noCard!==!!row.no_card&&(!!upd.noCard!==!!orig.noCard||pend.noCard!==undefined);
+      if(igual(row,upd)&&!catPend&&!ncPend)return "ok";
+      /* Un renombre del banco hecho sin red deja aquí el nombre nuevo y en la nube el del banco (`ob_name`):
+         sigue siendo la versión de aquí, y antes el borrado por id también la cambiaba. */
+      const delBanco=orig.obName!=null&&(row.comercio||"")===String(orig.obName)&&Date.parse(row.fecha)===Date.parse(orig.date)&&Number(row.importe)===Number(orig.amount);
+      if(!igual(row,orig)&&!delBanco)return "otra";
+      if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb)||!await misma())return null;
+      // La categoría y «no tarjeta» solo si esta edición las cambió (marcar como ingreso): lo que otro móvil
+      // puso mientras tanto no se pisa.
+      const patch={fecha:upd.date,importe:upd.amount,comercio:upd.merchant||"",created_at:new Date().toISOString()};
+      // También si la nube se quedó con otra (un cambio de categoría que no llegó): el alta de antes
+      // escribía la fila entera con la categoría de aquí.
+      // O si el renombre del banco dejó la categoría pendiente de subir (`expenseEditPending`): el alta de
+      // antes la escribía. Una categoría que otro móvil cambió en la nube no se pisa.
+      if(catPend)patch.cat=String(upd.category);
+      if(ncPend)patch.no_card=!!upd.noCard;
+      // Lo demás que el alta de antes también dejaba al día, solo si hace falta: con otro importe ya no
+      // vale «eran 1.520 ₺»; sin el nombre del banco su siguiente lectura metía el gasto otra vez; y el
+      // ordinal separa dos cargos iguales (`ranuraLibre`): sin él se fundían en uno.
+      if(!upd.origCur&&Number(upd.amount)!==Number(row.importe)&&(row.importe_orig!=null||row.divisa!=null)){ patch.importe_orig=null; patch.divisa=null; }
+      if(upd.obName!=null&&row.ob_name==null)patch.ob_name=String(upd.obName).slice(0,160);
+      const deFila=expenseFromRow(row);
+      if(obOrdinalOf(upd)!==obOrdinalOf(deFila))patch.source=expenseSourceForCloud(Object.assign({},deFila,{obOrd:upd.obOrd}));
+      let q=sb.from('expenses').update(patch).eq('user_id',uid).eq('id',row.id)
+        .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio);
+      q=row.source==null?q.is('source',null):q.eq('source',row.source);
+      const res=await q.select('id,fecha,importe,comercio');
+      if(res.error){
+        if(String(res.error.code)!=="23505")throw res.error;
+        return "choque";
+      }
+      if(Array.isArray(res.data)&&res.data.length===1)return await misma()?"ok":null;
+      // Cero filas: otro móvil la cambió o la borró entre la lectura y el UPDATE. No se crea nada a ciegas.
+      const otra=await lee();
+      if(!otra.length)return "borrada";
+      return otra.length===1&&igual(otra[0],upd)?"ok":"otra";
     },
     // CATEGORÍA en la tabla. Sin esto, `syncCloudExpenses` —que reemplaza los gastos de origen
     // "supabase" con lo que hay en la tabla— pisaba en el siguiente pull cualquier recategorización
@@ -4144,7 +4221,7 @@ function unaSubida(sube){
 const CLOUD_WRITES=[
   "setIncomeOwnTransfer",
   "decideOwnTransfer",
-  "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
+  "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","updateExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
   "backupState","bankConnect","bankConfirm","bankDisconnect","myinvestorConnect","myinvestorStore",
   "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport","aviso",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
@@ -4595,10 +4672,12 @@ function subeEdicionesDeGasto(cola){
         if(quarantined)return paso(); // un rechazo persistente no retiene otras ediciones
       });
     }
-    return borrarGastoNube(p.owner?Object.assign({},p.orig,{owner:p.owner}):p.orig, "gastos-editar").then(function(ok){
-      if(!ok) return;
+    // Un solo UPDATE por id en vez de borrar y dar de alta (25/12/2026): ver `cloud.updateExpense`.
+    if(!cloud.enabled()) return;
+    return escribeEdicionNube(p.orig, p.upd, p.owner).then(function(hecho){
+      if(!hecho) return; // sin red o sin sesión: se queda en la cola, como antes
       cola.pend.shift();
-      return subirGasto(p.upd, "gastos-editar", p.owner).then(paso);
+      return paso();
     });
   };
   cola.fin=cola.fin.then(paso);
@@ -4673,13 +4752,38 @@ function aplicaVersiones(s, v, ahora){
   });
   return next;
 }
-// Primero fuera la fila vieja y después el alta: comparten id. Si falla, lo repite la siguiente lectura.
+/* La corrección que no llegó a la nube cambia la fila vieja con UN UPDATE por id, condicionado a que siga
+   como la leyó esta lectura (`p.vieja`). Antes la borraba y la daba de alta: entre medias no existía.
+   Si falla, lo repite la siguiente lectura. */
 function subeVersion(p, owner){
   if(!cloud.enabled()) return Promise.resolve();
-  return cloud.deleteExpense(p.vieja, owner, p.fila).then(function(r){
-    if(r!==null) return subirGasto(p.buena, "gastos-editar", owner);
+  return escribeEdicionNube(p.vieja, p.buena, owner);
+}
+/* Escribe en la nube la corrección de `orig` a `upd`. → true si ya no hay que repetirla.
+   · "falta": la fila aún no está en la nube. Si aquí consta retirada, la borró otro móvil y no vuelve
+     (regla de siempre de las lápidas); si no, el alta de siempre.
+   · "otra", "borrada" y "choque": no se crea nada a ciegas ni se borra el otro gasto. La siguiente lectura
+     lo decide con `versionesDeGasto` y las lápidas: si otro gasto ocupa el sitio, no toca nada y cada uno
+     sigue viendo su versión; si la borraron, no vuelve. */
+function escribeEdicionNube(orig, upd, owner){
+  if(!isExpenseUuid(orig&&orig.id)||!cloud.updateExpense){
+    // Sin uuid no hay fila que buscar por id: el camino de antes (gastos muy viejos).
+    return borrarGastoNube(owner?Object.assign({},orig,{owner:owner}):orig, "gastos-editar").then(function(ok){
+      return ok?subirGasto(upd, "gastos-editar", owner).then(function(){ return true; }):false;
+    });
+  }
+  return cloud.updateExpense(orig, upd, owner).then(function(r){
+    if(r==="falta"){
+      const s=typeof mcLoadRaw==="function"?mcLoadRaw(mcStateKey()):null;
+      if(s&&expenseIsTombstoned(upd,expenseDeletedSet(s))) return true;
+      return subirGasto(upd, "gastos-editar", owner).then(function(){ return true; });
+    }
+    return r!=null;
   }).catch(function(err){
-    cloud.logEvent("error","deleteExpense gastos-editar: "+keyOfExpense(p.vieja), _errCloudMsg(err));
+    cloud.logEvent("error","updateExpense gastos-editar: "+keyOfExpense(orig), _errCloudMsg(err));
+    // Un rechazo de la base (dato o permiso) no cambia por repetirlo: no retiene las ediciones de detrás,
+    // y la siguiente lectura lo vuelve a intentar. Sin red o sin sesión sí se queda en la cola.
+    return /^(22|23|42)/.test(String((err&&err.code)||""));
   });
 }
 /* El nombre confirmado sigue en merchant; el borrador vive con el gasto, en la partición
@@ -5383,7 +5487,7 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     const ds=diaMadrid(current.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
     if(marcada&&typeof desmarcarCargoEnlazado==="function"){
-      const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
+      const d=desmarcarCargoEnlazado(next,current.id,recibo.id,state); if(d) next=d.state;
     }
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
