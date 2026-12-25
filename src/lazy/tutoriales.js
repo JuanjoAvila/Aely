@@ -272,8 +272,9 @@ function ttTutoriales(S,d,avisa){
   /* una capa puesta: lo de debajo no se lee ni se tabula */
   const modo=m=>{ avisa(m);document.documentElement.classList.toggle("tt-guia",m==="guia");pTut.inert=!!m; };
   const empieza=async(id,q)=>{ const k=++gx,j=JUEGO[id];
-    // Lo que va aparte se pide antes de salir de aquí: si no llega, se dice y sigues donde estabas.
-    if(j.trae){ try{ await j.trae(); }catch(e){ if(S.viva()&&k===gx)d().showToast(t("err_offline"));return; }if(!S.viva()||k!==gx)return; }
+    // Lo que va aparte se pide antes de salir de aquí: si no llega, se dice por qué y sigues donde estabas. Con la actualización
+    // a medias hay red de sobra: «sin conexión» mandaba a mirar el wifi, y lo que toca es reintentar.
+    if(j.trae){ try{ await j.trae(); }catch(e){ if(S.viva()&&k===gx){ if(e.medias)trozoFalta(e,()=>{ if(S.viva()&&k===gx)empieza(id,q); });else d().showToast(t("err_offline")); }return; }if(!S.viva()||k!==gx)return; }
     modo("guia");abre(undefined);ella.para();g.empieza(id,j,q); };
   const termina=(id,r)=>{ modo("");ir("Tut");if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
@@ -290,7 +291,8 @@ function ttTutoriales(S,d,avisa){
     if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
     if(b.dataset.tu){ if(doble())return;tHoja=performance.now();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
     if(b.closest(".barra-t"))d().onClose(); });
-  const tecl=ev=>{ if(g.activo()||ev.isComposing)return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():d().onClose(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };
+  // Con un aviso de la app encima, Escape y el tabulador son suyos.
+  const tecl=ev=>{ if(g.activo()||ev.isComposing||document.querySelector(".askback"))return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():d().onClose(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };
   document.addEventListener("keydown",tecl,true);
   ir("Tut");refresca();ella.pon(CASA);$(".barra-t h1").focus({preventScroll:true});ella.menea();
   return { atras(){ if(g.activo())g.termina({salta:true});else if(capa==="ficha")cierraFicha(); },

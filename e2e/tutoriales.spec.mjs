@@ -194,6 +194,26 @@ test("Tus suscripciones: se marca la que va con el móvil en el calendario de pr
   expect(errores).toEqual([]);
 });
 
+// Con la actualización a medias hay red: decir «sin conexión» mandaba a mirar el wifi (25/12/2026).
+test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra solo el aviso y Reintentar entra", async ({ page }) => {
+  let corta = true;
+  await page.route(/\/calendario-subs\.js/, (r) => corta ? r.abort() : r.continue());
+  await seccion(page);
+  await page.evaluate(() => { window.mcMedias = true; });
+  const aviso = page.locator(".askback");
+  await tarjeta(page, "subs").click();
+  await expect(aviso).toContainText("Actualización incompleta", { timeout: 10_000 });
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Escape");
+  await expect(aviso).toHaveCount(0);
+  await expect(tarjeta(page, "subs")).toBeVisible();
+  await tarjeta(page, "subs").click();
+  await expect(aviso).toContainText("Actualización incompleta", { timeout: 10_000 });
+  corta = false;
+  await aviso.getByRole("button", { name: "Reintentar" }).click();
+  await expect(boc(page)).toContainText("Aquí están todas", { timeout: 10_000 });
+});
+
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
 for (const [width, height] of [[412, 755], [360, 640]]) test(`en ${width}x${height} la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
