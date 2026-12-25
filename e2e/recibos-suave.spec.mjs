@@ -26,17 +26,13 @@ async function abrePlan(page, overrides) {
   // Espía de todo lo que la app pide para desplazar: el navegador no pasa por aquí, solo nuestro código.
   await page.addInitScript(() => {
     window.__scrolls = []; window.__espia = false;
-    // `mcEnsayar` monta hojas en seco en un <div aria-hidden> suelto de <body>, sin pintarlas, y la de editar pone a 0 su
-    // propio scroll. Cae cuando la app encuentra un hueco: si tocaba aquí, parecía que se movía la página (24/12/2026).
-    const enSeco = (el) => { let h = el; while (h.parentNode && h.parentNode !== document.body) h = h.parentNode;
-      return h.parentNode === document.body && h.tagName === "DIV" && h.attributes.length === 1 && h.getAttribute("aria-hidden") === "true"; };
-    const apunta = (el, que) => { if (window.__espia && !enSeco(el)) window.__scrolls.push(que); };
+    const apunta = (que) => { if (window.__espia) window.__scrolls.push(que); };
     for (const k of ["scrollIntoView", "scrollTo", "scrollBy"]) {
       const o = Element.prototype[k];
-      Element.prototype[k] = function () { apunta(this, k); return o.apply(this, arguments); };
+      Element.prototype[k] = function () { apunta(k); return o.apply(this, arguments); };
     }
     const d = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
-    Object.defineProperty(Element.prototype, "scrollTop", { configurable: true, get() { return d.get.call(this); }, set(v) { apunta(this, "scrollTop"); d.set.call(this, v); } });
+    Object.defineProperty(Element.prototype, "scrollTop", { configurable: true, get() { return d.get.call(this); }, set(v) { apunta("scrollTop"); d.set.call(this, v); } });
   });
   await seedLoggedInDashboard(page, Object.assign({ __seedOnce: true, lastBackup: "2026-11-11", bankTx: [], debts: [], flows: [], oneoffs: [], expenses: [], settings,
     accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 3000 }] }, overrides));

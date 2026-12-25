@@ -149,23 +149,19 @@ function HelpTip({text}){
    · «pending» = se quedó a medio autorizar en el banco. No es un permiso caducado —nunca llegó a
      haberlo— ni un enlace sin cuentas: el viaje al banco no terminó. Hasta el 11/9 este caso no
      llegaba siquiera a la app (ver `bankIssuesOf`) y su CaixaBank se quedó ahí semanas sin aviso.
-   · «pending» con `corto` = sí la tenía, y se quedó sin ella al renovar (ver `bankIssuesOf`).
-   · «noren» = se intentó renovar, no llegó al final y la conexión de antes sigue viva.
    · TRADE REPUBLIC ENTRA POR DOS PUERTAS, Y SE ROMPEN POR SEPARADO (petición suya, 10/9). Esto es
      el permiso de Open Banking (sus COMPRAS con tarjeta, se arregla con el OAuth del banco); la
      sesión con PIN + SMS de la API propia (POSICIONES y EFECTIVO) tiene su banner aparte en
      Cartera. Cuando los dos decían «Trade Republic» no había forma de saber cuál tocar. */
 function avisoBancoTxt(is){
   const lbl=is.ent?entOf(is.ent).label:(is.aspsp||"🏦");
-  const corto=bankCorto(is), noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
+  const noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
   // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
   if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
     cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
-  if(is.kind==="noren") return { titulo:bankNoRenovadoTxt(is.link), sub:t("bk_soon_sub"),
-    cta:tf("bk_soon_cta",{bank:lbl}), btn:t("g_note_retry") };
   return {
-    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(corto?"bk_issue_corto":pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
-    sub: esTR ? t("bk_tr_ob_sub") : t(corto?"bk_issue_corto_sub":pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
+    titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
+    sub: esTR ? t("bk_tr_ob_sub") : t(pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
     cta: esTR ? t("bk_tr_ob_cta") : tf("bk_issue_cta",{bank:lbl}),
     // El botón de la fila es corto; en TR no puede decir «Reconectar» como el del PIN + SMS
     // («Reconectar Trade Republic», banner de al lado): «Renovar» casa con «permiso caducado».
@@ -216,27 +212,18 @@ function AvisosCaducidadBanco({state, onReconnect}){
   const [links,setLinks]=useState(null);
   useEffect(function(){
     if(!cloud.enabled()) return;
-    let vivo=true, vez=0;
+    let vivo=true;
     // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
     // cada sync o al renovar, que es cuando la fecha puede cambiar.
-    // Con la hora a la que se PIDIÓ: con un renovar a medias, unas filas de antes no dicen cómo quedó.
-    // Al cambiar de cartera se vacía en el acto, y una lectura de la anterior que llegue tarde no cuenta.
-    const lee=function(e){ const ini=Date.now(), n=++vez; if(e&&e.detail==="cartera") setLinks(null); bankFilasDe()
-      .then(function(x){ if(vivo&&n===vez) setLinks({r:x.r,t:ini,u:x.u,o:x.o}); }).catch(function(){}); };
-    const renueva=function(){ return (bankRenuevaMarca()||{}).r; };
-    const h=function(e){ if(!vivo||!e||!Array.isArray(e.detail)) return;
-      if(renueva()) lee(); else setLinks({r:e.detail,t:0}); };
-    // Quien se fue a renovar y volvió por su cuenta no trae respuesta del banco: se mira al volver.
-    const vis=function(){ if(document.visibilityState==="visible"&&renueva()) lee(); };
+    const lee=function(){ Promise.resolve().then(function(){ return cloud.bankLinks(); })
+      .then(function(rows){ if(vivo) setLinks(rows||[]); }).catch(function(){}); };
+    const h=function(e){ if(vivo&&e&&Array.isArray(e.detail)) setLinks(e.detail); };
     lee();
-    document.addEventListener("visibilitychange",vis);
     window.addEventListener("mc-bank-links-changed",lee);
     window.addEventListener("mc-bank-links",h);
-    return function(){ vivo=false; document.removeEventListener("visibilitychange",vis); window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
+    return function(){ vivo=false; window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
   },[]);
-  const noren=links&&bankNoRenovado(state,links.r,Date.now(),links.t,links.u,links.o);
-  const issues=links?bancosQueCaducan(state,links.r,Date.now()).filter(function(x){ return !noren||x.aspsp!==noren.aspsp_name; }):[];
-  if(noren) issues.unshift({aspsp:noren.aspsp_name, ent:entFromAspsp(noren.aspsp_name)||null, kind:"noren", link:noren});
+  const issues=links?bancosQueCaducan(state,links,Date.now()):[];
   return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
 }
 /* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
@@ -616,9 +603,273 @@ function mcDownloadJsonFile(text,fname,showToast){
   say(t("st_export_data_done"));
 }
 
-/* El tour guiado va aparte (src/lazy/tour.js): sale una vez, o al pedirlo en Ajustes. Si no llega, se cierra sin
-   darlo por visto y vuelve a salir en el siguiente arranque. */
-function Tour(props){ return React.createElement(PuertaTrozo,{src:"tour.js",comp:"TourGuiado",p:props}); }
+/* ============================================================
+   TOUR GUIADO (coach-marks) — para estrenarse sin saber de apps.
+   Ilumina elementos REALES de la pantalla con un foco y una frase llana.
+   Sale solo la primera vez (state.tourSeen=false) y desde Ajustes → Ver tutorial.
+   ============================================================ */
+var TOUR_CORTO={tour_3:1, tour_4:1, tour_5:1, tour_6:1};
+function Tour({onDone, goTab, tabIds, corto}){
+  // Tour v4. Portal a `document.body` + compensación del `zoom` de la letra (small/big/huge).
+  // Causa real del descuadre en su Oppo (medido por CDP 4/8): con `html.smalltext body{zoom:0.92}`
+  // `getBoundingClientRect` viene en px de pantalla, pero `position:fixed` left/top se interpretan
+  // en el espacio PRE-zoom del body → el foco se pintaba al 92% (Gastos ~57 px arriba). Playwright
+  // en Pixel 5 no aplica smalltext, por eso el e2e salía verde y el móvil no.
+  const bodyZoom=function(){
+    const z=parseFloat(getComputedStyle(document.body).zoom);
+    return (z&&isFinite(z)&&z>0)?z:1;
+  };
+  // Convierte coords de pantalla (getBoundingClientRect / innerWidth) al espacio del zoom.
+  const zPx=function(v){ return v/bodyZoom(); };
+  const pickVisible=function(sel){
+    const nodes=document.querySelectorAll(sel);
+    const W=window.innerWidth||400, H=window.innerHeight||700;
+    let best=null, bestArea=0;
+    for(let n=0;n<nodes.length;n++){
+      const r=nodes[n].getBoundingClientRect();
+      if(r.width<8||r.height<8) continue;
+      const visL=Math.max(0,r.left), visR=Math.min(W,r.right);
+      const visT=Math.max(0,r.top), visB=Math.min(H,r.bottom);
+      const area=Math.max(0,visR-visL)*Math.max(0,visB-visT);
+      if(area>bestArea && r.left>=-4 && r.left<W-20){ bestArea=area; best=nodes[n]; }
+    }
+    return best||null;
+  };
+  // Caja del texto real (incluye el span de decimales/€). Solo en la cifra: en botones el
+  // Range se queda en el icono/label y el foco salía más estrecho que el tab (e2e paso Gastos).
+  const boxOf=function(el){
+    if(el&&el.classList&&el.classList.contains("v4-hero-amt")){
+      try{
+        const rg=document.createRange();
+        rg.selectNodeContents(el);
+        const r=rg.getBoundingClientRect();
+        if(r.width>=8&&r.height>=8) return r;
+      }catch(_){}
+    }
+    return el.getBoundingClientRect();
+  };
+  const steps=[
+    // Solo la cifra; pad holgado para envolver € (Range + margen; no a ojo del número grande).
+    {k:"tour_1", tab:"dash", pad:18, sel:function(){ return pickVisible(".page .v4-hero-amt, [data-tour='hero-amt']"); }},
+    // Sin recorte: el gesto abre Ajustes en cualquier sitio. Sigue el velo oscuro del tutorial.
+    {k:"tour_settings", tab:"dash", tipOnly:true},
+    {k:"tour_2", tab:"gastos", sel:function(){ return document.querySelector('.botnav-tab[data-tour="gastos"]'); }},
+    {k:"tour_3", tab:null, round:true, sel:function(){ return document.querySelector(".botnav-fab"); }},
+    {k:"tour_4", tab:"plan", sel:function(){ return document.querySelector('.botnav-tab[data-tour="plan"]'); }},
+    {k:"tour_planswipe", tab:"plan", sel:function(){ return pickVisible(".page .v4-seg, .v4-seg"); }},
+    {k:"tour_5", tab:"cartera", sel:function(){ return document.querySelector('.botnav-tab[data-tour="cartera"]'); }},
+    {k:"tour_6", tab:"dash", round:true, sel:function(){ return pickVisible(".page .v4-avatar, [data-tour='avatar']"); }},
+    // Sin foco: el tirón abre el perfil en cualquier sitio de Inicio, no solo «arriba del todo».
+    {k:"tour_pulldown", tab:"dash", tipOnly:true},
+    {k:"tour_7", tab:null, sel:function(){ return document.querySelector(".botnav-row"); }},
+  ].filter(function(st){
+    /* CUENTA NUEVA: CUATRO PASOS, EMPEZANDO POR EL + (08/12, «la app vacía es horrible»). Tras tres
+       pantallas de bienvenida salían diez más de tutorial, y el primero hablaba de «tu dinero de un
+       vistazo» sin dinero y tapaba «Conecta tu banco», lo único que hay que tocar. Sin nada todavía
+       solo se enseña dónde se apunta y dónde está cada cosa; el completo sigue en Ajustes › Ver
+       tutorial (que no pasa `corto`). */
+    return !corto || TOUR_CORTO[st.k];
+  });
+  const [i,setI]=useState(0);
+  const [shown,setShown]=useState(null);
+  const spotRef=useRef(null);
+  const tipRef=useRef(null);
+  const padOf=function(st, round){
+    if(st&&st.pad!=null) return st.pad;
+    return round?8:10;
+  };
+  const tipPos=function(r, tipH, tipOnly){
+    // Todo en px de pantalla; `pintar` lo pasa a espacio zoom al escribir estilos.
+    const H=window.innerHeight||700;
+    const need=Math.max(120, tipH||156);
+    if(tipOnly||!r||r.tipOnly) return {top:Math.max(24, Math.round(H*0.28)), bottom:""};
+    const p=padOf(null, r.round), gap=16;
+    const spotTop=r.y-p, spotBot=r.y+r.h+p;
+    if(spotTop>H*0.62) return {top:Math.max(12, Math.round(H*0.10)), bottom:""};
+    const belowTop=spotBot+gap;
+    if(belowTop+need<=H-10) return {top:belowTop, bottom:""};
+    const aboveBottom=H-spotTop+gap;
+    if(spotTop-gap-need>=10) return {top:"", bottom:aboveBottom};
+    if((H-spotBot)>=spotTop) return {top:Math.min(belowTop, H-need-10), bottom:""};
+    return {top:"", bottom:Math.min(Math.max(10, aboveBottom), H-need-10)};
+  };
+  const pintar=function(r){
+    const st=steps[r.step!=null?r.step:i];
+    const tipOnly=!!(r.tipOnly||(st&&st.tipOnly));
+    const p=padOf(st, r.round);
+    const n=spotRef.current;
+    if(n){
+      if(tipOnly){
+        // Velo a pantalla completa (mismo tono que el box-shadow del foco). Antes opacity:0
+        // quitaba el oscurecido y parecía que el tutorial había terminado (feedback 4/8).
+        n.style.opacity="1";
+        n.style.left="0"; n.style.top="0";
+        n.style.width=zPx(window.innerWidth||360)+"px";
+        n.style.height=zPx(window.innerHeight||700)+"px";
+        n.style.borderRadius="0";
+      } else {
+        n.style.opacity="1";
+        n.style.borderRadius="";
+        n.style.left=zPx(r.x-p)+"px"; n.style.top=zPx(r.y-p)+"px";
+        n.style.width=zPx(r.w+p*2)+"px"; n.style.height=zPx(r.h+p*2)+"px";
+      }
+    }
+    const tip=tipRef.current;
+    if(tip){
+      // offsetHeight del tip ya está en px de pantalla (post-zoom); tipPos trabaja en pantalla.
+      const box=tipPos(r, tip.getBoundingClientRect().height||156, tipOnly);
+      tip.style.top=box.top===""?"":(zPx(box.top)+"px");
+      tip.style.bottom=box.bottom===""?"":(zPx(box.bottom)+"px");
+      tip.style.left=zPx(16)+"px"; tip.style.right=zPx(16)+"px";
+    }
+  };
+  const showNav=function(){
+    // Durante el tour la barra NO puede estar escondida: si lo está, medimos su sitio «fuera»
+    // y el foco cae en el aire (fotos Gastos/Plan/Cartera).
+    const nav=document.querySelector(".botnav");
+    if(nav){ nav.classList.remove("botnav-hidden"); }
+  };
+  const inViewport=function(r){
+    const H=window.innerHeight||700, W=window.innerWidth||400;
+    return r.width>0 && r.height>0 && r.top<H-24 && r.bottom>24 && r.left>=-2 && r.left<W-8 && r.right>8;
+  };
+  const bringIntoView=function(el){
+    try{
+      const page=el.closest&&el.closest(".page");
+      if(page){
+        const pr=page.getBoundingClientRect(), er=el.getBoundingClientRect();
+        if(er.top<pr.top+40 || er.bottom>pr.bottom-40){
+          page.scrollTop += (er.top - pr.top) - Math.min(120, pr.height*0.25);
+        }
+      } else if(typeof el.scrollIntoView==="function"){
+        el.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
+      }
+    }catch(_){}
+  };
+  const ensureTab=function(tabId){
+    if(!tabId||!goTab||!tabIds) return;
+    const idx=tabIds.indexOf(tabId);
+    if(idx>=0) try{ goTab(idx); }catch(e){}
+  };
+  const cajaDe=function(st){
+    if(!st) return null;
+    if(st.tipOnly) return {x:0,y:0,w:0,h:0,tipOnly:true,round:false};
+    const el=st.sel&&st.sel();
+    if(!el) return null;
+    const r=boxOf(el);
+    return {x:r.left,y:r.top,w:r.width,h:r.height,round:!!st.round,el:el};
+  };
+  const measure=function(idx){
+    for(let j=idx;j<steps.length;j++){
+      ensureTab(steps[j].tab);
+      showNav();
+      const c=cajaDe(steps[j]);
+      if(!c) continue;
+      if(c.tipOnly) return {j:j, r:{x:0,y:0,w:0,h:0,tipOnly:true}, round:false, tipOnly:true};
+      if(c.el) bringIntoView(c.el);
+      const r=c.el?boxOf(c.el):{left:c.x,top:c.y,width:c.w,height:c.h,bottom:c.y+c.h,right:c.x+c.w};
+      if(inViewport(r)){
+        return {j:j, r:{x:r.left,y:r.top,w:r.width,h:r.height}, round:!!steps[j].round, el:c.el||null};
+      }
+    }
+    return null;
+  };
+  useEffect(function(){
+    let cancelled=false, raf=0, esperas=0, quieto=0, vueltas=0, ultima="", traido=null, nodo=null, redondo=false, enganchado=false, tipOnly=false;
+    ensureTab(steps[i]&&steps[i].tab);
+    showNav();
+    const seguir=function(){
+      if(cancelled) return;
+      showNav();
+      let caja;
+      if(tipOnly){
+        caja={x:0,y:0,w:0,h:0,tipOnly:true,round:false,step:i};
+      } else {
+        const r=boxOf(nodo);
+        if(r.width<8||r.height<8){ traido=null; esperas=0; enganchado=false; raf=requestAnimationFrame(buscar); return; }
+        caja={x:r.left,y:r.top,w:r.width,h:r.height,round:redondo,step:i};
+      }
+      const clave=Math.round(caja.x)+","+Math.round(caja.y)+","+Math.round(caja.w)+","+Math.round(caja.h)+","+(caja.tipOnly?1:0);
+      if(clave===ultima) quieto++; else { quieto=0; ultima=clave; }
+      const fin=tipOnly || quieto>=6 || ++vueltas>180;
+      if(!enganchado){
+        enganchado=true; setShown({i:i, rect:caja, pegado:true, tipOnly:tipOnly});
+      } else if(fin){
+        setShown({i:i, rect:caja, pegado:false, tipOnly:tipOnly});
+      } else {
+        pintar(caja);
+      }
+      if(!fin) raf=requestAnimationFrame(seguir);
+    };
+    const buscar=function(){
+      if(cancelled) return;
+      const st=steps[i];
+      if(st&&st.tipOnly){ tipOnly=true; redondo=false; nodo=null; seguir(); return; }
+      tipOnly=false;
+      const el=st&&st.sel&&st.sel();
+      if(el){
+        if(el!==traido){ traido=el; bringIntoView(el); }
+        const r=boxOf(el);
+        if(inViewport(r)){ nodo=el; redondo=!!st.round; seguir(); return; }
+      }
+      if(++esperas<90){ raf=requestAnimationFrame(buscar); return; }
+      const alt=measure(i);
+      if(!alt){ onDone(); return; }
+      if(alt.j!==i){ setI(alt.j); return; }
+      if(alt.tipOnly){ tipOnly=true; redondo=false; nodo=null; seguir(); return; }
+      nodo=alt.el||(steps[i].sel&&steps[i].sel());
+      if(!nodo){ onDone(); return; }
+      redondo=!!alt.round; tipOnly=false; seguir();
+    };
+    raf=requestAnimationFrame(buscar);
+    const onR=function(){
+      quieto=0; vueltas=0; cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(tipOnly||nodo?seguir:buscar);
+    };
+    window.addEventListener("resize",onR);
+    if(window.visualViewport) window.visualViewport.addEventListener("resize",onR);
+    if(window.visualViewport) window.visualViewport.addEventListener("scroll",onR);
+    return function(){
+      cancelled=true; cancelAnimationFrame(raf);
+      window.removeEventListener("resize",onR);
+      if(window.visualViewport) window.visualViewport.removeEventListener("resize",onR);
+      if(window.visualViewport) window.visualViewport.removeEventListener("scroll",onR);
+    };
+  },[i]);
+  useEffect(function(){
+    const onKey=function(e){ if(e.key==="Escape") onDone(); };
+    window.addEventListener("keydown",onKey);
+    return function(){ window.removeEventListener("keydown",onKey); };
+  },[onDone]);
+  useLayoutEffect(function(){ if(shown) pintar(shown.rect); },[shown]);
+
+  const ui=function(){
+    if(!shown) return React.createElement("div",{className:"tour-wrap"},
+      React.createElement("div",{className:"tour-tip",style:{bottom:80,left:16,right:16}},
+        React.createElement("div",{className:"tour-txt"}, t("tour_skip")),
+        React.createElement("button",{className:"btn btn-primary btn-block",onClick:onDone}, t("tour_done"))
+      )
+    );
+    const rect=shown.rect;
+    const last=i===steps.length-1;
+    const tipOnly=!!shown.tipOnly;
+    const spotStyle=rect.round?{borderRadius:"50%"}:null;
+    return React.createElement("div",{className:"tour-wrap"},
+      React.createElement("div",{className:"tour-spot"+(shown.pegado?" pegado":"")+(tipOnly?" tiponly":""),style:spotStyle,ref:spotRef}),
+      React.createElement("div",{className:"tour-tip"+(shown.pegado?" pegado":""),ref:tipRef},
+        React.createElement("div",{className:"tour-txt"},tf(steps[shown.i].k,{
+          gastos:t("tab_gastos"), plan:t("tab_plan"), cartera:t("tab_cartera"), inicio:t("tab_dash")
+        })),
+        React.createElement("div",{className:"tour-dots"}, steps.map(function(_,d){ return React.createElement("span",{key:d,className:"td"+(d===shown.i?" on":"")}); })),
+        React.createElement("div",{className:"tour-btns"},
+          React.createElement("button",{className:"tour-skip",onClick:onDone},t("tour_skip")),
+          React.createElement("button",{className:"btn btn-primary",style:{padding:"9px 20px"},onClick:function(){ if(last) onDone(); else setI(i+1); }}, last?t("tour_done"):t("tour_next"))
+        )
+      )
+    );
+  };
+  return ReactDOM.createPortal(ui(), document.body);
+}
 
 function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storageKey, help}){
   const [open,setOpen]=useState(()=>{
@@ -1405,12 +1656,11 @@ function settingsDeps(settings, keys){
    `trRecompensas` (4.26.237): el libro de avisos de TR decide qué Round up sigue pendiente y suma
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
-   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio.
-   `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
-const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -2412,7 +2662,7 @@ function useSheetSwipe(open, onClose, opts){
       /* Las hojas hijas son portales hermanos en body, no descendientes del `sheetRef` padre.
          Dejar pasar cualquier `.v4-sheet` evita que el candado del padre mate el scroll táctil
          de «Todas las categorías» mientras mantiene bloqueado todo lo que queda detrás. */
-      const inSheet=e.target&&e.target.closest&&e.target.closest(".v4-sheet,.mc-panel");
+      const inSheet=e.target&&e.target.closest&&e.target.closest(".v4-sheet");
       if((sheet && sheet.contains(e.target))||inSheet) return;
       if(e.cancelable) e.preventDefault();
     };
@@ -3172,71 +3422,19 @@ function ExpenseCategoryGrid({items, selected, selectedMany, onPick, testPrefix,
     fin||null
   );
 }
-/* Una hoja con buscador dentro, por encima del teclado del sistema. Mientras está puesto ocupa justo lo que
-   queda a la vista y no cambia de alto al escribir: si encogiera con cada letra, los resultados bailarían bajo el
-   dedo. Las medidas van partidas por `--zoom`, como en la ayuda. Vale para el teclado que tapa y el que encoge. */
-function useHojaSobreTeclado(open){
-  const [kb,setKb]=useState(null);
-  useEffect(function(){
-    if(!open){ setKb(null); return undefined; }
-    const vv=window.visualViewport; if(!vv) return undefined;
-    let base=window.innerHeight;
-    const sync=function(){
-      base=Math.max(base,window.innerHeight);
-      const alto=Math.round(vv.height), pad=Math.round(Math.max(0,window.innerHeight-(vv.height+vv.offsetTop)));
-      setKb(function(p){ return base-alto<=80?null:(p&&p.alto===alto&&p.pad===pad?p:{alto:alto,pad:pad}); });
-    };
-    sync();
-    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync);
-    return function(){ vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); };
-  },[open]);
-  if(!kb) return undefined;
-  const alto="calc(("+kb.alto+"px - var(--safe-top) - 8px) / var(--zoom,1))";
-  return {height:alto,maxHeight:alto,marginBottom:"calc("+kb.pad+"px / var(--zoom,1))"};
-}
-function CatBuscador({q, onQ, testId}){
-  return React.createElement("div",{className:"searchbar cat-busca"},
-    // Lupa de línea, como en el buscador de Movimientos (237, P2-7).
-    React.createElement("svg",{className:"searchbar-ic",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
-      React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"})),
-    React.createElement("input",{className:"searchbar-in",type:"search",enterKeyHint:"done",autoComplete:"off",placeholder:t("g_filters_search"),"aria-label":t("g_filters_search"),
-      "data-testid":testId||"cat-busca",value:q,onChange:function(e){ onQ(e.target.value); },onKeyDown:function(e){ if(e.key==="Enter") e.target.blur(); }}),
-    q?React.createElement("button",{className:"searchbar-x",type:"button","aria-label":t("g_filters_clear"),onClick:function(){ onQ(""); }},"✕"):null);
-}
-/* Lo que casa, en filas: la de dentro lleva al lado su principal, que es donde queda apuntada. */
-function CatResultados({q, ids, onPick}){
-  const res=buscaCategorias(q,ids);
-  if(!res.length) return React.createElement("p",{className:"hint","data-testid":"cat-res-nada",role:"status"},tf("pr6_sin_resultados",{q:q.trim()}));
-  return React.createElement("div",{className:"gx-cats-lista cat-res","data-testid":"cat-res"},res.map(function(r){
-    const c=catOf(r.cat);
-    return React.createElement("button",{key:r.cat+"/"+(r.sub||""),type:"button",className:"v4-gastos-cat gx-cat","data-testid":"cat-res-"+(r.sub||r.cat),
-        onClick:function(){ onPick(r.cat,r.sub); }},
-      React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(c.color||"#6CC688")+"22",color:c.color}},c.icon||""),
-      React.createElement("span",{className:"gx-cat-txt"},
-        React.createElement("span",{className:"v4-gastos-cat-row"},
-          React.createElement("span",{className:"v4-gastos-cat-name"},r.sub?subName(r.sub):catName(r.cat)),
-          r.sub?React.createElement("small",{className:"gx-catalogo-n"},catName(r.cat)):null)));
-  }));
-}
-// `onPick(principal, la de dentro)`: la segunda solo viene de elegir un resultado del buscador.
 function ExpenseCategorySheet({open, onClose, items, selected, onPick}){
-  const swipe=useSheetSwipe(!!open,onClose), sobreTeclado=useHojaSobreTeclado(!!open);
-  const [q,setQ]=useState("");
-  useEffect(function(){ if(open) setQ(""); },[open]);
+  const swipe=useSheetSwipe(!!open,onClose);
   useBackClose(!!open,swipe.close);
   if(!open) return null;
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet"+(q.trim()?" buscando":""),style:sobreTeclado,ref:swipe.sheetRef,
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet",ref:swipe.sheetRef,
         onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-section-h"},
           React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
           React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
-        React.createElement(CatBuscador,{q:q,onQ:setQ}),
-        q.trim()
-          ? React.createElement(CatResultados,{q:q,ids:(items||[]).map(function(c){ return c.id; }),onPick:function(id,sub){ onPick(id,sub); swipe.close(); }})
-          : React.createElement(ExpenseCategoryGrid,{items:items,selected:selected,testPrefix:"expense-all-cat",onPick:function(id){ onPick(id); swipe.close(); }})
+        React.createElement(ExpenseCategoryGrid,{items:items,selected:selected,testPrefix:"expense-all-cat",onPick:function(id){ onPick(id); swipe.close(); }})
       )
     ),document.body);
 }
@@ -3353,13 +3551,6 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const teclado=useDespliegue(!!numpadOpen);
   const cols=useCatCols();
   const bodyRef=useRef(null), filaAltoRef=useRef(66);
-  // La subcategoría puede venir del buscador: si su chip cae fuera de la fila, se trae a la vista.
-  useEffect(function(){
-    const body=bodyRef.current, on=sub&&body&&body.querySelector(".v4-ficha-subs .v4-chip.on"), fila=on&&on.parentElement;
-    if(!fila) return;
-    const a=on.offsetLeft-fila.offsetLeft, b=a+on.offsetWidth;
-    if(a<fila.scrollLeft||b>fila.scrollLeft+fila.clientWidth) fila.scrollLeft=a-(fila.clientWidth-on.offsetWidth)/2;
-  },[sub,category]);
   /* Con el teclado abierto, entre «CATEGORÍA» y el teclado solo van FILAS ENTERAS de baldosas (el
      crítico de la v3: asomaban medias filas «como una franja rota»). El hueco se mide con el alto
      MÁXIMO TEÓRICO de la hoja (su max-height menos el asa y el pie), no con la hoja tal cual: medido
