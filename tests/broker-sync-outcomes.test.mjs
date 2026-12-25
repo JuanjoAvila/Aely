@@ -23,8 +23,7 @@ async function run(tr,mi,opts={manual:true,inv:true},busy=false,failApply=false)
 let failed=0,count=0;
 async function check(name,fn){count++;try{await fn();console.log("  ✓ "+name);}catch(e){failed++;console.error("  ✗ "+name+"\n    "+e.message);}}
 const ok=bank=>'v4_sync_broker_ok:'+JSON.stringify({b:bank});
-// TR tiene dos entradas: su aviso dice que es la de inversiones (24/12/2026).
-const expired=bank=>bank==="Trade Republic"?"v4_tr_inv_exp":'v4_sync_broker_exp:'+JSON.stringify({b:bank});
+const expired=bank=>'v4_sync_broker_exp:'+JSON.stringify({b:bank});
 const soft=bank=>'⚠ bank_syncsoft:'+JSON.stringify({bank});
 for(const [tr,mi,bank]of [["ok","none","Trade Republic"],["none","ok","MyInvestor"]])await check("éxito solo de "+bank,async()=>{const r=await run(tr,mi);assert.deepEqual(r.messages,[ok(bank)]);assert.equal(r.result.n,1);assert.equal(r.locked,false);});
 await check("ambos éxitos tienen sus dos filas",async()=>{const r=await run("ok","ok");assert.deepEqual(r.messages,[ok("Trade Republic"),ok("MyInvestor")]);assert.equal(r.applied.length,2);assert.equal(r.result.n,2);});

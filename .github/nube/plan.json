@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/pc11.spec.mjs --repeat-each=3", "e2e/plan-cover.spec.mjs --repeat-each=3"]}
