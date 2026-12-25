@@ -159,7 +159,7 @@ function ttPlan(S,o){
   "r-varios":{puntos:3,trae,pasos:[
    editar({n:0,antes:()=>{ plan("recibos",1);asoma(rp('[data-act="mas-opciones"]')); },aro:()=>rp('[data-act="mas-opciones"]'),am:4,ar:18,t:()=>tf("tt_vs_g1",{x:t("rp5_mas")}),toca:e=>e.closest('[data-act="mas-opciones"]')?g().avanza():g().late()}),
    editar({n:1,antes:()=>{ plan("recibos",1);abreMas(); },aro:()=>rp(quien),x:()=>innerWidth-64,am:4,ar:18,t:dice("r-varios",1),toca:e=>e.closest(quien)?g().avanza():g().late()}),
-   editar({n:2,antes:()=>{ plan("recibos",1);abreMas();if(!rp(parte))toque(quien); },aro:()=>[rp(parte),rp('[data-testid="rp5-tu-parte"]')],am:4,ar:18,t:dice("r-varios",2)})]},
+   editar({n:2,antes:()=>{ plan("recibos",1);abreMas();if(!rp(parte))toque(quien); },foco:()=>{ const e=rp('[data-testid="rp5-tu-parte"]');if(e)asoma(e);return hr(); },aro:()=>[rp(parte),rp('[data-testid="rp5-tu-parte"]')],am:4,ar:18,t:dice("r-varios",2)})]},
   "r-meses":{puntos:2,trae,pasos:[
    editar({n:0,antes:()=>{ plan("recibos",1);aCuando(); },foco:()=>hr()&&+hr().dataset.paso===2?hr():null,aro:()=>rp(".rp4-freqs"),am:5,ar:18,t:()=>tf("tt_ms_g1",{x:t("rp4_t_when")})}),
    editar({n:1,antes:()=>{ plan("recibos",1);aCuando(); },foco:()=>hr()&&+hr().dataset.paso===2?hr():null,aro:()=>rp('[data-rp4-freq="bimestral"]'),am:4,ar:16,t:dice("r-meses",1),tras:async vale=>{ await espera(quieto?0:600);if(vale())toque('[data-rp4-freq="bimestral"]'); }})]},
