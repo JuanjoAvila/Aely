@@ -1,3 +1,26 @@
+## [4.26.366] — 2026-12-26 · Candidata de beta: una compra suelta no rompe la suscripción
+
+- **`detectSubscriptions`** (01): una compra de importe parecido (menos del 10 %) en el mismo comercio entraba en el grupo de la suscripción, el grupo dejaba de cuadrar y la serie desaparecía. Ahora, solo si el grupo entero no cuadra, se rescata la serie del mismo importe exacto: mensual desde 4 cobros seguidos, bimestral desde 4 y anual desde 2, con el día a 3 como mucho. Semanal, nunca. Lo que ya cuadraba sale igual. PR 376, de Grok.
+- **Solo lee**: no escribe gastos, recibos ni saldos. Cambia lo que se propone en Suscripciones, en el calendario y en «Visto en tu banco».
+- **Límites conocidos**: cuatro compras iguales en meses seguidos y con el mismo día parecen una suscripción, como antes (se puede descartar); con solo tres cobros, o si la compra suelta cuesta exactamente lo mismo, la serie sigue sin salir.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.364] — 2026-12-26 · Candidata de beta: los paneles de bróker, aparte
+
+- **`src/lazy/brokers.js`** (sale como `public/brokers.js`): ocho piezas de los paneles de bróker de Mis bancos salen del index sin cambiar una línea. El peso estaba a menos de 1 KB del tope y lo siguiente (gastos en un solo UPDATE, detector, Bizum) no cabía.
+- **Si la pieza falta** se dice y se reintenta; no se escribe nada mientras tanto.
+- **Al volver la red se insiste** (`trozoInsiste`): el navegador avisa antes de que la red conteste; la petición de ese instante fallaba y «Sin conexión» seguía un minuto (1 de 3.617 en la nube, 2 de 16 en el PC). Ahora se pide además a los 1,5, 5 y 15 segundos, en todo lo que va aparte del index.
+- **Límites conocidos**: si la red tarda más de 15 segundos en contestar, el siguiente intento es al minuto; y una hoja tocada mientras baja la pieza se abre al llegar.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
+## [4.26.363] — 2026-12-26 · Candidata de beta: cada cobro en su recibo
+
+- **El mes que paga un cargo** (`fixedPaymentDia`, `fixedPaymentNoche`, `fixedPaymentPropio`, `fixedMesCargo`): el del 1 a las 00:15 paga el recibo del que está más cerca, no el del mes de su fecha. Lo elegido a mano manda y un enlace guardado se queda en su mes.
+- **Un solo día, el de Madrid**: el plazo, la marca y la comparación del saldo ya no dependen del huso del móvil.
+- **Quitar un enlace solo quita la etiqueta** (`quitarCargoDeRecibo`, `reciboDesenlazar`): un cargo del banco es dinero que ya salió. Se retira el ramal que adivinaba con dos horas de margen si la lectura lo llevaba; el recibo espera al banco (`reciboEsperaAlBanco`) y la espera se compensa una sola vez.
+- **Límites conocidos**: en una cuenta solo de recibos, soltar desde Gastos un cargo enlazado a mano enseña el saldo sin ese cargo hasta la siguiente lectura, igual que antes. «No es» sin haber enlazado y «No es» tras enlazar y leer pueden enseñar saldos previstos distintos hasta que el banco cobre. Con otro móvil en una versión anterior, un enlace quitado allí puede seguir como pagado.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.362] — 2026-12-26 · Candidata de beta: la ardilla y lo que se ahorra
 
 - **Qué hacer con lo que se ahorra** (`src/lazy/chat-mover.js`, detrás de `chat-bajas-hoja.js`): al terminar de elegir bajas, la ardilla ofrece «A una meta», «A la despensa» o nada. Crear la meta pasa por `metaCrear`, la misma función que Plan, sacada de `Goals.addGoal` para que no haya dos reglas.

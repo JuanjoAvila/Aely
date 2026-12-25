@@ -13,7 +13,7 @@ var chatCifras={
   /* Lo pendiente de Recibos (`planChargesMonth`, el mismo que lee Inicio) de hoy a dentro de seis días. Lo atrasado y lo que no tiene
      día se cuentan aparte: decir que se cobra esta semana sería inventárselo. */
   semana:function(state,ms){
-    var d=new Date(ms==null?Date.now():ms), y=d.getFullYear(), m=d.getMonth()+1, hoy=d.getDate(), dias=new Date(y,m,0).getDate(), fin=new Date(y,m-1,hoy+6);
+    var d=madridYmdParts(ms==null?Date.now():ms), y=d.y, m=d.m, hoy=d.d, dias=new Date(y,m,0).getDate(), fin=new Date(y,m-1,hoy+6);
     var este=planChargesMonth(state,m,y,hoy).pendingBills, lista=[], tarde=0, sinDia=0;
     // `en`: cuántos días faltan.
     var fila=function(x,mes){ return {id:x.id,dia:x.day,mes:mes,en:x.day-hoy+(mes===m?0:dias),nombre:x.name,importe:Math.abs(x.amount),
@@ -618,7 +618,7 @@ var chatElla=(function(){
 
   C.pregunta("semana",function(){ return t("ch_q_semana"); },function(){
     var d=C.cifras.semana(C.estado()||{}), n=d.lista.length, nota=[];
-    // El mismo día del que salen las cuentas, que es el del aparato como en Recibos, no el de Madrid.
+    // El mismo día del que salen las cuentas: el de Madrid, que es el de cada cargo.
     var sem=function(i,largo){ return new Date(d.y,d.m-1,d.desde+i,12).toLocaleDateString(loc(),{weekday:largo}).replace(".",""); };
     var fin=sem(6,"long"), num=t("ch_s_num").split(",")[n-2]||n;
     if(d.tarde) nota.push(d.tarde===1?t("ch_s_tarde1"):tf("ch_s_tarde",{n:d.tarde}));

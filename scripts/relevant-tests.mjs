@@ -750,6 +750,9 @@ export const E2E_MAP = [
   { file: "src/lazy/ayuda.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/help-assistant.spec.mjs", "e2e/help-preguntar-borde.spec.mjs", "e2e/hojas-con-teclado.spec.mjs", "e2e/asistente-ordenes.spec.mjs", "e2e/red-falsa-offline.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/ardilla-motor.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // La proyección de las inversiones (23/12): se despliega al pie de Cartera › Inversiones.
   { file: "src/lazy/proyeccion.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/cartera-inversiones.spec.mjs", "e2e/fin31-cartera-moneda.spec.mjs"] },
+  // Los paneles de bróker de «Mis bancos» (25/12): conectar, leer y revisar; la puerta y los puentes siguen en 06.
+  { file: "src/lazy/brokers.js", specs: ["e2e/brokers-perezoso.spec.mjs", "e2e/compartir-perezoso.spec.mjs", "e2e/brokers-selector.spec.mjs", "e2e/brokers-sesion-chip.spec.mjs", "e2e/broker-api.spec.mjs", "e2e/broker-429.spec.mjs", "e2e/bancos-d2.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/revolut-csv-import.spec.mjs", "e2e/ibkr-import.spec.mjs", "e2e/degiro-import.spec.mjs", "e2e/tr-aviso.spec.mjs", "e2e/tr-aprobar-vuelve.spec.mjs", "e2e/tr-entrada-avisos.spec.mjs", "e2e/tr-caducada-cual.spec.mjs", "e2e/tr-efectivo-total.spec.mjs", "e2e/tr-renovar-relee.spec.mjs", "e2e/textos-claros.spec.mjs", "e2e/sesion-cerrada.spec.mjs", "e2e/otra-cuenta.spec.mjs"] },
+  ...["06-sync-brokers", "10-app-components", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/brokers-perezoso.spec.mjs"] })),
   // El informe del mes (23/12): la imagen, su vista previa y guardarla; `shareMonthReport`, la entrada, sigue en 02.
   { file: "src/lazy/informe.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/informe-mes.spec.mjs", "e2e/informe-vista-previa.spec.mjs", "e2e/patrimonio-otros-sitios.spec.mjs"] },
   // Lo que se abre de un toque y puede tardar (23/12): la espera y con qué se abre.
@@ -775,6 +778,8 @@ export const E2E_MAP = [
   ...["src/lazy/marcas.js", "src/lazy/marcas-trazos.js", "src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-logos.spec.mjs", "e2e/gastos-calendario-subs.spec.mjs"] })),
   // El cobro de la noche del día 1: baja de la nube con la fecha del mes anterior y tiene que caer en el suyo (`diaMadrid`, en 08).
   ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
+  // El recibo del día 1 con el móvil fuera de Madrid: el enlace (08), la marca de la fila (11) y la semana de la ardilla.
+  ...["src/modules/00-core.js", "src/modules/08-motor-bank.js", "src/modules/11-app-main.js", "src/lazy/chat-cifras.js", "src/lazy/chat-preguntas.js"].map((file) => ({ file, specs: ["e2e/recibos-husos.spec.mjs"] })),
   // «Ver cuáles han subido»: las cuentas y sus hojas aparte, su puerta en el chat, el modelo del calendario y el aviso, que lo lanza 11.
   ...["src/lazy/chat-bajas.js", "src/lazy/chat-bajas-hoja.js", "src/lazy/chat-bajas-puerta.js", "src/lazy/calendario-logica.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/chat-bajas.spec.mjs"] })),
   // Lo que se ahorra, a una meta o a la despensa: aparte. Crea la meta como Plan (09) y la despensa solo la cuenta: ahí no escribe nada.

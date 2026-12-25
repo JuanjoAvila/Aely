@@ -257,6 +257,7 @@ const LANG = {
     f_receipt_none:"Ningún recibo por pagar de ese mes encaja con este cargo.", f_receipt_diag:"Copiar datos para pedir ayuda",
     f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si paga el recibo entero, aunque cambie el importe; si es una parte, cancela. Contará en el Plan, no en tu presupuesto.",
     f_receipt_yes:"Confirmar pago completo", f_receipt_unlink:"Quitar del recibo",
+    f_receipt_cede:"Sustituye al cargo de {merchant} del {date}.",
     f_receipt_possible_same:"Puede ser el mismo cargo que {name} del {date}", f_receipt_other_payment:"Es otro pago",
     f_recibo_marca:"Es el cargo de tu recibo «{name}»: ya cuenta en el Plan y aquí no suma.", f_recibo_quiza:"Parece el cargo de tu recibo «{name}» y aquí no suma. ¿No lo es? Dilo y contará.", f_recibo_no:"No es este recibo", f_recibo_si:"Sí, es este recibo",
     f_locked_toast:"El banco fija el importe, la cuenta y si entra o sale dinero. La categoría sí se puede corregir aquí.",
@@ -613,6 +614,7 @@ const LANG = {
     f_receipt_none:"No bill left to pay that month matches this charge.", f_receipt_diag:"Copy details to get help",
     f_receipt_confirm:"Confirm payment of {name}", f_receipt_confirm_sub:"Charge: {merchant} · {amount} · {bank} · {date}. Expected: {expected} · {planned}. Confirm only if it pays the whole bill, even if the amount changed; cancel if it's only part. It counts in the Plan, not your budget.",
     f_receipt_yes:"Confirm full payment", f_receipt_unlink:"Remove from the bill",
+    f_receipt_cede:"Replaces the {merchant} charge of {date}.",
     f_receipt_possible_same:"This may be the same charge as {name} on {date}", f_receipt_other_payment:"It is another payment",
     f_recibo_marca:"This is the charge for your bill “{name}”: it's in the Plan and not added here.", f_recibo_quiza:"Looks like the charge for your bill “{name}”, so it's not added. If it isn't, say so and it will count.", f_recibo_no:"Not this bill", f_recibo_si:"Yes, it’s this bill",
     f_locked_toast:"The bank sets the amount, account and money direction. You can correct the category here.",
@@ -958,6 +960,7 @@ const LANG = {
     f_receipt_none:"Cap rebut per pagar d'aquell mes encaixa amb aquest càrrec.", f_receipt_diag:"Copia les dades per demanar ajuda",
     f_receipt_confirm:"Confirma el pagament de {name}", f_receipt_confirm_sub:"Càrrec: {merchant} · {amount} · {bank} · {date}. Previst: {expected} · {planned}. Confirma només si paga el rebut sencer, encara que canviï l'import; si és només una part, cancel·la. Comptarà al Pla, no al pressupost.",
     f_receipt_yes:"Confirma el pagament complet", f_receipt_unlink:"Treu del rebut",
+    f_receipt_cede:"Substitueix el càrrec de {merchant} del {date}.",
     f_receipt_possible_same:"Pot ser el mateix càrrec que {name} del {date}", f_receipt_other_payment:"És un altre pagament",
     f_recibo_marca:"És el càrrec del teu rebut «{name}»: ja compta al Pla i aquí no suma.", f_recibo_quiza:"Sembla el càrrec del teu rebut «{name}» i aquí no suma. Si no ho és, digues-ho i comptarà.", f_recibo_no:"No és aquest rebut", f_recibo_si:"Sí, és aquest rebut",
     f_locked_toast:"El banc fixa l'import, el compte i si entren o surten diners. La categoria sí que es pot corregir aquí.",
@@ -3287,8 +3290,8 @@ const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
 /* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
    ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
    enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
-function ahoraDelSaldo(s){
-  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+function ahoraDelSaldo(s, hoy){
+  const n=hoy||new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
   return s&&s.trAnchor===mkOf(sig) ? sig : n;
 }
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
@@ -3618,7 +3621,8 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    `applyAccountRole` los re-calculaba a mano con copias que divergían: el redondeo de TR salía de
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
-function insumosSaldoGasto(state){
+// `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
+function insumosSaldoGasto(state, hoy){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
   const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
@@ -3627,7 +3631,7 @@ function insumosSaldoGasto(state){
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
-  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
+  const now=new Date(), dia=ahoraDelSaldo(state, hoy), mesSaldo=startOfMonth(dia);
   const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
   const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
   const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
@@ -4401,11 +4405,14 @@ function detectSubscriptions(expenses){
       else grupos.push({base:x.amount, rows:[x]});
     });
     const hallados=[];
-    grupos.forEach(function(gr){
-      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
+    const mide=function(rows){
       // Dos cobros el mismo día no son dos periodos: cuenta uno.
       const ms=[]; rows.forEach(function(x){ if(!ms.length || x.ms-ms[ms.length-1]>864e5/2) ms.push(x.ms); });
-      const r=periodo(ms); if(!r) return;
+      const r=periodo(ms);
+      return r ? {rows:rows, ms:ms, r:r} : null;
+    };
+    const anota=function(m){
+      const rows=m.rows, ms=m.ms, r=m.r;
       // Los tres cobros más recientes, para su ficha (Gastos v5): fechas, día y banco salen de
       // cargos reales. Se guarda la referencia, sin copiar el histórico.
       const ult=rows.slice(-3).reverse(), p=r.p;
@@ -4417,6 +4424,63 @@ function detectSubscriptions(expenses){
         yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs,
         // Para el calendario (src/lazy): todos sus cobros, por referencia, y 2 si cobra un periodo sí y otro no.
         todos:rows, cada:r.cada });
+    };
+    // Rescate (solo cuando el grupo entero no cuadra): una serie de verdad, del mismo importe exacto,
+    // en periodos seguidos sin huecos y con el día parecido. Con 3 cobros mensuales al azar casi
+    // cualquier trío cuadra, así que la mensual pide 4 cobros o más y días a 3 como mucho unos de
+    // otros; la bimestral, 4 cobros o más cada 2 meses; la semanal, semanas seguidas; la anual (desde
+    // 2 cobros), el mismo día del año a 3 días. Se rescata una sola serie, o dos si cada una lo cumple.
+    const diaDe=function(x){ return parseDate(x.e.date).getDate(); };
+    const diaAnio=function(x){ const d=parseDate(x.e.date); return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(d.getFullYear(),0,1))/864e5); };
+    // Lo que ocupan los días en el círculo (mes de 31, año de 366): así el 31 y el 1 quedan cerca.
+    const arco=function(vals,mod){ const v=vals.slice().sort(function(a,b){ return a-b; }); let hueco=0; for(let i=0;i<v.length;i++){ const sig=i+1<v.length?v[i+1]:v[0]+mod; hueco=Math.max(hueco,sig-v[i]); } return mod-hueco; };
+    const serieDeVerdad=function(mm){
+      const rows=mm.rows, p=mm.r.p, cents={};
+      let distintos=0;
+      rows.forEach(function(x){ const c=Math.round(x.amount*100); if(!cents[c]){ cents[c]=1; distintos++; } });
+      if(distintos!==1) return false;
+      if(p.per==="anio") return rows.length>=2 && arco(rows.map(diaAnio),366)<=3;
+      if(p.per==="semana") return false;   // sin rescate semanal (revisión 24/12/2026): inventaba semanales que la beta no enseña
+      if(mm.ms.length<4) return false;
+      if(mm.r.cada===2){ if(mm.r.slots!==2*mm.ms.length-1) return false; }
+      else if(mm.ms.length!==mm.r.slots) return false;
+      return arco(rows.map(diaDe),31)<=3;
+    };
+    grupos.forEach(function(gr){
+      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
+      // Primero probamos el grupo entero, como siempre: así las series con variación de céntimos
+      // (divisa) o subidas seguidas no cambian. Solo si el grupo entero no cuadra —o si un único
+      // importe suelto ha degradado una serie bimestral limpia (`cada === 2`) a mensual con huecos—
+      // quitamos los importes únicos; si tampoco cuadra (p. ej. dos suscripciones cercanas en
+      // precio o dos compras sueltas iguales), probamos cada importe exacto por separado; ese
+      // rescate solo vale si lo que sale es una serie de verdad (24/12/2026).
+      const m=mide(rows);
+      const porCent=new Map();
+      rows.forEach(function(x){
+        const c=Math.round(x.amount*100), l=porCent.get(c);
+        if(l) l.push(x); else porCent.set(c,[x]);
+      });
+      if(m){
+        if(porCent.size>1 && m.r.cada===1 && m.r.slots-m.ms.length>=2){
+          const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
+          if(rep.length===rows.length-1){
+            const mr=mide(rep);
+            // También aquí el rescate exige una serie de verdad, y el importe suelto no puede ser el
+            // cobro más reciente (revisión 24/12/2026): ante la duda, se queda lo de la beta.
+            if(mr && mr.r.cada===2 && serieDeVerdad(mr) && porCent.get(Math.round(rows[rows.length-1].amount*100)).length>1){ anota(mr); return; }
+          }
+        }
+        anota(m); return;
+      }
+      if(porCent.size>1){
+        const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
+        // El rescate solo vale con una serie de verdad (24/12/2026): si no, compras sueltas con
+        // precios que se repiten (café, gasolina) salían como suscripción.
+        const cand=[];
+        if(rep.length && rep.length<rows.length){ const mr=mide(rep); if(mr && serieDeVerdad(mr)) cand.push(mr); }
+        if(!cand.length) porCent.forEach(function(sub){ const ms=mide(sub); if(ms && serieDeVerdad(ms)) cand.push(ms); });
+        if(cand.length && cand.length<=2) cand.forEach(anota);
+      }
     });
     // La clave de siempre (`catKey`, la que guardan «descartar» y «dada de baja») para la más cara;
     // si el mismo comercio cobra otra, la suya lleva el importe para no pisarse.

@@ -1,5 +1,122 @@
 [
  {
+  "v": "4.26.366",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus suscripciones, sin perderse",
+   "en": "Your subscriptions, always there",
+   "ca": "Les teves subscripcions, sense perdre-se"
+  },
+  "items": {
+   "es": [
+    "Si compras algo suelto en el mismo sitio donde pagas una suscripción, y cuesta casi lo mismo, la suscripción ya no desaparece de Gastos → Suscripciones.",
+    "Si pagas dos suscripciones de precio parecido en el mismo sitio, salen las dos."
+   ],
+   "en": [
+    "If you make a one-off purchase where you also pay a subscription, for nearly the same price, the subscription no longer disappears from Spending → Subscriptions.",
+    "If you pay two similarly priced subscriptions to the same company, both show up."
+   ],
+   "ca": [
+    "Si compres alguna cosa solta al mateix lloc on pagues una subscripció, i costa gairebé el mateix, la subscripció ja no desapareix de Despeses → Subscripcions.",
+    "Si pagues dues subscripcions de preu semblant al mateix lloc, surten totes dues."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira Gastos → Suscripciones. BIEN: están las de siempre, cada una con su precio. MAL: falta alguna que sigues pagando.",
+    "Si sale alguna que antes no salía, tócala y mira sus cobros. BIEN: es algo que pagas cada mes, cada dos o cada año. MAL: son compras sueltas; descártala y dilo."
+   ],
+   "en": [
+    "Look at Spending → Subscriptions. RIGHT: the usual ones are there, each with its price. WRONG: one you still pay is missing.",
+    "If one shows up that wasn't there before, tap it and look at its charges. RIGHT: it's something you pay every month, every two months or every year. WRONG: they are one-off purchases; dismiss it and tell us."
+   ],
+   "ca": [
+    "Mira Despeses → Subscripcions. BÉ: hi ha les de sempre, cadascuna amb el seu preu. MALAMENT: en falta alguna que encara pagues.",
+    "Si en surt alguna que abans no sortia, toca-la i mira'n els cobraments. BÉ: és una cosa que pagues cada mes, cada dos o cada any. MALAMENT: són compres soltes; descarta-la i digues-ho."
+   ]
+  }
+ },
+ {
+  "v": "4.26.364",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada bróker, al abrirlo",
+   "en": "Each broker, when you open it",
+   "ca": "Cada bròquer, en obrir-lo"
+  },
+  "items": {
+   "es": [
+    "La app baja con menos peso: las pantallas de cada bróker se cargan al abrirlas en Mis bancos, también sin conexión."
+   ],
+   "en": [
+    "The app is a lighter download: each broker's screen loads when you open it in My banks, even offline."
+   ],
+   "ca": [
+    "L'app baixa amb menys pes: les pantalles de cada bròquer es carreguen en obrir-les a Els meus bancs, també sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Entra en Mis bancos y abre uno a uno tus brókers. BIEN: cada hoja se abre y enseña lo de siempre. MAL: no se abre, sale vacía o avisa de que falta algo.",
+    "Pon el modo avión, cierra la app, ábrela y repítelo. BIEN: las hojas se abren igual. MAL: alguna no se abre."
+   ],
+   "en": [
+    "Go to My banks and open your brokers one by one. RIGHT: each sheet opens and shows the usual. WRONG: it doesn't open, is empty or says something is missing.",
+    "Turn on airplane mode, close the app, open it and do it again. RIGHT: the sheets open the same. WRONG: one doesn't open."
+   ],
+   "ca": [
+    "Entra a Els meus bancs i obre un a un els teus bròquers. BÉ: cada full s'obre i ensenya el de sempre. MALAMENT: no s'obre, surt buit o avisa que falta alguna cosa.",
+    "Posa el mode avió, tanca l'app, obre-la i repeteix-ho. BÉ: els fulls s'obren igual. MALAMENT: algun no s'obre."
+   ]
+  }
+ },
+ {
+  "v": "4.26.363",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada cobro, en su recibo",
+   "en": "Each charge on its own bill",
+   "ca": "Cada cobrament, al seu rebut"
+  },
+  "items": {
+   "es": [
+    "Un recibo de fin de mes que el banco cobra pasada la medianoche del día 1 cuenta para el mes que acaba, y el del día 1, para el que empieza.",
+    "Al quitar un cargo de un recibo, el recibo vuelve a «por pagar» y el saldo se queda como lo dice el banco.",
+    "Los recibos salen igual aunque el móvil esté en otra franja horaria."
+   ],
+   "en": [
+    "A month-end bill the bank charges just after midnight on the 1st counts for the month that is ending, and one due on the 1st counts for the month that is starting.",
+    "When you remove a charge from a bill, the bill goes back to “to pay” and the balance stays as the bank says.",
+    "Bills look the same even if the phone is in another time zone."
+   ],
+   "ca": [
+    "Un rebut de final de mes que el banc cobra passada la mitjanit del dia 1 compta per al mes que acaba, i el del dia 1, per al que comença.",
+    "En treure un càrrec d'un rebut, el rebut torna a «per pagar» i el saldo es queda com el diu el banc.",
+    "Els rebuts surten igual encara que el mòbil sigui en una altra franja horària."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira en Plan → Recibos los pagados de este mes. BIEN: cada uno sale pagado una sola vez y en su mes. MAL: falta uno ya cobrado o sale pagado sin haberse cobrado.",
+    "Apunta el saldo, abre un recibo pagado y toca «No es este recibo». BIEN: vuelve a «por pagar» y el saldo no cambia. MAL: el saldo sube o baja.",
+    "Vuelve a unir ese mismo cargo. BIEN: sale pagado otra vez y todo queda como al principio. MAL: el saldo cambia o el recibo sale dos veces."
+   ],
+   "en": [
+    "In Plan → Bills, look at this month's paid ones. RIGHT: each shows as paid once and in its month. WRONG: one already charged is missing, or one shows as paid without being charged.",
+    "Note the balance, open a paid bill and tap “Not this bill”. RIGHT: it goes back to “to pay” and the balance doesn't change. WRONG: the balance goes up or down.",
+    "Link that same charge again. RIGHT: it shows as paid again and everything is as it was. WRONG: the balance changes or the bill appears twice."
+   ],
+   "ca": [
+    "Mira a Pla → Rebuts els pagats d'aquest mes. BÉ: cadascun surt pagat una sola vegada i al seu mes. MALAMENT: en falta un ja cobrat o surt pagat sense haver-se cobrat.",
+    "Apunta el saldo, obre un rebut pagat i toca «No és aquest rebut». BÉ: torna a «per pagar» i el saldo no canvia. MALAMENT: el saldo puja o baixa.",
+    "Torna a unir aquell mateix càrrec. BÉ: surt pagat una altra vegada i tot queda com al principi. MALAMENT: el saldo canvia o el rebut surt dues vegades."
+   ]
+  }
+ },
+ {
   "v": "4.26.362",
   "d": "2026-12-26",
   "t": {

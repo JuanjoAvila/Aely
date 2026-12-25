@@ -535,7 +535,7 @@ for(const platform of ["ios","android","web"]){
 }
 
 // En la ficha sin puente de Trade Republic la ayuda depende de la plataforma.
-const trSource=slice(read("src/modules/06-sync-brokers.js"),"const cap=!bridge&&","// Vive dentro de la ficha de Trade Republic");
+const trSource=slice(read("src/lazy/brokers.js"),"const cap=!bridge&&","// Vive dentro de la ficha de Trade Republic");
 for(const platform of ["ios","android","web","sin navegador"]){
   const ctx=env(platform==="sin navegador"?"web":platform);
   if(platform==="sin navegador") delete ctx.window;
