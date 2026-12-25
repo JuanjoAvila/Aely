@@ -741,22 +741,6 @@ enlazado, `--password` solo con `--remote`, `--yes` obligatorio sin terminal y `
 En la v4 desaparecen `--linked` y `--project-ref`: antes de subir de versión hay que pasar
 `functions deploy` a `--remote=<ref>`. El test exige SHA en cada `uses:` y una versión 3.x exacta.
 
-### Migración 0039 — renovar sin cortar el banco (23/12/2026)
-
-`0039_renovar_sin_cortar.sql` añade a `bank_links` dos columnas, vacías salvo mientras se renueva un
-enlace activo: `renov_issued_at` (hora del `state` de la renovación) y `renov` (permiso nuevo aún sin
-confirmar, con su sesión cifrada). La 0035 dio la lectura por columnas, así que nacen cerradas para
-la app; no se añaden a ese grant.
-
-La migración va **antes** que las funciones: sin las columnas, `bank-connect` responde 500 al renovar
-y `bank-confirm` y `bank-disconnect` fallan. Después, una a una y por Actions: `bank-confirm` →
-`bank-callback` → `bank-disconnect` → `delete-account` → `bank-connect`, la última. Para volver atrás
-se despliegan las anteriores al revés, con `bank-connect` la primera, **menos `bank-confirm`, que se
-queda la nueva**: la de antes no conoce `renov` y, con un enlace conectado hace menos de una hora,
-contestaría que sí sin poner el permiso nuevo. Si la que falla es ella, primero `bank-connect` y
-`bank-callback` de antes, 75 minutos de espera (la ventana para confirmar es de 60) y entonces
-`bank-confirm`. Las columnas se quedan, porque las funciones de antes no las nombran.
-
 ### Migración 0019 — límite de peticiones y caducidad del `state` (4.10.0)
 
 `0019_rate_limit.sql` añade la tabla `rate_limits` (sin políticas RLS a propósito: NADIE llega desde
@@ -778,8 +762,6 @@ pequeño en uno grande.
 `state_issued_at` la escribe `bank-connect` y la lee `bank-callback`: la autorización del banco
 caduca a los 30 minutos y el `state` se **gasta** al usarlo. Los enlaces creados antes de esta
 migración no tienen marca y se dan por buenos, para no romper una reconexión a medias.
-Al renovar un enlace activo la hora va en `renov_issued_at` (0039) y `state_issued_at` no cambia
-hasta que entra el permiso nuevo.
 
 SEC03 callback (fuente candidata, sin despliegue): tras las cuotas IP/usuario y la caducidad,
 el consumo hace UPDATE por id, state original y emisión igual (IS NULL para legacy), con

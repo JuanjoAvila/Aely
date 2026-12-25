@@ -272,14 +272,6 @@
     .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
     .askback .ask-btns{margin-top:8px;}
   }
-  /* Teclado encima de la página (iPhone): lo que tapa lo pone AskHost. La zona segura de abajo queda detrás
-     del teclado, y con poco alto a la vista se aprieta igual que en la regla de arriba, que ahí no salta. */
-  .askback[data-kb]{padding-top:calc(var(--safe-top) + 12px + var(--ask-vt) / var(--zoom,1));padding-bottom:calc(var(--ask-kb) / var(--zoom,1));}
-  .askback.askback[data-kb]>.tabsheet{padding-bottom:14px;}
-  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in){padding-top:12px;}
-  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
-  .askback[data-kb="bajo"] .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
-  .askback[data-kb="bajo"] .ask-btns{margin-top:8px;}
   .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
@@ -1066,7 +1058,6 @@
     background:none;border:none;color:var(--text);text-align:left;cursor:pointer;}
   .v4-bank-issue-t{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.3;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-  .v4-bank-issues.soon .v4-bank-issue-t{-webkit-line-clamp:none;margin:6px 0;}   /* la fecha va al final: cortada, el aviso no dice nada */
   .v4-bank-issue-q{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
     font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--line);}
   /* 36 px de dibujo y 44 de dedo: el `::after` agranda la zona sin agrandar el botón. */
@@ -1979,15 +1970,6 @@
   .v4-plan-techo{position:sticky;top:0;z-index:6;height:0;margin:0 -18px;pointer-events:none;}
   .v4-plan-techo::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));height:calc(var(--safe-top) + 18px);
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  /* Inicio y Cartera, igual, pero solo con la página bajada (22/12/2026: el saludo, la ardilla y el título se pisaban con la hora).
-     Arriba del todo no se pinta: al deslizar de pestaña la página es transparente y un trozo liso se vería sobre el degradado. Va en
-     `.page` y no dentro de Inicio porque en tableta es una rejilla y ahí `sticky` se queda en su fila. No ocupa sitio. En tableta
-     también Gastos: allí su cabecera no lleva fondo y la lista pasaba por debajo de la hora. */
-  .page:is([data-pag="dash"],[data-pag="cartera"])::before,html.mc-ancho .page[data-pag="gastos"]::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--safe-top);
-    margin:0 -18px calc(-1 * var(--safe-top));transform:translateY(calc(-1 * (var(--safe-top) + 10px)));pointer-events:none;visibility:hidden;
-    background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  .page:is([data-pag="dash"],[data-pag="cartera"])[data-bajada]::before,html.mc-ancho .page[data-pag="gastos"][data-bajada]::before{visibility:visible;}
-  html.mc-ancho .page:is([data-pag="dash"],[data-pag="cartera"],[data-pag="gastos"])::before{margin-left:-28px;margin-right:-28px;}
   .gx-head::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));bottom:0;z-index:-1;
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;
     transition:bottom .2s var(--ease),box-shadow .2s var(--ease);}
@@ -2137,9 +2119,48 @@
   .gx-fil-x{font-size:12px;opacity:.85;}
   .gx-fil-lim{min-height:36px;padding:0 14px;font-weight:600;}
   .gx-fil-lim.sobre{color:var(--coral);}
+  /* Suscripciones vacía (SPEC §6.2): lo normal es no tener ninguna, y se dice. */
+  .gx-vacio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:48px 20px 24px;}
+  .gx-vacio-ic{width:76px;height:76px;border-radius:38px;background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint-hi);
+    display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;margin-bottom:6px;}
+  .gx-vacio-t{font-size:26px;font-weight:500;}
+  .gx-vacio-d{font-size:14px;line-height:1.45;color:var(--muted);max-width:300px;}
+  /* Suscripciones con pendientes (SPEC §6.1): tarjetas como las de gasto, con su ficha al tocar. */
+  .gx-subs-lista{display:flex;flex-direction:column;gap:6px;padding-top:6px;}
+  .gx-sub{width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;box-sizing:border-box;background:var(--sur);
+    border:1px solid var(--line-soft);border-radius:20px;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .gx-sub-ic{width:44px;height:44px;border-radius:22px;flex:0 0 auto;display:grid;place-items:center;font-size:20px;}
+  .gx-sub-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  .gx-sub-nm{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .gx-sub-meta{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .gx-sub-vuelve{font-size:13px;font-weight:600;color:var(--coral);}
+  .gx-sub-am{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;}
+  .gx-sub-am .num{font-size:19px;font-weight:600;}
+  .gx-sub-mes{font-size:12px;color:var(--muted);}
+  .gx-sub-am .gx-sub-eq{font-size:12px;color:var(--muted);}
   .gx-status.con-info{display:flex;align-items:center;gap:8px;overflow:visible;}
   .gx-info{flex:0 0 auto;}
   .gx-info::after{content:"i";}
+  .gx-subf{display:flex;flex-direction:column;gap:14px;}
+  .gx-subf-cab{display:flex;align-items:center;gap:14px;}
+  .gx-subf-ic{width:52px;height:52px;border-radius:26px;font-size:24px;}
+  /* En la ficha nada se corta (filtro de diseño 237, F1): a 360 el nombre y «Se cobra el 1 de septiembre · Sab…» salían
+     con elipsis. El nombre baja a dos líneas y la meta parte entre palabras; el banco va en la segunda línea. */
+  .gx-subf-nm{margin:0;font-size:20px;font-weight:700;outline:none;overflow-wrap:normal;word-break:normal;}
+  .gx-subf-cab .gx-sub-meta{white-space:normal;overflow:visible;text-overflow:clip;}
+  .gx-sub-am .gx-subf-amt{font-size:24px;}
+  .gx-subf-et{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:-6px;}
+  .gx-subf-hist{background:var(--bg);border-radius:16px;padding:4px 0;}
+  .gx-subf-fila{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;}
+  .gx-subf-fila-am{font-weight:600;}
+  .gx-subf-anio{margin:0;font-size:13px;line-height:1.45;color:var(--muted);}
+  .gx-subf-imp{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);}
+  .gx-subf-imp input{width:8ch;text-align:right;background:transparent;border:none;border-bottom:1px dashed var(--line);color:var(--text);
+    font:600 17px 'Manrope',sans-serif;padding:4px 2px;}
+  .gx-subf-no{min-height:44px;border:0;background:transparent;color:var(--muted);font:600 14px 'Manrope',sans-serif;cursor:pointer;}
+  .gx-subi{display:flex;flex-direction:column;gap:4px;}
+  .gx-subi-t{font-size:15px;font-weight:700;}
+  .gx-subi-d{font-size:14px;line-height:1.5;color:var(--muted);}
   /* Días: encabezado con el total que cuenta, y cada gasto en su propia tarjeta a 6 px. */
   /* `content-visibility:auto` por DÍA (25/10, rechazo de la beta 4.26.172: «Lagazo guapo»).
      Con 600 filas bajadas, cada desliz entre pestañas saca la página de Gastos del modo fijo y
@@ -2156,24 +2177,6 @@
      tarjeta por día con rayas entre filas, no una tarjeta por gasto. La raya va en el fondo
      (sangrada 14 px, como la de Inicio) y no en un pseudo-elemento: `::before`/`::after` son la
      sombra y el brillo de la fila que se levanta al ordenar (`.gx-alza`). */
-  /* «Por revisar» de Gastos: la pregunta de la nómina, con sus apuntes a la vista. */
-  .nq{margin-top:12px;padding:16px;border-radius:18px;}
-  .nq-k{font-size:12.5px;font-weight:700;color:var(--tan);}
-  .nq h3{margin:2px 0 0;font-size:17px;font-weight:700;}
-  .nq p{margin:4px 0 0;font-size:13px;color:var(--muted);}
-  .nq-h{margin:12px 0 4px;font-size:12.5px;color:var(--muted);}
-  .nq-f{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:44px;text-align:left;font-size:14px;}
-  .nq-elige{margin-top:6px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:14px;}
-  .nq-elige.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,transparent);}
-  .nq-t{flex:1 1 6.5em;min-width:0;}
-  .nq-t b,.nq-t small{display:block;overflow-wrap:anywhere;}
-  .nq-t b{font-weight:600;}
-  .nq-t small{margin-top:1px;font-size:12.5px;color:var(--muted);}
-  .nq-i{margin-left:auto;font-weight:600;white-space:nowrap;}
-  .nq-i.pos{color:var(--mint);}
-  .nq-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
-  .nq-b .btn{flex:1 1 8em;}
-  .nq-b .btn:disabled{opacity:.45;}
   .gx-list .v4-mov{margin-top:0;gap:12px;padding:10px 14px;min-height:66px;box-sizing:border-box;border-radius:0;border-width:0 1px;
     background:linear-gradient(var(--line-soft),var(--line-soft)) 14px 100%/calc(100% - 28px) 1px no-repeat,var(--sur);}
   .gx-list .gx-dia-h + .v4-mov{border-top-width:1px;border-radius:18px 18px 0 0;}
@@ -2544,13 +2547,6 @@
   .v4-ficha-cat.on{background:rgba(108,198,136,.16);border-color:var(--mint-deep);color:var(--text);}
   .v4-ficha-cat-icon{font-size:19px;line-height:1;overflow:visible !important;}
   .v4-ficha-cat-sheet{max-height:calc(80dvh / var(--zoom,1));}
-  /* Buscando, el alto no cambia con cada letra. La caja se queda arriba al bajar por la lista: la sombra del color de
-     la hoja tapa lo que pasa por detrás (el -4 descuenta el relleno de la hoja: con 8 asomaban filas por encima). */
-  .v4-ficha-cat-sheet.buscando{height:calc(80dvh / var(--zoom,1));}
-  .cat-busca{position:sticky;top:-4px;z-index:2;margin-bottom:12px;min-height:44px;box-sizing:border-box;box-shadow:0 0 0 8px var(--bg-2);}
-  .cat-busca .searchbar-x{min-width:44px;min-height:44px;margin:-10px -12px -10px 0;}
-  .gx-cats-lista.cat-res{background:none;padding:0;}
-  .cat-res .gx-cat{padding-left:4px;padding-right:4px;}
   /* Recibo, deuda, meta, nota y retirada: UNA fila de baldosas iguales a las de categoría (16/11).
      Separadas de las categorías por un filete fino: son otra pregunta. Lo que llevan (el nombre del
      recibo, la nota) se lee en dos líneas como mucho. */
@@ -3641,7 +3637,7 @@
   .rpt-fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease);}
   .rpt-fold.open{grid-template-rows:1fr;}
   .rpt-fold>div{overflow:hidden;min-height:0;}
-  .rpt-sheet .chip,.v4-budget-sheet .chip{min-height:44px;}
+  .rpt-sheet .chip{min-height:44px;}
   @media (prefers-reduced-motion:reduce){.rpt-fold,.rpt-bar i,.rpt-lvl>i{transition-duration:.01ms !important;}}
   .v4-goal-first{margin-top:12px;min-height:48px;font-size:15px;}
   /* Deudas › herramientas (asesor, archivadas, añadir) y sus hojas: lenguaje de Inicio — tarjeta de 24 px, cabeceras
@@ -3743,11 +3739,7 @@
   .v4-ob-stepper button{width:56px;height:56px;border-radius:16px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font-size:28px;font-weight:700;cursor:pointer;font-family:inherit;}
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
   /* El editor mensual conserva su cifra compacta; el ritmo que estrenó aquí ya es el común. */
-  .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;white-space:nowrap;flex:none;} /* si falta sitio encogen los botones, no la cifra */
-  html.hugetext .v4-budget-sheet .v4-ob-stepper{gap:8px;} /* con 18 px, el € de la cifra se iba solo a otra línea */
-  /* La propuesta y su cuenta alargan la hoja: con letra Enorme en un móvil bajo, «Guardar» quedaba por debajo de la pantalla
-     (22/12/2026). Se desplaza el cuerpo y el botón se queda, con los márgenes que ya tenía la hoja. */
-  .v4-sheet.v4-budget-sheet{padding-bottom:calc(36px + var(--safe-bottom));}
+  .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
   .v4-bol-fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s .3s;}
   .v4-bol-fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s;}
   .v4-bol-fold>div{overflow:hidden;min-height:0;}
@@ -4158,8 +4150,6 @@ html:has(.aely-help-back) .askback{z-index:12001;}
 /* Con el teclado abierto la hoja ya se apoya encima de él (marginBottom del componente): la zona
    segura queda tapada y sumarla dejaba otro hueco sobre el teclado. */
 .aely-help-back[data-help-kb="1"] .aely-help-composer{padding-bottom:10px;}
-/* Escribiendo, la frase y las sugerencias sobran: quedan el título, la caja y el botón. La respuesta no se recoge. */
-.aely-help-back[data-help-kb="1"] :is(.aely-help-intro,.aely-help-remote-status,.aely-help-body>.aely-help-topics){display:none;}
 .aely-help-q{width:100%;min-height:52px;max-height:96px;padding:10px 12px;resize:none;box-sizing:border-box;font-size:16px;}
 .aely-help-send{width:100%;height:44px;border-radius:12px;font-size:14px;font-weight:700;}
 .aely-help-topics{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;}
@@ -4187,28 +4177,7 @@ html:has(.aely-help-back) .askback{z-index:12001;}
      de este nodo al cargar. El 11/9 él vio dos logos distintos —«se ve alargado y no es el mismo»—
      porque el dibujo estaba escrito en tres sitios. Lo vigila `tests/aely-logo-unico.test.mjs`. -->
 <div id="mc-load"><svg class="mcl-trazo" viewBox="0 0 198 220"><path d="M1 93c4 7 2 6 17 12s12 15 3 19-4 15 2 17 8 0 4 23 8 22-2 40 30 13 45 16 36-11 48-30-1-43-13-55-24-27-23-52-5-25-3-55-21 23-24 5-8-9-11-2-2 7-18 19-29 36-25 43zM29 68a5 5 0 0 1 10-2l3 12a5 5 0 0 1 -10 2zM167 49c9 9 41 13 20-28s-79-14-85 18-2 50 12 69 18 44 15 55 4 17-8 34-28 19 4 23 69-30 72-63-7-67-26-84-13-33-4-24z"/></svg><div class="mcl-luz"></div><div class="mcl-tapa" aria-hidden="true"><span class="ard"><span class="ard-salto"><span class="ard-hueco"><span class="ard-cola"><span class="ard-mece"><img alt="" decoding="sync" src="ardilla-cola.webp"></span></span></span><img class="ard-cuerpo" alt="" decoding="sync" src="ardilla-cuerpo.webp"><i class="ard-ojo"></i><i class="ard-comp"></i></span></span></div><svg class="mcl-name" role="img" aria-label="Fuvy" viewBox="0 -600 1800 820"><path d="M350-560q14 0 24-4 9-4 16-7 8-3 15-3 11 0 16 5t9 19l32 120q3 8-1 13t-12 7q-7 1-13-2-6-2-10-11-21-43-39-65-17-22-36-30t-45-8h-91v467q0 9 5 14 5 6 15 7l38 5q9 2 13 6t4 11q0 8-5 12t-16 4h-208q-11 0-16-4t-5-12q0-12 15-17l25-5q10-2 14-7 5-5 5-14v-442q0-9-5-14-4-5-14-7l-25-5q-15-5-15-17 0-8 5-12t16-4zM171-286h127q26 0 38-10 11-11 16-41 2-8 6-11 4-4 10-4 14-1 18 14l30 121q2 9 0 14-3 5-9 7-7 2-13 0t-11-10q-11-18-21-28-9-10-21-14t-30-4h-140zM777-49v-25l-3-2v-222q0-9-2-13-3-3-10-5l-22-1q-7-1-10-4-2-3-2-8 0-6 3-9 3-4 12-7l79-27q12-5 20-7t15-2q11 0 16 6 6 6 6 16v302q0 11 3 17 4 5 11 7l17 4q6 3 10 6 3 4 3 9 0 6-5 10-4 4-14 4h-83q-19 0-31-14-13-13-13-35zM526-108v-190q0-9-3-13-3-3-9-5l-23-1q-6-1-9-4t-3-8q0-6 4-9 3-4 12-7l79-27q13-5 21-7t13-2q12 0 17 6 6 6 6 16v236q0 36 17 54 17 17 46 17 18 0 39-8 20-9 41-27l16-14 16 16-16 14q-48 45-85 62-36 18-69 18-49 0-79-31-31-32-31-86zM1175 3h-38q-11 0-18-5-7-6-12-17l-119-297q-5-14-10-20-4-5-10-6l-14-4q-6-2-9-5t-3-9q0-7 5-11 5-3 13-3h175q18 0 18 14 0 5-3 9-3 3-11 5l-16 3q-19 4-22 13-4 9 5 31l94 247-22 16 98-262q8-22 5-32-4-9-23-13l-16-3q-8-2-11-5t-3-9q0-7 4-11 5-3 14-3h108q8 0 13 3 5 4 5 11 0 5-3 8-3 4-11 6l-13 3q-8 2-14 11t-15 31l-111 284q-5 12-12 16-8 4-18 4zM1631-60l-55 106-158-357q-8-17-16-24t-24-11q-7-2-10-5-2-4-2-9 0-7 5-11 5-3 13-3h176q8 0 13 3 5 4 5 11 0 5-4 9-3 3-11 5l-17 3q-17 3-20 13-3 9 6 31zM1557 70l29-71 12-25 106-267q9-23 6-34t-22-15l-17-3q-8-2-11-6-4-3-4-9 0-7 5-11 5-3 13-3h112q8 0 13 3 5 4 5 11 0 5-3 8-3 4-11 7-18 5-28 14t-18 31l-146 364q-21 50-38 78-18 28-38 39-21 11-50 11-43 0-68-24-26-23-26-56 0-24 12-38t31-14 29 12q10 11 17 31l4 15q3 14 10 21t17 7 18-6 18-23 23-47z"/></svg><button class="mcl-retry" id="mcl-retry" type="button">Está tardando demasiado · reintentar</button></div>
-<script>/* UNA PIEZA DE OTRA VERSIÓN NO SE EJECUTA (24/12/2026). Con una actualización cortada, el service worker que manda es el de
-   la versión anterior y da los trozos que tenía. Antes de poner la etiqueta se lee el sello del fichero (`stamp-version`): el de
-   otra versión cuenta como que falta. Lo leído y lo ejecutado son dos peticiones y la segunda puede traer ya otro: la huella
-   (`integrity`) hace que solo valga el fichero mirado. `medias` dice que la pieza existe pero no es esta, que no es lo mismo que
-   estar sin red. Sin service worker (la app instalada, la primera visita) o sin sellar, la etiqueta se pone como siempre. */
-window.mcSello=navigator.serviceWorker&&navigator.serviceWorker.controller&&document.documentElement.dataset.mc;
-window.mcPon=function(s){
-  if(!mcSello){ document.head.appendChild(s); return; }
-  var sigue=function(f){ return function(x){ if(s.ownerDocument===document) f(x); }; };
-  fetch(s.src).then(function(r){
-    if(r.status===404) s.medias=true;
-    if(!r.ok) throw 0;
-    return r.arrayBuffer();
-  }).then(function(b){
-    var x=new TextDecoder().decode(b), pagina=/^\s*</.test(x);
-    if(pagina||x.indexOf("mc:"+mcSello)<0){ s.medias=!pagina; return ""; }
-    return crypto.subtle.digest("SHA-256",b).then(function(h){ return "sha256-"+btoa(String.fromCharCode.apply(null,new Uint8Array(h))); });
-  }).then(sigue(function(h){
-    if(h){ s.integrity=h; document.head.appendChild(s); } else if(s.onload) s.onload();
-  }),sigue(function(){ if(s.onerror) s.onerror(); }));
-};
-/* EL SALTO DE LA ARDILLA. Va pegado a `#mc-load` y antes de los scripts pesados: en cuanto se pinta
+<script>/* EL SALTO DE LA ARDILLA. Va pegado a `#mc-load` y antes de los scripts pesados: en cuanto se pinta
    el primer fotograma lo mueve el compositor, y le da igual que el bundle tenga ocupado el hilo.
    La física es la del vídeo aprobado (parábola, aplastón y cola con muelles), con la fórmula de cada
    muelle en vez de paso a paso: 7.800 pasos en frío retrasarían el primer pintado del móvil.
@@ -4264,7 +4233,7 @@ window.mcPon=function(s){
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ seVe=true; if(lista) sale(true); }); }); });
   }).observe(document.body,{childList:true});
   // El motor de la voltereta y los gestos, sin parar nada: si no llega a tiempo, ella se va con la palabra.
-  var motor=document.createElement("script"); motor.src="ardilla.js"; mcPon(motor);
+  var motor=document.createElement("script"); motor.src="ardilla.js"; document.head.appendChild(motor);
   // Cuatro vueltas de 100 ms y no una de 400: con el hilo ocupado por el bundle, una sola vencería antes de
   // que nadie avisara de que las imágenes ya habían llegado, y saldría la plana teniendo la buena.
   (function mira(){
@@ -4762,17 +4731,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     }
   },60);
   var b=document.getElementById("mcl-retry");
-  /* Si hay una versión esperando, entra esa: la portada sale siempre del paquete guardado y recargar a secas
-     repetiría la que no arranca (23/12/2026). Sin worker (la APK), recarga como siempre. */
-  if(b) b.addEventListener("click",function(){
-    var recarga=function(){ try{ location.reload(); }catch(e){} }, sw=navigator.serviceWorker;
-    if(!sw||!sw.controller){ recarga(); return; }
-    sw.getRegistration().then(function(r){
-      if(!r||!r.waiting){ recarga(); return; }
-      sw.addEventListener("controllerchange",recarga); setTimeout(recarga,3000);
-      r.waiting.postMessage("skipWaiting");
-    }).catch(recarga);
-  });
+  if(b) b.addEventListener("click",function(){ try{ location.reload(); }catch(e){} });
 })();</script>
 </body>
 </html>
