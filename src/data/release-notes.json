@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.376",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Más tutoriales con la ardilla",
+   "en": "More squirrel tutorials",
+   "ca": "Més tutorials amb l'esquirol"
+  },
+  "items": {
+   "es": [
+    "Tutoriales nuevos: tus inversiones, preguntarle a la ardilla y los viajes a medias.",
+    "Desde Tutoriales puedes repetir el recorrido por la app."
+   ],
+   "en": [
+    "New tutorials: your investments, asking the squirrel, and shared trips.",
+    "You can replay the app tour from Tutorials."
+   ],
+   "ca": [
+    "Tutorials nous: les teves inversions, preguntar a l'esquirol i els viatges a mitges.",
+    "Des de Tutorials pots repetir el recorregut per l'app."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes, Tutoriales, haz «Tus inversiones» y «Pregúntale a la ardilla». BIEN: salen cifras de prueba y, al acabar, tus datos siguen igual. MAL: cambia algo tuyo, o algo tapa lo que hay que tocar.",
+    "En Tutoriales, toca «Conoce Fuvy» y empieza. BIEN: se cierra Tutoriales y arranca el recorrido por la app. MAL: no pasa nada, o se cierra solo.",
+    "Haz «Una deuda» y, al llegar al tipo, toca «Deuda». BIEN: el aro salta a «Coche». MAL: el aro se queda en «Deuda»."
+   ],
+   "en": [
+    "In Settings, Tutorials, do the investments one and the one about asking the squirrel. RIGHT: you see sample figures and, when you finish, your data is the same. WRONG: something of yours changes, or something covers what you need to tap.",
+    "In Tutorials, tap the one that shows you around Fuvy and start it. RIGHT: Tutorials closes and the app tour begins. WRONG: nothing happens, or it closes by itself.",
+    "Do the debt one and, when you reach the type, tap «Debt». RIGHT: the ring jumps to the car. WRONG: the ring stays on «Debt»."
+   ],
+   "ca": [
+    "A Ajustos, Tutorials, fes el de les inversions i el de preguntar a l'esquirol. BÉ: surten xifres de prova i, en acabar, les teves dades segueixen igual. MALAMENT: canvia alguna cosa teva, o alguna cosa tapa el que has de tocar.",
+    "A Tutorials, toca el de conèixer Fuvy i comença'l. BÉ: es tanca Tutorials i arrenca el recorregut per l'app. MALAMENT: no passa res, o es tanca sol.",
+    "Fes el del deute i, en arribar al tipus, toca «Deute». BÉ: l'anell salta al cotxe. MALAMENT: l'anell es queda a «Deute»."
+   ]
+  }
+ },
+ {
   "v": "4.26.375",
   "d": "2026-12-26",
   "t": {

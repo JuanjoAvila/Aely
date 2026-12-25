@@ -42026,7 +42026,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="2993844e9a2daf90fda91b7a3ac7285b53a5be842baa75cfd0dcd037416e2080";
+var _rnSha="513e6fe35aeebcf4f70d732e9f3a5bf2cb16d274c49a86d1b13df1649aeebf91";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -53907,7 +53907,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:goGastosMovs}),
-    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },showToast:showToast,goTab:goTab}}),
+    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },onTour:function(){ setTutOpen(false); openTour(); },showToast:showToast,goTab:goTab}}),
     tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
       goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),

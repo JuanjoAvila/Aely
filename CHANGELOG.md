@@ -1,3 +1,10 @@
+## [4.26.376] — 2026-12-26 · Candidata de beta: tutoriales de inversiones, preguntas, viajes y «Conoce Fuvy»
+
+- **Guías de inversiones y de preguntas** (`src/lazy/tutoriales-dinero.js`, dentro de `tutoriales.js`): se pintan con las clases de Cartera y del chat, sin montar las pantallas de verdad, porque esas cogen el candado, Atrás y la red.
+- **Viajes y gastos a medias**: solo su hoja, sin guía. **«Conoce Fuvy»**: cierra Tutoriales y abre el recorrido que ya existía (`openTour`, 11), en vez de tener dos.
+- **«Una deuda»**: al tocar «Deuda» la hoja crecía y la nueva medición devolvía el aro a «Deuda»; ahora pasa a «Coche». La ardilla ya no tapa el «€» de la cuota.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.375] — 2026-12-26 · Candidata de beta: tutoriales de recibos, deuda y meta
 
 - **Tres guías nuevas** (`src/lazy/tutoriales-plan.js`, dentro de `tutoriales.js`): «Tus recibos» con cuatro pequeñas, «Una deuda» y «Ahorra para una meta». La lista, el alta del recibo y «¿Te llega?» son las piezas de verdad con estado inventado, `set` vacío y `ensayo:true`; lo que coge candado (alta de deuda o meta, aportar, fichas) se pinta con sus clases, porque montarlo bloquearía Atrás.

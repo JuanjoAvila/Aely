@@ -121,7 +121,7 @@ function ttEscena(raiz){
 // `clip` y no solo `hidden`: con `hidden`, el foco de un lector de pantalla en una hoja guardada abajo subía la capa y asomaba Inicio.
 const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:clip;color:var(--text);font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .tt .pag{position:absolute;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:contain;background:var(--bg);visibility:hidden;opacity:0;scrollbar-width:none}
-.tt :is(.tt-mov,.tt-mes0){position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+.tt :is(.tt-mov,.tt-mes0,.tt-car){position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
 .tt .pag.on{visibility:visible;opacity:1;transition:opacity .22s var(--ease)}
 .tt .pag[data-p="Tut"]{padding:var(--safe-top) max(18px,50% - 262px) calc(26px + var(--safe-bottom))}
 .tt .pag[data-p="Tut"].on{animation:tt-entra .3s var(--ease)}
@@ -137,7 +137,8 @@ const TT_CSS=`.tt{position:fixed;inset:0;z-index:200;overflow:hidden;overflow:cl
 .tt .tt-subs .page{display:block;height:auto;padding:0;overflow:visible;content-visibility:visible;pointer-events:none}
 .tt .tt-mov.corta .gx-head{position:static}
 .tt .cs-ardilla{display:none}
-.tt .tt-mes{position:relative;inset:auto;padding-bottom:70vh}
+.tt :is(.tt-mes,.tt-inv){position:relative;inset:auto;padding-bottom:70vh}
+.tt .tt-inv .v4-field-label .af-in{pointer-events:none}
 .tt .desp-franja{padding:14px 16px 16px;border-top:1px solid color-mix(in srgb,var(--bellota) 30%,transparent);background:color-mix(in srgb,var(--bellota) 9%,transparent)}
 .tt .desp-t{font-size:16px;font-weight:700;line-height:1.35}
 .tt .desp-t b{color:var(--bellota);font-weight:800;white-space:nowrap}
@@ -444,12 +445,12 @@ function ttGuia(S,o){
       const h=bien?l.map(e=>ahora(e).map(v=>v.toFixed(1)).join()).join(";"):""; n=h&&h===antes?n+1:0; antes=h;
       if(n>=3) return true; if(performance.now()-t0>1600) return bien;
       await new Promise(r=>requestAnimationFrame(r)); if(!S.viva()||!T) return false; } };
-  const luces=p=>{ let F=mide(p.foco(),p.m,p.r);if(p.capa)F={x:-1,y:F.y+(p.m??8),w:ancho()+2,h:alto()-F.y+60,r:27};return[F,p.aro?mide(p.aro(),p.am??5,p.ar??18):F]; };
+  const luces=p=>{ let F=mide(p.foco(),p.m,p.r);if(p.capa)F={x:-1,y:F.y+(p.m??8),w:ancho()+2,h:alto()-F.y+60,r:27};const s=T.sena;return[F,s&&s[0].isConnected?mide(...s):p.aro?mide(p.aro(),p.am??5,p.ar??18):F]; };
   /* Lo de la app puede moverse con el paso ya puesto (al escribir el concepto, la hoja saca las subcategorías y crece): la luz va detrás. */
   const persigue=(p,id)=>{ let antes="";const tic=()=>{ if(id!==G||!S.viva())return;setTimeout(tic,140);if(!listo)return;const e=[].concat(p.foco(),p.aro?p.aro():[]);if(!e.every(x=>x&&x.isConnected))return;
       const [F,A]=luces(p),h=[F.x,F.y,F.w,F.h,A.x,A.y,A.w,A.h].map(Math.round).join();if(antes&&h!==antes)T.mueve=1;else if(T.mueve){ T.mueve=0;lleva(F,260);T.aro=A;ponAro(A);apunta(A); }antes=h; };tic(); };
   /* de un paso a otro */
-  async function pasa(i){ const id=++G,p=T.pasos[i],vale=()=>id===G&&S.viva();iP=i;ella.baja(120);await calla();if(!vale())return;
+  async function pasa(i){ const id=++G,p=T.pasos[i],vale=()=>id===G&&S.viva();iP=i;T.sena=null;ella.baja(120);await calla();if(!vale())return;
     if(p.capa!==T.capa){ T.capa=p.capa;o.abre(p.capa); }
     if(p.pag!==T.pag){ T.pag=p.pag;o.ir(p.pag); }
     if(p.antes)p.antes();
@@ -482,7 +483,8 @@ function ttGuia(S,o){
   const alBajar=e=>{ clearTimeout(tMan);if(T&&listo&&T.pasos[iP].manten&&!e.target.closest(".boc,.foco"))tMan=setTimeout(()=>{ if(T&&listo)T.pasos[iP].toca(e.target); },GX_LARGA_MS); }, alSoltar=()=>clearTimeout(tMan);
   raiz.addEventListener("pointerdown",alBajar,true);["pointerup","pointercancel"].forEach(n=>raiz.addEventListener(n,alSoltar,true));raiz.addEventListener("contextmenu",e=>{ if(T)e.preventDefault(); });
   raiz.addEventListener("click",alTocar,true);document.addEventListener("keydown",alPulsar,true);
-  const marca=(e,m=4,r=20)=>{ const A=T.aro=mide(e,m,r);ponAro(A);ella.toque();apunta(A);quietud(); };
+  /* Se recuerda lo señalado: si al tocar crece la hoja, `persigue` vuelve a medir y devolvía el aro al del principio del paso. */
+  const marca=(e,m=4,r=20)=>{ T.sena=[e,m,r];const A=T.aro=mide(e,m,r);ponAro(A);ella.toque();apunta(A);quietud(); };
   const empieza=(id,juego,q={})=>{ clearTimeout(tId);T={id,puntos:juego.puntos,pasos:juego.pasos,suelto:q.suelto,capa:undefined,pag:undefined};raiz.classList.add("guia");return pasa(q.desde||0); };
   /* quita la guía sin dejar rastro */
   const recoge=()=>{ G++;T=null;listo=false;clearTimeout(tId);raiz.classList.remove("guia");foco.classList.remove("on");aro.classList.remove("on","ya");bocC.getAnimations().forEach(a=>a.cancel());bocC.style.opacity=0;boc.classList.remove("on");o.abre(undefined); };
@@ -783,7 +785,7 @@ function ttPlan(S,o){
    {n:1,pag:"Plan",capa:"nueva",antes:()=>{ if(ve!=="deudas")plan("deudas",0);pon("nueva",0); },foco:()=>cs("nueva"),x:()=>innerWidth-48,aro:()=>[cs("nueva",".rp4-amt"),cs("nueva",".rpa-grid")],ar:18,am:4,como:"sobre",t:dice("deuda",1),tras:rellena("nueva",4)},
    {n:1,pag:"Plan",antes:()=>{ plan("deudas",1);sube('[data-debt-id="ttcoche"]'); },foco:()=>p('[data-debt-id="ttcoche"]'),m:5,r:20,solo:true,t:di("tt_deu_sale")},
    {n:2,pag:"Gastos",antes:()=>o.gastos({cuota:1}),tocalo:1,foco:()=>$(".tt-gastos .v4-mov"),m:5,r:22,t:di("tt_deu_gasto")},
-   {n:2,pag:"Gastos",capa:"cuota",antes:()=>pon("cuota",0),foco:()=>cs("cuota"),aro:()=>cs("cuota",".tt-deuda"),ar:20,am:4,como:"sobre",solo:true,t:()=>tf("tt_deu_es",{x:t("f_adj_deuda"),y:t("tt_coche")}),
+   {n:2,pag:"Gastos",capa:"cuota",antes:()=>pon("cuota",0),foco:()=>cs("cuota"),x:()=>innerWidth-48,aro:()=>cs("cuota",".tt-deuda"),ar:20,am:4,como:"sobre",solo:true,t:()=>tf("tt_deu_es",{x:t("f_adj_deuda"),y:t("tt_coche")}),
     toca:e=>{ if(e.closest(".tt-deuda")){ pon("cuota",1);ella.toque();return g().marca(cs("cuota",'[data-deuda="0"]'),5,18); }if(e.closest('[data-deuda="0"]')){ pon("cuota",2);return tras_(650); }g().late(); },va:()=>{ pon("cuota",2);tras_(650); }},
    {n:3,pag:"Plan",antes:()=>{ plan("deudas",1);sube(".tt-amort"); },tocalo:1,foco:()=>p(".tt-amort"),m:5,r:20,t:dice("deuda",3)},
    {n:3,pag:"Plan",antes:()=>{ plan("deudas",3);sube(".tt-amort .dbx-res"); },foco:()=>p(".tt-amort .dbx-res"),m:6,r:18,solo:true,t:di("tt_deu_quitas")},
@@ -800,12 +802,109 @@ function ttPlan(S,o){
   function aCuando(){ if(hr()&&+hr().dataset.paso!==2)toque('[data-rp4-fila="2"]'); }
   return {juego,capa,pestana,entra:x=>{ if(x==="Todos")return monta("todos");if(hoja&&hoja.c==="todos")capa("");if(!caja)plan("recibos",0); },cierra,barra:()=>p(".botnav"),fin(){ cierra();capa(""); }};
 }
+/* Tutoriales de «Tu dinero»: las inversiones y preguntarle a la ardilla. Va dentro de `tutoriales.js` (scripts/build-app.mjs).
+   «Tus inversiones» de verdad coge el candado y el Atrás y lee precios de la red: aquí se pinta con sus mismas clases y textos, y datos inventados.
+   El chat, igual: de `chat.js` solo se usa el estilo. Montado, contestaría con los movimientos de quien mira. */
+const ttCasa=()=>TT_BANCOS[2];
+function ttOro(){ return t("met_xau").replace(/ \(.*/,""); }
+/* Quita el signo que llevan dibujado los botones: en una frase estorba. */
+function ttSin(k){ return t(k).replace(/^[^\p{L}]+/u,""); }
+const ttMas=function(n){ return React.createElement("div",{style:{fontSize:11,fontWeight:750,color:"var(--mint)"}},"+"+eur0(n)); };
+/* Fila del bróker: la misma en Cartera y en su pantalla. */
+function ttBroker(v,p,n,abierto){
+  const e=React.createElement;
+  return e("button",{type:"button",className:"v4-mov",style:abierto===undefined?null:{margin:0,border:0,background:"transparent"}},
+    e("div",{className:"tile",style:{background:"transparent",border:"none",padding:0}},ttLogo(ttCasa(),44)),
+    e("div",{className:"nm"},e("div",null,ttCasa()[0]),e("div",{className:"meta"},n===1?t("v4_inv_position"):tf("iv_positions",{n:n}))),
+    e("div",{style:{textAlign:"right",flex:"0 0 auto"}},e("div",{className:"am num"},eur0(v)),ttMas(v-p)),e(I.chev,{className:"chev"+(abierto?" open":"")}));
+}
+function TtCartera(){
+  const e=React.createElement, l=[["d_liquid","mint",1820],["d_invest","blue",2400]];
+  return e("div",{className:"tt-app tt-gastos tt-mes"},e("h1",{className:"v4-title serif"},t("v4_cartera_title")),
+    e("div",{className:"v4-card v4-card-hero"},e("div",{className:"v4-micro"},t("d_networth")),e("div",{className:"serif num cartera-hero-amt"},eur0(4220)),
+      e("div",{className:"v4-stackbar",style:{marginTop:16}},l.map(function(x){ return e("i",{key:x[0],style:{flex:x[2],background:"var(--"+x[1]+")"}}); })),
+      e("div",{className:"v4-legend v4-legend-lineas"},l.map(function(x){ return e("button",{key:x[0],type:"button",className:"v4-legend-btn"},e("b",{style:{background:"var(--"+x[1]+")"}}),e("span",{className:"v4-legend-nom"},t(x[0]))," ",eur0(x[2])); }))),
+    e("div",{className:"tt-carinv"},e("div",{className:"v4-sec-h v4-section-h"},e("span",null,t("v4_inversiones")),e("button",{type:"button",className:"link"},t("v4_all"))),
+      e("div",{className:"v4-card-list"},ttBroker(2400,2200,1))));
+}
+/* `a`: sin alta, o cuántos datos lleva puestos. `oro`: ya guardada. `f`: 0 de hace un rato, 1 leyendo precios, 2 al día. */
+function TtInver({a,oro,f}){
+  const e=React.createElement, fondo=f===2?2431:2400, v=fondo+(oro?1060:0), p=2200+(oro?1000:0), hora=new Date(Date.now()-(f===2?0:108e5)).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"});
+  const campo=function(k,x,sel){ return e("label",{className:"v4-field-label"},t(k),sel?e("select",{className:"af-in"},e("option",null,x)):e("input",{className:"af-in",value:x,readOnly:true})); };
+  const fila=function(n,v_,p_,tipo){ return e("div",{className:"row"+(tipo?" tt-oro":"")},e("div",{className:"rl"},e(LogoInv,{nombre:n,kind:tipo||"fondo",size:38}),e("div",null,e("div",{className:"rname"},n),tipo&&e("div",{className:"rsub"},t("iv_manual")))),
+    e("div",{className:"rval num"},eur(v_),e("div",{className:"rvsub"},"+"+eur0(v_-p_)))); };
+  return e("div",{className:"settings-push v4-investments-push open tt-app tt-inv"},e("div",{className:"settings-push-h"},e("button",{type:"button",className:"back"},"‹"),e("h1",null,t("iv_title"))),
+    e("div",{className:"v4-investments-full"},
+      e("section",{className:"v4-card v4-card-hero",style:{padding:20}},e("div",{className:"v4-micro"},t("iv_now")),
+        e("div",{className:"serif num",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},eur(v)),
+        e("div",{className:"curtoggle",style:{marginTop:12}},["€","$","£"].map(function(c,i){ return e("button",{key:c,type:"button",className:"curbtn"+(i?"":" on")},c); })),
+        e("div",{className:"v4-stackbar",style:{marginTop:16}},e("i",{style:{flex:p,background:"var(--cream)"}}),e("i",{style:{flex:v-p,background:"var(--mint)"}})),
+        e("div",{className:"v4-legend"},e("span",null,e("b",{style:{background:"var(--cream)"}}),tf("iv_put",{amount:eur(p)})),e("span",null,e("b",{style:{background:"var(--mint)"}}),tf("iv_gained",{amount:eur(v-p)}))),
+        e("div",{style:{fontSize:13,fontWeight:750,color:"var(--mint)",marginTop:10}},tf("iv_percent",{pct:"+"+((v/p-1)*100).toFixed(2),upd:tf("iv_updated",{time:hora})}))),
+      e("div",{className:"v4-sec-h tt-donde",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginTop:22}},e("span",null,t("iv_where")),e("button",{type:"button",className:"v4-link-mini"},t(f===1?"iv_refreshing":"iv_refresh"))),
+      a!=null&&e("section",{className:"v4-card tt-alta",style:{padding:16}},e("div",{className:"v4-sec-h",style:{marginBottom:12}},t("iv_add_manual")),campo("iv_broker",ttCasa()[0],true),campo("iv_name",a>0?ttOro():""),
+        e("div",{className:"tt-cuanto",style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:8}},campo("iv_value_field",a>1?"1060":""),campo("iv_cost_field",a>2?"1000":"")),
+        e("div",{className:"curtoggle",style:{marginTop:12}},["€","$"].map(function(c,i){ return e("button",{key:c,type:"button",className:"curbtn"+(i?"":" on")},c); })),
+        e("div",{style:{display:"flex",gap:8,marginTop:14}},["inv_save","inv_cancel"].map(function(k,i){ return e("button",{key:k,type:"button",className:"btn "+(i?"btn-ghost":"btn-primary"),style:{minHeight:44,flex:1}},t(k)); }))),
+      e("div",{className:"v4-card",style:{padding:0,overflow:"hidden",borderColor:"var(--mint-deep)"}},ttBroker(v,p,oro?2:1,true),e("div",{className:"v4-inv-drop",style:{padding:"0 14px 14px"}},fila(t("type_fondo"),fondo,2200),oro&&fila(ttOro(),1060,1000,"metal"))),
+      a==null&&e("button",{type:"button",className:"v4-card tt-mas",style:{width:"100%",minHeight:52,borderStyle:"dashed",background:"transparent",color:"var(--mint)",fontWeight:800}},t("iv_add"))));
+}
+/* El chat. `q`: lo escrito en la caja. `f`: 0 sin preguntar, 1 pensando, 2 contestado. */
+const TT_LIMITE=900, TT_QUEDA=360, TT_DIAS=12;
+function TtChat({q,f}){
+  const e=React.createElement, dia=e("b",null,eur0(TT_QUEDA/TT_DIAS)), si=t("ch_l_si").split("{x}"), p=eurParts(TT_QUEDA);
+  const chips=(f?["ch_q_dinero","ch_q_semana"]:["ch_q_dinero","ch_q_llego","ch_q_semana"]).map(function(k){ return e("button",{key:k,type:"button",className:"ch-chip"},t(k)); });
+  return e("div",{className:"v4-sheet aely-help-sheet ch-hoja"},e("div",{className:"v4-sheet-handle"}),
+    e("div",{className:"aely-help-sheet-h"},e("div",{className:"ch-tit"},e("h1",{className:"serif"},t("help_title")),e("p",{className:"ch-estado"},t(f===1?"ch_mirando":"ch_miro"))),e("button",{type:"button",className:"aely-help-x"},"✕")),
+    e("div",{className:"aely-help-body v4-sheet-body ch-log"+(f?"":" ch-vacia")},
+      f?e("div",{className:"ch-dice"},t("ch_que")):e("div",{className:"aely-help-intro ch-bienv"},e("span",null,t("v4_hola_anon")),e("b",{className:"serif"},t("ch_que"))),
+      f>0&&e("div",{className:"ch-yo ch-entra"},t("ch_q_llego")),
+      f===1&&e("div",{className:"ch-puntos ch-entra"},e("i"),e("i"),e("i")),
+      f===2&&e("div",{className:"ch-resp ch-entra"},e("div",{className:"ch-dice"},si[0],dia,si[1]+" "+tf("ch_l_dias",{n:TT_DIAS})),
+        e("div",{className:"ch-tarj"},e("div",{className:"ch-th"},e("b",null,t("ch_l_titulo")),e("span",null,t("ch_hoy"))),
+          e("div",{className:"ch-cifra"},p.ent,e("span",null,p.sep+p.dec+" "+p.sym)),e("div",{className:"ch-nota"},tf("ch_l_limite",{x:eur0(TT_LIMITE)})))),
+      f!==1&&e("div",{className:"aely-help-topics"},chips,e("button",{type:"button",className:"ch-chip ch-mas"},t("ch_mas")))),
+    e("div",{className:"aely-help-composer"},e("textarea",{className:"v4-bills-search aely-help-q",rows:1,readOnly:true,value:q||"",placeholder:t("ch_escribe")}),e("button",{type:"button",className:"btn btn-primary aely-help-send"},t("help_send"))));
+}
+/* Como `ttPlan`: sus páginas y sus pasos sobre la escena de los tutoriales. */
+function ttDinero(S,o){
+  const {$,quieto,espera,alto,ella}=S, E=React.createElement, di=o.di, dice=o.dice, g=()=>o.g(), pag=p=>$('[data-p="'+p+'"] .tt-car'), en=s=>pag("Inver").querySelector(s);
+  let v={};
+  /* Debajo de lo señalado caben ella y su bocadillo; lo que ya cabe no se mueve. */
+  const sube=(p,s)=>{ const q=pag(p),e=q.querySelector(s);q.scrollTop+=Math.max(0,e.getBoundingClientRect().bottom-(alto()-1.075*g().talla()-150)); };
+  const inver=(x,s)=>{ v=x;o.pinta(pag("Inver"),E(TtInver,x));pag("Inver").scrollTop=0;if(s)sube("Inver",s); };
+  const pon=x=>{ v=Object.assign({},v,x);o.pinta(pag("Inver"),E(TtInver,v)); };
+  const rellena=async vale=>{ for(let a=v.a+1;a<=3;a++){ if(!quieto){ await espera(420);if(!vale())return; }pon({a}); } };
+  /* «Actualizar inversiones»: lee, cambia la cifra y se deja ver antes de acabar */
+  const alDia=async()=>{ if(!g().ocupa()||v.f)return;const id=g().id(),vale=()=>id===g().id()&&S.viva();ella.toque();pon({f:1});await espera(quieto?200:900);if(!vale())return;pon({f:2});g().marca(en(".v4-card-hero"),5,26);await espera(quieto?1200:1500);if(vale())g().avanza(); };
+  /* El chat: `hasta`, lo que tiene que quedar a la vista justo encima de la caja de escribir. */
+  let c={q:"",f:0};
+  const hoja=()=>$('[data-c="chat"] .sube'), ch=s=>hoja().querySelector(s), izq=()=>24+g().talla()*.5;
+  const charla=(x,hasta)=>{ c=x;o.pinta(hoja(),E(TtChat,c));const l=ch(".ch-log"),e=hasta&&ch(hasta);l.scrollTop=0;if(e)l.scrollTop=Math.max(0,e.getBoundingClientRect().bottom+12-l.getBoundingClientRect().bottom); };
+  const teclea=async vale=>{ const x=t("ch_q_llego");while(!quieto&&c.q.length<x.length){ await espera(c.q?42:300);if(!vale()||c.f)return;charla({q:x.slice(0,c.q.length+1),f:0}); }if(!c.f){ charla({q:x,f:0});g().marca(ch(".aely-help-send"),4,18); } };
+  /* Si aún se estaba escribiendo, se acaba de escribir y se manda. */
+  const manda=async()=>{ if(!g().ocupa())return;const id=g().id(),vale=()=>id===g().id()&&S.viva();ella.toque();charla({q:t("ch_q_llego"),f:0});await espera(quieto?120:200);if(!vale())return;charla({q:"",f:1});await espera(quieto?600:1300);if(vale())g().avanza(); };
+  const juego={pregunta:{puntos:4,trae:()=>trozoCarga("chat.js","ChatArdilla"),pasos:[
+   {n:0,pag:"Inicio",tocalo:1,foco:o.ardilla,m:7,r:40,t:dice("pregunta",0)},
+   {n:1,pag:"Inicio",capa:"chat",antes:()=>charla({q:"",f:0}),foco:()=>ch(".aely-help-composer"),aro:()=>ch(".aely-help-q"),m:0,am:4,ar:18,como:"sobre",t:dice("pregunta",1),tras:teclea,toca:e=>e.closest(".aely-help-composer")?manda():g().late(),va:manda},
+   {n:2,pag:"Inicio",capa:"chat",antes:()=>charla({q:"",f:2},".ch-resp"),foco:()=>ch(".ch-resp"),aro:()=>ch(".ch-tarj"),am:3,ar:26,como:"sobre",x:izq,t:dice("pregunta",2)},
+   {n:3,pag:"Inicio",capa:"chat",antes:()=>charla({q:"",f:2},".ch-mas"),foco:()=>ch(".ch-mas"),am:4,ar:18,como:"sobre",x:izq,aro:()=>ch(".ch-mas"),t:dice("pregunta",3),toca:e=>e.closest(".ch-mas")?g().avanza():g().late(),va:()=>g().avanza()}]},
+   inver:{puntos:4,pasos:[
+   {n:0,pag:"Cartera",tocalo:1,antes:()=>sube("Cartera",".tt-carinv"),foco:()=>pag("Cartera").querySelector(".tt-carinv"),m:7,r:22,t:dice("inver",0)},
+   {n:1,pag:"Inver",tocalo:1,antes:()=>inver({f:0},".tt-mas"),foco:()=>en(".tt-mas"),m:6,r:24,t:()=>tf("tt_toca_x",{x:ttSin("iv_add")})},
+   {n:2,pag:"Inver",antes:()=>inver({f:0,a:0},".tt-alta"),foco:()=>en(".tt-alta"),aro:()=>en(".tt-cuanto"),m:6,r:26,am:6,t:dice("inver",2),tras:rellena},
+   {n:2,pag:"Inver",antes:()=>inver({f:0,oro:1},".tt-oro"),foco:()=>en(".tt-oro"),m:6,r:18,solo:true,t:()=>tf("tt_inv_ya",{x:eur0(60)})},
+   {n:3,pag:"Inver",antes:()=>inver({f:0,oro:1},".tt-donde"),tocalo:1,foco:()=>[en(".v4-card-hero"),en(".tt-donde")],aro:()=>en(".tt-donde .v4-link-mini"),m:6,r:28,am:6,ar:16,t:dice("inver",3),va:alDia}]}};
+  return {juego,entra:p=>{ if(p==="Cartera"){ o.pinta(pag(p),E(TtCartera));pag(p).scrollTop=0;o.barraDe(p,"cartera"); } }};
+}
 /* TUTORIALES: la página con sus tarjetas, la hoja de cada uno y los guiados que la app necesita enseñar tocando.
    Los guiados usan la app de verdad donde se puede (tu círculo, el «+») y pantallas de prueba con sus mismas clases donde habría que
    leer el banco o guardar algo. Nada de aquí escribe en el estado: lo único que queda es la lista de hechos, en este aparato.
    PARA AÑADIR UNO: su línea en `ttLista`, su dibujo en `TT_DIB`, su premio en `fiesta` y, si es guiado, sus pasos en `juego`. */
 const TT_HECHOS="micartera_tut_hechos";
 const TT_DIB={
+viaje:'<circle class="a" cx="27" cy="38" r="11.500"/><path class="a" d="M8 84V74a19 19 0 0 1 38 0v10z"/><circle class="b" cx="133" cy="38" r="11.500"/><path class="b" d="M114 84V74a19 19 0 0 1 38 0v10z"/><g transform="rotate(-7 64 46)"><path class="c" d="M53 15h22l-4 9 6 9-6 9 6 9-6 9 4 9-5.500 6-5.500-6-5.500 6-5.500-6z"/><path class="s" d="M60 27h5M60 39h5M60 51h5"/></g><g transform="rotate(7 96 46)"><path class="c" d="M107 15H85l-4 9 6 9-6 9 6 9-6 9 4 9 5.500 6 5.500-6 5.500 6 5.500-6z"/><path class="s" d="M95 27h5M95 39h5M95 51h5"/></g>',
+conoce:'<rect class="c" x="53" y="9" width="54" height="104" rx="12"/><rect class="b" x="61" y="19" width="38" height="18" rx="6"/><rect class="b" x="61" y="42" width="17" height="15" rx="5"/><rect class="b" x="82" y="42" width="17" height="15" rx="5"/><circle class="a" cx="80" cy="77" r="11"/><path class="o" d="M80 72v10M75 77h10"/><path class="l pu" d="M16 80Q24 26 50 27"/><path class="l pu" d="M112 29Q136 32 140 56"/><path class="a" d="M140 62l3.400 8 8 3.400-8 3.400-3.400 8-3.400-8-8-3.400 8-3.400z"/>',
 banco:'<path class="a" d="M20 42L49 22l29 20v5H20z"/><rect class="b" x="26" y="51" width="8" height="22" rx="2"/><rect class="b" x="45" y="51" width="8" height="22" rx="2"/><rect class="b" x="64" y="51" width="8" height="22" rx="2"/><rect class="a" x="19" y="77" width="60" height="7" rx="3"/><path class="l pu" d="M84 60h22"/><rect class="c" x="110" y="18" width="36" height="66" rx="9"/><rect class="a" x="117" y="28" width="22" height="8" rx="4"/><rect class="b" x="117" y="41" width="22" height="8" rx="4"/><rect class="b" x="117" y="54" width="22" height="8" rx="4"/>',
 gasto:'<path class="s" d="M62 34q-6-6 0-12t0-12M78 34q-6-6 0-12t0-12"/><path class="l" d="M94 50h7a9.500 9.500 0 0 1 0 19h-9" style="stroke-width:5"/><path class="a" d="M45 42h50v23a18 18 0 0 1-18 18H63a18 18 0 0 1-18-18z"/><path class="s" d="M38 90h64"/><circle class="c" cx="118" cy="33" r="15"/><path class="l" d="M118 26v14M111 33h14"/>',
 sitio:'<rect class="b" x="16" y="52" width="128" height="36" rx="11"/><circle class="w" cx="42" cy="70" r="11"/><rect class="w" x="69" y="59" width="22" height="22" rx="5"/><path class="w" d="M118 58l13 22h-26z" style="stroke-width:3;stroke:var(--bg-2)"/><circle class="a" cx="42" cy="70" r="7.500"/><rect class="a" x="71" y="10" width="18" height="18" rx="4.500" transform="rotate(9 80 19)"/><path class="l pu" d="M80 35v14"/><path class="a" d="M124 14l10 17h-20z" transform="rotate(-12 124 24)"/>',
@@ -813,10 +912,14 @@ despensa:'<rect class="a" x="55" y="10" width="50" height="12" rx="5"/><rect cla
 subs:'<rect class="c" x="40" y="17" width="80" height="72" rx="13"/><path class="b" d="M53 18.300h54a11.700 11.700 0 0 1 11.700 11.700v5H41.300v-5A11.700 11.700 0 0 1 53 18.300z"/><path class="l" d="M58 10v13M102 10v13" style="stroke-width:4.500"/><circle class="b" cx="56" cy="49" r="6"/><circle class="b" cx="104" cy="49" r="6"/><circle class="b" cx="56" cy="70" r="6"/><circle class="a" cx="80" cy="49" r="8"/><circle class="a" cx="104" cy="71" r="8"/><circle cx="80" cy="71" r="8" style="stroke-width:2.400;stroke-dasharray:4 3.500;stroke:var(--k)"/>',
 recibos:'<path class="c" d="M50 10h54v72l-9-7-9 7-9-7-9 7-9-7-9 7z"/><path class="s" d="M61 26h32M61 38h32M61 50h18"/><circle class="a" cx="108" cy="58" r="17"/><path class="o" d="M100.500 58.500l5.500 5.500 10-11" style="stroke-width:3.600"/>',
 deuda:'<rect class="b" x="20" y="24" width="20" height="62" rx="6"/><rect class="b" x="45" y="38" width="20" height="48" rx="6"/><rect class="b" x="70" y="53" width="20" height="33" rx="6"/><rect class="a" x="95" y="69" width="20" height="17" rx="6"/><path class="l pu" d="M31 14Q76 22 103 58"/><path class="l" d="M131 86V38"/><path class="a" d="M131 37h19l-5.500 8.500L150 54h-19z"/>',
-meta:'<path class="b" d="M10 88L62 27q4-4 8 0l20 24 9-9q4-4 8 0l43 46z"/><path class="a" d="M52 39l10-12q4-4 8 0l10 12-7.500 5-6.500-5-7 5z"/><path class="l" d="M66 25V7"/><path class="a" d="M66 6h20l-6 7 6 7H66z"/><path class="pu" d="M34 86Q62 80 56 66T66 47" style="stroke-width:3;stroke:var(--bg-2)"/>'};
+meta:'<path class="b" d="M10 88L62 27q4-4 8 0l20 24 9-9q4-4 8 0l43 46z"/><path class="a" d="M52 39l10-12q4-4 8 0l10 12-7.500 5-6.500-5-7 5z"/><path class="l" d="M66 25V7"/><path class="a" d="M66 6h20l-6 7 6 7H66z"/><path class="pu" d="M34 86Q62 80 56 66T66 47" style="stroke-width:3;stroke:var(--bg-2)"/>',
+inver:'<rect class="b" x="24" y="66" width="19" height="22" rx="5"/><rect class="b" x="51" y="54" width="19" height="34" rx="5"/><rect class="b" x="78" y="60" width="19" height="28" rx="5"/><rect class="a" x="105" y="40" width="19" height="48" rx="5"/><path class="l" d="M22 50L58 32l28 9 40-26" style="stroke-width:3.600"/><path class="l" d="M113 13l14 1.500-3 13.500" style="stroke-width:3.600"/>',
+pregunta:'<path class="c" d="M44 12h60a16 16 0 0 1 16 16v16a16 16 0 0 1-16 16H64L48 73V60h-4a16 16 0 0 1-16-16V28a16 16 0 0 1 16-16z"/><path class="l" d="M66 30q1-9 9-9t8.500 8q0 6-8.500 9v4" style="stroke-width:4.400"/><circle class="a" cx="75" cy="50" r="3"/><path class="a" d="M104 62h26a12 12 0 0 1 12 12v2a12 12 0 0 1-12 12h-26a12 12 0 0 1-12-12v-2a12 12 0 0 1 12-12z"/><circle class="w" cx="107" cy="75" r="3"/><circle class="w" cx="117" cy="75" r="3"/><circle class="w" cx="127" cy="75" r="3"/>'};
 /* `s` son los pasos de su hoja y, los que se tocan, también lo que dice ella. `min` va en la tarjeta. */
 function ttLista(){
   return [
+    // Es el recorrido de la app (`tour.js`), con sus diez pasos: la tarjeta lo abre y no tiene hoja.
+    {id:"conoce",g:t("tt_g_empezar"),n:t("tt_con_n"),k:"mint",s:Array(10)},
     {id:"banco",g:t("tt_g_empezar"),n:t("tt_banco_n"),k:"blue",q:t("tt_banco_q"),s:[t("tt_banco_1"),tf("tt_banco_2",{a:t("bp_title"),b:t("mb_connect")}),t("tt_banco_3"),t("tt_banco_4"),t("tt_banco_5")]},
     {id:"gasto",g:t("tt_g_dia"),n:t("tt_gasto_n"),k:"tan",q:t("tt_gasto_q"),s:[t("tt_gasto_1"),t("tt_gasto_2"),t("tt_gasto_3"),tf("tt_gasto_4",{x:tf("f_cta_add",{x:""}).trim()})]},
     {id:"sitio",g:t("tt_g_dia"),n:t("tt_sitio_n"),k:"blue",q:t("tt_sitio_q"),s:[t("tt_sitio_1"),tf("tt_sitio_2",{x:t("done").replace(" ✓","")}),t("tt_sitio_3"),t("tt_sitio_4")]},
@@ -827,7 +930,11 @@ function ttLista(){
      mas:[{id:"r-varios",n:t("tt_vs_n"),s:[tf("tt_vs_1",{x:t("rp5_mas")}),tf("tt_vs_2",{x:t("rp5_con_alguien")}),tf("tt_vs_3",{x:t("rp5_tu_parte")})]},{id:"r-meses",n:t("tt_ms_n"),s:[tf("tt_ms_1",{x:t("rp4_t_when")}),t("tt_ms_2")]},
       {id:"r-varia",n:t("tt_va_n"),s:[tf("tt_va_1",{x:t("rp4_variable")})]},{id:"r-pagado",n:t("tt_pg_n"),s:[t("tt_pg_1"),tf("tt_pg_2",{x:t("pr6_ya_pagado_btn")}),tf("tt_pg_3",{x:t("pr6_marcar_a_mano")})]}]},
     {id:"deuda",g:t("tt_g_plan"),n:t("tt_deu_n"),k:"coral",q:t("tt_deu_q"),s:[tf("tt_deu_1",{a:t("v4_plan_deudas"),b:t("mg_anadir")}),t("tt_deu_2"),tf("tt_deu_3",{x:t("f_adj_deuda")}),tf("tt_deu_4",{x:t("da_title")}),tf("tt_deu_5",{x:t("rpt_d_terminadas")})]},
-    {id:"meta",g:t("tt_g_plan"),n:t("tt_met_n"),k:"tan",q:t("tt_met_q"),s:[tf("tt_met_1",{a:t("v4_plan_metas"),b:t("mg_anadir")}),t("tt_met_2"),tf("tt_met_3",{x:t("gl_contribute")}),t("tt_met_4")]}];
+    {id:"meta",g:t("tt_g_plan"),n:t("tt_met_n"),k:"tan",q:t("tt_met_q"),s:[tf("tt_met_1",{a:t("v4_plan_metas"),b:t("mg_anadir")}),t("tt_met_2"),tf("tt_met_3",{x:t("gl_contribute")}),t("tt_met_4")]},
+    {id:"inver",g:t("tt_g_dinero"),n:t("iv_title"),k:"blue",q:t("tt_inv_q"),s:[tf("tt_inv_1",{x:t("iv_title")}),t("tt_inv_2"),t("tt_inv_3"),tf("tt_inv_4",{x:ttSin("iv_refresh")})]},
+    {id:"pregunta",g:t("tt_g_dinero"),n:t("tt_pre_n"),k:"bellota",q:t("tt_pre_q"),s:[t("tt_pre_1"),t("tt_pre_2"),t("tt_pre_3"),tf("tt_pre_4",{x:t("ch_mas")})]},
+    // Sin pasos en `juego`: solo su hoja.
+    {id:"viaje",g:t("tt_g_otros"),n:t("tt_via_n"),k:"coral",q:t("tt_via_q"),s:[tf("tt_via_1",{x:t("pf_shared_row")}),tf("tt_via_2",{x:t("vj_create")}),t("tt_via_3"),tf("tt_via_4",{x:t("vj_tab_saldos")}),t("tt_via_5")]}];
 }
 /* Bancos inventados: un tutorial no enseña marcas ajenas ni parece que ya tengas una cuenta allí. */
 const TT_BANCOS=[["Banco Faro","#3E7FC4"],["Banco Lago","#1F9E8A"],["Caja Olmo","#4E9B4A"],["Banco Brisa","#7A68D8"],["Banco Cometa","#D9783C"]];
@@ -963,8 +1070,9 @@ function ttPaginaHtml(){
   return '<section class="pag" data-p="Tut"><div class="barra-t"><button type="button" class="v" aria-label="'+t("v4_back")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 tabindex="-1">'+t("tt_tit")+'</h1></div>'
     +'<div class="portada"><p>'+t("tt_portada")+'</p><div class="ap"></div></div><div class="avan"><span></span><div><i></i></div></div><div class="grupos"></div></section>'
     +'<section class="pag" data-p="Bancos" aria-hidden="true"></section><section class="pag" data-p="Gastos" aria-hidden="true"><div class="tt-mov"></div></section><section class="pag" data-p="Mes" aria-hidden="true"><div class="tt-mes0"></div></section>'
+    +["Cartera","Inver"].map(function(p){ return '<section class="pag" data-p="'+p+'" aria-hidden="true"><div class="tt-car"></div></section>'; }).join("")
     +["elige","permiso","cat","limite","presu","incluye","nueva","cuota","meta","aporta","pagado"].map(function(c){ return '<div class="capa" data-c="'+c+'"><div class="velo"></div><div class="sube panel tt-hoja"></div></div>'; }).join("")
-    +'<div class="capa" data-c="ficha"><div class="velo"></div><div class="sube panel fic" role="dialog" aria-modal="true"></div></div>'+ttCapas();
+    +'<div class="capa" data-c="ficha"><div class="velo"></div><div class="sube panel fic" role="dialog" aria-modal="true"></div></div><div class="capa" data-c="chat"><div class="velo"></div><div class="sube"></div></div>'+ttCapas();
 }
 /* `d()` son las props al día; `avisa("guia"|"ficha"|"")` dice a React qué cierra Atrás. */
 function ttTutoriales(S,d,avisa){
@@ -977,9 +1085,9 @@ function ttTutoriales(S,d,avisa){
   const raices=new Map(), pinta=(donde_,el)=>{ let r=raices.get(donde_);if(!r)raices.set(donde_,r=ReactDOM.createRoot(donde_,{identifierPrefix:"tt"+raices.size}));ReactDOM.flushSync(()=>r.render(el)); };
   const E=React.createElement, app=s=>document.querySelector(s);
   const bancos=(f,ya)=>pinta($('[data-p="Bancos"]'),E(TtBancos,{f,ya,banco}));
-  const ir=p=>{ pag=p;if(p==="Plan"||p==="Todos")P.entra(p);else P.cierra();$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
+  const ir=p=>{ pag=p;if(p==="Plan"||p==="Todos")P.entra(p);else P.cierra();D.entra(p);$$(".pag").forEach(e=>e.classList.toggle("on",e.dataset.p===p));if(p==="Inicio"){ d().goTab(0);const n=app(".botnav");if(n)n.classList.remove("botnav-hidden");let e=circulo();for(;e&&e!==document.body;e=e.parentElement)if(e.scrollTop)e.scrollTop=0;window.scrollTo(0,0); }
     if(p==="Gastos"){ $(".tt-mov").scrollTop=0;$(".tt-mov").classList.remove("corta");pinta($(".tt-mov"),E(TtGastos));barraDe(p,"gastos"); }else if(p==="Mes"){ mes(0);barraDe(p,"inicio"); } };
-  const circulo=()=>[...document.querySelectorAll(".v4-avatar")].find(e=>{ const x=e.getBoundingClientRect();return x.width>0&&x.left>=0&&x.right<=innerWidth+1; });
+  const aLaVistaDe=s=>[...document.querySelectorAll(s)].find(e=>{ const x=e.getBoundingClientRect();return x.width>0&&x.left>=0&&x.right<=innerWidth+1; }), circulo=()=>aLaVistaDe(".v4-avatar"), ardilla=()=>aLaVistaDe("button.ardilla");
   /* «Gastos» con lo que va cambiando: la categoría del súper y su límite */
   let supCat="otros", limite=0;
   const gastos=v=>pinta($(".tt-mov"),E(TtGastos,{cab:1,v,sup:supCat,lim:limite}));
@@ -1028,10 +1136,10 @@ function ttTutoriales(S,d,avisa){
   const elige=(e,s)=>{ const b=e.closest&&e.closest(s);if(!b)return false;b.click();ella.toque();return true; };
   const eligeBanco=i=>{ banco=TT_BANCOS[i];pinta($('[data-c="elige"] .sube'),E(TtElige,{si:i})); };
   const alDia=async()=>{ if(!g.ocupa())return;const id=g.id();ella.toque();const s=$(".bk-rf svg");if(!quieto){ s.animate([{transform:"none"},{transform:"rotate(360deg)"}],{duration:620,easing:"ease-in-out"});await espera(560); }if(id!==g.id()||!S.viva())return;bancos(1,true);await espera(quieto?200:340);if(id===g.id()&&S.viva())g.avanza(); };
-  const g=ttGuia(S,{ir,abre,barra:()=>pag==="Plan"?P.barra():pag==="Gastos"||pag==="Mes"?$('[data-p="'+pag+'"] .botnav'):pag==="Inicio"?app(".botnav"):null,acaba:(id,r)=>termina(id,r)});
+  const g=ttGuia(S,{ir,abre,barra:()=>pag==="Plan"?P.barra():pag==="Gastos"||pag==="Mes"||pag==="Cartera"?$('[data-p="'+pag+'"] .botnav'):pag==="Inicio"?app(".botnav"):null,acaba:(id,r)=>termina(id,r)});
   const dice=(id,i)=>()=>cual(id).s[i], di=k=>()=>t(k), nace=()=>{ if(!quieto)[...$$(".tt-gastos .v4-mov")].slice(0,2).forEach((e,i)=>e.animate([{opacity:0,transform:"translateY(-14px) scale(.96)"},{opacity:1,transform:"none"}],{duration:380,delay:300+i*260,fill:"backwards",easing:"cubic-bezier(.3,1.35,.5,1)"})); };
   const supermercado=()=>$('.tt-gastos .gx-cat[data-cat="super"]');
-  const P=ttPlan(S,{g:()=>g,pinta,barraEn,di,dice,gastos:o=>{ pinta($(".tt-mov"),E(TtGastos,o)); }});
+  const P=ttPlan(S,{g:()=>g,pinta,barraEn,di,dice,gastos:o=>{ pinta($(".tt-mov"),E(TtGastos,o)); }}), D=ttDinero(S,{g:()=>g,pinta,barraDe,di,dice,ardilla});
   const JUEGO={
   banco:{puntos:5,pasos:[
    {n:0,pag:"Inicio",tocalo:1,foco:circulo,m:7,r:40,t:di("tt_banco_0")},
@@ -1070,7 +1178,7 @@ function ttTutoriales(S,d,avisa){
    {n:3,pag:"Gastos",capa:"incluye",antes:()=>{ if(!pregunta())subs(pregunta,media); },foco:()=>$('[data-c="incluye"] .sube'),aro:()=>$('[data-c="incluye"] .cs-pill'),ar:25,como:"sobre",solo:true,t:()=>tf("tt_subs_marca",{y:TT_INCLUIDAS[0],x:t("save")}),
     toca:e=>{ const b=e.closest(".cs-pill");if(b){ ponInc(b.textContent);return g.marca($('[data-c="incluye"] .cs-btn.p'),4,20); }e.closest(".cs-btn.p")&&inc?g.avanza():g.late(); },va:()=>g.avanza()},
    {n:4,pag:"Gastos",antes:()=>{ inc=inc||TT_INCLUIDAS[0];subs(incluida,media); },foco:incluida,m:5,r:24,t:di("tt_subs_ya")}]}};
-  Object.assign(JUEGO,P.juego);
+  Object.assign(JUEGO,P.juego,D.juego);
   const dib=x=>`<span class="dib"><svg viewBox="0 0 160 98" aria-hidden="true">${TT_DIB[x.id]}</svg></span>`;
   $(".grupos").innerHTML=[...new Set(TUTS.map(x=>x.g))].map(q=>{ const l=TUTS.filter(x=>x.g===q);return`<h2 class="grupo">${q}</h2><div class="rej">${l.map((x,i)=>`<button type="button" class="tu${l.length%2&&i===l.length-1?" ancha":""}" data-tu="${x.id}" style="--k:var(--${x.k})">${dib(x)}<b>${x.n}</b><em>${tf("tt_pasos",{n:JUEGO[x.id]?JUEGO[x.id].puntos:x.s.length})}</em><span class="pil"></span><span class="hec">✓ ${t("tt_hecho")}</span></button>`).join("")}</div>`; }).join("");
   const refresca=()=>{ $$(".tu").forEach(e=>{ const v=hechos.has(e.dataset.tu);e.classList.toggle("hecho",v);e.querySelector(".pil").textContent=t(v?"tt_repetir":"tt_empezar");e.querySelector(".hec").toggleAttribute("hidden",!v); });const n=cuantos();$(".avan span").textContent=tf("tt_avance",{n,m:TUTS.length});$(".avan i").style.transform=`scaleX(${n/TUTS.length})`; };
@@ -1081,7 +1189,8 @@ function ttTutoriales(S,d,avisa){
   const aCasa=async o=>{ ella.baja(120);const y=donde(CASA.e)[1];if(y<0){ ella.pon(CASA);return true; }return ella.ve(CASA,o); };
   /* celebrar al volver: corto, y distinto en cada uno */
   const fiesta={banco:()=>{ corro(["💳","🏦","💶"]);ella.voltereta(); },gasto:()=>{ corro(["☕","🛒","🚌"]);ella.saltitos(); },sitio:()=>{ corro(["🧥","🍻","💊"]);ella.colazo(); },despensa:()=>{ corro(["🌰","🛒","💶"]);ella.voltereta(); },subs:()=>{ corro(["🎬","🎵","☁️"]);ella.saltitos(); },
-   recibos:()=>{ corro(["💡","💧","📱"]);ella.saltitos(); },deuda:()=>{ confeti();ella.voltereta(); },meta:()=>{ corro(["✈️","🎯","🏖️"]);ella.saltitos(); }};
+   recibos:()=>{ corro(["💡","💧","📱"]);ella.saltitos(); },deuda:()=>{ confeti();ella.voltereta(); },meta:()=>{ corro(["✈️","🎯","🏖️"]);ella.saltitos(); },
+   inver:()=>{ corro(["📈","🪙","📊"]);ella.colazo(); },pregunta:()=>{ ella.saluda();ella.feliz(1700);ella.menea(); }};
   const premia=async(id,entra)=>{ const nuevo=!hechos.has(id),e=tarjeta(id),k=++gx;refresca();aLaVista(id);const llega=await aCasa({alto:entra?44:30});if(!S.viva())return;apunta(id);if(k!==gx||g.activo())return;refresca();if(!llega||pag!=="Tut")return;
     if(!quieto)e.animate([{transform:"none"},{transform:"scale(1.045)",offset:.4},{transform:"none"}],{duration:480,easing:"ease-in-out"});if(entra&&fiesta[id])fiesta[id]();else ella.colazo();if(nuevo&&cuantos()===TUTS.length)confeti();
     if(entra&&id==="gasto")d().showToast(t("tt_gasto_fin")); };
@@ -1095,6 +1204,9 @@ function ttTutoriales(S,d,avisa){
   const termina=(id,r)=>{ modo("");ir("Tut");
     // Un pequeño vuelve a la hoja de la que salió, con su marca puesta y a la vista.
     const madre=cual(id).madre;if(madre){ if(r.hecho)apunta(id);refresca();aLaVista(madre);ficha(madre,id);if(r.hecho&&!quieto)ella.colazo();return; }if(r.hecho)return premia(id,true);refresca();aLaVista(id);ficha(id); };
+  /* Se pide antes de irse: si no llega, sigues aquí y no cuenta como hecho. */
+  const conoce=async()=>{ const k=++gx;try{ await trozoCarga("tour.js","TourGuiado"); }catch(e){ if(S.viva()&&k===gx){ if(e.medias)trozoFalta(e,()=>{ if(S.viva()&&k===gx)conoce(); });else d().showToast(t("err_offline")); }return; }
+    if(S.viva()&&k===gx){ apunta("conoce");d().onTour(); } };
   /* dos toques seguidos no abren ni cierran lo que hay debajo */
   const doble=()=>performance.now()-tHoja<350;
   /* la hoja de cada uno: ella se sienta en el borde y mira los pasos. Cada paso se toca */
@@ -1107,7 +1219,7 @@ function ttTutoriales(S,d,avisa){
     modo("");abre(undefined);const e=tarjeta(id);if(e)e.focus({preventScroll:true});return q?premia(id):aCasa({alto:30}); };
   raiz.addEventListener("click",ev=>{ const b=ev.target.closest("button,.velo");if(!b||g.activo())return;
     if(b.closest('[data-c="ficha"]')){ if(b.dataset.paso)cierraFicha(+b.dataset.paso);else if(b.dataset.mini)cierraFicha(b.dataset.mini);else if(b.hasAttribute("data-ver"))cierraFicha("ver");else cierraFicha();return; }
-    if(b.dataset.tu){ if(doble())return;tHoja=performance.now();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
+    if(b.dataset.tu){ if(doble())return;tHoja=performance.now();if(b.dataset.tu==="conoce")return conoce();return hechos.has(b.dataset.tu)||!JUEGO[b.dataset.tu]?(tHoja=0,ficha(b.dataset.tu)):empieza(b.dataset.tu); }
     if(b.closest(".barra-t"))d().onClose(); });
   // Con un aviso de la app encima, Escape y el tabulador son suyos.
   const tecl=ev=>{ if(g.activo()||ev.isComposing||document.querySelector(".askback"))return;if(ev.key==="Escape"){ ev.preventDefault();ev.stopPropagation();capa==="ficha"?cierraFicha():d().onClose(); }else if(ev.key==="Tab")mcTabTrap(ev,capa==="ficha"?F:pTut); };
