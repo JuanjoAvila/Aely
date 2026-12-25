@@ -184,6 +184,7 @@ const steps = [
   ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
   ["ci-base-verde", ["node", "tests/ci-base-verde.test.mjs"]],
   ["beta-rapida", ["node", "tests/beta-rapida.test.mjs"]],
+  ["pesos-e2e", ["node", "tests/pesos-e2e.test.mjs"]],
   ["ci-reparto-e2e", ["node", "tests/ci-reparto-e2e.test.mjs"]],
   ["paso-con-plazo", ["node", "tests/paso-con-plazo.test.mjs"]],
   ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],

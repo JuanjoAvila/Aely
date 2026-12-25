@@ -9,39 +9,13 @@
    Determinista: mismo orden de entrada y mismos pesos → mismo reparto en todas las máquinas, que es
    lo que garantiza que la unión de los N trozos es la suite entera y ningún test corre dos veces. */
 
+import fs from "node:fs";
+
 export const UNIT_SHARDS = 3;
+// Los pasos rápidos no listados siguen en 1 s; scripts/unit-pesos.json se actualiza con scripts/pesos-e2e.mjs.
 export const PESO_DEFECTO = 1;
 /* «ingest-deno» es el bloque de tests Deno (supabase/), que va entero en un trozo. */
-export const PESOS = {
-  "listo-actor": 291,
-  "pull-historico-entero": 209,
-  "sync-memoria": 157,
-  "i18n-bundle": 15, // eran 138: casi todo, el build sin cachés (12/12/2026)
-  "ingest-deno": 120,
-  "beta-veredictos": 102,
-  // Medidos en el run 51588314163: con 90 y sin apuntar, un trozo de la vía rápida pasó de 330 s y se cortó.
-  "auth-disposal-fit": 160,
-  "limite-sugerido": 87,
-  "pull-a-ratos": 31,
-  "plan-traspaso-tabla": 15,
-  "ci-reparto-e2e": 60,
-  "inicio-v42": 54,
-  "ob-iguales-ordinal": 26,
-  "pure-logic-notes": 23,
-  "patrimonio-serie-oraculo": 22,
-  "fin36-debt-madrid-month": 20,
-  "movilidad-categorias": 15,
-  "novedades-idiomas": 14,
-  "hist-book-reference": 14,
-  "beta-tandas-vacias": 14,
-  "auth-disposal": 13,
-  "recibo-invariante": 12,
-  "gemelos-incremental": 12,
-  "backclose-history": 10,
-  "fin04-plan-three-way": 9,
-  "metas-pull-transport": 9,
-};
-
+export const PESOS = JSON.parse(fs.readFileSync(new URL("./unit-pesos.json", import.meta.url), "utf8"));
 /** @param {string} shard «i/N» @returns {{i:number,n:number}|null} (i empieza en 1) */
 export function parseShard(shard) {
   const m = /^(\d+)\/(\d+)$/.exec(shard || "");

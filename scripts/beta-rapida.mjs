@@ -62,17 +62,16 @@ export const E2E_RAPIDA_MAX = 10;
 
 export class ErrorLista extends Error {}
 
-const pesoE2E = (s) => PESOS_E2E[s] ?? PESO_E2E_DEFECTO;
-const pesoNode = (s) => PESOS[s] ?? PESO_DEFECTO;
-
 /** Segundos de reloj de un trozo de e2e: el reparto entre workers, o el spec en serie más largo. */
-function relojE2E(specs) {
-  const enSerie = specs.filter((s) => !E2E_PARALELOS.includes(s)).map(pesoE2E);
-  return specs.length ? ARRANQUE_S + Math.max(specs.reduce((a, s) => a + pesoE2E(s), 0) / WORKERS / OCUPACION, ...enSerie) : 0;
+function relojE2E(specs, pesos = PESOS_E2E, defecto = PESO_E2E_DEFECTO) {
+  const peso = (s) => pesos[s] ?? defecto;
+  const enSerie = specs.filter((s) => !E2E_PARALELOS.includes(s)).map(peso);
+  return specs.length ? ARRANQUE_S + Math.max(specs.reduce((a, s) => a + peso(s), 0) / WORKERS / OCUPACION, ...enSerie) : 0;
 }
 
 /** Las máquinas justas: ninguna de más si el trozo más largo no baja (lo marca un solo fichero). */
-export function trabajosRapidos(plan) {
+export function trabajosRapidos(plan, { pesosE2E = PESOS_E2E, defectoE2E = PESO_E2E_DEFECTO, pesosUnit = PESOS, defectoUnit = PESO_DEFECTO } = {}) {
+  const pesoNode = (s) => pesosUnit[s] ?? defectoUnit;
   const elige = (nombres, max, reloj, pesos, defecto) => {
     let mejor = null;
     for (let n = 1; n <= Math.min(max, nombres.length); n++) {
@@ -83,8 +82,8 @@ export function trabajosRapidos(plan) {
     return mejor;
   };
   const node = [...plan.steps, ...(plan.deno ? ["ingest-deno"] : [])];
-  const u = elige(node, UNIT_SHARDS, (l) => l.reduce((a, s) => a + pesoNode(s), 0), PESOS, PESO_DEFECTO);
-  const e = elige(plan.e2e, E2E_RAPIDA_MAX, relojE2E, PESOS_E2E, PESO_E2E_DEFECTO);
+  const u = elige(node, UNIT_SHARDS, (l) => l.reduce((a, s) => a + pesoNode(s), 0), pesosUnit, defectoUnit);
+  const e = elige(plan.e2e, E2E_RAPIDA_MAX, (l) => relojE2E(l, pesosE2E, defectoE2E), pesosE2E, defectoE2E);
   const trozos = (n) => Array.from({ length: n }, (_, i) => (i + 1) + "/" + n);
   return {
     unit: true, unitShards: trozos(u.n), betaSources: false, bs: [],
@@ -103,7 +102,8 @@ export function cambiaApp(f) {
 }
 /** Scripts que solo prueban o publican: no entran en el bundle. */
 export const HERRAMIENTAS = ["beta-rapida", "suite-verificada", "relevant-tests", "run-tests",
-  "unit-shards", "e2e-shards", "paso-con-plazo", "trozo-cortado"].map((n) => "scripts/" + n + ".mjs");
+  "unit-shards", "e2e-shards", "paso-con-plazo", "trozo-cortado", "pesos-e2e"].map((n) => "scripts/" + n + ".mjs")
+  .concat(["scripts/e2e-pesos.json", "scripts/unit-pesos.json", "scripts/pesos-aplicados.json"]);
 
 function gitDe(raiz) {
   return (...args) => {

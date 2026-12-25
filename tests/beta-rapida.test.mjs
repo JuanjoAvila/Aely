@@ -230,7 +230,7 @@ try {
 
   await t("qué cuenta como tocar la app", () => {
     for (const f of ["src/modules/01-core.js", "src/shell.html", "public/sw.js", "android/app/build.gradle", "supabase/functions/x/index.ts", "scripts/build-app.mjs", "capacitor.config.json", "scripts/uno-nuevo.mjs"]) assert.ok(cambiaApp(f), f);
-    for (const f of ["CHANGELOG.md", "docs/x.png", "tests/x.test.mjs", "e2e/x.spec.mjs", ".github/workflows/beta.yml", "pruebas-beta/1.0.0.json", "scripts/run-tests.mjs"]) assert.ok(!cambiaApp(f), f);
+    for (const f of ["CHANGELOG.md", "docs/x.png", "tests/x.test.mjs", "e2e/x.spec.mjs", ".github/workflows/beta.yml", "pruebas-beta/1.0.0.json", "scripts/run-tests.mjs", "scripts/pesos-e2e.mjs", "scripts/e2e-pesos.json", "scripts/unit-pesos.json", "scripts/pesos-aplicados.json"]) assert.ok(!cambiaApp(f), f);
   });
 
   /* ── ANTI-PROD: un verde rápido no es la suite entera ── */

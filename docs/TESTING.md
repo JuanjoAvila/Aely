@@ -1334,7 +1334,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   dato leído…») recorren todo el registro y solo el de lógica eran 22 de los 38 min en local:
   corren en todos los trozos y cada uno muta solo los alcances que le tocan, con el recuento
   mínimo (561 / 160) contado sobre el total · `e2e` = e2e funcionales; con `--shard` el trozo lo
-  decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`PESOS_E2E`), no el `--shard`
+  decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`scripts/e2e-pesos.json`; un spec nuevo usa la mediana, no 9 s; `scripts/unit-shards.mjs` lee `scripts/unit-pesos.json`, y `node scripts/pesos-e2e.mjs` (o `node scripts/pesos-e2e.mjs --run <id> [--dry-run]` leyendo con `gh` el trabajo `plan` y cada trozo, usando el último intento acabado por trozo) actualiza ambos desde el JSON o los logs de una suite entera contando reintentos y sin bajar ningún peso a menos de la mitad de golpe; solo escribe si la corrida está completa (sobre con `run`, `intento`, `plan`, `previstos` y todos los trozos acabados: un registro suelto, cortado o de un solo trozo no cambia nada), el mismo `run`+`intento` cuenta una sola vez y no se vuelve a aplicar (queda apuntado en `scripts/pesos-aplicados.json`), probado en `tests/pesos-e2e.test.mjs`), no el `--shard`
   de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
   (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
   los de rendimiento, con un worker; desde el 12/12/2026 en dos máquinas (`--shard` reparte ficheros
