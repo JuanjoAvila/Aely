@@ -4226,7 +4226,9 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           return React.createElement("i",{key:x.k,style:{flex:Math.max(0.02,(x.v/sum)*100),background:x.color}});
         })
       ),
-      !sinNada && React.createElement("div",{className:"v4-legend"},
+      // Una línea por cosa a todo el ancho, con el importe a la derecha (lo pidió el dueño, 25/12/2026):
+      // en dos columnas «Bienes» quedaba suelto debajo y las deudas iban en una frase pequeña aparte.
+      !sinNada && React.createElement("div",{className:"v4-legend v4-legend-lineas"},
         parts.map(function(x){
           const on=!!selParts[x.k];
           // Punto y texto, sin cápsula: con ella «Bienes» bajaba solo a otro renglón a 393 y a 360
@@ -4235,13 +4237,18 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           const nada=x.k==="liq"&&totals.ningunSaldo&&!DISP.oculto;
           return React.createElement("button",{key:x.k,type:"button",className:"v4-legend-btn"+(on?"":" off"),
             "aria-pressed":on,onClick:function(){ togglePart(x.k); }},
-            React.createElement("b",{style:{background:x.color}}), x.lab+" "+(nada?"—":eur0(x.v)));
-        })
+            React.createElement("b",{style:{background:x.color}}),
+            React.createElement("span",{className:"v4-legend-nom"}, x.lab), " ",
+            nada?"—":eur0(x.v));
+        }),
+      // Las deudas, la última línea, igual que las demás pero sin botón: no se encienden ni apagan.
+      // Solo con todo encendido (con una selección parcial el total no las descuenta) y solo si hay
+      // deuda: una de cero no se enseña. Mismo eur0 y mismo totals.debtTotal que la frase de antes.
+      allOn && (totals.debtTotal||0)>0 && React.createElement("div",{className:"v4-legend-deuda","data-testid":"cartera-deudas-linea"},
+        React.createElement("b",{style:{background:"var(--coral)"}}),
+        React.createElement("span",{className:"v4-legend-nom"}, t("v4_debts_foot_a")+", "+t("v4_debts_foot_b")), " ",
+        eur0(-(totals.debtTotal||0)))
       ),
-      allOn && !sinNada && React.createElement("div",{style:{marginTop:12,fontSize:13,color:"var(--muted)"}},
-        t("v4_debts_foot_a"),
-        React.createElement("span",{style:{color:(totals.debtTotal||0)>0?"var(--coral)":"var(--text)",fontWeight:700}}, " "+eur0(-(totals.debtTotal||0))+" "),
-        t("v4_debts_foot_b"))
     ),
     React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
