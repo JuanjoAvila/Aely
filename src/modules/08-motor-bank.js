@@ -5042,8 +5042,8 @@ function reciboPagadoCon(st){
    de gasto diario pintaría el importe de más o de menos hasta el siguiente sync (medido:
    1903,71 → 1890,72 con el banco quieto). Se desplaza la base justo lo que cambia el saldo
    pintado, como hace `keepShownAcrossFlows`. Lo que SÍ cambia, a propósito, es el gastado. */
-function conSaldoMostrado(antes, despues){
-  const insumos=function(x){ const i=insumosSaldoGasto(x); return {injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}; };
+function conSaldoMostrado(antes, despues, hoy){
+  const insumos=function(x){ const i=insumosSaldoGasto(x, hoy); return {injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}; };
   const a=insumos(antes), d=insumos(despues);
   let cambia=false;
   const accounts=(despues.accounts||[]).map(function(acc,i){
@@ -5074,12 +5074,14 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
   const id=orig.reciboId, identity=fixedPaymentIdentity(expenseBankOf(orig), orig);
   const e=Object.assign({}, orig); delete e.reciboId;
   const ds=diaMadrid(orig.date), ym=Number(ds.slice(0,4))*12+Number(ds.slice(5,7));
+  let aMano=false;
   const fixed=(s.fixed||[]).map(function(f){
     if(!f || f.id!==id) return f;
     const clave=fixedPaymentClaveDe(f, ym, orig), k=clave==null ? ym : clave, p=f.paymentProofs && f.paymentProofs[k];
     // Con el cargo se va la marca de pagado que dejó, en su mes o en el anterior: el recibo salía pagado sin cargo detrás (24/12/2026).
     const suya=marcaDeCargo(s, f)===identity, prueba=p && p.identity===identity;
     if(!prueba && !suya) return f;
+    aMano=prueba && p.kind==="expense";
     const n=Object.assign({}, f);
     if(prueba){ n.paymentProofs=Object.assign({}, f.paymentProofs); delete n.paymentProofs[k]; }
     if(suya){ delete n.paidYm; delete n.paidDay; }
@@ -5087,7 +5089,12 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
   });
   const sin=Object.assign({}, s, { expenses:s.expenses.map(function(x){ return x===orig ? e : x; }), fixed:fixed },
     reciboNoPon(s, reciboNoClaves(id, reciboNoIdentidad(orig), orig.id), true, ahora||Date.now()));
-  return { state:conSaldoMostrado(s, sin), e:e };
+  const bank=expenseBankOf(orig), diaria=(s.accounts||[]).some(function(a){ return accDaily(a) && a.ent===bank; });
+  /* En una cuenta de solo recibos la fila no resta y enlazarla a mano no tocó el saldo guardado: soltarla tampoco, igual que en
+     `desenlazarCargoAMano`. Bajarlo dejaba 650 de menos al llegar el día del recibo (24/12/2026). Si el banco ya leyó el saldo
+     con el cargo dentro, o el recibo lo casó el motor, se sujeta lo pintado como siempre. */
+  if(!diaria && aMano && saldoLeidoDelBanco(s, bank)<Date.parse(ds)-72e5) return { state:sin, e:e };
+  return { state:conSaldoMostrado(s, sin, diaria ? hoyDelCargo() : undefined), e:e };
 }
 /* «No es este recibo» cuando lo pagó el extracto sin marca en la fila (revisión del 8/11/2026):
    el camino por importe no marca la fila y la prueba BOOK no la quitaba nadie, así que un cargo
@@ -5195,17 +5202,23 @@ function marcarCargosEnlazados(s, y, m, today, soloId, antes){
   return { state:conSaldoDeFila(s, con, antes, subir[0]), subir:subir };
 }
 /* Marcar o desmarcar la fila `x`: si ella movía el saldo, se sujeta al de `antes` del enlace; si no restaba (cuenta de recibos),
-   como siempre. También como siempre donde el móvil aún va por otro mes que el cargo: su saldo es el de ese otro mes y al llegar
-   el día 1 enseñaría dinero que ya no está. Si va por la víspera (el cargo de madrugada visto desde Nueva York), la fila deja de
-   restar hoy y el recibo no empieza hasta mañana: se pone ya la marca que pondría la sincronización, o el saldo guardado baja
-   por ese hueco y mañana vuelve a bajar (24/12/2026). */
+   como siempre. Un cargo de otro mes, también como siempre: ese saldo ya lo lleva dentro. Si el móvil va por la víspera (el cargo de
+   madrugada visto desde Nueva York), la fila deja de restar hoy y el recibo no empieza hasta mañana: se pone ya la marca que pondría
+   la sincronización, o esta noche enseñaría 650 de más (24/12/2026). */
 function conSaldoDeFila(s, con, antes, x){
-  const r=conSaldoMostrado(s, con), hoy=new Date(), ds=diaMadrid(x.date), y=Number(ds.slice(0,4)), m=Number(ds.slice(5,7)), d=recDay(ds);
-  if(!antes || r===con || y!==hoy.getFullYear() || m!==hoy.getMonth()+1) return r;
-  return conSaldoMostrado(antes, d<=hoy.getDate() ? con : Object.assign({}, con, { fixed:con.fixed.map(function(f){
+  const n=new Date(), hoy=hoyDelCargo(), r=conSaldoMostrado(s, con, hoy), ds=diaMadrid(x.date), y=Number(ds.slice(0,4)), m=Number(ds.slice(5,7)), d=recDay(ds);
+  if(!antes || r===con || y*12+m!==fixedHoy().t) return r;
+  return conSaldoMostrado(antes, y!==n.getFullYear() || m!==n.getMonth()+1 || d<=n.getDate() ? con : Object.assign({}, con, { fixed:con.fixed.map(function(f){
     const pd=f.id===x.reciboId ? fixedPaymentDerivedDay(con, fixedPaymentState(con, f, y, m, d)) : null;
     return pd ? Object.assign({}, f, { paidYm:y*12+m, paidDay:pd }) : f;
-  }) }));
+  }) }), hoy);
+}
+/* El día con el que se compara el saldo al enlazar y al deshacer: el de Madrid, que es el que lleva el cargo. Con el del móvil,
+   enlazar en Madrid y deshacer en Nueva York (aún en el mes de antes) sumaba 650 que nadie había quitado: allí el recibo todavía
+   no existía y la fila sí (24/12/2026). Con los dos en el mismo día no cambia nada. */
+function hoyDelCargo(){
+  const n=new Date(), p=madridYmdParts(+n);
+  return p.d===n.getDate() && p.m===n.getMonth()+1 ? undefined : new Date(p.y, p.m-1, p.d, 12);
 }
 /* Los cargos del mes `ym` («2026-12», el de la fila) con los que el Plan da un recibo por pagado él solo: por el
    extracto, su prueba o el nombre. Pagan un recibo de su mes o, cobrados antes, uno del siguiente. La regla es

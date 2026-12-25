@@ -3286,8 +3286,8 @@ const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
 /* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
    ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
    enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
-function ahoraDelSaldo(s){
-  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+function ahoraDelSaldo(s, hoy){
+  const n=hoy||new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
   return s&&s.trAnchor===mkOf(sig) ? sig : n;
 }
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
@@ -3617,7 +3617,8 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    `applyAccountRole` los re-calculaba a mano con copias que divergían: el redondeo de TR salía de
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
-function insumosSaldoGasto(state){
+// `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
+function insumosSaldoGasto(state, hoy){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
   const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
@@ -3626,7 +3627,7 @@ function insumosSaldoGasto(state){
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
-  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
+  const now=new Date(), dia=ahoraDelSaldo(state, hoy), mesSaldo=startOfMonth(dia);
   const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
   const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
   const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
