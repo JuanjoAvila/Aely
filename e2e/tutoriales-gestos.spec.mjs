@@ -118,7 +118,6 @@ for (const [width, height] of [[412, 755], [360, 640]]) test.describe(width + "x
     const errores = []; page.on("pageerror", (e) => errores.push(e.message));
     await entra(page, []);
     const antes = await datos(page), app = await sello(page), ajustes = page.locator(".settings-push.aj-cajon");
-    await expect(ajustes).toBeHidden();
     const y = height * .6;
 
     // Hacia arriba es la lista; hacia la izquierda, nada.

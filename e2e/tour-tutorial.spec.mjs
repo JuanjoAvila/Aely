@@ -4,7 +4,7 @@
  * viene en px de pantalla y left/top se leían antes del zoom. Es la letra que deja la bienvenida, así que se mira aquí siempre. */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
-import { espera, saltaPaseo, saltar } from "./helpers/bienvenida.mjs";
+import { espera, saltar } from "./helpers/bienvenida.mjs";
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 755 }, serviceWorkers: "block", locale: "es-ES" });
 
@@ -78,8 +78,8 @@ test("«Ahora no» y «Saltar»: dice dónde está, no cuenta como hecho y no vu
   await page.waitForTimeout(1200);
   await boc(page).getByRole("button", { name: "Vamos" }).click();
   await page.mouse.click(...await aro(page));
-  await page.waitForTimeout(1200);
-  await saltaPaseo(page);
+  await boc(page).getByRole("button", { name: "Saltar" }).click();
+  await expect(page.locator(".tt")).toHaveCount(0, { timeout: 10_000 });
   await expect.poll(async () => (await guardado(page)).tourSeen).toBe(true);
   expect(await hechos(page)).toEqual([]);
 });
