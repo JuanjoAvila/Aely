@@ -517,9 +517,11 @@ function App(){
         if(active&&ready===savedLang) setLangLoaded(function(n){ return n+1; });
       });
     };
+    // Textos cambiados con la app abierta (`langPackNuevos`): ya están, solo falta repintar.
+    const nuevos=function(){ load(); setLangLoaded(function(n){ return n+1; }); };
     load();
-    window.addEventListener("online",load);
-    return function(){ active=false; window.removeEventListener("online",load); };
+    window.addEventListener("online",load); window.addEventListener("mc-idioma",nuevos);
+    return function(){ active=false; window.removeEventListener("online",load); window.removeEventListener("mc-idioma",nuevos); };
   },[savedLang]);
   CURLANG = langPackReady(savedLang)?savedLang:"es";
   // `<html lang>` fijo en «es» hacía que el lector de pantalla leyera el inglés y el catalán con
@@ -3405,9 +3407,9 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
-  // Las cifras de ahora para «Pregúntame» (`helpSnapAhora`). Va detrás de `budgetMonth` porque tres pruebas del dinero recortan y
-  // ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
-  MC_ASIST.tt=totals;
+  // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
+  // porque tres pruebas del dinero recortan y ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
+  MC_ASIST.tt=totals; MC_ASIST.vista=vista;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
