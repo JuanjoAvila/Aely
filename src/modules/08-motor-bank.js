@@ -8696,10 +8696,7 @@ function billsCuotasEnAno(d, curMonth, curYear){
   return Math.round(a*100)>0?Math.min(12,cuotasQueQuedan(debtBalance(d),a)):12;
 }
 // Día de referencia para mirar si un mes ya está pagado: hoy si es el mes en curso; si no, su último día.
-function billsHoyDe(y, m){
-  const now=new Date();
-  return now.getFullYear()===y&&now.getMonth()+1===m?now.getDate():new Date(y,m,0).getDate();
-}
+function billsHoyDe(y, m){ return fixedHoyDe(y,m); }
 /* Lo que se paga de una deuda en esos doce meses: cada cuota con lo que se le descuenta ese mes, y
    el pago final (`balloon`) si cae dentro (revisión 221, P2-2: un coche con tres cuotas y 4.000 € al
    final sumaba 600 € al año). */
@@ -8783,7 +8780,12 @@ function fixedPaymentDerivedDay(s,status){
 }
 function planSyncDerived(s,prev){
   if(s.fixed===prev.fixed)return s;
-  const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,today=d.getDate(),ym=y*12+m;
+  // El día de Madrid, el del cargo (`fixedMesCargo`): con el del móvil, dos aparatos en husos distintos se quitaban la marca al
+  // sincronizar, y en Canarias o Nueva York el pagado de la noche del 1 se quedaba sin ella (24/12/2026).
+  const d=+new Date(),hoy=madridYmdParts(d),y=hoy.y,m=hoy.m,today=hoy.d,ym=y*12+m;
+  // El saldo pintado sí va por el día del móvil. Si aún no ha llegado al del cargo, la marca no se compensa en `value`: al
+  // llegar lo restaría igual y quedaba el importe de más, también en el otro aparato.
+  const movil=new Date(d),mY=movil.getFullYear(),mM=movil.getMonth()+1,mD=movil.getDate(),fuera=dayKey(movil)!==bankAutoDia(d),antes=new Map();
   const prior=new Map((prev.fixed||[]).map(function(e){return [e.id,e];}));
   const clean=(s.fixed||[]).map(function(e){
     if(prior.get(e.id)===e)return e;
@@ -8797,10 +8799,12 @@ function planSyncDerived(s,prev){
     if(prior.get(e.id)===e)return e;
     const pd=fixedPaymentDerivedDay(state,fixedPaymentState(state,e,y,m,today));
     let next=e;
-    if(pd)next=Object.assign({},e,{paidYm:ym,paidDay:pd});
-    else {
+    if(pd){
+      next=Object.assign({},e,{paidYm:ym,paidDay:pd});
+      if(fuera&&(mY*12+mM!==ym||!fixedPaymentDerivedDay(state,fixedPaymentState(state,e,mY,mM,mD))))antes.set(e.id,e);
+    } else {
       const bs=Number(state.lastBankSync)||0,age=d-bs;
-      if(dayIn(e,m,y)!=null&&dayIn(e,m,y)<=today&&rec.covered[e.id]&&bs>0&&age>=0&&age<=1800000&&dayKey(new Date(bs))===dayKey(d))next=Object.assign({},e,{wait:ym});
+      if(dayIn(e,m,y)!=null&&dayIn(e,m,y)<=today&&+new Date(y,m-1,dayIn(e,m,y))<=d&&rec.covered[e.id]&&bs>0&&age>=0&&age<=1800000&&bankAutoDia(bs)===bankAutoDia(d))next=Object.assign({},e,{wait:ym});
     }
     const old=prior.get(e.id);
     return goalSyncEqual(old,next)?old:next;
@@ -8808,11 +8812,13 @@ function planSyncDerived(s,prev){
   const fixed=goalSyncEqual(rows,prev.fixed)?prev.fixed:goalSyncEqual(rows,s.fixed)?s.fixed:rows;
   // El pull ya eligió las cuentas entrantes: comparar con prev desharía sus cambios
   // legítimos de saldo. Sólo compensamos lo que estas marcas derivadas acaban de mover.
-  return fixed===s.fixed?s:conSaldoMostrado(s,Object.assign({},s,{fixed:fixed}));
+  if(fixed===s.fixed)return s;
+  const con=conSaldoMostrado(s,Object.assign({},s,{fixed:antes.size?fixed.map(function(e){ return antes.get(e.id)||e; }):fixed}));
+  return antes.size?Object.assign({},con,{fixed:fixed}):con;
 }
 function patchFixedById(set, id, p){
   set(function(s){
-    const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,today=d.getDate();
+    const d=new Date(),hoy=madridYmdParts(+d),y=hoy.y,m=hoy.m,today=hoy.d;
     let it=null,previous=null,pagadoPersistido=false;
     const fx=(s.fixed||[]).map(function(e){
       if(e.id!==id) return e;
@@ -8827,10 +8833,10 @@ function patchFixedById(set, id, p){
       // Convertir sólo la prueba válida ANTES del renombrado, en esta misma escritura.
       // Ni el arranque ni el sync rescatan vínculos ya rotos; tampoco cambia el cargo.
       if(p.name!==e.name&&("name" in p)&&n.id===e.id&&fixedPaymentUnique(s,e)){
-        var proofs=null,now=new Date();
+        var proofs=null;
         Object.keys(e.paymentProofs||{}).forEach(function(ym){
           var m=(Number(ym)-1)%12+1,leido=Number(ym)+(fixedPaymentCorrida(s,e,Number(ym))?1:0),Y=Math.floor((leido-1)/12),M=leido-Y*12;
-          var today=Y===now.getFullYear()&&M===now.getMonth()+1?now.getDate():new Date(Y,M,0).getDate();
+          var today=fixedHoyDe(Y,M);
           var q=e.paymentProofs[ym];
           if(!q||q.modelVersion!=null||!occursIn(n,m)||fixedPaymentContract(e,m)!==fixedPaymentContract(n,m)||!fixedPaymentProof(s,e,Y,M,today)) return;
           if(!proofs) proofs=Object.assign({},e.paymentProofs);
@@ -8855,7 +8861,7 @@ function patchFixedById(set, id, p){
 /* La marca del mes tras mover el día o cambiar lo que se cobra. Muta `it` (ya dentro de `n`).
    Compartida con la hoja por pasos para que las dos ediciones decidan lo mismo. */
 function fixedMarcaTrasCambio(n,it,id,d){
-  const y=d.getFullYear(),m=d.getMonth()+1,t=d.getDate();
+  const hoy=madridYmdParts(+d),y=hoy.y,m=hoy.m,t=hoy.d;
   // Una prueba BOOK o un vínculo manual a un gasto del banco protegen la fecha.
   // La prueba expense sin fila local no demuestra su fuente; una notificación tampoco.
   const ym=y*12+m,rec=reconcileBank(n,y,m,t),pd=fixedPaymentDerivedDay(n,fixedPaymentState(n,it,y,m,t));
@@ -8865,9 +8871,9 @@ function fixedMarcaTrasCambio(n,it,id,d){
     delete it.wait;
   } else {
     // Un movimiento antiguo del mes NO demuestra que el banco ya haya informado de hoy. Solo
-    // una sync reciente y del mismo día local puede negar el cobro (Pepegas, 01:06 del 25/9).
+    // una sync reciente y del mismo día (el de Madrid) puede negar el cobro (Pepegas, 01:06 del 25/9).
     const bs=Number(n.lastBankSync)||0,age=d-bs;
-    if(it.paidYm!==ym && dayIn(it,m,y)<=t && rec.covered[id] && bs>0&&age>=0&&age<=1800000&&dayKey(new Date(bs))===dayKey(d)) it.wait=ym;
+    if(it.paidYm!==ym && dayIn(it,m,y)<=t && +new Date(y,m-1,dayIn(it,m,y))<=+d && rec.covered[id] && bs>0&&age>=0&&age<=1800000&&bankAutoDia(bs)===bankAutoDia(+d)) it.wait=ym;
     else delete it.wait;
   }
 }
