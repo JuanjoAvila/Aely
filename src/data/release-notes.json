@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.368",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus Bizum enviados, con su porqué",
+   "en": "The Bizums you send, explained",
+   "ca": "Els Bizum que envies, amb el seu perquè"
+  },
+  "items": {
+   "es": [
+    "Cuando envías un Bizum sin concepto, la app te pregunta una vez para qué fue. Puedes escribirlo o decir que no lo sabes.",
+    "Si pagas a alguien con quien tienes un viaje, o una deuda sin cuota fija, la app te propone apuntarlo ahí y te enseña cómo queda. No se apunta nada hasta que dices que sí, y se puede deshacer.",
+    "Si dos móviles apuntan el mismo pago en sitios distintos, la app avisa y te deja elegir dónde cuenta."
+   ],
+   "en": [
+    "When you send a Bizum with no description, the app asks you once what it was for. You can write it down or say you're not sure.",
+    "If you pay someone you share a trip with, or owe money to with no fixed instalment, the app offers to record it there and shows you the result. Nothing is recorded until you say yes, and you can undo it.",
+    "If two phones record the same payment in different places, the app tells you and lets you choose where it counts."
+   ],
+   "ca": [
+    "Quan envies un Bizum sense concepte, l'app et pregunta un cop per a què va ser. Ho pots escriure o dir que no ho saps.",
+    "Si pagues a algú amb qui tens un viatge, o un deute sense quota fixa, l'app et proposa apuntar-ho allà i t'ensenya com queda. No s'apunta res fins que dius que sí, i es pot desfer.",
+    "Si dos mòbils apunten el mateix pagament en llocs diferents, l'app avisa i et deixa triar on compta."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Envía un Bizum sin concepto y espera a que salga en Gastos. BIEN: la app pregunta una sola vez para qué fue, y lo que escribes sale en el movimiento. MAL: pregunta otra vez por el mismo, o cambia el importe o la categoría.",
+    "Paga a alguien con quien tengas una deuda y entra en Plan → Deudas. BIEN: si la deuda tiene cuota no pregunta nada, porque ya baja con ella; si no tiene cuota, pregunta y solo baja si dices que sí. MAL: baja sola por el Bizum, o baja dos veces.",
+    "Si te lo ha preguntado, di que sí y toca «Deshacer». BIEN: la deuda vuelve a su cifra de antes. MAL: se queda distinta.",
+    "Con un viaje abierto, paga a alguien del viaje y mira sus saldos. BIEN: propone el pago y solo cuenta si dices que sí. MAL: se apunta solo o sale además como gasto del viaje."
+   ],
+   "en": [
+    "Send a Bizum with no description and wait for it to show in Spending. RIGHT: the app asks just once what it was for, and what you write shows on the transaction. WRONG: it asks again about the same one, or changes the amount or the category.",
+    "Pay someone you have a debt with and go to Plan → Debts. RIGHT: if the debt has an instalment it asks nothing, because it already goes down with it; if it has none, it asks and only goes down if you say yes. WRONG: it goes down on its own because of the Bizum, or twice.",
+    "If it asked you, say yes, then tap “Undo”. RIGHT: the debt goes back to its earlier figure. WRONG: it ends up different.",
+    "With a trip open, pay someone on the trip and look at its balances. RIGHT: it suggests the payment and only counts it if you say yes. WRONG: it records it on its own, or also lists it as a trip expense."
+   ],
+   "ca": [
+    "Envia un Bizum sense concepte i espera que surti a Despeses. BÉ: l'app pregunta un sol cop per a què va ser, i el que escrius surt al moviment. MALAMENT: torna a preguntar pel mateix, o canvia l'import o la categoria.",
+    "Paga a algú amb qui tinguis un deute i entra a Pla → Deutes. BÉ: si el deute té quota no pregunta res, perquè ja baixa amb ella; si no en té, pregunta i només baixa si dius que sí. MALAMENT: baixa sol pel Bizum, o baixa dues vegades.",
+    "Si t'ho ha preguntat, digues que sí i toca «Desfer». BÉ: el deute torna a la xifra d'abans. MALAMENT: queda diferent.",
+    "Amb un viatge obert, paga a algú del viatge i mira'n els saldos. BÉ: proposa el pagament i només compta si dius que sí. MALAMENT: s'apunta sol, o surt també com a despesa del viatge."
+   ]
+  }
+ },
+ {
   "v": "4.26.367",
   "d": "2026-12-26",
   "t": {
