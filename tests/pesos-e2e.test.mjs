@@ -363,6 +363,14 @@ t("--run <id>: corrida completa actualiza tablas, apunta la corrida una vez y so
   });
 
   // En seco: calcula cambios pero no escribe nada en disco.
+  // Un gh sin --allow-escape-sequences (2.95) no conoce la opción: se lee igual (25/12/2026).
+  const ghViejo = (args) => {
+    if (args.includes("--allow-escape-sequences")) throw new Error("unknown flag: --allow-escape-sequences");
+    return gh(args);
+  };
+  const rViejo = actualizarDesdeRun({ runId: "77001", repo: "JuanjoAvila/Aely", salidaE2E: tb.fe, salidaUnit: tb.fu, seco: true, gh: ghViejo });
+  assert.equal(rViejo.ok, true, "gh viejo: " + rViejo.motivo);
+
   const rSeco = actualizarDesdeRun({ runId: "77001", repo: "JuanjoAvila/Aely", salidaE2E: tb.fe, salidaUnit: tb.fu, seco: true, gh });
   assert.equal(rSeco.ok, true);
   assert.equal(rSeco.e2eMedidos, 3);

@@ -417,7 +417,18 @@ function ghPorDefecto(args) {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"], // el error ya va en el motivo
   });
+}
+
+/** Los gh nuevos piden permiso para los colores del registro; los de antes no conocen la opción. */
+function leeLogTrabajo(gh, repo, id) {
+  const ruta = "repos/" + repo + "/actions/jobs/" + id + "/logs";
+  try { return gh(["api", "--allow-escape-sequences", ruta]); }
+  catch (e) {
+    if (!/unknown flag/i.test(String(e?.stderr || "") + String(e?.message || ""))) throw e;
+    return gh(["api", ruta]);
+  }
 }
 
 function detectaRepo() {
@@ -555,7 +566,7 @@ export function actualizarDesdeRun({
 
   let planLog;
   try {
-    planLog = gh(["api", "--allow-escape-sequences", "repos/" + repo + "/actions/jobs/" + planEntry.job.id + "/logs"]);
+    planLog = leeLogTrabajo(gh, repo, planEntry.job.id);
   } catch (e) {
     return { ok: false, seco, e2eActualizado: false, unitActualizado: false, e2eMedidos: 0, unitMedidos: 0, motivo: "gh falló al leer el log de «plan»: " + String(e?.message || e) };
   }
@@ -613,7 +624,7 @@ export function actualizarDesdeRun({
     }
     let log;
     try {
-      log = gh(["api", "--allow-escape-sequences", "repos/" + repo + "/actions/jobs/" + job.id + "/logs"]);
+      log = leeLogTrabajo(gh, repo, job.id);
     } catch (e) {
       return "gh falló al leer el log de " + job.name + ": " + String(e?.message || e);
     }
