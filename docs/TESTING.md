@@ -1299,7 +1299,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
     `pruebas-beta/<VERSION>.json`. Los trozos se llaman `rapida unit (i/N)` y `rapida e2e i/N`, sin
     beta-sources ni rendimiento. El reloj no para una beta (25/12/2026): cada trabajo tiene 30 minutos (con
     aviso si pasa de 7) y sus pruebas, 900 s las de Node y 1500 s las e2e, que son para lo que se quede colgado: si se cortan por tiempo se repiten una vez, y dos
-    cortes son rojo. En e2e el segundo intento solo tiene lo que quede de los 12. Un rojo no se repite. Chromium sale de
+    cortes son rojo. El segundo intento solo tiene lo que quede de los 30. Un rojo no se repite. Chromium sale de
     la caché y sin apt: la imagen de GitHub ya trae sus librerías.
     Se corren las listas de **todo** lo que hay desde el **último run verde** que sea ancestro, no solo la
     de ese push: lo que llevaba un push rojo o cancelado se arrastra hasta que salga verde, aunque se borre
@@ -2165,6 +2165,12 @@ Lo corregido en un gasto (23/12/2026): `tests/versiones-gasto.test.mjs` y `tests
 `e2e/sin-sesion.spec.mjs`, con dos móviles y una nube de mentira. Vigilan que lo corregido sin sesión o sin red llegue una vez a la
 nube y al otro móvil, que gane la última corrección, que no se cambie el cargo de otro banco, cuenta o referencia, que otra cuenta
 que entre en el mismo móvil ni lo vea ni se lo lleve, y que dos compras iguales sigan siendo dos. Pesa 815 s y va repartida.
+
+Dos móviles corrigen el mismo gasto con el reloj mal o sin red (25/12/2026): `tests/gastos-relojes.test.mjs` (nube en memoria con su
+reloj y dos móviles con el suyo, de −60 a +60 minutos, en los cuatro órdenes de vuelta) y `e2e/gastos-update-nube.spec.mjs`. Vigilan
+que gane la última corrección, que la nota y las marcas puestas sin red lleguen con ella y que no se pise lo que puso otro móvil.
+También que el reloj cambiado a mano sin red (con la app abierta, en reposo o cerrada) no quite la última corrección, que una
+respuesta lenta o sin hora no lo empeore, y que un recibo enlazado después en otro móvil no se cambie al corregir el importe.
 
 Subir al esconder la app y repetir lo que falla (23/12/2026): `tests/subida-repite.test.mjs` ejecuta el efecto de subida de App con
 reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador con dos móviles y una nube de mentira que se corta, se

@@ -201,6 +201,7 @@ export const PESOS_E2E = {
   "e2e/toque-que-espera.spec.mjs": 23,
   "e2e/informe-mes.spec.mjs": 20,
   "e2e/brokers-perezoso.spec.mjs": 31,
+  "e2e/gastos-update-nube.spec.mjs": 210,
 };
 
 /** Los specs (rutas «e2e/x.spec.mjs») que le tocan al trozo «i/N». Sin shard, todos. */
