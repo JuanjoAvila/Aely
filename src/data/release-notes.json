@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.361",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Tres guías nuevas con la ardilla",
+   "en": "Three new guides with the squirrel",
+   "ca": "Tres guies noves amb l'esquirol"
+  },
+  "items": {
+   "es": [
+    "En Ajustes → Tutoriales hay tres guías más, con datos de prueba: no cambian nada de lo tuyo.",
+    "«Cada gasto en su sitio»: cambiar un gasto de categoría y poner un límite a la que se quiera.",
+    "«Tu presupuesto y la despensa»: poner cuánto gastar al mes, ver cuánto toca al día y usar lo guardado al llegar al límite.",
+    "«Tus suscripciones»: ver cuánto se paga al mes y marcar las que ya incluye el móvil, para no contarlas dos veces."
+   ],
+   "en": [
+    "Settings → Tutorials has three more guides, with sample data: nothing of yours changes.",
+    "“Every expense in its place”: move an expense to another category and set a limit for any category.",
+    "“Your budget and the pantry”: set how much to spend a month, see how much that is per day and use what's been saved when you hit the limit.",
+    "“Your subscriptions”: see what you pay a month and mark the ones your phone plan already includes, so they aren't counted twice."
+   ],
+   "ca": [
+    "A Configuració → Tutorials hi ha tres guies més, amb dades de prova: no canvien res del que és teu.",
+    "«Cada despesa al seu lloc»: canviar una despesa de categoria i posar un límit a la que es vulgui.",
+    "«El teu pressupost i el rebost»: posar quant gastar al mes, veure quant toca al dia i fer servir el que hi ha guardat en arribar al límit.",
+    "«Les teves subscripcions»: veure quant es paga al mes i marcar les que ja inclou el mòbil, per no comptar-les dues vegades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes → Tutoriales, haz «Cada gasto en su sitio». BIEN: la ardilla te lleva paso a paso y al final pone «Hecho». MAL: se para, tapa lo que señala o cambia un gasto tuyo.",
+    "Haz «Tu presupuesto y la despensa». BIEN: al acabar, tu presupuesto de Inicio es el mismo que antes. MAL: ha cambiado.",
+    "Haz «Tus suscripciones». BIEN: ves el calendario de prueba con la barra de abajo en su sitio, y tus suscripciones siguen igual. MAL: algo queda cortado o cambian las tuyas."
+   ],
+   "en": [
+    "In Settings → Tutorials, do “Every expense in its place”. RIGHT: the squirrel takes you step by step and it ends with “Done”. WRONG: it stops, covers what it points at or changes one of your expenses.",
+    "Do “Your budget and the pantry”. RIGHT: when it ends, your budget on Home is the same as before. WRONG: it has changed.",
+    "Do “Your subscriptions”. RIGHT: you see the sample calendar with the bottom bar in its place, and your subscriptions stay the same. WRONG: something is cut off or yours change."
+   ],
+   "ca": [
+    "A Configuració → Tutorials, fes «Cada despesa al seu lloc». BÉ: l'esquirol et porta pas a pas i al final posa «Fet». MALAMENT: s'atura, tapa el que assenyala o canvia una despesa teva.",
+    "Fes «El teu pressupost i el rebost». BÉ: en acabar, el teu pressupost d'Inici és el mateix que abans. MALAMENT: ha canviat.",
+    "Fes «Les teves subscripcions». BÉ: veus el calendari de prova amb la barra de baix al seu lloc, i les teves subscripcions continuen igual. MALAMENT: alguna cosa queda tallada o canvien les teves."
+   ]
+  }
+ },
+ {
   "v": "4.26.360",
   "d": "2026-12-25",
   "t": {
