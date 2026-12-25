@@ -1114,6 +1114,9 @@ ausente, comprueba filtros por dueño/uuid y propagación de errores. No usa dat
 efectivo, otros bancos y round-up— y `tests/hist-pagos-mensuales.test.mjs` (8) la clasificación del
 histórico. `e2e/hist-pagos-mensuales.spec.mjs` cubre lo que el unitario no ve: que marcar tres meses
 del mismo recibo en la pantalla real deje UN fijo. Los tres se ejecutaron en rojo antes del arreglo.
+Desde el 24/12/2026 `efectivo-cierre` cubre también el cierre sin cuenta de gasto diario (y que actualizar no reste meses viejos),
+`tests/efectivo.test.mjs` la tabla del cajero (saca 50, resta 50 en un solo sitio) y el sobre recién creado, y
+`hist-import-dup` y `e2e/hist-pagos-mensuales` deshacer una importación que solo creó recibos.
 Hallazgos aún abiertos: [auditoría del 9/9](briefs/AUDITORIA-CODEX-2026-09-09.md).
 Cola de casos que faltan y aceptación por encargo: [BACKLOG.md](BACKLOG.md), FIN-01 a FIN-08,
 OPS-01/02/06 y seguridad. Una suite verde no sustituye esos ensayos de identidad, restauración,
