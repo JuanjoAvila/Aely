@@ -23,7 +23,8 @@ function mundo(filaMas) {
   const nube = { t: T0 + 60 * MIN, rows: [enTabla(base, filaMas)], estado: { deleted: [], deletedAt: {}, _savedAt: T0 } };
   const iso = () => new Date(nube.t).toISOString();
   function movil(desfase, gastoMas) {
-    const m = { desfase, red: true, ctx: null, cola: { pend: [], fin: Promise.resolve() } };
+    // `dormido`: lo que el teléfono pasó en reposo. Ahí `performance.now()` se para, y la hora no.
+    const m = { desfase, red: true, dormido: 0, abre: nube.t, ctx: null, cola: { pend: [], fin: Promise.resolve() } };
     const caido = { data: null, error: { message: "TypeError: Failed to fetch" } };
     const sb = { auth: { getSession: async () => ({ data: { session: { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
       from(tabla) {
@@ -32,7 +33,7 @@ function mundo(filaMas) {
         const ocupa = (x, yo) => nube.rows.some((r) => r !== yo && Date.parse(r.fecha) === Date.parse(x.fecha) && Number(r.importe) === Number(x.importe) && r.comercio === x.comercio);
         const q = { select: () => q, in: () => q, update(b) { op = "update"; body = b; return q; }, delete() { op = "delete"; return q; }, upsert(b) { op = "upsert"; body = b; return q; }, insert(b) { op = "upsert"; body = b; return q; },
           eq(k, v) { f.push([k, v]); return q; }, is(k, v) { f.push([k, v]); return q; },
-          then(ok, no) { return Promise.resolve().then(() => {
+          then(ok, no) { return m.pide().then(() => {
             if (!m.red) return copy(caido);
             if (tabla !== "expenses") return { data: [], error: null };
             const hit = nube.rows.filter(casa);
@@ -45,12 +46,17 @@ function mundo(filaMas) {
       } };
     const ctx = createLogicSandbox(); ctx.window.supabase = { createClient: () => sb };
     ctx.hora = () => nube.t + m.desfase;
+    ctx.performance = { get timeOrigin() { return m.abre; }, now: () => nube.t - m.abre - m.dormido };
+    // Como en la app: a la nube se va siempre por `mcDatosFetch`, y su respuesta trae la hora.
+    m.pide = async () => { if (m.g) { await m.g.mcDatosFetch(URL_NUBE + "/rest/v1/expenses?select=*", {}).catch(() => {}); await new Promise((r) => setTimeout(r, 0)); } };
+    m.duerme = (min) => { nube.t += min * MIN; m.dormido += min * MIN; };
     ctx.fetch = async () => { if (!m.red) throw new TypeError("Failed to fetch"); const ida = m.ida || 200; nube.t += ida; return m.respuesta = { ok: true, headers: { get: (k) => String(k).toLowerCase() === "date" && !m.sinHora ? new Date(nube.t - ida / 2).toUTCString() : null } }; };
     ctx.window.fetch = ctx.fetch;
     delete ctx.Date; const c = vm.createContext(ctx);
     vm.runInContext("{const D=Date;globalThis.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(hora());}static now(){return hora();}};}", c);
     guion.runInContext(c); m.ctx = c;
-    const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
+    const g = m.g = vm.runInContext("cloud.enabled=()=>true;CONFIG.SUPABASE_URL='" + URL_NUBE + "';({cloud,mcDatosFetch,store,lapidasAlEditar,lapidaPon,expenseDeletionKey,expenseDeletedSet,expenseIsTombstoned,subeEdicionesDeGasto,versionesDeGasto,aplicaVersiones,subeVersion,lapidasUnion,expensesFromRows,expenseIdentityScopes,keepCategoryChoices,mergeExpensesFromCloud,gastoCorregido:typeof gastoCorregido==='function'?gastoCorregido:null,relojDesvio:typeof relojDesvio==='function'?relojDesvio:null,horaNube:typeof horaNube==='function'?horaNube:null,reabre:()=>{if(typeof _relojDesvio!=='undefined')_relojDesvio=null;if(typeof _relojSellos!=='undefined')_relojSellos=null;if(typeof _marcaNube!=='undefined')_marcaNube=new Map();if(typeof _expRowMemo!=='undefined')_expRowMemo=new Map();},notaConfirmada:typeof notaConfirmada==='function'?notaConfirmada:null})", c);
+    m.cierra = () => { m.cola.pend = []; m.abre = nube.t; m.dormido = 0; g.reabre(); };
     m.s = { expenses: [Object.assign({}, base, gastoMas)], deleted: [], deletedAt: {}, _historyOwner: "owner", _savedAt: T0 };
     const set = (x) => { m.s = Object.assign({}, m.s, x, { _savedAt: ctx.hora() }); };
     m.gasto = () => m.s.expenses.find((e) => e.id === ID);
@@ -67,10 +73,10 @@ function mundo(filaMas) {
     m.nota = (texto) => m.pon({ note: texto, noteEdited: true, noteEditAt: ctx.hora(), notePending: true });
     m.sube = () => g.subeEdicionesDeGasto(m.cola);
     // El estado (con las lápidas) y la tabla se leen por separado, y pueden llegar en los dos órdenes.
-    m.estado = async () => { if (!m.red) return; set(g.lapidasUnion(m.s, nube.estado)); nube.estado = copy({ deleted: m.s.deleted, deletedAt: m.s.deletedAt || {}, _savedAt: m.s._savedAt }); };
+    m.estado = async () => { if (!m.red) return; await m.pide(); set(g.lapidasUnion(m.s, nube.estado)); nube.estado = copy({ deleted: m.s.deleted, deletedAt: m.s.deletedAt || {}, _savedAt: m.s._savedAt }); };
     m.lee = async () => {
       if (!m.red) return;
-      await g.mcDatosFetch(URL_NUBE + "/rest/v1/expenses?select=*", {}); await new Promise((r) => setTimeout(r, 0));
+      await m.pide();
       const rows = copy(nube.rows), desde = ctx.hora(), del = g.expenseDeletedSet(m.s), leidas = g.expensesFromRows(rows, "owner");
       let incoming = leidas.filter((e) => !g.expenseIsTombstoned(e, del));
       const clave = new Map(incoming.map((e) => [g.expenseDeletionKey(e), e.id]));
@@ -187,6 +193,66 @@ await test("borrar la cuenta se lleva sus marcas sin subir, y las de otra cuenta
   assert.deepEqual(Object.keys(A.g.store.get("mc_marcas")), ["otro"]);
 });
 
+/* EL RELOJ DEL MÓVIL SE CAMBIA A MANO ESTANDO SIN RED. Con el desvío guardado, quien lo llevaba mal y lo ponía en
+ * hora perdía su corrección. `iba` y `queda` son lo que se separa antes y después del cambio, en minutos. */
+async function cambiaReloj(iba, queda, ultimo, cuando, cierra, mas) {
+  const { reposo, fin, sinHora } = mas || {};
+  for (const orden of [ORDENES[0], ORDENES[2]]) {
+    const w = mundo(), A = w.movil(0), B = w.movil(iba * MIN); B.sinHora = sinHora; await asienta(w, A, B); B.red = false; if (reposo) B.duerme(180);
+    const cambia = () => { w.nube.t += MIN; B.desfase = queda * MIN; if (cierra) B.cierra(); };
+    if (cuando === "antes") cambia();
+    if (ultimo === "A") await B.corrige(15); else { await A.corrige(12); await A.estado(); }
+    w.nube.t += MIN / 2;
+    if (ultimo === "A") { await A.corrige(12); await A.estado(); } else await B.corrige(15);
+    if (cuando === "después") cambia();
+    if (reposo) B.duerme(60); if (fin) B.cierra();
+    w.nube.t += 20 * MIN; await B.vuelve(orden); await asienta(w, A, B);
+    const n = ultimo === "A" ? "12" : "15"; assert.deepEqual(acaba(w, A, B), [n, n, n], `${orden}, gana ${ultimo}`);
+  }
+}
+for (const min of [-60, 60]) {
+  const m = (min > 0 ? "+" : "") + min;
+  for (const cierra of [false, true]) await test(`iba ${m} min, sin red se pone en hora${cierra ? " con la app cerrada" : ""} y corrige: manda la última`, async () => {
+    for (const u of ["A", "B"]) await cambiaReloj(min, 0, u, "antes", cierra); });
+  for (const cierra of [false, true]) await test(`en hora, corrige sin red y después el reloj se va a ${m} min${cierra ? " con la app cerrada" : ""}: manda la última`, async () => {
+    for (const u of ["A", "B"]) await cambiaReloj(0, min, u, "después", cierra); });
+  await test(`con la app abierta y sin red el reloj se va a ${m} min y corrige, o corrige y se pone en hora: manda la última`, async () => {
+    for (const u of ["A", "B"]) { await cambiaReloj(0, min, u, "antes"); await cambiaReloj(min, 0, u, "después"); } });
+}
+
+/* Sin saber cuándo se movió el reloj se decide como antes de medirlo: la corrección que sigue en la cola gana por
+ * subir la última; con la app cerrada, la hora del móvil a secas. Aquí, lo que así ya salía bien. */
+await test("el teléfono en reposo y el reloj cambiado sin red: la última corrección no se pierde", async () => {
+  for (const [iba, queda] of [[0, -60], [0, 60], [-60, 0], [60, 0]]) await cambiaReloj(iba, queda, "B", "antes", false, { reposo: true }); });
+await test("puesto en hora con la app cerrada, y cerrada otra vez antes de volver la red: manda la última", async () => {
+  for (const min of [-60, 60]) for (const u of ["A", "B"]) await cambiaReloj(min, 0, u, "antes", true, { fin: true }); });
+await test("si la nube no dice su hora, la última corrección no se pierde con el reloj 5 min mal", async () => {
+  for (const min of [-5, 5]) await cambiaReloj(min, min, "B", "", false, { sinHora: true }); });
+await test("lo que se da por bueno en la duda nunca queda en el futuro", async () => {
+  const w = mundo(), A = w.movil(0), B = w.movil(0); await asienta(w, A, B); B.red = false; B.duerme(180); B.desfase = 60 * MIN;
+  await B.corrige(15); B.duerme(10); await B.vuelve(); assert.ok(Date.parse(w.nube.rows[0].created_at) <= w.nube.t + 1000);
+  w.nube.t += MIN; await A.estado(); await A.lee(); await A.corrige(12); await asienta(w, A, B); assert.deepEqual(acaba(w, A, B), ["12", "12", "12"]);
+});
+
+/* LA MARCA DE RECIBO SIN SUBIR Y LA QUE PUSO DESPUÉS OTRO MÓVIL: corregir el importe no se la cambia. */
+const ponRecibo = (m, r) => { m.pon({ reciboId: r || undefined }); return m.g.cloud.setExpenseRecibo(m.gasto()); };
+for (const cambio of [12, T19]) for (const cierra of [false, true]) {
+  const como = (cambio === 12 ? "el importe" : "el día") + (cierra ? " (cerrando la app)" : "");
+  const recibos = async (antes, mia, suya, espera, previa) => {
+    const g = Object.assign({}, DE_BANCO, antes ? { reciboId: antes } : {}), w = mundo({ source: FUENTE(antes && "~recibo." + antes) }), A = w.movil(0, g), B = w.movil(0, g); await asienta(w, A, B);
+    if (previa) await ponRecibo(A, previa);
+    A.red = false; await assert.rejects(ponRecibo(A, mia)); w.nube.t += MIN; if (suya !== undefined) await ponRecibo(B, suya);
+    if (cierra) A.cierra(); A.red = true; w.nube.t += MIN; await A.corrige(cambio); await A.vuelve(); await asienta(w, A, B);
+    assert.equal(w.nube.rows[0].source, FUENTE(espera && "~recibo." + espera));
+    // Un móvil que ya la enseñaba la sigue enseñando aunque la nube no la traiga (así era antes): sin marca solo se mira la nube.
+    if (espera) assert.deepEqual([A.vistos()[0].reciboId, B.vistos()[0].reciboId], [espera, espera]);
+  };
+  await test("A enlaza un recibo sin red, B pone otro y A corrige " + como + ": queda el de B", () => recibos(null, "r1", "r2", "r2"));
+  await test("A desenlaza sin red, B pone otro y A corrige " + como + ": queda el de B", () => recibos("r0", null, "r2", "r2"));
+  await test("A cambia el recibo sin red, B lo desenlaza y A corrige " + como + ": queda sin él", () => recibos("r0", "r1", null, null));
+  await test("sin nadie más, lo de A llega al corregir " + como, async () => { await recibos("r2", "r1", undefined, "r1"); await recibos("r2", null, undefined, null); await recibos(null, "r1", undefined, "r1", "r2"); });
+}
+
 const pide = async (m, url) => { const r = await m.g.mcDatosFetch(url || URL_NUBE + "/rest/v1/expenses", {}); await new Promise((ok) => setTimeout(ok, 0)); return r; };
 await test("el desvío se mide, vale sin red y tras cerrar, y la respuesta no se toca", async () => {
   for (const min of [-60, -5, 5, 60]) {
@@ -195,8 +261,15 @@ await test("el desvío se mide, vale sin red y tras cerrar, y la respuesta no se
     m.red = false; await assert.rejects(pide(m)); m.g.reabre(); w.nube.t += 300 * MIN; assert.ok(Math.abs(m.g.horaNube() - w.nube.t) < 1500);
   }
 });
-await test("sin cabecera, con una respuesta lenta, de otra dirección o con el reloj en hora no cambia nada", async () => {
-  for (const [mas, url, desfase] of [[{ sinHora: true }, null, 5], [{ ida: 4000 }, null, 5], [{}, "https://otra.example/rest/v1/x", 5], [{}, URL_NUBE + "/functions/v1/prices", 5], [{}, null, 0]]) {
+await test("una respuesta lenta corrige un reloj que va mal por más de lo que tardó, y la siguiente rápida lo afina", async () => {
+  for (const min of [-5, 5]) for (const ida of [1600, 4000, 20000]) {
+    const w = mundo(), m = Object.assign(w.movil(min * MIN), { ida }); await pide(m);
+    assert.ok(Math.abs(m.g.horaNube() - w.nube.t) <= ida / 2 + 500, `${min} min, ${ida} ms: ${m.g.horaNube() - w.nube.t}`);
+    m.ida = 200; await pide(m); assert.ok(Math.abs(m.g.horaNube() - w.nube.t) < 1500);
+  }
+});
+await test("sin cabecera, de otra dirección o con el reloj en hora (también si la respuesta tarda) no cambia nada", async () => {
+  for (const [mas, url, desfase] of [[{ sinHora: true }, null, 5], [{ ida: 4000 }, null, 0], [{ ida: 20000 }, null, 0], [{ ida: 600000 }, null, 5], [{}, "https://otra.example/rest/v1/x", 5], [{}, URL_NUBE + "/functions/v1/prices", 5], [{}, null, 0]]) {
     const w = mundo(), m = Object.assign(w.movil(desfase * MIN), mas); await pide(m, url);
     assert.equal(m.g.relojDesvio(), 0, JSON.stringify([mas, url])); assert.equal(m.g.horaNube(), w.nube.t + desfase * MIN);
   }

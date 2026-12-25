@@ -2719,6 +2719,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -5443,6 +5475,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -7997,6 +8061,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -9365,6 +9461,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "native": [
@@ -11611,6 +11727,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "native": [
@@ -14165,6 +14301,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -14877,6 +15045,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "auditoria": {
@@ -17266,6 +17454,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -17952,6 +18160,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ]
   },
@@ -21838,6 +22066,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -24282,6 +24542,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -26821,6 +27113,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -30579,6 +30903,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -32160,6 +32516,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -33689,6 +34073,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -35203,6 +35611,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -38302,6 +38730,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -39141,6 +39601,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -41790,6 +42270,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -44650,6 +45162,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -46679,6 +47223,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -49480,6 +50044,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -50220,6 +50816,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ]
   },
@@ -52645,6 +53261,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -55199,6 +55835,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -57684,6 +58352,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -60223,6 +60919,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "native": [
@@ -62732,6 +63460,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -65210,6 +65970,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -68540,6 +69328,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -70715,6 +71535,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -74723,6 +75563,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -77123,6 +77995,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -79433,6 +80325,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -83108,6 +84032,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -85021,6 +85977,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -89332,6 +90308,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -90025,6 +91033,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "edge": [
@@ -91916,6 +92944,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -94837,6 +95897,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -97435,6 +98527,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -99149,6 +100273,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -100851,6 +102007,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -102674,6 +103862,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -104638,6 +105858,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -106112,6 +107364,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -107984,6 +109256,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -110450,6 +111754,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -113549,6 +114873,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -115207,6 +116559,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -117169,6 +118553,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -119562,6 +120978,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -121474,6 +122910,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -123739,6 +125207,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -126897,6 +128397,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -129188,6 +130720,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -131104,6 +132668,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -133333,6 +134929,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -136439,6 +138067,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -140442,6 +142090,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -144648,6 +146328,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -147470,6 +149182,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -149394,6 +151138,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -151401,6 +153177,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -153626,6 +155422,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -155500,6 +157316,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -158615,6 +160463,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "edge": [
@@ -160332,6 +162208,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -162122,6 +164030,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -164004,6 +165944,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -166930,6 +168902,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -170165,6 +172169,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -173028,6 +175064,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -175872,6 +177940,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -178742,6 +180842,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -181136,6 +183268,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -183984,6 +186148,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -186778,6 +188974,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
       }
     ],
     "unidades": true
@@ -189655,6 +191883,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -192620,6 +194880,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -197914,6 +200206,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -201128,6 +203452,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -203798,6 +206154,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -206111,6 +208499,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -208714,6 +211134,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -210922,6 +213374,42 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "edge": [
@@ -213793,6 +216281,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -215973,6 +218493,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -217676,6 +220228,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "native": [
@@ -221345,6 +223929,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -223038,6 +225654,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -226591,6 +229239,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -229369,6 +232049,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -231889,6 +234601,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -235193,6 +237937,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -236730,6 +239506,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -239403,6 +242199,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -242125,6 +244953,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -244147,6 +247007,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -246845,6 +249737,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -248483,6 +251407,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -250638,6 +253594,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -253295,6 +256283,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -256056,6 +259076,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -258582,6 +261634,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -261120,6 +264204,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -264689,6 +267805,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -268282,6 +271430,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -271934,6 +275114,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -275288,6 +278500,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -278951,6 +282195,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -281642,6 +284918,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -285051,6 +288359,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -287192,6 +290532,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -289587,6 +292959,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -291423,6 +294827,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -293697,6 +297133,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -295519,6 +298987,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -298007,6 +301507,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -300248,6 +303780,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -302157,6 +305721,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -305883,6 +309479,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -306990,6 +310618,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
       }
     ],
     "unidades": true
@@ -308432,6 +312080,42 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horasReales"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -311246,6 +314930,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -313769,6 +317481,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_relojDesvio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -316241,6 +319985,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -318836,6 +322612,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -321251,6 +325059,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -324053,6 +327893,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true
@@ -325752,6 +329624,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "mcMiUid"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaSella"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojFijo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSesion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "horaReal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_relojSellos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_marcaNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_expRowMemo"
       }
     ],
     "unidades": true

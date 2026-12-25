@@ -6874,11 +6874,12 @@ function mcDatosFiltro(q, session){
    ponía el reloj del móvil y se comparaba con el `created_at` de la fila: con el reloj 5 minutos atrasado, la
    corrección hecha la última perdía y el gasto volvía al importe de antes. Cada respuesta de la nube trae su
    hora (`Date`): se apunta cuánto se separa la del móvil, y queda guardado para valer sin red y tras cerrar.
-   `Date` viene en segundos enteros: de ahí el medio segundo de más. Una respuesta lenta no dice en qué momento
-   se firmó y se descarta. Por menos de un segundo no se toca: es el error de la medida, y un reloj en hora se
-   queda exactamente como estaba. Con eso, dos móviles se separan menos que `VERSION_MARGEN_MS`. */
+   `Date` viene en segundos enteros: de ahí el medio segundo de más. Por menos de un segundo no se toca: es el
+   error de la medida, y un reloj en hora se queda exactamente como estaba. Con eso, dos móviles se separan menos
+   que `VERSION_MARGEN_MS`. Una respuesta lenta no dice en qué momento se firmó: solo cuenta si la diferencia pasa
+   de lo que tardó, que entonces la corrección siempre acerca, y la siguiente rápida la afina. */
 const RELOJ_IDA_MAX=1500, RELOJ_RUIDO=1000;
-let _relojDesvio=null;
+let _relojDesvio=null, _relojSellos=null;
 function relojDesvio(){
   if(_relojDesvio===null) _relojDesvio=Number(store.get("mc_reloj"))||0;
   return _relojDesvio;
@@ -6888,11 +6889,54 @@ function horaNube(){ return Date.now()+relojDesvio(); }
 function relojMide(res, salida){
   try{
     const llega=Date.now(), ida=llega-salida, nube=Date.parse(res.headers.get("date"));
-    if(!Number.isFinite(nube)||ida<0||ida>RELOJ_IDA_MAX) return;
-    const desvio=Math.round(nube+500-(salida+llega)/2);
-    if(Math.abs(desvio-relojDesvio())<=RELOJ_RUIDO) return;
-    _relojDesvio=desvio; store.set("mc_reloj",desvio);
+    if(ida<0) return;
+    if(!Number.isFinite(nube)) return relojRepasa(llega,true);
+    const desvio=Math.round(nube+500-(salida+llega)/2), lenta=ida>RELOJ_IDA_MAX;
+    if(Math.abs(desvio-relojDesvio())>RELOJ_RUIDO+(lenta?ida:0)){ _relojDesvio=desvio; store.set("mc_reloj",desvio); }
+    else if(lenta) return;
+    relojRepasa(llega);
   }catch(e){}
+}
+/* LA HORA PUESTA SIN RED ES PROVISIONAL (25/12/2026). El desvío guardado deja de valer si el reloj del móvil se
+   cambia sin conexión: quien lo llevaba mal y lo ponía en hora perdía su corrección, y antes de medir el desvío no.
+   Cada hora puesta aquí se apunta (`mc_sellos`: hora dada → reloj, desvío, tiempo de la sesión y, si es de una
+   corrección, qué sesión) y la primera medida la repasa. Con el desvío igual, valía. Si cambió, el tiempo de la
+   sesión dice si el reloj se movió antes o después. Con el teléfono en reposo ese tiempo se para y con la app
+   cerrada se pierde: entonces no se sabe, y se decide como antes de medir relojes. Una corrección que sigue en la
+   cola ganaba por subir la última: la más tardía de las dos posibles, sin pasar de ahora. Lo demás se comparaba
+   con la hora del móvil: la del medio entre los dos desvíos y ninguno, que nunca se aleja más que ella. */
+function relojFijo(){ return typeof performance!=="undefined"&&performance.now?performance.now():NaN; }
+function relojSesion(){ return typeof performance!=="undefined"&&performance.timeOrigin||0; }
+function relojSellos(){ return _relojSellos||(_relojSellos=store.get("mc_sellos")||{}); }
+function horaSella(edicion){
+  const crudo=Date.now(), d=relojDesvio(), todos=relojSellos();
+  todos[crudo+d]=[crudo,d,relojFijo(),edicion?relojSesion():0];
+  Object.keys(todos).slice(0,-100).forEach(function(k){ delete todos[k]; });
+  store.set("mc_sellos",todos);
+  return crudo+d;
+}
+// `sinHora`: la nube contestó sin decir la suya. No hay con qué medir, y la corrección en cola toma la de subirla.
+function relojRepasa(ahora, sinHora){
+  const todos=relojSellos(), nuevo=relojDesvio(), cerca=function(a,b){ return Math.abs(a-b)<=5000; };
+  let toca=false;
+  Object.keys(todos).forEach(function(k){
+    const x=todos[k]; if(!Array.isArray(x)) return;
+    const d=x[1], va=ahora-x[0], sesion=relojFijo()-x[2], enCola=x[3]&&x[3]===relojSesion();
+    if(sinHora){ if(enCola){ todos[k]=ahora+nuevo; toca=true; } return; }
+    toca=true;
+    if(Math.abs(nuevo-d)<=RELOJ_RUIDO) delete todos[k];
+    else if(cerca(va,sesion)) todos[k]=x[0]+nuevo;
+    else if(cerca(va+nuevo-d,sesion)) todos[k]=x[0]+d;
+    else todos[k]=enCola?Math.min(x[0]+Math.max(d,nuevo),ahora+nuevo):x[0]+[d,nuevo,0].sort(function(a,b){ return a-b; })[1];
+  });
+  if(toca) store.set("mc_sellos",todos);
+}
+// La hora ya repasada de una corrección o una lápida puesta aquí. La de otro móvil, o una que valía, como viene.
+function horaReal(t){ const x=relojSellos()[t]; return typeof x==="number"?x:t; }
+function horasReales(at){
+  const out=Object.assign({},at);
+  Object.keys(out).forEach(function(k){ out[k]=horaReal(out[k]); });
+  return out;
 }
 // Va como `global.fetch` del cliente: así la cabecera llega a tablas, RPC y `functions.invoke`.
 // Los móviles con versión vieja no la mandan y la RLS les enseña solo lo suyo (sin mezclar).
@@ -7392,7 +7436,7 @@ const cloud = (function(){
       if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb)||!await misma())return null;
       // La categoría y «no tarjeta» solo si esta edición las cambió (marcar como ingreso): lo que otro móvil
       // puso mientras tanto no se pisa.
-      const patch={fecha:upd.date,importe:upd.amount,comercio:upd.merchant||"",created_at:new Date(hora||horaNube()).toISOString()};
+      const patch={fecha:upd.date,importe:upd.amount,comercio:upd.merchant||"",created_at:new Date(horaReal(hora)||horaNube()).toISOString()};
       // También si la nube se quedó con otra (un cambio de categoría que no llegó): el alta de antes
       // escribía la fila entera con la categoría de aquí.
       // O si el renombre del banco dejó la categoría pendiente de subir (`expenseEditPending`): el alta de
@@ -9153,7 +9197,7 @@ function lapidasTope(deleted, at){
    móvil atrasado perdería contra un «Deshacer» del otro. → {deleted, deletedAt} para el estado. */
 function lapidaPon(s, key, ahora){
   const at=Object.assign({}, s&&s.deletedAt);
-  at[key]=Math.max(ahora||horaNube(), (at[key]||0)+1);
+  at[key]=Math.max(ahora||horaSella(), (at[key]||0)+1);
   return lapidasTope(pushDeleted(s&&s.deleted, key), at);
 }
 /* Levanta la lápida de `key` («Deshacer», o editar un gasto hasta dejarlo como uno que ya se
@@ -9161,7 +9205,7 @@ function lapidaPon(s, key, ahora){
    → {deleted, deletedAt} */
 function lapidaLevanta(s, key, ahora){
   const at=Object.assign({}, s&&s.deletedAt);
-  at[key]=Math.max(ahora||horaNube(), (at[key]||0)+1);
+  at[key]=Math.max(ahora||horaSella(), (at[key]||0)+1);
   return lapidasTope(((s&&s.deleted)||[]).filter(function(k){ return k!==key; }), at);
 }
 /* La corrección (importe o día) con la hora en que se hace, que es la misma de la lápida de su clave vieja. Viaja con
@@ -9169,15 +9213,29 @@ function lapidaLevanta(s, key, ahora){
 function gastoCorregido(s, orig, upd){
   if(upd.amount===orig.amount&&upd.date===orig.date) return upd;
   const k=expenseDeletionKey(orig);
-  return Object.assign({},upd,{corregidoAt:Math.max(horaNube(), (((s&&s.deletedAt)||{})[k]||0)+1)});
+  return Object.assign({},upd,{corregidoAt:Math.max(horaSella(true), (((s&&s.deletedAt)||{})[k]||0)+1)});
 }
 /* LO QUE SE LE PUSO A UN GASTO Y NO LLEGÓ A LA NUBE (25/12/2026): la marca de recibo y la de repetido se suben
    una sola vez. Sin red se quedaban aquí, y solo llegaban si luego se corregía el gasto, porque el alta escribía
    la fila entera. Ahora consta en el móvil qué falta por subir y la corrección lo lleva; lo que no consta pudo
-   cambiarlo otro móvil y no se toca. Sin `v`, la nube ya lo tiene. `de` es la cuenta: al borrarla se van las suyas. */
+   cambiarlo otro móvil y no se toca. Sin `v`, la nube ya lo tiene. `de` es la cuenta: al borrarla se van las suyas.
+   Del recibo se guarda además lo que la nube podía tener al ponerlo (`antes`: lo leído, lo subido desde aquí y lo que
+   quedó a medias). Si luego trae otro, lo puso otro móvil después y manda: antes, corregir el importe se lo cambiaba.
+   Sin haber leído la nube en esta sesión no consta, y la marca se sube como siempre. */
+let _marcaNube=new Map();
 function marcaSinSubir(id, campo, v){
-  const todas=store.get("mc_marcas")||{}, suya=Object.assign({de:mcMiUid},todas[id]);
-  if(v===undefined){ if(!(campo in suya)) return; delete suya[campo]; } else suya[campo]=v;
+  const todas=store.get("mc_marcas")||{}, suya=Object.assign({de:mcMiUid},todas[id]), recibo=campo==="reciboId";
+  if(v===undefined){
+    if(!(campo in suya)) return;
+    if(recibo){ _marcaNube.set(id,suya[campo]); delete suya.antes; }
+    delete suya[campo];
+  }else{
+    if(recibo){
+      const leida=_expRowMemo.get(id), antes=(suya.antes||[]).concat(campo in suya?[suya[campo]]:[],leida?[leida.e.reciboId||null]:[],_marcaNube.has(id)?[_marcaNube.get(id)]:[]);
+      if(suya.antes||leida||_marcaNube.has(id)) suya.antes=Array.from(new Set(antes));
+    }
+    suya[campo]=v;
+  }
   const out=Object.assign({},todas); delete out[id];
   if(Object.keys(suya).length>1) out[id]=suya;
   Object.keys(out).slice(0,-100).forEach(function(k){ delete out[k]; });   // las 100 últimas
@@ -9187,7 +9245,7 @@ function marcaSinSubir(id, campo, v){
 function marcasDeEdicion(upd, nube, catPend){
   const p=(store.get("mc_marcas")||{})[upd.id]||{}, out={};
   // Una marca por gasto: si la nube dice que ya es cuota o aportación, el recibo no se escribe (`setExpenseRecibo`).
-  if("reciboId" in p&&(upd.reciboId||null)===p.reciboId&&(nube.reciboId||null)!==p.reciboId&&!nube.debtId&&!nube.goalId) out.reciboId=p.reciboId;
+  if("reciboId" in p&&(upd.reciboId||null)===p.reciboId&&(nube.reciboId||null)!==p.reciboId&&(!p.antes||p.antes.indexOf(nube.reciboId||null)>=0)&&!nube.debtId&&!nube.goalId) out.reciboId=p.reciboId;
   if("possibleDup" in p&&!!upd.possibleDup===p.possibleDup&&!!nube.possibleDup!==p.possibleDup) out.possibleDup=p.possibleDup;
   // Sacarlo de «Deudas» le quita también la cuota, como `setExpenseCat`; si no, la siguiente lectura la devolvía.
   if(catPend&&nube.debtId&&!upd.debtId&&upd.category!=="deudas") out.debtId=out.debtManual=null;
@@ -9371,7 +9429,7 @@ function versionesDeGasto(s, faltan, rows){
      por repetida: borrar antes la fila vieja dejaba a la nube sin el gasto (Chatin, 24/12/2026). No se toca nada. */
   const ocupada=function(e,fila){ return (rows||[]).some(function(r){ return !!r&&r.id!==e.id&&r.user_id===fila.user_id
     &&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===Number(e.amount)&&(r.comercio||"")===(e.merchant||""); }); };
-  const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
+  const at=horasReales(s&&s.deletedAt), puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
   cand.forEach(function(e){
     const fila=porId.get(e.id), nacio=fila?Date.parse(fila.created_at):NaN;
     if(!fila||fila.comercio==null||!Number.isFinite(nacio)) return;
@@ -9383,7 +9441,7 @@ function versionesDeGasto(s, faltan, rows){
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
       const quitada=Math.max.apply(null,claves.map(function(k){ return at[k]||0; }));
-      if(quitada>nacio&&!ocupada(e,fila)) out.cambia.push(Object.assign(par,{hora:e.corregidoAt||quitada}));
+      if(quitada>nacio&&!ocupada(e,fila)) out.cambia.push(Object.assign(par,{hora:horaReal(e.corregidoAt)||quitada}));
       return;
     }
     // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
@@ -9392,7 +9450,7 @@ function versionesDeGasto(s, faltan, rows){
     if(!isManualExpenseSource(e.source)||!isManualExpenseSource(vieja.source)) return;
     const cifra=function(k){ return k.split("|").slice(0,2).join("|"); }, mia=cifra(keyOfExpense(e));
     if(cifra(keyOfExpense(vieja))===mia) return;
-    let hora=e.corregidoAt||0;
+    let hora=horaReal(e.corregidoAt)||0;
     if(!hora) puestas.forEach(function(k){ if(at[k]>hora&&k.endsWith("|"+e.id)&&cifra(k)!==mia) hora=at[k]; });
     if(!hora) return;
     if(hora<=nacio+VERSION_MARGEN_MS) out.pierde.push(e); else if(!ocupada(e,fila)) out.gana.push(Object.assign(par,{hora:hora}));
@@ -9497,7 +9555,7 @@ function lapidasUnion(local, nube){
   const na=(local&&local.deleted)||[];
   // Las lápidas llevan la hora del servidor y `_savedAt` la de este móvil: se pasa a la misma para compararlas.
   // La del estado de la nube la puso otro móvil, con un desvío que aquí no se sabe: se queda como viene.
-  const u=unionPorHora(na, local&&local.deletedAt, nube&&nube.deleted, nube&&nube.deletedAt, local&&local._savedAt&&local._savedAt+relojDesvio(), nube&&nube._savedAt);
+  const u=unionPorHora(na, horasReales(local&&local.deletedAt), nube&&nube.deleted, horasReales(nube&&nube.deletedAt), local&&local._savedAt&&local._savedAt+relojDesvio(), nube&&nube._savedAt);
   // Lo que solo trae la nube, delante: el tope corta por ahí y no por lo último de este móvil.
   const mias={}; na.forEach(function(k){ mias[k]=1; });
   const out=lapidasTope(u.lista.length>DELETED_MAX ? u.lista.filter(function(k){ return !mias[k]; }).concat(u.lista.filter(function(k){ return mias[k]; })) : u.lista, u.at);
@@ -40701,7 +40759,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="a6de04e10185a6d15867c60f0c340bee49599d2c674e35ba093593f9f7afb4de";
+var _rnSha="25f5a7b157b48565549dc0fe57d730699933dde1f3897ef3e573e4429cb3cbd9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
