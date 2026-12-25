@@ -23,6 +23,12 @@ const gastosNube = (nube, id) => (nube.tablas.expenses || []).filter((r) => r.us
 const idDe = (nube, mail) => nube.usuarios.get(mail).id;
 
 async function lista(page) { await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 }); }
+// Al cerrarse, la hoja deshace su entrada del historial con un «atrás» que acaba un poco después: si se recarga en medio,
+// ese «atrás» corta la recarga (net::ERR_ABORTED). Falló a la primera en la 357 y dos veces seguidas en la 359.
+async function hojaCerrada(page) {
+  await expect(page.locator(".v4-exp-sheet")).toHaveCount(0);
+  await page.waitForFunction(() => !_mcBackPending && !(history.state && history.state.mcOverlay));
+}
 async function recarga(page) { await page.waitForTimeout(800); await page.reload(); await lista(page); await page.waitForTimeout(3500); }
 async function cierraAvisos(page) { await page.getByRole("button", { name: /^(Entendido|Got it|D'acord)$/i }).first().click({ timeout: 1500 }).catch(() => {}); }
 async function alta(page, mail) {
@@ -521,7 +527,7 @@ test("entrar con hojas por ensayar de la cartera sin cuenta las tira, y la carte
   await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 12);
   await expect.poll(async () => importes(await local(page))).toEqual([12]);
   await page.addInitScript(() => { window.__dedo = (n) => { const e = new Event(n ? "touchstart" : "touchend"); e.touches = Array(n).fill({}); window.dispatchEvent(e); }; });
-  await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
+  await hojaCerrada(page); await page.reload(); await lista(page); await page.evaluate(() => window.__dedo(1));
   await cierraAvisos(page); await pestana(page, "gastos");
   await expect.poll(() => page.evaluate(() => _mcEnsayos.length), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.evaluate(() => { window.__viejos = _mcEnsayos.slice(); });
