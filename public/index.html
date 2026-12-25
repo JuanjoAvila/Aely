@@ -39583,20 +39583,20 @@ function pagoDecNuevaEntre(antes,despues,bankId){
   const prev={}; (antes&&antes.reciboNo||[]).forEach(function(k){ prev[String(k)]=1; });
   return pagoDecDe(despues,bankId).find(function(x){ return !prev[x.k]; })||null;
 }
-/* Devuelve `cent` céntimos a la deuda y recalcula si sigue liquidada y su plazo con el saldo que queda. */
-function deudaDevuelve(x,cent,antes){
-  let nd=Object.assign({},x,{value:+((Number(x.value)||0)+cent/100).toFixed(2)});
-  if(antes){
-    if("balloon" in antes&&!("balloon" in nd)) nd.balloon=antes.balloon;
-    if("restoDe" in antes&&!("restoDe" in nd)) nd.restoDe=antes.restoDe;
-  }
-  if(nd.settledAt&&debtBalance(nd)>0.005){
-    delete nd.settledAt;
-    if(antes&&antes.months!=null&&!antes.settledAt) nd.months=antes.months;
-    else if(nd.months!=null){
-      const paid=debtCuotasDesdeAncla(nd), am=debtAmort(nd);
-      if(paid<nd.months&&Math.round(am*100)>0){ const rem=debtBalance(nd), n=cuotasQueQuedan(rem-(nd.balloon||0),am); nd.months=paid+(n>0?n:(nd.balloon>0?1:0)); }
-    }
+/* Devuelve `cent` céntimos a la deuda. Al descontarlos se le recortó el plazo (`deudaAmortizada`), así que vuelve también:
+   las cuotas que suma el saldo del ancla. Sin eso, 1.200 en 12 volvía con 10 cuotas y se quedaba debiendo 200 para
+   siempre (encargo 367b). Con el plazo ya agotado al pagar no se recortó nada y no se toca: lo dice `restoDe`, o la
+   fecha en que se liquidó. El pago final que borró una liquidación entera no se puede deducir: no se inventa. */
+function deudaDevuelve(x,cent){
+  if(!(cent>0)) return x;
+  const nd=Object.assign({},x,{value:+((Number(x.value)||0)+cent/100).toFixed(2)}), am=debtAmort(nd);
+  if(nd.settledAt&&debtBalance(nd)+cent/100>0.005) delete nd.settledAt;
+  const fin=x.settledAt?madridYmdParts(Date.parse(x.settledAt)):null;
+  const agotado=(x.restoDe!=null&&vjCents(x.restoDe)===vjCents(x.value))||(fin&&typeof x.asOf==="number"&&x.months<fin.y*12+fin.m-1-x.asOf);
+  if(nd.months!=null&&!agotado&&vjCents(am)>0){
+    const n=cuotasQueQuedan(nd.value-(nd.balloon||0),am);
+    // La última se lleva el redondeo: 600,03 en cuotas de 50 son 12, no 13.
+    if(n>0) nd.months=n>1&&debtUltimaAjuste(Object.assign({},nd,{months:n-1}))!=null?n-1:n;
   }
   return nd;
 }
@@ -39873,9 +39873,7 @@ function pagoConflictoFoto(state, bankId){
         estado:estado, elegible:elegible, hasLive:hasLive, cent:cent
       };
       if(elegible&&hasLive){
-        const rev=deudaDevuelve(d,cent);
-        item.revertValue=rev.value; item.revertSaldo=vjCents(debtBalance(rev));
-        item.revertSettledAt=rev.settledAt||null; item.revertMonths=rev.months!=null?rev.months:null;
+        item.revertSaldo=vjCents(debtBalance(deudaDevuelve(d,cent)));
       }
       if(elegible&&!hasLive&&importe>0){
         // Con cuota viva el cargo ya está contado: elegirla cierra el aviso y su saldo no se mueve.
@@ -39963,11 +39961,8 @@ function pagoConflictoGuardar(state, foto, eleccion, ahoraOpt){
     if(acc==="dejar"){ estado="pend"; return; }
     if(df.tipo==="d"){
       debts=debts.map(function(d){
-        if(!d||String(d.id)!==df.id) return d;
-        const nd=Object.assign({},d,{value:df.revertValue});
-        if(df.revertSettledAt) nd.settledAt=df.revertSettledAt; else delete nd.settledAt;
-        if(df.revertMonths!=null) nd.months=df.revertMonths;
-        return nd;
+        // La misma cuenta que hizo la foto, ya comprobada idéntica.
+        return d&&String(d.id)===df.id?deudaDevuelve(d,df.cent):d;
       });
       debtsTocadas=true;
       foto.confirmaciones.filter(function(c){ return c.t==="d"&&c.d===df.id&&c.k; }).forEach(function(c){ quitar.push(c.k); });

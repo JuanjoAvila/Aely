@@ -993,12 +993,12 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
   const saldo=(st,id)=>c.debtBalance(st.debts.find(d=>d.id===id));
   const est=(debts,expenses,o)=>Object.assign({accounts:[{id:"a1",ent:"banco_a"}],debts,shared:[],reciboNo:[],fixed:[],expenses},o||{});
   const bz=(id,amount,dia)=>mov(id,"2026-12-"+(dia||"12")+"T10:00:00+01:00",amount,"Bizum a Ana");
-  // Ana, 600 en 6 cuotas de 100, tres ya pagadas: «Debes 300».
-  const anaPlazo=o=>Object.assign({id:"d_ana",name:"Ana",value:600,original:600,monthly:100,amort:100,months:6,day:31,asOf:YM-3,startMonth:YM-3,account:"banco_a"},o||{});
+  // Ana, 600 en 6 cuotas de 100, tres ya pagadas: «Debes 300». Sin día de cargo: con el 31, la prueba caía el último día de cada mes.
+  const anaPlazo=o=>Object.assign({id:"d_ana",name:"Ana",value:600,original:600,monthly:100,amort:100,months:6,asOf:YM-2,startMonth:YM-2,account:"banco_a"},o||{});
   const conCuota=[
     ["600 en 6 cuotas de 100, debe 300",anaPlazo(),300,100],
     ["cuota sin plazo",{id:"d_ana",name:"Ana",value:600,original:600,monthly:100,asOf:YM-3,account:"banco_a"},300,100],
-    ["cuota 0 y pago final al acabar el plazo",{id:"d_ana",name:"Ana",value:300,original:300,monthly:0,amort:0,months:6,balloon:300,day:31,asOf:YM-3,account:"banco_a"},300,100],
+    ["cuota 0 y pago final al acabar el plazo",{id:"d_ana",name:"Ana",value:300,original:300,monthly:0,amort:0,months:6,balloon:300,asOf:YM-2,account:"banco_a"},300,100],
     ["plazo agotado con un resto debido",{id:"d_ana",name:"Ana",value:300,original:300,monthly:100,months:2,asOf:YM-4,account:"banco_a"},100,100],
   ];
   for(const [n,d,debe,imp] of conCuota){
@@ -1016,7 +1016,7 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     assert.equal(c.deudaPropuestas(est([anaPlazo()],[e])).length,0);
   });
   test("367b 1: dos deudas iguales, una con cuota: solo se ofrece la que no la tiene",()=>{
-    const s=est([anaPlazo({asOf:YM-5}),deuda("d_marta","Marta",100)],[mov("b1","2026-12-12T10:00:00+01:00",100,"Movimiento")]);
+    const s=est([anaPlazo({asOf:YM-4}),deuda("d_marta","Marta",100)],[mov("b1","2026-12-12T10:00:00+01:00",100,"Movimiento")]);
     const pr=c.deudaPropuestas(s);
     same(pr.map(p=>p.opciones.map(o=>o.id)),[["d_marta"]]);
     assert.equal(pr[0].debtId,"d_marta");
@@ -1137,7 +1137,32 @@ test("Bizum enviado que llega solo por el banco uno o dos días después, con el
     const cA=Object.assign(confirma367(cp(cuota),cuota.expenses[0],"d_ana"),{_savedAt:2000}), cB=Object.assign(confirma367(cp(cuota),cuota.expenses[1],"d_ana"),{_savedAt:3000});
     assert.equal(sincroniza(cp(cA),cp(cB),"u").conflictosPlan.length,1);
   });
-  /* 367b: siguiente bloque */
+  // Punto 5: el reparto le devuelve el pago a una deuda a plazo que ya lo había descontado (versión 367).
+  const plazo=o=>Object.assign({id:"d_ana",name:"Ana",value:1200,original:1200,monthly:100,months:12,asOf:YM-3,account:"banco_a"},o||{});
+  const devuelto=(d,imp,cambia)=>{
+    const s=est([d,deuda("d2","Marta",imp)],[bz("b1",imp)]); let uno=confirma367(s,s.expenses[0],"d_ana");
+    if(cambia) uno=Object.assign({},uno,{debts:uno.debts.map(x=>x.id==="d_ana"?cambia(x):x)});
+    const dos=Object.assign({},uno,c.reciboNoPon(uno,["pagoDec|"+JSON.stringify(["b1","otra","d","d2",Math.round(imp*100)])],true,Date.now()));
+    const g=c.pagoConflictoGuardar(dos,c.pagoConflictoFoto(dos,"b1"),{winKey:"d|d2",acciones:{}});
+    assert.equal(g.ok,true); return g.state.debts.find(x=>x.id==="d_ana");
+  };
+  const alFinal=d=>c.debtBalanceAfter(d,d.months);
+  test("367b 5: 1.200 en 12 cuotas, pago de 200 devuelto: vuelve con sus 12 cuotas y al acabar no debe nada",()=>{
+    const v=devuelto(plazo(),200);
+    assert.equal(v.months,12,"vuelve con "+v.months+" cuotas y al acabar debe "+alFinal(v)); assert.equal(alFinal(v),0); same(v,plazo());
+  });
+  test("367b 5: con pago final, con cuotas que no dividen exacto y si el pago la había liquidado, también vuelve como estaba",()=>{
+    const globo=plazo({value:1500,original:1500,balloon:300}); same(devuelto(globo,200),globo);
+    const justo=plazo({value:600.03,original:600.03,monthly:50}); same(devuelto(justo,200),justo);
+    same(devuelto(plazo(),900),plazo());
+  });
+  test("367b 5: devuelto meses después, y con un plazo ya agotado, el saldo sigue siendo el suyo",()=>{
+    // Pagó 200 cuando le quedaban meses (12 → 10) y se le devuelve con 11 cuotas pasadas: queda la última.
+    const v=devuelto(plazo(),200,x=>Object.assign({},x,{asOf:YM-10}));
+    assert.equal(v.months,12); assert.equal(c.debtBalance(v),100,"debe "+c.debtBalance(v));
+    const agotada={id:"d_ana",name:"Ana",value:300,original:300,monthly:100,months:2,asOf:YM-4,account:"banco_a"};
+    for(const imp of [40,100]){ const a=devuelto(agotada,imp); assert.equal(a.months,2); assert.equal(c.debtBalance(a),100,imp+" → "+c.debtBalance(a)); }
+  });
 }
 
 console.log(`\n${total} ok, ${fallos} fallos`);
