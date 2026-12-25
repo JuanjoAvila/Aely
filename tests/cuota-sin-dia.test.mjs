@@ -163,6 +163,20 @@ test("tecleado al día siguiente del cargo vale como lectura",()=>{
 test("pagada así, al cerrar diciembre se resta una sola vez",()=>{
   const s=lee(estado({trAnchor:"2026-12",cierreSinDiaria:"2026-12",debts:[deuda({asOf:YM-2})],expenses:[NOV,cargo()]}),740,10);
   reloj(3,1,2027); assert.equal(saldo(c.reconcileTR(s)),740); });
+/* LA ÚLTIMA SINCRONIZACIÓN NO TOCÓ ESTA CUENTA (aviso de Chatin, 25/12/2026). `lastBankSync` se sella al leer
+   cualquier banco: con noviembre cerrado y Sabadell sin contestar, leer CaixaBank bajaba el saldo a 740 y el fin de mes a 680. */
+const dosBancos=()=>noviembre([deuda({asOf:YM-2})],true,{accounts:[cuenta(),{id:"ca",ent:"caixabank",role:"fijos",value:100,bankIban:"ES00SINTETICA0002"},
+  {id:"tr",ent:"trade_republic",role:"diario",spendFrom:true,value:300,inject:0}]});
+const leeOtro=(s,dia)=>{ reloj(dia); const l=[{aspsp:"CaixaBank",ok:true,balanceAt:iso(dia),accounts:[{uid:"u2",iban:"ES00SINTETICA0002",ok:true,balanceOk:true,balanceAt:iso(dia),
+  balances:[{type:"CLBD",amount:"100",currency:"EUR"}]}]}]; return Object.assign({},c.applyBankBalances(s,l).state,{lastBankSync:AHORA}); };
+test("leer otro banco, o una respuesta sin saldos, no mueve esta cuenta",()=>{
+  const s=abre(dosBancos(),10); assert.equal(s.accounts[0].value,800); assert.deepEqual(foto(s),PENDIENTE);
+  assert.deepEqual(foto(leeOtro(s,10)),PENDIENTE); assert.deepEqual(foto(leeOtro(leeOtro(s,9),10)),PENDIENTE);
+  assert.deepEqual(foto(Object.assign({},s,{lastBankSync:AHORA})),PENDIENTE); });
+test("y cuando sí se lee la suya, manda lo que dice el banco",()=>{
+  const s=lee(leeOtro(abre(dosBancos(),9),9),800,10); assert.equal(s.accounts[0].value,860); assert.deepEqual(foto(s),PENDIENTE);
+  assert.deepEqual(foto(leeOtro(s,14),14),PENDIENTE); });
+
 test("efectivo del puente de Trade Republic: se enseña el que llega",()=>{
   reloj(10); const s=estado({debts:[deuda({account:"trade_republic"})],accounts:[cuenta({ent:"trade_republic",role:"ambos",spendFrom:true,inject:0,monthlyInvest:0})]});
   const i=c.insumosSaldoGasto(s), n=c.applyTrCash(s,900,Object.assign({},i,{roundupThisMonth:i.roundup,monthlyInvestThisMonth:i.monthlyInvest}));

@@ -1307,12 +1307,21 @@ function cuotasSinDiaPorCobrar(s, ent, y, m, t){
     return cp.paid?a:a+cp.falta+debtBalloonIn(d,y,m);
   },0);
 }
+/* CUÁNDO SE ANCLÓ EL `value` DE ESTA CUENTA (25/12/2026). `sync` (`lastBankSync`) se sella al leer cualquier banco:
+   con noviembre cerrado y el suyo sin contestar, leer otro bajaba su saldo de 800 a 740 y el fin de mes a 680.
+   Lo dice su marca (`anclaReglas`): el servidor lee el saldo en el momento, así que una sincronización de más de
+   36 h después no fue la suya (el margen deja aplicar el día 1 una respuesta de la víspera). Sin marca
+   que valga, `sync`, como antes. */
+function horaDelAncla(c, sync){
+  const mano=Date.parse(c.saldoLeidoAt)||0, t=Date.parse((c.anclaReglas||{}).t)||0;
+  return Math.max(mano, t>0&&sync-t>36*3600000&&anclaConReglas(c) ? t : sync);
+}
 /* LA CUOTA SIN DÍA NO HA SALIDO TODAVÍA (PR 337, 24/12/2026). `monthNetForAccount` la resta desde el día 1
    y no se toca: con esa regla anclan el `value` todos los clientes, y uno anterior comparte la cuenta (lo
    mismo que `cobrosLeidosDelMes`). Lo que sobra se SUMA al pintar, sin guardarlo. Solo si el `value` viene
    de antes de este mes: anclado este mes, la resta ya es neutra y sumarla enseñaría la cuota de más. Lo
    tecleado y el puente de TR llevan su hora (`saldoLeidoAt`). Del banco vale la hora en que el móvil aplicó
-   la respuesta (`lastBankSync`), no la del saldo, que el día 1 puede ser de ayer; sin ella no se suma.
+   la respuesta (`horaDelAncla`), no la del saldo, que el día 1 puede ser de ayer; sin ella no se suma.
    Con el mes cerrado se resta, como un recibo sin día. Y si el mes del ancla no llegó a cerrarse, el `value`
    lleva aún la cuota de aquel mes, que es la que compensa la resta de este (`cuotasSinDiaSinCerrar`). */
 function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
@@ -1320,7 +1329,7 @@ function cuotasSinDiaEnElSaldo(s, ent, y, m, t){
   if(t==null||!c||!(s.debts||[]).some(function(d){ return d&&debtSinDia(d); })) return 0;
   const delBanco=!!(c.bankIban||c.bankUid||c.balSaldo!=null), sync=Number(s.lastBankSync)||0;
   if(delBanco&&!(sync>0)) return 0;
-  const ancla=Math.max(Date.parse(c.saldoLeidoAt)||0, delBanco?sync:0);
+  const ancla=horaDelAncla(c, delBanco?sync:0);
   if(ancla>0){ const a=new Date(ancla); if(a.getFullYear()*12+a.getMonth()+1>=y*12+m) return 0; }
   return cuotasSinDiaPorCobrar(s, ent, y, m, t)-cuotasSinDiaSinCerrar(s, ent, ancla);
 }
