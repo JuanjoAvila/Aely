@@ -1,5 +1,40 @@
 [
  {
+  "v": "4.26.364",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada bróker, al abrirlo",
+   "en": "Each broker, when you open it",
+   "ca": "Cada bròquer, en obrir-lo"
+  },
+  "items": {
+   "es": [
+    "La app baja con menos peso: las pantallas de cada bróker se cargan al abrirlas en Mis bancos, también sin conexión."
+   ],
+   "en": [
+    "The app is a lighter download: each broker's screen loads when you open it in My banks, even offline."
+   ],
+   "ca": [
+    "L'app baixa amb menys pes: les pantalles de cada bròquer es carreguen en obrir-les a Els meus bancs, també sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Entra en Mis bancos y abre uno a uno tus brókers. BIEN: cada hoja se abre y enseña lo de siempre. MAL: no se abre, sale vacía o avisa de que falta algo.",
+    "Pon el modo avión, cierra la app, ábrela y repítelo. BIEN: las hojas se abren igual. MAL: alguna no se abre."
+   ],
+   "en": [
+    "Go to My banks and open your brokers one by one. RIGHT: each sheet opens and shows the usual. WRONG: it doesn't open, is empty or says something is missing.",
+    "Turn on airplane mode, close the app, open it and do it again. RIGHT: the sheets open the same. WRONG: one doesn't open."
+   ],
+   "ca": [
+    "Entra a Els meus bancs i obre un a un els teus bròquers. BÉ: cada full s'obre i ensenya el de sempre. MALAMENT: no s'obre, surt buit o avisa que falta alguna cosa.",
+    "Posa el mode avió, tanca l'app, obre-la i repeteix-ho. BÉ: els fulls s'obren igual. MALAMENT: algun no s'obre."
+   ]
+  }
+ },
+ {
   "v": "4.26.363",
   "d": "2026-12-26",
   "t": {

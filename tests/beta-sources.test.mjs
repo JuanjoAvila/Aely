@@ -368,6 +368,14 @@ const MUDADOPESO=new Map([
   ["src/modules/10-app-components.js|BetaReviewPanel",{file:"src/lazy/panel-beta.js",function:"BetaReviewHoja"}],
   ["src/modules/13-hogar.js|HogarSection",{file:"src/lazy/compartido.js",function:"HogarSection"}],
   ["src/modules/06-sync-brokers.js|Projection",{file:"src/lazy/proyeccion.js",function:"Projection"}],
+  ["src/modules/06-sync-brokers.js|TRSync",{file:"src/lazy/brokers.js",function:"TRSync"}],
+  ["src/modules/06-sync-brokers.js|MyInvestorSync",{file:"src/lazy/brokers.js",function:"MyInvestorSync"}],
+  ["src/modules/06-sync-brokers.js|BrokerApiSheet",{file:"src/lazy/brokers.js",function:"BrokerApiSheet"}],
+  ["src/modules/06-sync-brokers.js|BrokerApiCard",{file:"src/lazy/brokers.js",function:"BrokerApiCard"}],
+  ["src/modules/06-sync-brokers.js|BRK_API_UI",{file:"src/lazy/brokers.js",data:"BRK_API_UI"}],
+  ["src/modules/05-dialogs-inv.js|BrokerImport",{file:"src/lazy/brokers.js",function:"BrokerImport"}],
+  ["src/modules/05-dialogs-inv.js|BrokerFilePreview",{file:"src/lazy/brokers.js",function:"BrokerFilePreview"}],
+  ["src/modules/05-dialogs-inv.js|BROKER_FILE_CARDS",{file:"src/lazy/brokers.js",data:"BROKER_FILE_CARDS"}],
   ["src/modules/02-ui-shared.js|shareMonthReport",{file:"src/lazy/informe.js",function:"informeMes"}],
   ["src/modules/02-ui-shared.js|monthReportPreview",{file:"src/lazy/informe.js",function:"monthReportPreview"}],
   ["src/modules/02-ui-shared.js|saveMonthReport",{file:"src/lazy/informe.js",function:"saveMonthReport"}],
@@ -376,7 +384,7 @@ const MUDADOPESO=new Map([
   ["src/modules/16-help-assistant.js|  const sheetStyle=kbPad?",{file:"src/lazy/ayuda.js",from:"  const sheetStyle=kbPad?",to:"\"data-help-kb\":kbPad?\"1\":\"0\"},"}],
   ["src/modules/16-help-assistant.js|        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",{file:"src/lazy/ayuda.js",from:"        remoteNotice && React.createElement(\"div\",{className:\"hint aely-help-remote-note\"",to:"t(busy?\"help_wait\":\"help_send\")))\n"}],
 ]);
-const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+(u.function||u.from))||u;
+const mudadoPeso=u=>u&&typeof u==="object"&&MUDADOPESO.get(u.file+"|"+(u.function||u.data||u.from))||u;
 const limpieza129=u=>{
   if(!u||typeof u==="string")return u;
   if(u.function==="freqLabel"||u.data==="FREQ_LABEL"||u.data==="FREQ_OPTS"||(u.function==="Fijos"&&u.file==="src/modules/08-motor-bank.js"))return null;
