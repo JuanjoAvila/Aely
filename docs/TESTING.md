@@ -1374,6 +1374,25 @@ Abre una ventana donde ves el navegador y cada paso del test.
 
 El contrato del puente nativo se prueba con `node tests/ios-nativa.test.mjs` en Windows. Revisa también la pertenencia de las fuentes al target. La ejecución de Swift requiere Xcode.
 
+## Freno de red: ninguna prueba sale de este PC
+
+Todo navegador de pruebas arranca con un proxy local (`scripts/freno-red.mjs`) que niega y apunta lo
+que no sea `127.0.0.1` o `localhost`. Hace falta porque en WebKit, con el service worker mandando,
+`context.route` no intercepta y las peticiones salían a la red real.
+
+- Lo que `context.route` simula sigue igual. Lo que se escape falla la prueba en curso y la tanda, y
+  se dice la dirección sin parámetros ni pases.
+- Dos direcciones que la app pide sola en casi cada carga se niegan **sin** hacer fallar la prueba y se
+  cuentan al final: `juanjoavila.github.io` (OTA) y `api.frankfurter.dev` (cambio de divisa). La lista
+  está en `NEGADAS_SIN_FALLAR` y el guardián la fija: ampliarla es cambiar los dos sitios.
+- En un guion suelto: `chromium.launch(await conFreno({ headless: true }))`, con
+  `import { conFreno } from "./freno-red.mjs"`. `tests/freno-red.test.mjs` (en `npm test`) aborta si
+  aparece un arranque sin él o una configuración de Playwright que no lo lleve.
+- `e2e/freno-red.spec.mjs` comprueba con dos servidores de este PC que no llega nada fuera, con y sin
+  service worker.
+- No cubre las peticiones hechas desde Node (`fetch`, `http`), ni `npx playwright open` a mano, ni
+  guiones de fuera del repo.
+
 ## WebKit a tamaño de iPhone (`e2e-ios/`, 3/12/2026)
 
 Config aparte, `playwright.ios.config.mjs`: motor WebKit con `devices["iPhone 14"]`, siempre sin
