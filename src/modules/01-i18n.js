@@ -94,6 +94,7 @@ const LANG = {
     help_try_again:"Probar otra vez",
     help_unavailable:"OpenAI no ha podido responder ahora. La ayuda local sigue disponible.",
     help_unknown:"No lo tengo claro. Elige un tema o explica qué querías hacer.",
+    tq_abriendo:"Abriendo…", rp_otra:"Ha cambiado la cartera. Crea la imagen otra vez.",
     help_wait:"Buscando una guía…",
     ch_calc:"Calculado en tu móvil con tus movimientos", ch_mirando:"Mirando tus movimientos…", ch_falla:"No he podido calcularlo. Prueba otra vez.", ch_miro:"Miro tus movimientos",
     ch_que:"¿Qué quieres saber?", ch_escribe:"Escribe o dicta", ch_mas:"Más ayuda", ch_hoy:"hoy",
@@ -256,6 +257,7 @@ const LANG = {
     f_receipt_none:"Ningún recibo por pagar de ese mes encaja con este cargo.", f_receipt_diag:"Copiar datos para pedir ayuda",
     f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si paga el recibo entero, aunque cambie el importe; si es una parte, cancela. Contará en el Plan, no en tu presupuesto.",
     f_receipt_yes:"Confirmar pago completo", f_receipt_unlink:"Quitar del recibo",
+    f_receipt_cede:"Sustituye al cargo de {merchant} del {date}.",
     f_receipt_possible_same:"Puede ser el mismo cargo que {name} del {date}", f_receipt_other_payment:"Es otro pago",
     f_recibo_marca:"Es el cargo de tu recibo «{name}»: ya cuenta en el Plan y aquí no suma.", f_recibo_quiza:"Parece el cargo de tu recibo «{name}» y aquí no suma. ¿No lo es? Dilo y contará.", f_recibo_no:"No es este recibo", f_recibo_si:"Sí, es este recibo",
     f_locked_toast:"El banco fija el importe, la cuenta y si entra o sale dinero. La categoría sí se puede corregir aquí.",
@@ -452,6 +454,7 @@ const LANG = {
     help_try_again:"Try again",
     help_unavailable:"OpenAI could not answer right now. Local help is still available.",
     help_unknown:"I am not sure. Choose a topic or say what you wanted to do.",
+    tq_abriendo:"Opening…", rp_otra:"The portfolio has changed. Create the image again.",
     help_wait:"Finding a guide…",
     ch_calc:"Worked out on your phone from your transactions", ch_mirando:"Looking at your transactions…", ch_falla:"I could not work it out. Try again.", ch_miro:"I look at your transactions",
     ch_que:"What do you want to know?", ch_escribe:"Type or dictate", ch_mas:"More help", ch_hoy:"today",
@@ -611,6 +614,7 @@ const LANG = {
     f_receipt_none:"No bill left to pay that month matches this charge.", f_receipt_diag:"Copy details to get help",
     f_receipt_confirm:"Confirm payment of {name}", f_receipt_confirm_sub:"Charge: {merchant} · {amount} · {bank} · {date}. Expected: {expected} · {planned}. Confirm only if it pays the whole bill, even if the amount changed; cancel if it's only part. It counts in the Plan, not your budget.",
     f_receipt_yes:"Confirm full payment", f_receipt_unlink:"Remove from the bill",
+    f_receipt_cede:"Replaces the {merchant} charge of {date}.",
     f_receipt_possible_same:"This may be the same charge as {name} on {date}", f_receipt_other_payment:"It is another payment",
     f_recibo_marca:"This is the charge for your bill “{name}”: it's in the Plan and not added here.", f_recibo_quiza:"Looks like the charge for your bill “{name}”, so it's not added. If it isn't, say so and it will count.", f_recibo_no:"Not this bill", f_recibo_si:"Yes, it’s this bill",
     f_locked_toast:"The bank sets the amount, account and money direction. You can correct the category here.",
@@ -796,6 +800,7 @@ const LANG = {
     help_try_again:"Tornar-ho a provar",
     help_unavailable:"OpenAI no ha pogut respondre ara. L’ajuda local continua disponible.",
     help_unknown:"No ho tinc clar. Tria un tema o explica què volies fer.",
+    tq_abriendo:"Obrint…", rp_otra:"Ha canviat la cartera. Torna a crear la imatge.",
     help_wait:"Cercant una guia…",
     ch_calc:"Calculat al teu mòbil amb els teus moviments", ch_mirando:"Mirant els teus moviments…", ch_falla:"No ho he pogut calcular. Torna-ho a provar.", ch_miro:"Miro els teus moviments",
     ch_que:"Què vols saber?", ch_escribe:"Escriu o dicta", ch_mas:"Més ajuda", ch_hoy:"avui",
@@ -955,6 +960,7 @@ const LANG = {
     f_receipt_none:"Cap rebut per pagar d'aquell mes encaixa amb aquest càrrec.", f_receipt_diag:"Copia les dades per demanar ajuda",
     f_receipt_confirm:"Confirma el pagament de {name}", f_receipt_confirm_sub:"Càrrec: {merchant} · {amount} · {bank} · {date}. Previst: {expected} · {planned}. Confirma només si paga el rebut sencer, encara que canviï l'import; si és només una part, cancel·la. Comptarà al Pla, no al pressupost.",
     f_receipt_yes:"Confirma el pagament complet", f_receipt_unlink:"Treu del rebut",
+    f_receipt_cede:"Substitueix el càrrec de {merchant} del {date}.",
     f_receipt_possible_same:"Pot ser el mateix càrrec que {name} del {date}", f_receipt_other_payment:"És un altre pagament",
     f_recibo_marca:"És el càrrec del teu rebut «{name}»: ja compta al Pla i aquí no suma.", f_recibo_quiza:"Sembla el càrrec del teu rebut «{name}» i aquí no suma. Si no ho és, digues-ho i comptarà.", f_recibo_no:"No és aquest rebut", f_recibo_si:"Sí, és aquest rebut",
     f_locked_toast:"El banc fixa l'import, el compte i si entren o surten diners. La categoria sí que es pot corregir aquí.",
@@ -1062,7 +1068,7 @@ const LANG_SIMPLE = {
 };
 const t = (k)=>{
   if(SIMPLEMODE){ const v=(LANG_SIMPLE[CURLANG]&&LANG_SIMPLE[CURLANG][k])!=null?LANG_SIMPLE[CURLANG][k]:LANG_SIMPLE.es[k]; if(v!=null) return v; }
-  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || k;
+  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || (_langViejo?"":k);
 };
 // textos con variables: tf("key",{name:"x"}) reemplaza {name} en la traducción
 function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"}").join(vals[v]); return s; }
@@ -1074,6 +1080,9 @@ function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"
    falla, se devuelve null y se monta igual: mejor claves crudas que la pantalla en blanco, y al
    volver la red App reintenta (11-app-main). Idempotente. */
 var LANG_ES_PARCIAL=false;
+/* La página es de una versión y los textos guardados, de otra o ninguno (`_mcMedias`, 12-boot). Los viejos valen, que no se
+   ejecutan; el que no tengan sale en blanco y no con su clave. Al completarse la actualización se cambian (`langPackNuevos`). */
+var _langViejo=false;
 var _langPackLoads={};
 function langPackUrl(lang){
   try{
@@ -1097,14 +1106,23 @@ function loadLangPack(lang){
       if(!dict || typeof dict!=="object") throw new Error("i18n vacío");
       LANG[lang]=Object.assign(LANG[lang]||{}, dict);
       if(lang==="es") LANG_ES_PARCIAL=false;
+      _langViejo=!!window.mcSello&&dict._v!=="mc:"+mcSello;
       return lang;
     })
     .catch(function(e){
       _langPackLoads[lang]=null;
+      if(window.mcSello) _langViejo=true;
       try{ console.warn("i18n", lang, mcLogCode(e)); }catch(err){}
       return null;
     });
   return _langPackLoads[lang];
+}
+// La versión acaba de completarse: los textos de la otra se cambian por los suyos y App repinta, sin recargar.
+function langPackNuevos(){
+  if(!_langViejo) return;
+  var ls=Object.keys(_langPackLoads);
+  _langPackLoads={};
+  Promise.all(ls.map(loadLangPack)).then(function(){ window.dispatchEvent(new Event("mc-idioma")); });
 }
 /* Promesa con el idioma ya usable, o null si no se pudo cargar (sin es, null aunque se pida
    en/ca: sin respaldo, cualquier clave que falte en ellos saldría cruda). */
@@ -2352,7 +2370,7 @@ Object.assign(LANG.es,{
   g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro o apunta uno.", g_empty_new_d:"Aquí saldrán tus gastos.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
   g_empty_period_t:"Aún no hay gastos en este periodo", g_empty_period_d:"Saldrán cuando apuntes alguno.",
   g_today:"Hoy", g_yesterday:"Ayer", g_invalid:"Pon un importe válido",
-  sub_none:"Sin concretar", sub_t:"Subcategoría", sub_ver_todo:"Ver todos", sub_cafe:"Cafeterías", sub_restaurante:"Restaurantes", sub_delivery:"Comida a domicilio", sub_farmacia:"Farmacia y medicinas", cat_sinonimos:"@bares:bar comer cenar comida cena almuerzo merienda tapa tapas cana canas cerveza cervezas vermut aperitivo refresco pincho pintxos tasca;@super:supermercado compra alimentacion comida mercado fruteria carniceria;@salud:sanidad seguro medico podologo podologa podologia pies plantillas callos parafarmacia cremas vitaminas tiritas;@gasolina:gasoil diesel combustible repostar;@transporte:metro bus tren abono;@parking:aparcar garaje;@ropa:vestir;@pelu:pelo corte;@regalos:cumpleanos reyes navidad;@hijos:ninos nino colegio;@mascotas:perro gato;@viajes:vacaciones;@tabaco:cigarrillos;@vivienda:casa piso;@telefonia:movil wifi;@otros:varios;@ingreso:cobro sueldo;cafe:cafe cafes desayuno desayunos merienda cortado bolleria;restaurante:comer cenar cena menu almuerzo;delivery:glovo pedido;comida_rapida:hamburguesa kebab pizza;copas:discoteca cubata fiesta;farmacia:medicina medicamento medicamentos pastillas receta jarabe;dentista:dientes muelas ortodoncia empaste;optica:gafas lentillas;medico:doctor doctora consulta hospital clinica especialista;fisio:fisioterapeuta masaje espalda;psicologo:psicologo psicologa terapia;analisis:sangre analitica radiografia;taller:mecanico reparacion averia;itv:inspeccion;ruedas:neumaticos;electrodomesticos:nevera lavadora;jardin:plantas;envios:correos paquete;electronica:movil ordenador;gimnasio:gym;veterinario:perro gato vacuna;pienso:comida perro gato;alojamiento:hotel apartamento;vuelos:avion billete;alquiler_vivienda:casa piso;comunidad:vecinos;movil:telefono;fibra:internet wifi;streaming_video:netflix series peliculas;musica:spotify;juguetes:juguete;bebe:panales;guarderia:escuela infantil;publico:metro bus autobus tren;calzado:zapatos zapatillas;nomina:sueldo salario;flores:ramo", sub_dentista:"Dentista", sub_optica:"Óptica", sub_medico:"Médico", sub_taller:"Taller", sub_itv:"ITV", sub_lavado:"Lavado", sub_ruedas:"Ruedas", sub_muebles:"Muebles", sub_reformas:"Reformas", sub_limpieza:"Limpieza", sub_conciertos:"Conciertos", sub_museos:"Museos", sub_parques:"Parques y atracciones", sub_feria:"Feria", sub_electronica:"Electrónica", sub_libros:"Libros", sub_online:"Compras online", sub_veterinario:"Veterinario", sub_pienso:"Comida y arena", sub_alojamiento:"Alojamiento", sub_vuelos:"Vuelos", sub_actividades:"Actividades", sub_gimnasio:"Gimnasio", sub_equipamiento:"Equipamiento", sub_seg_coche:"Coche", sub_seg_hogar:"Hogar", sub_seg_salud:"Salud", sub_seg_vida:"Vida", sub_cursos:"Cursos", sub_material:"Material", sub_comida_rapida:"Comida rápida", sub_copas:"Copas y noche", sub_fisio:"Fisioterapia", sub_psicologo:"Psicología", sub_analisis:"Análisis y pruebas", sub_recambios:"Recambios", sub_renting:"Renting", sub_bricolaje:"Bricolaje", sub_jardin:"Jardín y plantas", sub_electrodomesticos:"Electrodomésticos", sub_mudanza:"Mudanza", sub_tintoreria:"Tintorería", sub_envios:"Envíos", sub_teatro:"Teatro y espectáculos", sub_hobbies:"Hobbies y juegos", sub_cosmetica:"Perfumería y cosmética", sub_segunda_mano:"Segunda mano", sub_grandes_almacenes:"Grandes almacenes y bazares", sub_peluqueria_canina:"Peluquería canina", sub_guarderia_canina:"Guardería y adiestramiento", sub_tren_larga:"Tren de larga distancia", sub_ferry_crucero:"Ferry y crucero", sub_alquiler_coche:"Alquiler de coche", sub_clases:"Clases", sub_inscripciones:"Carreras e inscripciones", sub_esqui:"Esquí y nieve", sub_seg_decesos:"Decesos", sub_seg_mascota:"Mascota", sub_colegio:"Colegio", sub_universidad:"Universidad y máster", sub_idiomas:"Idiomas", sub_autoescuela:"Autoescuela", sub_alquiler_vivienda:"Alquiler", sub_hipoteca:"Hipoteca", sub_comunidad:"Comunidad de vecinos", sub_trastero:"Trastero", sub_movil:"Móvil", sub_fibra:"Fibra e internet", sub_fijo:"Teléfono fijo", sub_streaming_video:"Series y películas", sub_musica:"Música y audiolibros", sub_nube:"Nube", sub_software:"Software y apps", sub_prensa:"Prensa y revistas", sub_deporte_tv:"Deporte en TV", sub_loterias:"Loterías", sub_once:"ONCE", sub_apuestas:"Apuestas deportivas", sub_casino:"Casino, bingo y póker", sub_estanco:"Estanco", sub_vapeo:"Vapeo", sub_guarderia:"Guardería", sub_comedor:"Comedor y cuota escolar", sub_extraescolares:"Extraescolares y campamentos", sub_juguetes:"Juguetes", sub_bebe:"Bebé", sub_canguro:"Canguro", sub_ong:"ONG", sub_iglesia:"Iglesia", sub_micromecenazgo:"Micromecenazgo", sub_cuota_reta:"Cuota de autónomos", sub_gestoria:"Gestoría", sub_coworking:"Coworking", sub_material_trabajo:"Material de trabajo", sub_col_prof:"Colegio profesional", sub_cuota_prestamo:"Cuota de préstamo", sub_financiacion:"Pago aplazado", sub_tarjeta_credito:"Tarjeta revolving", sub_intereses_deuda:"Intereses y demoras", sub_publico:"Transporte público", sub_sharing:"Bici y patinete compartidos", sub_carga_ev:"Carga eléctrica", sub_carsharing:"Coche compartido", sub_ropa_adulto:"Ropa", sub_calzado:"Calzado", sub_ropa_deporte:"Ropa deportiva", sub_complementos:"Bolsos y complementos", sub_alarma:"Alarma", sub_irpf:"IRPF y Hacienda", sub_ibi:"IBI y tributos locales", sub_notaria:"Notaría y registros", sub_barberia:"Barbería", sub_estetica:"Estética y uñas", sub_depilacion:"Depilación", sub_mantenimiento:"Mantenimiento de cuenta", sub_tarjeta:"Cuota de tarjeta", sub_descubierto:"Descubierto y devoluciones", sub_cajero:"Cajero ajeno", sub_broker:"Bróker", sub_cripto_fee:"Cripto", sub_divisa:"Cambio de divisa", sub_flores:"Flores", sub_celebraciones:"Celebraciones y bodas", sub_nomina:"Nómina", sub_pension:"Pensión", sub_paro:"Paro y prestaciones", sub_ayudas:"Ayudas y becas", sub_alquiler_cobrado:"Alquiler cobrado", sub_devolucion_hacienda:"Devolución de Hacienda", sub_venta_2mano:"Venta de segunda mano", sub_bizum_recibido:"Bizum recibido", sub_reembolso:"Devolución de una compra", sub_intereses_cobrados:"Intereses cobrados", sub_dividendos:"Dividendos", sub_facturas:"Facturas cobradas", sub_premios:"Premios", sub_regalo_recibido:"Regalos recibidos", sub_gastos_empresa:"Dietas y gastos de empresa",
+  sub_none:"Sin concretar", sub_t:"Subcategoría", sub_ver_todo:"Ver todos", sub_cafe:"Cafeterías", sub_restaurante:"Restaurantes", sub_delivery:"Comida a domicilio", sub_farmacia:"Farmacia y medicinas", cat_sinonimos:"@bares:bar comer cenar comida cena almuerzo merienda tapa tapas cana canas cerveza cervezas vermut aperitivo refresco pincho pintxos tasca;@super:supermercado compra alimentacion comida mercado fruteria carniceria;@salud:sanidad seguro medico podologo podologa podologia pies plantillas callos parafarmacia cremas vitaminas tiritas;@gasolina:gasoil diesel combustible repostar;@transporte:metro bus tren abono;@parking:aparcar garaje;@ropa:vestir;@pelu:pelo corte;@regalos:cumpleanos reyes navidad;@hijos:ninos nino colegio;@mascotas:perro gato;@viajes:vacaciones;@tabaco:cigarrillos;@vivienda:casa piso;@telefonia:movil wifi;@otros:varios;@ingreso:cobro sueldo;cafe:cafe cafes desayuno desayunos merienda cortado bolleria;restaurante:comer cenar cena menu almuerzo;delivery:glovo pedido;comida_rapida:hamburguesa kebab pizza;copas:discoteca cubata fiesta;farmacia:medicina medicinas medicamento medicamentos pastillas receta jarabe;dentista:dientes muelas ortodoncia empaste;optica:gafas lentillas;medico:doctor doctora consulta hospital clinica especialista;fisio:fisioterapeuta masaje espalda;psicologo:psicologo psicologa terapia;analisis:sangre analitica radiografia;taller:mecanico reparacion averia;itv:inspeccion;ruedas:neumaticos;electrodomesticos:nevera lavadora;jardin:plantas;envios:correos paquete;electronica:movil ordenador;gimnasio:gym;veterinario:perro gato vacuna;pienso:comida perro gato;alojamiento:hotel apartamento;vuelos:avion billete;alquiler_vivienda:casa piso;comunidad:vecinos;movil:telefono;fibra:internet wifi;streaming_video:netflix series peliculas;musica:spotify;juguetes:juguete;bebe:panales;guarderia:escuela infantil;publico:metro bus autobus tren;calzado:zapatos zapatillas;nomina:sueldo salario;flores:ramo", sub_dentista:"Dentista", sub_optica:"Óptica", sub_medico:"Médico", sub_taller:"Taller", sub_itv:"ITV", sub_lavado:"Lavado", sub_ruedas:"Ruedas", sub_muebles:"Muebles", sub_reformas:"Reformas", sub_limpieza:"Limpieza", sub_conciertos:"Conciertos", sub_museos:"Museos", sub_parques:"Parques y atracciones", sub_feria:"Feria", sub_electronica:"Electrónica", sub_libros:"Libros", sub_online:"Compras online", sub_veterinario:"Veterinario", sub_pienso:"Comida y arena", sub_alojamiento:"Alojamiento", sub_vuelos:"Vuelos", sub_actividades:"Actividades", sub_gimnasio:"Gimnasio", sub_equipamiento:"Equipamiento", sub_seg_coche:"Coche", sub_seg_hogar:"Hogar", sub_seg_salud:"Salud", sub_seg_vida:"Vida", sub_cursos:"Cursos", sub_material:"Material", sub_comida_rapida:"Comida rápida", sub_copas:"Copas y noche", sub_fisio:"Fisioterapia", sub_psicologo:"Psicología", sub_analisis:"Análisis y pruebas", sub_recambios:"Recambios", sub_renting:"Renting", sub_bricolaje:"Bricolaje", sub_jardin:"Jardín y plantas", sub_electrodomesticos:"Electrodomésticos", sub_mudanza:"Mudanza", sub_tintoreria:"Tintorería", sub_envios:"Envíos", sub_teatro:"Teatro y espectáculos", sub_hobbies:"Hobbies y juegos", sub_cosmetica:"Perfumería y cosmética", sub_segunda_mano:"Segunda mano", sub_grandes_almacenes:"Grandes almacenes y bazares", sub_peluqueria_canina:"Peluquería canina", sub_guarderia_canina:"Guardería y adiestramiento", sub_tren_larga:"Tren de larga distancia", sub_ferry_crucero:"Ferry y crucero", sub_alquiler_coche:"Alquiler de coche", sub_clases:"Clases", sub_inscripciones:"Carreras e inscripciones", sub_esqui:"Esquí y nieve", sub_seg_decesos:"Decesos", sub_seg_mascota:"Mascota", sub_colegio:"Colegio", sub_universidad:"Universidad y máster", sub_idiomas:"Idiomas", sub_autoescuela:"Autoescuela", sub_alquiler_vivienda:"Alquiler", sub_hipoteca:"Hipoteca", sub_comunidad:"Comunidad de vecinos", sub_trastero:"Trastero", sub_movil:"Móvil", sub_fibra:"Fibra e internet", sub_fijo:"Teléfono fijo", sub_streaming_video:"Series y películas", sub_musica:"Música y audiolibros", sub_nube:"Nube", sub_software:"Software y apps", sub_prensa:"Prensa y revistas", sub_deporte_tv:"Deporte en TV", sub_loterias:"Loterías", sub_once:"ONCE", sub_apuestas:"Apuestas deportivas", sub_casino:"Casino, bingo y póker", sub_estanco:"Estanco", sub_vapeo:"Vapeo", sub_guarderia:"Guardería", sub_comedor:"Comedor y cuota escolar", sub_extraescolares:"Extraescolares y campamentos", sub_juguetes:"Juguetes", sub_bebe:"Bebé", sub_canguro:"Canguro", sub_ong:"ONG", sub_iglesia:"Iglesia", sub_micromecenazgo:"Micromecenazgo", sub_cuota_reta:"Cuota de autónomos", sub_gestoria:"Gestoría", sub_coworking:"Coworking", sub_material_trabajo:"Material de trabajo", sub_col_prof:"Colegio profesional", sub_cuota_prestamo:"Cuota de préstamo", sub_financiacion:"Pago aplazado", sub_tarjeta_credito:"Tarjeta revolving", sub_intereses_deuda:"Intereses y demoras", sub_publico:"Transporte público", sub_sharing:"Bici y patinete compartidos", sub_carga_ev:"Carga eléctrica", sub_carsharing:"Coche compartido", sub_ropa_adulto:"Ropa", sub_calzado:"Calzado", sub_ropa_deporte:"Ropa deportiva", sub_complementos:"Bolsos y complementos", sub_alarma:"Alarma", sub_irpf:"IRPF y Hacienda", sub_ibi:"IBI y tributos locales", sub_notaria:"Notaría y registros", sub_barberia:"Barbería", sub_estetica:"Estética y uñas", sub_depilacion:"Depilación", sub_mantenimiento:"Mantenimiento de cuenta", sub_tarjeta:"Cuota de tarjeta", sub_descubierto:"Descubierto y devoluciones", sub_cajero:"Cajero ajeno", sub_broker:"Bróker", sub_cripto_fee:"Cripto", sub_divisa:"Cambio de divisa", sub_flores:"Flores", sub_celebraciones:"Celebraciones y bodas", sub_nomina:"Nómina", sub_pension:"Pensión", sub_paro:"Paro y prestaciones", sub_ayudas:"Ayudas y becas", sub_alquiler_cobrado:"Alquiler cobrado", sub_devolucion_hacienda:"Devolución de Hacienda", sub_venta_2mano:"Venta de segunda mano", sub_bizum_recibido:"Bizum recibido", sub_reembolso:"Devolución de una compra", sub_intereses_cobrados:"Intereses cobrados", sub_dividendos:"Dividendos", sub_facturas:"Facturas cobradas", sub_premios:"Premios", sub_regalo_recibido:"Regalos recibidos", sub_gastos_empresa:"Dietas y gastos de empresa",
   cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_belleza:"Belleza", sub_unas:"Uñas", sub_estetica_facial:"Estética facial", sub_depilacion_laser:"Depilación láser", sub_perfumeria:"Perfumería", sub_spa:"Spa y masajes", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_ropa:"Ropa y calzado", cat_seguros:"Seguros", cat_deporte:"Deporte", cat_comisiones:"Comisiones bancarias", cat_vivienda:"Vivienda", cat_telefonia:"Teléfono e internet", cat_suscripciones:"Suscripciones", cat_juego:"Lotería y apuestas", cat_tabaco:"Tabaco y vapeo", cat_hijos:"Hijos", cat_donaciones:"ONG y donaciones", cat_autonomo:"Trabajo y autónomo", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
   // Fijos
   af_floor:"Colchón mínimo de {bank}", af_floor_ph:"sin tope",
@@ -3268,8 +3286,8 @@ const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
 /* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
    ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
    enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
-function ahoraDelSaldo(s){
-  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+function ahoraDelSaldo(s, hoy){
+  const n=hoy||new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
   return s&&s.trAnchor===mkOf(sig) ? sig : n;
 }
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
@@ -3599,7 +3617,8 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    `applyAccountRole` los re-calculaba a mano con copias que divergían: el redondeo de TR salía de
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
-function insumosSaldoGasto(state){
+// `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
+function insumosSaldoGasto(state, hoy){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
   const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
@@ -3608,7 +3627,7 @@ function insumosSaldoGasto(state){
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
-  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
+  const now=new Date(), dia=ahoraDelSaldo(state, hoy), mesSaldo=startOfMonth(dia);
   const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
   const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
   const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
