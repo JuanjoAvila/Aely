@@ -12,7 +12,7 @@ function setup({source="ob",amount=-123.45,category="traspaso",obName="Nombre ba
     importe:amount,comercio:merchant,cat:category,ob_name:obName,
     nota:"Nota intacta",source:source+":sabadell#refsynthetic#accsynthetic#n2"}]);
   const queues=[];
-  const factory=vm.runInContext("(function(api,editExp,mode){const state=api.stateRef.current,set=api.set,cloud=Object.assign({},api.cloud,{enabled:()=>mode!=='offline'}),mcSandbox=()=>mode==='sandbox',mcSandboxTransition=()=>false,editCola={current:{pend:[]}},subeEdicionesDeGasto=q=>api.queues.push(q.pend),renameSequence={current:0},retryRenames=()=>{throw Error('unexpected retry');},separarGemelo=()=>{throw Error('unexpected split');},setEditExp=()=>{},showToast=()=>{};"+callback+"return saveEdit;})",env.c);
+  const factory=vm.runInContext("(function(api,editExp,mode){const state=api.stateRef.current,set=api.set,cloud=Object.assign({},api.cloud,{enabled:()=>mode!=='offline'}),mcSandbox=()=>mode==='sandbox',mcSandboxTransition=()=>false,editCola={current:{pend:[]}},subeEdicionesDeGasto=q=>api.queues.push(q.pend),renameSequence={current:0},renameState=api.stateRef,retryRenames=()=>{throw Error('unexpected retry');},separarGemelo=()=>{throw Error('unexpected split');},setEditExp=()=>{},showToast=()=>{};"+callback+"return saveEdit;})",env.c);
   const save=(merchant,extra={})=>{
     const orig=env.stateRef.current.expenses[0];
     factory({...env,queues},{id:orig.id,merchant:orig.merchant,amount:String(Math.abs(orig.amount)),
@@ -69,11 +69,12 @@ for(const source of ["ob","ob-hist"])for(const category of ["traspaso","inversio
   env.persist();const reloaded=plain(env.stateRef.current.expenses);
   const jobs=env.queues.at(-1);assert.equal(jobs.length,1);
   const queue={pend:jobs.slice(),fin:Promise.resolve()};await env.c.subeEdicionesDeGasto(queue);
-  assert.equal(queue.pend.length,0);assert.equal(env.deletes,1);assert.equal(env.inserts.length,1);
-  assert.equal(env.uploadResults.at(-1),false,"promesa sin select no es ACK");
+  assert.equal(queue.pend.length,0);assert.equal(env.deletes,0);assert.equal(env.inserts.length,0); // desde el 25/12/2026 es un solo UPDATE por id, sin borrar ni dar de alta
+  // (ya no hay alta: el UPDATE por id confirma con las filas que devuelve)
   const wire={user_id:owner,fecha:original.date,importe:amount,comercio:"Nombre elegido",cat:category,
     source:source+":sabadell#refsynthetic#accsynthetic#n2",no_card:true,id:uuid(1),nota:"Nota intacta",
-    nota_edit:false,importe_orig:null,divisa:null,ob_name:"Nombre bancario"};
+    ob_name:"Nombre bancario"}; // el UPDATE por id (25/12/2026) no reescribe divisa ni nota_edit: siguen como estaban
+  wire.created_at=env.remote[0].created_at;assert.ok(Number.isFinite(Date.parse(wire.created_at))); // se renueva: es lo que dice cuál es la última corrección
   assert.deepEqual(plain(env.remote),[wire],"fila completa subida por el writer real, sin ingreso falso");
   assert.deepEqual(saved,[chosen],"guardado completo sin categoría pendiente falsa");
   assert.deepEqual(reloaded,[chosen],"reinicio previo al writer");

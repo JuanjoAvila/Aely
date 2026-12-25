@@ -875,7 +875,7 @@ function App(){
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
       if(ver.cambia.length||ver.gana.length||ver.pierde.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
-        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
+        ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu, function(e){ set(function(prev){ return sessionRef.current!==readSession?prev:notaConfirmada(prev,e); },false); }); });
         backfill=backfill.filter(function(e){ return !aparte.has(e); });
         incoming=incoming.filter(function(e){ return !vencidas.has(e.id); });
         set(function(prev){ return ps!==wS.current||sessionRef.current!==readSession?prev:aplicaVersiones(prev, ver); },false);

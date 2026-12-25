@@ -18,6 +18,7 @@
   "e2e/gastos-seccion-queda.spec.mjs": 249,
   "e2e/metas-mensual.spec.mjs": 246,
   "e2e/fin36-debt-madrid-month.spec.mjs": 213,
+  "e2e/gastos-update-nube.spec.mjs": 210,
   "e2e/debt-day-prompt.spec.mjs": 202,
   "e2e/tutoriales.spec.mjs": 201,
   "e2e/presupuesto-hoja-lectura.spec.mjs": 194,

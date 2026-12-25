@@ -39,7 +39,8 @@ test("★ Gasto/Ingreso de arriba guarda lo mismo que la fila vieja, y la fila y
   await expect(seg.nth(1)).toHaveClass(/\bon\b/);
   await sheet.locator(".v4-ficha-done").click();
   await expect(sheet).toHaveCount(0);
-  await expect.poll(async () => (await gastos(page)).find((e) => e.id === "e4")).toEqual(ESPERADO_INGRESO);
+  // Desde la 4.26.365 consta además la hora de la corrección, que decide entre dos móviles.
+  await expect.poll(async () => (await gastos(page)).find((e) => e.id === "e4")).toEqual({ ...ESPERADO_INGRESO, corregidoAt: expect.any(Number) });
   // Ninguna otra cifra guardada se mueve.
   expect((await gastos(page)).find((e) => e.id === "e3")).toEqual(otro);
 });
