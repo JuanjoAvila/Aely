@@ -12,7 +12,7 @@ function setup({source="ob",amount=-123.45,category="traspaso",obName="Nombre ba
     importe:amount,comercio:merchant,cat:category,ob_name:obName,
     nota:"Nota intacta",source:source+":sabadell#refsynthetic#accsynthetic#n2"}]);
   const queues=[];
-  const factory=vm.runInContext("(function(api,editExp,mode){const state=api.stateRef.current,set=api.set,cloud=Object.assign({},api.cloud,{enabled:()=>mode!=='offline'}),mcSandbox=()=>mode==='sandbox',mcSandboxTransition=()=>false,editCola={current:{pend:[]}},subeEdicionesDeGasto=q=>api.queues.push(q.pend),renameSequence={current:0},retryRenames=()=>{throw Error('unexpected retry');},separarGemelo=()=>{throw Error('unexpected split');},setEditExp=()=>{},showToast=()=>{};"+callback+"return saveEdit;})",env.c);
+  const factory=vm.runInContext("(function(api,editExp,mode){const state=api.stateRef.current,set=api.set,cloud=Object.assign({},api.cloud,{enabled:()=>mode!=='offline'}),mcSandbox=()=>mode==='sandbox',mcSandboxTransition=()=>false,editCola={current:{pend:[]}},subeEdicionesDeGasto=q=>api.queues.push(q.pend),renameSequence={current:0},renameState=api.stateRef,retryRenames=()=>{throw Error('unexpected retry');},separarGemelo=()=>{throw Error('unexpected split');},setEditExp=()=>{},showToast=()=>{};"+callback+"return saveEdit;})",env.c);
   const save=(merchant,extra={})=>{
     const orig=env.stateRef.current.expenses[0];
     factory({...env,queues},{id:orig.id,merchant:orig.merchant,amount:String(Math.abs(orig.amount)),

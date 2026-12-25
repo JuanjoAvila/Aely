@@ -370,7 +370,7 @@ test("5 · borrar, «Deshacer», «es el mismo» y editar pasan por las lápidas
   const trasCuenta=lapidaMismo(eCuenta);
   assert.equal(j([trasCuenta.deleted,typeof trasCuenta.deletedAt[claveCuenta]]),j([[claveCuenta],"number"]));
   // Editar: retira la clave vieja y levanta la nueva si constaba. 10 → 12 → 10 escondía el gasto (gastado 0).
-  const edita=/set\(function\(s\)\{ return (?:subRekey\()?rekeyFixedPaymentExpense\(Object\.assign\(\{\},s,\{\s*expenses:s\.expenses\.map\(function\(x\)\{ return x\.id===orig\.id\?upd:x; \}\)\s*\},soloNombreBanco\?lapidasAlRenombrar\(s,orig,upd\):lapidasAlEditar\(s,expenseDeletionKey\(orig\),expenseDeletionKey\(upd\)\),\s*(?:\/\/[^\n]*\n\s*)?(?:dividendoFecha|dichoAlEditar)\(s,orig,upd\)\),orig,upd\)(?:,orig,upd\))?; \}\);/.exec(bundle);
+  const edita=/set\(function\(s\)\{ return (?:subRekey\()?rekeyFixedPaymentExpense\(Object\.assign\(\{\},s,\{\s*expenses:s\.expenses\.map\(function\(x\)\{ return x\.id===orig\.id\?upd:x; \}\)\s*\},soloNombreBanco\?lapidasAlRenombrar\(s,orig,upd\):lapidasAlEditar\(s,expenseDeletionKey\(orig\),expenseDeletionKey\(upd\),upd\.corregidoAt\),\s*(?:\/\/[^\n]*\n\s*)?(?:dividendoFecha|dichoAlEditar)\(s,orig,upd\)\),orig,upd\)(?:,orig,upd\))?; \}\);/.exec(bundle);
   // #817: saveEdit envuelve en subRekey (la sub viaja con la fila editada); la lápida no cambia.
   // FIN-29/30 (4.26.191): con solo el nombre del banco cambiado, saveEdit usa el alias de renombrado (lapidasAlRenombrar) y no la clave de borrado; aquí se edita un gasto manual, así que entra la rama de lapidasAlEditar con expenseDeletionKey.
   assert.ok(edita,"no se encuentra el guardado de `saveEdit`");
@@ -433,11 +433,13 @@ test("6 · editar un gasto: un solo UPDATE por id (25/12/2026), cada guardado al
   assert.equal(antes.tabla.length,0);
   assert.equal(j(antes.eventos.map(ev=>[ev.kind,ev.message,ev.detail])),j([["error","addExpense",j({code:"23505",origin:"gastos-editar"})]]),"y el evento dice desde dónde");
   // La pantalla apunta la edición en la cola y la manda subir (el bloque REAL de `saveEdit`).
-  const mEdita=/if\(cloud\.enabled\(\)\)\{ editCola\.current\.pend\.push\(\{orig:orig, upd:upd, owner:state\._historyOwner\}\); subeEdicionesDeGasto\(editCola\.current\); \}/.exec(bundle);
+  const mEdita=/if\(cloud\.enabled\(\)\)\{\s*const owner=state\._historyOwner;\s*editCola\.current\.pend\.push\(\{orig:orig, upd:upd, owner:owner,\s*vivo:[^\n]*\n\s*subida:[^\n]*\n\s*subeEdicionesDeGasto\(editCola\.current\);\s*\}/.exec(bundle);
   assert.ok(mEdita,"no se encuentra la escritura en la nube de `saveEdit`");
   const n=nubeConClavePrimaria(), cola={current:{pend:[],fin:Promise.resolve()}};
-  const guarda=new Function("cloud","editCola","subeEdicionesDeGasto","orig","upd","state",mEdita[0]);
-  const edita=(de,a)=>guarda(vm.runInContext("cloud",n.app),cola,n.app.subeEdicionesDeGasto,de,a,{});
+  const guarda=new Function("cloud","editCola","subeEdicionesDeGasto","orig","upd","state","set","renameState","notaConfirmada",mEdita[0]);
+  // El estado que mira la cola al subir: la nota de ese momento, y al confirmarse deja de constar pendiente.
+  const pantalla={current:{expenses:[]}};
+  const edita=(de,a)=>{ pantalla.current={expenses:[a]}; guarda(vm.runInContext("cloud",n.app),cola,n.app.subeEdicionesDeGasto,de,a,{},f=>{ pantalla.current=f(pantalla.current); },pantalla,n.app.notaConfirmada); };
   const foto=()=>j([n.tabla.map(f=>[f.id,f.importe]),n.eventos.map(ev=>ev.message+" "+ev.detail),cola.current.pend.length]);
   await n.app.subirGasto(orig,"gastos-apuntar");
   edita(orig,upd);

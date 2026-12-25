@@ -21,7 +21,7 @@ function setup(mode,f){
  const remote=[{id:uuid(1),user_id:owner,fecha:f.date||'2026-10-19T10:00:00.001Z',importe:f.amount,comercio:f.merchant,
   ob_name:f.merchant,cat:f.category,nota:'Nota sintética',source:'ob:sabadell#refincome-a#accaccount-a#n2'}];
  const env=environment(html,remote),queues=[],toasts=[],edits=[];
- const factory=vm.runInContext('(function(api,mode,editExp){const keyOfE=keyOfExpense,state=api.stateRef.current,set=api.set,cloud=Object.assign({},api.cloud,{enabled:()=>mode!=="offline"}),mcSandbox=()=>mode==="sandbox",mcSandboxTransition=()=>mode==="transition",editCola={current:{pend:[]}},renameSequence={current:0},retryRenames=()=>{throw Error("unexpected rename retry");},separarGemelo=()=>{throw Error("unexpected twin split");},setEditExp=e=>api.edits.push(e),showToast=t=>api.toasts.push(t),subeEdicionesDeGasto=q=>api.queues.push(q.pend);'+callback+'return saveEdit;})',env.c);
+ const factory=vm.runInContext('(function(api,mode,editExp){const keyOfE=keyOfExpense,state=api.stateRef.current,set=api.set,cloud=Object.assign({},api.cloud,{enabled:()=>mode!=="offline"}),mcSandbox=()=>mode==="sandbox",mcSandboxTransition=()=>mode==="transition",editCola={current:{pend:[]}},renameSequence={current:0},renameState=api.stateRef,retryRenames=()=>{throw Error("unexpected rename retry");},separarGemelo=()=>{throw Error("unexpected twin split");},setEditExp=e=>api.edits.push(e),showToast=t=>api.toasts.push(t),subeEdicionesDeGasto=q=>api.queues.push(q.pend);'+callback+'return saveEdit;})',env.c);
  const save=(merchant,extra,saveMode=mode)=>{
   const orig=env.stateRef.current.expenses.find(e=>e.id===uuid(1));assert.ok(orig);
   // Same initial form as the actual ficha: negative bank amount always sets income:true.
