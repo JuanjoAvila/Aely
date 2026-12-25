@@ -1,5 +1,6 @@
-/* Tutoriales de «Tu dinero»: las inversiones. Va dentro de `tutoriales.js` (scripts/build-app.mjs).
-   «Tus inversiones» de verdad coge el candado y el Atrás y lee precios de la red: aquí se pinta con sus mismas clases y textos, y datos inventados. */
+/* Tutoriales de «Tu dinero»: las inversiones y preguntarle a la ardilla. Va dentro de `tutoriales.js` (scripts/build-app.mjs).
+   «Tus inversiones» de verdad coge el candado y el Atrás y lee precios de la red: aquí se pinta con sus mismas clases y textos, y datos inventados.
+   El chat, igual: de `chat.js` solo se usa el estilo. Montado, contestaría con los movimientos de quien mira. */
 const ttCasa=()=>TT_BANCOS[2];
 function ttOro(){ return t("met_xau").replace(/ \(.*/,""); }
 /* Quita el signo que llevan dibujado los botones: en una frase estorba. */
@@ -44,6 +45,23 @@ function TtInver({a,oro,f}){
       e("div",{className:"v4-card",style:{padding:0,overflow:"hidden",borderColor:"var(--mint-deep)"}},ttBroker(v,p,oro?2:1,true),e("div",{className:"v4-inv-drop",style:{padding:"0 14px 14px"}},fila(t("type_fondo"),fondo,2200),oro&&fila(ttOro(),1060,1000,"metal"))),
       a==null&&e("button",{type:"button",className:"v4-card tt-mas",style:{width:"100%",minHeight:52,borderStyle:"dashed",background:"transparent",color:"var(--mint)",fontWeight:800}},t("iv_add"))));
 }
+/* El chat. `q`: lo escrito en la caja. `f`: 0 sin preguntar, 1 pensando, 2 contestado. */
+const TT_LIMITE=900, TT_QUEDA=360, TT_DIAS=12;
+function TtChat({q,f}){
+  const e=React.createElement, dia=e("b",null,eur0(TT_QUEDA/TT_DIAS)), si=t("ch_l_si").split("{x}"), p=eurParts(TT_QUEDA);
+  const chips=(f?["ch_q_dinero","ch_q_semana"]:["ch_q_dinero","ch_q_llego","ch_q_semana"]).map(function(k){ return e("button",{key:k,type:"button",className:"ch-chip"},t(k)); });
+  return e("div",{className:"v4-sheet aely-help-sheet ch-hoja"},e("div",{className:"v4-sheet-handle"}),
+    e("div",{className:"aely-help-sheet-h"},e("div",{className:"ch-tit"},e("h1",{className:"serif"},t("help_title")),e("p",{className:"ch-estado"},t(f===1?"ch_mirando":"ch_miro"))),e("button",{type:"button",className:"aely-help-x"},"✕")),
+    e("div",{className:"aely-help-body v4-sheet-body ch-log"+(f?"":" ch-vacia")},
+      f?e("div",{className:"ch-dice"},t("ch_que")):e("div",{className:"aely-help-intro ch-bienv"},e("span",null,t("v4_hola_anon")),e("b",{className:"serif"},t("ch_que"))),
+      f>0&&e("div",{className:"ch-yo ch-entra"},t("ch_q_llego")),
+      f===1&&e("div",{className:"ch-puntos ch-entra"},e("i"),e("i"),e("i")),
+      f===2&&e("div",{className:"ch-resp ch-entra"},e("div",{className:"ch-dice"},si[0],dia,si[1]+" "+tf("ch_l_dias",{n:TT_DIAS})),
+        e("div",{className:"ch-tarj"},e("div",{className:"ch-th"},e("b",null,t("ch_l_titulo")),e("span",null,t("ch_hoy"))),
+          e("div",{className:"ch-cifra"},p.ent,e("span",null,p.sep+p.dec+" "+p.sym)),e("div",{className:"ch-nota"},tf("ch_l_limite",{x:eur0(TT_LIMITE)})))),
+      f!==1&&e("div",{className:"aely-help-topics"},chips,e("button",{type:"button",className:"ch-chip ch-mas"},t("ch_mas")))),
+    e("div",{className:"aely-help-composer"},e("textarea",{className:"v4-bills-search aely-help-q",rows:1,readOnly:true,value:q||"",placeholder:t("ch_escribe")}),e("button",{type:"button",className:"btn btn-primary aely-help-send"},t("help_send"))));
+}
 /* Como `ttPlan`: sus páginas y sus pasos sobre la escena de los tutoriales. */
 function ttDinero(S,o){
   const {$,quieto,espera,alto,ella}=S, E=React.createElement, di=o.di, dice=o.dice, g=()=>o.g(), pag=p=>$('[data-p="'+p+'"] .tt-car'), en=s=>pag("Inver").querySelector(s);
@@ -55,7 +73,19 @@ function ttDinero(S,o){
   const rellena=async vale=>{ for(let a=v.a+1;a<=3;a++){ if(!quieto){ await espera(420);if(!vale())return; }pon({a}); } };
   /* «Actualizar inversiones»: lee, cambia la cifra y se deja ver antes de acabar */
   const alDia=async()=>{ if(!g().ocupa()||v.f)return;const id=g().id(),vale=()=>id===g().id()&&S.viva();ella.toque();pon({f:1});await espera(quieto?200:900);if(!vale())return;pon({f:2});g().marca(en(".v4-card-hero"),5,26);await espera(quieto?1200:1500);if(vale())g().avanza(); };
-  const juego={inver:{puntos:4,pasos:[
+  /* El chat: `hasta`, lo que tiene que quedar a la vista justo encima de la caja de escribir. */
+  let c={q:"",f:0};
+  const hoja=()=>$('[data-c="chat"] .sube'), ch=s=>hoja().querySelector(s), izq=()=>24+g().talla()*.5;
+  const charla=(x,hasta)=>{ c=x;o.pinta(hoja(),E(TtChat,c));const l=ch(".ch-log"),e=hasta&&ch(hasta);l.scrollTop=0;if(e)l.scrollTop=Math.max(0,e.getBoundingClientRect().bottom+12-l.getBoundingClientRect().bottom); };
+  const teclea=async vale=>{ const x=t("ch_q_llego");while(!quieto&&c.q.length<x.length){ await espera(c.q?42:300);if(!vale()||c.f)return;charla({q:x.slice(0,c.q.length+1),f:0}); }if(!c.f){ charla({q:x,f:0});g().marca(ch(".aely-help-send"),4,18); } };
+  /* Si aún se estaba escribiendo, se acaba de escribir y se manda. */
+  const manda=async()=>{ if(!g().ocupa())return;const id=g().id(),vale=()=>id===g().id()&&S.viva();ella.toque();charla({q:t("ch_q_llego"),f:0});await espera(quieto?120:200);if(!vale())return;charla({q:"",f:1});await espera(quieto?600:1300);if(vale())g().avanza(); };
+  const juego={pregunta:{puntos:4,trae:()=>trozoCarga("chat.js","ChatArdilla"),pasos:[
+   {n:0,pag:"Inicio",tocalo:1,foco:o.ardilla,m:7,r:40,t:dice("pregunta",0)},
+   {n:1,pag:"Inicio",capa:"chat",antes:()=>charla({q:"",f:0}),foco:()=>ch(".aely-help-composer"),aro:()=>ch(".aely-help-q"),m:0,am:4,ar:18,como:"sobre",t:dice("pregunta",1),tras:teclea,toca:e=>e.closest(".aely-help-composer")?manda():g().late(),va:manda},
+   {n:2,pag:"Inicio",capa:"chat",antes:()=>charla({q:"",f:2},".ch-resp"),foco:()=>ch(".ch-resp"),aro:()=>ch(".ch-tarj"),am:3,ar:26,como:"sobre",x:izq,t:dice("pregunta",2)},
+   {n:3,pag:"Inicio",capa:"chat",antes:()=>charla({q:"",f:2},".ch-mas"),foco:()=>ch(".ch-mas"),am:4,ar:18,como:"sobre",x:izq,aro:()=>ch(".ch-mas"),t:dice("pregunta",3),toca:e=>e.closest(".ch-mas")?g().avanza():g().late(),va:()=>g().avanza()}]},
+   inver:{puntos:4,pasos:[
    {n:0,pag:"Cartera",tocalo:1,antes:()=>sube("Cartera",".tt-carinv"),foco:()=>pag("Cartera").querySelector(".tt-carinv"),m:7,r:22,t:dice("inver",0)},
    {n:1,pag:"Inver",tocalo:1,antes:()=>inver({f:0},".tt-mas"),foco:()=>en(".tt-mas"),m:6,r:24,t:()=>tf("tt_toca_x",{x:ttSin("iv_add")})},
    {n:2,pag:"Inver",antes:()=>inver({f:0,a:0},".tt-alta"),foco:()=>en(".tt-alta"),aro:()=>en(".tt-cuanto"),m:6,r:26,am:6,t:dice("inver",2),tras:rellena},

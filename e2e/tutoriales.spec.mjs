@@ -389,6 +389,37 @@ test("Tus inversiones: se añade el oro y se ponen al día con datos de prueba, 
   expect(errores).toEqual([]);
 });
 
+test("Pregúntale a la ardilla: se pregunta y contesta con datos de prueba, sin leer los tuyos ni pedir nada", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [], fuera = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), chat = page.locator('.tt [data-c="chat"]');
+  page.on("request", (r) => { if (!r.url().startsWith(new URL(page.url()).origin)) fuera.push(r.url()); });
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "pregunta").click(); await page.locator(".tt .fic [data-ver]").click(); } else await tarjeta(page, "pregunta").click();
+    await dice(page, "Tócame en Inicio");
+    await toca(page);
+    await dice(page, "Pregunta como hablas");
+    await expect(chat.locator(".aely-help-q")).toHaveValue("¿Llego a fin de mes?", { timeout: 10_000 });
+    await expect(page.locator(".ch-atras"), "el chat de verdad no se abre").toHaveCount(0);
+    await toca(page); // el aro ya está en «Preguntar»
+    await dice(page, "lo que te queda");
+    await expect(chat.locator(".ch-resp")).toContainText("30 € al día");
+    await expect(chat.locator(".ch-cifra")).toHaveText("360,00 €");
+    await igual();
+    await sigue(page);
+    await dice(page, "Si ves Más ayuda");
+    await toca(page);
+    await expect(tarjeta(page, "pregunta").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page)).filter((x) => x === "pregunta")).toHaveLength(1);
+  }
+  expect(fuera, "nada de fuera").toEqual([]);
+  expect(errores).toEqual([]);
+});
+
 test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
   await seccion(page);
   const igual = await vigila(page);
@@ -425,7 +456,7 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"], ["inver"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"], ["inver", "pregunta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);
@@ -442,7 +473,8 @@ for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["ban
         const caja = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; };
         // Lo señalado es el hueco entre las tapas del foco: la de arriba y la de abajo.
         const cab = document.querySelector(".tt .pag.on .gx-head"), plan = document.querySelector(".tt-plan");
-        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on, .tt-recibo"), alto: innerHeight, barra: caja(plan ? ".tt-plan .botnav" : ".tt .pag.on .botnav"),
+        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on, .tt-recibo"), alto: innerHeight, // En «Inicio» la barra es la de la app.
+          barra: caja(plan ? ".tt-plan .botnav" : document.querySelector(".tt .pag.on") ? ".tt .pag.on .botnav" : "body > :not(.tt) .botnav"),
           aro: [...document.querySelectorAll(".tt .aro")].filter((e) => getComputedStyle(e).opacity > 0.5).map((e) => { const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; }), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"),
           cab: cab && getComputedStyle(cab).position === "sticky" ? caja(".tt .pag.on .gx-head") : null };
       });
