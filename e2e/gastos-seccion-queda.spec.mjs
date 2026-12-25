@@ -221,11 +221,6 @@ const PUERTAS = {
     await hoja.locator(".aely-help-topic").filter({ hasText: await page.evaluate(() => t("help_categories")) }).click();
     await hoja.getByTestId("help-cta").click();
   },
-  "el tutorial": async (page) => {
-    await tocaAjuste(page, "v4_set_easy", "v4_set_tour");
-    await expect(page.locator(".tour-wrap")).toBeVisible();
-    for (let i = 0; i < 2; i++) { await page.waitForTimeout(1_100); await page.locator(".tour-btns button.btn-primary").click(); }
-  },
 };
 
 for (const [puerta, entra] of Object.entries(PUERTAS)) for (const [secc, nombre] of [["subs", "el calendario"], ["cats", "Categorías"]]) {

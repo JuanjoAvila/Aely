@@ -52,7 +52,7 @@ t("public/i18n/en.json y ca.json tienen las mismas claves que la fuente", () => 
 // recorte-lang (12/12): es también sale; en el index solo las claves de la pantalla de error.
 t("el index no arrastra el diccionario grande en castellano", () => {
   assert.equal(/Object\.assign\(LANG\.es,/.test(html), false);
-  assert.equal(html.includes(srcLang.es.tour_1), false);
+  assert.equal(html.includes(srcLang.es.tt_con_hola), false);
   assert.match(html, /var LANG_ES_PARCIAL=true;/);
   assert.ok(html.includes(JSON.stringify(srcLang.es.eb_title).slice(1, -1)), "falta eb_title de arranque");
 });

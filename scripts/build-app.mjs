@@ -110,10 +110,6 @@ console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, apa
 const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);
 console.log(`  · public/paneles.js (${(paneles.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* Tour guiado (4.26.319): sale una vez o desde Ajustes (Tour, 02-ui-shared). */
-const tour = fs.readFileSync(path.join(root, "src", "lazy", "tour.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "tour.js"), tour);
-console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* «Revisar esta beta» (23/12): solo en el canal beta (BetaReviewPanel, 10-app-components). */
 const panelBeta = fs.readFileSync(path.join(root, "src", "lazy", "panel-beta.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "panel-beta.js"), panelBeta);

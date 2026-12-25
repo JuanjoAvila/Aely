@@ -27,7 +27,7 @@ function betaPendientesProd(version, prodVersion){
    pese a quien no lleva la beta; y con una apertura ya apuntada (5 toques) no se vuelve a poner. */
 var MC_TIRON_FUNCIONES=["loadState","mcSaveRaw","mcLoadRaw","netWorthSeries","reconcileGemelosAutomaticos","mergeExpensesFromCloud","mergeExpenses","expensesFromRows","monthBudgetStats","dashboardBudgetStats","recibosSinMarcaDeMes","mcEnsayaUno","planReparto","planChargesMonth","billsGroupRows"];
 // Las direcciones que pueden salir con su nombre. Cualquier otra es «red» y nada más: una dirección puede llevar datos.
-var MC_TIRON_RED=["app_state","expenses","bank-sync","ingest","token","user","health","version.json","asistente.js","calendario-subs.js","chat.js","compartido.js","despensa.js","marcas.js","paneles.js","tour.js","viaje.js"];
+var MC_TIRON_RED=["app_state","expenses","bank-sync","ingest","token","user","health","version.json","asistente.js","calendario-subs.js","chat.js","compartido.js","despensa.js","marcas.js","paneles.js","viaje.js"];
 function mcApunta(){
   var W=window, raf=W.requestAnimationFrame, ric=W.requestIdleCallback, st=W.setTimeout, ahora=function(){ return performance.now(); };
   var vivo=true, dedos=0, toques=0, telon=0, trozo=null, pila=[], lista=[], puestas=[], evento=0, vistoEv=0, num=0, ret=false, canal=new MessageChannel();
