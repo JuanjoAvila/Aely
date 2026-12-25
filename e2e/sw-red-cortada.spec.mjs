@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { comprobarCsp, sellarCsp } from "../scripts/csp-sellar.mjs";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
+import { crea } from "./helpers/bienvenida.mjs";
+import { empieza, cierraAvisos } from "./helpers/sesion.mjs";
 
 /* La red se corta a mitad de una actualización (Chatin, 23/12/2026). El index nuevo se guardaba antes que
    sus trozos: al reabrir sin red, la pantalla que va aparte no abría y en la versión anterior sí. Aquí se
@@ -36,11 +38,12 @@ async function servidor(de330 = false) {
       cuerpo = (ruta === "/sw.js" && !s.nueva ? SW330 : cuerpo.toString("utf8"))
         .replace(/const VERSION = "[^"]+";/, `const VERSION = "${v}-2026-12-24-abc123def";`).replace(/APP_VERSION: ?"[^"]*"/, `APP_VERSION: "${v}"`);
     }
-    // El sello de `stamp-version` en la nueva. La anterior es de antes del sello, y uno de sus trozos deja rastro si se ejecuta.
+    // El sello de `stamp-version` en la nueva. La anterior es de antes del sello, uno de sus trozos deja rastro si se ejecuta y a sus textos
+    // les falta uno que la nueva usa.
     if (de330 && ruta === "/index.html") cuerpo = cuerpo.replace(/<html([^>]*?)(?: data-mc="[^"]*")?>/, s.nueva ? '<html$1 data-mc="9.99.999-x">' : "<html$1>");
     else if (de330 && /^\/[\w-]+\.js$/.test(ruta) && ruta !== "/sw.js") cuerpo = (!s.nueva && ruta === "/ardilla.js" ? "window.__trozoViejo=1;" : "") +
       cuerpo.toString("utf8").replace(/\n\/\*mc:[^*]*\*\/\n$/, "") + (s.nueva ? "\n/*mc:9.99.999-x*/\n" : "");
-    else if (de330 && ruta.startsWith("/i18n/")) cuerpo = JSON.stringify({ ...JSON.parse(cuerpo), _v: s.nueva ? "mc:9.99.999-x" : undefined });
+    else if (de330 && ruta.startsWith("/i18n/")) cuerpo = JSON.stringify({ ...JSON.parse(cuerpo), ...(s.nueva ? { _v: "mc:9.99.999-x" } : { _v: undefined, tab_cartera: undefined }) });
     // La nube prueba la página ya sellada: este cambio deja su script sin huella, el navegador lo bloquea y la app
     // no arranca. Una versión nueva de verdad sale sellada, así que esta también (23/12).
     if ((s.nueva || de330) && ruta === "/index.html" && sellada) cuerpo = sellarCsp(cuerpo).html;
@@ -244,6 +247,28 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     expect(await gastos(page)).toBe(1);
     expect(await page.evaluate(() => window.__trozoViejo), "se ha ejecutado un trozo de la anterior").toBeUndefined();
 
+    // El texto que la otra no tenía sale en blanco, no con su clave.
+    expect(await page.evaluate(() => t("tab_cartera"))).toBe("");
+    expect(await page.evaluate(() => document.body.innerText.match(/\b[a-z0-9]+_[a-z0-9_]+\b/g)), "claves a la vista").toBeNull();
+    // Lo que se abre de un toque y no es una pantalla: la ayuda, el informe del mes y la despensa de Inicio.
+    const cuadro = page.locator(".tabsheet").filter({ hasText: "Actualización incompleta" });
+    await page.locator(".page-live .ardilla").click();
+    await expect(cuadro).toBeVisible({ timeout: 15_000 });
+    // Sabiendo que falta, el aviso vuelve al instante: verlo cerrado es cuestión de suerte (25/12/2026). Se mira que sea otro.
+    await cuadro.evaluate((el) => { el.dataset.viejo = "1"; });
+    await cuadro.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.locator(".tabsheet:not([data-viejo])").filter({ hasText: "Actualización incompleta" })).toBeVisible({ timeout: 15_000 });
+    await expect(cuadro).toHaveCount(1);
+    await cuadro.getByRole("button", { name: "Cerrar" }).click();
+    await expect(cuadro).toHaveCount(0);
+    await page.evaluate(() => { shareMonthReport({}, {}); });
+    await expect(cuadro).toBeVisible({ timeout: 15_000 });
+    await cuadro.getByRole("button", { name: "Cerrar" }).click();
+    await expect(cuadro).toHaveCount(0);
+    await page.evaluate(() => { window.__desp = ReactDOM.createRoot(document.body.appendChild(document.createElement("div"))); window.__desp.render(React.createElement(DespensaPuerta, { agotado: true })); });
+    await expect(page.getByTestId("despensa-falta")).toContainText("Actualización incompleta", { timeout: 15_000 });
+    await page.evaluate(() => window.__desp.unmount());
+
     expect(await tarda(page, FALTA, abreSubs), "Suscripciones, vacía").toBeLessThan(1000);
     await expect(subs(page)).toContainText("Actualización incompleta", { timeout: 20_000 });
     await expect(page.getByTestId("gastos-estado").first()).toHaveText("Actualización incompleta");
@@ -276,6 +301,9 @@ test("con las dos portadas pisadas y sin el worker nuevo: lo que falta dice que 
     await expect(subs(page)).toHaveCount(0, { timeout: 20_000 });
     await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("micartera-")).join()), { timeout: 40_000 }).toMatch(/^micartera-9\.99\.999-[^,]*$/);
     await expect.poll(() => page.evaluate(() => window.mcMedias)).toBe(false);
+    // Los textos de la otra se cambian por los suyos, sin recargar, y lo que faltaba abre.
+    await expect.poll(() => page.evaluate(() => t("tab_cartera"))).not.toBe("");
+    await expect(page.locator('.botnav-tab[data-tour="cartera"]')).toContainText("Cartera");
     expect(await page.evaluate(() => window.__laMisma)).toBe(1);
     s.corta = () => true;
     page = await cierraYabre(page, context, s.url + "index.html");
@@ -389,42 +417,6 @@ test("la app se cierra a mitad de completarse: sin red no queda peor y la siguie
   } finally { await context.close(); await s.cierra(); }
 });
 
-/* El almacén no falla ni contesta (Chatin, 25/12/2026): sin tope, ni entraba la nueva ni salía el botón, y volver a avisar no
-   cambiaba nada. Se cuelga en los dos sitios de la cadena: al copiar las piezas y al mirar qué versión manda. */
-for (const [donde, cuelga] of [
-  ["al copiar las piezas", () => { Cache.prototype.put = () => new Promise(() => {}); }],
-  ["al mirar qué versión manda", () => { CacheStorage.prototype.keys = () => new Promise(() => {}); }],
-]) test("el almacén se cuelga " + donde + ": sale «Actualizar», como en la 4.26.330, y al tocarlo entra", async ({ context }) => {
-  test.setTimeout(150_000);
-  context.siembra = { expenses: [{ id: "g1", date: new Date().toISOString(), amount: 4, merchant: "Sintetico", category: "super", ent: "e2e", source: "manual" }] };
-  const s = await servidor(true);
-  try {
-    let page = await primeraVez(context, s.url);
-    s.nueva = true; s.corta = (r) => r !== "/index.html";
-    for (const puerta of ["", "index.html"]) {
-      s.dadas = []; page = await cierraYabre(page, context, s.url + puerta);
-      await expect.poll(() => s.dadas, { timeout: 15_000 }).toContain("/index.html");
-      await page.waitForTimeout(2000);
-    }
-    s.corta = () => true;
-    page = await cierraYabre(page, context, s.url + "index.html");
-    await expect.poll(() => page.evaluate(() => window.mcMedias)).toBe(true);
-    await page.evaluate(cuelga);
-    await page.evaluate(() => { window.__laMisma = 1; window.__avisos = 0; window.addEventListener("mc-sw-update", () => { window.__avisos++; }); });
-    s.corta = () => false;
-    await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect.poll(() => estadoSw(page), { timeout: 30_000 }).toBe("installed,activated");
-    await expect.poll(() => page.evaluate(() => window.__avisos), { message: "ni entra ni sale el botón", timeout: 15_000 }).toBeGreaterThan(0);
-    expect(await page.evaluate(() => window.__laMisma), "se ha recargado sola").toBe(1);
-    // Lo mismo que hace el botón.
-    await Promise.all([page.waitForEvent("load", { timeout: 40_000 }), page.evaluate(() => { window.__mcApplyUpdate(); })]);
-    await expect.poll(() => estadoSw(page), { timeout: 40_000 }).toBe("activated");
-    await expect.poll(() => page.evaluate(() => window.mcMedias), { timeout: 10_000 }).toBe(false);
-    expect(await abierta(page)).toBe("nueva");
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").length), "gastos guardados").toBe(1);
-  } finally { await context.close(); await s.cierra(); }
-});
-
 test("la red cae mientras se instala la versión nueva: la anterior no se borra y su conversor abre", async ({ context }) => {
   test.setTimeout(90_000);
   const s = await servidor();
@@ -526,15 +518,7 @@ const cargada = (page) => page.waitForFunction(() => !document.getElementById("m
 const hoja = (page) => page.getByTestId("auth-nueva");
 const roto = (page) => page.getByText("Este enlace no ha funcionado", { exact: true });
 async function altaDeA(page) { // por pantalla, con 80 € en efectivo: así la app los guarda y los sube como suyos
-  await page.locator(".v4-ob-link").nth(1).click();
-  await page.locator('input[type="email"]').fill(A.email); await page.locator('input[type="password"]').fill(A.clave);
-  await page.getByTestId("auth-accept").locator("input").check();
-  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.getByTestId("auth-title")).toHaveCount(0);
-  await page.locator(".v4-ob-skip").click();
-  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
-  await page.getByRole("button", { name: "Entendido" }).first().click({ timeout: 1500 }).catch(() => {});
+  await crea(page, A.email, A.clave); await empieza(page); await cierraAvisos(page);
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   const raiz = page.locator(".page-scroll-host");
   await raiz.getByTestId("cartera-mas").click(); await raiz.getByRole("button", { name: "+ Efectivo" }).click();

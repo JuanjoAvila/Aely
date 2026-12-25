@@ -1,37 +1,965 @@
 [
  {
-  "v": "4.26.343",
-  "d": "2026-12-23",
-  "resume": "4.26.330",
+  "v": "4.26.366",
+  "d": "2026-12-26",
   "t": {
-   "es": "Suscripciones en un calendario y cuentas más exactas",
-   "en": "Subscriptions on a calendar and more accurate figures",
-   "ca": "Subscripcions en un calendari i comptes més exactes"
+   "es": "Tus suscripciones, sin perderse",
+   "en": "Your subscriptions, always there",
+   "ca": "Les teves subscripcions, sense perdre-se"
   },
   "items": {
    "es": [
-    "En Gastos, las suscripciones salen en un calendario: qué día se cobra cada una, cuánto falta por pagar este mes y cuáles vienen dentro de un recibo.",
-    "Al poner el presupuesto, la app propone un límite con los sueldos, los recibos y las deudas, y deja sitio para ahorrar. Se puede cambiar antes de guardar.",
-    "Al elegir la categoría de un gasto se puede escribir: con «medicinas» sale Farmacia.",
-    "Lo que se corrige en un gasto llega a los demás móviles. Y si una nómina o un recibo salen dos veces, cuentan una sola; cuando no está claro, la app lo pregunta.",
-    "El enlace para cambiar la contraseña pide directamente la nueva. Y si renovar un banco no llega al final, se dice hasta qué día sigue funcionando.",
-    "Si una actualización se queda a medias y falta una pantalla, la app avisa y permite reintentar. Al volver la conexión intenta completarla. Tus datos siguen guardados."
+    "Si compras algo suelto en el mismo sitio donde pagas una suscripción, y cuesta casi lo mismo, la suscripción ya no desaparece de Gastos → Suscripciones.",
+    "Si pagas dos suscripciones de precio parecido en el mismo sitio, salen las dos."
    ],
    "en": [
-    "In Spending, subscriptions now sit on a calendar: which day each one is charged, how much is left to pay this month and which ones come with a bill.",
-    "When setting a budget, the app suggests a limit based on salaries, bills and debts, and leaves room for saving. It can be changed before saving.",
-    "Categories can now be found by typing: “medicines” brings up Pharmacy.",
-    "A correction made to an expense reaches the other phones. And if a salary or a bill shows up twice, it counts once; when it isn't clear, the app asks.",
-    "The link to change the password goes straight to choosing a new one. And if renewing a bank doesn't finish, the app says until which day it keeps working.",
-    "If an update is cut short and a screen is missing, the app says so and lets you try again. Once you are back online it tries to complete it. Your data is still saved."
+    "If you make a one-off purchase where you also pay a subscription, for nearly the same price, the subscription no longer disappears from Spending → Subscriptions.",
+    "If you pay two similarly priced subscriptions to the same company, both show up."
    ],
    "ca": [
-    "A Despeses, les subscripcions surten en un calendari: quin dia es cobra cadascuna, quant falta per pagar aquest mes i quines vénen dins d'un rebut.",
-    "En posar el pressupost, l'app proposa un límit amb els sous, els rebuts i els deutes, i deixa lloc per estalviar. Es pot canviar abans de desar.",
-    "En triar la categoria d'una despesa es pot escriure: amb «medicines» surt Farmàcia.",
-    "El que es corregeix en una despesa arriba als altres mòbils. I si una nòmina o un rebut surten dues vegades, compten una de sola; quan no és clar, l'app ho pregunta.",
-    "L'enllaç per canviar la contrasenya demana directament la nova. I si renovar un banc no arriba al final, es diu fins a quin dia continua funcionant.",
-    "Si una actualització queda a mitges i falta una pantalla, l'app avisa i permet tornar-ho a provar. Quan torna la connexió intenta completar-la. Les teves dades continuen desades."
+    "Si compres alguna cosa solta al mateix lloc on pagues una subscripció, i costa gairebé el mateix, la subscripció ja no desapareix de Despeses → Subscripcions.",
+    "Si pagues dues subscripcions de preu semblant al mateix lloc, surten totes dues."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira Gastos → Suscripciones. BIEN: están las de siempre, cada una con su precio. MAL: falta alguna que sigues pagando.",
+    "Si sale alguna que antes no salía, tócala y mira sus cobros. BIEN: es algo que pagas cada mes, cada dos o cada año. MAL: son compras sueltas; descártala y dilo."
+   ],
+   "en": [
+    "Look at Spending → Subscriptions. RIGHT: the usual ones are there, each with its price. WRONG: one you still pay is missing.",
+    "If one shows up that wasn't there before, tap it and look at its charges. RIGHT: it's something you pay every month, every two months or every year. WRONG: they are one-off purchases; dismiss it and tell us."
+   ],
+   "ca": [
+    "Mira Despeses → Subscripcions. BÉ: hi ha les de sempre, cadascuna amb el seu preu. MALAMENT: en falta alguna que encara pagues.",
+    "Si en surt alguna que abans no sortia, toca-la i mira'n els cobraments. BÉ: és una cosa que pagues cada mes, cada dos o cada any. MALAMENT: són compres soltes; descarta-la i digues-ho."
+   ]
+  }
+ },
+ {
+  "v": "4.26.364",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada bróker, al abrirlo",
+   "en": "Each broker, when you open it",
+   "ca": "Cada bròquer, en obrir-lo"
+  },
+  "items": {
+   "es": [
+    "La app baja con menos peso: las pantallas de cada bróker se cargan al abrirlas en Mis bancos, también sin conexión."
+   ],
+   "en": [
+    "The app is a lighter download: each broker's screen loads when you open it in My banks, even offline."
+   ],
+   "ca": [
+    "L'app baixa amb menys pes: les pantalles de cada bròquer es carreguen en obrir-les a Els meus bancs, també sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Entra en Mis bancos y abre uno a uno tus brókers. BIEN: cada hoja se abre y enseña lo de siempre. MAL: no se abre, sale vacía o avisa de que falta algo.",
+    "Pon el modo avión, cierra la app, ábrela y repítelo. BIEN: las hojas se abren igual. MAL: alguna no se abre."
+   ],
+   "en": [
+    "Go to My banks and open your brokers one by one. RIGHT: each sheet opens and shows the usual. WRONG: it doesn't open, is empty or says something is missing.",
+    "Turn on airplane mode, close the app, open it and do it again. RIGHT: the sheets open the same. WRONG: one doesn't open."
+   ],
+   "ca": [
+    "Entra a Els meus bancs i obre un a un els teus bròquers. BÉ: cada full s'obre i ensenya el de sempre. MALAMENT: no s'obre, surt buit o avisa que falta alguna cosa.",
+    "Posa el mode avió, tanca l'app, obre-la i repeteix-ho. BÉ: els fulls s'obren igual. MALAMENT: algun no s'obre."
+   ]
+  }
+ },
+ {
+  "v": "4.26.363",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Cada cobro, en su recibo",
+   "en": "Each charge on its own bill",
+   "ca": "Cada cobrament, al seu rebut"
+  },
+  "items": {
+   "es": [
+    "Un recibo de fin de mes que el banco cobra pasada la medianoche del día 1 cuenta para el mes que acaba, y el del día 1, para el que empieza.",
+    "Al quitar un cargo de un recibo, el recibo vuelve a «por pagar» y el saldo se queda como lo dice el banco.",
+    "Los recibos salen igual aunque el móvil esté en otra franja horaria."
+   ],
+   "en": [
+    "A month-end bill the bank charges just after midnight on the 1st counts for the month that is ending, and one due on the 1st counts for the month that is starting.",
+    "When you remove a charge from a bill, the bill goes back to “to pay” and the balance stays as the bank says.",
+    "Bills look the same even if the phone is in another time zone."
+   ],
+   "ca": [
+    "Un rebut de final de mes que el banc cobra passada la mitjanit del dia 1 compta per al mes que acaba, i el del dia 1, per al que comença.",
+    "En treure un càrrec d'un rebut, el rebut torna a «per pagar» i el saldo es queda com el diu el banc.",
+    "Els rebuts surten igual encara que el mòbil sigui en una altra franja horària."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira en Plan → Recibos los pagados de este mes. BIEN: cada uno sale pagado una sola vez y en su mes. MAL: falta uno ya cobrado o sale pagado sin haberse cobrado.",
+    "Apunta el saldo, abre un recibo pagado y toca «No es este recibo». BIEN: vuelve a «por pagar» y el saldo no cambia. MAL: el saldo sube o baja.",
+    "Vuelve a unir ese mismo cargo. BIEN: sale pagado otra vez y todo queda como al principio. MAL: el saldo cambia o el recibo sale dos veces."
+   ],
+   "en": [
+    "In Plan → Bills, look at this month's paid ones. RIGHT: each shows as paid once and in its month. WRONG: one already charged is missing, or one shows as paid without being charged.",
+    "Note the balance, open a paid bill and tap “Not this bill”. RIGHT: it goes back to “to pay” and the balance doesn't change. WRONG: the balance goes up or down.",
+    "Link that same charge again. RIGHT: it shows as paid again and everything is as it was. WRONG: the balance changes or the bill appears twice."
+   ],
+   "ca": [
+    "Mira a Pla → Rebuts els pagats d'aquest mes. BÉ: cadascun surt pagat una sola vegada i al seu mes. MALAMENT: en falta un ja cobrat o surt pagat sense haver-se cobrat.",
+    "Apunta el saldo, obre un rebut pagat i toca «No és aquest rebut». BÉ: torna a «per pagar» i el saldo no canvia. MALAMENT: el saldo puja o baixa.",
+    "Torna a unir aquell mateix càrrec. BÉ: surt pagat una altra vegada i tot queda com al principi. MALAMENT: el saldo canvia o el rebut surt dues vegades."
+   ]
+  }
+ },
+ {
+  "v": "4.26.362",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Lo que se ahorra, con destino",
+   "en": "What you save, put to use",
+   "ca": "El que s'estalvia, amb destí"
+  },
+  "items": {
+   "es": [
+    "Al elegir con la ardilla qué suscripciones quitar, ahora pregunta qué hacer con ese dinero: a una meta, a la despensa o para vivir.",
+    "«A una meta»: moviendo el dedo se ve cuánto se junta en unos meses, y se crea la meta con un toque. Se puede deshacer.",
+    "La app no mueve dinero: la meta es un plan."
+   ],
+   "en": [
+    "When you choose with the squirrel which subscriptions to drop, it now asks what to do with that money: towards a goal, to the stash or just for living.",
+    "“Towards a goal”: move your finger to see how much you gather in a few months, and create the goal with one tap. You can undo it.",
+    "The app doesn't move any money: the goal is a plan."
+   ],
+   "ca": [
+    "En triar amb l'esquirol quines subscripcions treure, ara pregunta què fer amb aquests diners: a una meta, al rebost o per viure.",
+    "«A una meta»: movent el dit es veu quant es reuneix en uns mesos, i es crea la meta amb un toc. Es pot desfer.",
+    "L'app no mou diners: la meta és un pla."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Toca la ardilla de Inicio, luego «¿En qué se me va el dinero?» y «Ver cuáles han subido», y quita una. BIEN: te pregunta qué hacer con lo que ahorras. MAL: no pregunta o la cifra no es la de esa suscripción.",
+    "Toca «A una meta», mueve el dedo y pulsa «Crear la meta». BIEN: aparece una sola vez en Plan → Metas, con esa cifra al mes, redondeada a euros. MAL: sale dos veces o con otra cifra.",
+    "Repítelo y toca «Deshacer». BIEN: la meta desaparece y todo lo demás sigue igual. MAL: se queda o cambia otra cosa."
+   ],
+   "en": [
+    "Tap the squirrel on Home, then “Where is my money going?” and “See which went up”, and drop one. RIGHT: it asks what to do with what you save. WRONG: it doesn't ask, or the figure isn't that subscription's.",
+    "Tap “Towards a goal”, move your finger and press “Create the goal”. RIGHT: it appears once in Plan → Goals, with that monthly figure rounded to whole euros. WRONG: it appears twice or with another figure.",
+    "Do it again and tap “Undo”. RIGHT: the goal goes away and everything else stays the same. WRONG: it stays or something else changes."
+   ],
+   "ca": [
+    "Toca l'esquirol d'Inici, després «En què se me'n van els diners?» i «Veure quines han pujat», i treu-ne una. BÉ: et pregunta què fer amb el que estalvies. MALAMENT: no ho pregunta o la xifra no és la d'aquella subscripció.",
+    "Toca «A una meta», mou el dit i prem «Crear la meta». BÉ: surt una sola vegada a Pla → Metes, amb aquella xifra al mes, arrodonida a euros. MALAMENT: surt dues vegades o amb una altra xifra.",
+    "Repeteix-ho i toca «Desfés». BÉ: la meta desapareix i la resta continua igual. MALAMENT: s'hi queda o canvia una altra cosa."
+   ]
+  }
+ },
+ {
+  "v": "4.26.361",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Tres guías nuevas con la ardilla",
+   "en": "Three new guides with the squirrel",
+   "ca": "Tres guies noves amb l'esquirol"
+  },
+  "items": {
+   "es": [
+    "En Ajustes → Tutoriales hay tres guías más, con datos de prueba: no cambian nada de lo tuyo.",
+    "«Cada gasto en su sitio»: cambiar un gasto de categoría y poner un límite al mes a una categoría.",
+    "«Tu presupuesto y la despensa»: poner cuánto gastar al mes, ver cuánto toca al día y usar lo guardado al llegar al límite.",
+    "«Tus suscripciones»: ver cuánto se paga al mes y marcar las que ya incluye el móvil, para no contarlas dos veces."
+   ],
+   "en": [
+    "Settings → Tutorials has three more guides, with sample data: nothing of yours changes.",
+    "“Every expense in its place”: move an expense to another category and set a monthly limit for a category.",
+    "“Your budget and the pantry”: set how much to spend a month, see how much that is per day and use what's been saved when you hit the limit.",
+    "“Your subscriptions”: see what you pay a month and mark the ones your phone plan already includes, so they aren't counted twice."
+   ],
+   "ca": [
+    "A Configuració → Tutorials hi ha tres guies més, amb dades de prova: no canvien res del que és teu.",
+    "«Cada despesa al seu lloc»: canviar una despesa de categoria i posar un límit al mes a una categoria.",
+    "«El teu pressupost i el rebost»: posar quant gastar al mes, veure quant toca al dia i fer servir el que hi ha guardat en arribar al límit.",
+    "«Les teves subscripcions»: veure quant es paga al mes i marcar les que ja inclou el mòbil, per no comptar-les dues vegades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes → Tutoriales, haz «Cada gasto en su sitio». BIEN: la ardilla te lleva paso a paso y al final pone «Hecho». MAL: se para, tapa lo que señala o cambia un gasto tuyo.",
+    "Haz «Tu presupuesto y la despensa». BIEN: al acabar, tu presupuesto de Inicio es el mismo que antes. MAL: ha cambiado.",
+    "Haz «Tus suscripciones». BIEN: ves el calendario de prueba con la barra de abajo en su sitio, y tus suscripciones siguen igual. MAL: algo queda cortado o cambian las tuyas."
+   ],
+   "en": [
+    "In Settings → Tutorials, do “Every expense in its place”. RIGHT: the squirrel takes you step by step and it ends with “Done”. WRONG: it stops, covers what it points at or changes one of your expenses.",
+    "Do “Your budget and the pantry”. RIGHT: when it ends, your budget on Home is the same as before. WRONG: it has changed.",
+    "Do “Your subscriptions”. RIGHT: you see the sample calendar with the bottom bar in its place, and your subscriptions stay the same. WRONG: something is cut off or yours change."
+   ],
+   "ca": [
+    "A Configuració → Tutorials, fes «Cada despesa al seu lloc». BÉ: l'esquirol et porta pas a pas i al final posa «Fet». MALAMENT: s'atura, tapa el que assenyala o canvia una despesa teva.",
+    "Fes «El teu pressupost i el rebost». BÉ: en acabar, el teu pressupost d'Inici és el mateix que abans. MALAMENT: ha canviat.",
+    "Fes «Les teves subscripcions». BÉ: veus el calendari de prova amb la barra de baix al seu lloc, i les teves subscripcions continuen igual. MALAMENT: alguna cosa queda tallada o canvien les teves."
+   ]
+  }
+ },
+ {
+  "v": "4.26.360",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Si una actualización se queda a medias, se termina sola",
+   "en": "An interrupted update now finishes by itself",
+   "ca": "Si una actualització es queda a mitges, s'acaba sola"
+  },
+  "items": {
+   "es": [
+    "Si se va la conexión mientras la app se actualiza, sigue funcionando y la termina más tarde; si a una pantalla le falta algo, lo dice.",
+    "Al volver a Gastos sigues en la sección que dejaste, por ejemplo Suscripciones.",
+    "Si el enlace del correo se corta a medias, la app avisa de que hay que pedir otro.",
+    "Buscar «medicinas» al elegir categoría encuentra Farmacia desde el primer momento."
+   ],
+   "en": [
+    "If the connection drops while the app is updating, it keeps working and finishes later; if a screen is missing something, it tells you.",
+    "Going back to Spending keeps you in the section you left, for example Subscriptions.",
+    "If the link from the email is interrupted halfway, the app tells you to request a new one.",
+    "Searching for «medicinas» in Spanish when choosing a category finds Pharmacy right away."
+   ],
+   "ca": [
+    "Si se'n va la connexió mentre l'app s'actualitza, continua funcionant i l'acaba més tard; si a una pantalla li falta alguna cosa, ho diu.",
+    "En tornar a Despeses continues a la secció que vas deixar, per exemple Subscripcions.",
+    "Si l'enllaç del correu es talla a mitges, l'app avisa que cal demanar-ne un altre.",
+    "Buscar «medicinas» en castellà en triar categoria troba Farmàcia des del primer moment."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Actualiza a esta versión y mira Gastos, Plan y Cartera. BIEN: está todo lo tuyo, con las mismas cifras. MAL: falta algo o cambia un total.",
+    "Con conexión, toca la ardilla de Inicio y abre en Ajustes el Informe del mes y el Conversor de monedas. Luego pon el modo avión, cierra la app del todo, ábrela y repítelo. BIEN: se abren igual. MAL: una se queda en blanco.",
+    "En Gastos → Suscripciones, ve a Plan y vuelve. BIEN: sigues en Suscripciones. MAL: te lleva a Movimientos."
+   ],
+   "en": [
+    "Update to this version and look at Spending, Plan and Portfolio. RIGHT: everything is there with the same figures. WRONG: something is missing or a total changes.",
+    "While online, tap the squirrel on Home and open Month report and Currency converter in Settings. Then turn on airplane mode, close the app completely, open it and repeat. RIGHT: they open the same way. WRONG: one stays blank.",
+    "In Spending → Subscriptions, go to Plan and come back. RIGHT: you are still in Subscriptions. WRONG: it takes you to Transactions."
+   ],
+   "ca": [
+    "Actualitza a aquesta versió i mira Despeses, Pla i Cartera. BÉ: hi és tot, amb les mateixes xifres. MALAMENT: falta alguna cosa o canvia un total.",
+    "Amb connexió, toca l'esquirol d'Inici i obre a Configuració l'informe del mes i el Convertidor de monedes. Després posa el mode avió, tanca l'app del tot, obre-la i repeteix-ho. BÉ: s'obren igual. MALAMENT: una es queda en blanc.",
+    "A Despeses → Subscripcions, ves a Pla i torna. BÉ: continues a Subscripcions. MALAMENT: et porta a Moviments."
+   ]
+  }
+ },
+ {
+  "v": "4.26.359",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Al abrir, la app responde desde el primer gesto",
+   "en": "The app responds from your very first swipe",
+   "ca": "En obrir, l'app respon des del primer gest"
+  },
+  "items": {
+   "es": [
+    "Deslizar nada más abrir la app ya no la deja parada un momento.",
+    "Corregir un gasto en dos móviles a la vez ya no puede hacer que desaparezca."
+   ],
+   "en": [
+    "Swiping right after opening the app no longer makes it freeze for a moment.",
+    "Correcting an expense on two phones at once can no longer make it disappear."
+   ],
+   "ca": [
+    "Lliscar just després d'obrir l'app ja no la deixa aturada un moment.",
+    "Corregir una despesa en dos mòbils alhora ja no pot fer que desaparegui."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo, ábrela y desliza en cuanto se vaya la ardilla; repítelo 3 veces. BIEN: la pantalla sigue al dedo desde el primer gesto. MAL: se queda parada o da un salto."
+   ],
+   "en": [
+    "Close the app completely, open it and swipe as soon as the squirrel is gone; do it 3 times. RIGHT: the screen follows your finger from the first swipe. WRONG: it freezes or jumps."
+   ],
+   "ca": [
+    "Tanca l'app del tot, obre-la i llisca tan bon punt marxi l'esquirol; repeteix-ho 3 vegades. BÉ: la pantalla segueix el dit des del primer gest. MALAMENT: es queda aturada o fa un salt."
+   ]
+  }
+ },
+ {
+  "v": "4.26.358",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Trade Republic: sin avisos rojos de más",
+   "en": "Trade Republic: no more needless red warnings",
+   "ca": "Trade Republic: sense avisos vermells de més"
+  },
+  "items": {
+   "es": [
+    "Si al sincronizar el banco no da el saldo de Trade Republic pero su conexión de inversiones sí, ya no sale el aviso rojo."
+   ],
+   "en": [
+    "When syncing, if the bank does not return your Trade Republic balance but its investments connection does, the red warning no longer appears."
+   ],
+   "ca": [
+    "En sincronitzar, si el banc no dona el saldo de Trade Republic però la seva connexió d'inversions sí, ja no surt l'avís vermell."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Sincroniza con Trade Republic conectado y mira el resumen. BIEN: si dice que está al día, no hay un aviso rojo de su saldo. MAL: salen las dos cosas a la vez, o el saldo no es el de su app."
+   ],
+   "en": [
+    "Sync with Trade Republic connected and check the summary. RIGHT: if it says it is up to date, there is no red warning about its balance. WRONG: both appear at once, or the balance does not match its app."
+   ],
+   "ca": [
+    "Sincronitza amb Trade Republic connectat i mira el resum. BÉ: si diu que està al dia, no hi ha cap avís vermell del seu saldo. MALAMENT: surten les dues coses alhora, o el saldo no és el de la seva app."
+   ]
+  }
+ },
+ {
+  "v": "4.26.357",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Más suave al moverte",
+   "en": "Smoother to move around",
+   "ca": "Més suau en moure't"
+  },
+  "items": {
+   "es": [
+    "Cambiar de pestaña y deslizar cuesta menos, sobre todo en los primeros segundos.",
+    "Al abrir, la app deja para cuando no la tocas lo que puede esperar."
+   ],
+   "en": [
+    "Switching tabs and swiping takes less work, especially in the first few seconds.",
+    "On opening, the app leaves what can wait for when you are not touching it."
+   ],
+   "ca": [
+    "Canviar de pestanya i lliscar costa menys, sobretot en els primers segons.",
+    "En obrir, l'app deixa per a quan no la toques el que pot esperar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra Fuvy del todo, ábrela y muévete enseguida por las pestañas unos 10 segundos. BIEN: va más suave que antes. MAL: igual de tirones, o alguna pestaña no cambia.",
+    "Apunta un gasto y mira el widget. BIEN: la cifra cambia. MAL: se queda la de antes."
+   ],
+   "en": [
+    "Close Fuvy completely, open it and move around the tabs right away for about 10 seconds. RIGHT: it feels smoother than before. WRONG: just as jerky, or a tab does not change.",
+    "Add an expense and check the widget. RIGHT: the figure changes. WRONG: it keeps the old one."
+   ],
+   "ca": [
+    "Tanca Fuvy del tot, obre-la i mou-te de seguida per les pestanyes uns 10 segons. BÉ: va més suau que abans. MALAMENT: igual d'estrebades, o alguna pestanya no canvia.",
+    "Apunta una despesa i mira el widget. BÉ: la xifra canvia. MALAMENT: es queda la d'abans."
+   ]
+  }
+ },
+ {
+  "v": "4.26.356",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Menos tirones al abrir la app",
+   "en": "Smoother right after opening the app",
+   "ca": "Menys estrebades en obrir l'app"
+  },
+  "items": {
+   "es": [
+    "Al abrir la app, los gastos nuevos se juntan poco a poco, para que responda mejor si te mueves enseguida."
+   ],
+   "en": [
+    "When you open the app, new expenses are merged little by little, so it responds better if you start moving around straight away."
+   ],
+   "ca": [
+    "En obrir l'app, les despeses noves s'ajunten a poc a poc, perquè respongui millor si et mous de seguida."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app, ábrela y cambia de pestaña y desliza desde el primer segundo. BIEN: se mueve con menos tirones que antes. MAL: sigue igual, o falta algún gasto."
+   ],
+   "en": [
+    "Close the app, open it, then switch tabs and scroll from the first second. RIGHT: it moves with fewer stutters than before. WRONG: it feels the same, or an expense is missing."
+   ],
+   "ca": [
+    "Tanca l'app, obre-la i canvia de pestanya i llisca des del primer segon. BÉ: es mou amb menys estrebades que abans. MALAMENT: segueix igual, o falta alguna despesa."
+   ]
+  }
+ },
+ {
+  "v": "4.26.355",
+  "d": "2026-12-25",
+  "t": {
+   "es": "Entrar en Trade Republic y MyInvestor, más fácil",
+   "en": "Easier sign-in to Trade Republic and MyInvestor",
+   "ca": "Entrar a Trade Republic i MyInvestor, més fàcil"
+  },
+  "items": {
+   "es": [
+    "Entrar en Trade Republic es más claro: te avisa antes de que llegue la notificación y te deja un toque para volver.",
+    "Si falta reconectar algo de Trade Republic, dice si es la cuenta o las inversiones y te lleva allí.",
+    "Al actualizar, la app espera hasta 20 segundos a que termine una entrada en MyInvestor.",
+    "Un dividendo reinvertido conserva la categoría que elijas a mano en esta versión."
+   ],
+   "en": [
+    "Signing in to Trade Republic is clearer: it tells you before the notification arrives and leaves you one tap to come back.",
+    "If something from Trade Republic needs reconnecting, it says whether it's the account or the investments and takes you there.",
+    "When updating, the app waits up to 20 seconds for a MyInvestor sign-in to finish.",
+    "A reinvested dividend keeps the category you choose by hand in this version."
+   ],
+   "ca": [
+    "Entrar a Trade Republic és més clar: t'avisa abans que arribi la notificació i et deixa un toc per tornar.",
+    "Si cal reconnectar alguna cosa de Trade Republic, diu si és el compte o les inversions i t'hi porta.",
+    "En actualitzar, l'app espera fins a 20 segons que acabi una entrada a MyInvestor.",
+    "Un dividend reinvertit conserva la categoria que triïs a mà en aquesta versió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con las inversiones de Trade Republic caducadas, toca «Reconectar» y apruébalo en su app. BIEN: antes de conectar te dice que llegará un aviso, y al volver no sale «sesión caducada». MAL: sale justo después de entrar bien.",
+    "Actualiza la app mientras MyInvestor está entrando. BIEN: espera hasta 20 segundos y luego se actualiza. MAL: corta la entrada al momento o no se actualiza.",
+    "Mira en Gastos un dividendo reinvertido y vuelve al cabo de un rato. BIEN: sigue en la misma categoría. MAL: ha cambiado sola."
+   ],
+   "en": [
+    "With your Trade Republic investments expired, tap “Reconnect” and approve it in their app. RIGHT: before connecting it tells you a notification is coming, and when you return there is no “session expired”. WRONG: it shows right after signing in.",
+    "Update the app while MyInvestor is signing in. RIGHT: it waits up to 20 seconds and then updates. WRONG: it cuts the sign-in at once or does not update.",
+    "Look at a reinvested dividend in Spending and come back later. RIGHT: it keeps the same category. WRONG: it has changed by itself."
+   ],
+   "ca": [
+    "Amb les inversions de Trade Republic caducades, toca «Reconnecta» i aprova-ho a la seva app. BÉ: abans de connectar et diu que arribarà un avís, i en tornar no surt «sessió caducada». MALAMENT: surt just després d'entrar bé.",
+    "Actualitza l'app mentre MyInvestor està entrant. BÉ: espera fins a 20 segons i després s'actualitza. MALAMENT: talla l'entrada de seguida o no s'actualitza.",
+    "Mira a Despeses un dividend reinvertit i torna al cap d'una estona. BÉ: continua a la mateixa categoria. MALAMENT: ha canviat sola."
+   ]
+  }
+ },
+ {
+  "v": "4.26.354",
+  "d": "2026-12-24",
+  "t": {
+   "es": "La ardilla te enseña la app",
+   "en": "The squirrel shows you around",
+   "ca": "L'esquirol t'ensenya l'app"
+  },
+  "items": {
+   "es": [
+    "La primera vez que abres la app te recibe la ardilla y te la enseña en cinco pantallas.",
+    "En Ajustes → Tutoriales te lleva de la mano para conectar tu banco o apuntar un gasto, con datos de prueba."
+   ],
+   "en": [
+    "The first time you open the app, the squirrel greets you and shows you around in five screens.",
+    "In Settings → Tutorials it walks you through connecting your bank or logging an expense, with sample data."
+   ],
+   "ca": [
+    "El primer cop que obres l'app et rep l'esquirol i te l'ensenya en cinc pantalles.",
+    "A Configuració → Tutorials t'acompanya pas a pas per connectar el banc o apuntar una despesa, amb dades de prova."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes, busca «Tutoriales» y haz «Conecta tu banco». BIEN: la ardilla te lleva paso a paso y al final pone «Hecho». MAL: se para, tapa lo que señala o cambia algo de tus bancos.",
+    "Haz «Apunta un gasto» hasta el final y mira Gastos. BIEN: no hay ningún café nuevo de 1,50 €. MAL: se ha apuntado.",
+    "Abre la app en una ventana de incógnito. BIEN: te recibe la ardilla y «Saltar» entra en la app. MAL: se queda en blanco o algo sale cortado."
+   ],
+   "en": [
+    "In Settings, search for “Tutorials” and do “Connect your bank”. RIGHT: the squirrel takes you step by step and it ends with “Done”. WRONG: it stops, covers what it points at or changes something in your banks.",
+    "Do “Log an expense” to the end and look at Spending. RIGHT: there is no new €1.50 coffee. WRONG: it has been logged.",
+    "Open the app in a private window. RIGHT: the squirrel greets you and “Skip” takes you into the app. WRONG: it stays blank or something is cut."
+   ],
+   "ca": [
+    "A Configuració, busca «Tutorials» i fes «Connecta el teu banc». BÉ: l'esquirol et porta pas a pas i al final posa «Fet». MALAMENT: s'atura, tapa el que assenyala o canvia alguna cosa dels teus bancs.",
+    "Fes «Apunta una despesa» fins al final i mira Despeses. BÉ: no hi ha cap cafè nou d'1,50 €. MALAMENT: s'ha apuntat.",
+    "Obre l'app en una finestra d'incògnit. BÉ: et rep l'esquirol i «Salta» entra a l'app. MALAMENT: es queda en blanc o alguna cosa surt tallada."
+   ]
+  }
+ },
+ {
+  "v": "4.26.353",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Textos más claros",
+   "en": "Clearer wording",
+   "ca": "Textos més clars"
+  },
+  "items": {
+   "es": [
+    "Plan, Gastos, Deudas y Metas dicen lo mismo con menos palabras, y cada cosa se llama igual en todas las pantallas.",
+    "Si algo no se ha podido guardar, el aviso lo dice y te propone volver a intentarlo.",
+    "Si te quedas sin conexión justo cuando la app se actualiza, sigue funcionando con la versión que tenías."
+   ],
+   "en": [
+    "Plan, Spending, Debts and Goals say the same in fewer words, and each thing has the same name on every screen.",
+    "If something may not have been saved, the message says so and suggests trying again.",
+    "If you lose your connection just as the app updates, it keeps working with the version you had."
+   ],
+   "ca": [
+    "Pla, Despeses, Deutes i Metes diuen el mateix amb menys paraules, i cada cosa es diu igual a totes les pantalles.",
+    "Si alguna cosa no s'ha pogut desar, l'avís ho diu i et proposa tornar-ho a provar.",
+    "Si et quedes sense connexió just quan l'app s'actualitza, continua funcionant amb la versió que tenies."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Plan, entra en Recibos y lee la pantalla. BIEN: las frases se entienden a la primera y las cifras son las de siempre. MAL: una frase cortada, rara o con otra cifra.",
+    "Toca un recibo ya pagado. BIEN: dice «Unido» y el cargo que lo pagó. MAL: dice «Enlazado» o no dice nada.",
+    "En Plan, abre Deudas y toca una para editarla, sin guardar. BIEN: el botón de quitarla dice «Borrar». MAL: se sale del botón o dice «Eliminar».",
+    "En Gastos, abre la ficha de un gasto y lee sus opciones. BIEN: ningún texto se corta ni se monta con otro. MAL: algo no se lee entero.",
+    "Actualiza la app, ponla en modo avión y ábrela otra vez. BIEN: Inicio, Gastos, Plan y Cartera se abren. MAL: alguna dice «Sin conexión» o no se abre."
+   ],
+   "en": [
+    "In Plan, open Bills and read the screen. RIGHT: the sentences are clear at first read and the figures are the usual ones. WRONG: a sentence is cut, odd or has another figure.",
+    "Tap a bill that is already paid. RIGHT: it says which charge paid it. WRONG: it says nothing.",
+    "In Plan, open Debts and tap one to edit it, without saving. RIGHT: the button to remove it says “Delete”. WRONG: the text doesn't fit the button.",
+    "In Spending, open an expense and read its options. RIGHT: no text is cut or overlaps another. WRONG: something can't be read in full.",
+    "Update the app, turn on airplane mode and open it again. RIGHT: Home, Spending, Plan and Portfolio open. WRONG: one says “No connection” or doesn't open."
+   ],
+   "ca": [
+    "A Pla, entra a Rebuts i llegeix la pantalla. BÉ: les frases s'entenen a la primera i les xifres són les de sempre. MALAMENT: una frase tallada, estranya o amb una altra xifra.",
+    "Toca un rebut ja pagat. BÉ: diu «Unit» i el càrrec que el va pagar. MALAMENT: diu «Enllaçat» o no diu res.",
+    "A Pla, obre Deutes i toca'n un per editar-lo, sense desar. BÉ: el botó de treure'l diu «Esborra». MALAMENT: el text surt del botó.",
+    "A Despeses, obre la fitxa d'una despesa i llegeix les opcions. BÉ: cap text es talla ni es munta amb un altre. MALAMENT: alguna cosa no es llegeix sencera.",
+    "Actualitza l'app, posa-la en mode avió i torna-la a obrir. BÉ: Inici, Despeses, Pla i Cartera s'obren. MALAMENT: alguna diu «Sense connexió» o no s'obre."
+   ]
+  }
+ },
+ {
+  "v": "4.26.352",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Qué suscripciones han subido",
+   "en": "Which subscriptions went up",
+   "ca": "Quines subscripcions han pujat"
+  },
+  "items": {
+   "es": [
+    "Pregúntale a la ardilla «¿En qué se me va el dinero?» y te enseña qué suscripciones han subido y cuánto más pagas al mes. Marca las que te sobren y te lleva a la página de baja de las más conocidas.",
+    "Si quieres, vigila las que des de baja y te avisa cuando vea un cobro parecido."
+   ],
+   "en": [
+    "Ask the squirrel “Where is my money going?” and it shows which subscriptions went up and how much more you pay a month. Tick the ones you don't need and it takes you to the cancellation page of the best-known ones.",
+    "If you like, it keeps an eye on the ones you cancel and lets you know when it sees a similar charge."
+   ],
+   "ca": [
+    "Pregunta a l'esquirol «En què se me'n van els diners?» i t'ensenya quines subscripcions han pujat i quant més pagues al mes. Marca les que et sobrin i et porta a la pàgina de baixa de les més conegudes.",
+    "Si vols, vigila les que donis de baixa i t'avisa quan vegi un cobrament semblant."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la ardilla y «¿En qué se me va el dinero?». BIEN: si alguna suscripción ha subido, sale un botón para verlas. MAL: ha subido una y no sale.",
+    "Toca ese botón. BIEN: cada una dice de cuánto a cuánto y desde qué mes, como sus cobros en Gastos. MAL: un importe o un mes no es ese.",
+    "Marca una y sigue. BIEN: dice lo que ahorras al mes y sale su página de baja, o que se da de baja en su web. MAL: abre otra página.",
+    "Deja puesto el aviso, toca «Listo» y luego «Ver lo que vigilo». BIEN: está en la lista y se puede quitar. MAL: no aparece o no se quita.",
+    "Mira lo que te queda en Inicio antes y después de marcarla. BIEN: es la misma cifra. MAL: cambia."
+   ],
+   "en": [
+    "On Home, tap the squirrel and “Where is my money going?”. RIGHT: if a subscription went up, there is a button to see them. WRONG: one went up and there is no button.",
+    "Tap that button. RIGHT: each one says from how much to how much and since which month, like its charges in Spending. WRONG: an amount or a month is different.",
+    "Tick one and carry on. RIGHT: it says what you save a month and shows its cancellation page, or that you cancel it on their website. WRONG: it opens another page.",
+    "Leave the alert on, tap “Done” and then “See what I'm watching”. RIGHT: it is on the list and you can remove it. WRONG: it isn't there or can't be removed.",
+    "Look at what you have left on Home before and after ticking it. RIGHT: it is the same figure. WRONG: it changes."
+   ],
+   "ca": [
+    "A Inici, toca l'esquirol i «En què se me'n van els diners?». BÉ: si alguna subscripció ha pujat, surt un botó per veure-les. MALAMENT: n'ha pujat una i no surt.",
+    "Toca aquell botó. BÉ: cadascuna diu de quant a quant i des de quin mes, com els seus cobraments a Despeses. MALAMENT: un import o un mes no és aquell.",
+    "Marca'n una i continua. BÉ: diu el que estalvies al mes i surt la seva pàgina de baixa, o que es dona de baixa al seu web. MALAMENT: obre una altra pàgina.",
+    "Deixa posat l'avís, toca «Fet» i després «Veure el que vigilo». BÉ: és a la llista i es pot treure. MALAMENT: no hi surt o no es treu.",
+    "Mira el que et queda a Inici abans i després de marcar-la. BÉ: és la mateixa xifra. MALAMENT: canvia."
+   ]
+  }
+ },
+ {
+  "v": "4.26.351",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Pregúntale a la ardilla",
+   "en": "Ask the squirrel",
+   "ca": "Pregunta a l'esquirol"
+  },
+  "items": {
+   "es": [
+    "«Pregúntame» ahora es una conversación con la ardilla. Tócala en Inicio y te dice en qué se te va el dinero, si llegas a fin de mes y qué te cobran esta semana, con tus propios datos y sin conexión."
+   ],
+   "en": [
+    "“Ask me” is now a chat with the squirrel. Tap it on Home and it tells you where your money goes, whether you will make it to the end of the month and what you will be charged this week, from your own data and offline."
+   ],
+   "ca": [
+    "«Pregunta'm» ara és una conversa amb l'esquirol. Toca'l a Inici i et diu en què se te'n van els diners, si arribes a final de mes i què et cobren aquesta setmana, amb les teves dades i sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, toca la ardilla. BIEN: se abre una conversación con tres preguntas. MAL: sale la ayuda de antes o no pasa nada.",
+    "Toca «¿En qué se me va el dinero?». BIEN: sale una cifra con barras por meses, la misma que esa categoría en Gastos. MAL: no coincide.",
+    "Toca «¿Llego a fin de mes?». BIEN: lo que te queda y lo que puedes gastar al día son los de Inicio. MAL: dice otra cantidad.",
+    "Toca «¿Qué me cobran esta semana?». BIEN: salen los mismos recibos que en Plan, Recibos, para esos días. MAL: falta uno, sobra uno o cambia el importe.",
+    "Toca «Más ayuda». BIEN: siguen los temas de antes. MAL: no están o no se abren."
+   ],
+   "en": [
+    "On Home, tap the squirrel. RIGHT: a chat opens with three questions. WRONG: the old help appears or nothing happens.",
+    "Tap “Where is my money going?”. RIGHT: you see a figure with bars by month, the same as that category in Spending. WRONG: they don't match.",
+    "Tap “Will I make it to the end of the month?”. RIGHT: what you have left and what you can spend per day are the ones on Home. WRONG: it says a different amount.",
+    "Tap “What will I be charged this week?”. RIGHT: you see the same bills as in Plan, Bills, for those days. WRONG: one is missing, one is extra or an amount is different.",
+    "Tap “More help”. RIGHT: the earlier topics are still there. WRONG: they are missing or don't open."
+   ],
+   "ca": [
+    "A Inici, toca l'esquirol. BÉ: s'obre una conversa amb tres preguntes. MALAMENT: surt l'ajuda d'abans o no passa res.",
+    "Toca «En què se me'n van els diners?». BÉ: surt una xifra amb barres per mesos, la mateixa que aquella categoria a Despeses. MALAMENT: no coincideix.",
+    "Toca «Arribo a final de mes?». BÉ: el que et queda i el que pots gastar al dia són els d'Inici. MALAMENT: diu una altra quantitat.",
+    "Toca «Què em cobren aquesta setmana?». BÉ: surten els mateixos rebuts que a Pla, Rebuts, per a aquells dies. MALAMENT: en falta un, en sobra un o canvia l'import.",
+    "Toca «Més ajuda». BÉ: hi segueixen els temes d'abans. MALAMENT: no hi són o no s'obren."
+   ]
+  }
+ },
+ {
+  "v": "4.26.350",
+  "d": "2026-12-24",
+  "t": {
+   "es": "La app se abre sin quedarse parada",
+   "en": "The app opens without freezing",
+   "ca": "L'app s'obre sense quedar-se aturada"
+  },
+  "items": {
+   "es": [
+    "Al abrir la app, o al volver a ella, ya no se queda parada mientras se pone al día."
+   ],
+   "en": [
+    "Opening the app, or coming back to it, no longer freezes while it catches up."
+   ],
+   "ca": [
+    "En obrir l'app, o en tornar-hi, ja no es queda aturada mentre es posa al dia."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo, ábrela y, en cuanto se vea Inicio, baja y sube con el dedo. BIEN: la pantalla sigue al dedo. MAL: se queda clavada un momento.",
+    "Deja la app en segundo plano unos minutos, vuelve y cambia de pestaña enseguida. BIEN: cambia al momento. MAL: tarda en responder.",
+    "Nada más abrir, pasa por Gastos, Plan y Cartera. BIEN: las cifras son las de siempre. MAL: alguna sale distinta o cambia sola al rato.",
+    "Apunta un gasto nada más abrir la app. BIEN: sale una sola vez y sigue ahí al volver a abrir. MAL: sale dos veces o desaparece.",
+    "Con la app recién abierta, pásala a segundo plano enseguida y vuelve. BIEN: los movimientos nuevos están y no se repiten. MAL: falta alguno o sale repetido."
+   ],
+   "en": [
+    "Close the app completely, open it and, as soon as you see Home, scroll down and up with your finger. RIGHT: the screen follows your finger. WRONG: it gets stuck for a moment.",
+    "Leave the app in the background for a few minutes, come back and switch tabs straight away. RIGHT: it switches at once. WRONG: it takes a while to respond.",
+    "Right after opening, go through Spending, Plan and Portfolio. RIGHT: the figures are the usual ones. WRONG: one is different or changes by itself after a while.",
+    "Add an expense right after opening the app. RIGHT: it appears only once and is still there when you open the app again. WRONG: it appears twice or disappears.",
+    "With the app just opened, send it to the background straight away and come back. RIGHT: the new transactions are there and none is repeated. WRONG: one is missing or appears twice."
+   ],
+   "ca": [
+    "Tanca l'app del tot, obre-la i, així que es vegi Inici, baixa i puja amb el dit. BÉ: la pantalla segueix el dit. MALAMENT: es queda clavada un moment.",
+    "Deixa l'app en segon pla uns minuts, torna-hi i canvia de pestanya de seguida. BÉ: canvia a l'instant. MALAMENT: triga a respondre.",
+    "Només obrir, passa per Despeses, Pla i Cartera. BÉ: les xifres són les de sempre. MALAMENT: alguna surt diferent o canvia sola al cap d'una estona.",
+    "Apunta una despesa només obrir l'app. BÉ: surt una sola vegada i hi segueix quan tornes a obrir. MALAMENT: surt dues vegades o desapareix.",
+    "Amb l'app acabada d'obrir, passa-la a segon pla de seguida i torna-hi. BÉ: els moviments nous hi són i no es repeteixen. MALAMENT: en falta algun o surt repetit."
+   ]
+  }
+ },
+ {
+  "v": "4.26.349",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Los cobros del día 1, en su mes",
+   "en": "Charges on the 1st, in the right month",
+   "ca": "Els cobraments del dia 1, al seu mes"
+  },
+  "items": {
+   "es": [
+    "Un cobro hecho de madrugada el día 1 ya cuenta en ese mes en Suscripciones, en Recibos y en el Plan. Antes podía salir en el mes anterior.",
+    "El mes anterior deja de enseñar ese cobro dos veces y el nuevo ya no lo pide otra vez."
+   ],
+   "en": [
+    "A charge made in the small hours of the 1st now counts in that month in Subscriptions, in Bills and in the Plan. It could show up in the previous month before.",
+    "The previous month no longer shows that charge twice, and the new one no longer asks for it again."
+   ],
+   "ca": [
+    "Un cobrament fet de matinada el dia 1 ja compta en aquell mes a Subscripcions, a Rebuts i al Pla. Abans podia sortir al mes anterior.",
+    "El mes anterior deixa d'ensenyar aquest cobrament dues vegades i el nou ja no el torna a demanar."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, busca una que se cobre el día 1 y pasa por los últimos meses. BIEN: un cobro en cada mes, el día 1. MAL: un mes con dos y el siguiente sin ninguno.",
+    "En Plan → Recibos, mira un recibo del día 1 que el banco ya cobró este mes. BIEN: está en «Ya pagados». MAL: sigue pendiente.",
+    "Compara el total de Recibos y el de Suscripciones del mes con lo que cobró el banco. BIEN: cuadran. MAL: falta o sobra un cobro.",
+    "Un cargo enlazado a mano sigue enlazado: abre un recibo del día 1 que enlazaste tú. BIEN: sigue pagado con el mismo cargo. MAL: se ha soltado, sale pendiente o pide confirmarlo otra vez."
+   ],
+   "en": [
+    "In Spending → Subscriptions, find one charged on the 1st and go through the last few months. RIGHT: one charge in each month, on the 1st. WRONG: one month has two and the next has none.",
+    "In Plan → Bills, look at a bill due on the 1st that the bank has already charged this month. RIGHT: it is under “Already paid”. WRONG: it is still pending.",
+    "Compare the month's total in Bills and in Subscriptions with what the bank charged. RIGHT: they match. WRONG: a charge is missing or extra.",
+    "A charge you linked yourself stays linked: open a bill due on the 1st that you linked. RIGHT: it is still paid with the same charge. WRONG: it has come loose, shows as pending or asks you to confirm it again."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, busca'n una que es cobri el dia 1 i passa pels últims mesos. BÉ: un cobrament a cada mes, el dia 1. MALAMENT: un mes amb dos i el següent sense cap.",
+    "A Pla → Rebuts, mira un rebut del dia 1 que el banc ja ha cobrat aquest mes. BÉ: és a «Ja pagats». MALAMENT: continua pendent.",
+    "Compara el total de Rebuts i el de Subscripcions del mes amb el que ha cobrat el banc. BÉ: quadren. MALAMENT: hi falta o hi sobra un cobrament.",
+    "Un càrrec enllaçat a mà continua enllaçat: obre un rebut del dia 1 que vas enllaçar tu. BÉ: continua pagat amb el mateix càrrec. MALAMENT: s'ha deixat anar, surt pendent o demana confirmar-lo una altra vegada."
+   ]
+  }
+ },
+ {
+  "v": "4.26.348",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Tus suscripciones, con su logo",
+   "en": "Your subscriptions, with their logos",
+   "ca": "Les teves subscripcions, amb el seu logo"
+  },
+  "items": {
+   "es": [
+    "En Suscripciones, cada cobro lleva el logo de su marca: en el calendario, en la lista y en su ficha.",
+    "Si la marca no se reconoce con seguridad, sale el icono de lo que es o sus iniciales.",
+    "Si dos cobros caen el mismo día, el calendario enseña los dos.",
+    "Las que van dentro de otro recibo se distinguen por un borde a rayas.",
+    "El logo de Filmin es de Comunidad Filmin S.L. (Wikimedia Commons, CC BY-SA 4.0), adaptado."
+   ],
+   "en": [
+    "In Subscriptions, every charge shows its brand's logo: on the calendar, in the list and in its details.",
+    "If the brand can't be recognised for certain, you see an icon for what it is, or its initials.",
+    "If two charges fall on the same day, the calendar shows both.",
+    "The ones included in another bill have a dashed border.",
+    "The Filmin logo is by Comunidad Filmin S.L. (Wikimedia Commons, CC BY-SA 4.0), adapted."
+   ],
+   "ca": [
+    "A Subscripcions, cada cobrament porta el logo de la seva marca: al calendari, a la llista i a la seva fitxa.",
+    "Si la marca no es reconeix amb seguretat, surt la icona del que és o les seves inicials.",
+    "Si dos cobraments cauen el mateix dia, el calendari ensenya tots dos.",
+    "Les que van dins d'un altre rebut es distingeixen per una vora de ratlles.",
+    "El logo de Filmin és de Comunidad Filmin S.L. (Wikimedia Commons, CC BY-SA 4.0), adaptat."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre Suscripciones y mira el calendario y la lista. BIEN: cada marca conocida lleva su logo y las demás, un icono o sus iniciales. MAL: sale el logo de otra marca o un cuadro vacío.",
+    "En el calendario, toca un día con dos cobros. BIEN: se ven los dos logos y se abren los dos cobros. MAL: falta uno o están cortados.",
+    "Abre una suscripción que va dentro de otro recibo. BIEN: su logo lleva un borde a rayas y la ficha dice con cuál va. MAL: sale como una suscripción suelta.",
+    "Pasa de mes varias veces con el dedo. BIEN: va suave y los logos salen a la vez que los días. MAL: hay tirones o los logos parpadean.",
+    "Con la app abierta un rato, pon el modo avión, ciérrala y vuelve a Suscripciones. BIEN: siguen los logos. MAL: desaparecen."
+   ],
+   "en": [
+    "In Spending, open Subscriptions and look at the calendar and the list. RIGHT: every known brand has its logo and the rest an icon or their initials. WRONG: you see another brand's logo or an empty box.",
+    "On the calendar, tap a day with two charges. RIGHT: you see both logos and both charges open. WRONG: one is missing or they are cut off.",
+    "Open a subscription that is included in another bill. RIGHT: its logo has a dashed border and its details say which one it goes with. WRONG: it looks like a separate subscription.",
+    "Swipe through the months several times. RIGHT: it moves smoothly and the logos appear together with the days. WRONG: it stutters or the logos flicker.",
+    "After using the app for a while, turn on airplane mode, close it and go back to Subscriptions. RIGHT: the logos are still there. WRONG: they disappear."
+   ],
+   "ca": [
+    "A Despeses, obre Subscripcions i mira el calendari i la llista. BÉ: cada marca coneguda porta el seu logo i les altres, una icona o les inicials. MALAMENT: surt el logo d'una altra marca o un quadre buit.",
+    "Al calendari, toca un dia amb dos cobraments. BÉ: es veuen els dos logos i s'obren els dos cobraments. MALAMENT: en falta un o estan tallats.",
+    "Obre una subscripció que va dins d'un altre rebut. BÉ: el seu logo porta una vora de ratlles i la fitxa diu amb quin va. MALAMENT: surt com una subscripció a part.",
+    "Passa de mes diverses vegades amb el dit. BÉ: va suau i els logos surten alhora que els dies. MALAMENT: hi ha estrebades o els logos parpellegen.",
+    "Amb l'app oberta una estona, posa el mode avió, tanca-la i torna a Subscripcions. BÉ: els logos hi segueixen. MALAMENT: desapareixen."
+   ]
+  }
+ },
+ {
+  "v": "4.26.347",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Respuestas a tus avisos y más sitio en el ordenador",
+   "en": "Replies to your reports and more room on a computer",
+   "ca": "Respostes als teus avisos i més lloc a l'ordinador"
+  },
+  "items": {
+   "es": [
+    "Cuando cuentas un problema, la respuesta llega a «Tus avisos» y trae el botón para seguir: elegir el banco, abrir la ayuda o ir a donde se arregla.",
+    "En el ordenador, la app aprovecha el ancho de la ventana, y la tecla Escape cierra lo que tengas abierto encima.",
+    "Ajustes y el perfil se abren y se cierran con más suavidad.",
+    "Si se cierra tu sesión, Inicio y Mis bancos te lo dicen y puedes entrar desde ahí mismo.",
+    "En «A dónde va tu sueldo», Recibos cuenta solo recibos y Deudas cuenta tus deudas."
+   ],
+   "en": [
+    "When you report a problem, the reply arrives in “Your reports” with the button you need next: choose the bank, open the help or go to where it's fixed.",
+    "On a computer, the app makes use of the width of the window, and the Escape key closes whatever is open on top.",
+    "Settings and your profile open and close more smoothly.",
+    "If you get signed out, Home and My banks tell you and you can sign in right there.",
+    "In “Where your pay goes”, Bills counts only bills and Debts counts your debts."
+   ],
+   "ca": [
+    "Quan expliques un problema, la resposta arriba a «Els teus avisos» amb el botó per continuar: triar el banc, obrir l'ajuda o anar on s'arregla.",
+    "A l'ordinador, l'app aprofita l'amplada de la finestra, i la tecla Escape tanca el que tinguis obert a sobre.",
+    "Ajustos i el perfil s'obren i es tanquen amb més suavitat.",
+    "Si es tanca la teva sessió, Inici i Els meus bancs t'ho diuen i pots entrar des d'allà mateix.",
+    "A «On va el teu sou», Rebuts compta només rebuts i Deutes compta els teus deutes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En el ordenador, abre la app con la ventana grande y hazla más ancha y más estrecha. BIEN: el contenido crece y encoge con ella, centrado y sin nada cortado. MAL: se queda en una columna fina o algo se sale.",
+    "En el ordenador, abre Ajustes y pulsa Escape. Repite con el perfil, con Apuntar y con la ficha de un gasto. BIEN: se cierra solo lo de arriba. MAL: no pasa nada o se cierran dos cosas.",
+    "Abre y cierra Ajustes y el perfil varias veces seguidas y luego toca algo de la pantalla de debajo. BIEN: se mueve sin tirones y el toque responde. MAL: se atasca o la pantalla no responde.",
+    "En Plan, abre «A dónde va tu sueldo». BIEN: Recibos dice cuántos recibos y Deudas cuántas deudas, con los importes de siempre. MAL: habla de cuotas o cambia algún importe.",
+    "Cierra tu sesión desde el perfil, mira Mis bancos y vuelve a entrar. BIEN: ofrece entrar y al hacerlo vuelven tus bancos. MAL: dice que no tienes ninguno o no vuelven."
+   ],
+   "en": [
+    "On a computer, open the app in a large window and make it wider and narrower. RIGHT: the content grows and shrinks with it, centred and with nothing cut off. WRONG: it stays in a thin column or something spills out.",
+    "On a computer, open Settings and press Escape. Repeat with your profile, with Add and with an expense's details. RIGHT: only the top one closes. WRONG: nothing happens or two things close.",
+    "Open and close Settings and your profile several times in a row, then tap something on the screen underneath. RIGHT: it moves without stutters and the tap responds. WRONG: it gets stuck or the screen doesn't respond.",
+    "In Plan, open “Where your pay goes”. RIGHT: Bills says how many bills and Debts how many debts, with the same amounts as before. WRONG: it mentions instalments or an amount changes.",
+    "Sign out from your profile, look at My banks and sign in again. RIGHT: it offers to sign you in and then your banks come back. WRONG: it says you have none or they don't come back."
+   ],
+   "ca": [
+    "A l'ordinador, obre l'app amb la finestra gran i fes-la més ampla i més estreta. BÉ: el contingut creix i s'encongeix amb ella, centrat i sense res tallat. MALAMENT: es queda en una columna fina o alguna cosa se surt.",
+    "A l'ordinador, obre Ajustos i prem Escape. Repeteix-ho amb el perfil, amb Apuntar i amb la fitxa d'una despesa. BÉ: es tanca només el de sobre. MALAMENT: no passa res o es tanquen dues coses.",
+    "Obre i tanca Ajustos i el perfil diverses vegades seguides i després toca alguna cosa de la pantalla de sota. BÉ: es mou sense estrebades i el toc respon. MALAMENT: s'encalla o la pantalla no respon.",
+    "A Pla, obre «On va el teu sou». BÉ: Rebuts diu quants rebuts i Deutes quants deutes, amb els imports de sempre. MALAMENT: parla de quotes o canvia algun import.",
+    "Tanca la teva sessió des del perfil, mira Els meus bancs i torna a entrar. BÉ: ofereix entrar i en fer-ho tornen els teus bancs. MALAMENT: diu que no en tens cap o no tornen."
+   ]
+  }
+ },
+ {
+  "v": "4.26.346",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Gastos se queda donde lo dejaste",
+   "en": "Spending stays where you left it",
+   "ca": "Despeses es queda on ho vas deixar"
+  },
+  "items": {
+   "es": [
+    "En Gastos, si estabas en el calendario de suscripciones o en Categorías y pasas un momento a otra pestaña, al volver sigues donde estabas."
+   ],
+   "en": [
+    "In Spending, if you were on the subscriptions calendar or in Categories and pop over to another tab, you come back to where you were."
+   ],
+   "ca": [
+    "A Despeses, si eres al calendari de subscripcions o a Categories i passes un moment a una altra pestanya, en tornar continues on eres."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos → Suscripciones, pasa a otro mes del calendario. Ve a Plan o a Inicio, espera unos segundos y vuelve, tocando abajo o deslizando. BIEN: sigue el calendario, en ese mes. MAL: sale Movimientos u otro mes.",
+    "Con el calendario abierto en Gastos, ve a Inicio y toca «Ver todo». BIEN: se abre la lista de movimientos. MAL: sale el calendario."
+   ],
+   "en": [
+    "In Spending → Subscriptions, move to another month of the calendar. Go to Plan or Home, wait a few seconds and come back, tapping below or swiping. RIGHT: the calendar is still there, on that month. WRONG: you get Transactions or another month.",
+    "With the calendar open in Spending, go to Home and tap “See all”. RIGHT: the list of transactions opens. WRONG: you get the calendar."
+   ],
+   "ca": [
+    "A Despeses → Subscripcions, passa a un altre mes del calendari. Ves a Pla o a Inici, espera uns segons i torna, tocant a baix o lliscant. BÉ: continua el calendari, en aquell mes. MALAMENT: surt Moviments o un altre mes.",
+    "Amb el calendari obert a Despeses, ves a Inici i toca «Veure-ho tot». BÉ: s'obre la llista de moviments. MALAMENT: surt el calendari."
+   ]
+  }
+ },
+ {
+  "v": "4.26.345",
+  "d": "2026-12-24",
+  "t": {
+   "es": "Marcar una compra como Inversión no cambia tu fondo",
+   "en": "Marking a purchase as Investment doesn't change your fund",
+   "ca": "Marcar una compra com a Inversió no canvia el teu fons"
+  },
+  "items": {
+   "es": [
+    "Al poner a mano la categoría Inversión, solo suma a tu fondo el aporte periódico, una vez al mes. Cualquier otra compra cambia de categoría y nada más, y si le quitas la marca al aporte, se descuenta una sola vez.",
+    "Si el banco pasa un movimiento de una cuenta a otra, ya no aparece ni cuenta dos veces."
+   ],
+   "en": [
+    "When you set the Investment category yourself, only the recurring investment adds to your fund, once a month. Any other purchase just changes category, and if you unmark the recurring one, it is taken off only once.",
+    "If the bank moves a transaction from one account to another, it no longer shows or counts twice."
+   ],
+   "ca": [
+    "Quan poses a mà la categoria Inversió, només suma al teu fons l'aportació periòdica, un cop al mes. Qualsevol altra compra canvia de categoria i prou, i si treus la marca de l'aportació, es descompta un sol cop.",
+    "Si el banc passa un moviment d'un compte a un altre, ja no surt ni compta dues vegades."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Cartera → Tus inversiones, apunta las participaciones y el «Pusiste» de tu fondo. En Gastos, abre una compra de otra acción, ponle la categoría Inversión y vuelve a Cartera. BIEN: las dos cifras son las mismas. MAL: el fondo sube.",
+    "Quítale la categoría Inversión a esa misma compra. BIEN: el fondo sigue igual. MAL: baja.",
+    "En el cargo del aporte periódico de este mes, cambia la categoría a Otros y vuelve a ponerle Inversión. BIEN: el fondo acaba con la misma cifra que al empezar. MAL: acaba con el aporte sumado dos veces.",
+    "Actualiza tu banco como siempre y mira los últimos días en Gastos → Movimientos. BIEN: cada compra sale una vez y el total del mes cuadra con el banco. MAL: una compra que hiciste una vez sale dos."
+   ],
+   "en": [
+    "In Portfolio → Your investments, note your fund's shares and the “You put in” figure. In Spending, open a purchase of another stock, set its category to Investment and go back to Portfolio. RIGHT: both figures are the same. WRONG: the fund goes up.",
+    "Remove the Investment category from that same purchase. RIGHT: the fund stays the same. WRONG: it goes down.",
+    "On this month's recurring investment charge, change the category to Other and set it back to Investment. RIGHT: the fund ends on the figure it started with. WRONG: the investment ends up added twice.",
+    "Update your bank as usual and check the last few days in Spending → Transactions. RIGHT: each purchase shows once and the month's total matches the bank. WRONG: a purchase you made once shows twice."
+   ],
+   "ca": [
+    "A Cartera → Les teves inversions, apunta les participacions i el «Hi vas posar» del teu fons. A Despeses, obre una compra d'una altra acció, posa-li la categoria Inversió i torna a Cartera. BÉ: les dues xifres són les mateixes. MALAMENT: el fons puja.",
+    "Treu la categoria Inversió d'aquesta mateixa compra. BÉ: el fons continua igual. MALAMENT: baixa.",
+    "Al càrrec de l'aportació periòdica d'aquest mes, canvia la categoria a Altres i torna-hi a posar Inversió. BÉ: el fons acaba amb la mateixa xifra que al principi. MALAMENT: acaba amb l'aportació sumada dues vegades.",
+    "Actualitza el teu banc com sempre i mira els últims dies a Despeses → Moviments. BÉ: cada compra surt un cop i el total del mes quadra amb el banc. MALAMENT: una compra que vas fer un cop surt dues vegades."
+   ]
+  }
+ },
+ {
+  "v": "4.26.344",
+  "d": "2026-12-24",
+  "t": {
+   "es": "La despensa se queda como la dejas",
+   "en": "The pantry stays as you left it",
+   "ca": "El rebost es queda com el deixes"
+  },
+  "items": {
+   "es": [
+    "Lo que se añade al presupuesto desde la despensa ya no desaparece al abrir la app en otro aparato. Solo se quita al deshacerlo.",
+    "Una cuota enlazada a mano con su deuda se ve ahora también en los demás aparatos. Las enlazadas antes hay que volver a tocarlas una vez."
+   ],
+   "en": [
+    "What you add to the budget from the pantry no longer disappears when you open the app on another device. It only goes if you undo it.",
+    "An instalment linked by hand to its debt now shows on your other devices too. Ones linked earlier need to be tapped again once."
+   ],
+   "ca": [
+    "El que s'afegeix al pressupost des del rebost ja no desapareix en obrir l'app en un altre aparell. Només es treu en desfer-ho.",
+    "Una quota enllaçada a mà amb el seu deute ara també es veu als altres aparells. Les enllaçades abans s'han de tornar a tocar una vegada."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con el presupuesto agotado, toca la tarjeta de la despensa en Inicio. Abre la app en otro aparato con esta misma versión, espera a que cargue y vuelve al primero. BIEN: sigue lo añadido y la tarjeta no vuelve a salir. MAL: ha bajado o vuelve a ofrecerse.",
+    "Toca «Deshacer» en el aviso y abre el otro aparato. BIEN: se ha quitado en los dos. MAL: vuelve solo.",
+    "En Gastos, enlaza un cargo con su deuda y abre el otro aparato. BIEN: sale enlazado también allí. MAL: allí sigue suelto."
+   ],
+   "en": [
+    "With the budget used up, tap the pantry card on Home. Open the app on another device with this same version, wait for it to load and go back to the first one. RIGHT: what you added is still there and the card doesn't come back. WRONG: it has dropped or is offered again.",
+    "Tap “Undo” in the notice and open the other device. RIGHT: it's gone on both. WRONG: it comes back by itself.",
+    "In Expenses, link a charge to its debt and open the other device. RIGHT: it's linked there too. WRONG: it's still loose there."
+   ],
+   "ca": [
+    "Amb el pressupost esgotat, toca la targeta del rebost a Inici. Obre l'app en un altre aparell amb aquesta mateixa versió, espera que carregui i torna al primer. BÉ: continua el que s'ha afegit i la targeta no torna a sortir. MALAMENT: ha baixat o es torna a oferir.",
+    "Toca «Desfer» a l'avís i obre l'altre aparell. BÉ: s'ha tret als dos. MALAMENT: torna sol.",
+    "A Despeses, enllaça un càrrec amb el seu deute i obre l'altre aparell. BÉ: també hi surt enllaçat. MALAMENT: allà continua solt."
+   ]
+  }
+ },
+ {
+  "v": "4.26.343",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Las suscripciones que vienen en un recibo",
+   "en": "Subscriptions that come with a bill",
+   "ca": "Les subscripcions que vénen en un rebut"
+  },
+  "items": {
+   "es": [
+    "Si un recibo de móvil, internet o tele trae suscripciones incluidas, Gastos → Suscripciones lo pregunta y se pueden marcar varias a la vez. Salen el día de ese recibo y no suman nada.",
+    "También se puede apuntar una que va dentro de otra suscripción, y cambiarle el nombre a cualquiera de las incluidas."
+   ],
+   "en": [
+    "If a mobile, internet or TV bill includes subscriptions, Spending → Subscriptions now asks, and you can pick several at once. They show on that bill's day and add nothing to the total.",
+    "You can also add one that comes inside another subscription, and rename any of the included ones."
+   ],
+   "ca": [
+    "Si un rebut de mòbil, internet o tele porta subscripcions incloses, Despeses → Subscripcions ho pregunta i se'n poden marcar unes quantes alhora. Surten el dia d'aquell rebut i no sumen res.",
+    "També se'n pot apuntar una que va dins d'una altra subscripció, i canviar el nom de qualsevol de les incloses."
    ]
   },
   "tandas": [],
@@ -443,6 +1371,50 @@
     "En mode avió, canvia l'import d'una despesa a Despeses, tanca l'app del tot, treu el mode avió i obre-la. BÉ: continua la xifra nova i, a l'altre mòbil, surt la mateixa i una sola vegada. MALAMENT: torna la d'abans, falta o surt dues vegades.",
     "Fes el mateix canviant el dia. BÉ: als dos mòbils surt el dia nou. MALAMENT: en un falta o continua el dia vell.",
     "Compara el que has gastat aquest mes als dos mòbils, a Inici i a Despeses. BÉ: és la mateixa xifra. MALAMENT: no coincideixen un minut després d'obrir-los tots dos amb connexió."
+   ]
+  }
+ },
+ {
+  "v": "4.26.332",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Los dividendos reinvertidos se pueden apartar",
+   "en": "Reinvested dividends can be set aside",
+   "ca": "Els dividends reinvertits es poden apartar"
+  },
+  "items": {
+   "es": [
+    "Cuando Trade Republic reinvierte un dividendo, el banco enseña un movimiento que entra y otro que sale. Al abrir uno, la app pregunta si es eso y, si se dice que sí, los dos dejan de contar.",
+    "Mientras no se conteste, los dos cuentan. Y siempre se puede volver atrás."
+   ],
+   "en": [
+    "When Trade Republic reinvests a dividend, the bank shows one transaction coming in and one going out. Open either one and the app asks if that’s what it is; say yes and neither counts.",
+    "Until it’s answered, both count. And it can always be undone."
+   ],
+   "ca": [
+    "Quan Trade Republic reinverteix un dividend, el banc ensenya un moviment que entra i un altre que surt. En obrir-ne un, l’app pregunta si és això i, si es diu que sí, tots dos deixen de comptar.",
+    "Mentre no es respongui, tots dos compten. I sempre es pot tornar enrere."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre uno de los dos «Movimiento» de Trade Republic de un dividendo y toca «¿Es un dividendo reinvertido?». BIEN: los dos pasan a llamarse «Dividendo reinvertido» y dejan de contar. MAL: solo cambia uno, o cambia el valor de la cartera.",
+    "Ábrelo otra vez y toca «No es un dividendo». BIEN: vuelven a contar los dos, uno en ingresos y otro en gastos. MAL: se queda uno sin contar.",
+    "Apártalos otra vez con «¿Es un dividendo reinvertido?» y borra uno. BIEN: el otro vuelve a contar, y con «Deshacer» se apartan los dos. MAL: el otro sigue sin contar.",
+    "Abre un movimiento de un recibo y toca «No es este recibo»; luego vuelve a ponerlo. BIEN: funciona como antes y no toca los dividendos. MAL: cambia un dividendo ya apartado."
+   ],
+   "en": [
+    "In Spending, open one of the two Trade Republic “Movimiento” entries from a dividend and tap “Is it a reinvested dividend?”. RIGHT: both are now called “Reinvested dividend” and stop counting. WRONG: only one changes, or the portfolio value changes.",
+    "Open it again and tap “Not a dividend”. RIGHT: both count again, one as income and one as spending. WRONG: one is left out.",
+    "Set both aside again with “Is it a reinvested dividend?”, then delete one. RIGHT: the other counts again, and undoing it sets both aside. WRONG: the other still doesn’t count.",
+    "Open a bill’s transaction and say it isn’t that bill; then put it back. RIGHT: it works as before and leaves dividends alone. WRONG: a dividend already set aside changes."
+   ],
+   "ca": [
+    "A Despeses, obre un dels dos «Movimiento» de Trade Republic d’un dividend i toca «És un dividend reinvertit?». BÉ: tots dos passen a dir-se «Dividend reinvertit» i deixen de comptar. MALAMENT: només en canvia un, o canvia el valor de la cartera.",
+    "Torna’l a obrir i toca «No és un dividend». BÉ: tornen a comptar tots dos, un a ingressos i l’altre a despeses. MALAMENT: en queda un sense comptar.",
+    "Aparta’ls un altre cop amb «És un dividend reinvertit?» i esborra’n un. BÉ: l’altre torna a comptar, i si es desfà s’aparten tots dos. MALAMENT: l’altre continua sense comptar.",
+    "Obre un moviment d’un rebut i digues que no és aquest rebut; després torna’l a posar. BÉ: funciona com abans i no toca els dividends. MALAMENT: canvia un dividend ja apartat."
    ]
   }
  },

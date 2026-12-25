@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PAQUETE_FIJO, TOPE_TROZO_S, cambiaApp, leerLista, planRapido, trabajosRapidos } from "../scripts/beta-rapida.mjs";
 import { PESOS_E2E, esPerf } from "../scripts/e2e-shards.mjs";
+import { PESOS } from "../scripts/unit-shards.mjs";
 import { ciJobs, planCompleto } from "../scripts/relevant-tests.mjs";
 import { PASO_PLAN_COMPLETO, buscarVerificada } from "../scripts/suite-verificada.mjs";
 
@@ -130,6 +131,17 @@ try {
     assert.deepEqual(extras(await plan(BASE)), ["dos", "uno-nuevo"]);
   });
 
+  await t("una de rendimiento frena hasta que se corrige la lista, y las demás de la lista vieja siguen contando", async () => {
+    nueva(lista(["uno", "rendimiento"]));
+    commit({ "src/modules/01.js": "c" });
+    await assert.rejects(plan(BASE), /corre con la suite entera/);
+    commit({ "pruebas-beta/1.0.1.json": lista(["dos"]) });
+    const r = await plan(BASE);
+    assert.deepEqual(extras(r), ["dos", "uno"]);
+    assert.ok(!r.plan.e2e.includes("e2e/rendimiento.spec.mjs"));
+    assert.ok(r.avisos.some((a) => /rendimiento\.spec\.mjs es de rendimiento/.test(a)), r.avisos.join());
+  });
+
   await t("un test.only olvidado sale rojo en CI en vez de callar a los demás", () => {
     assert.match(lee("playwright.config.mjs"), /\n  forbidOnly: !!process\.env\.CI,\n/);
   });
@@ -139,10 +151,19 @@ try {
     assert.deepEqual(extras(await plan(BASE)), []);
   });
 
-  await t("no caben en 10 minutos → error con el tope, no una beta de media hora", async () => {
+  await t("pasan de 10 minutos → aviso y corren todas: el reloj no deja una beta sin publicar", async () => {
     const muchas = Object.keys(PESOS_E2E).filter((s) => !esPerf(s) && !PAQUETE_FIJO.e2e.includes(s));
     nueva(lista(muchas), Object.fromEntries(muchas.map((s) => [s, "//"])));
-    await assert.rejects(plan(BASE), /no caben en los 10 minutos/);
+    const r = await plan(BASE);
+    assert.equal(extras(r).length, muchas.length, "no se quita ninguna");
+    assert.match(r.avisos.join("\n"), /las pruebas de e2e pasan de los 10 minutos/);
+    ir(BASE);
+    // Las de Node, que son las que pararon la 4.26.360.
+    const pasos = [...new Set([...PASOS, ...Object.keys(PESOS).filter((s) => s !== "beta-sources")])];
+    nueva(lista([], pasos.filter((s) => s !== "beta-sources")));
+    const n = await plan(BASE, { pasos });
+    assert.equal(n.plan.steps.length, pasos.length - 1);
+    assert.match(n.avisos.join("\n"), /las pruebas de unit pasan de los 10 minutos/);
     ir(BASE);
   });
 
@@ -281,7 +302,7 @@ try {
   await t("un montaje lento no corta las pruebas, y un trozo cortado se repite una sola vez y nunca sale verde", () => {
     const beta = lee(".github/workflows/beta.yml");
     assert.doesNotMatch(beta, /install chromium --with-deps/, "apt otra vez en el camino");
-    assert.equal(beta.split("github.event_name == 'push' && 12 || 45").length, 4);
+    assert.equal(beta.split("github.event_name == 'push' && 30 || 45").length, 4);
     const bucles = beta.match(/          for vez in 1 2; do\n[\s\S]*?          done\n          exit 1\n/g);
     assert.equal(bucles.length, 2, "unit y e2e");
     for (const b of bucles) {
@@ -294,8 +315,9 @@ try {
     const topes = [...beta.matchAll(/TOPE_S: "(\d+)"/g)].map((m) => +m[1]);
     assert.equal(topes.length, 2);
     for (const [s, max] of [[topes[0], TOPE_TROZO_S.unit], [topes[1], TOPE_TROZO_S.e2e]]) {
-      assert.ok(s >= 1.8 * max, "un trozo que cabe en el plan no se puede cortar por ir algo lento: " + s);
-      assert.ok(s + 60 <= 12 * 60, "un intento y el montaje caben en los 12 minutos");
+      // La 4.26.360 se cortó a los 600 s con 202 de 211 pruebas hechas (run 51779955026).
+      assert.ok(s >= 4 * max, "el reloj no puede parar una beta, solo algo colgado: " + s);
+      assert.ok(s + 120 <= 30 * 60, "un intento y el montaje caben en el trabajo entero");
     }
   });
 

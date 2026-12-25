@@ -27,7 +27,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado,s.catOverrides];
+    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.cuotaMano,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -95,19 +95,20 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
         children),
       foot&&React.createElement("div",{className:"rpt-sf"},foot))),document.body);
 }
-/* «2 recibos · +1 cuota en Deudas»: LA MISMA frase en esta hoja y en la cabecera de «Ya pagados». La lista lleva también
-   las cuotas cobradas, que aquí van en Deudas: sin decirlo parecían no cuadrar (bug 1, 21/12/2026). Sin ningún recibo, el «+» no suma a nada y se quita. */
-function rptRecibosTxt(nRec,nCuotas){
-  const cuo=nCuotas>0?rptPl(nCuotas,t("rpt_mas_cuota_1"),tf("rpt_mas_cuotas",{n:nCuotas})):"";
-  if(cuo&&!(nRec>0)) return cuo.replace("+","");
-  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(cuo?" · "+cuo:"");
+/* «5 recibos · 2 deudas» es la cabecera de «Ya pagados», cuyo importe lleva las dos cosas: sin decirlo la lista parecía
+   no cuadrar (bug 1, 21/12/2026). En la hoja cada fila cuenta solo lo que suma su importe: Recibos sin deudas y Deudas
+   en deudas DISTINTAS, pagadas o no (dos cuotas de la misma son una; dueño, 24/12/2026). */
+function rptRecibosTxt(nRec,nDeudas){
+  const deu=nDeudas>0?rptPl(nDeudas,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:nDeudas})):"";
+  if(deu&&!(nRec>0)) return deu;
+  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(deu?" · "+deu:"");
 }
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
   const subDe=function(k){
-    if(k==="rec") return rptRecibosTxt(r.nRec,r.nCuotasPag);
-    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
+    if(k==="rec") return rptRecibosTxt(r.nRec,0);
+    if(k==="deu") return rptPl(r.nDeu,t("rpt_n_deuda_1"),tf("rpt_n_deudas",{n:r.nDeu}));
     if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
     if(k==="aho") return t("rpt_plan_mensual");
     return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
@@ -450,7 +451,7 @@ function RptMetaFicha({g,state,h,onClose}){
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
 function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.accounts,state.obAccounts,state.obLabels]);
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.cuotaMano,state.accounts,state.obAccounts,state.obLabels]);
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
   const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});

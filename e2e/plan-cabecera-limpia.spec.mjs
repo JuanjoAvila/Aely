@@ -89,7 +89,7 @@ test("el icono «i» también está en Deudas y Metas y abre la misma hoja (zona
     const i = page.getByTestId("plan-reparto-info-" + seg);
     await expect(i).toBeVisible();
     await expect(i).toHaveText("i");
-    await expect(i).toHaveAttribute("aria-label", "A dónde va tu sueldo");
+    await expect(i).toHaveAttribute("aria-label", "A dónde va tu nómina");
     const b = await i.boundingBox(), card = await page.getByTestId(seg === "deudas" ? "debts-summary" : "goals-summary").boundingBox();
     // El dibujo es de 16 px; su zona de toque (pseudo-elemento) la mide plan-i-discreta-hoja-inset.
     expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width);
@@ -101,7 +101,7 @@ test("el icono «i» también está en Deudas y Metas y abre la misma hoja (zona
   }
 });
 
-test("A dónde va tu sueldo: Deudas va en verde (no amarillo) en su leyenda", async ({ page }) => {
+test("A dónde va tu nómina: Deudas va en verde (no amarillo) en su leyenda", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await abrePlan(page, base(3000), process.env.TEMA);
   await page.getByTestId("plan-cifras").click();

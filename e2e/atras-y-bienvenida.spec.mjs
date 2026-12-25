@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { espera, principal, saltar, yaTengo } from "./helpers/bienvenida.mjs";
 
 /* Auditoría de diseño del 15/11 (lote de menores, 235):
    - DIS-43: había seis botones atrás distintos. Las subpantallas de Ajustes llevan ya el mismo «‹»
@@ -75,24 +76,42 @@ test("Pregúntame es una hoja: se cierra con una X a la derecha, con 44 px de á
   await expect(dialog).toHaveCount(0);
 });
 
-test("Bienvenida: un solo botón principal y entrar/crear cuenta como enlaces de 44 px que funcionan", async ({ page }) => {
+test("Bienvenida: un solo botón principal, «Ya tengo cuenta» de 44 px y Atrás que deshace paso a paso", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".v4-ob-title")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".v4-ob-sub")).toHaveText("Tus cuentas, gastos y deudas en un sitio.");
-  await expect(page.locator(".btn-ghost")).toHaveCount(0);
-  const empezar = page.getByRole("button", { name: /Empezar/ });
-  const entrar = page.locator(".v4-ob-link", { hasText: /Ya tengo cuenta/ });
-  const crear = page.locator(".v4-ob-link", { hasText: /Crear cuenta nueva/ });
-  await expect(entrar).toBeVisible();
-  await expect(crear).toBeVisible();
-  const [e, a, c] = [await empezar.boundingBox(), await entrar.boundingBox(), await crear.boundingBox()];
-  expect(a.y, "los enlaces van debajo de Empezar").toBeGreaterThan(e.y + e.height - 1);
-  expect(a.height).toBeGreaterThanOrEqual(44);
-  expect(c.height).toBeGreaterThanOrEqual(44);
-  expect(await page.locator(".v4-ob-card-s").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(13);
-  // Entrar abre el panel de inicio de sesión (con su campo de correo) y sigue siendo alcanzable.
-  await entrar.click();
-  await expect(page.locator('input[type="email"], input[autocomplete="email"], input[autocomplete="username"]').first()).toBeVisible();
+  await espera(page);
+  await expect(page.locator(".tt-hola .h-bot .btn")).toHaveCount(1);
+  // Al irse la carga, la bienvenida vuelve a poner sus botones (hasta 50 ms después): medir justo ahí daba una caja vacía,
+  // 2 de 12 veces en la 4.26.360 (25/12/2026). Se mide hasta que están los dos.
+  await expect(async () => {
+    const [e, a] = [await principal(page).boundingBox(), await yaTengo(page).boundingBox()];
+    expect(a.y, "el enlace va debajo de Empezar").toBeGreaterThan(e.y + e.height - 1);
+    expect(a.height).toBeGreaterThanOrEqual(44);
+  }).toPass({ timeout: 5_000 });
+  // Entrar es alcanzable, y el Atrás del móvil vuelve a donde estabas sin salir de la app.
+  await yaTengo(page).click();
+  await expect(page.locator('.tt-hola input[type="email"]')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".tt-hola .c-ma")).toHaveCount(0);
+  await principal(page).click(); await principal(page).click();
+  await expect(page.locator('.tt-hola .h-pro.on')).toHaveAttribute("data-e", "2");
+  await page.goBack();
+  await expect(page.locator('.tt-hola .h-pro.on')).toHaveAttribute("data-e", "1");
+});
+
+// Se escribía dos veces: detrás de la pantalla de carga y al irse esta. El texto parpadeaba y el botón que ibas a tocar ya era otro (24/12/2026).
+test("Bienvenida: la primera pantalla se pinta una sola vez, y al irse la de carga solo entra la ardilla", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__pintados = [];
+    new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.matches && n.matches(".tt-hola .h-tx > h1, .tt-hola .h-bot > button")) window.__pintados.push(n.textContent); }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/");
+  await espera(page);
+  await page.waitForTimeout(1500);
+  const pintados = await page.evaluate(() => window.__pintados);
+  expect(pintados).toEqual([await page.locator(".tt-hola .h-tx h1").textContent(), await principal(page).textContent(), await yaTengo(page).textContent()]);
+  // Y ella ha entrado: está dentro de la pantalla, no esperando fuera.
+  const ella = await page.locator(".tt-hola .ella").boundingBox();
+  expect(ella.x + ella.width / 2).toBeLessThan(page.viewportSize().width);
 });
 
 test("Candado: «No puedo desbloquear» es un botón de 44 px, de 14 px y sin subrayado", async ({ page }) => {
@@ -110,9 +129,10 @@ test("Candado: «No puedo desbloquear» es un botón de 44 px, de 14 px y sin su
 test("Panel de cuenta en tema Claro: tarjeta con la superficie del tema, no el verde oscuro fijo", async ({ page }) => {
   await page.addInitScript(() => { try { document.documentElement.setAttribute("data-theme", "light"); } catch (e) {} });
   await page.goto("/");
-  await expect(page.locator(".v4-ob-title")).toBeVisible({ timeout: 20_000 });
+  await espera(page); await saltar(page).click();
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-  await page.locator(".v4-ob-link", { hasText: /Ya tengo cuenta/ }).click();
+  await page.locator(".v4-avatar").first().click(); await page.locator('[data-act="perfil-entrar"]').click();
   const campo = page.locator('input[type="email"], input[autocomplete="email"], input[autocomplete="username"]').first();
   await expect(campo).toBeVisible();
   const r = await campo.evaluate((el) => {
@@ -122,4 +142,50 @@ test("Panel de cuenta en tema Claro: tarjeta con la superficie del tema, no el v
     return { got: getComputedStyle(card).backgroundColor, want };
   });
   expect(r.got).toBe(r.want);
+});
+
+// Fallo real (24/12/2026): al irse la pantalla de carga, la bienvenida volvía a su primera pantalla y se llevaba lo ya tocado.
+test("tocar «Ya tengo cuenta» nada más aparecer no te devuelve a la primera pantalla", async ({ page }) => {
+  await page.addInitScript(() => {
+    const t = setInterval(() => {
+      const b = document.querySelector(".tt-hola .h-bot .li");
+      if (b && document.getElementById("mc-load")) { clearInterval(t); window.__pronto = true; b.click(); }
+    }, 5);
+  });
+  await page.goto("/");
+  await espera(page);
+  expect(await page.evaluate(() => window.__pronto), "se tocó con la pantalla de carga aún puesta").toBe(true);
+  await page.waitForTimeout(600);
+  await expect(page.locator(".tt-hola .c-pa")).toBeVisible();
+});
+
+test("si la bienvenida no llega la primera vez, se entra igual y sale al volver a abrir; con un gasto apuntado, ya no", async ({ page }) => {
+  let corta = true;
+  await page.route(/tutoriales\.js/, (r) => (corta ? r.abort() : r.continue()));
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  const guardado = () => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).onboarded);
+  await expect.poll(guardado).toBe(true);
+  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3")).tourSeen)).toBe(true);
+  corta = false;
+  await page.reload();
+  await expect(page.locator(".tt-hola")).toBeVisible({ timeout: 30_000 });
+  // El tour que ya vio no se repite al salir de ella.
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await page.locator(".tt-hola .h-sal").click();
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  // Quien ya ha apuntado algo no la vuelve a ver, tampoco con la marca puesta.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("micartera_v3")); s.onboarded = true;
+    localStorage.setItem("micartera_v3", JSON.stringify(s)); localStorage.setItem("_bienvPend", "1");
+    localStorage.setItem("micartera_v3_exp", JSON.stringify([{ id: "g1", date: new Date().toISOString().slice(0, 10), merchant: "Panadería", amount: 2, category: "super" }]));
+  });
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".tt-hola")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("_bienvPend"))).toBe(null);
 });

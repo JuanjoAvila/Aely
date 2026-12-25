@@ -79,7 +79,7 @@ test("borrar la pareja explica ambas filas y Deshacer restaura ambas",async({pag
  await open(page);await rows(page).first().click();
  await page.getByRole("button",{name:/borrar/i}).last().click();
  await page.locator('[aria-labelledby="ask-dialog-title"]').getByRole("button",{name:"Borrar",exact:true}).click();
- await expect(page.getByText("Aviso y apunte del banco borrados")).toBeVisible();
+ await expect(page.getByText("Aviso y movimiento del banco borrados")).toBeVisible();
  await expect.poll(async()=>(await saved(page)).length).toBe(0);
  await page.getByRole("button",{name:/^Deshacer$/}).click();await expect(rows(page)).toHaveCount(1);
  await expect.poll(async()=>(await saved(page)).length).toBe(2);
