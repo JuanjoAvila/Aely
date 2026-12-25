@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 
 /* Sólo altera la respuesta local del test. Ningún byte de producto se escribe.
    Las tres anclas completas fallan cerradas si cambia el contrato observado. */
@@ -7,21 +8,32 @@ export const DASH = 'function Dashboard({state, totals, set, onOpenSettings, onO
 export const SYNC = 'const syncCloudExpenses=function(){';
 
 export const MEMO = RECENT;
+/* La página que se publica va minificada: las mismas tres anclas sin espacios y sin `const` (funde las declaraciones).
+   Salen de las de arriba, con todas las dependencias, para que ninguna de las dos páginas pueda aflojarse por su lado. */
+const MIN={
+  memo:MEMO.replace(/^const /,"").replace("{ return ","{return ").replace("; }","}").replace(/,\s+/g,",").replace(/;$/,""),
+  dash:DASH.replace(/, /g,","),
+  sync:SYNC.replace(/^const /,""),
+};
 export function instrumentDashboard(html, variant){
   // El memo ocupa dos líneas: con CRLF (checkout de Windows) el ancla no casaría.
   html=html.replace(/\r\n/g,"\n");
-  if(html.split(MEMO).length!==2)throw new Error("Memo recent ausente/duplicado");
+  const minificada=!html.includes(MEMO)&&html.includes(MIN.memo);
+  const memo=minificada?MIN.memo:MEMO,dash=minificada?MIN.dash:DASH,sync=minificada?MIN.sync:SYNC;
+  if(html.split(memo).length!==2)throw new Error("Memo recent ausente/duplicado");
   // «baseline» = la lista de Últimos movimientos recalculada en CADA render (sin useMemo); «memo» = el memo real, solo con el cálculo medido.
   const compute='window.__dashProfile.portada(state)';
-  const replacement=variant==="baseline"?'const recent='+compute+';':MEMO.replace('gastosDePortada(state,3)',compute);
+  const replacement=variant==="baseline"?(minificada?'recent='+compute:'const recent='+compute+';'):memo.replace('gastosDePortada(state,3)',compute);
   const source=html;
-  for(const anchor of [MEMO,DASH,SYNC]){
+  for(const anchor of [memo,dash,sync]){
     if(source.split(anchor).length!==2)throw new Error("Ancla ausente/duplicada");
   }
-  const transformed=source
-    .replace(DASH,DASH+'\nwindow.__dashProfile.guardBanks();window.__dashProfile.metrics.renders++;window.__dashProfile.state=state;window.__dashProfile.set=set;window.__dashProfile.totals=totals;')
-    .replace(MEMO,function(){ return replacement; })
-    .replace(SYNC,'const syncCloudExpenses=window.__dashProfile.sync=function(){');
+  let transformed=source
+    .replace(dash,dash+'\nwindow.__dashProfile.guardBanks();window.__dashProfile.metrics.renders++;window.__dashProfile.state=state;window.__dashProfile.set=set;window.__dashProfile.totals=totals;')
+    .replace(memo,function(){ return replacement; })
+    .replace(sync,sync.replace('=function','=window.__dashProfile.sync=function'));
+  // Con la CSP sellada, un script cambiado sin su huella nueva no se ejecuta.
+  if(/'sha256-/.test(source))transformed=sellarCsp(transformed).html;
   return {html:transformed,sourceSHA256:createHash("sha256").update(html).digest("hex"),scenarioSHA256:createHash("sha256").update(source).digest("hex"),instrumentedSHA256:createHash("sha256").update(transformed).digest("hex"),anchors:3};
 }
 
