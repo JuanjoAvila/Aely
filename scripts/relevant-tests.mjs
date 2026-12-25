@@ -100,6 +100,8 @@ export const E2E_MAP = [
   // Dos móviles con los relojes desfasados 120 s convergen (04/12/2026): la revisión la firma el reloj del
   // móvil que sube (pushState en 00), y el sondeo (11) baja cualquier revisión distinta, aunque sea «anterior».
   { file: "src/modules/00-core.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
+  // Cambiar importe o día de un gasto: un solo UPDATE, y ningún lector ve el gasto ausente (25/12/2026).
+  { file: "src/modules/00-core.js", specs: ["e2e/gastos-update-nube.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
   // La medianoche de Madrid entre los dos relojes (22/12/2026): quién apunta el cierre (02 y 07), cómo se
   // mezcla (00) y qué cuenta como cambio al subir (11).
