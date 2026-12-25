@@ -26,7 +26,7 @@ while read -r lref lsha rref rsha; do
   # identidad general del PC y subió un commit con nombre y correo del trabajo). No se imprime el correo.
   base=""; [ "$rsha" != "$Z" ] && git cat-file -e "$rsha^{commit}" 2>/dev/null && base=$rsha
   correo=$(git log --format='%H %ae %ce' "$lsha" --not --remotes $base) || { echo "pre-push RECHAZADO: no puedo leer los commits de $lref." >&2; fallo=1; continue; }
-  correo=$(printf '%s\n' "$correo" | awk 'function ok(c){return c ~ /@users[.]noreply[.]github[.]com$/ || c=="noreply@github.com" || c=="noreply@anthropic.com"} NF&&(NF!=3||!ok($2)||!ok($3)){n++; if(n==1)s=substr($1,1,9)} END{if(n)print n" (el primero, "s")"}')
+  correo=$(printf '%s\n' "$correo" | awk 'function ok(c){return c ~ /@users[.]noreply[.]github[.]com$/ || c ~ /^noreply@(github|anthropic)[.]com$/} NF&&(NF!=3||!ok($2)||!ok($3)){n++; if(n==1)s=substr($1,1,9)} END{if(n)print n" (el primero, "s")"}')
   if [ -n "$correo" ]; then
     echo "pre-push RECHAZADO: $lref -> $rref lleva commits nuevos con un correo que no es noreply: $correo." >&2
     echo "  Pon el user.name y el user.email noreply de E:/Mi cartera en este clon y rehaz esos commits. Nunca --no-verify." >&2
