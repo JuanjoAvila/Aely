@@ -21,7 +21,8 @@ import { medianaPesos } from "./pesos-e2e.mjs";
 // Pesos medidos por fichero (segundos de worker, contando reintentos). Se actualizan con
 // scripts/pesos-e2e.mjs a partir de la suite entera; un fichero nuevo entra con la mediana, no con 9 s.
 export const PESOS_E2E = JSON.parse(fs.readFileSync(new URL("./e2e-pesos.json", import.meta.url), "utf8"));
-export const PESO_E2E_DEFECTO = medianaPesos(PESOS_E2E);
+// Nunca menos de 30: con la suite entera medida la mediana baja (22 el 25/12/2026) y una prueba nueva suele ser de las largas.
+export const PESO_E2E_DEFECTO = Math.max(30, medianaPesos(PESOS_E2E));
 
 /** Los specs (rutas «e2e/x.spec.mjs») que le tocan al trozo «i/N». Sin shard, todos. */
 export function trozoE2E(specs, shard) {

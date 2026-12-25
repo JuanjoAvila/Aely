@@ -30,7 +30,7 @@ console.log("pesos-e2e");
 try {
   t("un fichero nuevo sin peso usa la mediana de PESOS_E2E, no 9 s", () => {
     assert.notEqual(PESO_E2E_DEFECTO, 9, "ya no es 9 s a mano");
-    assert.equal(PESO_E2E_DEFECTO, medianaPesos(PESOS_E2E));
+    assert.equal(PESO_E2E_DEFECTO, Math.max(30, medianaPesos(PESOS_E2E)));
     assert.ok(PESO_E2E_DEFECTO >= 30, "mediana prudente: " + PESO_E2E_DEFECTO);
   });
 
