@@ -161,11 +161,7 @@ function helpSnap(state, totals){
   // Una cuenta de ese banco sin leer entra en la previsión como cero: no se sabe cómo acaba el mes.
   var mainSinLeer=!!mainKey&&typeof cuentaSinLeer==="function"
     &&(state.accounts||[]).some(function(a){ return a&&a.ent===mainKey&&cuentaSinLeer(a); });
-  // Los recibos que faltan están cubiertos solo si se sabe el saldo de TODOS los bancos que los pagan y en ninguno falta (Plan, «¿Te llega?»).
-  var apartado=false;
-  try{ apartado=pendTot>0&&planRecibosBancos(totals,planChargesMonth(state,cm,cy,today),null).every(function(b){ return b.known&&b.min>=0; }); }catch(e5){}
   return {
-    apartado:apartado,
     budget:budAmt, spent:spent, remaining:rem,
     pendingCount:pendN, pendingTotal:pendTot,
     mainProjected:projected,
@@ -175,12 +171,6 @@ function helpSnap(state, totals){
     balanceCounts:balsCount,
     sinLeer:totals.sinLeer
   };
-}
-// Lo de AHORA, no lo del momento en que se abrió la hoja: con ella abierta puede entrar una lectura del banco y daba la cifra vieja.
-// `conLimite`: hay un límite puesto, aunque esté todo apartado y el que queda sea 0.
-function helpSnapAhora(snap){
-  const s=MC_ASIST.st&&MC_ASIST.st.current;
-  return s&&MC_ASIST.tt?Object.assign(helpSnap(s,MC_ASIST.tt),{conLimite:s.budget>0}):snap;
 }
 function helpOpenDetail(state, totals, onConsent){
   state=state||{};
@@ -213,7 +203,7 @@ function helpAnswerFromSnap(intent, snap, bank){
   if(intent==="budget_left"){
     var bud=snap.budget==null?0:Number(snap.budget);
     var rem=snap.remaining!=null?Number(snap.remaining):(bud-(snap.spent==null?0:Number(snap.spent)));
-    if(bud<=0&&!snap.conLimite) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    if(bud<=0) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
     // Decía «Te quedan NaN €» (auditoría, 13/12/2026).
     if(!isFinite(bud)||!isFinite(rem)) return {cue:"help_cue_budget_unknown",action:"expenses",vars:{x:"—"}};
     if(rem< -0.005) return {cue:"help_cue_budget_over",action:"expenses",vars:{x:Math.abs(rem),money:true}};
@@ -289,17 +279,17 @@ var MC_ASIST={};
 function asistPide(text, ui){
   if(!MC_ASIST.carga) MC_ASIST.carga=new Promise(function(ok){
     var s=document.createElement("script");
-    s.onload=ok;
-    s.onerror=function(){ MC_ASIST.carga=null; s.remove(); ok(); };
+    // El de otra versión no se ejecuta (`mcPon`): llega sin `api`, contesta la ayuda y a la siguiente pregunta se vuelve a pedir.
+    s.onload=s.onerror=function(){ if(!MC_ASIST.api){ MC_ASIST.carga=null; s.remove(); } ok(); };
     s.src="asistente.js";
-    document.head.appendChild(s);
+    mcPon(s);
   });
   return Promise.race([MC_ASIST.carga,new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
     return !!(MC_ASIST.api&&ui.vivo()&&MC_ASIST.api.responde(text,ui));
   }).catch(function(){ return false; });
 }
 
-function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked,chat}){
+function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked}){
   const [question,setQuestion]=useState("");
   const [asked,setAsked]=useState("");
   const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low, extra} */
@@ -368,7 +358,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     }
     var intent=helpLocalIntent(text);
     if(intent){
-      var built=helpAnswerFromSnap(intent, helpSnapAhora(snap), helpLocalBank(text));
+      var built=helpAnswerFromSnap(intent, snap, helpLocalBank(text));
       if(built){
         setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:false,intent:intent});
         return;
@@ -421,7 +411,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
       var intent=(result&&HELP_INTENTS.indexOf(result.intent)>=0)?result.intent:null;
       var bank=(result&&HELP_BANKS.indexOf(result.bank)>=0)?result.bank:helpLocalBank(asked);
       if(intent){
-        var built=helpAnswerFromSnap(intent, helpSnapAhora(snap), bank);
+        var built=helpAnswerFromSnap(intent, snap, bank);
         if(built){ setAnswer({phrase:helpPhrase(built.cue, helpFormatVars(built.vars)),action:built.action,topicIds:[],stepsId:null,low:result.confidence==="low",intent:intent}); return; }
       }
       if(selected.length){
@@ -458,42 +448,6 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
      con Grande y Enorme subía de más (23/12/2026). */
   const sheetStyle=kbPad?{maxHeight:"calc(("+vvAlto+"px - var(--safe-top) - 8px) / var(--zoom,1))",marginBottom:"calc("+kbPad+"px / var(--zoom,1))"}:null;
 
-  const estadoIA=remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on"));
-  const respuesta=answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
-      // Solo con algo que proponer: encima de «No lo tengo claro» se contradecían.
-      answer.low && (answer.intent||answer.topicIds.length>0) && React.createElement("div",{className:"hint"}, t("help_maybe")),
-      React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
-      answer.extra||null,
-      ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
-        t(ctaLabel)),
-      answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
-        stepsOpen?t("help_steps_hide"):t("help_steps_show")),
-      stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
-        helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
-      answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-        answer.topicIds.map(function(tid){
-          return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
-        })),
-      answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
-        HELP_TOPICS.slice(0,4).map(function(x){
-          return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
-        })),
-      online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
-      online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
-      consentOpen && React.createElement("div",{className:"aely-help-consent"},
-        React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
-        React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
-        React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
-          React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
-          React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
-    );
-  const temaDe=function(x){ const title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); };
-  /* El chat de la ardilla (src/lazy/chat.js) pone la hoja y el hilo; lo que se contesta aquí va dentro tal cual. */
-  if(chat) return React.createElement(window.ChatArdilla,{snap:snap,question:question,setQuestion:setQuestion,answer:answer,busy:busy,send:send,kb:kbPad,sheetStyle:sheetStyle,
-    sheetRef:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },sheetTouch:swipe.sheetTouch,requestClose:requestClose,respuesta:respuesta,estadoIA:estadoIA,avisoIA:remoteNotice&&t(remoteNotice),temas:HELP_TOPICS,
-    tema:function(x){ temaDe(x); setQuestion(""); },
-    corta:function(){ requestRef.current++; setBusy(false); setAnswer(null); setStepsOpen(false); setConsentOpen(false); setRemoteNotice(null); }});
-
   return React.createElement("div",{className:"v4-sheet-back aely-help-back",onClick:requestClose,"data-help-kb":kbPad?"1":"0"},
     React.createElement("div",Object.assign({className:"v4-sheet aely-help-sheet","data-sheet":"help",role:"dialog","aria-modal":"true","aria-labelledby":"help-title",style:sheetStyle,ref:function(el){ swipe.sheetRef.current=el; dialogRef.current=el; },onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
@@ -503,12 +457,38 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         React.createElement("button",{type:"button",className:"aely-help-x","data-act":"back","aria-label":t("au_close"),onClick:requestClose},"✕")),
       React.createElement("div",{className:"aely-help-body v4-sheet-body"},
         React.createElement("p",{className:"hint aely-help-intro"}, t("help_intro")),
-        estadoIA,
+        remoteOk && React.createElement("p",{className:"hint aely-help-remote-status","data-testid":"help-remote-status"}, t("help_remote_status_on")),
         !answer && React.createElement("div",{className:"aely-help-topics"},
           HELP_TOPICS.map(function(x){
-            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ temaDe(x); }}, t(x.title));
+            return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ var title=t(x.title); setQuestion(title); chooseTopic(x.id,title); setAsked(title); }}, t(x.title));
           })),
-        respuesta,
+        answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
+          answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
+          React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
+          answer.extra||null,
+          ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
+            t(ctaLabel)),
+          answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},
+            stepsOpen?t("help_steps_hide"):t("help_steps_show")),
+          stepsOpen && answer.stepsId && React.createElement("ol",{className:"hint aely-help-steps","data-testid":"help-steps"},
+            helpStepLines(answer.stepsId).map(function(line,i){ return React.createElement("li",{key:i},line); })),
+          answer.topicIds && answer.topicIds.length>1 && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
+            answer.topicIds.map(function(tid){
+              return React.createElement("button",{key:tid,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(tid,asked); }}, t(helpTopic(tid).title));
+            })),
+          answer.low && React.createElement("div",{className:"aely-help-topics",style:{marginTop:10}},
+            HELP_TOPICS.slice(0,4).map(function(x){
+              return React.createElement("button",{key:x.id,type:"button",className:"rchip aely-help-topic",onClick:function(){ chooseTopic(x.id,asked); }}, t(x.title));
+            })),
+          online && signedIn && cloud.enabled() && asked && answer.low && remoteOk && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},disabled:busy,onClick:function(){ askOnline(false); }}, t(remoteTried?"help_try_again":"help_remote_try")),
+          online && signedIn && cloud.enabled() && asked && answer.low && !remoteOk && !remoteAsked && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:8},onClick:function(){ setConsentOpen(true); }}, t("help_remote_try")),
+          consentOpen && React.createElement("div",{className:"aely-help-consent"},
+            React.createElement("div",{style:{fontWeight:800}},t("help_consent_title")),
+            React.createElement("p",{className:"hint",style:{margin:"7px 0 0"}},t("help_consent_body")),
+            React.createElement("div",{className:"ask-btns",style:{marginTop:12}},
+              React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); if(onConsent) onConsent(false); }},t("help_consent_no")),
+              React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){ setConsentOpen(false); setRemoteAsked(true); setRemoteOk(true); if(onConsent) onConsent(true); askOnline(true); }},t("help_consent_yes"))))
+        ),
         remoteNotice && React.createElement("div",{className:"hint aely-help-remote-note",role:"alert","aria-live":"assertive",style:{marginTop:10}},t(remoteNotice))
       ),
       React.createElement("form",{className:"aely-help-composer",onSubmit:send},
@@ -532,9 +512,7 @@ function ArdillaBoton({onClick}){
     window.addEventListener("mc-ardilla",vive); // el motor va en su fichero y puede llegar después que el botón
     return function(){ window.removeEventListener("mc-ardilla",vive); if(fin) fin(); };
   },[]);
-  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick,
-    // El chat se pide al poner el dedo, no al arrancar: el arranque no paga lo que quizá no se abra.
-    onPointerDown:function(){ trozoCarga("chat.js","ChatArdilla").catch(function(){}); }},
+  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick},
     React.createElement("span",{className:"ard"}, React.createElement("span",{className:"ard-salto"},
       React.createElement("span",{className:"ard-hueco"}, React.createElement("span",{className:"ard-cola"}, React.createElement("span",{className:"ard-mece"},
         React.createElement("img",{alt:"",decoding:"sync",src:"ardilla-cola.webp"})))),
@@ -546,16 +524,11 @@ function HelpHost(){
   const [open,setOpen]=React.useState(false);
   const [ctx,setCtx]=React.useState({simple:false,hiddenTabs:[],hasCash:true,snap:{},helpAiOk:false,helpAiAsked:false,onConsent:null});
   const [online,setOnline]=React.useState(true);
-  const triggerRef=React.useRef(null), toqueRef=React.useRef(0), esperaRef=React.useRef(null);
+  const triggerRef=React.useRef(null);
   React.useEffect(function(){
     const onOpen=function(e){
       const d=(e&&e.detail)||{};
-      const sale=document.activeElement, toque=++toqueRef.current;
-      if(esperaRef.current) _mcBackDrop(esperaRef.current);
-      esperaRef.current=null;
-      const abre=function(){ triggerRef.current=sale; setOpen(true); };
-      const chat=function(){ return typeof window.ChatArdilla==="function"; };
-      const listo=function(){ setCtx(function(c){ return Object.assign({},c,{chat:chat()}); }); abre(); };
+      triggerRef.current=document.activeElement;
       setCtx({
         simple:!!d.simple,
         hiddenTabs:Array.isArray(d.hiddenTabs)?d.hiddenTabs:[],
@@ -563,21 +536,9 @@ function HelpHost(){
         snap:d.snap&&typeof d.snap==="object"?d.snap:{},
         helpAiOk:!!d.helpAiOk,
         helpAiAsked:!!d.helpAiAsked,
-        onConsent:typeof d.onConsent==="function"?d.onConsent:null,
-        chat:chat()
+        onConsent:typeof d.onConsent==="function"?d.onConsent:null
       });
-      if(chat()) return abre();
-      /* El chat viene en su fichero. Si no ha llegado se le espera poco, y si no llega se abre la hoja de siempre: nunca un toque
-         muerto. Solo abre si en ese rato no ha cambiado de pestaña, de pantalla ni de cartera (mismas condiciones que `trozoToque`). */
-      const aqui=function(){ const b=document.querySelector(".botnav-tab.active"); return [b&&b.getAttribute("data-tour"),mcStateKey(),_mcBackStack[_mcBackStack.length-1]].concat(uid?mcDataUidDe(mcMiUid)||"":[]); };
-      // «Atrás» mientras se espera es arrepentirse: gasta esta entrada y no abre. Sin ella salía de la app y la hoja se abría detrás.
-      const espera=esperaRef.current=_mcBackAdd(function(){ toqueRef.current++; });
-      const uid=mcDataUidDe(mcMiUid), antes=aqui();
-      Promise.race([trozoCarga("chat.js","ChatArdilla"),new Promise(function(ok){ setTimeout(ok,900); })]).catch(function(){}).then(function(){
-        const sigue=toque===toqueRef.current&&aqui().every(function(x,i){ return x===antes[i]; });
-        _mcBackDrop(espera);
-        if(sigue) listo();
-      });
+      setOpen(true);
     };
     const onNet=function(){ if(navigator.onLine!==false) setOnline(true); else redViva().then(function(ok){ setOnline(!!ok); }); };
     window.addEventListener("mc-open-help", onOpen);
@@ -601,7 +562,7 @@ function HelpHost(){
         fab.click();
         return;
       }
-      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g){ React.startTransition(gastosVeMovs); g.click(); } return; }
+      if(id==="expenses"){ var g=document.querySelector('.botnav-tab[data-tour="gastos"]'); if(g) g.click(); return; }
       if(id==="accounts"){ var c=document.querySelector('.botnav-tab[data-tour="cartera"]'); if(c) c.click(); return; }
       if(id==="goals"||id==="debts"||id==="receipts"){
         var ptab=document.querySelector('.botnav-tab[data-tour="plan"]');
