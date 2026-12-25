@@ -19,9 +19,14 @@ const base = { id: ID, date: "2026-12-20T09:00:00.000Z", amount: 10, merchant: "
 const enTabla = (e, mas) => Object.assign({ id: e.id, user_id: "owner", fecha: e.date, importe: e.amount, comercio: e.merchant, cat: e.category, source: "manual", no_card: false,
   nota: null, nota_edit: false, importe_orig: null, divisa: null, ob_name: null, ingest_event_id: null, created_at: new Date(T0).toISOString() }, mas);
 
-function mundo(filaMas) {
-  const nube = { t: T0 + 60 * MIN, rows: [enTabla(base, filaMas)], estado: { deleted: [], deletedAt: {}, _savedAt: T0 } };
-  const iso = () => new Date(nube.t).toISOString();
+/* Las horas, como en Postgres: guarda y compara hasta el microsegundo, y al leerlas les quita los ceros del final. */
+const micros = (x) => Date.parse(x) * 1000 + Number(((/\.(\d+)/.exec(String(x)) || [])[1] || "").padEnd(6, "0").slice(3, 6));
+const enPg = (r) => { for (const k of ["fecha", "created_at"]) if (r[k]) r[k] = new Date(r[k]).toISOString().slice(0, 19) + ("." + String(micros(r[k]) % 1e6).padStart(6, "0")).replace(/\.?0+$/, "") + "+00:00"; return r; };
+
+// `sufijo`: los microsegundos con los que nace una fila cuando la hora la pone la nube, que pueden ser cualesquiera.
+function mundo(filaMas, sufijo) {
+  const nube = { t: T0 + 60 * MIN, rows: [enPg(enTabla(base, filaMas))], estado: { deleted: [], deletedAt: {}, _savedAt: T0 } };
+  const iso = () => new Date(nube.t).toISOString(), nace = () => iso().replace("Z", (sufijo || "") + "Z");
   // `anterior`: un móvil con la versión que borra y da de alta. La corrección no lleva su hora y la fila nace a la de subirla.
   function movil(desfase, gastoMas, anterior) {
     // `dormido`: lo que el teléfono pasó en reposo. Ahí `performance.now()` se para, y la hora no.
@@ -30,8 +35,8 @@ function mundo(filaMas) {
     const sb = { auth: { getSession: async () => ({ data: { session: m.fuera ? null : { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
       from(tabla) {
         const f = []; let op = "select", body = null;
-        const casa = (r) => f.every(([k, v]) => v === null ? r[k] == null : k === "fecha" ? Date.parse(r[k]) === Date.parse(v) : k === "importe" ? Number(r[k]) === Number(v) : String(r[k]) === String(v));
-        const ocupa = (x, yo) => nube.rows.some((r) => r !== yo && Date.parse(r.fecha) === Date.parse(x.fecha) && Number(r.importe) === Number(x.importe) && r.comercio === x.comercio);
+        const casa = (r) => f.every(([k, v]) => v === null ? r[k] == null : k === "fecha" ? micros(r[k]) === micros(v) : k === "importe" ? Number(r[k]) === Number(v) : String(r[k]) === String(v));
+        const ocupa = (x, yo) => nube.rows.some((r) => r !== yo && micros(r.fecha) === micros(x.fecha) && Number(r.importe) === Number(x.importe) && r.comercio === x.comercio);
         const q = { select: () => q, in: () => q, maybeSingle: () => q, update(b) { op = "update"; body = b; return q; }, delete() { op = "delete"; return q; }, upsert(b) { op = "upsert"; body = b; return q; }, insert(b) { op = "upsert"; body = b; return q; },
           eq(k, v) { f.push([k, v]); return q; }, is(k, v) { f.push([k, v]); return q; },
           then(ok, no) { return m.pide().then(() => {
@@ -40,8 +45,8 @@ function mundo(filaMas) {
             if (tabla !== "expenses") return { data: [], error: null };
             const hit = nube.rows.filter(casa);
             if (op === "delete") nube.rows = nube.rows.filter((r) => !hit.includes(r));
-            if (op === "update") { if (hit.some((r) => ocupa(Object.assign({}, r, body), r))) return { data: null, error: { code: "23505", message: "duplicate key" } }; hit.forEach((r) => Object.assign(r, copy(body))); }
-            if (op === "upsert") { const out = []; for (const n of [].concat(body)) { if (ocupa(n)) continue; if (nube.rows.some((r) => r.id === n.id)) return { data: null, error: { code: "23505", message: "duplicate key" } }; const r = Object.assign({ created_at: iso() }, copy(n)); nube.rows.push(r); out.push(r); } return { data: copy(out), error: null }; }
+            if (op === "update") { if (hit.some((r) => ocupa(Object.assign({}, r, body), r))) return { data: null, error: { code: "23505", message: "duplicate key" } }; hit.forEach((r) => enPg(Object.assign(r, copy(body)))); }
+            if (op === "upsert") { const out = []; for (const n of [].concat(body)) { if (ocupa(n)) continue; if (nube.rows.some((r) => r.id === n.id)) return { data: null, error: { code: "23505", message: "duplicate key" } }; const r = enPg(Object.assign({ created_at: nace() }, copy(n))); nube.rows.push(r); out.push(r); } return { data: copy(out), error: null }; }
             return { data: copy(hit), error: null };
           }).then(ok, no); } };
         return q;
@@ -344,6 +349,39 @@ await test("un gasto borrado en la versión anterior después de recibir la corr
     const { w, A, B } = await conAnterior(min, orden, { abierta }); A.borra(); await A.estado(); w.nube.t += 5 * MIN; await B.vuelve(orden); await asienta(w, A, B);
     assert.deepEqual(acaba(w, A, B), ["", "", ""], orden + " " + min);
   }
+});
+/* CON LOS RELOJES EN HORA NO PUEDE SALIR PEOR QUE ENTRE DOS ANTERIORES (Chatin, 25/12/2026). La hora de corregir viajaba redondeada
+ * hacia el futuro (2 min tras un día sin red): si las dos correcciones iban con menos, la primera pasaba por la última. */
+const COMBOS = [[false, false], [false, true], [true, false]], cual = (x) => x ? "anterior" : "nueva";
+async function dosSinRed(aVieja, bVieja, { entre, sin, primero, orden, cierra, hueco = 12, sufijo, cargo = "a mano" }) {
+  const [fila, gasto] = CARGOS[cargo], w = mundo(fila, sufijo), A = w.movil(0, gasto, aVieja), B = w.movil(0, gasto, bVieja); await asienta(w, A, B); A.red = B.red = false;
+  await A.corrige(12); w.nube.t += entre * 1000; await B.corrige(15); if (cierra) { A.cierra(); B.cierra(); }
+  w.nube.t += sin * MIN; for (const m of primero === "A" ? [A, B] : [B, A]) { await m.vuelve(orden); w.nube.t += hueco * 1000; }
+  await asienta(w, A, B); return acaba(w, A, B).join(" ");
+}
+// Los casos en que entre dos anteriores quedaba la última en todas partes y así no.
+async function peores(casos, combos) {
+  const mal = [];
+  for (const c of casos) { if (await dosSinRed(true, true, c) !== "15 15 15") continue;
+    for (const [a, b] of combos || COMBOS) { const hay = await dosSinRed(a, b, c); if (hay !== "15 15 15") mal.push(`${cual(a)}/${cual(b)} ${JSON.stringify(c)} → ${hay}`); } }
+  return mal;
+}
+for (const [sin, dicho] of [[30, "30 min"], [60, "1 h"], [1440, "24 h"], [10080, "7 días"]])
+  await test(`relojes en hora, los dos ${dicho} sin red y corrigiendo con 3, 12, 30 o 60 s: nunca peor que entre dos anteriores`, async () => {
+    const casos = [];
+    for (const entre of [3, 12, 30, 60]) for (const primero of ["A", "B"]) for (const orden of ORDENES) for (const cierra of [false, true]) for (const hueco of [12, 300]) casos.push({ entre, sin, primero, orden, cierra, hueco });
+    const mal = await peores(casos, COMBOS.slice(1)); // entre dos nuevas, siempre la última
+    for (const c of casos) { const hay = await dosSinRed(false, false, c); if (hay !== "15 15 15") mal.push(`nueva/nueva ${JSON.stringify(c)} → ${hay}`); }
+    assert.equal(mal.length, 0, `${mal.length} mal de ${casos.length * COMBOS.length}: ${mal[0]}`);
+  });
+/* La fila de la anterior lleva los microsegundos que le toquen: acabada en 001 o 003 se tomaba por firmada, y su hora de subir por la de corregir. */
+await test("una fila de la versión anterior con cualquier final en su hora no pasa por firmada: nunca peor que entre dos anteriores", async () => {
+  const casos = [], caso = { entre: 60, sin: 2, hueco: 60, cierra: false }, barrido = Object.assign({}, caso, { primero: "A", orden: ORDENES[0] }), mal = [];
+  assert.equal(await dosSinRed(true, true, barrido), "15 15 15");
+  for (let i = 0; i < 1000; i++) for (const [a, b] of COMBOS.slice(1)) {
+    const sufijo = String(i).padStart(3, "0"), hay = await dosSinRed(a, b, Object.assign({ sufijo }, barrido)); if (hay !== "15 15 15") mal.push(`${cual(a)}/${cual(b)} ${sufijo} → ${hay}`); }
+  for (const sufijo of ["001", "003", "004"]) for (const primero of ["A", "B"]) for (const orden of ORDENES) for (const cierra of [false, true]) for (const cargo of ["a mano", "del banco sin cuenta"]) casos.push(Object.assign({}, caso, { primero, orden, cierra, sufijo, cargo }));
+  mal.push(...await peores(casos, COMBOS.slice(1))); assert.equal(mal.length, 0, `${mal.length} peores de ${2000 + casos.length * 2}: ${mal[0]}`);
 });
 await test("la fila guarda dentro de su hora la de corregir: nunca queda en el futuro, y lo que se redondea va a favor de la nube", () => {
   const { g } = mundo().movil(0), SEG = 1000;
