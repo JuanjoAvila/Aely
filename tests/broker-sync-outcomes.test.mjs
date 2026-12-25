@@ -8,7 +8,7 @@ assert.ok(from>=0&&to>from);
 const make=Function("brokerSyncing","stateRef","trBridge","trPhoneSaved","signalTrAlive","signalTrDead","applyBrokerPositions","cloud","sessionRef","BROKER_SYNC_THROTTLE","avisaSync","tf","t","tabOrderOf","setTab","trLogFailure","trLogStartupStatus","signalMiStatus",source.slice(from,to)+"return runBrokerSync;");
 const core=fs.readFileSync("src/modules/00-core.js","utf8");
 const sanitize=Function("USO_OK",core.slice(core.indexOf("function mcLogCode("),core.indexOf("var _mcSentryReady"))+"return mcLogEvent;")([]);
-const trSource=fs.readFileSync("src/modules/06-sync-brokers.js","utf8"),logStart=trSource.indexOf("function trLogFailure("),logEnd=trSource.indexOf("/* LA PUERTA de los paneles",logStart);
+const trSource=fs.readFileSync("src/modules/06-sync-brokers.js","utf8"),logStart=trSource.indexOf("function trLogFailure("),logEnd=trSource.indexOf("function TRSync(",logStart);
 async function run(tr,mi,opts={manual:true,inv:true},busy=false,failApply=false){
   const applied=[],messages=[],calls=[],signals=[],events=[];
   const bridge=tr==="none"?null:{status:async function(){ calls.push("tr-status"); if(tr==="status-error") throw new Error("fixture"); return tr==="boot-expired"?{connected:true,authExpired:true}:{connected:tr!=="disconnected-ok"&&tr!=="boot-disconnected"}; },sync:function(){ calls.push("tr-sync"); if(tr==="sync-throw")throw new Error("fixture");if(tr==="sync-error")return Promise.reject(new Error("fixture"));return Promise.resolve(typeof tr==="object"?tr:tr==="ok"||tr==="disconnected-ok"?{ok:true,positions:[],cash:0}:tr==="expired"?{authExpired:true}:{softFail:true}); }};
@@ -23,8 +23,7 @@ async function run(tr,mi,opts={manual:true,inv:true},busy=false,failApply=false)
 let failed=0,count=0;
 async function check(name,fn){count++;try{await fn();console.log("  ✓ "+name);}catch(e){failed++;console.error("  ✗ "+name+"\n    "+e.message);}}
 const ok=bank=>'v4_sync_broker_ok:'+JSON.stringify({b:bank});
-// TR tiene dos entradas: su aviso dice que es la de inversiones (24/12/2026).
-const expired=bank=>bank==="Trade Republic"?"v4_tr_inv_exp":'v4_sync_broker_exp:'+JSON.stringify({b:bank});
+const expired=bank=>'v4_sync_broker_exp:'+JSON.stringify({b:bank});
 const soft=bank=>'⚠ bank_syncsoft:'+JSON.stringify({bank});
 for(const [tr,mi,bank]of [["ok","none","Trade Republic"],["none","ok","MyInvestor"]])await check("éxito solo de "+bank,async()=>{const r=await run(tr,mi);assert.deepEqual(r.messages,[ok(bank)]);assert.equal(r.result.n,1);assert.equal(r.locked,false);});
 await check("ambos éxitos tienen sus dos filas",async()=>{const r=await run("ok","ok");assert.deepEqual(r.messages,[ok("Trade Republic"),ok("MyInvestor")]);assert.equal(r.applied.length,2);assert.equal(r.result.n,2);});

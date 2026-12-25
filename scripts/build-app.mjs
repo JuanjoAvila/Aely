@@ -126,22 +126,6 @@ console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, apart
 const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "compartido.js"), compartido);
 console.log(`  · public/compartido.js (${(compartido.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* «Pregúntame», la hoja y sus respuestas (23/12/2026). El botón y la foto de las cifras siguen en 16-help-assistant. */
-const ayuda = fs.readFileSync(path.join(root, "src", "lazy", "ayuda.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "ayuda.js"), ayuda);
-console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* La proyección de Cartera › Inversiones (23/12/2026): la calculadora que se despliega al pie. */
-const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
-console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* Los paneles de bróker de «Mis bancos» (25/12/2026): conectar, leer y revisar. La puerta sigue en 06. */
-const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);
-console.log(`  · public/brokers.js (${(brokers.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
-const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "informe.js"), informe);
-console.log(`  · public/informe.js (${(informe.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
@@ -151,30 +135,10 @@ const despensa = ["despensa-oferta.js", "despensa.js"].map((f) => fs.readFileSyn
 fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
 console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
-/* El chat de la ardilla: sus cifras, ella, la hoja y las preguntas. Se pide al tocarla (HelpHost, 16-help-assistant). */
-const chat = ["chat-cifras.js", "chat-ardilla.js", "chat.js", "chat-preguntas.js", "chat-bajas-puerta.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
-fs.writeFileSync(path.join(root, "public", "chat.js"), chat);
-console.log(`  · public/chat.js (${(chat.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-
-/* La primera apertura y Ajustes → Tutoriales: el escenario con la ardilla, la guía sobre la app, la bienvenida y la lista. */
-const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-bienvenida.js", "tutoriales.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
-fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
-console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-
-/* «Ver cuáles han subido»: las cuentas, el aviso, sus hojas y qué hacer con lo ahorrado. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
-const bajas = ["chat-bajas.js", "chat-bajas-hoja.js", "chat-mover.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
-fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
-console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-
 /* El calendario de suscripciones: las cuentas, la hoja que se pasa y la pantalla. Se pide en reposo (Expenses, 04-tab-gastos). */
 const calendario = ["calendario-logica.js", "calendario-hoja.js", "calendario-subs.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "calendario-subs.js"), calendario);
 console.log(`  · public/calendario-subs.js (${(calendario.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-
-/* Los logos de Suscripciones, Gastos y Recibos: los trazos y la tabla de qué nombre es de quién. Se piden en reposo (marcasCarga, 02-ui-shared). */
-const marcas = ["marcas-trazos.js", "marcas.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
-fs.writeFileSync(path.join(root, "public", "marcas.js"), marcas);
-console.log(`  · public/marcas.js (${(marcas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
