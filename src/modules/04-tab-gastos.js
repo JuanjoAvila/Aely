@@ -985,7 +985,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         if(r)return r.state;
         const l=linkFixedPayment(s,ex.id,fixedId,y,m,today,expected);
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
-        return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id).state;
+        return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id,s).state;
       };
       if(intended&&intended.e) filasSinMarca(withdrawalState.current,intended.state).forEach(suben);
       if(intended&&intended.e)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
@@ -1035,7 +1035,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const a=fixedMesCargo(u.state,(u.state.fixed||[]).find(function(f){ return f.id===toId; }),x), l=linkFixedPayment(u.state,ex.id,toId,a.y,a.m,a.today), c=fixedPaymentCedeUI(u.state,x,(u.state.fixed||[]).find(function(f){ return f.id===toId; }),a.y,a.m,a.today);
       // Si el otro no admite este cargo, no se deja a medias: ni veto ni enlace.
       if(l===u.state) return null;
-      const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,ex.id);
+      const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,ex.id,u.state);
       return {state:mk.state,cede:c,subir:(u.e?[u.e]:[]).concat(filasSinMarca(u.state,l),mk.subir.slice(0,1))};
     };
     const prueba=cambia(withdrawalState.current);

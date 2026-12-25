@@ -46,7 +46,7 @@
       if(!(q&&q.kind==="expense"&&q.expenseId===a.expenseId)) return null;
       base=linkFixedPayment(s,a.expenseId,null,a.y,a.m,a.today);
     }
-    const d=desmarcarCargoEnlazado(base,a.expenseId,a.fixedId);
+    const d=desmarcarCargoEnlazado(base,a.expenseId,a.fixedId,s);
     return d?{state:d.state,subir:[d.e]}:base===s?null:{state:base,subir:[]};
   }
   function cuota(p, sigue){

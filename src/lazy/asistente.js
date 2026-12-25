@@ -177,7 +177,7 @@
     }
     const l=linkFixedPayment(base,x.id,f.id,a.y,a.m,a.today), cede=fixedPaymentCedeUI(base,x,f,a.y,a.m,a.today);
     if(l===base) return null;
-    const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,x.id);
+    const mk=marcarCargosEnlazados(l,a.y,a.m,a.today,x.id,base);
     // Si la fila sube con la marca nueva, la copia sin marca del paso anterior sobra.
     return {state:mk.state, cede:cede, subir:filasSinMarca(base,l).concat(mk.subir.length?mk.subir.slice(0,1):subir)};
   }

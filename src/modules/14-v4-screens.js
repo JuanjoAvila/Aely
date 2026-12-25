@@ -2338,7 +2338,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         if(n===s2) return null;
         if(r&&r.e) subir.push(r.e);
         // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
-        const mk=r?null:marcarCargosEnlazados(n,y,m,today,x.id);
+        const mk=r?null:marcarCargosEnlazados(n,y,m,today,x.id,s2);
         if(mk&&mk.subir.length){ subir.push(mk.subir[0]); return {state:mk.state,subir:subir}; }
         return {state:n,subir:subir};
       };
@@ -2503,14 +2503,14 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     if(enlazado===state){ cerrarCon(t("pr6_link_fail")); return; }
     // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
     const marca=marcarCargosEnlazados(enlazado,y,m,today,x.id).subir[0]||null;
-    set(function(s){ const l=linkFixedPayment(s,x.id,f.id,y,m,today,expected); return l===s?s:marcarCargosEnlazados(l,y,m,today,x.id).state; });
+    set(function(s){ const l=linkFixedPayment(s,x.id,f.id,y,m,today,expected); return l===s?s:marcarCargosEnlazados(l,y,m,today,x.id,s).state; });
     if(marca&&cloud.enabled()) cloud.setExpenseRecibo(marca).catch(function(){});
     mcTickHaptic();
     const deshacer=function(){
       set(function(s){
         const e=(s.fixed||[]).find(function(o){ return o.id===f.id; }), p=e&&e.paymentProofs&&e.paymentProofs[ym];
         if(!(p&&p.kind==="expense"&&p.expenseId===x.id)) return s;
-        const l=linkFixedPayment(s,x.id,null,y,m,today), d=marca&&desmarcarCargoEnlazado(l,x.id,f.id);
+        const l=linkFixedPayment(s,x.id,null,y,m,today), d=marca&&desmarcarCargoEnlazado(l,x.id,f.id,s);
         return d?d.state:l;
       });
       // La fila vuelve a la nube sin la marca que se le puso al enlazar.

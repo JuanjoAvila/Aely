@@ -5173,8 +5173,10 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
    si la fila admite la marca (`admiteMarcaDe`: del banco del recibo) y la prueba de pago del mes es ESA
    fila, se marca. El saldo pintado no se mueve (`conSaldoMostrado`). Quien no lo quiera como recibo lo
    desenlaza («No es este recibo») y vuelve a ser un gasto. `soloId`: solo esa fila (el enlace a mano).
+   `antes`: el estado de antes de enlazarlo. Si la fila ya restaba, el recibo recién pagado resta esos mismos euros: contra el
+   estado ya enlazado, un recibo del 5 cobrado el 1 bajaba el saldo 650 € de más y deshacerlo no los devolvía (24/12/2026).
    → {state, subir} (las filas a subir con su marca). */
-function marcarCargosEnlazados(s, y, m, today, soloId){
+function marcarCargosEnlazados(s, y, m, today, soloId, antes){
   const subir=[], porId={};
   (s.fixed||[]).forEach(function(f){
     const p=f&&f.paymentProofs&&fixedPaymentStoredProof(s, f, y, m);
@@ -5190,7 +5192,14 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
   });
   if(!subir.length) return { state:s, subir:subir };
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r && porId[r.id] || r; }) });
-  return { state:conSaldoMostrado(s, con), subir:subir };
+  return { state:conSaldoDeFila(s, con, antes, subir[0]), subir:subir };
+}
+/* Marcar o desmarcar la fila `x`: si ella movía el saldo, se sujeta al de `antes` del enlace; si no restaba (cuenta de recibos),
+   como siempre. También como siempre donde el móvil aún va por otro mes que el cargo: su saldo es el de ese otro mes y al llegar
+   el día 1 enseñaría dinero que ya no está. */
+function conSaldoDeFila(s, con, antes, x){
+  const r=conSaldoMostrado(s, con), hoy=new Date(), ds=diaMadrid(x.date);
+  return antes && r!==con && Number(ds.slice(0,4))===hoy.getFullYear() && Number(ds.slice(5,7))===hoy.getMonth()+1 ? conSaldoMostrado(antes, con) : r;
 }
 /* Los cargos del mes `ym` («2026-12», el de la fila) con los que el Plan da un recibo por pagado él solo: por el
    extracto, su prueba o el nombre. Pagan un recibo de su mes o, cobrados antes, uno del siguiente. La regla es
@@ -5272,12 +5281,12 @@ function marcarCargoAdelantado(s, expenseId, f){
   return { state:conSaldoMostrado(s, con), e:e };
 }
 // Deshacer un enlace a mano también quita la marca que le puso `marcarCargosEnlazados`. → {state, e} o null.
-function desmarcarCargoEnlazado(s, expenseId, fixedId){
+function desmarcarCargoEnlazado(s, expenseId, fixedId, antes){
   const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
   if(!x||x.reciboId!==fixedId) return null;
   const e=Object.assign({}, x); delete e.reciboId;
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
-  return { state:conSaldoMostrado(s, con), e:e };
+  return { state:conSaldoDeFila(s, con, antes, x), e:e };
 }
 /* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la
    marca de ese recibo) es lo de siempre: fuera el enlace y la marca, sin «No es este recibo». El cargo
@@ -5288,7 +5297,7 @@ function desenlazarCargoAMano(s, expenseId, y, m, today){
   const k=f?fixedPaymentClaveDe(f, ym, x):null, p=k!=null&&f.paymentProofs[k];
   if(!p||p.expenseId!==x.id) return null;
   const l=linkFixedPayment(s, x.id, null, y, m, today);
-  return l===s ? null : desmarcarCargoEnlazado(l, x.id, f.id);
+  return l===s ? null : desmarcarCargoEnlazado(l, x.id, f.id, s);
 }
 /* BORRAR UN RECIBO O UN PUNTUAL DEVUELVE A GASTO NORMAL SUS CARGOS DEL PERIODO EN CURSO, y solo
    esos (13/10/2026). El periodo es el del gastado: mes natural o «Mi ciclo» (`budgetPeriodOf`).
@@ -8789,7 +8798,7 @@ function fixedPaymentDerivedDay(s,status){
   return status.bankTx?recDay(fixedPaymentBookDate(s,fixedPaymentBookRecord(status.bankTx))):proof&&(proof.kind==="book"||bankExpense)&&recDay(proof.kind==="book"?fixedPaymentBookDate(s,proof):proof.date);
 }
 function planSyncDerived(s,prev){
-  const no=(s.reciboNo||[]).filter(function(k){return (prev.reciboNo||[]).indexOf(k)<0;});
+  const no=s.reciboNo===prev.reciboNo?[]:(s.reciboNo||[]).filter(function(k){return (prev.reciboNo||[]).indexOf(k)<0;});
   if(s.fixed===prev.fixed&&!no.length)return s;
   // El día de Madrid, el del cargo (`fixedMesCargo`): con el del móvil, dos aparatos en husos distintos se quitaban la marca al
   // sincronizar, y en Canarias o Nueva York el pagado de la noche del 1 se quedaba sin ella (24/12/2026).
