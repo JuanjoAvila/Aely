@@ -75879,6 +75879,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_langViejo"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "bienvenidaDebida"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "BIENV_PEND"
       }
     ],
     "unidades": true
@@ -79410,6 +79418,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_SELLOS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "bienvenidaDebida"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "BIENV_PEND"
       }
     ],
     "unidades": true
@@ -120947,6 +120963,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBOS_SIN_MARCA_STATE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "bienvenidaDebida"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "BIENV_PEND"
       }
     ],
     "unidades": true
@@ -275885,6 +275909,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bancoAbriendoTxt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "bienvenidaDebida"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "BIENV_PEND"
       }
     ],
     "unidades": true
