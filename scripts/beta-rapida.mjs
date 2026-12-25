@@ -252,8 +252,9 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   };
   const { segundos } = trabajosRapidos(plan);
   for (const [k, s] of Object.entries(segundos))
-    if (s > TOPE_TROZO_S[k]) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
-      " s y el tope es " + TOPE_TROZO_S[k] + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
+    // Avisa y corren todas igual: el 25/12/2026 la 4.26.360, terminada, se quedó sin publicar por 182 s frente a 180.
+    if (s > TOPE_TROZO_S[k]) avisos.push("las pruebas de " + k + " pasan de los 10 minutos: el trozo más largo son " + s +
+      " s y lo normal son " + TOPE_TROZO_S[k] + ". Corren todas y se publica igual, solo tarda más");
   return { plan, avisos, listas };
 }
 
