@@ -180,7 +180,7 @@ const A=c.MC_ASIST,nube=[];
 c.__nube=(n,e)=>{nube.push([n,copia(e)]);return Promise.resolve(1);};
 vm.runInContext("cloud.enabled=function(){return true;};['setExpenseRecibo','setExpenseDeuda','setExpenseCat'].forEach(function(n){cloud[n]=function(e){return __nube(n,e);};});",c);
 const hazSet=vm.runInContext('(function(useCallback,setStateRaw){'+trozo('11-app-main.js','  const set=useCallback(','  // En el propio commit')+'return set;})',c);
-const hazSetCat=vm.runInContext('(function(set,showToast,withdrawalPending,sourceActionBusy,recognizeWithdrawal){'+trozo('04-tab-gastos.js','  const subeCat=function(','  // Las órdenes de «Pregúntame»')+'return setCat;})',c);
+const hazSetCat=vm.runInContext('(function(set,showToast,withdrawalPending,sourceActionBusy,recognizeWithdrawal){'+trozo('04-tab-gastos.js','  const setCat=function(','  // Las órdenes de «Pregúntame»')+'return setCat;})',c);
 const pausa=ms=>new Promise(ok=>setTimeout(ok,ms));
 const hasta=async(fn,que)=>{for(let i=0;i<600;i++){if(fn())return;await pausa(5);}assert.fail('no llega: '+que);};
 let raiz=null;
