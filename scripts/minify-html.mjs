@@ -72,8 +72,6 @@ function referenciasApp() {
     "React.Fragment": "_F",   // constante de React: 97 usos, −1,1 KB (22/12)
     // Los hooks tampoco cambian en marcha (24/12/2026, para el aviso de Trade Republic sin subir el tope).
     "React.useState": "_uS", "React.useRef": "_uR", "React.useEffect": "_uE", "React.useMemo": "_uM", "React.useCallback": "_uC",
-    // Pregunta del Bizum (PR 378) sin subir el tope (25/12/2026). String no cambia en marcha.
-    "String": "_Sg",
   };
   for (const [metodo, nombre] of Object.entries(nativas)) {
     if (!libre(nombre)) continue;
