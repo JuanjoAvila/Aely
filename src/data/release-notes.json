@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.367",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus metas, desde dos móviles",
+   "en": "Your goals, from two phones",
+   "ca": "Les teves metes, des de dos mòbils"
+  },
+  "items": {
+   "es": [
+    "Si dos móviles aportan a la misma meta, ninguno se cuenta dos veces ni se pierde sin avisar.",
+    "Si uno de los dos no se puede sumar, la app avisa y lo deja apuntado en la ficha de la meta, para que decidas tú.",
+    "La app baja con menos peso: la hoja para añadir o editar un recibo se carga al usarla, también sin conexión."
+   ],
+   "en": [
+    "If two phones add to the same goal, none is counted twice or lost without telling you.",
+    "If one of them can't be added, the app tells you and keeps a note of it in the goal's details, so you can decide.",
+    "The app is a lighter download: the sheet for adding or editing a bill loads when you use it, even offline."
+   ],
+   "ca": [
+    "Si dos mòbils aporten a la mateixa meta, cap no es compta dues vegades ni es perd sense avisar.",
+    "Si una de les dues no es pot sumar, l'app avisa i la deixa apuntada a la fitxa de la meta, perquè ho decideixis tu.",
+    "L'app baixa amb menys pes: el full per afegir o editar un rebut es carrega en fer-lo servir, també sense connexió."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Entra en Plan → Recibos, añade uno y edita otro. BIEN: la hoja se abre y guarda como siempre. MAL: no se abre, sale vacía o no guarda.",
+    "Aporta a la misma meta desde dos móviles y abre la app en los dos. BIEN: cada aporte cuenta una vez, o la app avisa de cuál no se sumó. MAL: falta uno sin aviso, o suma dos veces.",
+    "Si sale un aviso abajo sobre una meta, tócalo. BIEN: abre las metas y la ficha dice qué pasó. MAL: no hace nada, o la cifra no cuadra con lo que dice."
+   ],
+   "en": [
+    "Go to Plan → Bills, add one and edit another. RIGHT: the sheet opens and saves as usual. WRONG: it doesn't open, is empty or doesn't save.",
+    "Add to the same goal from two phones and open the app on both. RIGHT: each amount counts once, or the app tells you which one wasn't added. WRONG: one is missing with no notice, or it counts twice.",
+    "If a notice about a goal shows at the bottom, tap it. RIGHT: it opens your goals and the details say what happened. WRONG: nothing happens, or the figure doesn't match what it says."
+   ],
+   "ca": [
+    "Entra a Pla → Rebuts, afegeix-ne un i edita'n un altre. BÉ: el full s'obre i desa com sempre. MALAMENT: no s'obre, surt buit o no desa.",
+    "Aporta a la mateixa meta des de dos mòbils i obre l'app a tots dos. BÉ: cada aportació compta un cop, o l'app avisa de quina no s'ha sumat. MALAMENT: en falta una sense avís, o suma dues vegades.",
+    "Si surt un avís a baix sobre una meta, toca'l. BÉ: obre les metes i la fitxa diu què ha passat. MALAMENT: no fa res, o la xifra no quadra amb el que diu."
+   ]
+  }
+ },
+ {
   "v": "4.26.366",
   "d": "2026-12-26",
   "t": {

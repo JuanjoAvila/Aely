@@ -1,3 +1,14 @@
+## [4.26.367] — 2026-12-26 · Candidata de beta: metas en dos móviles, y la hoja de recibos aparte
+
+- **Metas en dos móviles** (00, 08, 11, 18): cada escritura de una meta deja su marca. Un aporte es un asiento con identificador, que se une una sola vez; poner un total fija la cifra y suma los asientos que no conocía. Antes, dos móviles a la vez podían pisarse el saldo sin que nadie lo supiera.
+- **Lo que no se puede sumar se dice**: aviso abajo, que se toca, y copia en la ficha con la cifra perdida. Si hay duda de si ya está contada, la copia lo dice y no ofrece sumarla.
+- **Sesión cerrada**: la copia ya no ofrece sumar un aporte que estaba en la nube. En una versión previa, sin publicar, lo contaba dos veces.
+- **Quitar una meta** la aparta. Si el otro móvil la había usado, vuelve con su dinero y se avisa.
+- **`src/lazy/recibo-pasos.js`** (sale como `public/recibo-pasos.js`): la hoja de añadir y editar recibos sale del index para dejar sitio en el tope de peso. Se precarga al ver Recibos; si falta, se dice y se reintenta, sin escribir nada mientras tanto.
+- **Límites conocidos**: una meta quitada sin sesión a la que el otro móvil suma vuelve bien, pero sin aviso; entrar sin copia base puede perder un aporte pendiente sin avisar, como antes; y el gesto de atrás mientras la hoja de recibos carga cierra «Tus recibos».
+- **Antes de producción**: no vale mientras quede algún móvil en la 4.26.330 o la 4.26.352, que no conocen las marcas (fila 66 de la tabla de metas).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.366] — 2026-12-26 · Candidata de beta: una compra suelta no rompe la suscripción
 
 - **`detectSubscriptions`** (01): una compra de importe parecido (menos del 10 %) en el mismo comercio entraba en el grupo de la suscripción, el grupo dejaba de cuadrar y la serie desaparecía. Ahora, solo si el grupo entero no cuadra, se rescata la serie del mismo importe exacto: mensual desde 4 cobros seguidos, bimestral desde 4 y anual desde 2, con el día a 3 como mucho. Semanal, nunca. Lo que ya cuadraba sale igual. PR 376, de Grok.
