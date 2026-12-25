@@ -555,9 +555,14 @@ test("recuperar la contraseña de B con A dentro y la versión cambiando, enlace
     else { await cargada(b); await expect(hoja(b)).toContainText(B.email, { timeout: 15_000 }); }
     await apunta(b, "B, enlace " + cuando);
 
-    // El botón «Actualizar» de la app: el worker nuevo toma el mando y esa ventana se recarga.
+    // B ya es la versión nueva y el worker que manda, el de antes: el nuevo entra solo, sin recargar ninguna ventana ni
+    // soltar el enlace (24/12/2026; antes esperaba al botón).
+    for (const p of [a, b]) await p.evaluate(() => { window.__sinRecargar = true; });
+    await expect.poll(() => estadoSw(b), { timeout: 20_000 }).toBe("activated");
+    if (cuando === "validado") await expect(hoja(b)).toContainText(B.email);
+    for (const p of [a, b]) expect(await p.evaluate(() => window.__sinRecargar === true), "se ha recargado sola").toBe(true);
+    // Y el botón «Actualizar» de la app, con el cambio ya hecho, recarga esa ventana.
     const pulsa = donde === "otra ventana" ? a : b, vuelve = pulsa.waitForEvent("load", { timeout: 20_000 });
-    await expect.poll(() => pulsa.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r.waiting; })).toBe(true);
     await pulsa.evaluate(() => { window.__mcApplyUpdate(); }); await vuelve;
     await expect.poll(() => estadoSw(pulsa), { timeout: 20_000 }).toBe("activated");
     suelta(); espera = null;
