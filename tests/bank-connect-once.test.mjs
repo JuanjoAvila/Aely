@@ -39,18 +39,15 @@ jobs.push(t("si ya hay una autorización en marcha, la siguiente se rechaza con 
 
 jobs.push(t("al soltar el candado se puede volver a pedir", async () => {
   ctx._bankConnectBusy = null;
-  // Con el dueño de la cartera sabido: sin saberlo ni se intenta (bancos-otra-cartera).
-  ctx.localStorage = { getItem: (k) => k === "mc_datos_dueno" ? '{"u1":"u1"}' : null, setItem() {}, removeItem() {} };
   // Sin cloud real en el sandbox, bankConnectOnce llamará a cloud y fallará — eso prueba
   // que YA NO está busy (si lo estuviera, rechazaría con code=busy antes de tocar cloud).
   let err = null;
-  await ctx.bankConnectOnce("Sabadell", "ES", "u1").then(
+  await ctx.bankConnectOnce("Sabadell", "ES").then(
     function(){},
     function(e){ err = e; },
   );
   assert.ok(err, "sin nube mockeada tiene que fallar al llamar a cloud");
   assert.notEqual(err.code, "busy", "el fallo no puede ser el candado: ya estaba libre");
-  assert.notEqual(err.code, "cartera", "tenía que llegar a la nube");
 }));
 
 jobs.push(t("bankIssuesOf sigue excluyendo hipos pasajeros", () => {

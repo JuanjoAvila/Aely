@@ -18,7 +18,7 @@ const error=()=>Object.assign(new Error("EB 503 "+sensitive),{code:"23505",stack
 function client(){
   const rows=[],captures=[],logs=[];let options;
   const db={auth:{getSession:async()=>({data:{session:{user:{id:"synthetic-user",email:markers[1]}}}})},from:()=>({insert:async row=>{rows.push(row);return {};}})};
-  const c=vm.createContext({CONFIG:{SENTRY_DSN:"synthetic",APP_VERSION:"4.26.52",SUPABASE_URL:"synthetic",SUPABASE_ANON_KEY:"synthetic"},window:{supabase:{createClient:()=>db}},console:{error:(...a)=>logs.push(a)},Sentry:{init:o=>{options=o;},captureException:(...a)=>captures.push(a)},React:{Component:class{}},mcSandbox:()=>false,store:{get:()=>null,set(){},del(){}}});
+  const c=vm.createContext({CONFIG:{SENTRY_DSN:"synthetic",APP_VERSION:"4.26.52",SUPABASE_URL:"synthetic",SUPABASE_ANON_KEY:"synthetic"},window:{supabase:{createClient:()=>db}},console:{error:(...a)=>logs.push(a)},Sentry:{init:o=>{options=o;},captureException:(...a)=>captures.push(a)},React:{Component:class{}},mcSandbox:()=>false});
   vm.runInContext(core.slice(core.indexOf("var _mcSentryReady"),core.indexOf("/* ---------- Categorías")),c);
   // Los helpers de privacidad se insertan junto al transporte, no se prueban copias del código.
   if(core.includes("function mcLogCode"))vm.runInContext(core.slice(core.indexOf("function mcLogCode"),core.indexOf("var _mcSentryReady")),c);
@@ -37,8 +37,7 @@ function trCard(x,bridge){
  assert.ok(start>=0&&end>start);
  if(helper>=0)vm.runInContext(src.slice(helper,start),x.c);
  let hook=0;const marks=[],effects=[];
- Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,trAuthExpiredSaved:()=>false,localStorage:{setItem:()=>{}}});
- Object.assign(x.c.window,{addEventListener(){},removeEventListener(){}}); // la ficha escucha si la sesión caduca con ella abierta
+ Object.assign(x.c,{trBridge:()=>bridge,trPhoneSaved:()=>markers[2],useState:initial=>{const index=hook++;return [index===2?"1234":index===3?"5678":typeof initial==="function"?initial():initial,()=>{}];},useEffect:fn=>effects.push(fn),markTrAuthExpired:()=>marks.push("dead"),markTrConnected:()=>marks.push("alive"),brokerSuggest:()=>null,localStorage:{setItem:()=>{}}});
  vm.runInContext(src.slice(start,end)+"return {doSync,doLogin,doVerify};}\nglobalThis.card=TRSync({state:{investments:[]}});",x.c);
  return {card:x.c.card,marks,effects};
 }
@@ -231,9 +230,7 @@ await t("inventario de destinos completo: toda nueva ruta obliga a actualizar la
  // (función, clase, tipo y fichero:línea; nunca el mensaje). Lo fija _shared/fallo-cerrado.test.ts.
  // s25 (13/12/2026): `recifrar` escribe `ENC_ROTACION` solo con una rotación de clave en marcha: nombres de tabla y
  // recuentos; ni ids ni valores (lo fija _shared/crypto.test.ts).
- // Orden 69 (23/12/2026): `cloud.aviso` son dos rutas más de 00-core, la lectura de la fila propia (para no repetirla) y su insert.
- // Es un envío que la persona pide, como `feedback`: texto, comercio y diagnóstico pasan por mcLogText. Lo fija tests/avisos.test.mjs.
- const inventory={"supabase/functions/_shared/cors.ts":[0,0,1],"src/modules/00-core.js":[7,2,1],"src/modules/01-i18n.js":[0,0,1],"src/modules/05-dialogs-inv.js":[0,0,1],"src/modules/10-app-components.js":[0,0,3],"supabase/functions/bank-sync/index.ts":[4,0,2],"supabase/functions/bank-disconnect/index.ts":[1,0,0],"supabase/functions/bank-confirm/index.ts":[1,0,0],"supabase/functions/bank-callback/index.ts":[1,0,1],"supabase/functions/delete-account/index.ts":[0,0,1],"supabase/functions/broker-connect/index.ts":[0,0,1],"supabase/functions/broker-sync/index.ts":[0,0,1],"supabase/functions/broker-disconnect/index.ts":[0,0,1],"supabase/functions/ingest/index.ts":[3,0,2],"supabase/functions/myinvestor-keepalive/index.ts":[2,0,0],"supabase/functions/_shared/ratelimit.ts":[0,0,3],"supabase/functions/_shared/crypto.ts":[0,0,1],"supabase/functions/_shared/recifrar.ts":[0,0,1]};
+ const inventory={"supabase/functions/_shared/cors.ts":[0,0,1],"src/modules/00-core.js":[5,2,1],"src/modules/01-i18n.js":[0,0,1],"src/modules/05-dialogs-inv.js":[0,0,1],"src/modules/10-app-components.js":[0,0,3],"supabase/functions/bank-sync/index.ts":[4,0,2],"supabase/functions/bank-disconnect/index.ts":[1,0,0],"supabase/functions/bank-confirm/index.ts":[1,0,0],"supabase/functions/bank-callback/index.ts":[1,0,1],"supabase/functions/delete-account/index.ts":[0,0,1],"supabase/functions/broker-connect/index.ts":[0,0,1],"supabase/functions/broker-sync/index.ts":[0,0,1],"supabase/functions/broker-disconnect/index.ts":[0,0,1],"supabase/functions/ingest/index.ts":[3,0,2],"supabase/functions/myinvestor-keepalive/index.ts":[2,0,0],"supabase/functions/_shared/ratelimit.ts":[0,0,3],"supabase/functions/_shared/crypto.ts":[0,0,1],"supabase/functions/_shared/recifrar.ts":[0,0,1]};
  const found={};for(const dir of ["src/modules","supabase/functions"]){for(const file of fs.readdirSync(new URL("../"+dir,import.meta.url),{recursive:true})){if(!/\.(?:js|ts)$/.test(file)||file.endsWith(".test.ts"))continue;const path=dir+"/"+file.replaceAll("\\","/");const src=read(path);const counts=[(src.match(/\.from\(["']app_events["']\)/g)||[]).length,(src.match(/Sentry\.captureException\(/g)||[]).length,(src.match(/console\.(?:log|warn|error|info)\(/g)||[]).length];if(counts.some(Boolean))found[path]=counts;}}
  assert.deepEqual(found,inventory);
 });
