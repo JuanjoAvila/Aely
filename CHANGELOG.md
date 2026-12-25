@@ -1,3 +1,11 @@
+## [4.26.360] — 2026-12-25 · Candidata de beta: menos peso al arrancar y la actualización que se corta
+
+- **La Ayuda, el informe del mes y la proyección de las inversiones bajan aparte** (`src/lazy/ayuda.js`, `informe.js`, `proyeccion.js`): el index ya no cabía con lo que viene. Si el toque llega antes que el fichero, se espera y se dice; si no llega, se avisa.
+- **Actualización cortada**: con la red caída a mitad, la portada nueva podía acabar con trozos o textos de la versión anterior. Ahora el paquete entra entero o no entra, la portada de antes queda a salvo y ninguna pieza de otra versión se ejecuta (se compara su sello y su huella). Al volver la red se completa sola. Es el mismo mecanismo que lleva la candidata de PROD.
+- **Tres arreglos que una junta de la beta se había llevado**: el aviso al recargar con el enlace del correo a medias (7bb7d62f1), «medicinas» en castellano antes de bajar los idiomas (a2fe6f141) y los dos dedos en Suscripciones (27b619340). La causa era tener de antepasado un commit cuyo contenido se había deshecho.
+- **Gastos se queda en la sección que se dejó**: ir a Plan desde el calendario y volver la perdía. Las puertas que vienen a ver movimientos los piden al entrar (`gastosVeMovs`).
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.359] — 2026-12-25 · Candidata de beta: el primer deslizamiento al abrir
 
 - **Lo de la nube caía bajo su primer gesto**: esperaba a que se posara la ardilla y entraba justo entonces, a 0,3 s de irse la carga. Ahora, recién abierta la app y con él tocando, espera en `mcEnCalma` a que suelte y pare, y sale de uno en uno; a los 8 s o al esconder la app sale igualmente. Medido a ×6 contra la 357: de 271 a 61 ms parado en el primer deslizamiento.
