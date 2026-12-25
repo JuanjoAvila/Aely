@@ -38,6 +38,8 @@ const MUT = [
   ["i>=l.length-60||vivos[k]", "i>=l.length-60"],
   // El aviso se guarda antes de enseñarlo.
   ["guarda(); goalAvisosGuarda(owner,w); return true;", "return true;"],
+  // Sin sesión se escribe sobre lo confirmado al salir.
+  ["fuera=s&&!s._goalSync&&s._baseSalida", "fuera=null"],
 ];
 const nMut = (process.argv.find((a) => a.startsWith("--mutante=")) || "").slice(10);
 let mutado = nMut === "";
@@ -373,4 +375,17 @@ test("copias: la que se quitó no reaparece aunque queden más de 60 choques gua
   const sin = Object.assign({}, v0, { copias: v0.copias.slice(1) }); assert.equal(c.goalAvisosPaso(sin, null, caso(70)), sin);
   // Sin choques guardados, de los pasados bastan los últimos.
   assert.equal(c.goalAvisosPaso(sin, null, caso(0)).hechas.length, 60);
+});
+// Lo que hace App al cerrar sesión con lo de metas, y lo que hace al volver a entrar la misma cuenta.
+const sale = (m) => { assert.ok(F.app.includes("_baseSalida:mcBaseSalida(p),_goalSync:null"), "App ya no sale así"); m.set((p) => Object.assign({}, p, { bankTx: [], _baseSalida: m.c.mcBaseSalida(p), _goalSync: null, _planSync: null, _stateSync: null })); };
+const entra = async (m) => { m.set((p) => m.c.mcBaseVuelve(p, DUENO)); m.subir = true; await va(m); };
+for (const sinB of [true, false]) test("sin sesión, el aporte que ya estaba en la nube no se vuelve a ofrecer: solo el que se perdió" + (sinB ? "" : ", con el otro móvil dentro"), async () => {
+  const sv = nube(semilla(), GASTOS), [A, B] = await varios(sv, [0, 0]);
+  A.suma("v", 50); await va(A); await va(B); assert.equal(v(sv).saved, 200);
+  sale(A); if (sinB) sale(B);
+  A.suma("v", 20); pon(B, 300); await (sinB ? entra(B) : va(B)); await entra(A); await asienta(sv, [A, B]);
+  assert.equal(v(sv).saved, 300);
+  const k = A.copias("v"); assert.equal(k.length, 1); assert.deepEqual(k[0].n.map((x) => x[1]), [20], "los 50 ya estaban"); assert.equal(k[0].duda, undefined);
+  A.recupera("v", k[0]); await A.sube(); await asienta(sv, [A, B]);
+  assert.equal(v(sv).saved, 320); await quieto(sv, [A, B]);
 });

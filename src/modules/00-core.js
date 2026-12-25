@@ -7062,7 +7062,10 @@ function goalSyncSuyo(g,asentado){ return goalSyncVale(g,asentado)?g.marca.s:goa
 /* ESCRIBIR LO SUYO: la meta `g` enseñando `saved`, con su marca. Es el único sitio que la pone. `modo` "+" suma; "=" fija. Se parte
    de lo que se VE: con la cuenta por debajo de 0 enseña 0, y quien pone 50 tiene que ver 50. PURA: el id viene de fuera. */
 function goalSyncEscribe(s,g,saved,modo,id,por){
-  const base=s&&s._goalSync&&(s._goalSync.base||[]).concat(s._goalSync.apartadas||[]).find(x=>x&&x.id===g.id), de=goalSyncMarcaId(base), antes=g.marca, viva=antes&&antes.id&&antes.id!==de?antes:null;
+  // Sin sesión, lo confirmado está en `_baseSalida`. Sin mirarlo, un aporte que ya estaba en la nube pasaba por perdido y la copia ofrecía
+  // sumarlo otra vez: 270 en vez de 220 (25/12/2026).
+  const fuera=s&&!s._goalSync&&s._baseSalida, gs=fuera&&fuera.owner===s._historyOwner?fuera._goalSync:s&&s._goalSync;
+  const base=gs&&(gs.base||[]).concat(gs.apartadas||[]).find(x=>x&&x.id===g.id), de=goalSyncMarcaId(base), antes=g.marca, viva=antes&&antes.id&&antes.id!==de?antes:null;
   const m={m:modo,s:goalSyncNum(saved-goalSyncAsentado(s&&s.reservaLog,g.id)),id:id};
   if(de) m.de=de;
   // Varios aportes sin red son varios: si se pierden, se ofrecen todos menos los que sí llegaron.

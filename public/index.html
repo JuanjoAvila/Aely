@@ -11644,7 +11644,10 @@ function goalSyncSuyo(g,asentado){ return goalSyncVale(g,asentado)?g.marca.s:goa
 /* ESCRIBIR LO SUYO: la meta `g` enseñando `saved`, con su marca. Es el único sitio que la pone. `modo` "+" suma; "=" fija. Se parte
    de lo que se VE: con la cuenta por debajo de 0 enseña 0, y quien pone 50 tiene que ver 50. PURA: el id viene de fuera. */
 function goalSyncEscribe(s,g,saved,modo,id,por){
-  const base=s&&s._goalSync&&(s._goalSync.base||[]).concat(s._goalSync.apartadas||[]).find(x=>x&&x.id===g.id), de=goalSyncMarcaId(base), antes=g.marca, viva=antes&&antes.id&&antes.id!==de?antes:null;
+  // Sin sesión, lo confirmado está en `_baseSalida`. Sin mirarlo, un aporte que ya estaba en la nube pasaba por perdido y la copia ofrecía
+  // sumarlo otra vez: 270 en vez de 220 (25/12/2026).
+  const fuera=s&&!s._goalSync&&s._baseSalida, gs=fuera&&fuera.owner===s._historyOwner?fuera._goalSync:s&&s._goalSync;
+  const base=gs&&(gs.base||[]).concat(gs.apartadas||[]).find(x=>x&&x.id===g.id), de=goalSyncMarcaId(base), antes=g.marca, viva=antes&&antes.id&&antes.id!==de?antes:null;
   const m={m:modo,s:goalSyncNum(saved-goalSyncAsentado(s&&s.reservaLog,g.id)),id:id};
   if(de) m.de=de;
   // Varios aportes sin red son varios: si se pierden, se ofrecen todos menos los que sí llegaron.
@@ -40855,7 +40858,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="492fe2f35f026b6347b3c4788b8a1b24275193dd90c11baf5d91e6b6ea95ba7f";
+var _rnSha="c98ab8ab7c6c48db9d6a424a45bfff316ba04ba9f401535b197477b190b71dad";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
