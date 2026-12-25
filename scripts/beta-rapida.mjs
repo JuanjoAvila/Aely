@@ -238,7 +238,12 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
       avisos.push(ruta + ": " + s + " ya no existe, no se corre");
     }
     for (const p of l.node) {
-      if (p === "beta-sources") throw new ErrorLista(ruta + ": beta-sources (el registro de huellas) corre con la suite entera, no antes de beta");
+      // Igual que con las de rendimiento: solo frena la lista vigente (la 4.26.367 la quitó y seguía sin salir, 25/12/2026).
+      if (p === "beta-sources") {
+        if (vigente) throw new ErrorLista(ruta + ": beta-sources (el registro de huellas) corre con la suite entera, no antes de beta");
+        avisos.push(ruta + ": beta-sources corre con la suite entera (ya corregida)");
+        continue;
+      }
       if (pasos.includes(p)) { node.add(p); continue; }
       if (vigente) throw new ErrorLista(ruta + " nombra el paso «" + p + "» y no está en run-tests.mjs");
       avisos.push(ruta + ": el paso «" + p + "» ya no existe, no se corre");
