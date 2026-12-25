@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.374",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Tus deudas, a la vista en Cartera",
+   "en": "Your debts, in plain view in Portfolio",
+   "ca": "Els teus deutes, a la vista a Cartera"
+  },
+  "items": {
+   "es": [
+    "En Cartera, debajo de la barra hay una línea para cada cosa, con su importe a la derecha.",
+    "Las deudas tienen ahora su propia línea."
+   ],
+   "en": [
+    "In Portfolio, there's one line for each thing under the bar, with its amount on the right.",
+    "Debts now have their own line."
+   ],
+   "ca": [
+    "A Cartera, sota la barra hi ha una línia per a cada cosa, amb el seu import a la dreta.",
+    "Els deutes tenen ara la seva pròpia línia."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre Cartera y mira la tarjeta «Patrimonio neto». BIEN: debajo de la barra hay una línea por cosa, y la última es «Deudas, ya descontadas», en gris. MAL: falta la línea, o algo sale cortado.",
+    "Compara el importe de esa línea con el total de Plan, Deudas. BIEN: es el mismo. MAL: no coincide.",
+    "Toca «Bienes» para apagarlo y vuelve a tocarlo. BIEN: la línea de deudas se va y vuelve con él. MAL: se queda, o no vuelve."
+   ],
+   "en": [
+    "Open Portfolio and look at the «Net worth» card. RIGHT: under the bar there's one line for each thing, and the last is «Debts, already subtracted», in grey. WRONG: the line is missing, or something is cut off.",
+    "Compare that line's amount with the total in Plan, Debts. RIGHT: they match. WRONG: they don't.",
+    "Tap «Property» to turn it off, then tap it again. RIGHT: the debts line goes away and comes back with it. WRONG: it stays, or doesn't come back."
+   ],
+   "ca": [
+    "Obre Cartera i mira la targeta «Patrimoni net». BÉ: sota la barra hi ha una línia per cosa, i l'última és «Deutes, ja descomptats», en gris. MALAMENT: falta la línia, o alguna cosa surt tallada.",
+    "Compara l'import d'aquesta línia amb el total de Pla, Deutes. BÉ: és el mateix. MALAMENT: no coincideix.",
+    "Toca «Béns» per apagar-lo i torna'l a tocar. BÉ: la línia de deutes se'n va i torna amb ell. MALAMENT: es queda, o no torna."
+   ]
+  }
+ },
+ {
   "v": "4.26.372",
   "d": "2026-12-26",
   "t": {

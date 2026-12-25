@@ -1,3 +1,9 @@
+## [4.26.374] — 2026-12-26 · Candidata de beta: en Cartera, las deudas en su propia línea
+
+- **Tarjeta «Patrimonio neto»** (`CarteraTab`, 14; `.v4-legend-lineas`, shell): una línea por cosa a todo el ancho, con el importe a la derecha. Las deudas iban en una frase pequeña bajo la leyenda y no se veían; ahora son la última línea, con el mismo `totals.debtTotal`. No es botón y solo sale con todo encendido, porque una selección parcial no las descuenta. Sin deudas, no sale.
+- **Sin cambios de cálculo.** La leyenda de Inversiones (06) comparte `.v4-legend` y se queda igual.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.372] — 2026-12-26 · Candidata de beta: la cuota de una deuda sin día no se da por pagada hasta que se cobra
 
 - **Cuota sin día** (`cuotasSinDiaEnElSaldo`, 07): `monthNetForAccount` la restaba desde el día 1; lo que aún no ha salido se suma al pintar, sin guardarlo, así que un móvil con la versión anterior lee lo mismo. Inicio la daba por pagada y Recibos no.
