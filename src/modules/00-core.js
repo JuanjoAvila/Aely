@@ -5533,19 +5533,22 @@ function applyTrCash(state, cash, totals){
   const accounts=state.accounts||[];
   // Hora de esta lectura: «¿Te llega?» sabe así que lo cobrado antes ya está en el saldo
   // (`saldoLeidoDelBanco`, revisión t3 R4: sin ella un recibo ya cobrado en TR se restaba otra vez).
-  const leido=new Date().toISOString();
+  const ahora=Date.now(), leido=new Date(ahora).toISOString();
   const hasTR=accounts.some(function(a){ return a.ent==="trade_republic"; });
+  // Con el sello de esta lectura, las cuotas sin día dejan de sumarse al pintar (`cuotasSinDiaEnElSaldo`, 07).
+  const dia=ahoraDelSaldo(state), sinDia=function(s){ return cuotasSinDiaEnElSaldo(s,"trade_republic",dia.getFullYear(),dia.getMonth()+1,dia.getDate()); };
+  const deMas=hasTR ? sinDia(state)-sinDia(Object.assign({},state,{accounts:accounts.map(function(a){ return a.ent==="trade_republic"?Object.assign({},a,{saldoLeidoAt:leido,anclaReglas:selloAncla(a.value,null,ahora)}):a; })})) : 0;
   const next=hasTR ? accounts.map(function(a){
     if(a.ent!=="trade_republic") return a;
-    const pn=paidNetDeCuenta(a, totals.paidNetByBank);
+    const pn=paidNetDeCuenta(a, totals.paidNetByBank)-(llevaNetoDeBanco(accounts, a)?deMas:0);
     const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
     const stored=accDaily(a)
       ? valueDesdeSaldo({shown:shown,injTR:totals.injTR||0,spentOwn:spentOwn,roundup:totals.roundupThisMonth||0,monthlyInvest:totals.monthlyInvestThisMonth||0,ambos:accRole(a)==="ambos",paidNet:pn})
       : shown-pn;
     // Ancla con la regla de la 240 (`insumosSaldoGasto`): marca sin hora (`selloAncla`, 07). Sin ella, una TR que
     // antes sincronizó por Open Banking (`balSaldo`) cerraría con la regla vieja. La hora no es la del extracto,
-    // así que no activa H3 (`lecturaDeSusRecibos` pide `t`).
-    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null)});
+    // así que no activa H3 (`lecturaDeSusRecibos` pide `t`). Sí lleva `ap`: es una lectura suya (`cuotaSinDiaComoAntes`, 07).
+    return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null,ahora)});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
   // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
   // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
@@ -7598,6 +7601,9 @@ function manualBalanceCommit(s,at){
 function manualBalanceWrite(s,readings){
   const input=insumosSaldoGasto(s),rows=[],submitted=Object.create(null);
   (readings||[]).forEach(function(r){if(r&&Number.isFinite(r.typed)&&r.expected) submitted[r.id]=r;});
+  // Lo tecleado se ancla con lo que se restará DESPUÉS de sellar la hora: ese sello puede cambiarlo (`cuotasSinDiaEnElSaldo`, 07).
+  const leido=new Date().toISOString();
+  const netoTras=insumosSaldoGasto(Object.assign({},s,{accounts:(s.accounts||[]).map(function(a){ return Object.prototype.hasOwnProperty.call(submitted,a.id)?Object.assign({},a,{saldoLeidoAt:leido}):a; })})).paidNetByBank;
   let changed=false,editable=false;
   const accounts=(s.accounts||[]).map(function(a){
     if(!Object.prototype.hasOwnProperty.call(submitted,a.id)||!manualBalanceAccount(s,a.id)||a.bankIban||a.bankUid||a._obKey) return a;
@@ -7607,10 +7613,15 @@ function manualBalanceWrite(s,readings){
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
-    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
-    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
+    const pn=paidNetDeCuenta(a,netoTras);
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){
+      changed=true;
+      const dif=+(paidNetDeCuenta(a,input.paidNetByBank)-pn).toFixed(2);
+      return Object.assign({},Math.abs(dif)>0.005?conValor(a,+((a.value||0)+dif).toFixed(2)):a,{saldoLeidoAt:leido});
+    }
+    const spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
-    const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
+    const n=Object.assign({},a,{value:value,saldoLeidoAt:leido});
     changed=true;
     // Editabilidad y procedencia no son lo mismo: TR nativo sigue admitiendo corregir saldo,
     // aunque esa lectura nunca autorice a retirar una proyección al pausar.
