@@ -1,3 +1,11 @@
+## [4.26.363] — 2026-12-26 · Candidata de beta: cada cobro en su recibo
+
+- **El mes que paga un cargo** (`fixedPaymentDia`, `fixedPaymentNoche`, `fixedPaymentPropio`, `fixedMesCargo`): el del 1 a las 00:15 paga el recibo del que está más cerca, no el del mes de su fecha. Lo elegido a mano manda y un enlace guardado se queda en su mes.
+- **Un solo día, el de Madrid**: el plazo, la marca y la comparación del saldo ya no dependen del huso del móvil.
+- **Quitar un enlace solo quita la etiqueta** (`quitarCargoDeRecibo`, `reciboDesenlazar`): un cargo del banco es dinero que ya salió. Se retira el ramal que adivinaba con dos horas de margen si la lectura lo llevaba; el recibo espera al banco (`reciboEsperaAlBanco`) y la espera se compensa una sola vez.
+- **Límites conocidos**: en una cuenta solo de recibos, soltar desde Gastos un cargo enlazado a mano enseña el saldo sin ese cargo hasta la siguiente lectura, igual que antes. «No es» sin haber enlazado y «No es» tras enlazar y leer pueden enseñar saldos previstos distintos hasta que el banco cobre. Con otro móvil en una versión anterior, un enlace quitado allí puede seguir como pagado.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.362] — 2026-12-26 · Candidata de beta: la ardilla y lo que se ahorra
 
 - **Qué hacer con lo que se ahorra** (`src/lazy/chat-mover.js`, detrás de `chat-bajas-hoja.js`): al terminar de elegir bajas, la ardilla ofrece «A una meta», «A la despensa» o nada. Crear la meta pasa por `metaCrear`, la misma función que Plan, sacada de `Goals.addGoal` para que no haya dos reglas.

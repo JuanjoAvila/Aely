@@ -5394,7 +5394,7 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     const ds=diaMadrid(current.date),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
     if(marcada&&typeof desmarcarCargoEnlazado==="function"){
-      const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
+      const d=desmarcarCargoEnlazado(next,current.id,recibo.id,state); if(d) next=d.state;
     }
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
