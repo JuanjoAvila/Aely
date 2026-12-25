@@ -1,0 +1,21 @@
+{
+ "cand": "aaad9da6ae5b3f7acf1056aebab8358adbd0b183",
+ "atras": "232094775502d71b7d29819368bdf008853f7f8e",
+ "prod": "ffed721008921b69897b0c7c2fe115302f948a81",
+ "salida": "4.26.400",
+ "origen": {
+  "cand": "56babfa68ac11998ba332de2c9fc03bb48e33eab",
+  "atras": "43ad282a8769720979a3acc1f26f63f7e5b0eb2f"
+ },
+ "casos": [
+  "caso1",
+  "caso2"
+ ],
+ "apks": [
+  {
+   "n": "71",
+   "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.310/Aely-4.26.310.apk",
+   "sha256": "f01e68d908e869b7549c1dcd5d3f222e454db0fd2fbec84881ae6ac9d6d30b90"
+  }
+ ]
+}

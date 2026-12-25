@@ -1,6 +1,0 @@
-{
-  "que": "Los textos de la bienvenida caben a 360 px; la despensa enseña la misma cifra que «Te sobran» de Plan",
-  "e2e": ["app-vacia", "revisar-beta", "otra-cuenta", "despensa", "inicio-v42", "plan-reparto", "presupuesto-sin-ahorro"],
-  "node": ["despensa", "plan-reparto", "month-budget-stats", "i18n-keys", "sin-cuenta-textos", "beta-rapida"],
-  "deno": false
-}
