@@ -134,6 +134,10 @@ console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, apart
 const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
 console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Los paneles de bróker de «Mis bancos» (25/12/2026): conectar, leer y revisar. La puerta sigue en 06. */
+const brokers = fs.readFileSync(path.join(root, "src", "lazy", "brokers.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "brokers.js"), brokers);
+console.log(`  · public/brokers.js (${(brokers.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
 const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "informe.js"), informe);
