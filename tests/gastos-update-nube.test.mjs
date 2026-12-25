@@ -42,7 +42,7 @@ function nube(options = {}) {
           if (options.red) return { data: null, error: { message: "TypeError: Failed to fetch" } };
           const choca = hit.some((r) => rows.some((o) => o !== r && o.user_id === r.user_id && Date.parse(o.fecha) === Date.parse(patch.fecha ?? r.fecha) && Number(o.importe) === Number(patch.importe ?? r.importe) && o.comercio === (patch.comercio ?? r.comercio)));
           if (choca) return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint \"expenses_dedup_idx\"" } };
-          hit.forEach((r) => Object.assign(r, patch));
+          hit.forEach((r) => Object.assign(r, patch, patch.created_at === "now" ? { created_at: new Date().toISOString() } : {})); // Postgres lee "now" como su hora
           if (options.pierdeRespuesta) { options.pierdeRespuesta = false; return { data: null, error: { message: "TypeError: Failed to fetch" } }; }
           return { data: copy(hit).map((r) => ({ id: r.id, fecha: r.fecha, importe: r.importe, comercio: r.comercio })), error: null };
         }
@@ -132,7 +132,7 @@ await test("regla 5: choque con la clave única: ni se pierde el gasto ni se bor
   assert.equal(Number(n.rows.find((r) => r.id === ID).importe), 10);
   assert.deepEqual(n.rows.find((r) => r.id === OTRO), otro);
   assert.equal(await n.ctx.escribeEdicionNube(orig, upd, "owner"), true);
-  assert.deepEqual(escrituras(n), []); // se mira antes: con la firma en `fecha`, la clave única ya no lo para
+  assert.deepEqual(escrituras(n), ["update", "update"]); // lo para la clave única, sin borrar ni dar de alta nada
 });
 
 await test("regla 7: la lápida de la versión vieja sigue en el estado, que es lo que leen los móviles viejos", async () => {
@@ -145,7 +145,7 @@ await test("regla 7: la lápida de la versión vieja sigue en el estado, que es 
 
 await test("regla 9: si cambia la sesión o el titular a mitad, no se escribe", async () => {
   const a = nube({ noSession: true });
-  assert.equal(await a.cloud.updateExpense(orig, upd, "owner"), null); assert.deepEqual(escrituras(a), []);
+  assert.equal(await a.cloud.updateExpense(orig, upd, "owner"), "sesion"); assert.deepEqual(escrituras(a), []);
   const b = nube();
   assert.equal(await b.cloud.updateExpense(orig, upd, "otro-titular"), "ajena"); assert.deepEqual(escrituras(b), []);
   // Cambia entre la lectura y el UPDATE.

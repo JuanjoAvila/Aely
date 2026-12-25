@@ -2171,10 +2171,10 @@ que entre en el mismo móvil ni lo vea ni se lo lleve, y que dos compras iguales
 
 Dos móviles corrigen el mismo gasto con el reloj mal o sin red (25/12/2026): `tests/gastos-relojes.test.mjs` (nube en memoria con su
 reloj y dos móviles con el suyo, de −60 a +60 minutos, en los cuatro órdenes de vuelta) y `e2e/gastos-update-nube.spec.mjs`. Vigilan
-que gane la última corrección, que la nota y las marcas puestas sin red lleguen con ella y que no se pise lo que puso otro móvil.
-También que el reloj cambiado a mano sin red (con la app abierta, en reposo o cerrada) no quite la última corrección, que una
-respuesta lenta, o sin hora aunque además cambien el reloj a mano, no lo empeore, y que un recibo enlazado después en otro móvil no se cambie al corregir el importe.
-Y que corregir un gasto que otro móvil renombró conserve las dos cosas, y que un móvil con la versión anterior no tape lo último.
+que acaben como dos móviles con la versión anterior, nunca peor, también si uno sigue en ella: cada caso se corre con los cuatro
+emparejamientos, y hay cadenas de correcciones al azar con semilla. Que un gasto corregido y devuelto a como estaba no entre dos veces
+(a mano, por el histórico, un CSV o un aviso), que la nota y las marcas puestas sin red lleguen con la corrección, y que un recibo o un
+nombre que puso después otro móvil no se cambie.
 
 Subir al esconder la app y repetir lo que falla (23/12/2026): `tests/subida-repite.test.mjs` ejecuta el efecto de subida de App con
 reloj y red inventados, y `e2e/subida-limite.spec.mjs` lo mira en el navegador con dos móviles y una nube de mentira que se corta, se

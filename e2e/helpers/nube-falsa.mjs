@@ -18,7 +18,7 @@ export async function nubeFalsa(context, otra) {
   await context.route("**/*", async (route) => {
     const req = route.request(), url = new URL(req.url());
     if (url.hostname === "127.0.0.1") return route.continue();
-    const json = (status, body, extra) => route.fulfill({ status, headers: Object.assign({ "content-type": "application/json" }, CORS, nube.conHora ? { date: new Date().toUTCString() } : null, extra), body: body == null ? "" : JSON.stringify(body) });
+    const json = (status, body, extra) => route.fulfill({ status, headers: Object.assign({ "content-type": "application/json" }, CORS, extra), body: body == null ? "" : JSON.stringify(body) });
     if (!/\.supabase\.co$/.test(url.hostname)) { nube.fuera.push(req.url()); return route.abort(); }
     if (req.method() === "OPTIONS") return json(200, {});
     const cuerpo = () => { try { return req.postDataJSON(); } catch (e) { return null; } };
@@ -52,7 +52,8 @@ export async function nubeFalsa(context, otra) {
       const enOrden = (r) => col ? r.slice().sort((x, y) => (String(x[col]) < String(y[col]) ? -1 : 1) * (sentido === "desc" ? -1 : 1)) : r;
       if (req.method() === "GET") return da(enOrden(mias()).slice(0, tope));
       if (req.method() === "DELETE") { const r = mias(); nube.tablas[tabla] = filas.filter((f) => !r.includes(f)); return da(r); }
-      if (req.method() === "PATCH") { const r = mias(); r.forEach((f) => Object.assign(f, cuerpo())); return da(r); }
+      if (req.method() === "PATCH") { const r = mias(); r.forEach((f) => { Object.assign(f, cuerpo()); if (f.created_at === "now") f.created_at = new Date().toISOString(); }); // Postgres lee "now" como su hora
+        return da(r); }
       const nuevas = [].concat(cuerpo() || []), claves = (url.searchParams.get("on_conflict") || "").split(",").filter(Boolean), ks = claves.length ? claves : (CLAVES[tabla] || ["id"]);
       // `id` es la clave primaria de la tabla: aunque el conflicto que se perdona sea otro, un id repetido se rechaza.
       const mismo = (f, n) => ks.every((k) => n[k] != null && String(f[k]) === String(n[k]));
