@@ -13,6 +13,12 @@ const tarjeta = (page, id) => page.locator('.tt [data-tu="' + id + '"]');
 const datos = (page) => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); for (const k of ["_savedAt", "lastSync", "lastBackup", "_stateSync", "_goalSync", "_planSync"]) delete s[k];
   return JSON.stringify([s, localStorage.getItem("micartera_v3_exp")]); });
 const aro = async (page) => { await page.waitForTimeout(1200); const a = await page.locator(".tt .aro").first().boundingBox(); return [a.x + a.width / 2, a.y + a.height / 2]; };
+// Toca lo que señala el aro, como quien obedece.
+const toca = async (page) => page.mouse.click(...await aro(page));
+const dice = (page, x) => expect(boc(page)).toContainText(x, { timeout: 10_000 });
+// Las pantallas de prueba cuelgan del body: al acabar no puede quedar ninguna, ni una entrada de más para el botón Atrás.
+const limpio = async (page) => { await page.waitForTimeout(600); await expect(page.locator('.tt-plan, .tt-recibo, [data-screen="bills-home"], [data-sheet="recibo-pasos"], [data-testid="llega-banco"]')).toHaveCount(0); };
+const hechos = (page) => page.evaluate(() => localStorage.getItem("micartera_tut_hechos"));
 // Un lector de pantalla puede pulsar el botón por debajo de la guía: con la nube puesta, ni guarda ni sube.
 async function vigila(page) {
   const nube = () => page.evaluate(() => JSON.stringify([window.__e2eCloudRows.expenses || [], window.__e2eStateWrites || 0]));
@@ -58,7 +64,7 @@ test("Conecta tu banco: se hace tocando lo que señala y no conecta ni cambia na
   await sigue(page);
   await expect(boc(page)).toContainText("renovar el permiso");
   await sigue(page);
-  await expect(tarjeta(page, "banco")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(tarjeta(page, "banco").locator(".hec")).toBeVisible({ timeout: 10_000 });
   expect(await datos(page)).toBe(antes);
   expect(llamadas, "un tutorial no lee el banco").toEqual([]);
   // Con las pantallas de prueba ya usadas se puede empezar el otro: «Tus gastos» se quedaba invisible encima y se comía el toque.
@@ -92,7 +98,7 @@ test("Apunta un gasto: rellena la hoja de verdad delante de ti y no lo guarda, t
   const c = await hoja.locator(".v4-cta").boundingBox();
   await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
   await expect(hoja).toHaveCount(0);
-  await expect(tarjeta(page, "gasto")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(tarjeta(page, "gasto").locator(".hec")).toBeVisible({ timeout: 10_000 });
   expect(await datos(page)).toBe(antes);
 });
 
@@ -128,7 +134,7 @@ test("Cada gasto en su sitio: categoría y límite se practican con gastos inven
   await expect(page.locator('.tt .gx-cat[data-cat="super"]')).toContainText("200");
   await igual();
   await sigue(page);
-  await expect(tarjeta(page, "sitio")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(tarjeta(page, "sitio").locator(".hec")).toBeVisible({ timeout: 10_000 });
   await igual();
 });
 
@@ -155,7 +161,7 @@ test("Tu presupuesto y la despensa: el límite y «Usarlos» se practican, y ni 
   await tarjetaMes.locator(".desp-franja .btn").evaluate((b) => b.click());
   await expect(tarjetaMes.locator(".desp-franja")).toHaveCount(0);
   await expect(tarjetaMes.locator(".v42-cycle-amount")).toContainText("120");
-  await expect(tarjeta(page, "despensa")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(tarjeta(page, "despensa").locator(".hec")).toBeVisible({ timeout: 10_000 });
   await igual();
 });
 
@@ -188,10 +194,178 @@ test("Tus suscripciones: se marca la que va con el móvil en el calendario de pr
   // Con la guía puesta, tampoco se abre la ficha de verdad de una suscripción pulsándola por debajo.
   await page.waitForTimeout(1200);
   await prueba.locator(".cs-fila").nth(1).evaluate((b) => b.click());
-  await expect(tarjeta(page, "subs")).toContainText("Hecho", { timeout: 10_000 });
+  await expect(tarjeta(page, "subs").locator(".hec")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('[data-sheet="sub-ficha"]')).toHaveCount(0);
   await igual();
   expect(errores).toEqual([]);
+});
+
+// Los de «Tu plan» usan la lista y las hojas de verdad con datos inventados: pulsarlo todo por debajo tampoco guarda.
+test("Tus recibos: se apunta la luz en la hoja de verdad, y ni el recibo ni nada se guarda", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), hoja = page.locator('.tt-recibo [data-sheet="recibo-pasos"]');
+  await tarjeta(page, "recibos").click();
+  await dice(page, "abre Todos");
+  await toca(page);
+  await dice(page, "Toca Añadir");
+  expect(await page.locator('.v4-bills-push').evaluate((e) => e.inert), "su Añadir de verdad no se alcanza por debajo").toBe(true);
+  await toca(page);
+  await dice(page, "cuánto es");
+  await expect(hoja.locator('[data-rp4="amount"]')).toContainText("45,5", { timeout: 10_000 });
+  await sigue(page);
+  await dice(page, "Y qué día se cobra");
+  await expect(hoja.locator('[data-rp4-dia="28"]')).toHaveClass(/on/, { timeout: 5_000 });
+  // El botón de la hoja, hasta el final: es el que apuntaría el recibo.
+  for (let i = 0; i < 4; i++) if (await hoja.locator("[data-rp4-cta]:visible").count()) { await hoja.locator("[data-rp4-cta]:visible").first().evaluate((b) => b.click()); await page.waitForTimeout(500); }
+  await igual();
+  await sigue(page);
+  await dice(page, "Luz sale en tu lista");
+  await expect(page.locator('.tt-plan [data-recibo="fixed_ttluz"]')).toContainText("45,50");
+  await sigue(page);
+  await dice(page, "tienes bastante");
+  await toca(page);
+  await dice(page, "lo que te quedará");
+  await expect(page.locator('[data-testid="llega-banco"]')).toContainText("1.732,20");
+  await sigue(page);
+  await dice(page, "pasa a Ya pagados");
+  await expect(page.locator('.tt-plan [data-testid="plan-paid"]')).toContainText("Móvil");
+  await sigue(page);
+  await expect(tarjeta(page, "recibos").locator(".hec")).toBeVisible({ timeout: 10_000 });
+  await limpio(page);
+  await igual();
+  await page.waitForTimeout(1500);
+  await page.goBack(); // las hojas de verdad no dejan su entrada: un solo Atrás sale de Tutoriales
+  await expect(page.locator(".tt")).toHaveCount(0);
+  await expect(page.locator(".settings-push.open")).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("Los cuatro pequeños de los recibos: se hacen, vuelven a su hoja con la marca y no cuentan en el total", async ({ page }) => {
+  test.setTimeout(150_000);
+  await seccion(page);
+  const igual = await vigila(page), hoja = page.locator('.tt-recibo [data-sheet="recibo-pasos"]'), mini = (id) => page.locator('.tt .fic [data-mini="' + id + '"]');
+  const total = await page.locator(".tt .avan span").textContent();
+  // La primera vez, tocar la tarjeta empieza la guía: su hoja sale al dejarla.
+  await tarjeta(page, "recibos").click();
+  await dice(page, "abre Todos");
+  await page.waitForTimeout(1200);
+  await boc(page).getByRole("button", { name: "Saltar" }).click();
+  await expect(mini("r-varios")).toBeVisible();
+  await limpio(page);
+  const vuelve = async (id) => { await expect(mini(id)).toHaveClass(/ya/, { timeout: 10_000 }); await limpio(page); await igual(); await page.waitForTimeout(700); };
+  await mini("r-varios").click();
+  await dice(page, "Más opciones");
+  await toca(page);
+  await dice(page, "con alguien");
+  await toca(page);
+  await expect(hoja.locator('[data-testid="rp5-tu-parte"]')).toBeVisible({ timeout: 10_000 });
+  await dice(page, "Tu parte");
+  await sigue(page);
+  await vuelve("r-varios");
+  await mini("r-meses").click();
+  await sigue(page);
+  await dice(page, "meses");
+  await expect(hoja.locator('[data-rp4-freq="bimestral"]')).toHaveClass(/on/, { timeout: 5_000 });
+  await sigue(page);
+  await vuelve("r-meses");
+  await mini("r-varia").click();
+  await dice(page, "Cambia cada mes");
+  await toca(page);
+  await vuelve("r-varia");
+  await mini("r-pagado").click();
+  await toca(page);
+  await dice(page, "Ya está pagado");
+  await toca(page);
+  await dice(page, "de otra forma");
+  await page.waitForTimeout(1200);
+  await page.locator('.tt [data-c="pagado"] .pr6-cand').first().click({ force: true });
+  await vuelve("r-pagado");
+  expect(await page.locator(".tt .avan span").textContent()).toBe(total);
+});
+
+test("Una deuda, de principio a fin: el alta, la cuota y amortizar se practican, y ninguna deuda cambia", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), capa = (c) => page.locator('.tt [data-c="' + c + '"]');
+  await tarjeta(page, "deuda").click();
+  await dice(page, "Deudas");
+  await toca(page);
+  await expect(capa("nueva")).toContainText("150 €", { timeout: 10_000 });
+  await expect(capa("nueva")).toContainText("4.500 €");
+  await page.waitForTimeout(1200);
+  await capa("nueva").locator(".rp4-cta").evaluate((b) => b.click());
+  await igual();
+  await expect(page.locator('.tt-plan [data-debt-id="ttcoche"]')).toBeVisible({ timeout: 10_000 });
+  await sigue(page);
+  await expect(page.locator(".tt .tt-gastos .v4-mov").first()).toContainText("Cuota");
+  await toca(page);
+  await dice(page, "y elige");
+  await toca(page);
+  await expect(capa("cuota").locator('[data-deuda="0"]')).toBeVisible();
+  await page.waitForTimeout(900);
+  await capa("cuota").locator('[data-deuda="0"]').click({ force: true });
+  await expect(page.locator(".tt-plan .tt-amort")).toBeVisible({ timeout: 10_000 });
+  await toca(page);
+  await expect(page.locator(".tt-plan .tt-amort .dbx-res")).toContainText("3", { timeout: 10_000 });
+  await sigue(page);
+  await dice(page, "Terminadas");
+  await sigue(page);
+  await expect(tarjeta(page, "deuda").locator(".hec")).toBeVisible({ timeout: 10_000 });
+  await limpio(page);
+  await igual();
+  expect(errores).toEqual([]);
+});
+
+test("Ahorra para una meta: se crea y se aporta en las hojas de prueba, repetirla no la cuenta dos veces, y nada cambia", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await seccion(page);
+  const igual = await vigila(page), capa = (c) => page.locator('.tt [data-c="' + c + '"]');
+  for (const vez of [1, 2]) {
+    if (vez === 2) { await page.waitForTimeout(1500); await tarjeta(page, "meta").click(); await page.locator(".tt .fic [data-ver]").click(); } else await tarjeta(page, "meta").click();
+    await dice(page, "Metas");
+    await toca(page);
+    await expect(capa("nueva")).toContainText("1.200 €", { timeout: 10_000 });
+    await sigue(page);
+    await dice(page, "sale en tus metas");
+    await sigue(page);
+    await dice(page, "Toca tu meta");
+    await toca(page);
+    await dice(page, "Toca Aportar");
+    await toca(page);
+    await expect(capa("aporta")).toContainText("Aportar 150 €", { timeout: 10_000 });
+    await page.waitForTimeout(1200);
+    await capa("aporta").locator(".v4-cta").evaluate((b) => b.click());
+    await dice(page, "si llegas a tiempo");
+    await expect(page.locator('.tt-plan [data-goal-id="ttviaje"]')).toContainText("150 €");
+    await sigue(page);
+    await expect(tarjeta(page, "meta").locator(".hec")).toBeVisible({ timeout: 10_000 });
+    await limpio(page);
+    await igual();
+    expect(JSON.parse(await hechos(page)).filter((x) => x === "meta")).toHaveLength(1);
+  }
+  expect(errores).toEqual([]);
+});
+
+test("Saltar a medias un tutorial del plan, con la hoja abierta: no queda nada puesto ni sale como hecho", async ({ page }) => {
+  await seccion(page);
+  const igual = await vigila(page);
+  await tarjeta(page, "recibos").click();
+  await sigue(page);
+  await sigue(page);
+  await expect(page.locator('.tt-recibo [data-sheet="recibo-pasos"]')).toBeVisible();
+  await page.waitForTimeout(400); // a mitad de teclear el importe
+  await page.goBack();
+  await limpio(page);
+  await expect(tarjeta(page, "recibos").locator(".hec")).toBeHidden();
+  await expect(page.locator(".tt .fic")).toBeVisible();
+  await igual();
 });
 
 // Con la actualización a medias hay red: decir «sin conexión» mandaba a mirar el wifi (25/12/2026).
@@ -215,13 +389,14 @@ test("Tus suscripciones con la actualización a medias: lo dice, Escape cierra s
 });
 
 // La barra copiada subía con lo de dentro y se quedaba a media pantalla, encima de la fila señalada (24/12/2026).
-for (const [width, height] of [[412, 755], [360, 640]]) test(`en ${width}x${height} la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
+for (const [width, height] of [[412, 755], [360, 640]]) for (const ids of [["banco", "sitio", "despensa", "subs"], ["recibos", "deuda", "meta"]]) test(`en ${width}x${height}, ${ids.join(" ")}: la barra está abajo del todo, y ni ella ni la cabecera ni el globo tapan lo señalado`, async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width, height });
   await seccion(page);
   const mal = [], vistos = {};
-  for (const id of ["banco", "sitio", "despensa", "subs"]) {
+  for (const id of ids) {
     await tarjeta(page, id).click();
+    await expect(page.locator(".tt.guia")).toHaveCount(1, { timeout: 15_000 }); // el que baja un trozo tarda en ponerse
     vistos[id] = 0;
     for (let i = 0, dicho = ""; i < 12; i++) {
       await page.waitForFunction((v) => !document.querySelector(".tt.guia") || (document.querySelector(".tt .boc.on .boc-t") || { textContent: v }).textContent !== v, dicho, { timeout: 15_000 });
@@ -230,8 +405,9 @@ for (const [width, height] of [[412, 755], [360, 640]]) test(`en ${width}x${heig
       const r = await page.evaluate(() => {
         const caja = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; };
         // Lo señalado es el hueco entre las tapas del foco: la de arriba y la de abajo.
-        const cab = document.querySelector(".tt .pag.on .gx-head");
-        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on"), alto: innerHeight, barra: caja(".tt .pag.on .botnav"), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"),
+        const cab = document.querySelector(".tt .pag.on .gx-head"), plan = document.querySelector(".tt-plan");
+        return { dicho: document.querySelector(".tt .boc-t").textContent, hoja: !!document.querySelector(".tt .capa.on, .tt-recibo"), alto: innerHeight, barra: caja(plan ? ".tt-plan .botnav" : ".tt .pag.on .botnav"),
+          aro: [...document.querySelectorAll(".tt .aro")].filter((e) => getComputedStyle(e).opacity > 0.5).map((e) => { const b = e.getBoundingClientRect(); return { y: Math.round(b.top), f: Math.round(b.bottom) }; }), luz: { y: caja(".tt .f-g > :nth-child(1)").f, f: caja(".tt .f-g > :nth-child(2)").y }, globo: caja(".tt .boc"),
           cab: cab && getComputedStyle(cab).position === "sticky" ? caja(".tt .pag.on .gx-head") : null };
       });
       dicho = r.dicho;
@@ -246,10 +422,15 @@ for (const [width, height] of [[412, 755], [360, 640]]) test(`en ${width}x${heig
           if (luz.y < 0) di("fuera por arriba");
           if (globo.y < luz.f && globo.f > luz.y) di("bajo el globo");
         }
+        for (const a of r.aro) {
+          if (a.y < 0 || a.f > r.alto) di("el aro se sale " + JSON.stringify(a));
+          if (globo.y < a.f && globo.f > a.y) di("el globo pisa el aro " + JSON.stringify(a));
+        }
+        if (globo.y < 0 || globo.f > r.alto) di("el globo se sale");
       }
       await page.locator(".tt .sig").click();
     }
-    await expect(tarjeta(page, id)).toContainText("Hecho", { timeout: 10_000 });
+    await expect(tarjeta(page, id).locator(".hec")).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(1500);
   }
   expect(mal).toEqual([]);

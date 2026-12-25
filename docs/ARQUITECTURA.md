@@ -967,9 +967,9 @@ mientras el otro avisaba la resucitaba. Ninguna cifra de dinero las lee.
 
 ### La primera apertura y los tutoriales: `public/tutoriales.js`, fuera del bundle (24/12/2026)
 
-Cuatro ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mirar; y su CSS), `tutoriales-guia.js` (el velo, la luz, el
+Cinco ficheros de `src/lazy/`: `tutoriales-ardilla.js` (ella: saltar, posar, mirar; y su CSS), `tutoriales-guia.js` (el velo, la luz, el
 bocadillo y pasar de paso), `tutoriales-bienvenida.js` (las cinco pantallas de quien abre la app por primera vez, con crear cuenta y
-entrar dentro) y `tutoriales.js` (Ajustes → Tutoriales). En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
+entrar dentro), `tutoriales-plan.js` (los de «Tu plan») y `tutoriales.js` (Ajustes → Tutoriales). En el bundle solo quedan las puertas: `Onboarding` (10) y `TutorialesHoja` (11).
 
 `Onboarding` pinta un fondo en `#root`, y con él se retira la pantalla de carga; la bienvenida cuelga del `body`. Quien guarda el tope y
 da la app por empezada sigue siendo `finish`, en 10. Solo sale con `onboarded:false`; `__mcBootReady` espera entonces a este fichero.
@@ -980,6 +980,11 @@ nunca pulsa su botón. «Cada gasto en su sitio» pinta Gastos, la ficha y el l�
 sus pantallas: esas guardan. «Tu presupuesto y la despensa» hace lo mismo con la tarjeta del mes, sin `despensa.js`. «Tus suscripciones» monta el calendario de verdad con recibos inventados y un `set` que no hace
 nada. Lo que se toca encima de Inicio cae en una capa transparente. Los hechos se guardan en `micartera_tut_hechos`
 (solo en ese móvil); ninguna otra cosa se escribe.
+
+«Tu plan» enseña las piezas de verdad: la lista (`PlanRecibos`, `RptDeudasVista`, `RptMetasVista`), la hoja del recibo y «¿Te llega?», con
+estado inventado, `set` vacío y `ensayo`. Las que cogen el candado y el Atrás (altas, fichas, aportar) se pintan con sus clases. Su página
+cuelga del `body` y no de `.tt`, porque las hojas de verdad también, y la lista «Todos» va `inert`: su «Añadir» abriría la hoja de verdad.
+Los tutoriales pequeños van en `mas`, al pie de la hoja del suyo, y no cuentan en «n de m».
 
 Para añadir uno: su línea en `ttLista` (textos `tt_*` en 01, en los tres idiomas), su dibujo en `TT_DIB`, sus pasos en `JUEGO` y su
 celebración en `fiesta`. Un paso dice dónde ocurre (`pag`, `capa`), qué se ilumina (`foco`, `aro`), qué pasa al tocarlo y su texto; con
