@@ -7,11 +7,11 @@ let CURLANG = "es";
 const LANGS = [["es","Español"],["en","English"],["ca","Català"]];
 const LANG = {
   es:{
-    tr_monthly_title:"Inversión mensual", tr_monthly_question:"¿Es tu aportación mensual?", tr_monthly_semantic:"Las próximas del mismo plan, cuenta e importe, a principios de mes, se reconocerán solas.", tr_monthly_confirm:"Confirmar inversión", tr_monthly_done:"Aportación confirmada.", tr_monthly_error:"Quizá no se guardó. Vuelve a intentarlo.",
-    f_incomeown_action:"Es un traspaso entre mis cuentas",f_incomeown_income:"Contar como ingreso",f_incomeown_income_hint:"Solo cambia esta entrada. La salida se cambia en su ficha.",f_incomeown_peer:"Marcar también la salida de {amount} en {bank}",f_incomeown_done:"Entrada marcada como traspaso.",f_incomeown_income_done:"La entrada cuenta como ingreso.",f_incomeown_partial:"Entrada guardada. Puede que la salida no. Vuelve a intentarlo.",
-    f_source_pending:"Guardando cambio…",f_source_unconfirmed:"Puede que no se haya guardado",
-    f_source_save_error:"Quizá no se guardó. Vuelve a intentarlo.",f_source_refresh:"Actualizar movimientos",
-    f_owntransfer_title:"¿Lo enviaste a otra cuenta tuya?", f_owntransfer_sub:"Han entrado {amount} en {bank}. Si es tu mismo dinero, esta salida no contará como gasto.", f_owntransfer_yes:"Sí, es mi dinero", f_owntransfer_no:"No, es un pago", f_owntransfer_pending:"Guardando tu respuesta…", f_owntransfer_done:"Traspaso confirmado. Ya no cuenta como gasto.", f_owntransfer_rejected:"Guardado. No te lo volveremos a preguntar.", f_owntransfer_error:"Quizá no se guardó. Vuelve a intentarlo.",
+    tr_monthly_title:"Inversión mensual", tr_monthly_question:"¿Es tu aportación mensual?", tr_monthly_semantic:"Confirma esta aportación y reconoce las siguientes del mismo plan, cuenta e importe al empezar el mes.", tr_monthly_confirm:"Confirmar inversión", tr_monthly_done:"Aportación confirmada.", tr_monthly_error:"No se ha podido confirmar y guardar la aportación. Vuelve a intentarlo.",
+    f_incomeown_action:"Es un traspaso entre mis cuentas",f_incomeown_income:"Contar como ingreso",f_incomeown_income_hint:"Solo cambia esta entrada; la salida se cambia desde su propia ficha.",f_incomeown_peer:"Marcar también la salida de {amount} en {bank}",f_incomeown_done:"Entrada marcada como traspaso.",f_incomeown_income_done:"La entrada cuenta como ingreso.",f_incomeown_partial:"Entrada guardada; salida sin confirmar",
+    f_source_pending:"Guardando cambio…",f_source_unconfirmed:"Cambio sin confirmar",
+    f_source_save_error:"Sin confirmar",f_source_refresh:"Actualizar movimientos",
+    f_owntransfer_title:"¿Lo enviaste a otra cuenta tuya?", f_owntransfer_sub:"Hay una entrada de {amount} en {bank}. Confirma solo si es tu mismo dinero. La salida dejará de contar como gasto.", f_owntransfer_yes:"Sí, es mi dinero", f_owntransfer_no:"No, es un pago", f_owntransfer_pending:"Guardando tu respuesta…", f_owntransfer_done:"Traspaso confirmado. Ya no cuenta como gasto.", f_owntransfer_rejected:"Guardado. No volveremos a preguntarte por esta salida.", f_owntransfer_error:"Sin confirmar",
     mode_change_reopen:"Cierra y vuelve a abrir la app para terminar el cambio de modo.",
     beta_review_intro:"Revisa lo nuevo. Aprobar una tanda no la publica; su entrega se comprueba aparte.",
     notes_unavailable:"No se han podido comprobar las novedades. Conecta y vuelve a intentarlo.",
@@ -94,27 +94,11 @@ const LANG = {
     help_try_again:"Probar otra vez",
     help_unavailable:"OpenAI no ha podido responder ahora. La ayuda local sigue disponible.",
     help_unknown:"No lo tengo claro. Elige un tema o explica qué querías hacer.",
-    tq_abriendo:"Abriendo…", rp_otra:"Ha cambiado la cartera. Crea la imagen otra vez.",
     help_wait:"Buscando una guía…",
-    ch_calc:"Calculado en tu móvil con tus movimientos", ch_mirando:"Mirando tus movimientos…", ch_falla:"No he podido calcularlo. Prueba otra vez.", ch_miro:"Miro tus movimientos",
-    ch_que:"¿Qué quieres saber?", ch_escribe:"Escribe o dicta", ch_mas:"Más ayuda", ch_hoy:"hoy",
-    ch_q_dinero:"¿En qué se me va el dinero?", ch_q_llego:"¿Llego a fin de mes?", ch_q_semana:"¿Qué me cobran esta semana?", ch_d_titulo:"Tus gastos",
-    ch_d_vacio:"Aún no hay gastos apuntados, así que no puedo decirte en qué se te va.", ch_d_vacio_sub:"Sin gastos todavía", ch_d_est_sube:"Lo que más sube: {c}", ch_d_est_nada:"Nada ha subido",
-    ch_d_est_pronto:"Aún es pronto para comparar", ch_d_sube:"Lo que más te ha subido: {c}. En {en}, {x} más que en {de}.", ch_d_nada:"Nada ha subido entre {de} y {en}. En {en}, lo que más: {c}, {x}.", ch_d_pronto:"Aún no tengo dos meses enteros para decirte qué ha subido. En {en}, lo que más: {c}, {x}.",
-    ch_d_ult:"Tu último mes con gastos", ch_d_ultimo:"Tu último mes con gastos es {en}. Lo que más: {c}, {x}.", ch_d_sin:"Sin movimientos de ese mes", ch_d_curso:"Este mes, hasta el día {d}", ch_d_medias:"Mes a medias, no lo comparo", ch_d_base:"Desde aquí comparo", ch_d_enero:"Así empezó el año", ch_l_ultimo:"Para el último día", ch_l_apartado:"Los {x} de recibos que faltan ya están apartados.", ch_manana:"mañana", ch_s_el:"el {d}", ch_s_num:"Dos,Tres,Cuatro,Cinco,Seis,Siete,Ocho,Nueve,Diez",
-    ch_d_mas:"{x} más que en {m}", ch_d_menos:"{x} menos que en {m}", ch_d_igual:"Igual que en {m}", ch_l_titulo:"Lo que te queda",
-    ch_l_pasado:"Te has pasado", ch_l_limite:"De un límite de {x}.", ch_l_sin:"No lo sé: no tienes puesto un límite de gasto.", ch_l_sin_sub:"Ponlo en Inicio y te digo cuánto puedes gastar al día.",
-    ch_l_est_no:"No llegas", ch_l_no:"No: ya te has pasado {x} de tu límite.", ch_l_todo:"Tienes todo tu límite apartado: no queda nada para gastar.", ch_l_cero:"Has gastado justo tu límite: ya no te queda nada.", ch_l_acaba:"Tu ciclo acaba ya. Esto es lo que te queda.",
-    ch_l_si:"Sí, si gastas {x} al día.", ch_l_ojo:"Por tu límite sí, gastando {x} al día como mucho.", ch_l_rojo:"Ojo: {bank} acabaría en números rojos.", ch_l_justo:"Justo: llegas si gastas {x} al día como mucho.", ch_l_ritmo:"A este ritmo, no. Para llegar, {x} al día como mucho.", ch_l_dia:"Queda un día.",
-    ch_l_dias:"Quedan {n} días.", ch_l_hasta:"{x} al día hasta el {d}", ch_l_si_gastas:"Al empezar el día, si gastas {x}", ch_s_titulo:"Próximos 7 días",
-    ch_s_lado:"del {a} al {b}", ch_s_est0:"Nada a la vista", ch_s_est1:"Un cargo hasta el {d}", ch_s_est:"{n} cargos hasta el {d}",
-    ch_s_uno:"Un cargo de aquí al {d}: {x}.", ch_s_van:"{n} cargos de aquí al {d}: {x} en total.", ch_s_nada:"Nada de aquí al {d}.", ch_s_sin:"No lo sé: aún no tienes recibos ni cuotas apuntados.",
-    ch_s_sin_sub:"Apúntalos en Plan y te aviso de lo que viene.", ch_s_tarde1:"Aparte, uno ya debería haberse cobrado. Está en Plan.", ch_s_tarde:"Aparte, {n} ya deberían haberse cobrado. Están en Plan.", ch_s_sindia1:"Uno no tiene día puesto y no lo cuento.",
-    ch_s_sindia:"{n} no tienen día puesto y no los cuento.",
 
     beta_group:"Revisión", beta_collapse:"Encoger", beta_expand:"Desplegar",
-    tab_dash:"Inicio", tab_gastos:"Gastos", tab_plan:"Plan", tab_cartera:"Cartera", tab_inv:"Inversiones", tab_patri:"Patrimonio", tab_compartido:"Compartido",
-    tab_logros:"Logros",
+    tab_dash:"Inicio", tab_gastos:"Gastos", tab_plan:"Plan", tab_cartera:"Cartera", tab_fijos:"Fijos", tab_inv:"Inversiones", tab_patri:"Patrimonio", tab_debt:"Deudas", tab_compartido:"Compartido",
+    tab_metas:"Metas", tab_logros:"Logros",
     v4_hola:"Hola, {n}", v4_hola_anon:"Hola",
     v4_money_total:"Tu dinero en total", v4_of_month:"del mes",
     // INC-0810 es: patrimonio de ahora.
@@ -134,37 +118,37 @@ const LANG = {
     v4_nobud_t:"Ponle un presupuesto", v4_nobud_p:"Sin un tope al mes no se puede saber cuánto te queda.", v4_nobud_cta:"Ponle un presupuesto", v4_noup_row:"Tus recibos saldrán aquí", v4_recent_first:"Apunta tu primer gasto", v4_noup_cta:"Conecta tu banco", v4_nogoal_t:"Ponte una meta de ahorro",
     v4_upcoming:"Próximos cargos", v4_upcoming_in:"En {mes}", v4_upcoming_in_v:"En {mes}", 
     v4_payment_pending:"Por confirmar",
-    v4_payment_pending_hint:"No suma en lo que queda por pagar.",
-    v4_payment_mixed_hint:"Los traspasos no suman en lo que queda por pagar.",
+    v4_payment_pending_hint:"No cuenta en lo pendiente.",
+    v4_payment_mixed_hint:"Solo los recibos y las cuotas se suman a lo que queda por pagar.",
     v4_payment_all_except_one:"Todo pagado, salvo {n} cargo por confirmar.", v4_payment_all_except:"Todo pagado, salvo {n} cargos por confirmar.",
     v4_plan_transfers:"Traspasos previstos", f_link_unconfirmed:"{name} · sin confirmar",
     v4_charge_actual:"Cargo {x}", v4_charge_expected:"Previsto {x}",
     v4_your_goals:"Tus metas", v4_recent:"Últimos movimientos",     v4_all:"Ver todo ›", v4_plan_title:"Tu plan del mes", v4_plan_recibos:"Recibos", v4_plan_deudas:"Deudas", v4_plan_metas:"Metas",
     v4_plan_left:"Queda por pagar en {month}",
     v4_plan_state_ok_h:"Vas bien este mes", v4_plan_state_warn_h:"Ojo este mes", v4_plan_state_bad_h:"Este mes se queda corto",
-    v4_plan_state_ok:"Recibos que salen de {bank}: {left}. El día {day} te quedarían {min}, sin contar tus compras.",
-    v4_plan_state_warn:"Vas justo. Recibos que salen de {bank}: {left}. El día {day} te quedarían {min}, sin contar tus compras.", v4_plan_state_ok_noday:"Recibos que salen de {bank}: {left}. Te quedarían {min}, sin contar tus compras.", v4_plan_state_warn_noday:"Vas justo. Recibos que salen de {bank}: {left}. Te quedarían {min}, sin contar tus compras.", v4_plan_state_left:"Te quedan {left} de recibos.",
+    v4_plan_state_ok:"{left} de recibos salen de {bank}: el día {day} bajarías a {min}, sin contar el día a día.",
+    v4_plan_state_warn:"{left} de recibos salen de {bank}: el día {day} te quedarías en {min}, sin contar el día a día.", v4_plan_state_ok_noday:"{left} de recibos salen de {bank}: bajarías a {min}, sin contar el día a día.", v4_plan_state_warn_noday:"{left} de recibos salen de {bank}: te quedarías en {min}, sin contar el día a día.", v4_plan_state_left:"Te quedan {left} de recibos.",
     v4_plan_state_all_paid:"Ya has pagado todos los recibos de este mes; tienes {x} en {bank}.",
     v4_plan_state_all_paid_nobank:"Ya has pagado todos los recibos de este mes.",
     v4_plan_state_none:"Aún no hay recibos este mes.",
     v4_plan_biggest:"El cargo más grande: {name} · {amount}",
-    v4_aun_saldra:"Lo que aún saldrá", v4_aun_saldra_empty:"Nada por pagar este mes.",
+    v4_aun_saldra:"Lo que aún saldrá", v4_aun_saldra_empty:"Nada pendiente: este mes ya no sale ningún recibo.",
     v4_aun_entrara:"Lo que aún entrará",
     v4_paid_fold:"Ya has pagado {n} recibos · {amount}", v4_paid_fold_one:"Ya has pagado 1 recibo · {amount}",
     v4s_plan_left_title:"Lo que te queda por pagar", v4s_change_bills:"Cambiar mis recibos",
-    v4s_row_from:"sale de {bank}", v4s_row_debt:"la cuota de {name}", v4s_row_income:"te entra en {bank}", v4s_row_to:"traspaso a {bank}", v4s_row_invest:"para invertir en {bank}",
+    v4s_row_from:"sale de {bank}", v4s_row_debt:"la cuota de {name}", v4s_row_income:"te entra en {bank}", v4s_row_to:"lo que pasas a {bank}", v4s_row_invest:"lo que apartas para invertir en {bank}",
     pr6_por_pagar:"Por pagar", pr6_ojo_ocultar:"Ocultar importes", pr6_ojo_ver:"Enseñar importes",
     v4_ver_mas:"Ver más · {n}", v4_ver_menos:"Ver menos",
     // Plan › Recibos v6 (SPEC docs/design/plan-recibos): una línea útil o nada.
-    pr6_revisar:"Por revisar", pr6_ya_pagados:"Ya pagados", pr6_todos:"Todos", pr6_ver_los:"Ver los {n}",
-    pr6_count:"{n} recibos", pr6_count_one:"1 recibo", pr6_count_week:"{n} esta semana", pr6_all_paid:"Todo pagado", pr6_nada:"Nada por pagar este mes",
-    pr6_llega:"Te llega", pr6_falta:"Faltan {x}", pr6_no_llegado:"No ha llegado",
+    pr6_revisar:"Para revisar", pr6_ya_pagados:"Ya pagados", pr6_todos:"Todos", pr6_ver_los:"Ver los {n}",
+    pr6_count:"{n} recibos", pr6_count_one:"1 recibo", pr6_count_week:"{n} esta semana", pr6_all_paid:"Todo pagado", pr6_nada:"Nada pendiente este mes",
+    pr6_llega:"Te llega", pr6_falta:"Falta {x}", pr6_no_llegado:"No ha llegado",
     pr6_hoy:"hoy", pr6_manana:"mañana", pr6_en_dias:"en {n} días", pr6_tocaba_ayer:"tocaba ayer", pr6_tocaba:"tocaba hace {n} días",
     pr6_cargo_de:"cargo de {bank}", pr6_se_cobra:"Se cobra el {d} · {bank}", pr6_se_cobra_v:"Se cobra el {d} · {bank}", pr6_este_ano:"Este año {x}",
     pr6_ya_pagado_btn:"Ya está pagado", pr6_no_es_este:"No es este recibo", pr6_es_este:"Sí, es este", pr6_ya_llego:"Ya llegó: es este cargo", pr6_editar:"Editar",
     pr6_cual_cargo:"¿Cuál es el cargo?", pr6_con_cual:"¿Con cuál se pagó?", pr6_buscar_cargo:"Buscar por nombre o importe",
     pr6_otros_cargos:"Otros cargos de {bank}", pr6_menos_cargos:"Menos cargos", pr6_sin_cargos:"Sin cargos de {bank} este mes", pr6_pend_banco:"Pendiente del banco · podrás elegirlo al confirmarse",pr6_pend_tocar:"Pendiente del banco · tócalo para darlo por pagado",pr6_sin_resultados:"Nada con «{q}»",
-    pr6_aun_no:"Aún no se ha cobrado", pr6_marcar_a_mano:"Lo pagué de otra forma", pr6_a_mano:"Marcado a mano", pr6_a_mano_sub:"marcado a mano", pr6_a_mano_toast:"{name} marcado a mano", pr6_desmarcar:"Desmarcar", pr6_a_pagados_toast:"{name} pasa a Ya pagados", pr6_undo_cambio:"No se pudo deshacer: ha cambiado mientras tanto", pr6_pagado_toast:"{name} pagado", pr6_vuelve_toast:"{name} vuelve a Por pagar", pr6_revisar_toast:"{name} pasa a Por revisar", pr6_sin_cargo:"Sin cargo del banco", pr6_link_fail:"No se ha unido el cargo. Vuelve a intentarlo.",
+    pr6_aun_no:"Aún no se ha cobrado", pr6_marcar_a_mano:"Lo pagué de otra forma", pr6_a_mano:"Marcado a mano", pr6_a_mano_sub:"marcado a mano", pr6_a_mano_toast:"{name} marcado a mano", pr6_desmarcar:"Desmarcar", pr6_a_pagados_toast:"{name} pasa a Ya pagados", pr6_undo_cambio:"No se pudo deshacer: ha cambiado mientras tanto", pr6_pagado_toast:"{name} pagado", pr6_vuelve_toast:"{name} vuelve a Por pagar", pr6_revisar_toast:"{name} pasa a Para revisar", pr6_sin_cargo:"Sin cargo del banco", pr6_link_fail:"No se ha podido enlazar ese cargo",
     pr6_fantasma:"Hace {n} meses que no se cobra", pr6_ha_subido:"Ha subido {x}", pr6_esperabas:"Esperabas {x}",
     pr6_nota_late:"Tocaba el {d} y no ha llegado", pr6_nota_diff:"Cobró {x} · esperabas {y}", pr6_nota_up:"Antes {x}",
     pr6_solo_mes:"Solo este mes", pr6_desde_ahora:"Desde ahora", pr6_actualizar:"Actualizar precio", pr6_sigue:"Sigue activo",
@@ -176,13 +160,13 @@ const LANG = {
     pr6_llega_t:"¿Te llega?", pr6_te_faltan:"te faltan", pr6_justo:"lo más justo, el {d}", pr6_justo_hoy:"lo más justo, hoy", pr6_justo_sin:"lo más justo",
     pr6_tienes_hoy:"Tienes hoy", pr6_faltan_recibos:"Recibos que faltan", pr6_parte_otros:"Parte de otros", pr6_dia_n:"{name} · día {d}",
     pr6_pasa:"Pasa {x} a {bank} antes del {d}", pr6_pasa_hoy:"Pasa {x} a {bank} hoy", pr6_pasa_sin:"Pasa {x} a {bank}",
-    pr6_enlazado_x:"Unido · {x}", pr6_enlazado:"Unido", pr6_enlazado_d:"Unido al cargo del {d}", pr6_ver_deuda:"Ver en Deudas", pr6_deuda_mas:"El banco cobró {x} más que la cuota.", pr6_deuda_menos:"El banco cobró {x} menos que la cuota.", pr6_parcial:"Pagado {a} de {b}", pr6_parcial_falta:"faltan {c}", pr6_es_cuota:"Sí, es la cuota", pr6_cuota_a:"Cambiar la cuota a {x}", pr6_cuota_a_t:"¿Cambiar la cuota a {x}?", pr6_cuota_a_s:"Cambia el total o el plazo de la deuda.", pr6_cuota_a_ok:"Cambiar", pr6_deuda_sin_dia:"La cuota no tiene día de cargo.", pr6_deuda_sin_banco:"Aún no está en el extracto del banco.",
+    pr6_enlazado_x:"Enlazado · {x}", pr6_enlazado:"Enlazado", pr6_enlazado_d:"Enlazado al cargo del {d}", pr6_ver_deuda:"Ver en Deudas", pr6_deuda_mas:"El banco cobró {x} más que la cuota.", pr6_deuda_menos:"El banco cobró {x} menos que la cuota.", pr6_parcial:"Pagado {a} de {b}", pr6_parcial_falta:"faltan {c}", pr6_es_cuota:"Sí, es la cuota", pr6_cuota_a:"Cambiar la cuota a {x}", pr6_cuota_a_t:"¿Cambiar la cuota a {x}?", pr6_cuota_a_s:"Cambia el total o el plazo de la deuda.", pr6_cuota_a_ok:"Cambiar", pr6_deuda_sin_dia:"La cuota no tiene día de cobro.", pr6_deuda_sin_banco:"Aún no está en el extracto del banco.",
     pr6_de_una_vez:"De una vez", pr6_a_plazos:"A plazos", pr6_meses_n:"{n} meses", pr6_meses:"Meses", pr6_meses_min:"De 2 a 120 meses", pr6_entrada:"Entrada", pr6_entrada_x:"Entrada {x}", pr6_cuota_hasta:"Sin intereses, hasta {d}", pr6_al_mes:"{x}/mes", pr6_plazos_que:"¿Qué compras?", pr6_crear_deuda:"Crear la deuda", pr6_colchon:"Colchón tras el gasto", pr6_colchon_de:"{bank} · mín. {x}",
     pr6_si_gasto:"¿Y si gasto…?", pr6_importe:"Importe", pr6_si_llega:"Llega · te quedan {x}", pr6_no_llega:"No llega · faltan {x}",
     pr6_entra_en:"entra en {bank}", pr6_dia:"día {d}", pr6_dia_menos:"Un día antes", pr6_dia_mas:"Un día después",
     pr6_sin_restar:"Pagado, aún sin restar del saldo", pr6_ya_restado:"Sin cobrar, ya restado del saldo", pr6_fresh_now:"saldo de ahora", pr6_fresh_min:"saldo de hace {n} min", pr6_fresh_h:"saldo de hace {n} h", pr6_fresh_ayer:"saldo de ayer", pr6_fresh_d:"saldo de hace {n} días", pr6_fresh_fecha:"saldo del {x}",
     // Plan › Recibos v6, tanda 6: resumen del mes cerrado, vista del mes siguiente y primer uso.
-    pr6c_titulo:"{mes} cerrado", pr6c_total:"{x} en recibos", pr6c_vs:"{d} frente a {mes}", pr6c_vs_sin_datos:"Frente a {mes}: sin datos de {largo}", pr6c_vs_sin_recibos:"Frente a {mes}: sin recibos en {largo}", pr6c_igual:"igual que {mes}",
+    pr6c_titulo:"{mes} cerrado", pr6c_total:"{x} en recibos", pr6c_vs:"{d} vs. {mes}", pr6c_vs_sin_datos:"vs. {mes}: sin datos de {largo}", pr6c_vs_sin_recibos:"vs. {mes}: sin recibos en {largo}", pr6c_igual:"igual que {mes}",
     pr6c_sube:"{name}, más que {mes}", pr6c_subio:"{name} subió", pr6c_bajo:"{name} bajó", pr6c_no_llegaron:"Recibos que no llegaron", pr6c_cerrar:"Cerrar el resumen",
     pr6_se_van:"Se te van en {month}", pr6_nada_sig:"Nada previsto en {month}",
     pr6_onb_n:"{n} cargos que se repiten", pr6_onb_1:"1 cargo que se repite", pr6_onb_en:"en {x}", pr6_onb_vacio:"Aún no tienes recibos", pr6_empezar:"Empezar", pr6_add_vacio:"Añadir un recibo",
@@ -205,7 +189,7 @@ const LANG = {
     g_cat_budget_clear:"Quitar límite",
     v4_cartera_title:"Tu cartera", v4_cuentas:"Tus cuentas", v4_connect_accounts:"Conectar cuentas", v4_inversiones:"Tus inversiones", v4_inv_positions:"{n} posiciones", v4_inv_position:"1 posición",
     v4_sync_banks:"Sincronizar bancos", v4_sync_banks_done:"✓ Bancos sincronizados",
-    v4_sync_broker_ok:"📈 {b} al día", v4_sync_broker_sin_efectivo:"{b}: efectivo no leído, se conserva el anterior", v4_sync_brokers_ok:"📈 Brókers al día", v4_sync_broker_exp:"⚠ {b}: sesión caducada · reconecta en Ajustes → Bancos", v4_tr_inv_exp:"⚠ Inversiones de Trade Republic: sesión caducada", v4_tr_bk_exp:"⚠ Cuenta de Trade Republic: hay que reconectarla",
+    v4_sync_broker_ok:"📈 {b} al día", v4_sync_broker_sin_efectivo:"{b}: efectivo no leído, se conserva el anterior", v4_sync_brokers_ok:"📈 Brókers al día", v4_sync_broker_exp:"⚠ {b}: sesión caducada · reconecta en Ajustes → Bancos",
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
     bk_soon_sub:"El banco pide renovar el permiso cada ~3 meses. Si caduca, saldo y movimientos dejan de actualizarse.", bk_soon_cta:"Renovar el permiso de {bank}",
@@ -217,7 +201,7 @@ const LANG = {
     bk_notif_one:"{bank} pide permiso otra vez · toca para ver el aviso",
     bk_notif_noacct:"{bank} está enlazado pero sin cuentas · toca para ver el aviso",
     bk_notif_n:"{n} bancos necesitan que los reconectes · toca para verlos",
-    bk_tr_notif_title:"Inversiones de Trade Republic desconectadas",
+    bk_tr_notif_title:"Trade Republic está desconectado",
     bk_tr_notif_body:"La sesión caducó · toca para ver el aviso en Cartera",
     bk_issue_pending:"{bank} se quedó a medio conectar", bk_issue_pending_sub:"Empezaste a conectarlo pero el banco no llegó a dar el permiso, así que no trae ni saldo ni movimientos. Vuelve a intentarlo desde aquí.", bk_notif_pending:"{bank} no llegó a conectarse · toca para terminar",
     bk_issue_corto:"{bank} se ha desconectado", bk_issue_corto_sub:"La renovación no llegó a terminar: no trae saldo ni movimientos hasta que lo reconectes.", bk_noren:"No se ha renovado. Sigue funcionando hasta el día {x}",
@@ -229,7 +213,7 @@ const LANG = {
     bk_tr_ob_sub:"Conexión de banco: trae tus compras con tarjeta. No afecta a tus posiciones ni al efectivo.",
     bk_tr_ob_cta:"Renovar el permiso del banco",
     bk_tr_ob_btn:"Renovar",
-    ini_bank_issue_many:"{n} bancos necesitan atención", ini_bank_issue_cta:"Revisar", ses_cerrada:"Se ha cerrado tu sesión", ses_cerrada_bancos:"Entra otra vez y tus bancos vuelven.", ses_entrar:"Entrar",
+    ini_bank_issue_many:"{n} bancos necesitan atención", ini_bank_issue_cta:"Revisar",
     v4_acc_locked:"El saldo de las cuentas conectadas lo trae el banco solo; el nombre y el rol sí puedes cambiarlos.",
     v4_sel_partial:"Seleccionado", v4_edit_goods:"Editar bienes",
     goods_add:"Añadir bien", goods_name:"Nombre del bien", goods_value:"Valor en euros", goods_home:"Vivienda", goods_car:"Vehículo", goods_invalid:"Escribe un nombre y un valor válido, con hasta dos decimales.", goods_delete:"Borrar bien", goods_delete_q:"¿Borrar {name}?", goods_delete_sub:"Dejará de contar en el patrimonio. No se borran cuentas ni movimientos.",
@@ -237,9 +221,23 @@ const LANG = {
     v4_apuntar:"Apuntar", v4_gasto:"Gasto", v4_ingreso:"Ingreso", 
     v4_apuntar_need:"Pon un importe 🙂", v4_apuntar_ok:"✓ Gasto apuntado", v4_apuntar_ok_in:"✓ Ingreso apuntado",
     v4_back:"Volver",
+    
     v4_debts_ends:"acabas en {d}", v4_amort_now:"Amortizar ahora",
     v4_debt_party_1:"🎉 {name}: ¡ÚLTIMA cuota este mes ({x})!", v4_debt_party_sub:"Después, {x}/mes libres para ti.",
     v4_goals_hero:"Ahorrado en metas", v4_goal_new:"Nueva meta de ahorro",
+    v4_ob_skip:"Saltar", v4_ob_title1:"Bienvenido/a",
+    v4_ob_sub1:"Tus cuentas, gastos y deudas en un sitio.",
+    v4_ob_c1t:"Todo tu dinero",
+    v4_ob_c1s:"Cuentas, deudas, metas e inversiones.",
+    v4_ob_c2t:"Se apunta solo",
+    v4_ob_c2s:"Pagas y el aviso se apunta solo.",
+    v4_ob_c2s_banco:"Con cuenta, conecta tu banco.",
+    v4_ob_c3t:"Para decidir",
+    v4_ob_c3s:"Saber si puedes gastarte algo.",
+    v4_ob_title2:"Apunta tus gastos",
+    v4_ob_sub2:"Toca + en Gastos y listo.",
+    v4_ob_demo1:"Mercadona", v4_ob_demo2:"Café",
+    v4_ob_start:"Empezar con {x} €/mes",
     v4_set_profile_sync:"sincronizado ✓", v4_set_profile_local:"en este dispositivo",
     v4_set_appear:"Apariencia", v4_set_easy:"Para empezar fácil",
     v4_set_money:"Dinero",
@@ -254,25 +252,24 @@ const LANG = {
     f_note_row:"Nota", f_debt_row:"Es la cuota de una deuda", f_no:"No",
     f_adj_recibo:"Recibo", f_adj_deuda:"Deuda", f_adj_meta:"Meta", f_adj_retirada:"Retirada",
     f_receipt_row:"Paga un recibo", f_receipt_hint:"Elige el recibo que paga este cargo. Puedes deshacerlo.",
-    f_receipt_none:"Ningún recibo por pagar de ese mes encaja con este cargo.", f_receipt_diag:"Copiar datos para pedir ayuda",
-    f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si paga el recibo entero, aunque cambie el importe; si es una parte, cancela. Contará en el Plan, no en tu presupuesto.",
-    f_receipt_yes:"Confirmar pago completo", f_receipt_unlink:"Quitar del recibo",
-    f_receipt_cede:"Sustituye al cargo de {merchant} del {date}.",
+    f_receipt_none:"No hay recibos pendientes de ese mes que puedan vincularse a este cargo.", f_receipt_diag:"Copiar diagnóstico",
+    f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si este cargo paga el recibo completo, aunque el importe haya variado. Si es parcial, cancela. El importe previsto y el saldo se conservan; el cargo cuenta en el Plan, no en tu presupuesto.",
+    f_receipt_yes:"Confirmar pago completo", f_receipt_unlink:"Deshacer vínculo",
     f_receipt_possible_same:"Puede ser el mismo cargo que {name} del {date}", f_receipt_other_payment:"Es otro pago",
-    f_recibo_marca:"Es el cargo de tu recibo «{name}»: ya cuenta en el Plan y aquí no suma.", f_recibo_quiza:"Parece el cargo de tu recibo «{name}» y aquí no suma. ¿No lo es? Dilo y contará.", f_recibo_no:"No es este recibo", f_recibo_si:"Sí, es este recibo",
+    f_recibo_marca:"Es el cargo de tu recibo «{name}»: ya está contado en tu Plan y aquí no suma otra vez.", f_recibo_quiza:"Parece el cargo de tu recibo «{name}»: por eso aquí no suma otra vez. Si no lo es, dilo y contará como un gasto más.", f_recibo_no:"No es este recibo", f_recibo_si:"Sí, es este recibo",
     f_locked_toast:"El banco fija el importe, la cuenta y si entra o sale dinero. La categoría sí se puede corregir aquí.",
     f_withdraw_action:"Es una retirada de efectivo",
     f_withdraw_title:"¿Es una retirada de efectivo?",
-    f_withdraw_sub:"Estos {x} pasarán a Traspaso y no contarán como gasto. Tu efectivo no cambia.",
+    f_withdraw_sub:"Estos {x} pasarán a Traspaso y dejarán de contar como gasto. El importe y el origen bancario se conservan. No se sumará dinero al efectivo.",
     f_withdraw_ok:"Marcar como traspaso",
-    f_withdraw_pending:"Guardando la retirada…",
-    f_withdraw_done:"Traspaso: no cuenta como gasto.",f_traspaso_derivado:"Traspaso entre tus cuentas: no cuenta.",f_traspaso_no:"No es un traspaso",f_dividendo:"Dividendo reinvertido: entró y salió el mismo importe. No cuenta.",f_dividendo_no:"No es un dividendo",f_dividendo_sigue:"Vuelve a contar en {cat}", f_dividendo_si:"¿Es un dividendo reinvertido?",
-    f_withdraw_unconfirmed:"Puede que no se haya guardado",
-    f_withdraw_error:"Puede que no se haya guardado. Actualiza los movimientos y vuelve a intentarlo.",
-    f_withdraw_cash_limit:"Esto no suma en tu efectivo. Apúntalo a mano en Cartera.",
-    f_withdraw_receipt_blocked:"Este cargo paga un recibo. Primero toca «Quitar del recibo».",
-    f_withdraw_receipt_pending:"Espera a que se guarde la retirada.",
-    f_withdraw_receipt_undone:"Retirada guardada. Se ha quitado del recibo, que vuelve a estar por pagar.",
+    f_withdraw_pending:"Confirmando la retirada…",
+    f_withdraw_done:"Traspaso: no cuenta como gasto.",f_traspaso_derivado:"Traspaso entre tus cuentas: no cuenta.",f_traspaso_no:"No es un traspaso",
+    f_withdraw_unconfirmed:"Retirada sin confirmar",
+    f_withdraw_error:"No se ha confirmado el cambio. Sincroniza los movimientos y revisa la categoría antes de intentarlo otra vez.",
+    f_withdraw_cash_limit:"Esta retirada no suma dinero a Efectivo: aún no se puede confirmar una única suma entre móviles. Los apuntes manuales de efectivo siguen disponibles en Cartera.",
+    f_withdraw_receipt_blocked:"Para marcar esta retirada, deshaz primero el vínculo en Paga un recibo. Así se retira la confirmación también del otro móvil.",
+    f_withdraw_receipt_pending:"Espera a que termine la retirada antes de cambiar el vínculo del recibo.",
+    f_withdraw_receipt_undone:"Retirada confirmada. El vínculo que llegó durante la confirmación se ha deshecho y el recibo queda pendiente. Se compartirá al sincronizar.",
     f_fx_eq:"= {x} con el cambio del {date}", f_undo_deleted:"Gasto borrado", f_undo:"Deshacer",
     // Concepto del movimiento (petición del padre 2026-07-24: «solo salía el título y tenía que
     // ir al banco todo el rato para saber lo que era»).
@@ -329,7 +326,6 @@ const LANG = {
     av_que:"¿Qué pasa?", av_falta:"Falta un movimiento", av_sobra:"Sobra un movimiento", av_repetido:"Está repetido", av_importe:"Importe mal", av_ajeno:"Datos que no son míos", av_carga:"No carga", av_idea:"Una idea", av_otra:"Otra cosa",
     av_ph:"Cuéntalo si quieres…", av_sent:"✓ Enviado", av_saved:"Guardado. Se enviará en cuanto se pueda.", av_full:"No se pudo guardar: no queda sitio en este móvil.",
     av_mine:"Tus avisos", av_st_wait:"Pendiente de enviar", av_st_sent:"Enviado", av_st_fixed:"Arreglado en la versión {v}", av_ask:"¿Te va ya?", av_yes:"Sí", av_no:"No", av_va:"Te va", av_no_va:"Te sigue fallando",
-    av_r_dato:"Nos falta un dato. ¿Con qué banco te pasa?", av_r_sabido:"Ya lo sabemos: nos lo ha contado más gente.", av_r_ayuda:"Esto está explicado en la ayuda.", av_r_apuntada:"Apuntada. Si la pide más gente, la estudiamos.", av_r_no:"Por ahora no la vamos a hacer.", av_r_banco:"Tu banco no responde ahora. Prueba más tarde.", av_r_borrar:"Puedes borrar tu cuenta y tus datos desde Ajustes.", av_r_fuera:"Aquí solo vemos fallos e ideas de la app.", av_otro:"Otro", av_abrir_ayuda:"Abrir la ayuda", av_ir_ajustes:"Ir a Ajustes",
     wn_yours:"Tus apuntes", wn_close:"¡Entendido!",
     st_trnotif:"Un aviso por cada gasto apuntado", st_trnotif_hint:"Los de presupuesto llegan igual",
     st_tring:"Apuntar mis compras solas", st_tring_hint:"Trade Republic y Google Wallet de este móvil", st_tring_on:"✓ Listo · tus compras con la tarjeta de Trade Republic entrarán solas en esta cuenta", st_tring_off:"Apuntado de Trade Republic desactivado", st_tring_nornd:"✕ Este navegador no puede generar una clave segura · no se activa (mejor eso que una clave adivinable)", st_ios_shortcut:"Atajo de iPhone", st_ios_copy_url:"Copiar URL del Atajo", st_ios_copied:"URL copiada", st_ios_hint:"Pégala en el Atajo de iPhone para que tus compras con Apple Pay se apunten solas. Es personal: no la compartas.",
@@ -337,6 +333,7 @@ const LANG = {
     th_green:"Verde", th_dark:"Oscuro", th_light:"Claro", th_blue:"Azul", th_cyber:"Cyberpunk", cur_eur:"€ Euro", cur_usd:"$ Dólar", cur_gbp:"£ Libra", cur_chf:"CHF Franco suizo",
     rp_saved:"Informe guardado en Descargas",
     rp_saved_notif:"{f} · Toca para abrirlo", rp_saved_app:"Informe guardado. Toca el aviso para abrirlo.", rp_need_apk:"Para guardar el informe, actualiza la app.", ios_au_bio_on:"Activar Face ID, Touch ID o código",ios_au_bio_off:"Desactivar Face ID, Touch ID o código",ios_au_bio_en:"Bloqueo activado",ios_au_bio_dis:"Bloqueo desactivado",ios_lk_unlockbtn:"Desbloquear",ios_lk_nocode:"Pon un código en el dispositivo para desbloquear.",ios_bio_need:"Configura un código en el dispositivo para activar el bloqueo.",ios_tr_unavailable:"La conexión directa con Trade Republic no está disponible en iOS.",ios_bill:"Recibo",ios_instalment:"Cuota",ios_export:"Exportar mis datos",ios_shared:"Archivo compartido",ios_share_error:"No se ha podido compartir el archivo.",rp_share:"Compartir",
+    ob_haveacc:"Ya tengo cuenta · Iniciar sesión",
     // v4.6 — aportar a metas con banco + teclado propio
     gl_contribute_title:"Aportar a {name}", gl_contribute_from:"¿De qué banco sale?", gl_contribute_save:"Aportar {x}",
     // Accesibilidad
@@ -366,11 +363,11 @@ const LANG = {
     cur_jpy:"¥ Yen", cur_cad:"C$ Dólar canadiense", cur_aud:"A$ Dólar australiano", cur_cny:"¥ Yuan", cur_mxn:"$ Peso mexicano", cur_sek:"kr Corona sueca", cur_nok:"kr Corona noruega", cur_dkk:"kr Corona danesa", cur_pln:"zł Złoty", cur_brl:"R$ Real", cur_inr:"₹ Rupia", cur_try:"₺ Lira turca",
   },
   en:{
-    tr_monthly_title:"Monthly investment", tr_monthly_question:"Is this your monthly contribution?", tr_monthly_semantic:"Next ones with the same plan, account and amount, early in the month, are recognised on their own.", tr_monthly_confirm:"Confirm investment", tr_monthly_done:"Contribution confirmed.", tr_monthly_error:"It may not have been saved. Try again.",
-    f_incomeown_action:"This is a transfer between my accounts",f_incomeown_income:"Count as income",f_incomeown_income_hint:"Only this money in changes. Change the money out in its own details.",f_incomeown_peer:"Also mark the outgoing {amount} at {bank}",f_incomeown_done:"Incoming transaction marked as a transfer.",f_incomeown_income_done:"The incoming transaction counts as income.",f_incomeown_partial:"Money in saved; money out may not be. Try again.",
-    f_source_pending:"Saving change…",f_source_unconfirmed:"May not be saved",
-    f_source_save_error:"It may not have been saved. Try again.",f_source_refresh:"Update transactions",
-    f_owntransfer_title:"Did you send this to another account of yours?", f_owntransfer_sub:"{amount} came into {bank}. If it's your own money, this payment won't count as spending.", f_owntransfer_yes:"Yes, it is my money", f_owntransfer_no:"No, it is a payment", f_owntransfer_pending:"Saving your answer…", f_owntransfer_done:"Transfer confirmed. It no longer counts as spending.", f_owntransfer_rejected:"Saved. We won't ask again.", f_owntransfer_error:"It may not have been saved. Try again.",
+    tr_monthly_title:"Monthly investment", tr_monthly_question:"Is this your monthly contribution?", tr_monthly_semantic:"Confirm this contribution and recognize future payments for this exact plan, account and amount at the start of the month.", tr_monthly_confirm:"Confirm investment", tr_monthly_done:"Contribution confirmed.", tr_monthly_error:"The contribution could not be confirmed and saved. Try again.",
+    f_incomeown_action:"This is a transfer between my accounts",f_incomeown_income:"Count as income",f_incomeown_income_hint:"Only this incoming transaction changes; change the outgoing one in its own details.",f_incomeown_peer:"Also mark the outgoing {amount} at {bank}",f_incomeown_done:"Incoming transaction marked as a transfer.",f_incomeown_income_done:"The incoming transaction counts as income.",f_incomeown_partial:"Incoming saved; outgoing unconfirmed",
+    f_source_pending:"Saving change…",f_source_unconfirmed:"Change unconfirmed",
+    f_source_save_error:"Unconfirmed",f_source_refresh:"Refresh transactions",
+    f_owntransfer_title:"Did you send this to another account of yours?", f_owntransfer_sub:"There is an incoming {amount} at {bank}. Confirm only if it is the same money. The outgoing payment will no longer count as spending.", f_owntransfer_yes:"Yes, it is my money", f_owntransfer_no:"No, it is a payment", f_owntransfer_pending:"Saving your answer…", f_owntransfer_done:"Transfer confirmed. It no longer counts as spending.", f_owntransfer_rejected:"Saved. We will not ask about this outgoing payment again.", f_owntransfer_error:"Unconfirmed",
     mode_change_reopen:"Close and reopen the app to finish changing mode.",
     beta_review_intro:"Review new changes. Approving a batch does not publish it; delivery is checked separately.",
     notes_unavailable:"The updates could not be verified. Connect and try again.",
@@ -454,27 +451,11 @@ const LANG = {
     help_try_again:"Try again",
     help_unavailable:"OpenAI could not answer right now. Local help is still available.",
     help_unknown:"I am not sure. Choose a topic or say what you wanted to do.",
-    tq_abriendo:"Opening…", rp_otra:"The portfolio has changed. Create the image again.",
     help_wait:"Finding a guide…",
-    ch_calc:"Worked out on your phone from your transactions", ch_mirando:"Looking at your transactions…", ch_falla:"I could not work it out. Try again.", ch_miro:"I look at your transactions",
-    ch_que:"What do you want to know?", ch_escribe:"Type or dictate", ch_mas:"More help", ch_hoy:"today",
-    ch_q_dinero:"Where is my money going?", ch_q_llego:"Will I make it to the end of the month?", ch_q_semana:"What will I be charged this week?", ch_d_titulo:"Your spending",
-    ch_d_vacio:"There is no spending yet, so I cannot tell you where it goes.", ch_d_vacio_sub:"No spending yet", ch_d_est_sube:"Rising the most: {c}", ch_d_est_nada:"Nothing has gone up",
-    ch_d_est_pronto:"Too early to compare", ch_d_sube:"Your biggest rise: {c}. In {en}, {x} more than in {de}.", ch_d_nada:"Nothing went up between {de} and {en}. The most in {en}: {c}, {x}.", ch_d_pronto:"I do not have two full months yet to tell you what has gone up. The most in {en}: {c}, {x}.",
-    ch_d_ult:"Your last month with spending", ch_d_ultimo:"Your last month with spending is {en}. The most: {c}, {x}.", ch_d_sin:"No transactions from that month", ch_d_curso:"This month, up to day {d}", ch_d_medias:"Partial month, not compared", ch_d_base:"I compare from here", ch_d_enero:"How the year started", ch_l_ultimo:"For the last day", ch_l_apartado:"The {x} of bills still due is already set aside.", ch_manana:"tomorrow", ch_s_el:"on {d}", ch_s_num:"Two,Three,Four,Five,Six,Seven,Eight,Nine,Ten",
-    ch_d_mas:"{x} more than in {m}", ch_d_menos:"{x} less than in {m}", ch_d_igual:"Same as in {m}", ch_l_titulo:"What you have left",
-    ch_l_pasado:"Over your limit", ch_l_limite:"Out of a limit of {x}.", ch_l_sin:"I do not know: you have not set a spending limit.", ch_l_sin_sub:"Set it in Home and I will tell you how much you can spend a day.",
-    ch_l_est_no:"You will not make it", ch_l_no:"No: you are already {x} over your limit.", ch_l_todo:"Your whole limit is set aside: there is nothing left to spend.", ch_l_cero:"You have spent exactly your limit: nothing left.", ch_l_acaba:"Your cycle is ending. This is what you have left.",
-    ch_l_si:"Yes, if you spend {x} a day.", ch_l_ojo:"By your limit, yes, spending {x} a day at most.", ch_l_rojo:"Careful: {bank} would end up overdrawn.", ch_l_justo:"Just about: you will if you spend {x} a day at most.", ch_l_ritmo:"Not at this pace. To make it, {x} a day at most.", ch_l_dia:"One day left.",
-    ch_l_dias:"{n} days left.", ch_l_hasta:"{x} a day until {d}", ch_l_si_gastas:"At the start of the day, if you spend {x}", ch_s_titulo:"Next 7 days",
-    ch_s_lado:"{a} to {b}", ch_s_est0:"Nothing in sight", ch_s_est1:"One charge until {d}", ch_s_est:"{n} charges until {d}",
-    ch_s_uno:"One charge between now and {d}: {x}.", ch_s_van:"{n} charges between now and {d}: {x} in total.", ch_s_nada:"Nothing between now and {d}.", ch_s_sin:"I do not know: you have no bills or instalments yet.",
-    ch_s_sin_sub:"Add them in Plan and I will tell you what is coming.", ch_s_tarde1:"Also, one should have been charged already. It is in Plan.", ch_s_tarde:"Also, {n} should have been charged already. They are in Plan.", ch_s_sindia1:"One has no date and is not counted.",
-    ch_s_sindia:"{n} have no date and are not counted.",
 
     beta_group:"Review", beta_collapse:"Collapse", beta_expand:"Expand",
-    tab_dash:"Home", tab_gastos:"Spending", tab_plan:"Plan", tab_cartera:"Portfolio", tab_inv:"Investments", tab_patri:"Net worth", tab_compartido:"Shared",
-    tab_logros:"Achievements",
+    tab_dash:"Home", tab_gastos:"Spending", tab_plan:"Plan", tab_cartera:"Portfolio", tab_fijos:"Fixed", tab_inv:"Investments", tab_patri:"Net worth", tab_debt:"Debts", tab_compartido:"Shared",
+    tab_metas:"Goals", tab_logros:"Achievements",
     v4_hola:"Hi, {n}", v4_hola_anon:"Hi",
     v4_money_total:"All your money", v4_of_month:"of month",
     // INC-0810 en: patrimonio de ahora.
@@ -494,36 +475,36 @@ const LANG = {
     v4_nobud_t:"Set a monthly budget", v4_nobud_p:"Without a monthly cap there's no way to know what's left.", v4_nobud_cta:"Set a budget", v4_noup_row:"Your bills will show up here", v4_recent_first:"Log your first expense", v4_noup_cta:"Connect your bank", v4_nogoal_t:"Set a savings goal",
     v4_upcoming:"Upcoming", v4_upcoming_in:"In {mes}", v4_upcoming_in_v:"In {mes}", 
     v4_payment_pending:"To confirm",
-    v4_payment_pending_hint:"Doesn't count in what's left to pay.",
-    v4_payment_mixed_hint:"Transfers don't count in what's left to pay.",
+    v4_payment_pending_hint:"Not counted as pending.",
+    v4_payment_mixed_hint:"Only bills and installments are included in the amount left to pay.",
     v4_payment_all_except_one:"Everything paid, except {n} charge awaiting confirmation.", v4_payment_all_except:"Everything paid, except {n} charges awaiting confirmation.",
     v4_plan_transfers:"Planned transfers", f_link_unconfirmed:"{name} · unconfirmed",
     v4_charge_actual:"Charge {x}", v4_charge_expected:"Expected {x}",
-    v4_your_goals:"Your goals", v4_recent:"Latest activity",     v4_all:"See all ›", v4_plan_title:"Your plan this month", v4_plan_recibos:"Bills", v4_plan_deudas:"Debts", v4_plan_metas:"Goals",
+    v4_your_goals:"Your goals", v4_recent:"Latest activity",     v4_all:"See all ›", v4_plan_title:"Your month plan", v4_plan_recibos:"Bills", v4_plan_deudas:"Debts", v4_plan_metas:"Goals",
     v4_plan_left:"Still to pay in {month}",
     v4_plan_state_ok_h:"This month looks fine", v4_plan_state_warn_h:"Watch this month", v4_plan_state_bad_h:"This month falls short",
-    v4_plan_state_ok:"Bills paid from {bank}: {left}. On day {day} you'd have {min}, not counting your purchases.",
-    v4_plan_state_warn:"It's tight. Bills paid from {bank}: {left}. On day {day} you'd have {min}, not counting your purchases.", v4_plan_state_ok_noday:"Bills paid from {bank}: {left}. You'd have {min}, not counting your purchases.", v4_plan_state_warn_noday:"It's tight. Bills paid from {bank}: {left}. You'd have {min}, not counting your purchases.", v4_plan_state_left:"You still have {left} in bills.",
+    v4_plan_state_ok:"{left} in bills comes out of {bank}: on day {day} you'd drop to {min}, before day-to-day spending.",
+    v4_plan_state_warn:"{left} in bills comes out of {bank}: on day {day} you'd be left with {min}, before day-to-day spending.", v4_plan_state_ok_noday:"{left} in bills comes out of {bank}: you'd drop to {min}, before day-to-day spending.", v4_plan_state_warn_noday:"{left} in bills comes out of {bank}: you'd be left with {min}, before day-to-day spending.", v4_plan_state_left:"You still have {left} in bills.",
     v4_plan_state_all_paid:"You have already paid all bills this month; you have {x} in {bank}.",
     v4_plan_state_all_paid_nobank:"You have already paid all bills this month.",
     v4_plan_state_none:"No bills this month yet.",
     v4_plan_biggest:"Biggest charge: {name} · {amount}",
-    v4_aun_saldra:"Still to go out", v4_aun_saldra_empty:"Nothing left to pay this month.",
+    v4_aun_saldra:"Still to go out", v4_aun_saldra_empty:"Nothing left: no more bills go out this month.",
     v4_aun_entrara:"Still to come in",
     v4_paid_fold:"You already paid {n} bills · {amount}", v4_paid_fold_one:"You already paid 1 bill · {amount}",
     v4s_plan_left_title:"What you still have to pay", v4s_change_bills:"Change my bills",
-    v4s_row_from:"from {bank}", v4s_row_debt:"the {name} instalment", v4s_row_income:"into {bank}", v4s_row_to:"transfer to {bank}", v4s_row_invest:"to invest in {bank}",
+    v4s_row_from:"from {bank}", v4s_row_debt:"the {name} installment", v4s_row_income:"into {bank}", v4s_row_to:"moving to {bank}", v4s_row_invest:"setting aside to invest in {bank}",
     pr6_por_pagar:"To pay", pr6_ojo_ocultar:"Hide amounts", pr6_ojo_ver:"Show amounts",
     v4_ver_mas:"See more · {n}", v4_ver_menos:"See less",
     pr6_revisar:"To review", pr6_ya_pagados:"Already paid", pr6_todos:"All", pr6_ver_los:"See all {n}",
-    pr6_count:"{n} bills", pr6_count_one:"1 bill", pr6_count_week:"{n} this week", pr6_all_paid:"All paid", pr6_nada:"Nothing left to pay this month",
+    pr6_count:"{n} bills", pr6_count_one:"1 bill", pr6_count_week:"{n} this week", pr6_all_paid:"All paid", pr6_nada:"Nothing left this month",
     pr6_llega:"You're covered", pr6_falta:"Short {x}", pr6_no_llegado:"Hasn't arrived",
     pr6_hoy:"today", pr6_manana:"tomorrow", pr6_en_dias:"in {n} days", pr6_tocaba_ayer:"due yesterday", pr6_tocaba:"due {n} days ago",
     pr6_cargo_de:"charge from {bank}", pr6_se_cobra:"Charged on day {d} · {bank}", pr6_se_cobra_v:"Charged on day {d} · {bank}", pr6_este_ano:"This year {x}",
     pr6_ya_pagado_btn:"It's paid", pr6_no_es_este:"Not this bill", pr6_es_este:"Yes, it is", pr6_ya_llego:"It came: this is the charge", pr6_editar:"Edit",
     pr6_cual_cargo:"Which charge is it?", pr6_con_cual:"Which one paid it?", pr6_buscar_cargo:"Search by name or amount",
-    pr6_otros_cargos:"Other charges from {bank}", pr6_menos_cargos:"Fewer charges", pr6_sin_cargos:"No charges from {bank} this month", pr6_pend_banco:"Pending at the bank · you can pick it once confirmed",pr6_pend_tocar:"Pending at the bank · tap to mark it paid",pr6_sin_resultados:"Nothing matches “{q}”",
-    pr6_aun_no:"Not charged yet", pr6_marcar_a_mano:"I paid it another way", pr6_a_mano:"Marked by hand", pr6_a_mano_sub:"marked by hand", pr6_a_mano_toast:"{name} marked by hand", pr6_desmarcar:"Unmark", pr6_a_pagados_toast:"{name} moves to Already paid", pr6_undo_cambio:"Couldn't undo: it changed in the meantime", pr6_pagado_toast:"{name} paid", pr6_vuelve_toast:"{name} is back in To pay", pr6_revisar_toast:"{name} moves to To review", pr6_sin_cargo:"No bank charge", pr6_link_fail:"The charge wasn't linked. Try again.",
+    pr6_otros_cargos:"Other charges from {bank}", pr6_menos_cargos:"Fewer charges", pr6_sin_cargos:"No charges from {bank} this month", pr6_pend_banco:"Pending at the bank · you can pick it once confirmed",pr6_pend_tocar:"Pending at the bank · tap to mark it paid",pr6_sin_resultados:"Nothing matches «{q}»",
+    pr6_aun_no:"Not charged yet", pr6_marcar_a_mano:"I paid it another way", pr6_a_mano:"Marked by hand", pr6_a_mano_sub:"marked by hand", pr6_a_mano_toast:"{name} marked by hand", pr6_desmarcar:"Unmark", pr6_a_pagados_toast:"{name} moves to Already paid", pr6_undo_cambio:"Couldn't undo: it changed in the meantime", pr6_pagado_toast:"{name} paid", pr6_vuelve_toast:"{name} is back in To pay", pr6_revisar_toast:"{name} moves to To review", pr6_sin_cargo:"No bank charge", pr6_link_fail:"That charge couldn't be linked",
     pr6_fantasma:"Not charged for {n} months", pr6_ha_subido:"Up {x}", pr6_esperabas:"You expected {x}",
     pr6_nota_late:"Due on day {d} and not here yet", pr6_nota_diff:"Charged {x} · you expected {y}", pr6_nota_up:"Was {x}",
     pr6_solo_mes:"Just this month", pr6_desde_ahora:"From now on", pr6_actualizar:"Update price", pr6_sigue:"Still active",
@@ -535,7 +516,7 @@ const LANG = {
     pr6_llega_t:"Will it cover?", pr6_te_faltan:"short by", pr6_justo:"lowest on day {d}", pr6_justo_hoy:"lowest today", pr6_justo_sin:"lowest point",
     pr6_tienes_hoy:"You have today", pr6_faltan_recibos:"Bills to come", pr6_parte_otros:"Others' share", pr6_dia_n:"{name} · day {d}",
     pr6_pasa:"Move {x} to {bank} before the {d}", pr6_pasa_hoy:"Move {x} to {bank} today", pr6_pasa_sin:"Move {x} to {bank}",
-    pr6_enlazado_x:"Linked · {x}", pr6_enlazado:"Linked", pr6_enlazado_d:"Linked to the {d} charge", pr6_ver_deuda:"See in Debts", pr6_deuda_mas:"The bank charged {x} more than the instalment.", pr6_deuda_menos:"The bank charged {x} less than the instalment.", pr6_parcial:"Paid {a} of {b}", pr6_parcial_falta:"{c} to go", pr6_es_cuota:"Yes, it's the instalment", pr6_cuota_a:"Change instalment to {x}", pr6_cuota_a_t:"Change the instalment to {x}?", pr6_cuota_a_s:"The debt's total or term will change.", pr6_cuota_a_ok:"Change", pr6_deuda_sin_dia:"The instalment has no payment day.", pr6_deuda_sin_banco:"Not in the bank statement yet.",
+    pr6_enlazado_x:"Linked · {x}", pr6_enlazado:"Linked", pr6_enlazado_d:"Linked to the {d} charge", pr6_ver_deuda:"See in Debts", pr6_deuda_mas:"The bank charged {x} more than the payment.", pr6_deuda_menos:"The bank charged {x} less than the payment.", pr6_parcial:"Paid {a} of {b}", pr6_parcial_falta:"{c} to go", pr6_es_cuota:"Yes, it's the payment", pr6_cuota_a:"Change payment to {x}", pr6_cuota_a_t:"Change the payment to {x}?", pr6_cuota_a_s:"The debt's total or term will change.", pr6_cuota_a_ok:"Change", pr6_deuda_sin_dia:"The payment has no charge day.", pr6_deuda_sin_banco:"Not in the bank statement yet.",
     pr6_de_una_vez:"All at once", pr6_a_plazos:"In instalments", pr6_meses_n:"{n} months", pr6_meses:"Months", pr6_meses_min:"2 to 120 months", pr6_entrada:"Down payment", pr6_entrada_x:"Down payment {x}", pr6_cuota_hasta:"Interest-free, until {d}", pr6_al_mes:"{x}/mo", pr6_plazos_que:"What are you buying?", pr6_crear_deuda:"Create the debt", pr6_colchon:"Cushion after spending", pr6_colchon_de:"{bank} · min. {x}",
     pr6_si_gasto:"What if I spend…?", pr6_importe:"Amount", pr6_si_llega:"Covered · {x} left", pr6_no_llega:"Not covered · short {x}",
     pr6_entra_en:"goes into {bank}", pr6_dia:"day {d}", pr6_dia_menos:"One day earlier", pr6_dia_mas:"One day later",
@@ -564,7 +545,7 @@ const LANG = {
     g_cat_budget_clear:"Remove limit",
     v4_cartera_title:"Your portfolio", v4_cuentas:"Your accounts", v4_connect_accounts:"Connect accounts", v4_inversiones:"Your investments", v4_inv_positions:"{n} positions", v4_inv_position:"1 position",
     v4_sync_banks:"Sync banks", v4_sync_banks_done:"✓ Banks synced",
-    v4_sync_broker_ok:"📈 {b} up to date", v4_sync_broker_sin_efectivo:"{b}: cash not read, previous balance kept", v4_sync_brokers_ok:"📈 Brokers up to date", v4_sync_broker_exp:"⚠ {b}: session expired · reconnect in Settings → Banks", v4_tr_inv_exp:"⚠ Trade Republic investments: session expired", v4_tr_bk_exp:"⚠ Trade Republic account: needs reconnecting",
+    v4_sync_broker_ok:"📈 {b} up to date", v4_sync_broker_sin_efectivo:"{b}: cash not read, previous balance kept", v4_sync_brokers_ok:"📈 Brokers up to date", v4_sync_broker_exp:"⚠ {b}: session expired · reconnect in Settings → Banks",
     ap_bank:"Bank", ap_bank_none:"No bank", ap_date:"Date",
     cal_today:"Today", cal_prev:"Previous month", cal_next:"Next month",
     bk_soon_sub:"The bank asks to renew the consent every ~3 months. If it expires, balance and transactions stop updating.", bk_soon_cta:"Renew the {bank} consent",
@@ -574,7 +555,7 @@ const LANG = {
     bk_notif_one:"{bank} is asking for permission again · tap to see the warning",
     bk_notif_noacct:"{bank} is linked but has no accounts · tap to see the warning",
     bk_notif_n:"{n} banks need reconnecting · tap to see them",
-    bk_tr_notif_title:"Trade Republic investments disconnected",
+    bk_tr_notif_title:"Trade Republic is disconnected",
     bk_tr_notif_body:"The session expired · tap to see the warning in Portfolio",
     bk_issue_pending:"{bank} was left half-connected", bk_issue_pending_sub:"You started connecting it but the bank never granted permission, so it brings no balance and no transactions. Try again from here.", bk_notif_pending:"{bank} never finished connecting · tap to finish",
     bk_issue_corto:"{bank} was disconnected", bk_issue_corto_sub:"The renewal didn't finish: no balance or transactions until you reconnect it.", bk_noren:"Not renewed. It keeps working until {x}",
@@ -586,7 +567,7 @@ const LANG = {
     bk_tr_ob_sub:"Bank connection: brings your card purchases. Your positions and cash aren't affected.",
     bk_tr_ob_cta:"Renew the bank permission",
     bk_tr_ob_btn:"Renew",
-    ini_bank_issue_many:"{n} banks need attention", ini_bank_issue_cta:"Review", ses_cerrada:"You've been signed out", ses_cerrada_bancos:"Sign in again and your banks come back.", ses_entrar:"Sign in",
+    ini_bank_issue_many:"{n} banks need attention", ini_bank_issue_cta:"Review",
     v4_acc_locked:"Connected accounts get their balance from the bank; you can still change the name and role.",
     v4_sel_partial:"Selected", v4_edit_goods:"Edit assets",
     goods_add:"Add asset", goods_name:"Asset name", goods_value:"Value in euros", goods_home:"Home", goods_car:"Vehicle", goods_invalid:"Enter a name and a valid value with up to two decimal places.", goods_delete:"Delete asset", goods_delete_q:"Delete {name}?", goods_delete_sub:"It will no longer count towards net worth. Accounts and transactions are kept.",
@@ -594,44 +575,57 @@ const LANG = {
     v4_apuntar:"Add", v4_gasto:"Expense", v4_ingreso:"Income", 
     v4_apuntar_need:"Enter an amount 🙂", v4_apuntar_ok:"✓ Expense added", v4_apuntar_ok_in:"✓ Income added",
     v4_back:"Back",
+    
     v4_debts_ends:"done by {d}", v4_amort_now:"Pay down now",
     v4_debt_party_1:"🎉 {name}: LAST instalment this month ({x})!", v4_debt_party_sub:"After that, {x}/mo back in your pocket.",
     v4_goals_hero:"Saved in goals", v4_goal_new:"New savings goal",
+    v4_ob_skip:"Skip", v4_ob_title1:"Welcome",
+    v4_ob_sub1:"Your accounts, spending and debts in one place.",
+    v4_ob_c1t:"All of your money",
+    v4_ob_c1s:"Accounts, debts, goals and investments.",
+    v4_ob_c2t:"It logs itself",
+    v4_ob_c2s:"You pay and the alert logs itself.",
+    v4_ob_c2s_banco:"With an account, link your bank.",
+    v4_ob_c3t:"To decide with",
+    v4_ob_c3s:"Know if you can afford it.",
+    v4_ob_title2:"Log your spending",
+    v4_ob_sub2:"Tap + on Expenses and you're done.",
+    v4_ob_demo1:"Groceries", v4_ob_demo2:"Coffee",
+    v4_ob_start:"Start with {x} €/month",
     v4_set_profile_sync:"synced ✓", v4_set_profile_local:"on this device",
     v4_set_appear:"Look & feel", v4_set_easy:"Easy start",
     v4_set_money:"Money",
     v4_set_g_look:"How it looks", v4_set_g_money:"Money and banks", v4_set_g_data:"Data", v4_set_g_account:"Account and privacy",
     v4_set_tour:"See the tour",
    hv_copied:"Values copied", hv_copy_fail:"Could not copy",
-    v4_moved_cat:"Moved to {cat}", v4_cuota_confirmada:"Confirmed as the {name} instalment", 
+    v4_moved_cat:"Moved to {cat}", v4_cuota_confirmada:"Confirmed as the {name} payment", 
     v4_exp_del:"Delete", v4_exp_del_q:"Delete “{name}”?", v4_exp_del_sub:"You can recover it for 5 seconds.",
-    f_amount_aria:"Amount", f_concept_ph:"Add a description", f_cat:"Category",
+    f_amount_aria:"Amount", f_concept_ph:"Add what it was", f_cat:"Category",
     f_cat_all:"All ›", f_kb_done:"Done", f_cat_all_title:"All categories", f_meta_cash:"Cash", 
     f_cta_add:"Add {x}", f_cta_add_in:"Add income of {x}", f_autosaved:"Saved ✓", f_del:"Delete expense", f_del_in:"Delete income",
     f_note_row:"Note", f_debt_row:"It's a debt instalment", f_no:"No",
-    f_adj_recibo:"Bill", f_adj_deuda:"Debt", f_adj_meta:"Goal", f_adj_retirada:"Cash out",
+    f_adj_recibo:"Bill", f_adj_deuda:"Debt", f_adj_meta:"Goal", f_adj_retirada:"Withdrawal",
     f_receipt_row:"Pays a bill", f_receipt_hint:"Choose the bill this charge pays. You can undo it.",
-    f_receipt_none:"No bill left to pay that month matches this charge.", f_receipt_diag:"Copy details to get help",
-    f_receipt_confirm:"Confirm payment of {name}", f_receipt_confirm_sub:"Charge: {merchant} · {amount} · {bank} · {date}. Expected: {expected} · {planned}. Confirm only if it pays the whole bill, even if the amount changed; cancel if it's only part. It counts in the Plan, not your budget.",
-    f_receipt_yes:"Confirm full payment", f_receipt_unlink:"Remove from the bill",
-    f_receipt_cede:"Replaces the {merchant} charge of {date}.",
+    f_receipt_none:"No unpaid bills for that month can be linked to this charge.", f_receipt_diag:"Copy diagnostics",
+    f_receipt_confirm:"Confirm payment of {name}", f_receipt_confirm_sub:"Charge: {merchant} · {amount} · {bank} · {date}. Expected: {expected} · {planned}. Confirm only if this charge pays the full bill, even if the amount has changed. Cancel for a partial payment. The expected amount and balance stay unchanged; the charge counts in your Plan, not in your budget.",
+    f_receipt_yes:"Confirm full payment", f_receipt_unlink:"Undo link",
     f_receipt_possible_same:"This may be the same charge as {name} on {date}", f_receipt_other_payment:"It is another payment",
-    f_recibo_marca:"This is the charge for your bill “{name}”: it's in the Plan and not added here.", f_recibo_quiza:"Looks like the charge for your bill “{name}”, so it's not added. If it isn't, say so and it will count.", f_recibo_no:"Not this bill", f_recibo_si:"Yes, it’s this bill",
+    f_recibo_marca:"This is the charge for your bill “{name}”: it’s already counted in your Plan and isn’t added again here.", f_recibo_quiza:"This looks like the charge for your bill “{name}”, so it isn’t added again here. If it isn’t, say so and it will count as regular spending.", f_recibo_no:"Not this bill", f_recibo_si:"Yes, it’s this bill",
     f_locked_toast:"The bank sets the amount, account and money direction. You can correct the category here.",
     f_withdraw_action:"This is a cash withdrawal",
     f_withdraw_title:"Is this a cash withdrawal?",
-    f_withdraw_sub:"These {x} will become a Transfer and won't count as spending. Your cash doesn't change.",
+    f_withdraw_sub:"These {x} will be marked as Transfer and stop counting as spending. The amount and bank origin stay the same. No money will be added to cash.",
     f_withdraw_ok:"Mark as transfer",
-    f_withdraw_pending:"Saving the withdrawal…",
-    f_withdraw_done:"Transfer: does not count as spending.",f_traspaso_derivado:"Transfer between your accounts: not counted.",f_traspaso_no:"Not a transfer",f_dividendo:"Reinvested dividend: the same amount came in and went out. Not counted.",f_dividendo_no:"Not a dividend",f_dividendo_sigue:"Counts again in {cat}", f_dividendo_si:"Is it a reinvested dividend?",
-    f_withdraw_unconfirmed:"May not be saved",
-    f_withdraw_error:"It may not have been saved. Update your transactions and try again.",
-    f_withdraw_cash_limit:"This doesn't add to your cash. Add it by hand in Portfolio.",
-    f_withdraw_receipt_blocked:"This charge pays a bill. First tap “Remove from the bill”.",
-    f_withdraw_receipt_pending:"Wait until the withdrawal is saved.",
-    f_withdraw_receipt_undone:"Withdrawal saved. Removed from the bill, which is to pay again.",
+    f_withdraw_pending:"Confirming the withdrawal…",
+    f_withdraw_done:"Transfer: does not count as spending.",f_traspaso_derivado:"Transfer between your accounts: not counted.",f_traspaso_no:"Not a transfer",
+    f_withdraw_unconfirmed:"Withdrawal unconfirmed",
+    f_withdraw_error:"The change has not been confirmed. Sync transactions and check the category before trying again.",
+    f_withdraw_cash_limit:"This withdrawal does not add money to Cash: a single addition across phones cannot yet be confirmed. Manual cash entries remain available in Portfolio.",
+    f_withdraw_receipt_blocked:"To mark this withdrawal, first undo its link in Pays a bill. This also removes the confirmation from the other phone.",
+    f_withdraw_receipt_pending:"Wait for the withdrawal to finish before changing the bill link.",
+    f_withdraw_receipt_undone:"Withdrawal confirmed. The link that arrived during confirmation has been undone and the bill is pending. This will be shared on sync.",
     f_fx_eq:"= {x} at the rate from {date}", f_undo_deleted:"Expense deleted", f_undo:"Undo",
-    v4_exp_note:"Description", v4_exp_note_ph:"What it was for (e.g. Saturday dinner)",
+    v4_exp_note:"Note", v4_exp_note_ph:"What it was for (e.g. Saturday dinner)",
     v4_budget_sheet:"Your monthly budget", v4_budget_sheet_h:"Day-to-day only: groceries, eating out, treats. Bills are separate.",
     v4_budget_usar:"Use {x}", v4_budget_sug_s:"Pay {x}", v4_budget_sug_r:"bills {x}", v4_budget_sug_d:"debts {x}",
     desp_t:"I've saved you {x}", desp_s:"Left over once bills, debts, goals and savings are set aside", desp_mas:"The {x} you went over is already taken off", desp_tapa:"I can cover {x}", desp_falta:"You'll still be {x} over", desp_justo:"That leaves you right at the limit", desp_usar:"Use it", desp_linea:"Including the stash", desp_hecho:"{x} more to spend", desp_tapado:"{x} covered",
@@ -680,7 +674,6 @@ const LANG = {
     av_que:"What's wrong?", av_falta:"A transaction is missing", av_sobra:"There's one too many", av_repetido:"It's duplicated", av_importe:"Wrong amount", av_ajeno:"Data that isn't mine", av_carga:"It doesn't load", av_idea:"An idea", av_otra:"Something else",
     av_ph:"Add details if you like…", av_sent:"✓ Sent", av_saved:"Saved. It will be sent as soon as possible.", av_full:"Couldn't save it: this phone is out of space.",
     av_mine:"Your reports", av_st_wait:"Waiting to be sent", av_st_sent:"Sent", av_st_fixed:"Fixed in version {v}", av_ask:"Does it work now?", av_yes:"Yes", av_no:"No", av_va:"Works for you", av_no_va:"Still failing for you",
-    av_r_dato:"We need one detail. Which bank is it?", av_r_sabido:"We already know: others have told us too.", av_r_ayuda:"This is explained in the help section.", av_r_apuntada:"Noted. If more people ask for it, we'll look into it.", av_r_no:"We're not going to do it for now.", av_r_banco:"Your bank isn't responding right now. Try again later.", av_r_borrar:"You can delete your account and data in Settings.", av_r_fuera:"Here we only handle app problems and ideas.", av_otro:"Other", av_abrir_ayuda:"Open help", av_ir_ajustes:"Go to Settings",
     wn_yours:"Your notes", wn_close:"Got it!",
     st_trnotif:"A notification for each logged expense", st_trnotif_hint:"Budget alerts still arrive",
     st_tring:"Log my purchases automatically", st_tring_hint:"Trade Republic and Google Wallet on this phone", st_tring_on:"✓ Done · your Trade Republic card purchases will come in on their own into this account", st_tring_off:"Trade Republic logging turned off", st_tring_nornd:"✕ This browser can't generate a secure key · not enabling it (better than a guessable one)", st_ios_shortcut:"iPhone Shortcut", st_ios_copy_url:"Copy Shortcut URL", st_ios_copied:"URL copied", st_ios_hint:"Paste it into the iPhone Shortcut so your Apple Pay purchases are logged automatically. It's personal: don't share it.",
@@ -688,6 +681,7 @@ const LANG = {
     th_green:"Green", th_dark:"Dark", th_light:"Light", th_blue:"Blue", th_cyber:"Cyberpunk", cur_eur:"€ Euro", cur_usd:"$ Dollar", cur_gbp:"£ Pound", cur_chf:"CHF Swiss franc",
     rp_saved:"Report saved to Downloads",
     rp_saved_notif:"{f} · Tap to open", rp_saved_app:"Report saved. Tap the notification to open it.", rp_need_apk:"To save the report, update the app.", ios_au_bio_on:"Enable Face ID, Touch ID or passcode",ios_au_bio_off:"Disable Face ID, Touch ID or passcode",ios_au_bio_en:"Lock enabled",ios_au_bio_dis:"Lock disabled",ios_lk_unlockbtn:"Unlock",ios_lk_nocode:"Set up a device passcode to unlock.",ios_bio_need:"Set up a device passcode to enable the lock.",ios_tr_unavailable:"Direct connection to Trade Republic is unavailable on iOS.",ios_bill:"Bill",ios_instalment:"Instalment",ios_export:"Export my data",ios_shared:"File shared",ios_share_error:"Could not share the file.",rp_share:"Share",
+    ob_haveacc:"I already have an account · Sign in",
     gl_contribute_title:"Add to {name}", gl_contribute_from:"Which bank does it come from?", gl_contribute_save:"Add {x}",
     v4_set_a11y:"Accessibility",
     st_textsize:"Text size",
@@ -712,11 +706,11 @@ const LANG = {
     cur_jpy:"¥ Yen", cur_cad:"C$ Canadian dollar", cur_aud:"A$ Australian dollar", cur_cny:"¥ Yuan", cur_mxn:"$ Mexican peso", cur_sek:"kr Swedish krona", cur_nok:"kr Norwegian krone", cur_dkk:"kr Danish krone", cur_pln:"zł Złoty", cur_brl:"R$ Real", cur_inr:"₹ Rupee", cur_try:"₺ Turkish lira",
   },
   ca:{
-    tr_monthly_title:"Inversió mensual", tr_monthly_question:"És la teva aportació mensual?", tr_monthly_semantic:"Les pròximes del mateix pla, compte i import, a principi de mes, es reconeixeran soles.", tr_monthly_confirm:"Confirma la inversió", tr_monthly_done:"Aportació confirmada.", tr_monthly_error:"Potser no s'ha desat. Torna-ho a provar.",
-    f_incomeown_action:"És un traspàs entre els meus comptes",f_incomeown_income:"Compta com a ingrés",f_incomeown_income_hint:"Només canvia aquesta entrada. La sortida es canvia a la seva fitxa.",f_incomeown_peer:"Marca també la sortida de {amount} a {bank}",f_incomeown_done:"Entrada marcada com a traspàs.",f_incomeown_income_done:"L’entrada compta com a ingrés.",f_incomeown_partial:"Entrada desada. Potser la sortida no. Torna-ho a provar.",
-    f_source_pending:"Desant el canvi…",f_source_unconfirmed:"Potser no s'ha desat",
-    f_source_save_error:"Potser no s'ha desat. Torna-ho a provar.",f_source_refresh:"Actualitza els moviments",
-    f_owntransfer_title:"Ho vas enviar a un altre compte teu?", f_owntransfer_sub:"Han entrat {amount} a {bank}. Si són els teus mateixos diners, aquesta sortida no comptarà com a despesa.", f_owntransfer_yes:"Sí, són els meus diners", f_owntransfer_no:"No, és un pagament", f_owntransfer_pending:"Desant la teva resposta…", f_owntransfer_done:"Traspàs confirmat. Ja no compta com a despesa.", f_owntransfer_rejected:"Desat. No t'ho tornarem a preguntar.", f_owntransfer_error:"Potser no s'ha desat. Torna-ho a provar.",
+    tr_monthly_title:"Inversió mensual", tr_monthly_question:"És la teva aportació mensual?", tr_monthly_semantic:"Confirma aquesta aportació i reconeix les següents del mateix pla, compte i import a principi de mes.", tr_monthly_confirm:"Confirmar inversió", tr_monthly_done:"Aportació confirmada.", tr_monthly_error:"No s’ha pogut confirmar i desar l’aportació. Torna-ho a provar.",
+    f_incomeown_action:"És un traspàs entre els meus comptes",f_incomeown_income:"Comptar com a ingrés",f_incomeown_income_hint:"Només canvia aquesta entrada; la sortida es canvia des de la seva fitxa.",f_incomeown_peer:"Marcar també la sortida de {amount} a {bank}",f_incomeown_done:"Entrada marcada com a traspàs.",f_incomeown_income_done:"L’entrada compta com a ingrés.",f_incomeown_partial:"Entrada desada; sortida sense confirmar",
+    f_source_pending:"Desant el canvi…",f_source_unconfirmed:"Canvi sense confirmar",
+    f_source_save_error:"Sense confirmar",f_source_refresh:"Actualitzar moviments",
+    f_owntransfer_title:"Ho vas enviar a un altre compte teu?", f_owntransfer_sub:"Hi ha una entrada de {amount} a {bank}. Confirma només si són els mateixos diners. La sortida deixarà de comptar com a despesa.", f_owntransfer_yes:"Sí, són els meus diners", f_owntransfer_no:"No, és un pagament", f_owntransfer_pending:"Desant la teva resposta…", f_owntransfer_done:"Traspàs confirmat. Ja no compta com a despesa.", f_owntransfer_rejected:"Desat. No tornarem a preguntar-te per aquesta sortida.", f_owntransfer_error:"Sense confirmar",
     mode_change_reopen:"Tanca i torna a obrir l’app per acabar el canvi de mode.",
     beta_review_intro:"Revisa els canvis nous. Aprovar una tanda no la publica; l’entrega es comprova a part.",
     notes_unavailable:"No s’han pogut comprovar les novetats. Connecta i torna-ho a provar.",
@@ -800,27 +794,11 @@ const LANG = {
     help_try_again:"Tornar-ho a provar",
     help_unavailable:"OpenAI no ha pogut respondre ara. L’ajuda local continua disponible.",
     help_unknown:"No ho tinc clar. Tria un tema o explica què volies fer.",
-    tq_abriendo:"Obrint…", rp_otra:"Ha canviat la cartera. Torna a crear la imatge.",
     help_wait:"Cercant una guia…",
-    ch_calc:"Calculat al teu mòbil amb els teus moviments", ch_mirando:"Mirant els teus moviments…", ch_falla:"No ho he pogut calcular. Torna-ho a provar.", ch_miro:"Miro els teus moviments",
-    ch_que:"Què vols saber?", ch_escribe:"Escriu o dicta", ch_mas:"Més ajuda", ch_hoy:"avui",
-    ch_q_dinero:"En què se me'n van els diners?", ch_q_llego:"Arribo a final de mes?", ch_q_semana:"Què em cobren aquesta setmana?", ch_d_titulo:"Les teves despeses",
-    ch_d_vacio:"Encara no hi ha despeses apuntades, així que no et puc dir en què se te'n van.", ch_d_vacio_sub:"Encara sense despeses", ch_d_est_sube:"El que més puja: {c}", ch_d_est_nada:"No ha pujat res",
-    ch_d_est_pronto:"Encara és aviat per comparar", ch_d_sube:"El que més t'ha pujat: {c}. Entre {de} i {en}, {x} més.", ch_d_nada:"No ha pujat res entre {de} i {en}. El que més, {c}: {x} ({en}).", ch_d_pronto:"Encara no tinc dos mesos sencers per dir-te què ha pujat. El que més, {c}: {x} ({en}).",
-    ch_d_ult:"El teu últim mes amb despeses", ch_d_ultimo:"El teu últim mes amb despeses és {en}. El que més: {c}, {x}.", ch_d_sin:"Sense moviments d'aquell mes", ch_d_curso:"Aquest mes, fins al dia {d}", ch_d_medias:"Mes a mitges, no el comparo", ch_d_base:"Des d'aquí comparo", ch_d_enero:"Així va començar l'any", ch_l_ultimo:"Per a l'últim dia", ch_l_apartado:"Els {x} de rebuts que falten ja estan apartats.", ch_manana:"demà", ch_s_el:"{d}", ch_s_num:"Dos,Tres,Quatre,Cinc,Sis,Set,Vuit,Nou,Deu",
-    ch_d_mas:"{x} més respecte a {m}", ch_d_menos:"{x} menys respecte a {m}", ch_d_igual:"Igual respecte a {m}", ch_l_titulo:"El que et queda",
-    ch_l_pasado:"T'has passat", ch_l_limite:"D'un límit de {x}.", ch_l_sin:"No ho sé: no tens posat un límit de despesa.", ch_l_sin_sub:"Posa'l a Inici i et dic quant pots gastar al dia.",
-    ch_l_est_no:"No hi arribes", ch_l_no:"No: ja t'has passat {x} del teu límit.", ch_l_todo:"Tens tot el límit apartat: no queda res per gastar.", ch_l_cero:"Has gastat just el teu límit: ja no et queda res.", ch_l_acaba:"El teu cicle s'acaba ja. Això és el que et queda.",
-    ch_l_si:"Sí, si gastes {x} al dia.", ch_l_ojo:"Pel teu límit sí, gastant {x} al dia com a molt.", ch_l_rojo:"Compte: {bank} acabaria en números vermells.", ch_l_justo:"Just: hi arribes si gastes {x} al dia com a molt.", ch_l_ritmo:"A aquest ritme, no. Per arribar-hi, {x} al dia com a molt.", ch_l_dia:"Queda un dia.",
-    ch_l_dias:"Queden {n} dies.", ch_l_hasta:"{x} al dia fins al {d}", ch_l_si_gastas:"En començar el dia, si gastes {x}", ch_s_titulo:"Propers 7 dies",
-    ch_s_lado:"del {a} al {b}", ch_s_est0:"Res a la vista", ch_s_est1:"Un càrrec fins {d}", ch_s_est:"{n} càrrecs fins {d}",
-    ch_s_uno:"Un càrrec d'aquí a {d}: {x}.", ch_s_van:"{n} càrrecs d'aquí a {d}: {x} en total.", ch_s_nada:"Res d'aquí a {d}.", ch_s_sin:"No ho sé: encara no tens rebuts ni quotes apuntats.",
-    ch_s_sin_sub:"Apunta'ls a Pla i t'aviso del que ve.", ch_s_tarde1:"A part, un ja s'hauria d'haver cobrat. És a Pla.", ch_s_tarde:"A part, {n} ja s'haurien d'haver cobrat. Són a Pla.", ch_s_sindia1:"Un no té dia posat i no el compto.",
-    ch_s_sindia:"{n} no tenen dia posat i no els compto.",
 
     beta_group:"Revisió", beta_collapse:"Plegar", beta_expand:"Desplegar",
-    tab_dash:"Inici", tab_gastos:"Despeses", tab_plan:"Pla", tab_cartera:"Cartera", tab_inv:"Inversions", tab_patri:"Patrimoni", tab_compartido:"Compartit",
-    tab_logros:"Assoliments",
+    tab_dash:"Inici", tab_gastos:"Despeses", tab_plan:"Pla", tab_cartera:"Cartera", tab_fijos:"Fixes", tab_inv:"Inversions", tab_patri:"Patrimoni", tab_debt:"Deutes", tab_compartido:"Compartit",
+    tab_metas:"Metes", tab_logros:"Assoliments",
     v4_hola:"Hola, {n}", v4_hola_anon:"Hola",
     v4_money_total:"Els teus diners en total", v4_of_month:"del mes",
     // INC-0810 ca: patrimonio de ahora.
@@ -840,61 +818,61 @@ const LANG = {
     v4_nobud_t:"Posa-li un pressupost", v4_nobud_p:"Sense un límit al mes no es pot saber quant et queda.", v4_nobud_cta:"Posa-li un pressupost", v4_noup_row:"Els teus rebuts sortiran aquí", v4_recent_first:"Apunta la primera despesa", v4_noup_cta:"Connecta el teu banc", v4_nogoal_t:"Posa't un objectiu d'estalvi",
     v4_upcoming:"Pròxims càrrecs", v4_upcoming_in:"Al {mes}", v4_upcoming_in_v:"A l'{mes}", 
     v4_payment_pending:"Per confirmar",
-    v4_payment_pending_hint:"No suma en el que queda per pagar.",
-    v4_payment_mixed_hint:"Els traspassos no sumen en el que queda per pagar.",
+    v4_payment_pending_hint:"No compta en el pendent.",
+    v4_payment_mixed_hint:"Només els rebuts i les quotes se sumen al que queda per pagar.",
     v4_payment_all_except_one:"Tot pagat, excepte {n} càrrec per confirmar.", v4_payment_all_except:"Tot pagat, excepte {n} càrrecs per confirmar.",
     v4_plan_transfers:"Traspassos previstos", f_link_unconfirmed:"{name} · sense confirmar",
     v4_charge_actual:"Càrrec {x}", v4_charge_expected:"Previst {x}",
     v4_your_goals:"Les teves metes", v4_recent:"Últims moviments",     v4_all:"Veure-ho tot ›", v4_plan_title:"El teu pla del mes", v4_plan_recibos:"Rebuts", v4_plan_deudas:"Deutes", v4_plan_metas:"Metes",
     v4_plan_left:"Queda per pagar al {month}",
     v4_plan_state_ok_h:"Aquest mes va bé", v4_plan_state_warn_h:"Compte aquest mes", v4_plan_state_bad_h:"Aquest mes es queda curt",
-    v4_plan_state_ok:"Rebuts que surten de {bank}: {left}. El dia {day} et quedarien {min}, sense comptar les teves compres.",
-    v4_plan_state_warn:"Vas just. Rebuts que surten de {bank}: {left}. El dia {day} et quedarien {min}, sense comptar les teves compres.", v4_plan_state_ok_noday:"Rebuts que surten de {bank}: {left}. Et quedarien {min}, sense comptar les teves compres.", v4_plan_state_warn_noday:"Vas just. Rebuts que surten de {bank}: {left}. Et quedarien {min}, sense comptar les teves compres.", v4_plan_state_left:"Et queden {left} de rebuts.",
+    v4_plan_state_ok:"{left} de rebuts surten de {bank}: el dia {day} baixaries a {min}, sense comptar el dia a dia.",
+    v4_plan_state_warn:"{left} de rebuts surten de {bank}: el dia {day} et quedaries en {min}, sense comptar el dia a dia.", v4_plan_state_ok_noday:"{left} de rebuts surten de {bank}: baixaries a {min}, sense comptar el dia a dia.", v4_plan_state_warn_noday:"{left} de rebuts surten de {bank}: et quedaries en {min}, sense comptar el dia a dia.", v4_plan_state_left:"Et queden {left} de rebuts.",
     v4_plan_state_all_paid:"Ja has pagat tots els rebuts d'aquest mes; tens {x} a {bank}.",
     v4_plan_state_all_paid_nobank:"Ja has pagat tots els rebuts d'aquest mes.",
     v4_plan_state_none:"Encara no hi ha rebuts aquest mes.",
     v4_plan_biggest:"El càrrec més gran: {name} · {amount}",
-    v4_aun_saldra:"El que encara sortirà", v4_aun_saldra_empty:"Res per pagar aquest mes.",
+    v4_aun_saldra:"El que encara sortirà", v4_aun_saldra_empty:"Res pendent: aquest mes ja no surt cap rebut.",
     v4_aun_entrara:"El que encara entrarà",
     v4_paid_fold:"Ja has pagat {n} rebuts · {amount}", v4_paid_fold_one:"Ja has pagat 1 rebut · {amount}",
     v4s_plan_left_title:"El que et queda per pagar", v4s_change_bills:"Canviar els meus rebuts",
-    v4s_row_from:"surt de {bank}", v4s_row_debt:"la quota de {name}", v4s_row_income:"t'entra a {bank}", v4s_row_to:"traspàs a {bank}", v4s_row_invest:"per invertir a {bank}",
+    v4s_row_from:"surt de {bank}", v4s_row_debt:"la quota de {name}", v4s_row_income:"t'entra a {bank}", v4s_row_to:"el que passes a {bank}", v4s_row_invest:"el que apartes per invertir a {bank}",
     pr6_por_pagar:"Per pagar", pr6_ojo_ocultar:"Amagar imports", pr6_ojo_ver:"Mostrar imports",
-    v4_ver_mas:"Mostra'n més · {n}", v4_ver_menos:"Mostra'n menys",
-    pr6_revisar:"Per revisar", pr6_ya_pagados:"Ja pagats", pr6_todos:"Tots", pr6_ver_los:"Mostra'ls tots ({n})",
-    pr6_count:"{n} rebuts", pr6_count_one:"1 rebut", pr6_count_week:"{n} aquesta setmana", pr6_all_paid:"Tot pagat", pr6_nada:"Res per pagar aquest mes",
-    pr6_llega:"En tens prou", pr6_falta:"Falten {x}", pr6_no_llegado:"No ha arribat",
+    v4_ver_mas:"Veure més · {n}", v4_ver_menos:"Veure menys",
+    pr6_revisar:"Per revisar", pr6_ya_pagados:"Ja pagats", pr6_todos:"Tots", pr6_ver_los:"Veure'ls tots ({n})",
+    pr6_count:"{n} rebuts", pr6_count_one:"1 rebut", pr6_count_week:"{n} aquesta setmana", pr6_all_paid:"Tot pagat", pr6_nada:"Res pendent aquest mes",
+    pr6_llega:"T'arriba", pr6_falta:"Falten {x}", pr6_no_llegado:"No ha arribat",
     pr6_hoy:"avui", pr6_manana:"demà", pr6_en_dias:"d'aquí a {n} dies", pr6_tocaba_ayer:"tocava ahir", pr6_tocaba:"tocava fa {n} dies",
     pr6_cargo_de:"càrrec de {bank}", pr6_se_cobra:"Es cobra el {d} · {bank}", pr6_se_cobra_v:"Es cobra l'{d} · {bank}", pr6_este_ano:"Aquest any {x}",
-    pr6_ya_pagado_btn:"Ja està pagat", pr6_no_es_este:"No és aquest rebut", pr6_es_este:"Sí, és aquest", pr6_ya_llego:"Ja ha arribat: és aquest càrrec", pr6_editar:"Edita",
+    pr6_ya_pagado_btn:"Ja està pagat", pr6_no_es_este:"No és aquest rebut", pr6_es_este:"Sí, és aquest", pr6_ya_llego:"Ja ha arribat: és aquest càrrec", pr6_editar:"Editar",
     pr6_cual_cargo:"Quin és el càrrec?", pr6_con_cual:"Amb quin es va pagar?", pr6_buscar_cargo:"Cerca per nom o import",
     pr6_otros_cargos:"Altres càrrecs de {bank}", pr6_menos_cargos:"Menys càrrecs", pr6_sin_cargos:"Sense càrrecs de {bank} aquest mes", pr6_pend_banco:"Pendent del banc · el podràs triar quan es confirmi",pr6_pend_tocar:"Pendent del banc · toca'l per donar-lo per pagat",pr6_sin_resultados:"Res amb «{q}»",
-    pr6_aun_no:"Encara no s'ha cobrat", pr6_marcar_a_mano:"Ho vaig pagar d'una altra manera", pr6_a_mano:"Marcat a mà", pr6_a_mano_sub:"marcat a mà", pr6_a_mano_toast:"{name} marcat a mà", pr6_desmarcar:"Desmarca", pr6_a_pagados_toast:"{name} passa a Ja pagats", pr6_undo_cambio:"No s'ha pogut desfer: ha canviat mentrestant", pr6_pagado_toast:"{name} pagat", pr6_vuelve_toast:"{name} torna a Per pagar", pr6_revisar_toast:"{name} passa a Per revisar", pr6_sin_cargo:"Sense càrrec del banc", pr6_link_fail:"No s'ha unit el càrrec. Torna-ho a provar.",
+    pr6_aun_no:"Encara no s'ha cobrat", pr6_marcar_a_mano:"Ho vaig pagar d'una altra manera", pr6_a_mano:"Marcat a mà", pr6_a_mano_sub:"marcat a mà", pr6_a_mano_toast:"{name} marcat a mà", pr6_desmarcar:"Desmarcar", pr6_a_pagados_toast:"{name} passa a Ja pagats", pr6_undo_cambio:"No s'ha pogut desfer: ha canviat mentrestant", pr6_pagado_toast:"{name} pagat", pr6_vuelve_toast:"{name} torna a Per pagar", pr6_revisar_toast:"{name} passa a Per revisar", pr6_sin_cargo:"Sense càrrec del banc", pr6_link_fail:"No s'ha pogut enllaçar aquest càrrec",
     pr6_fantasma:"Fa {n} mesos que no es cobra", pr6_ha_subido:"Ha pujat {x}", pr6_esperabas:"Esperaves {x}",
     pr6_nota_late:"Tocava el {d} i no ha arribat", pr6_nota_diff:"Ha cobrat {x} · esperaves {y}", pr6_nota_up:"Abans {x}",
-    pr6_solo_mes:"Només aquest mes", pr6_desde_ahora:"A partir d'ara", pr6_actualizar:"Actualitza el preu", pr6_sigue:"Segueix actiu",
-    pr6_ya_no:"Ja no el tinc", pr6_seguro_borrar:"Segur? Esborra", pr6_baja:"Com donar-te de baixa de {name}",
+    pr6_solo_mes:"Només aquest mes", pr6_desde_ahora:"A partir d'ara", pr6_actualizar:"Actualitzar preu", pr6_sigue:"Segueix actiu",
+    pr6_ya_no:"Ja no el tinc", pr6_seguro_borrar:"Segur? Esborrar", pr6_baja:"Com donar-te de baixa de {name}",
     pr6_manana_btn:"Recorda-m'ho demà", pr6_manana_toast:"{name}: t'ho recordo demà",
-    pr6_pausar:"Pausa", pr6_hasta:"Fins a {m}", pr6_reanudar:"Reprèn", pr6_pausado_hasta:"pausat fins a {m}", pr6_este_mes_no:"aquest mes no",
+    pr6_pausar:"Pausar", pr6_hasta:"Fins a {m}", pr6_reanudar:"Reprendre", pr6_pausado_hasta:"pausat fins a {m}", pr6_este_mes_no:"aquest mes no",
     pr6_pausado_toast:"{name} pausat fins a {m}", pr6_pausa_mes_toast:"{name}: aquest mes no", pr6_reanudado_toast:"{name} reprès",
     pr6_precio_toast:"{name}: ara {x}",
-    pr6_llega_t:"En tens prou?", pr6_te_faltan:"et falten", pr6_justo:"el més just, el {d}", pr6_justo_hoy:"el més just, avui", pr6_justo_sin:"el més just",
+    pr6_llega_t:"T'arriba?", pr6_te_faltan:"et falten", pr6_justo:"el més just, el {d}", pr6_justo_hoy:"el més just, avui", pr6_justo_sin:"el més just",
     pr6_tienes_hoy:"Tens avui", pr6_faltan_recibos:"Rebuts que falten", pr6_parte_otros:"Part d'altres", pr6_dia_n:"{name} · dia {d}",
     pr6_pasa:"Passa {x} a {bank} abans del {d}", pr6_pasa_hoy:"Passa {x} a {bank} avui", pr6_pasa_sin:"Passa {x} a {bank}",
-    pr6_enlazado_x:"Unit · {x}", pr6_enlazado:"Unit", pr6_enlazado_d:"Unit al càrrec del {d}", pr6_ver_deuda:"Mostra-ho a Deutes", pr6_deuda_mas:"El banc va cobrar {x} més que la quota.", pr6_deuda_menos:"El banc va cobrar {x} menys que la quota.", pr6_parcial:"Pagat {a} de {b}", pr6_parcial_falta:"en falten {c}", pr6_es_cuota:"Sí, és la quota", pr6_cuota_a:"Canvia la quota a {x}", pr6_cuota_a_t:"Vols canviar la quota a {x}?", pr6_cuota_a_s:"Canvia el total o el termini del deute.", pr6_cuota_a_ok:"Canvia", pr6_deuda_sin_dia:"La quota no té dia de càrrec.", pr6_deuda_sin_banco:"Encara no és a l'extracte del banc.",
+    pr6_enlazado_x:"Enllaçat · {x}", pr6_enlazado:"Enllaçat", pr6_enlazado_d:"Enllaçat al càrrec del {d}", pr6_ver_deuda:"Veure a Deutes", pr6_deuda_mas:"El banc va cobrar {x} més que la quota.", pr6_deuda_menos:"El banc va cobrar {x} menys que la quota.", pr6_parcial:"Pagat {a} de {b}", pr6_parcial_falta:"en falten {c}", pr6_es_cuota:"Sí, és la quota", pr6_cuota_a:"Canviar la quota a {x}", pr6_cuota_a_t:"Canviar la quota a {x}?", pr6_cuota_a_s:"Canvia el total o el termini del deute.", pr6_cuota_a_ok:"Canviar", pr6_deuda_sin_dia:"La quota no té dia de cobrament.", pr6_deuda_sin_banco:"Encara no és a l'extracte del banc.",
     pr6_de_una_vez:"D'un cop", pr6_a_plazos:"A terminis", pr6_meses_n:"{n} mesos", pr6_meses:"Mesos", pr6_meses_min:"De 2 a 120 mesos", pr6_entrada:"Entrada", pr6_entrada_x:"Entrada {x}", pr6_cuota_hasta:"Sense interessos, fins a {d}", pr6_al_mes:"{x}/mes", pr6_plazos_que:"Què compres?", pr6_crear_deuda:"Crear el deute", pr6_colchon:"Coixí després de la despesa", pr6_colchon_de:"{bank} · mín. {x}",
-    pr6_si_gasto:"I si gasto…?", pr6_importe:"Import", pr6_si_llega:"N'hi ha prou · et queden {x}", pr6_no_llega:"No n'hi ha prou · falten {x}",
+    pr6_si_gasto:"I si gasto…?", pr6_importe:"Import", pr6_si_llega:"Arriba · et queden {x}", pr6_no_llega:"No arriba · falten {x}",
     pr6_entra_en:"entra a {bank}", pr6_dia:"dia {d}", pr6_dia_menos:"Un dia abans", pr6_dia_mas:"Un dia després",
     pr6_sin_restar:"Pagat, encara sense restar del saldo", pr6_ya_restado:"Sense cobrar, ja restat del saldo", pr6_fresh_now:"saldo d'ara", pr6_fresh_min:"saldo de fa {n} min", pr6_fresh_h:"saldo de fa {n} h", pr6_fresh_ayer:"saldo d'ahir", pr6_fresh_d:"saldo de fa {n} dies", pr6_fresh_fecha:"saldo del {x}",
     // Pla › Rebuts v6, tanda 6: resum del mes tancat, vista del mes següent i primer ús.
-    pr6c_titulo:"{mes} tancat", pr6c_total:"{x} en rebuts", pr6c_vs:"{d} respecte a {mes}", pr6c_vs_sin_datos:"Respecte a {mes}: sense dades {largo}", pr6c_vs_sin_recibos:"Respecte a {mes}: sense rebuts {largo}", pr6c_igual:"igual que {mes}",
+    pr6c_titulo:"{mes} tancat", pr6c_total:"{x} en rebuts", pr6c_vs:"{d} vs. {mes}", pr6c_vs_sin_datos:"vs. {mes}: sense dades {largo}", pr6c_vs_sin_recibos:"vs. {mes}: sense rebuts {largo}", pr6c_igual:"igual que {mes}",
     pr6c_sube:"{name}, més que {mes}", pr6c_subio:"{name} ha pujat", pr6c_bajo:"{name} ha baixat", pr6c_no_llegaron:"Rebuts que no han arribat", pr6c_cerrar:"Tanca el resum",
     pr6_se_van:"Previst · {month}", pr6_nada_sig:"Res previst per a {month}",
-    pr6_onb_n:"{n} càrrecs que es repeteixen", pr6_onb_1:"1 càrrec que es repeteix", pr6_onb_en:"a {x}", pr6_onb_vacio:"Encara no tens rebuts", pr6_empezar:"Comença", pr6_add_vacio:"Afegeix un rebut",
+    pr6_onb_n:"{n} càrrecs que es repeteixen", pr6_onb_1:"1 càrrec que es repeteix", pr6_onb_en:"a {x}", pr6_onb_vacio:"Encara no tens rebuts", pr6_empezar:"Comença", pr6_add_vacio:"Afegir un rebut",
     pr6_imp_t:"{n} de {m} són rebuts", pr6_imp_quitar:"Treu-los tots", pr6_imp_marcar:"Marca'ls tots", pr6_imp_add:"Afegeix {n} rebuts", pr6_imp_add1:"Afegeix 1 rebut", pr6_imp_ninguno:"Cap",
     pr6_imp_toast:"{n} rebuts afegits", pr6_imp_toast1:"1 rebut afegit",
     // Pla › Rebuts v6, tanda 4: afegir i editar per passos (SPEC §7).
-    rp4_t_name:"Quin rebut és?", rp4_name_ph:"Netflix, llum, lloguer…", rp4_visto:"Vist al teu banc", rp4_dia:"dia", rp4_dup:"Ja tens «{name}»", rp4_dup_dia:"{x} el dia {d}", rp4_dup_ver:"Obre'l", pr6_cuota:"quota",
+    rp4_t_name:"Quin rebut és?", rp4_name_ph:"Netflix, llum, lloguer…", rp4_visto:"Vist al teu banc", rp4_dia:"dia", rp4_dup:"Ja tens «{name}»", rp4_dup_dia:"{x} el dia {d}", rp4_dup_ver:"Veure’l", pr6_cuota:"quota",
     rp4_t_amount:"Quant és?", rp4_variable:"Canvia cada mes", rp4_t_when:"Quan es cobra?", rp4_once:"Només una vegada", rp4_split:"En diversos pagaments",
     rp4_otro_pago:"Un altre pagament", rp4_quitar_pago:"Treu aquest pagament", rp4_dia_menos:"Un dia abans", rp4_dia_mas:"Un dia després", rp4_dia_n:"dia {d}",
     rp4_importe_pago:"Import del pagament {n}", rp4_t_account:"De quin compte surt?", rp4_t_sum:"Tot bé?", rp4_t_edit:"Edita el rebut",
@@ -907,10 +885,10 @@ const LANG = {
     v4_gastos_title:"Les teves despeses",
     v4_gastos_cat_limit:"límit {x}",
     g_cat_budget_title:"Límit a {cat}", g_cat_budget_sub:"Orientatiu: no canvia el pressupost. Buit o 0 = sense límit.",
-    g_cat_budget_clear:"Treu el límit",
+    g_cat_budget_clear:"Treure límit",
     v4_cartera_title:"La teva cartera", v4_cuentas:"Els teus comptes", v4_connect_accounts:"Connectar comptes", v4_inversiones:"Les teves inversions", v4_inv_positions:"{n} posicions", v4_inv_position:"1 posició",
     v4_sync_banks:"Sincronitza els bancs", v4_sync_banks_done:"✓ Bancs sincronitzats",
-    v4_sync_broker_ok:"📈 {b} al dia", v4_sync_broker_sin_efectivo:"{b}: efectiu no llegit, es conserva l'anterior", v4_sync_brokers_ok:"📈 Brokers al dia", v4_sync_broker_exp:"⚠ {b}: sessió caducada · reconnecta a Configuració → Bancs", v4_tr_inv_exp:"⚠ Inversions de Trade Republic: sessió caducada", v4_tr_bk_exp:"⚠ Compte de Trade Republic: cal reconnectar-lo",
+    v4_sync_broker_ok:"📈 {b} al dia", v4_sync_broker_sin_efectivo:"{b}: efectiu no llegit, es conserva l'anterior", v4_sync_brokers_ok:"📈 Brokers al dia", v4_sync_broker_exp:"⚠ {b}: sessió caducada · reconnecta a Configuració → Bancs",
     ap_bank:"Banc", ap_bank_none:"Sense banc", ap_date:"Data",
     cal_today:"Avui", cal_prev:"Mes anterior", cal_next:"Mes següent",
     bk_soon_sub:"El banc demana renovar el permís cada ~3 mesos. Si caduca, el saldo i els moviments deixen d’actualitzar-se.", bk_soon_cta:"Renova el permís de {bank}",
@@ -920,7 +898,7 @@ const LANG = {
     bk_notif_one:"{bank} demana permís altra vegada · toca per veure l'avís",
     bk_notif_noacct:"{bank} està enllaçat però sense comptes · toca per veure l'avís",
     bk_notif_n:"{n} bancs necessiten que els reconnectis · toca per veure'ls",
-    bk_tr_notif_title:"Inversions de Trade Republic desconnectades",
+    bk_tr_notif_title:"Trade Republic està desconnectat",
     bk_tr_notif_body:"La sessió ha caducat · toca per veure l'avís a Cartera",
     bk_issue_pending:"{bank} es va quedar a mig connectar", bk_issue_pending_sub:"Vas començar a connectar-lo però el banc no va arribar a donar el permís, així que no porta ni saldo ni moviments. Torna-ho a provar des d'aquí.", bk_notif_pending:"{bank} no va arribar a connectar-se · toca per acabar",
     bk_issue_corto:"{bank} s'ha desconnectat", bk_issue_corto_sub:"La renovació no va arribar a acabar: no porta saldo ni moviments fins que el reconnectis.", bk_noren:"No s'ha renovat. Continua funcionant fins al dia {x}",
@@ -932,7 +910,7 @@ const LANG = {
     bk_tr_ob_sub:"Connexió de banc: porta les compres amb targeta. No afecta les posicions ni l'efectiu.",
     bk_tr_ob_cta:"Renovar el permís del banc",
     bk_tr_ob_btn:"Renova",
-    ini_bank_issue_many:"{n} bancs necessiten atenció", ini_bank_issue_cta:"Revisa", ses_cerrada:"S'ha tancat la teva sessió", ses_cerrada_bancos:"Torna a entrar i els teus bancs tornen.", ses_entrar:"Entra",
+    ini_bank_issue_many:"{n} bancs necessiten atenció", ini_bank_issue_cta:"Revisa",
     v4_acc_locked:"El saldo dels comptes connectats el porta el banc sol; el nom i el rol sí que els pots canviar.",
     v4_sel_partial:"Seleccionat", v4_edit_goods:"Edita els béns",
     goods_add:"Afegeix un bé", goods_name:"Nom del bé", goods_value:"Valor en euros", goods_home:"Habitatge", goods_car:"Vehicle", goods_invalid:"Escriu un nom i un valor vàlid, amb fins a dos decimals.", goods_delete:"Esborra el bé", goods_delete_q:"Vols esborrar {name}?", goods_delete_sub:"Deixarà de comptar en el patrimoni. No s'esborren comptes ni moviments.",
@@ -940,9 +918,23 @@ const LANG = {
     v4_apuntar:"Apuntar", v4_gasto:"Despesa", v4_ingreso:"Ingrés", 
     v4_apuntar_need:"Posa un import 🙂", v4_apuntar_ok:"✓ Despesa apuntada", v4_apuntar_ok_in:"✓ Ingrés apuntat",
     v4_back:"Tornar",
+    
     v4_debts_ends:"acabes el {d}", v4_amort_now:"Amortitza ara",
     v4_debt_party_1:"🎉 {name}: ÚLTIMA quota aquest mes ({x})!", v4_debt_party_sub:"Després, {x}/mes lliures per a tu.",
     v4_goals_hero:"Estalviat en metes", v4_goal_new:"Nova meta d'estalvi",
+    v4_ob_skip:"Salta", v4_ob_title1:"Benvingut/da",
+    v4_ob_sub1:"Els teus comptes, despeses i deutes en un lloc.",
+    v4_ob_c1t:"Tots els teus diners",
+    v4_ob_c1s:"Comptes, deutes, metes i inversions.",
+    v4_ob_c2t:"S'apunta sol",
+    v4_ob_c2s:"Pagues i l'avís s'apunta sol.",
+    v4_ob_c2s_banco:"Amb compte, connecta el banc.",
+    v4_ob_c3t:"Per decidir",
+    v4_ob_c3s:"Saber si t'ho pots gastar.",
+    v4_ob_title2:"Apunta les teves despeses",
+    v4_ob_sub2:"Toca + a Despeses i llestos.",
+    v4_ob_demo1:"Mercadona", v4_ob_demo2:"Cafè",
+    v4_ob_start:"Comença amb {x} €/mes",
     v4_set_profile_sync:"sincronitzat ✓", v4_set_profile_local:"en aquest dispositiu",
     v4_set_appear:"Aparença", v4_set_easy:"Per començar fàcil",
     v4_set_money:"Diners",
@@ -953,30 +945,29 @@ const LANG = {
     v4_exp_del:"Esborra", v4_exp_del_q:"Vols esborrar «{name}»?", v4_exp_del_sub:"El podràs recuperar durant 5 segons.",
     f_amount_aria:"Import", f_concept_ph:"Afegeix el concepte", f_cat:"Categoria",
     f_cat_all:"Totes ›", f_kb_done:"Fet", f_cat_all_title:"Totes les categories", f_meta_cash:"Efectiu", 
-    f_cta_add:"Apuntar {x}", f_cta_add_in:"Apuntar ingrés de {x}", f_autosaved:"Desat ✓", f_del:"Esborra la despesa", f_del_in:"Esborra l'ingrés",
+    f_cta_add:"Apuntar {x}", f_cta_add_in:"Apuntar ingrés de {x}", f_autosaved:"Desat ✓", f_del:"Esborrar despesa", f_del_in:"Esborrar ingrés",
     f_note_row:"Nota", f_debt_row:"És la quota d'un deute", f_no:"No",
     f_adj_recibo:"Rebut", f_adj_deuda:"Deute", f_adj_meta:"Meta", f_adj_retirada:"Retirada",
     f_receipt_row:"Paga un rebut", f_receipt_hint:"Tria el rebut que paga aquest càrrec. Pots desfer-ho.",
-    f_receipt_none:"Cap rebut per pagar d'aquell mes encaixa amb aquest càrrec.", f_receipt_diag:"Copia les dades per demanar ajuda",
-    f_receipt_confirm:"Confirma el pagament de {name}", f_receipt_confirm_sub:"Càrrec: {merchant} · {amount} · {bank} · {date}. Previst: {expected} · {planned}. Confirma només si paga el rebut sencer, encara que canviï l'import; si és només una part, cancel·la. Comptarà al Pla, no al pressupost.",
-    f_receipt_yes:"Confirma el pagament complet", f_receipt_unlink:"Treu del rebut",
-    f_receipt_cede:"Substitueix el càrrec de {merchant} del {date}.",
+    f_receipt_none:"No hi ha rebuts pendents d'aquell mes que es puguin vincular a aquest càrrec.", f_receipt_diag:"Copiar diagnòstic",
+    f_receipt_confirm:"Confirmar pagament de {name}", f_receipt_confirm_sub:"Càrrec: {merchant} · {amount} · {bank} · {date}. Previst: {expected} · {planned}. Confirma només si aquest càrrec paga el rebut complet, encara que l'import hagi variat. Si és parcial, cancel·la. Es conserven l'import previst i el saldo; el càrrec compta al Pla, no al teu pressupost.",
+    f_receipt_yes:"Confirmar pagament complet", f_receipt_unlink:"Desfer vincle",
     f_receipt_possible_same:"Pot ser el mateix càrrec que {name} del {date}", f_receipt_other_payment:"És un altre pagament",
-    f_recibo_marca:"És el càrrec del teu rebut «{name}»: ja compta al Pla i aquí no suma.", f_recibo_quiza:"Sembla el càrrec del teu rebut «{name}» i aquí no suma. Si no ho és, digues-ho i comptarà.", f_recibo_no:"No és aquest rebut", f_recibo_si:"Sí, és aquest rebut",
+    f_recibo_marca:"És el càrrec del teu rebut «{name}»: ja està comptat al teu Pla i aquí no torna a sumar.", f_recibo_quiza:"Sembla el càrrec del teu rebut «{name}»: per això aquí no torna a sumar. Si no ho és, digues-ho i comptarà com una despesa més.", f_recibo_no:"No és aquest rebut", f_recibo_si:"Sí, és aquest rebut",
     f_locked_toast:"El banc fixa l'import, el compte i si entren o surten diners. La categoria sí que es pot corregir aquí.",
     f_withdraw_action:"És una retirada d'efectiu",
     f_withdraw_title:"És una retirada d'efectiu?",
-    f_withdraw_sub:"Aquests {x} passaran a Traspàs i no comptaran com a despesa. El teu efectiu no canvia.",
-    f_withdraw_ok:"Marca com a traspàs",
-    f_withdraw_pending:"Desant la retirada…",
-    f_withdraw_done:"Traspàs: no compta com a despesa.",f_traspaso_derivado:"Traspàs entre els teus comptes: no compta.",f_traspaso_no:"No és un traspàs",f_dividendo:"Dividend reinvertit: va entrar i sortir el mateix import. No compta.",f_dividendo_no:"No és un dividend",f_dividendo_sigue:"Torna a comptar a {cat}", f_dividendo_si:"És un dividend reinvertit?",
-    f_withdraw_unconfirmed:"Potser no s'ha desat",
-    f_withdraw_error:"Potser no s'ha desat. Actualitza els moviments i torna-ho a provar.",
-    f_withdraw_cash_limit:"Això no suma al teu efectiu. Apunta-ho a mà a Cartera.",
-    f_withdraw_receipt_blocked:"Aquest càrrec paga un rebut. Primer toca «Treu del rebut».",
-    f_withdraw_receipt_pending:"Espera que es desi la retirada.",
-    f_withdraw_receipt_undone:"Retirada desada. S'ha tret del rebut, que torna a estar per pagar.",
-    f_fx_eq:"= {x} amb el canvi del {date}", f_undo_deleted:"Despesa esborrada", f_undo:"Desfés",
+    f_withdraw_sub:"Aquests {x} passaran a Traspàs i deixaran de comptar com a despesa. L'import i l'origen bancari es conserven. No se sumaran diners a l'efectiu.",
+    f_withdraw_ok:"Marcar com a traspàs",
+    f_withdraw_pending:"Confirmant la retirada…",
+    f_withdraw_done:"Traspàs: no compta com a despesa.",f_traspaso_derivado:"Traspàs entre els teus comptes: no compta.",f_traspaso_no:"No és un traspàs",
+    f_withdraw_unconfirmed:"Retirada sense confirmar",
+    f_withdraw_error:"No s'ha confirmat el canvi. Sincronitza els moviments i revisa la categoria abans de tornar-ho a provar.",
+    f_withdraw_cash_limit:"Aquesta retirada no suma diners a Efectiu: encara no es pot confirmar una única suma entre mòbils. Els apunts manuals d'efectiu continuen disponibles a Cartera.",
+    f_withdraw_receipt_blocked:"Per marcar aquesta retirada, desfés primer el vincle a Paga un rebut. Així també es retira la confirmació de l’altre mòbil.",
+    f_withdraw_receipt_pending:"Espera que acabi la retirada abans de canviar el vincle del rebut.",
+    f_withdraw_receipt_undone:"Retirada confirmada. S’ha desfet el vincle que ha arribat durant la confirmació i el rebut queda pendent. Es compartirà en sincronitzar.",
+    f_fx_eq:"= {x} amb el canvi del {date}", f_undo_deleted:"Despesa esborrada", f_undo:"Desfer",
     v4_exp_note:"Concepte", v4_exp_note_ph:"De què era (ex. sopar de dissabte)",
     v4_budget_sheet:"El teu pressupost del mes", v4_budget_sheet_h:"Només el dia a dia: súper, bars, capricis. Els rebuts van a part.",
     v4_budget_usar:"Fes servir {x}", v4_budget_sug_s:"Sous {x}", v4_budget_sug_r:"rebuts {x}", v4_budget_sug_d:"deutes {x}",
@@ -1020,13 +1011,12 @@ const LANG = {
     wn_older:"Veure {n} versions anteriors",
     wn_fb_title:"💬 Alguna cosa a dir?", wn_fb_hint:"Suggeriments o errors: queden desats i arriben amb la teva versió.",
     wn_fb_ph:"Escriu el suggeriment o l'error que has vist…", wn_fb_send:"Envia", wn_fb_sent:"✓ Apuntat i enviat", wn_fb_offline:"✓ Apuntat a les teves notes (no s'ha pogut enviar; queda desat)",
-    av_title:"Explica un problema", av_kw:"error avís avisos suggeriment idea",
+    av_title:"Explicar un problema", av_kw:"error avís avisos suggeriment idea",
     av_hint:"Arriba amb la teva versió. Tria què passa i, si vols, explica-ho.", av_hint_mov:"S'envia amb les dades d'aquest moviment. Tria què passa i, si vols, explica-ho.",
     av_hint_sin:"S'envia sense les dades del moviment: la cartera és d'una altra persona.",
     av_que:"Què passa?", av_falta:"Falta un moviment", av_sobra:"Sobra un moviment", av_repetido:"Està repetit", av_importe:"Import malament", av_ajeno:"Dades que no són meves", av_carga:"No carrega", av_idea:"Una idea", av_otra:"Una altra cosa",
     av_ph:"Explica-ho si vols…", av_sent:"✓ Enviat", av_saved:"Desat. S'enviarà tan aviat com es pugui.", av_full:"No s'ha pogut desar: no queda espai en aquest mòbil.",
     av_mine:"Els teus avisos", av_st_wait:"Pendent d'enviar", av_st_sent:"Enviat", av_st_fixed:"Arreglat a la versió {v}", av_ask:"Ja et va?", av_yes:"Sí", av_no:"No", av_va:"Et va", av_no_va:"Et continua fallant",
-    av_r_dato:"Ens falta una dada. Amb quin banc et passa?", av_r_sabido:"Ja ho sabem: ens ho ha explicat més gent.", av_r_ayuda:"Això està explicat a l'ajuda.", av_r_apuntada:"Apuntada. Si la demana més gent, l'estudiarem.", av_r_no:"De moment no la farem.", av_r_banco:"Ara mateix el teu banc no respon. Prova-ho més tard.", av_r_borrar:"Pots esborrar el teu compte i les teves dades des d'Ajustos.", av_r_fuera:"Aquí només mirem errors i idees de l'app.", av_otro:"Altre", av_abrir_ayuda:"Obre l'ajuda", av_ir_ajustes:"Ves a Ajustos",
     wn_yours:"Els teus apunts", wn_close:"Entesos!",
     st_trnotif:"Un avís per cada despesa apuntada", st_trnotif_hint:"Els de pressupost arriben igual",
     st_tring:"Apuntar les meves compres soles", st_tring_hint:"Trade Republic i Google Wallet d'aquest mòbil", st_tring_on:"✓ Fet · les teves compres amb la targeta de Trade Republic entraran soles en aquest compte", st_tring_off:"Apuntat de Trade Republic desactivat", st_tring_nornd:"✕ Aquest navegador no pot generar una clau segura · no s'activa (millor això que una clau endevinable)", st_ios_shortcut:"Drecera d'iPhone", st_ios_copy_url:"Copiar URL de la drecera", st_ios_copied:"URL copiada", st_ios_hint:"Enganxa-la a la drecera d'iPhone perquè les teves compres amb Apple Pay s'apuntin soles. És personal: no la comparteixis.",
@@ -1034,7 +1024,8 @@ const LANG = {
     th_green:"Verd", th_dark:"Fosc", th_light:"Clar", th_blue:"Blau", th_cyber:"Cyberpunk", cur_eur:"€ Euro", cur_usd:"$ Dòlar", cur_gbp:"£ Lliura", cur_chf:"CHF Franc suís",
     rp_saved:"Informe desat a Baixades",
     rp_saved_notif:"{f} · Toca per obrir-lo", rp_saved_app:"Informe desat. Toca l'avís per obrir-lo.", rp_need_apk:"Per desar l'informe, actualitza l'app.", ios_au_bio_on:"Activa Face ID, Touch ID o el codi",ios_au_bio_off:"Desactiva Face ID, Touch ID o el codi",ios_au_bio_en:"Bloqueig activat",ios_au_bio_dis:"Bloqueig desactivat",ios_lk_unlockbtn:"Desbloqueja",ios_lk_nocode:"Posa un codi al dispositiu per desbloquejar.",ios_bio_need:"Configura un codi al dispositiu per activar el bloqueig.",ios_tr_unavailable:"La connexió directa amb Trade Republic no està disponible a iOS.",ios_bill:"Rebut",ios_instalment:"Quota",ios_export:"Exporta les meves dades",ios_shared:"Fitxer compartit",ios_share_error:"No s’ha pogut compartir el fitxer.",rp_share:"Compartir",
-    gl_contribute_title:"Aporta a {name}", gl_contribute_from:"De quin banc surt?", gl_contribute_save:"Aporta {x}",
+    ob_haveacc:"Ja tinc compte · Inicia sessió",
+    gl_contribute_title:"Aportar a {name}", gl_contribute_from:"De quin banc surt?", gl_contribute_save:"Aportar {x}",
     v4_set_a11y:"Accessibilitat",
     st_textsize:"Mida de la lletra",
     ts_small:"Normal", ts_normal:"Gran", ts_big:"Molt gran", ts_huge:"Enorme",
@@ -1062,13 +1053,13 @@ const LANG = {
 // (para gente que no ha crecido con apps: "Patrimonio neto" → "Tu dinero en total").
 let SIMPLEMODE = false;   // lo fija App en cada render desde settings.simpleMode
 const LANG_SIMPLE = {
-  es:{ d_networth:"Tu dinero en total", d_assets:"Lo que tienes", tab_dash:"Inicio" },
-  en:{ d_networth:"All your money",     d_assets:"What you have", tab_dash:"Home" },
-  ca:{ d_networth:"Els teus diners en total", d_assets:"El que tens", tab_dash:"Inici" },
+  es:{ d_networth:"Tu dinero en total", d_assets:"Lo que tienes", tab_fijos:"Recibos", tab_dash:"Inicio" },
+  en:{ d_networth:"All your money",     d_assets:"What you have", tab_fijos:"Bills", tab_dash:"Home" },
+  ca:{ d_networth:"Els teus diners en total", d_assets:"El que tens", tab_fijos:"Rebuts", tab_dash:"Inici" },
 };
 const t = (k)=>{
   if(SIMPLEMODE){ const v=(LANG_SIMPLE[CURLANG]&&LANG_SIMPLE[CURLANG][k])!=null?LANG_SIMPLE[CURLANG][k]:LANG_SIMPLE.es[k]; if(v!=null) return v; }
-  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || (_langViejo?"":k);
+  return (LANG[CURLANG] && LANG[CURLANG][k]) || LANG.es[k] || k;
 };
 // textos con variables: tf("key",{name:"x"}) reemplaza {name} en la traducción
 function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"}").join(vals[v]); return s; }
@@ -1080,9 +1071,6 @@ function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"
    falla, se devuelve null y se monta igual: mejor claves crudas que la pantalla en blanco, y al
    volver la red App reintenta (11-app-main). Idempotente. */
 var LANG_ES_PARCIAL=false;
-/* La página es de una versión y los textos guardados, de otra o ninguno (`_mcMedias`, 12-boot). Los viejos valen, que no se
-   ejecutan; el que no tengan sale en blanco y no con su clave. Al completarse la actualización se cambian (`langPackNuevos`). */
-var _langViejo=false;
 var _langPackLoads={};
 function langPackUrl(lang){
   try{
@@ -1106,23 +1094,14 @@ function loadLangPack(lang){
       if(!dict || typeof dict!=="object") throw new Error("i18n vacío");
       LANG[lang]=Object.assign(LANG[lang]||{}, dict);
       if(lang==="es") LANG_ES_PARCIAL=false;
-      _langViejo=!!window.mcSello&&dict._v!=="mc:"+mcSello;
       return lang;
     })
     .catch(function(e){
       _langPackLoads[lang]=null;
-      if(window.mcSello) _langViejo=true;
       try{ console.warn("i18n", lang, mcLogCode(e)); }catch(err){}
       return null;
     });
   return _langPackLoads[lang];
-}
-// La versión acaba de completarse: los textos de la otra se cambian por los suyos y App repinta, sin recargar.
-function langPackNuevos(){
-  if(!_langViejo) return;
-  var ls=Object.keys(_langPackLoads);
-  _langPackLoads={};
-  Promise.all(ls.map(loadLangPack)).then(function(){ window.dispatchEvent(new Event("mc-idioma")); });
 }
 /* Promesa con el idioma ya usable, o null si no se pudo cargar (sin es, null aunque se pida
    en/ca: sin respaldo, cualquier clave que falte en ellos saldría cruda). */
@@ -1253,7 +1232,7 @@ Object.assign(LANG.es,{
   rp_btn:"📸 Informe del mes (imagen)", rp_spent:"Gastado este mes", rp_of_budget:"de {b} de presupuesto ({p}%)",
   rp_top:"Top categorías", rp_networth:"Patrimonio", rp_footer:"hecho con Fuvy",
   mr_title:"Así acabó {mes}",
-  mr_budget_missing:"Presupuesto de este mes no guardado", mr_budget_none:"Este mes no tenía presupuesto", mr_budget_invalid:"Presupuesto de este mes no disponible",
+  mr_budget_missing:"Límite de este mes no guardado", mr_budget_none:"Este mes no tenía límite configurado", mr_budget_invalid:"Límite de este mes no disponible",
   mr_share:"📸 Crear imagen del informe", mr_later:"Descartar",
   mr_top:"Más gasto: {cat} ({x})", mr_saved:"Ahorraste {x}", mr_over:"Gastaste {x} más de lo que entró",
   hh_title:"Hogar compartido", hh_intro:"Cada uno ve el patrimonio conjunto, sin mezclar datos privados.",
@@ -1295,7 +1274,7 @@ Object.assign(LANG.en,{
   rp_btn:"📸 Month report (image)", rp_spent:"Spent this month", rp_of_budget:"of {b} budget ({p}%)",
   rp_top:"Top categories", rp_networth:"Net worth", rp_footer:"made with Fuvy",
   mr_title:"How {mes} ended",
-  mr_budget_missing:"This month's budget was not saved", mr_budget_none:"No budget was set for this month", mr_budget_invalid:"This month's budget is unavailable",
+  mr_budget_missing:"This month's limit was not saved", mr_budget_none:"No limit was set for this month", mr_budget_invalid:"This month's limit is unavailable",
   mr_share:"📸 Create report image", mr_later:"Dismiss",
   mr_top:"Top spend: {cat} ({x})", mr_saved:"You saved {x}", mr_over:"You spent {x} more than came in",
   hh_title:"Shared household", hh_intro:"Everyone sees the combined net worth, without mixing private data.",
@@ -1337,7 +1316,7 @@ Object.assign(LANG.ca,{
   rp_btn:"📸 Informe del mes (imatge)", rp_spent:"Gastat aquest mes", rp_of_budget:"de {b} de pressupost ({p}%)",
   rp_top:"Top categories", rp_networth:"Patrimoni", rp_footer:"fet amb Fuvy",
   mr_title:"Així va acabar {mes}",
-  mr_budget_missing:"Pressupost d'aquest mes no desat", mr_budget_none:"Aquest mes no tenia pressupost", mr_budget_invalid:"Pressupost d'aquest mes no disponible",
+  mr_budget_missing:"Límit d'aquest mes no desat", mr_budget_none:"Aquest mes no tenia cap límit configurat", mr_budget_invalid:"Límit d'aquest mes no disponible",
   mr_share:"📸 Crear imatge de l'informe", mr_later:"Descartar",
   mr_top:"Més despesa: {cat} ({x})", mr_saved:"Has estalviat {x}", mr_over:"Has gastat {x} més del que va entrar",
   hh_title:"Llar compartida", hh_intro:"Cadascú veu el patrimoni conjunt, sense barrejar dades privades.",
@@ -1563,7 +1542,7 @@ Object.assign(LANG.ca,{
 // --- Tus recibos v4.1 (§2, pantalla hija de Gestionar). Sin «fijo», «flujo», «conciliación» ni «traspaso»:
 //     el que lo lee no lleva finanzas. Los _one existen porque «De 1 recibos» se lee roto. ---
 Object.assign(LANG.es,{
-  gb_title:"Tus recibos", gb_hero_label:"Se te van cada mes",
+  gb_title:"Tus recibos", gb_hero_label:"SE TE VAN CADA MES",
   
   gb_search:"Buscar un recibo",
   
@@ -1580,19 +1559,19 @@ Object.assign(LANG.es,{
   gb_preview_each:"Se cobrarán {each} en {months} ({total} al año): {x} al mes repartidos.",
   gb_preview_nomonth:"Serán {x} al mes repartidos ({total} al año). Falta elegir en qué mes se cobra.",
   gb_preview_m:"Serán {x} cada mes.", 
-  gb_del:"Borrar este recibo", gb_removed:"Recibo borrado", gb_undo_changed:"No se ha deshecho nada porque hay cambios posteriores.", gb_undo_partial:"Hay cambios posteriores que no se han deshecho.", gb_remove_changed:"No se ha borrado el recibo. Vuelve a intentarlo.", gb_undo_sync_error:"Guardado. En tus otros móviles el cargo puede verse sin actualizar.",
+  gb_del:"Quitar este recibo", gb_removed:"Recibo quitado", gb_undo_changed:"No se ha deshecho nada porque hay cambios posteriores.", gb_undo_partial:"Hay cambios posteriores que no se han deshecho.", gb_remove_changed:"No se ha podido quitar el recibo. Revisa los cambios e inténtalo de nuevo.", gb_undo_sync_error:"Cambio guardado; no se ha podido sincronizar la marca del cargo.",
   gb_bill_locked_amt:"Este recibo cambia de importe según el mes: cámbialo en cada mes.",
-  gb_when_day:"Un día concreto", gb_save_ok:"Guardado", gb_saved_fixed:"Recibo añadido", gb_saved_oneoff:"Cargo puntual añadido", gb_saved_income:"Ingreso añadido", gb_saved_transfer:"Traspaso añadido", gb_next:"Siguiente", gb_flow_income:"Lo que cobras", gb_flow_move:"Traspaso entre tus cuentas", gb_month:"Mes", gb_year:"Año", gb_add_btn:"Añadir",
+  gb_when_day:"Un día concreto", gb_save_ok:"Guardado", gb_saved_fixed:"Recibo añadido", gb_saved_oneoff:"Cargo puntual añadido", gb_saved_income:"Ingreso añadido", gb_saved_transfer:"Traspaso añadido", gb_next:"Siguiente", gb_flow_income:"Lo que cobras", gb_flow_move:"Paso entre tus cuentas", gb_month:"Mes", gb_year:"Año", gb_add_btn:"Añadir",
 });
 Object.assign(LANG.en,{
-  gb_title:"Your bills", gb_hero_label:"Goes out every month",
+  gb_title:"Your bills", gb_hero_label:"GOES OUT EVERY MONTH",
   
   gb_search:"Search a bill",
   
   
   gb_g_debt:"Debt instalments", 
   gb_g_in:"What comes in and what you move",
-  gb_g_in_sub:"Salary and transfers between accounts", 
+  gb_g_in_sub:"Salary and moves between your accounts", 
   gb_locked:"Changed in Debts", 
   gb_step_what:"What is it?", gb_step_how_much:"How much?", gb_step_how_often:"How often?", gb_months_q:"In which months?",
   gb_step_monthyear:"Which month?", gb_step_when:"Which day?", gb_step_account:"Which account does it come out of?", gb_when_first:"First working day",
@@ -1602,19 +1581,19 @@ Object.assign(LANG.en,{
   gb_preview_each:"{each} will be charged in {months} ({total} a year): {x} a month spread out.",
   gb_preview_nomonth:"That's {x} a month spread out ({total} a year). Pick the month it's charged in.", gb_preview_m:"That's {x} every month.", 
   
-  gb_del:"Delete this bill", gb_removed:"Bill deleted", gb_undo_changed:"Nothing was undone because there are later changes.", gb_undo_partial:"There are later changes that have not been undone.", gb_remove_changed:"The bill wasn't deleted. Try again.", gb_undo_sync_error:"Saved. Your other phones may not show the charge updated.",
+  gb_del:"Remove this bill", gb_removed:"Bill removed", gb_undo_changed:"Nothing was undone because there are later changes.", gb_undo_partial:"There are later changes that have not been undone.", gb_remove_changed:"The bill could not be removed. Review the changes and try again.", gb_undo_sync_error:"Change saved; the payment label could not be synced.",
   gb_bill_locked_amt:"This bill's amount changes by month: change it in each month.",
-  gb_when_day:"A chosen day", gb_save_ok:"Saved", gb_saved_fixed:"Bill added", gb_saved_oneoff:"One-off charge added", gb_saved_income:"Income added", gb_saved_transfer:"Transfer added", gb_next:"Next", gb_flow_income:"What you get paid", gb_flow_move:"Transfer between your accounts", gb_month:"Month", gb_year:"Year", gb_add_btn:"Add",
+  gb_when_day:"A chosen day", gb_save_ok:"Saved", gb_saved_fixed:"Bill added", gb_saved_oneoff:"One-off charge added", gb_saved_income:"Income added", gb_saved_transfer:"Transfer added", gb_next:"Next", gb_flow_income:"What you get paid", gb_flow_move:"Move between your accounts", gb_month:"Month", gb_year:"Year", gb_add_btn:"Add",
 });
 Object.assign(LANG.ca,{
-  gb_title:"Els teus rebuts", gb_hero_label:"Se't van cada mes",
+  gb_title:"Els teus rebuts", gb_hero_label:"SE'T VAN CADA MES",
   
   gb_search:"Cerca un rebut",
   
   
   gb_g_debt:"Quotes de deute", 
   gb_g_in:"El que entra i el que mous",
-  gb_g_in_sub:"Nòmina i traspassos entre comptes", 
+  gb_g_in_sub:"Nòmina i passos entre els teus comptes", 
   gb_locked:"Es canvia a Deutes",
   gb_step_what:"Què és?", gb_step_how_much:"Quant?", gb_step_how_often:"Cada quant?", gb_months_q:"En quins mesos?",
   gb_step_monthyear:"Quin mes?", gb_step_when:"Quin dia?", gb_step_account:"De quin compte surt?", gb_when_first:"Primer dia feiner",
@@ -1624,9 +1603,9 @@ Object.assign(LANG.ca,{
   gb_preview_each:"Es cobraran {each} a {months} ({total} l'any): {x} al mes repartits.",
   gb_preview_nomonth:"Seran {x} al mes repartits ({total} l'any). Falta triar en quin mes es cobra.", gb_preview_m:"Seran {x} cada mes.", 
   
-  gb_del:"Esborra aquest rebut",
-  gb_removed:"Rebut esborrat", gb_undo_changed:"No s’ha desfet res perquè hi ha canvis posteriors.", gb_undo_partial:"Hi ha canvis posteriors que no s’han desfet.", gb_remove_changed:"No s'ha esborrat el rebut. Torna-ho a provar.", gb_undo_sync_error:"Desat. Als altres mòbils el càrrec pot no estar actualitzat.", gb_bill_locked_amt:"L'import d'aquest rebut canvia segons el mes: canvia'l a cada mes.",
-  gb_when_day:"Un dia concret", gb_save_ok:"Desat", gb_saved_fixed:"Rebut afegit", gb_saved_oneoff:"Càrrec puntual afegit", gb_saved_income:"Ingrés afegit", gb_saved_transfer:"Traspàs afegit", gb_next:"Següent", gb_flow_income:"El que cobres", gb_flow_move:"Traspàs entre els teus comptes", gb_month:"Mes", gb_year:"Any", gb_add_btn:"Afegeix",
+  gb_del:"Treu aquest rebut",
+  gb_removed:"Rebut tret", gb_undo_changed:"No s’ha desfet res perquè hi ha canvis posteriors.", gb_undo_partial:"Hi ha canvis posteriors que no s’han desfet.", gb_remove_changed:"No s’ha pogut treure el rebut. Revisa els canvis i torna-ho a provar.", gb_undo_sync_error:"Canvi desat; no s’ha pogut sincronitzar la marca del càrrec.", gb_bill_locked_amt:"L'import d'aquest rebut canvia segons el mes: canvia'l a cada mes.",
+  gb_when_day:"Un dia concret", gb_save_ok:"Desat", gb_saved_fixed:"Rebut afegit", gb_saved_oneoff:"Càrrec puntual afegit", gb_saved_income:"Ingrés afegit", gb_saved_transfer:"Traspàs afegit", gb_next:"Següent", gb_flow_income:"El que cobres", gb_flow_move:"Pas entre els teus comptes", gb_month:"Mes", gb_year:"Any", gb_add_btn:"Afegeix",
 });
 /* Importador CSV del bróker (Inversiones) */
 Object.assign(LANG.es,{
@@ -1987,19 +1966,17 @@ Object.assign(LANG.es,{
   ef_need_bank:"Necesitas otra cuenta para anotar de dónde salió.",
   ef_neg_warn:"El sobre queda en negativo ({x}). ¿Olvidaste apuntar un saque del cajero?",
 
-  
-  
+  ob2_go:"Empezar", ob2_next:"Siguiente",
+  ob2_budget_t:"¿Cuánto quieres gastar al mes?", ob2_budget_d:"La app te avisa antes de pasarte.",
   tr_createnew:"+ Crear como posición nueva", tr_apply:"Aplicar a {n} posiciones", tr_apply_hint:"Participaciones, valor y coste se ajustan a lo que dice Trade Republic ahora.",
   tr_done:"✓ {n} posiciones actualizadas desde Trade Republic",
   tr_err:"No se pudo conectar con Trade Republic. Revisa teléfono/PIN o el código, e inténtalo otra vez.",
   tr_expired_re:"Tu sesión de Trade Republic caducó. Vuelve a conectar: el teléfono ya está puesto, solo falta el PIN.",
   tr_err_update:"Trade Republic ha cambiado su inicio de sesión. Actualiza la app para volver a conectar.",
-  tr_va:"Te llegará un aviso de Trade Republic: ábrelo y aprueba.", tr_bk_va:"Te llegará un aviso de Trade Republic: apruébalo y vuelve al navegador.",
-  tr_notif_va:"Cuando apruebes en Trade Republic, toca para volver a Fuvy.",
   tr_push_intro:"Abre la app de Trade Republic y aprueba el inicio de sesión.",
   tr_push_waiting:"Esperando la aprobación…", tr_push_retry:"Ya lo he aprobado",
   tr_push_pending:"Aún no llega la aprobación. Apruébalo en la app de Trade Republic y pulsa el botón.",
-  tr_open_app:"Abrir Trade Republic", tr_notif_ok:"Trade Republic conectado. Toca para volver a Fuvy.",
+  tr_open_app:"Abrir Trade Republic", tr_notif_ok:"Trade Republic conectado. Toca para volver.",
   tr_push_expired:"La aprobación caducó. Vuelve a conectar.",
   tr_auth_intro:"Mete el código de tu app autenticadora.",
   mi_expired:"Tu sesión de MyInvestor caducó y no se pudo renovar sola. Vuelve a entrar (usuario recordado): contraseña y, si lo pide, el código SMS.",
@@ -2007,7 +1984,7 @@ Object.assign(LANG.es,{
   mi_remember:"Recordar en este móvil para reconectar solo (cifrado, no sale del móvil)",
   mi_forget:"Olvidar la clave guardada",
   mi_relogin_verify:"MyInvestor pide verificarte. Entra a mano una vez.",
-  mi_need_login:"Para conectar MyInvestor primero inicia sesión en Fuvy.",
+  mi_need_login:"Para conectar MyInvestor primero inicia sesión en Fuvy (arriba, «Iniciar sesión»).",
   mi_user_ph:"Usuario / DNI de MyInvestor", mi_pass_ph:"Contraseña de MyInvestor",
   mi_connect:"Conectar", mi_connecting:"Conectando…", 
   mi_otp_intro:"MyInvestor te ha mandado un código por SMS. Escríbelo aquí:", mi_otp_ph:"Código SMS", mi_verify:"Verificar", mi_verifying:"Verificando…",
@@ -2066,15 +2043,15 @@ Object.assign(LANG.en,{
   ef_need_bank:"You need another account to say where it came from.",
   ef_neg_warn:"The envelope goes negative ({x}). Did you forget to log an ATM withdrawal?",
 
-  
-  
+  ob2_go:"Start", ob2_next:"Next",
+  ob2_budget_t:"How much do you want to spend per month?", ob2_budget_d:"The app warns you before you overspend.",
   tr_createnew:"+ Create as a new position", tr_apply:"Apply to {n} positions", tr_apply_hint:"Shares, value and cost are set to what Trade Republic says now.",
   mi_expired:"Your MyInvestor session expired and couldn't renew itself. Sign in again (username remembered): password and, if asked, the SMS code.",
   mi_hint:"Log in with your MyInvestor user · the password is never stored on any server.",
   mi_remember:"Remember on this phone to reconnect by itself (encrypted, never leaves the phone)",
   mi_forget:"Forget the saved password",
   mi_relogin_verify:"MyInvestor wants to verify you. Sign in by hand once.",
-  mi_need_login:"To connect MyInvestor, first sign in to Fuvy.",
+  mi_need_login:"To connect MyInvestor, first sign in to Fuvy (top, «Sign in»).",
   mi_user_ph:"MyInvestor username / ID", mi_pass_ph:"MyInvestor password",
   mi_connect:"Connect", mi_connecting:"Connecting…", 
   mi_otp_intro:"MyInvestor texted you a code. Type it here:", mi_otp_ph:"SMS code", mi_verify:"Verify", mi_verifying:"Verifying…",
@@ -2093,12 +2070,10 @@ Object.assign(LANG.en,{
   tr_err:"Couldn't connect to Trade Republic. Check phone/PIN or the code, and try again.",
   tr_expired_re:"Your Trade Republic session expired. Reconnect: your phone is already filled in, just enter the PIN.",
   tr_err_update:"Trade Republic changed how it signs in. Update the app to reconnect.",
-  tr_va:"You'll get a Trade Republic notification: open it and approve.", tr_bk_va:"You'll get a Trade Republic notification: approve it and come back to the browser.",
-  tr_notif_va:"Once you approve in Trade Republic, tap to go back to Fuvy.",
   tr_push_intro:"Open the Trade Republic app and approve the sign-in.",
   tr_push_waiting:"Waiting for approval…", tr_push_retry:"I've approved it",
   tr_push_pending:"The approval hasn't arrived yet. Approve it in the Trade Republic app and tap the button.",
-  tr_open_app:"Open Trade Republic", tr_notif_ok:"Trade Republic connected. Tap to go back to Fuvy.",
+  tr_open_app:"Open Trade Republic", tr_notif_ok:"Trade Republic connected. Tap to go back.",
   tr_push_expired:"The approval expired. Connect again.",
   tr_auth_intro:"Enter the code from your authenticator app.",
 });
@@ -2145,15 +2120,15 @@ Object.assign(LANG.ca,{
   ef_need_bank:"Cal un altre compte per dir d'on ha sortit.",
   ef_neg_warn:"El sobre queda en negatiu ({x}). Has oblidat apuntar una extracció?",
 
-  
-  
+  ob2_go:"Comença", ob2_next:"Següent",
+  ob2_budget_t:"Quant vols gastar al mes?", ob2_budget_d:"L'app t'avisa abans de passar-te.",
   tr_createnew:"+ Crea com a posició nova", tr_apply:"Aplica a {n} posicions", tr_apply_hint:"Participacions, valor i cost s'ajusten al que diu Trade Republic ara.",
   mi_expired:"La teva sessió de MyInvestor ha caducat i no s'ha pogut renovar sola. Torna a entrar (usuari recordat): contrasenya i, si el demana, el codi SMS.",
   mi_hint:"Login amb el teu usuari de MyInvestor · la contrasenya no es desa a cap servidor.",
   mi_remember:"Recorda-ho en aquest mòbil per reconnectar sol (xifrat, no surt del mòbil)",
   mi_forget:"Oblida la contrasenya desada",
   mi_relogin_verify:"MyInvestor demana verificar-te. Entra a mà una vegada.",
-  mi_need_login:"Per connectar MyInvestor primer inicia sessió a Fuvy.",
+  mi_need_login:"Per connectar MyInvestor primer inicia sessió a Fuvy (a dalt, «Inicia sessió»).",
   mi_user_ph:"Usuari / DNI de MyInvestor", mi_pass_ph:"Contrasenya de MyInvestor",
   mi_connect:"Connecta", mi_connecting:"Connectant…", 
   mi_otp_intro:"MyInvestor t'ha enviat un codi per SMS. Escriu-lo aquí:", mi_otp_ph:"Codi SMS", mi_verify:"Verifica", mi_verifying:"Verificant…",
@@ -2172,12 +2147,10 @@ Object.assign(LANG.ca,{
   tr_err:"No s'ha pogut connectar amb Trade Republic. Revisa telèfon/PIN o el codi, i torna-ho a provar.",
   tr_expired_re:"La teva sessió de Trade Republic ha caducat. Torna a connectar: el telèfon ja està posat, només falta el PIN.",
   tr_err_update:"Trade Republic ha canviat el seu inici de sessió. Actualitza l'app per tornar a connectar.",
-  tr_va:"T'arribarà un avís de Trade Republic: obre'l i aprova.", tr_bk_va:"T'arribarà un avís de Trade Republic: aprova'l i torna al navegador.",
-  tr_notif_va:"Quan ho aprovis a Trade Republic, toca per tornar a Fuvy.",
   tr_push_intro:"Obre l'app de Trade Republic i aprova l'inici de sessió.",
   tr_push_waiting:"Esperant l'aprovació…", tr_push_retry:"Ja l'he aprovat",
   tr_push_pending:"Encara no arriba l'aprovació. Aprova-ho a l'app de Trade Republic i prem el botó.",
-  tr_open_app:"Obre Trade Republic", tr_notif_ok:"Trade Republic connectat. Toca per tornar a Fuvy.",
+  tr_open_app:"Obre Trade Republic", tr_notif_ok:"Trade Republic connectat. Toca per tornar.",
   tr_push_expired:"L'aprovació ha caducat. Torna a connectar.",
   tr_auth_intro:"Posa el codi de la teva app autenticadora.",
 });
@@ -2192,7 +2165,7 @@ Object.assign(LANG.es,{gv5_spent_in:"gastado en {mes}", gv5_net_in:"balance de {
   gv5_more_sd:"{x} más que en {mes} a estas alturas", gv5_less_sd:"{x} menos que en {mes} a estas alturas", gv5_same_sd:"igual que en {mes} a estas alturas",
   gv5_cycle:"en tu ciclo", gv5_all:"todo el histórico",
   gv5_no_cuentan:"{x} · no cuentan", gv5_traspasos:"Traspasos", gv5_plan_open:"Abrir en Plan · {x}", gv5_end:"Hasta aquí: {d}",
-  gv5_net_sub:"entran {i} − salen {g}", gv5_net_sub_ciclo:"entran otros {i} − salen {g}", gv5_han_entrado:"Han entrado {x}", gv5_favor:"a tu favor", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
+  gv5_net_sub:"entra {i} − sale {g}", gv5_net_sub_ciclo:"entran otros {i} − sale {g}", gv5_han_entrado:"Han entrado {x}", gv5_favor:"a tu favor", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
 Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {mes}",
   gv5_hasta_dia:"through day {d}", gv5_hasta:"through {d}",
   gv5_closed:"{mes} · closed", gv5_over:"{x} over", gv5_under:"{x} under",
@@ -2208,32 +2181,32 @@ Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {m
   gv5_more_sd:"{x} més que al {mes} a aquestes alçades", gv5_less_sd:"{x} menys que al {mes} a aquestes alçades", gv5_same_sd:"igual que al {mes} a aquestes alçades",
   gv5_cycle:"al teu cicle", gv5_all:"tot l'historial",
   gv5_no_cuentan:"{x} · no compten", gv5_traspasos:"Traspassos", gv5_plan_open:"Obre al Pla · {x}", gv5_end:"Fins aquí: {d}",
-  gv5_net_sub:"entren {i} − surten {g}", gv5_net_sub_ciclo:"entren altres {i} − surten {g}", gv5_han_entrado:"Han entrat {x}", gv5_favor:"a favor teu", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
+  gv5_net_sub:"entra {i} − surt {g}", gv5_net_sub_ciclo:"entren altres {i} − surt {g}", gv5_han_entrado:"Han entrat {x}", gv5_favor:"a favor teu", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
 // «Es aportación a la meta X» en la ficha de un gasto y su fila gris de Metas (24/10/2026).
-Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elige la meta: no contará como gasto y sumará a lo ahorrado.",
-  f_meta_quitar:"No es una aportación", f_meta_otra:"Ya cuenta como cuota o recibo: no puede ir también a una meta.",
+Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elige la meta: el cargo deja de contar como gasto y suma a lo ahorrado.",
+  f_meta_quitar:"No es una aportación", f_meta_otra:"Este cargo ya cuenta en el Plan como cuota o recibo. Cada gasto lleva una sola marca.",
   f_meta_ninguna:"No tienes metas abiertas. Crea una en Plan → Metas.",
   f_meta_confirm_t:"¿Es aportación a «{name}»?", f_meta_confirm_sub:"{x} dejan de contar en el gasto del mes y la meta pasa de {a} a {b}.",
-  f_meta_confirm_doble:"Si ya lo sumaste a la meta, no lo marques: contaría dos veces.", f_meta_confirm_ok:"Sí, es para la meta",
+  f_meta_confirm_doble:"Si ya lo sumaste en la meta con «Aportar» o con un reparto, no lo marques: contaría dos veces.", f_meta_confirm_ok:"Sí, es para la meta",
   f_meta_ok:"Aportación a «{name}»: ya no cuenta como gasto", f_meta_off:"Vuelve a contar como gasto",
-  g_meta_de:"Meta: {name}", g_meta_borrada:"Meta borrada", gl_from_gastos:"{x} en gastos marcados",
-  gl_delete_linked:"Tiene gastos marcados. Quítales antes la marca en su ficha."});
-Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choose the goal: it won't count as spending and adds to your savings.",
-  f_meta_quitar:"Not a contribution", f_meta_otra:"It already counts as an instalment or bill, so it can't go to a goal.",
+  g_meta_de:"Meta: {name}", g_meta_borrada:"Meta borrada", gl_from_gastos:"{x} desde Gastos",
+  gl_delete_linked:"Esta meta tiene aportaciones marcadas en Gastos. Quita antes la marca desde la ficha de cada gasto."});
+Object.assign(LANG.en,{f_meta_row:"It's a goal contribution", f_meta_hint:"Choose the goal: the charge stops counting as spending and adds to what's saved.",
+  f_meta_quitar:"Not a contribution", f_meta_otra:"This charge already counts in your Plan as an instalment or a bill. Each expense carries a single mark.",
   f_meta_ninguna:"You have no open goals. Create one in Plan → Goals.",
   f_meta_confirm_t:"Is it a contribution to “{name}”?", f_meta_confirm_sub:"{x} stop counting towards this month's spending and the goal goes from {a} to {b}.",
-  f_meta_confirm_doble:"If you already added it to the goal, don't mark it: it would count twice.", f_meta_confirm_ok:"Yes, it's for the goal",
+  f_meta_confirm_doble:"If you already added it to the goal with “Add” or a split, don't mark it: it would count twice.", f_meta_confirm_ok:"Yes, it's for the goal",
   f_meta_ok:"Contribution to “{name}”: no longer counts as spending", f_meta_off:"Counts as spending again",
-  g_meta_de:"Goal: {name}", g_meta_borrada:"Deleted goal", gl_from_gastos:"{x} in marked expenses",
-  gl_delete_linked:"It has marked expenses. Unmark them first in their details."});
-Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"Tria la meta: no comptarà com a despesa i sumarà a l'estalviat.",
-  f_meta_quitar:"No és una aportació", f_meta_otra:"Ja compta com a quota o rebut: no pot anar també a una meta.",
+  g_meta_de:"Goal: {name}", g_meta_borrada:"Deleted goal", gl_from_gastos:"{x} from Spending",
+  gl_delete_linked:"This goal has contributions marked in Spending. Remove the mark from each expense first."});
+Object.assign(LANG.ca,{f_meta_row:"És una aportació a una meta", f_meta_hint:"Tria la meta: el càrrec deixa de comptar com a despesa i suma al que has estalviat.",
+  f_meta_quitar:"No és una aportació", f_meta_otra:"Aquest càrrec ja compta al Pla com a quota o rebut. Cada despesa porta una sola marca.",
   f_meta_ninguna:"No tens metes obertes. Crea'n una a Pla → Metes.",
   f_meta_confirm_t:"És una aportació a «{name}»?", f_meta_confirm_sub:"{x} deixen de comptar a la despesa del mes i la meta passa de {a} a {b}.",
-  f_meta_confirm_doble:"Si ja el vas sumar a la meta, no el marquis: comptaria dues vegades.", f_meta_confirm_ok:"Sí, és per a la meta",
+  f_meta_confirm_doble:"Si ja l'has sumat a la meta amb «Aporta» o amb un repartiment, no el marquis: comptaria dues vegades.", f_meta_confirm_ok:"Sí, és per a la meta",
   f_meta_ok:"Aportació a «{name}»: ja no compta com a despesa", f_meta_off:"Torna a comptar com a despesa",
-  g_meta_de:"Meta: {name}", g_meta_borrada:"Meta esborrada", gl_from_gastos:"{x} en despeses marcades",
-  gl_delete_linked:"Té despeses marcades. Treu-los abans la marca a la seva fitxa."});
+  g_meta_de:"Meta: {name}", g_meta_borrada:"Meta esborrada", gl_from_gastos:"{x} des de Despeses",
+  gl_delete_linked:"Aquesta meta té aportacions marcades a Despeses. Treu abans la marca des de la fitxa de cada despesa."});
 // Fila gris de Inversiones en Gastos v5 (25/10/2026): aportaciones y compras a brókers, que ya no
 // cuentan en el gasto. El enlace lleva a Cartera hasta que exista la pestaña de inversiones.
 Object.assign(LANG.es,{gv5_cartera_open:"Abrir en Cartera", g_inv_dest:"Inversión: {name}"});
@@ -2254,16 +2227,17 @@ Object.assign(LANG.ca,{gv5_secciones:"Seccions de Despeses", gv5_sec_movs:"Movim
   gv5_subs_globo:"{n} per revisar", gv5_cats_pre:"{period} per categoria",
   gv5_cats_vacio:"Encara no hi ha despeses que comptin en aquest període."});
 // Gastos v5, tanda 3: tocar una categoría filtra (píldora) y el límite va por pulsación larga o el chip.
-Object.assign(LANG.es,{gv5_fil_n:"{n} movimientos", gv5_fil_n1:"1 movimiento", gv5_fil_quitar:"Quitar el filtro de {x}",
+Object.assign(LANG.es,{gv5_cats_hint:"Toca para filtrar · mantén pulsado para el límite",
+  gv5_fil_n:"{n} movimientos", gv5_fil_n1:"1 movimiento", gv5_fil_quitar:"Quitar el filtro de {x}",
   gv5_fil_lim_poner:"Poner límite", gv5_fil_lim:"Límite {x}", gv5_fil_quedan:"quedan {x}", gv5_fil_pasado:"{x} de más"});
 // Gastos v5, tanda 4: Suscripciones como bandeja con su ficha (SPEC §6.1, §6.3 y §6.4).
 Object.assign(LANG.es,{cs_titulo:"Suscripciones", cs_aria:"Calendario de suscripciones", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes siguiente", cs_porpagar:"por pagar en {m}", cs_pagado:"pagado en {m}",
-  cs_proximas:"Próximas", cs_pagadas:"Pagadas", cs_pagada:"pagada", cs_aparte:"cargo aparte", cs_revisar:"Por revisar", cs_vacon:"va con {x}", cs_yava:"Ya va con {x}", cs_dos:"La pagas dos veces", cs_sinrecibo:"¿En qué recibo viene?",
-  cs_vacia:"Sin suscripciones", cs_anade:"Añadir una incluida en otra", cs_cual:"¿Cuáles tienes incluidas?", cs_dentro:"Va dentro de…", cs_elige:"Elegir dónde va incluida", cs_dia:"día {d}",
+  cs_proximas:"Próximas", cs_pagadas:"Pagadas", cs_pagada:"pagada", cs_aparte:"cobro aparte", cs_revisar:"Por revisar", cs_vacon:"va con {x}", cs_yava:"Ya va con {x}", cs_dos:"La pagas dos veces", cs_sinrecibo:"¿En qué recibo viene?",
+  cs_vacia:"Sin suscripciones", cs_anade:"Añadir una incluida", cs_cual:"¿Cuál tienes incluida?", cs_dentro:"Va dentro de…", cs_elige:"Elegir dónde va incluida", cs_dia:"día {d}",
   cs_inc_q:"¿{x} te incluye alguna?", cs_mas:"Más", cs_ninguna:"No, ninguna", cs_llama:"¿Cómo se llama?", cs_nombre:"Cambiar el nombre", cs_s_van:"{n} van con {y}", cs_s_ning:"{x} no incluye ninguna", cs_s_nom:"Ahora es {x}",
   cs_que:"¿Qué es?", cs_q_sub:"Suscripción", cs_q_sub_d:"opcional", cs_q_rec:"Recibo", cs_q_rec_d:"obligatorio", cs_q_no:"Gasto suelto", cs_q_no_d:"no se repite",
   cs_misma:"¿Es la misma que «{x}»?", cs_misma_si:"Sí, la misma", cs_misma_no:"No, son dos", cs_distintas:"Son distintas", cs_esrecibo:"Es un recibo",
-  cs_baja_plan:"También se borra de tus recibos y cambia lo que cuenta el Plan. Los meses cerrados no cambian.",
+  cs_baja_plan:"También se quita de tus recibos, así que cambia lo que cuenta el Plan. Los meses cerrados se quedan como están.",
   cs_s_va:"{x} va con {y}", cs_s_quitada:"{x}, quitada", cs_s_sinpar:"{x} ya no va en un recibo", cs_s_sub:"{x}, en Suscripciones", cs_s_rec:"{x}, en Recibos", cs_s_no:"{x}, gasto suelto", cs_s_baja:"{x}, de baja", cs_s_solo:"{x}, solo con {y}", cs_s_misma:"Es la misma",
   cs_l_hoy:"Hoy", cs_l_pag:"Pagada", cs_l_dentro:"Viene en un recibo", cs_essub:"Es una suscripción"});
 Object.assign(LANG.es,{gv5_sub_info:"Suscripciones detectadas",
@@ -2271,31 +2245,33 @@ Object.assign(LANG.es,{gv5_sub_info:"Suscripciones detectadas",
   gv5_sub_vuelve:"Ha vuelto a cobrar después de darla de baja",
   gv5_sub_baja:"Ya la he dado de baja", gv5_sub_baja_q:"¿Ya has dado de baja «{n}»?",
   gv5_sub_baja_si:"Sí, ya la he dado de baja"});
-Object.assign(LANG.en,{gv5_fil_n:"{n} transactions", gv5_fil_n1:"1 transaction", gv5_fil_quitar:"Remove the {x} filter",
+Object.assign(LANG.en,{gv5_cats_hint:"Tap to filter · hold to set a limit",
+  gv5_fil_n:"{n} transactions", gv5_fil_n1:"1 transaction", gv5_fil_quitar:"Remove the {x} filter",
   gv5_fil_lim_poner:"Set limit", gv5_fil_lim:"Limit {x}", gv5_fil_quedan:"{x} left", gv5_fil_pasado:"{x} over"});
 Object.assign(LANG.en,{cs_titulo:"Subscriptions", cs_aria:"Subscriptions calendar", cs_mes_ant:"Previous month", cs_mes_sig:"Next month", cs_porpagar:"to pay in {m}", cs_pagado:"paid in {m}",
   cs_proximas:"Coming up", cs_pagadas:"Paid", cs_pagada:"paid", cs_aparte:"separate charge", cs_revisar:"To review", cs_vacon:"comes with {x}", cs_yava:"It already comes with {x}", cs_dos:"You're paying for it twice", cs_sinrecibo:"Which bill includes it?",
-  cs_vacia:"No subscriptions", cs_anade:"Add one included in another", cs_cual:"Which ones are included?", cs_dentro:"Included in…", cs_elige:"Choose what includes it", cs_dia:"day {d}",
+  cs_vacia:"No subscriptions", cs_anade:"Add an included one", cs_cual:"Which ones are included?", cs_dentro:"Included in…", cs_elige:"Choose what includes it", cs_dia:"day {d}",
   cs_inc_q:"Does {x} include any?", cs_mas:"More", cs_ninguna:"No, none", cs_llama:"What is it called?", cs_nombre:"Change the name", cs_s_van:"{n} come with {y}", cs_s_ning:"{x} includes none", cs_s_nom:"Now it's {x}",
   cs_que:"What is it?", cs_q_sub:"Subscription", cs_q_sub_d:"optional", cs_q_rec:"Bill", cs_q_rec_d:"a must", cs_q_no:"One-off", cs_q_no_d:"doesn't repeat",
-  cs_misma:"Is it the same as “{x}”?", cs_misma_si:"Yes, the same", cs_misma_no:"No, there are two", cs_distintas:"They're different", cs_esrecibo:"It's a bill",
-  cs_baja_plan:"It's also deleted from your bills and changes what the Plan counts. Closed months don't change.",
+  cs_misma:"Is it the same as \"{x}\"?", cs_misma_si:"Yes, the same", cs_misma_no:"No, there are two", cs_distintas:"They're different", cs_esrecibo:"It's a bill",
+  cs_baja_plan:"It's also removed from your bills, so what the Plan counts will change. Closed months stay as they are.",
   cs_s_va:"{x} comes with {y}", cs_s_quitada:"{x}, removed", cs_s_sinpar:"{x} no longer comes with a bill", cs_s_sub:"{x}, in Subscriptions", cs_s_rec:"{x}, in Bills", cs_s_no:"{x}, one-off", cs_s_baja:"{x}, cancelled", cs_s_solo:"{x}, only with {y}", cs_s_misma:"It's the same one",
   cs_l_hoy:"Today", cs_l_pag:"Paid", cs_l_dentro:"Comes with a bill", cs_essub:"It's a subscription"});
 Object.assign(LANG.en,{gv5_sub_info:"Detected subscriptions",
   gv5_sub_cadasem:"Every week",
   gv5_sub_vuelve:"It charged again after you cancelled it",
-  gv5_sub_baja:"I've cancelled it", gv5_sub_baja_q:"Have you cancelled “{n}”?",
+  gv5_sub_baja:"I've cancelled it", gv5_sub_baja_q:"Have you cancelled \"{n}\"?",
   gv5_sub_baja_si:"Yes, I've cancelled it"});
-Object.assign(LANG.ca,{gv5_fil_n:"{n} moviments", gv5_fil_n1:"1 moviment", gv5_fil_quitar:"Treu el filtre de {x}",
+Object.assign(LANG.ca,{gv5_cats_hint:"Toca per filtrar · mantén premut per al límit",
+  gv5_fil_n:"{n} moviments", gv5_fil_n1:"1 moviment", gv5_fil_quitar:"Treu el filtre de {x}",
   gv5_fil_lim_poner:"Posa un límit", gv5_fil_lim:"Límit {x}", gv5_fil_quedan:"en queden {x}", gv5_fil_pasado:"{x} de més"});
 Object.assign(LANG.ca,{cs_titulo:"Subscripcions", cs_aria:"Calendari de subscripcions", cs_mes_ant:"Mes anterior", cs_mes_sig:"Mes següent", cs_porpagar:"per pagar · {m}", cs_pagado:"pagat · {m}",
-  cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_aparte:"càrrec a part", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
-  cs_vacia:"Sense subscripcions", cs_anade:"Afegeix inclosa en una altra", cs_cual:"Quines tens incloses?", cs_dentro:"Va dins de…", cs_elige:"Tria on va inclosa", cs_dia:"dia {d}",
-  cs_inc_q:"{x} te n'inclou alguna?", cs_mas:"Més", cs_ninguna:"No, cap", cs_llama:"Com es diu?", cs_nombre:"Canvia el nom", cs_s_van:"{n} van amb {y}", cs_s_ning:"{x} no n'inclou cap", cs_s_nom:"Ara és {x}",
+  cs_proximas:"Properes", cs_pagadas:"Pagades", cs_pagada:"pagada", cs_aparte:"cobrament a part", cs_revisar:"Per revisar", cs_vacon:"va amb {x}", cs_yava:"Ja va amb {x}", cs_dos:"La pagues dues vegades", cs_sinrecibo:"En quin rebut ve?",
+  cs_vacia:"Sense subscripcions", cs_anade:"Afegir-ne una d'inclosa", cs_cual:"Quina tens inclosa?", cs_dentro:"Va dins de…", cs_elige:"Triar on va inclosa", cs_dia:"dia {d}",
+  cs_inc_q:"{x} te n'inclou alguna?", cs_mas:"Més", cs_ninguna:"No, cap", cs_llama:"Com es diu?", cs_nombre:"Canviar el nom", cs_s_van:"{n} van amb {y}", cs_s_ning:"{x} no n'inclou cap", cs_s_nom:"Ara és {x}",
   cs_que:"Què és?", cs_q_sub:"Subscripció", cs_q_sub_d:"opcional", cs_q_rec:"Rebut", cs_q_rec_d:"obligatori", cs_q_no:"Despesa solta", cs_q_no_d:"no es repeteix",
   cs_misma:"És la mateixa que «{x}»?", cs_misma_si:"Sí, la mateixa", cs_misma_no:"No, en són dues", cs_distintas:"Són diferents", cs_esrecibo:"És un rebut",
-  cs_baja_plan:"També s'esborra dels teus rebuts i canvia el que compta el Pla. Els mesos tancats no canvien.",
+  cs_baja_plan:"També es treu dels teus rebuts, així que canvia el que compta el Pla. Els mesos tancats es queden com estan.",
   cs_s_va:"{x} va amb {y}", cs_s_quitada:"{x}, treta", cs_s_sinpar:"{x} ja no va en un rebut", cs_s_sub:"{x}, a Subscripcions", cs_s_rec:"{x}, a Rebuts", cs_s_no:"{x}, despesa solta", cs_s_baja:"{x}, de baixa", cs_s_solo:"{x}, només amb {y}", cs_s_misma:"És la mateixa",
   cs_l_hoy:"Avui", cs_l_pag:"Pagada", cs_l_dentro:"Ve en un rebut", cs_essub:"És una subscripció"});
 Object.assign(LANG.ca,{gv5_sub_info:"Subscripcions detectades",
@@ -2303,24 +2279,16 @@ Object.assign(LANG.ca,{gv5_sub_info:"Subscripcions detectades",
   gv5_sub_vuelve:"Ha tornat a cobrar després de donar-la de baixa",
   gv5_sub_baja:"Ja l'he donada de baixa", gv5_sub_baja_q:"Ja has donat de baixa «{n}»?",
   gv5_sub_baja_si:"Sí, ja l'he donada de baixa"});
-// Chat de la ardilla: «Ver cuáles han subido», la baja y el aviso si vuelven a cobrar (src/lazy/chat-bajas*.js).
-Object.assign(LANG.es,{cb_ver:"Ver cuáles han subido", cb_ver_s:"Ver suscripciones que han subido", cb_m1:"Sube {n}", cb_m2:"Suben {n}", cb_mn:"Suben {n} suscripciones", cb_vigilo:"Ver lo que vigilo", cb_nums:"dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez", cb_t1:"Esta ha subido", cb_tn:"Estas {n} han subido", cb_sub1:"Es {x} más al mes. Márcala si la quieres quitar.", cb_sub:"Son {x} más al mes. Marca las que quieras quitar.", cb_fila:"de {a} a **{b}**{p}, desde {m}", cb_p_semana:" a la semana", cb_p_anio:" al año", cb_p_cada:" cada {n} meses",cb_p_dos:" cada dos meses", cb_p_vez:" cada vez", cb_p_parte:" (tu parte)", cb_quitar:"Quitar {n} y ahorrar {x} al mes", cb_nada:"Marca las que quieras quitar", cb_una:"Marca al menos una", cb_calc:"Calculado en tu móvil con tus movimientos", cb_b1:"La baja la das tú", cb_bn:"Las bajas las das tú", cb_bsub:"El banco solo me deja mirar. Te llevo a la página y luego vigilo.", cb_bsub_no:"El banco solo me deja mirar. Dala de baja y luego vigilo.", cb_mes:"{x} al mes", cb_abre:"Abrir su página de baja", cb_web:"La baja se da desde su web, en tu cuenta.", cb_aviso:"Te aviso si veo un cobro parecido", cb_l0:"Listo, sin avisos", cb_l1:"Listo, vigila una", cb_ln:"Listo, vigila {n}", cb_lt:"Listo, vigila las {n}", cb_yo:"Yo vigilo", cb_sin:"Sin avisos", cb_en:"{n} en vigilancia", cb_c1:"{x}. Te aviso si veo un cobro parecido.", cb_cn:"{x}. Te aviso si veo cobros parecidos.", cb_c0:"{x}. No miraré si te vuelven a cobrar.", cb_y:" y ", cb_vt:"Lo que vigilo", cb_vsub:"Quita la marca y dejo de avisarte.", cb_vdesde:"desde el {d}", cb_av_t:"Te han vuelto a cobrar", cb_av_b:"{n} te ha vuelto a cobrar: {x}.", cb_av_t2:"Mira este cobro", cb_av_d:"Hay un cobro de {x} que se parece al de {n}. No sé si es la que diste de baja.", cb_av_h:"{n} cobró {x} el mismo día en que la marcaste. Mira si fue antes de darla de baja.", cb_sinaviso:"El banco no dice qué comercio es, así que no puedo avisarte si vuelve a cobrar.", cb_bsub_sv:"El banco solo me deja mirar. Dala de baja en su web."});
-Object.assign(LANG.en,{cb_ver:"See which went up", cb_ver_s:"See subscriptions that went up", cb_m1:"{n} goes up", cb_m2:"{n} go up", cb_mn:"Subscriptions going up: {n}", cb_vigilo:"See what I'm watching", cb_nums:"two|three|four|five|six|seven|eight|nine|ten", cb_t1:"This one went up", cb_tn:"These {n} went up", cb_sub1:"That's {x} more a month. Tick it if you want to drop it.", cb_sub:"That's {x} more a month. Tick the ones you want to drop.", cb_fila:"from {a} to **{b}**{p}, since {m}", cb_p_semana:" a week", cb_p_anio:" a year", cb_p_cada:" every {n} months",cb_p_dos:" every two months", cb_p_vez:" each time", cb_p_parte:" (your share)", cb_quitar:"Drop {n} and save {x} a month", cb_nada:"Tick the ones you want to drop", cb_una:"Tick at least one", cb_calc:"Worked out on your phone from your transactions", cb_b1:"You cancel it yourself", cb_bn:"You cancel them yourself", cb_bsub:"The bank only lets me look. I'll take you to the page and then keep watch.", cb_bsub_no:"The bank only lets me look. Cancel it and then I'll keep watch.", cb_mes:"{x} a month", cb_abre:"Open its cancellation page", cb_web:"You cancel it on their website, in your account.", cb_aviso:"I'll let you know if I see a similar charge", cb_l0:"Done, no alerts", cb_l1:"Done, watch one", cb_ln:"Done, watch {n}", cb_lt:"Done, watch all {n}", cb_yo:"I'm watching", cb_sin:"No alerts", cb_en:"{n} being watched", cb_c1:"{x}. I'll let you know if I see a similar charge.", cb_cn:"{x}. I'll let you know if I see similar charges.", cb_c0:"{x}. I won't check if they charge you again.", cb_y:" and ", cb_vt:"What I'm watching", cb_vsub:"Untick it and I'll stop alerting you.", cb_vdesde:"since {d}", cb_av_t:"You've been charged again", cb_av_b:"{n} has charged you again: {x}.", cb_av_t2:"Check this charge", cb_av_d:"There's a charge of {x} that looks like {n}. I can't tell if it's the one you cancelled.", cb_av_h:"{n} charged {x} the same day you ticked it. Check whether that was before you cancelled.", cb_sinaviso:"The bank doesn't say which shop this is, so I can't tell you if it charges again.", cb_bsub_sv:"The bank only lets me look. Cancel it on their website."});
-Object.assign(LANG.ca,{cb_ver:"Veure quines han pujat", cb_ver_s:"Veure subscripcions que han pujat", cb_m1:"Puja {n}", cb_m2:"Pugen {n}", cb_mn:"Pugen {n} subscripcions", cb_vigilo:"Veure el que vigilo", cb_nums:"dues|tres|quatre|cinc|sis|set|vuit|nou|deu", cb_t1:"Aquesta ha pujat", cb_tn:"Aquestes {n} han pujat", cb_sub1:"És {x} més al mes. Marca-la si la vols treure.", cb_sub:"Són {x} més al mes. Marca les que vulguis treure.", cb_fila:"de {a} a **{b}**{p}, des de {m}", cb_p_semana:" a la setmana", cb_p_anio:" a l'any", cb_p_cada:" cada {n} mesos",cb_p_dos:" cada dos mesos", cb_p_vez:" cada vegada", cb_p_parte:" (la teva part)", cb_quitar:"Treure'n {n} i estalviar {x} al mes", cb_nada:"Marca les que vulguis treure", cb_una:"Marca'n almenys una", cb_calc:"Calculat al teu mòbil amb els teus moviments", cb_b1:"La baixa la dones tu", cb_bn:"Les baixes les dones tu", cb_bsub:"El banc només em deixa mirar. Et porto a la pàgina i després vigilo.", cb_bsub_no:"El banc només em deixa mirar. Dona-la de baixa i després vigilo.", cb_mes:"{x} al mes", cb_abre:"Obrir la seva pàgina de baixa", cb_web:"La baixa es dona des del seu web, al teu compte.", cb_aviso:"T'aviso si veig un cobrament semblant", cb_l0:"Fet, sense avisos", cb_l1:"Fet, vigila'n una", cb_ln:"Fet, vigila'n {n}", cb_lt:"Fet, vigila totes {n}", cb_yo:"Jo vigilo", cb_sin:"Sense avisos", cb_en:"{n} en vigilància", cb_c1:"{x}. T'aviso si veig un cobrament semblant.", cb_cn:"{x}. T'aviso si veig cobraments semblants.", cb_c0:"{x}. No miraré si et tornen a cobrar.", cb_y:" i ", cb_vt:"El que vigilo", cb_vsub:"Treu la marca i deixo d'avisar-te.", cb_vdesde:"des del {d}", cb_av_t:"T'han tornat a cobrar", cb_av_b:"{n} t'ha tornat a cobrar: {x}.", cb_av_t2:"Mira aquest cobrament", cb_av_d:"Hi ha un cobrament de {x} que s'assembla al de {n}. No sé si és la que vas donar de baixa.", cb_av_h:"{n} va cobrar {x} el mateix dia que la vas marcar. Mira si va ser abans de donar-la de baixa.", cb_sinaviso:"El banc no diu quin comerç és, així que no puc avisar-te si torna a cobrar.", cb_bsub_sv:"El banc només em deixa mirar. Dona-la de baixa al seu web."});
-// Chat de la ardilla: qué hacer con lo que se ahorra (src/lazy/chat-mover.js).
-Object.assign(LANG.es,{cm_meta:"A una meta", cm_desp:"A la despensa", cm_vivir:"Nada, para vivir", cm_que:"Son **{x}** al mes. ¿Qué hacemos con ellos?", cm_tu:"Tú eliges cuánto tiempo", cm_idea:"Buena idea. Mueve el dedo y mira cuánto juntas.", cm_nueva:"Meta nueva", cm_en:"En {n} meses, {x}", cm_en1:"En 1 mes, {x}", cm_nota:"Es un plan: el dinero lo apartas tú, yo no lo muevo.", cm_crear:"Crear la meta", cm_hecho:"Hecho", cm_creada:"Meta creada", cm_vig1:"Y vigilo una suscripción por ti.", cm_vign:"Y vigilo {n} suscripciones por ti.", cm_inicio:"Volver a Inicio", cm_globo:"Meta nueva: {x} al mes", cm_fuera:"Deshecho", cm_fuera_m:"Deshecho: la meta ya no está.", cm_cambio:"Esa meta ha cambiado desde que la creaste y no la he tocado. Si no la quieres, bórrala en Plan.", cm_cuenta:"Esto era de otra cartera. No he cambiado nada.", cm_menos:"Hecho. Gastarás {x} menos al mes.", cm_queda:"Se quedan en tu cuenta mientras no los gastes. Tu límite no cambia.", cm_vida:"Hecho. Son **{x}** más al mes para lo que quieras."});
-Object.assign(LANG.en,{cm_meta:"Towards a goal", cm_desp:"To the stash", cm_vivir:"Nothing, just living", cm_que:"That's **{x}** a month. What shall we do with it?", cm_tu:"You choose how long", cm_idea:"Good idea. Move your finger and see how much you gather.", cm_nueva:"New goal", cm_en:"In {n} months, {x}", cm_en1:"In 1 month, {x}", cm_nota:"It's a plan: you set the money aside, I don't move it.", cm_crear:"Create the goal", cm_hecho:"Done", cm_creada:"Goal created", cm_vig1:"And I'm watching one subscription for you.", cm_vign:"And I'm watching {n} subscriptions for you.", cm_inicio:"Back to Home", cm_globo:"New goal: {x} a month", cm_fuera:"Undone", cm_fuera_m:"Undone: the goal is gone.", cm_cambio:"That goal has changed since you created it, so I left it alone. If you don't want it, delete it in Plan.", cm_cuenta:"This was for another portfolio. I haven't changed anything.", cm_menos:"Done. You'll spend {x} less a month.", cm_queda:"It stays in your account as long as you don't spend it. Your limit doesn't change.", cm_vida:"Done. That's **{x}** more a month for whatever you like."});
-Object.assign(LANG.ca,{cm_meta:"A una meta", cm_desp:"Al rebost", cm_vivir:"Res, per viure", cm_que:"Són **{x}** al mes. Què en fem?", cm_tu:"Tu tries quant de temps", cm_idea:"Bona idea. Mou el dit i mira quant ajuntes.", cm_nueva:"Meta nova", cm_en:"En {n} mesos, {x}", cm_en1:"En 1 mes, {x}", cm_nota:"És un pla: els diners els apartes tu, jo no els moc.", cm_crear:"Crear la meta", cm_hecho:"Fet", cm_creada:"Meta creada", cm_vig1:"I vigilo una subscripció per tu.", cm_vign:"I vigilo {n} subscripcions per tu.", cm_inicio:"Tornar a Inici", cm_globo:"Meta nova: {x} al mes", cm_fuera:"Desfet", cm_fuera_m:"Desfet: la meta ja no hi és.", cm_cambio:"Aquesta meta ha canviat des que la vas crear i no l'he tocada. Si no la vols, esborra-la a Pla.", cm_cuenta:"Això era d'una altra cartera. No he canviat res.", cm_menos:"Fet. Gastaràs {x} menys al mes.", cm_queda:"Es queden al teu compte mentre no els gastis. El teu límit no canvia.", cm_vida:"Fet. Són **{x}** més al mes per al que vulguis."});
 // Gastos v5, tanda 5: hoja de Filtros definitiva (SPEC §7) y adiós a «Actualizar gastos».
 Object.assign(LANG.es,{gv5_fil_reset:"Restablecer", gv5_fil_todas:"Las {n}", gv5_fil_ver:"Ver {x}",
-  gv5_fil_nube:"Los gastos nuevos llegan solos al abrir la app o volver a ella. No consulta tus bancos.",
-  gv5_fil_local:"Ves los gastos de este móvil. No consulta tus bancos."});
+  gv5_fil_nube:"Los gastos guardados en la nube, también los de las notificaciones, se traen solos al abrir la app y al volver a ella. No consulta tus bancos.",
+  gv5_fil_local:"Los gastos de este móvil se muestran aquí. No consulta tus bancos."});
 Object.assign(LANG.en,{gv5_fil_reset:"Reset", gv5_fil_todas:"All {n}", gv5_fil_ver:"See {x}",
-  gv5_fil_nube:"New expenses arrive when you open or return to the app. Your banks aren't contacted.",
-  gv5_fil_local:"You see the expenses on this phone. Your banks aren't contacted."});
-Object.assign(LANG.ca,{gv5_fil_reset:"Restableix", gv5_fil_todas:"Les {n}", gv5_fil_ver:"Mostra {x}",
-  gv5_fil_nube:"Les despeses noves arriben soles en obrir l'app o tornar-hi. No consulta els teus bancs.",
-  gv5_fil_local:"Veus les despeses d'aquest mòbil. No consulta els teus bancs."});
+  gv5_fil_nube:"Expenses saved in the cloud, including notifications, come in on their own when you open the app and when you come back to it. It does not contact your banks.",
+  gv5_fil_local:"Expenses on this phone are shown here. It does not contact your banks."});
+Object.assign(LANG.ca,{gv5_fil_reset:"Restableix", gv5_fil_todas:"Les {n}", gv5_fil_ver:"Veure {x}",
+  gv5_fil_nube:"Les despeses desades al núvol, també les de les notificacions, arriben soles en obrir l'app i en tornar-hi. No consulta els teus bancs.",
+  gv5_fil_local:"Les despeses d'aquest mòbil es mostren aquí. No consulta els teus bancs."});
 // Gastos v5, tanda 6: fila de ciclos en Mi ciclo.
 Object.assign(LANG.es,{gv5_ciclos:"Ciclos", gv5_ciclo_rango:"{d1} – {d2}"});
 Object.assign(LANG.en,{gv5_ciclos:"Cycles", gv5_ciclo_rango:"{d1} – {d2}"});
@@ -2345,10 +2313,10 @@ Object.assign(LANG.es,{
   g_cycle:"Mi ciclo", g_all:"Todo", g_custom:"Rango…", g_allcats:"Todas",
   // Por qué un movimiento no se come el presupuesto (2026-08-17). Van en la línea pequeña de la
   // fila, así que cortos; el filtro usa los mismos cajones con nombre largo (g_bk_*).
-  g_dividendo:"Dividendo reinvertido", g_skip_neutra:"no es un gasto", g_skip_otrobanco:"no es del día a día",
+  g_skip_neutra:"no es un gasto", g_skip_otrobanco:"no es del día a día",
   g_skip_posible:"tócalo: ¿mismo o distinto?", g_skip_deuda:"ya cuenta en el Plan", g_recibo_de:"Recibo: {name}", g_recibo_quiza:"¿Recibo: {name}?", g_filters_debts:"Cuotas",
   g_dup_title:"¿Es el mismo movimiento?",
-  g_dup_sub:"El banco lo mandó otra vez sin nombre. Si es el mismo, se borra el que no tiene nombre; si no, cuentan los dos.",
+  g_dup_sub:"El banco lo trajo otra vez sin nombre. Si es el mismo que ya tenías, se queda el que tiene el comercio bien puesto. Si son dos cargos distintos, los dos cuentan.",
   g_dup_same:"Es el mismo",
   g_dup_diff:"Son distintos",
   g_bk_cuenta:"Día a día", g_bk_ingreso:"Ingresos",
@@ -2359,37 +2327,38 @@ Object.assign(LANG.es,{
   g_filters_search:"Buscar categoría…", g_filters_cats:"Categorías", g_filters_banks:"bancos",
   g_filters_clear:"Limpiar",
   g_cycle_from:"Del {d} (cobro de {x}) a hoy",
-  g_cycle_budget_hint:"Empieza con tu nómina. Lo que entre después sube lo que puedes gastar; los traspasos, no.",
-  g_cycle_filter_hint:"Va de tu última nómina a hoy. No cambia el presupuesto.",
+  g_cycle_budget_hint:"La nómina abre el ciclo. Los ingresos posteriores, incluidos Bizums y alquileres, aumentan el margen; traspasos no.",
+  g_cycle_filter_hint:"Este filtro va del último cobro detectado a hoy; no cambia el presupuesto mensual.",
   g_cycle_help_show:"Ayuda", g_cycle_help_hide:"Ocultar",
-  g_cycle_none_t:"No encuentro tu nómina",
-  g_cycle_fallback:"El presupuesto va del día 1 a fin de mes.",
-  g_cycle_none:"Apunta tu nómina como 💰 ingreso y escribe «Nómina» en el concepto.",
+  g_cycle_none_t:"Sin nómina detectada",
+  g_cycle_fallback:"El presupuesto usa el mes natural.",
+  g_cycle_none:"Apunta la nómina como 💰 ingreso y escribe «Nómina» en el concepto. Hasta reconocerla, el presupuesto sigue el mes natural.",
   g_search:"Buscar comercio o categoría…",
+  sub_dismiss:"No es una suscripción", sub_dismissed_ok:"Descartada · no volverá a salir aquí",
   st_gview:"Total de Gastos", st_gview_split:"Gastos e ingresos", st_gview_split_d:"Gastos en grande; ingresos y balance debajo.", st_gview_net:"Balance", st_gview_net_d:"El balance en grande; gastos e ingresos debajo. Verde si te sobra, rojo si no.", st_budget_cycle:"Ciclo de cobro",
   sv_title:"Aportación mensual", sv_note:"Solo es un plan: no mueve dinero.", sv_saved:"Aportación guardada", sv_name_aria:"Concepto de la aportación", sv_amount_aria:"Importe al mes", sv_bank_aria:"Banco o bróker", sv_del_aria:"Quitar esta aportación", sv_add:"Añadir aportación", sv_name_ph:"Concepto (ej. MSCI World)", sv_add_short:"Añadir",
   g_syncing:"Sincronizando…",
-  g_lastsync:"Última actualización: {d}", g_nosync:"Sin actualizar todavía",
+  g_lastsync:"Última sincronización: {d}", g_nosync:"Sin sincronizar todavía",
   ap_pay_card:"Tarjeta", ap_pay_cash:"Efectivo", ap_pay_transfer:"Bizum/transf.", ap_pay_aria:"Forma de pago",
   g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro o apunta uno.", g_empty_new_d:"Aquí saldrán tus gastos.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
-  g_empty_period_t:"Aún no hay gastos en este periodo", g_empty_period_d:"Saldrán cuando apuntes alguno.",
+  g_empty_period_t:"Aún no hay gastos en este período", g_empty_period_d:"Irán apareciendo cuando apuntes movimientos.",
   g_today:"Hoy", g_yesterday:"Ayer", g_invalid:"Pon un importe válido",
   sub_none:"Sin concretar", sub_t:"Subcategoría", sub_ver_todo:"Ver todos", sub_cafe:"Cafeterías", sub_restaurante:"Restaurantes", sub_delivery:"Comida a domicilio", sub_farmacia:"Farmacia y medicinas", cat_sinonimos:"@bares:bar comer cenar comida cena almuerzo merienda tapa tapas cana canas cerveza cervezas vermut aperitivo refresco pincho pintxos tasca;@super:supermercado compra alimentacion comida mercado fruteria carniceria;@salud:sanidad seguro medico podologo podologa podologia pies plantillas callos parafarmacia cremas vitaminas tiritas;@gasolina:gasoil diesel combustible repostar;@transporte:metro bus tren abono;@parking:aparcar garaje;@ropa:vestir;@pelu:pelo corte;@regalos:cumpleanos reyes navidad;@hijos:ninos nino colegio;@mascotas:perro gato;@viajes:vacaciones;@tabaco:cigarrillos;@vivienda:casa piso;@telefonia:movil wifi;@otros:varios;@ingreso:cobro sueldo;cafe:cafe cafes desayuno desayunos merienda cortado bolleria;restaurante:comer cenar cena menu almuerzo;delivery:glovo pedido;comida_rapida:hamburguesa kebab pizza;copas:discoteca cubata fiesta;farmacia:medicina medicinas medicamento medicamentos pastillas receta jarabe;dentista:dientes muelas ortodoncia empaste;optica:gafas lentillas;medico:doctor doctora consulta hospital clinica especialista;fisio:fisioterapeuta masaje espalda;psicologo:psicologo psicologa terapia;analisis:sangre analitica radiografia;taller:mecanico reparacion averia;itv:inspeccion;ruedas:neumaticos;electrodomesticos:nevera lavadora;jardin:plantas;envios:correos paquete;electronica:movil ordenador;gimnasio:gym;veterinario:perro gato vacuna;pienso:comida perro gato;alojamiento:hotel apartamento;vuelos:avion billete;alquiler_vivienda:casa piso;comunidad:vecinos;movil:telefono;fibra:internet wifi;streaming_video:netflix series peliculas;musica:spotify;juguetes:juguete;bebe:panales;guarderia:escuela infantil;publico:metro bus autobus tren;calzado:zapatos zapatillas;nomina:sueldo salario;flores:ramo", sub_dentista:"Dentista", sub_optica:"Óptica", sub_medico:"Médico", sub_taller:"Taller", sub_itv:"ITV", sub_lavado:"Lavado", sub_ruedas:"Ruedas", sub_muebles:"Muebles", sub_reformas:"Reformas", sub_limpieza:"Limpieza", sub_conciertos:"Conciertos", sub_museos:"Museos", sub_parques:"Parques y atracciones", sub_feria:"Feria", sub_electronica:"Electrónica", sub_libros:"Libros", sub_online:"Compras online", sub_veterinario:"Veterinario", sub_pienso:"Comida y arena", sub_alojamiento:"Alojamiento", sub_vuelos:"Vuelos", sub_actividades:"Actividades", sub_gimnasio:"Gimnasio", sub_equipamiento:"Equipamiento", sub_seg_coche:"Coche", sub_seg_hogar:"Hogar", sub_seg_salud:"Salud", sub_seg_vida:"Vida", sub_cursos:"Cursos", sub_material:"Material", sub_comida_rapida:"Comida rápida", sub_copas:"Copas y noche", sub_fisio:"Fisioterapia", sub_psicologo:"Psicología", sub_analisis:"Análisis y pruebas", sub_recambios:"Recambios", sub_renting:"Renting", sub_bricolaje:"Bricolaje", sub_jardin:"Jardín y plantas", sub_electrodomesticos:"Electrodomésticos", sub_mudanza:"Mudanza", sub_tintoreria:"Tintorería", sub_envios:"Envíos", sub_teatro:"Teatro y espectáculos", sub_hobbies:"Hobbies y juegos", sub_cosmetica:"Perfumería y cosmética", sub_segunda_mano:"Segunda mano", sub_grandes_almacenes:"Grandes almacenes y bazares", sub_peluqueria_canina:"Peluquería canina", sub_guarderia_canina:"Guardería y adiestramiento", sub_tren_larga:"Tren de larga distancia", sub_ferry_crucero:"Ferry y crucero", sub_alquiler_coche:"Alquiler de coche", sub_clases:"Clases", sub_inscripciones:"Carreras e inscripciones", sub_esqui:"Esquí y nieve", sub_seg_decesos:"Decesos", sub_seg_mascota:"Mascota", sub_colegio:"Colegio", sub_universidad:"Universidad y máster", sub_idiomas:"Idiomas", sub_autoescuela:"Autoescuela", sub_alquiler_vivienda:"Alquiler", sub_hipoteca:"Hipoteca", sub_comunidad:"Comunidad de vecinos", sub_trastero:"Trastero", sub_movil:"Móvil", sub_fibra:"Fibra e internet", sub_fijo:"Teléfono fijo", sub_streaming_video:"Series y películas", sub_musica:"Música y audiolibros", sub_nube:"Nube", sub_software:"Software y apps", sub_prensa:"Prensa y revistas", sub_deporte_tv:"Deporte en TV", sub_loterias:"Loterías", sub_once:"ONCE", sub_apuestas:"Apuestas deportivas", sub_casino:"Casino, bingo y póker", sub_estanco:"Estanco", sub_vapeo:"Vapeo", sub_guarderia:"Guardería", sub_comedor:"Comedor y cuota escolar", sub_extraescolares:"Extraescolares y campamentos", sub_juguetes:"Juguetes", sub_bebe:"Bebé", sub_canguro:"Canguro", sub_ong:"ONG", sub_iglesia:"Iglesia", sub_micromecenazgo:"Micromecenazgo", sub_cuota_reta:"Cuota de autónomos", sub_gestoria:"Gestoría", sub_coworking:"Coworking", sub_material_trabajo:"Material de trabajo", sub_col_prof:"Colegio profesional", sub_cuota_prestamo:"Cuota de préstamo", sub_financiacion:"Pago aplazado", sub_tarjeta_credito:"Tarjeta revolving", sub_intereses_deuda:"Intereses y demoras", sub_publico:"Transporte público", sub_sharing:"Bici y patinete compartidos", sub_carga_ev:"Carga eléctrica", sub_carsharing:"Coche compartido", sub_ropa_adulto:"Ropa", sub_calzado:"Calzado", sub_ropa_deporte:"Ropa deportiva", sub_complementos:"Bolsos y complementos", sub_alarma:"Alarma", sub_irpf:"IRPF y Hacienda", sub_ibi:"IBI y tributos locales", sub_notaria:"Notaría y registros", sub_barberia:"Barbería", sub_estetica:"Estética y uñas", sub_depilacion:"Depilación", sub_mantenimiento:"Mantenimiento de cuenta", sub_tarjeta:"Cuota de tarjeta", sub_descubierto:"Descubierto y devoluciones", sub_cajero:"Cajero ajeno", sub_broker:"Bróker", sub_cripto_fee:"Cripto", sub_divisa:"Cambio de divisa", sub_flores:"Flores", sub_celebraciones:"Celebraciones y bodas", sub_nomina:"Nómina", sub_pension:"Pensión", sub_paro:"Paro y prestaciones", sub_ayudas:"Ayudas y becas", sub_alquiler_cobrado:"Alquiler cobrado", sub_devolucion_hacienda:"Devolución de Hacienda", sub_venta_2mano:"Venta de segunda mano", sub_bizum_recibido:"Bizum recibido", sub_reembolso:"Devolución de una compra", sub_intereses_cobrados:"Intereses cobrados", sub_dividendos:"Dividendos", sub_facturas:"Facturas cobradas", sub_premios:"Premios", sub_regalo_recibido:"Regalos recibidos", sub_gastos_empresa:"Dietas y gastos de empresa",
   cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_belleza:"Belleza", sub_unas:"Uñas", sub_estetica_facial:"Estética facial", sub_depilacion_laser:"Depilación láser", sub_perfumeria:"Perfumería", sub_spa:"Spa y masajes", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_ropa:"Ropa y calzado", cat_seguros:"Seguros", cat_deporte:"Deporte", cat_comisiones:"Comisiones bancarias", cat_vivienda:"Vivienda", cat_telefonia:"Teléfono e internet", cat_suscripciones:"Suscripciones", cat_juego:"Lotería y apuestas", cat_tabaco:"Tabaco y vapeo", cat_hijos:"Hijos", cat_donaciones:"ONG y donaciones", cat_autonomo:"Trabajo y autónomo", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
   // Fijos
   af_floor:"Colchón mínimo de {bank}", af_floor_ph:"sin tope",
-  af_fin_margin_ok:"La cuota te cabe: te quedarían {x} libres al mes", af_fin_margin_tight:"Justo: la cuota se lleva más de la mitad de lo que te queda libre ({x}/mes)",
-  af_fin_margin_no:"No te cabe: al mes te quedan libres {x}", af_fin_margin_none:"Apunta tu nómina en Plan para saber si la cuota te cabe.",
+  af_fin_margin_ok:"La cuota te cabe: te quedarían {x}/mes libres", af_fin_margin_tight:"Justo: la cuota se come más de la mitad de tu margen libre ({x}/mes)",
+  af_fin_margin_no:"No te cabe: tu margen libre mensual es {x}", af_fin_margin_none:"Apunta tu nómina (Plan → Gestionar → ingresos) y te digo si la cuota te cabe cada mes.",
   af_fin_create:"Crear la deuda · {x}/mes", af_fin_created:"Deuda creada · la verás en Plan → Deudas",
   fj_debt_tag:"cuota de deuda",
-  fj_income_tag:"ingreso", fj_transfer_tag:"traspaso",
+  fj_income_tag:"ingreso", fj_transfer_tag:"transferencia",
   fj_permonth:"{x}/mes", fj_edit:"Editar", fj_save:"Guardar", fj_fixed:"Recibo",
   fj_day:"día", 
   ask_ok:"Aceptar", ask_all:"Todo · {x}",
   fj_cancel:"Cancelar", 
   fj_amort:"amortiza/mes", 
   
-  fj_income:"Ingreso", fj_transfer:"Traspaso", 
+  fj_income:"Ingreso", fj_transfer:"Transferencia", 
 });
 Object.assign(LANG.en,{
   d_networth:"Net worth", d_assets:"Assets", 
@@ -2397,10 +2366,10 @@ Object.assign(LANG.en,{
   d_saving:"Saving", 
   done:"Done ✓", drag_hint:"press and hold a card to move it",
   g_cycle:"My cycle", g_all:"All", g_custom:"Range…", g_allcats:"All",
-  g_dividendo:"Reinvested dividend", g_skip_neutra:"not spending", g_skip_otrobanco:"not day-to-day",
-  g_skip_posible:"tap: same or different?", g_skip_deuda:"already in your Plan", g_recibo_de:"Bill: {name}", g_recibo_quiza:"Bill: {name}?", g_filters_debts:"Instalments",
-  g_dup_title:"Is this the same transaction?",
-  g_dup_sub:"The bank sent it again with no name. If it's the same, the one with no name is deleted; if not, both count.",
+  g_skip_neutra:"not spending", g_skip_otrobanco:"not day-to-day",
+  g_skip_posible:"tap: same or different?", g_skip_deuda:"already in your Plan", g_recibo_de:"Bill: {name}", g_recibo_quiza:"Bill: {name}?", g_filters_debts:"Your debt payments",
+  g_dup_title:"Is this the same movement?",
+  g_dup_sub:"The bank brought it again with no name. If it's the same one you already have, the one with the real merchant stays. If they are two different charges, both count.",
   g_dup_same:"Same one",
   g_dup_diff:"They are different",
   g_bk_cuenta:"Day to day", g_bk_ingreso:"Income",
@@ -2411,26 +2380,27 @@ Object.assign(LANG.en,{
   g_filters_search:"Search category…", g_filters_cats:"Categories", g_filters_banks:"banks",
   g_filters_clear:"Clear",
   g_cycle_from:"From {d} (payday, {x}) to today",
-  g_cycle_budget_hint:"Starts with your salary. Money in after that raises what you can spend; transfers don't.",
-  g_cycle_filter_hint:"From your last salary to today. It doesn't change the budget.",
+  g_cycle_budget_hint:"Pay starts the cycle. Later income, including Bizum payments and rent, raises money left; transfers do not.",
+  g_cycle_filter_hint:"This filter runs from the last detected payment to today; it does not change the monthly budget.",
   g_cycle_help_show:"Help", g_cycle_help_hide:"Hide",
-  g_cycle_none_t:"Can't find your salary",
-  g_cycle_fallback:"The budget runs from the 1st to the end of the month.",
-  g_cycle_none:"Add your salary as a 💰 income and write “Salary” in its description.",
+  g_cycle_none_t:"No payday detected",
+  g_cycle_fallback:"The budget follows the calendar month.",
+  g_cycle_none:"Log your pay as a 💰 income and put “Salary” in its description. Until it is recognized, your budget follows calendar months.",
   g_search:"Search merchant or category…",
+  sub_dismiss:"Not a subscription", sub_dismissed_ok:"Dismissed · won't show up here again",
   st_gview:"Spending total", st_gview_split:"Spending & income", st_gview_split_d:"Spending up front; income and balance below.", st_gview_net:"Balance", st_gview_net_d:"Balance up front; spending and income below. Green if money's left, red if not.", st_budget_cycle:"Pay cycle",
   sv_title:"Monthly contribution", sv_note:"Just a plan: it doesn't move money.", sv_saved:"Contribution saved", sv_name_aria:"Contribution name", sv_amount_aria:"Amount per month", sv_bank_aria:"Bank or broker", sv_del_aria:"Remove this contribution", sv_add:"Add contribution", sv_name_ph:"Name (e.g. MSCI World)", sv_add_short:"Add",
   g_syncing:"Syncing…",
-  g_lastsync:"Last update: {d}", g_nosync:"Not updated yet",
+  g_lastsync:"Last sync: {d}", g_nosync:"Not synced yet",
   ap_pay_card:"Card", ap_pay_cash:"Cash", ap_pay_transfer:"Bizum/transfer", ap_pay_aria:"Payment method",
   g_empty_t:"No expenses here", g_empty_d:"Change the filter or add one.", g_empty_new_d:"Your expenses will show up here.", g_empty_add:"Add an expense", g_loadmore:"Loading more…",
-  g_empty_period_t:"No expenses yet this period", g_empty_period_d:"They'll show up when you add one.",
+  g_empty_period_t:"No expenses yet this period", g_empty_period_d:"They'll show up when you add them.",
   g_today:"Today", g_yesterday:"Yesterday", g_invalid:"Enter a valid amount",
   sub_none:"Unspecified", sub_t:"Subcategory", sub_ver_todo:"See all", sub_cafe:"Cafés", sub_restaurante:"Restaurants", sub_delivery:"Food delivery", sub_farmacia:"Pharmacy & medicines", cat_sinonimos:"@bares:bar eat dinner lunch food tapas pub beer beers drink snack vermouth;@super:supermarket shopping food market;@salud:healthcare medical podiatrist podiatry chiropodist feet foot insoles parapharmacy creams vitamins plasters;@gasolina:petrol gas diesel fuel;@transporte:underground bus train;@parking:garage;@ropa:clothing;@pelu:hair haircut;@regalos:birthday christmas presents;@hijos:kids school;@mascotas:dog cat;@viajes:holidays trip;@tabaco:cigarettes;@vivienda:house flat;@telefonia:mobile wifi;@otros:misc;@ingreso:salary wage;cafe:cafe coffee coffees breakfast breakfasts tea pastry;restaurante:eat dinner lunch meal;delivery:takeaway order;comida_rapida:burger kebab pizza;copas:club cocktail party;farmacia:medicine medicines medication pills prescription chemist drugstore;dentista:teeth tooth braces;optica:glasses lenses;medico:gp clinic hospital specialist;fisio:physio massage back;psicologo:psychologist psychology;analisis:blood xray;taller:mechanic repair;itv:inspection;ruedas:tires;electrodomesticos:fridge washing;jardin:flowers;envios:mail package;electronica:phone computer;gimnasio:fitness;veterinario:dog cat vaccine;pienso:dog cat;alojamiento:hotel apartment;vuelos:plane ticket;alquiler_vivienda:house flat;comunidad:neighbours;movil:phone;fibra:internet wifi;streaming_video:netflix series films;musica:spotify;juguetes:toy;bebe:nappies diapers;guarderia:daycare;publico:underground bus train;calzado:shoes trainers;nomina:salary wage payroll;flores:bouquet", sub_dentista:"Dentist", sub_optica:"Optician", sub_medico:"Doctor", sub_taller:"Garage", sub_itv:"MOT", sub_lavado:"Car wash", sub_ruedas:"Tyres", sub_muebles:"Furniture", sub_reformas:"Renovations", sub_limpieza:"Cleaning", sub_conciertos:"Concerts", sub_museos:"Museums", sub_parques:"Theme parks", sub_feria:"Funfairs", sub_electronica:"Electronics", sub_libros:"Books", sub_online:"Online shopping", sub_veterinario:"Vet", sub_pienso:"Food and litter", sub_alojamiento:"Lodging", sub_vuelos:"Flights", sub_actividades:"Activities", sub_gimnasio:"Gym", sub_equipamiento:"Gear", sub_seg_coche:"Car", sub_seg_hogar:"Home", sub_seg_salud:"Health", sub_seg_vida:"Life", sub_cursos:"Courses", sub_material:"Supplies", sub_comida_rapida:"Fast food", sub_copas:"Drinks & nightlife", sub_fisio:"Physiotherapy", sub_psicologo:"Therapy", sub_analisis:"Tests & scans", sub_recambios:"Parts & accessories", sub_renting:"Leasing", sub_bricolaje:"DIY & hardware", sub_jardin:"Garden & plants", sub_electrodomesticos:"Appliances", sub_mudanza:"Moving", sub_tintoreria:"Dry cleaning", sub_envios:"Parcels & post", sub_teatro:"Theatre & shows", sub_hobbies:"Hobbies & games", sub_cosmetica:"Beauty & cosmetics", sub_segunda_mano:"Second hand", sub_grandes_almacenes:"Department & variety stores", sub_peluqueria_canina:"Pet grooming", sub_guarderia_canina:"Pet sitting & training", sub_tren_larga:"Long-distance train", sub_ferry_crucero:"Ferry & cruise", sub_alquiler_coche:"Car rental", sub_clases:"Classes", sub_inscripciones:"Races & entries", sub_esqui:"Ski & snow", sub_seg_decesos:"Funeral", sub_seg_mascota:"Pet", sub_colegio:"School", sub_universidad:"University & master's", sub_idiomas:"Languages", sub_autoescuela:"Driving school", sub_alquiler_vivienda:"Rent", sub_hipoteca:"Mortgage", sub_comunidad:"Building fees", sub_trastero:"Storage unit", sub_movil:"Mobile", sub_fibra:"Broadband", sub_fijo:"Landline", sub_streaming_video:"Video streaming", sub_musica:"Music & audiobooks", sub_nube:"Cloud storage", sub_software:"Software & apps", sub_prensa:"News & magazines", sub_deporte_tv:"Sports TV", sub_loterias:"Lottery", sub_once:"ONCE", sub_apuestas:"Sports betting", sub_casino:"Casino, bingo & poker", sub_estanco:"Tobacconist", sub_vapeo:"Vaping", sub_guarderia:"Nursery", sub_comedor:"School meals & fees", sub_extraescolares:"After-school & camps", sub_juguetes:"Toys", sub_bebe:"Baby", sub_canguro:"Babysitting", sub_ong:"Charities", sub_iglesia:"Church", sub_micromecenazgo:"Crowdfunding", sub_cuota_reta:"Self-employed fee", sub_gestoria:"Accountant", sub_coworking:"Coworking", sub_material_trabajo:"Work supplies", sub_col_prof:"Professional body", sub_cuota_prestamo:"Loan payment", sub_financiacion:"Buy now, pay later", sub_tarjeta_credito:"Revolving card", sub_intereses_deuda:"Interest & late fees", sub_publico:"Public transport", sub_sharing:"Bike & scooter sharing", sub_carga_ev:"EV charging", sub_carsharing:"Car sharing", sub_ropa_adulto:"Clothes", sub_calzado:"Shoes", sub_ropa_deporte:"Sportswear", sub_complementos:"Bags & accessories", sub_alarma:"Alarm", sub_irpf:"Income tax", sub_ibi:"Local taxes", sub_notaria:"Notary & registries", sub_barberia:"Barber", sub_estetica:"Beauty & nails", sub_depilacion:"Hair removal", sub_mantenimiento:"Account fee", sub_tarjeta:"Card fee", sub_descubierto:"Overdraft & returns", sub_cajero:"ATM fee", sub_broker:"Broker fee", sub_cripto_fee:"Crypto fee", sub_divisa:"FX fee", sub_flores:"Flowers", sub_celebraciones:"Celebrations & weddings", sub_nomina:"Salary", sub_pension:"Pension", sub_paro:"Unemployment & benefits", sub_ayudas:"Grants & aid", sub_alquiler_cobrado:"Rent received", sub_devolucion_hacienda:"Tax refund", sub_venta_2mano:"Second-hand sales", sub_bizum_recibido:"Bizum received", sub_reembolso:"Purchase refund", sub_intereses_cobrados:"Interest received", sub_dividendos:"Dividends", sub_facturas:"Invoices paid", sub_premios:"Winnings", sub_regalo_recibido:"Gifts received", sub_gastos_empresa:"Work expenses refund",
   cat_super:"Groceries", cat_pan:"Bakery", cat_bares:"Bars & restaurants", cat_cine:"Cinema", cat_padel:"Padel", cat_heladeria:"Ice cream", cat_ia:"Artificial intelligence", cat_ocio:"Leisure", cat_gaming:"Games", cat_viajes:"Travel", cat_transporte:"Transport", cat_gasolina:"Fuel", cat_taxi:"Taxi", cat_multas:"Fines", cat_zona_azul:"Blue zone", cat_peajes:"Tolls", cat_coche:"Car", cat_parking:"Parking", cat_agua:"Water", cat_luz:"Power", cat_gas:"Gas", cat_tasas:"Taxes & fines", cat_recibos:"Bills", cat_compras:"Shopping", cat_educacion:"Education", cat_salud:"Health", cat_pelu:"Hair & beauty", cat_belleza:"Beauty", sub_unas:"Nails", sub_estetica_facial:"Facial care", sub_depilacion_laser:"Laser hair removal", sub_perfumeria:"Perfume", sub_spa:"Spa & massage", cat_mascotas:"Pets", cat_hogar:"Home", cat_regalos:"Gifts", cat_joyeria:"Jewellery", cat_ropa:"Clothing & shoes", cat_seguros:"Insurance", cat_deporte:"Sport", cat_comisiones:"Bank fees", cat_vivienda:"Housing", cat_telefonia:"Phone & internet", cat_suscripciones:"Subscriptions", cat_juego:"Lottery & betting", cat_tabaco:"Tobacco & vaping", cat_hijos:"Children", cat_donaciones:"Charity & donations", cat_autonomo:"Work & self-employed", cat_bizum:"Bizum", cat_otros:"Other", cat_ingreso:"Income", cat_inversion:"Investment", cat_traspaso:"Transfer", cat_deudas:"Debt payment", cat_hogar_aporte:"Partner contribution",
   af_floor:"{bank} safety floor", af_floor_ph:"no floor",
-  af_fin_margin_ok:"The instalment fits: you'd have {x} left a month", af_fin_margin_tight:"Tight: the instalment takes over half of what you have left ({x}/mo)",
-  af_fin_margin_no:"It doesn't fit: you have {x} left a month", af_fin_margin_none:"Add your salary in Plan to see if the instalment fits.",
+  af_fin_margin_ok:"It fits: you'd keep {x}/mo free", af_fin_margin_tight:"Tight: the instalment eats over half your free margin ({x}/mo)",
+  af_fin_margin_no:"It doesn't fit: your free monthly margin is {x}", af_fin_margin_none:"Log your salary (Plan → Manage → income) and I'll tell you if the instalment fits each month.",
   af_fin_create:"Create the debt · {x}/mo", af_fin_created:"Debt created · see Plan → Debts",
   fj_debt_tag:"debt payment",
   fj_income_tag:"income", fj_transfer_tag:"transfer",
@@ -2448,10 +2418,10 @@ Object.assign(LANG.ca,{
   d_saving:"Estalvi", 
   done:"Fet ✓", drag_hint:"mantén premuda una targeta per moure-la",
   g_cycle:"El meu cicle", g_all:"Tot", g_custom:"Rang…", g_allcats:"Totes",
-  g_dividendo:"Dividend reinvertit", g_skip_neutra:"no és una despesa", g_skip_otrobanco:"no és del dia a dia",
-  g_skip_posible:"toca'l: mateix o diferent?", g_skip_deuda:"ja compta al Pla", g_recibo_de:"Rebut: {name}", g_recibo_quiza:"Rebut: {name}?", g_filters_debts:"Quotes",
+  g_skip_neutra:"no és una despesa", g_skip_otrobanco:"no és del dia a dia",
+  g_skip_posible:"toca'l: mateix o diferent?", g_skip_deuda:"ja compta al Pla", g_recibo_de:"Rebut: {name}", g_recibo_quiza:"Rebut: {name}?", g_filters_debts:"Quotes dels teus deutes",
   g_dup_title:"És el mateix moviment?",
-  g_dup_sub:"El banc l'ha enviat un altre cop sense nom. Si és el mateix, s'esborra el que no té nom; si no, compten tots dos.",
+  g_dup_sub:"El banc l'ha tornat a portar sense nom. Si és el mateix que ja tenies, es queda el que té el comerç ben posat. Si són dos càrrecs diferents, els dos compten.",
   g_dup_same:"És el mateix",
   g_dup_diff:"Són diferents",
   g_bk_cuenta:"Dia a dia", g_bk_ingreso:"Ingressos",
@@ -2462,36 +2432,37 @@ Object.assign(LANG.ca,{
   g_filters_search:"Cerca categoria…", g_filters_cats:"Categories", g_filters_banks:"bancs",
   g_filters_clear:"Netejar",
   g_cycle_from:"Del {d} (cobrament de {x}) a avui",
-  g_cycle_budget_hint:"Comença amb la nòmina. El que entri després apuja el que pots gastar; els traspassos, no.",
-  g_cycle_filter_hint:"Va de l'última nòmina a avui. No canvia el pressupost.",
+  g_cycle_budget_hint:"La nòmina obre el cicle. Els ingressos posteriors, inclosos Bizums i lloguers, augmenten el marge; traspassos no.",
+  g_cycle_filter_hint:"Aquest filtre va de l'últim cobrament detectat a avui; no canvia el pressupost mensual.",
   g_cycle_help_show:"Ajuda", g_cycle_help_hide:"Amaga",
-  g_cycle_none_t:"No trobo la teva nòmina",
-  g_cycle_fallback:"El pressupost va del dia 1 a final de mes.",
-  g_cycle_none:"Apunta la nòmina com a 💰 ingrés i escriu «Nòmina» al concepte.",
+  g_cycle_none_t:"Sense nòmina detectada",
+  g_cycle_fallback:"El pressupost segueix el mes natural.",
+  g_cycle_none:"Apunta la nòmina com a 💰 ingrés i escriu «Nòmina» al concepte. Fins que es reconegui, el pressupost segueix el mes natural.",
   g_search:"Cerca comerç o categoria…",
+  sub_dismiss:"No és una subscripció", sub_dismissed_ok:"Descartada · no tornarà a sortir aquí",
   st_gview:"Total de Despeses", st_gview_split:"Despeses i ingressos", st_gview_split_d:"Despeses en gran; ingressos i balanç a sota.", st_gview_net:"Balanç", st_gview_net_d:"El balanç en gran; despeses i ingressos a sota. Verd si en sobra, vermell si no.", st_budget_cycle:"Cicle de cobrament",
   sv_title:"Aportació mensual", sv_note:"Només és un pla: no mou diners.", sv_saved:"Aportació desada", sv_name_aria:"Concepte de l’aportació", sv_amount_aria:"Import al mes", sv_bank_aria:"Banc o broker", sv_del_aria:"Treu aquesta aportació", sv_add:"Afegeix aportació", sv_name_ph:"Concepte (p. ex. MSCI World)", sv_add_short:"Afegeix",
   g_syncing:"Sincronitzant…",
-  g_lastsync:"Última actualització: {d}", g_nosync:"Encara sense actualitzar",
+  g_lastsync:"Última sincronització: {d}", g_nosync:"Encara sense sincronitzar",
   ap_pay_card:"Targeta", ap_pay_cash:"Efectiu", ap_pay_transfer:"Bizum/transf.", ap_pay_aria:"Forma de pagament",
   g_empty_t:"No hi ha despeses aquí", g_empty_d:"Canvia el filtre o apunta'n una.", g_empty_new_d:"Aquí sortiran les teves despeses.", g_empty_add:"Apunta una despesa", g_loadmore:"Carregant més…",
-  g_empty_period_t:"Encara no hi ha despeses en aquest període", g_empty_period_d:"Sortiran quan n'apuntis alguna.",
+  g_empty_period_t:"Encara no hi ha despeses en aquest període", g_empty_period_d:"Aniran sortint quan en apuntis.",
   g_today:"Avui", g_yesterday:"Ahir", g_invalid:"Posa un import vàlid",
-  sub_none:"Sense concretar", sub_t:"Subcategoria", sub_ver_todo:"Mostra-ho tot", sub_cafe:"Cafeteries", sub_restaurante:"Restaurants", sub_delivery:"Menjar a domicili", sub_farmacia:"Farmàcia i medicines", cat_sinonimos:"@bares:bar menjar sopar dinar berenar tapa tapes canya canyes cervesa cerveses vermut aperitiu refresc pintxos taverna;@super:supermercat compra alimentacio menjar mercat fruiteria carnisseria;@salud:sanitat podoleg podologa podologia peus plantilles parafarmacia cremes vitamines tiretes;@gasolina:gasoil diesel combustible benzina;@transporte:metro bus tren abonament;@parking:aparcar garatge;@ropa:vestir;@pelu:cabell tallar;@regalos:aniversari reis nadal;@hijos:nens nen escola;@mascotas:gos gat;@viajes:vacances;@tabaco:cigarrets;@vivienda:casa pis;@telefonia:mobil wifi;@otros:diversos;@ingreso:cobrament sou;cafe:cafe cafes esmorzar esmorzars berenar tallat pastes;restaurante:menjar dinar sopar menu;delivery:glovo comanda;comida_rapida:hamburguesa kebab pizza;copas:discoteca cubata festa;farmacia:medicina medicament medicaments pastilles recepta xarop;dentista:dents queixals ortodoncia;optica:ulleres lentilles;medico:doctor doctora consulta hospital clinica especialista;fisio:fisioterapeuta massatge esquena;psicologo:psicoleg psicologa terapia;analisis:sang analitica radiografia;taller:mecanic reparacio avaria;itv:inspeccio;ruedas:pneumatics;electrodomesticos:nevera rentadora;jardin:plantes;envios:correus paquet;electronica:mobil ordinador;gimnasio:gym;veterinario:gos gat vacuna;pienso:gos gat;alojamiento:hotel apartament;vuelos:avio bitllet;alquiler_vivienda:casa pis;comunidad:veins;movil:telefon;fibra:internet wifi;streaming_video:netflix series pellicules;musica:spotify;juguetes:joguina;bebe:bolquers;guarderia:escola bressol;publico:metro bus autobus tren;calzado:sabates;nomina:sou salari;flores:ram", sub_dentista:"Dentista", sub_optica:"Òptica", sub_medico:"Metge", sub_taller:"Taller", sub_itv:"ITV", sub_lavado:"Rentat", sub_ruedas:"Rodes", sub_muebles:"Mobles", sub_reformas:"Reformes", sub_limpieza:"Neteja", sub_conciertos:"Concerts", sub_museos:"Museus", sub_parques:"Parcs i atraccions", sub_feria:"Fira", sub_electronica:"Electrònica", sub_libros:"Llibres", sub_online:"Compres en línia", sub_veterinario:"Veterinari", sub_pienso:"Menjar i sorra", sub_alojamiento:"Allotjament", sub_vuelos:"Vols", sub_actividades:"Activitats", sub_gimnasio:"Gimnàs", sub_equipamiento:"Equipament", sub_seg_coche:"Cotxe", sub_seg_hogar:"Llar", sub_seg_salud:"Salut", sub_seg_vida:"Vida", sub_cursos:"Cursos", sub_material:"Material", sub_comida_rapida:"Menjar ràpid", sub_copas:"Copes i nit", sub_fisio:"Fisioteràpia", sub_psicologo:"Psicologia", sub_analisis:"Anàlisis i proves", sub_recambios:"Recanvis", sub_renting:"Rènting", sub_bricolaje:"Bricolatge", sub_jardin:"Jardí i plantes", sub_electrodomesticos:"Electrodomèstics", sub_mudanza:"Mudança", sub_tintoreria:"Tintoreria", sub_envios:"Enviaments", sub_teatro:"Teatre i espectacles", sub_hobbies:"Aficions i jocs", sub_cosmetica:"Perfumeria i cosmètica", sub_segunda_mano:"Segona mà", sub_grandes_almacenes:"Grans magatzems i basars", sub_peluqueria_canina:"Perruqueria canina", sub_guarderia_canina:"Residència i ensinistrament", sub_tren_larga:"Tren de llarga distància", sub_ferry_crucero:"Ferri i creuer", sub_alquiler_coche:"Lloguer de cotxe", sub_clases:"Classes", sub_inscripciones:"Curses i inscripcions", sub_esqui:"Esquí i neu", sub_seg_decesos:"Decessos", sub_seg_mascota:"Mascota", sub_colegio:"Escola", sub_universidad:"Universitat i màster", sub_idiomas:"Idiomes", sub_autoescuela:"Autoescola", sub_alquiler_vivienda:"Lloguer", sub_hipoteca:"Hipoteca", sub_comunidad:"Comunitat de veïns", sub_trastero:"Traster", sub_movil:"Mòbil", sub_fibra:"Fibra i internet", sub_fijo:"Telèfon fix", sub_streaming_video:"Sèries i pel·lícules", sub_musica:"Música i audiollibres", sub_nube:"Núvol", sub_software:"Programari i apps", sub_prensa:"Premsa i revistes", sub_deporte_tv:"Esport a la TV", sub_loterias:"Loteries", sub_once:"ONCE", sub_apuestas:"Apostes esportives", sub_casino:"Casino, bingo i pòquer", sub_estanco:"Estanc", sub_vapeo:"Vapeig", sub_guarderia:"Escola bressol", sub_comedor:"Menjador i quota escolar", sub_extraescolares:"Extraescolars i casals", sub_juguetes:"Joguines", sub_bebe:"Nadó", sub_canguro:"Cangur", sub_ong:"ONG", sub_iglesia:"Església", sub_micromecenazgo:"Micromecenatge", sub_cuota_reta:"Quota d'autònoms", sub_gestoria:"Gestoria", sub_coworking:"Coworking", sub_material_trabajo:"Material de feina", sub_col_prof:"Col·legi professional", sub_cuota_prestamo:"Quota de préstec", sub_financiacion:"Pagament ajornat", sub_tarjeta_credito:"Targeta revolving", sub_intereses_deuda:"Interessos i demores", sub_publico:"Transport públic", sub_sharing:"Bici i patinet compartits", sub_carga_ev:"Càrrega elèctrica", sub_carsharing:"Cotxe compartit", sub_ropa_adulto:"Roba", sub_calzado:"Calçat", sub_ropa_deporte:"Roba esportiva", sub_complementos:"Bosses i complements", sub_alarma:"Alarma", sub_irpf:"IRPF i Hisenda", sub_ibi:"IBI i tributs locals", sub_notaria:"Notaria i registres", sub_barberia:"Barberia", sub_estetica:"Estètica i ungles", sub_depilacion:"Depilació", sub_mantenimiento:"Manteniment de compte", sub_tarjeta:"Quota de targeta", sub_descubierto:"Descobert i devolucions", sub_cajero:"Caixer d'altres", sub_broker:"Broker", sub_cripto_fee:"Cripto", sub_divisa:"Canvi de divisa", sub_flores:"Flors", sub_celebraciones:"Celebracions i casaments", sub_nomina:"Nòmina", sub_pension:"Pensió", sub_paro:"Atur i prestacions", sub_ayudas:"Ajuts i beques", sub_alquiler_cobrado:"Lloguer cobrat", sub_devolucion_hacienda:"Devolució d'Hisenda", sub_venta_2mano:"Venda de segona mà", sub_bizum_recibido:"Bizum rebut", sub_reembolso:"Devolució d'una compra", sub_intereses_cobrados:"Interessos cobrats", sub_dividendos:"Dividends", sub_facturas:"Factures cobrades", sub_premios:"Premis", sub_regalo_recibido:"Regals rebuts", sub_gastos_empresa:"Dietes i despeses d'empresa",
+  sub_none:"Sense concretar", sub_t:"Subcategoria", sub_ver_todo:"Veure-ho tot", sub_cafe:"Cafeteries", sub_restaurante:"Restaurants", sub_delivery:"Menjar a domicili", sub_farmacia:"Farmàcia i medicines", cat_sinonimos:"@bares:bar menjar sopar dinar berenar tapa tapes canya canyes cervesa cerveses vermut aperitiu refresc pintxos taverna;@super:supermercat compra alimentacio menjar mercat fruiteria carnisseria;@salud:sanitat podoleg podologa podologia peus plantilles parafarmacia cremes vitamines tiretes;@gasolina:gasoil diesel combustible benzina;@transporte:metro bus tren abonament;@parking:aparcar garatge;@ropa:vestir;@pelu:cabell tallar;@regalos:aniversari reis nadal;@hijos:nens nen escola;@mascotas:gos gat;@viajes:vacances;@tabaco:cigarrets;@vivienda:casa pis;@telefonia:mobil wifi;@otros:diversos;@ingreso:cobrament sou;cafe:cafe cafes esmorzar esmorzars berenar tallat pastes;restaurante:menjar dinar sopar menu;delivery:glovo comanda;comida_rapida:hamburguesa kebab pizza;copas:discoteca cubata festa;farmacia:medicina medicament medicaments pastilles recepta xarop;dentista:dents queixals ortodoncia;optica:ulleres lentilles;medico:doctor doctora consulta hospital clinica especialista;fisio:fisioterapeuta massatge esquena;psicologo:psicoleg psicologa terapia;analisis:sang analitica radiografia;taller:mecanic reparacio avaria;itv:inspeccio;ruedas:pneumatics;electrodomesticos:nevera rentadora;jardin:plantes;envios:correus paquet;electronica:mobil ordinador;gimnasio:gym;veterinario:gos gat vacuna;pienso:gos gat;alojamiento:hotel apartament;vuelos:avio bitllet;alquiler_vivienda:casa pis;comunidad:veins;movil:telefon;fibra:internet wifi;streaming_video:netflix series pellicules;musica:spotify;juguetes:joguina;bebe:bolquers;guarderia:escola bressol;publico:metro bus autobus tren;calzado:sabates;nomina:sou salari;flores:ram", sub_dentista:"Dentista", sub_optica:"Òptica", sub_medico:"Metge", sub_taller:"Taller", sub_itv:"ITV", sub_lavado:"Rentat", sub_ruedas:"Rodes", sub_muebles:"Mobles", sub_reformas:"Reformes", sub_limpieza:"Neteja", sub_conciertos:"Concerts", sub_museos:"Museus", sub_parques:"Parcs i atraccions", sub_feria:"Fira", sub_electronica:"Electrònica", sub_libros:"Llibres", sub_online:"Compres en línia", sub_veterinario:"Veterinari", sub_pienso:"Menjar i sorra", sub_alojamiento:"Allotjament", sub_vuelos:"Vols", sub_actividades:"Activitats", sub_gimnasio:"Gimnàs", sub_equipamiento:"Equipament", sub_seg_coche:"Cotxe", sub_seg_hogar:"Llar", sub_seg_salud:"Salut", sub_seg_vida:"Vida", sub_cursos:"Cursos", sub_material:"Material", sub_comida_rapida:"Menjar ràpid", sub_copas:"Copes i nit", sub_fisio:"Fisioteràpia", sub_psicologo:"Psicologia", sub_analisis:"Anàlisis i proves", sub_recambios:"Recanvis", sub_renting:"Rènting", sub_bricolaje:"Bricolatge", sub_jardin:"Jardí i plantes", sub_electrodomesticos:"Electrodomèstics", sub_mudanza:"Mudança", sub_tintoreria:"Tintoreria", sub_envios:"Enviaments", sub_teatro:"Teatre i espectacles", sub_hobbies:"Aficions i jocs", sub_cosmetica:"Perfumeria i cosmètica", sub_segunda_mano:"Segona mà", sub_grandes_almacenes:"Grans magatzems i basars", sub_peluqueria_canina:"Perruqueria canina", sub_guarderia_canina:"Residència i ensinistrament", sub_tren_larga:"Tren de llarga distància", sub_ferry_crucero:"Ferri i creuer", sub_alquiler_coche:"Lloguer de cotxe", sub_clases:"Classes", sub_inscripciones:"Curses i inscripcions", sub_esqui:"Esquí i neu", sub_seg_decesos:"Decessos", sub_seg_mascota:"Mascota", sub_colegio:"Escola", sub_universidad:"Universitat i màster", sub_idiomas:"Idiomes", sub_autoescuela:"Autoescola", sub_alquiler_vivienda:"Lloguer", sub_hipoteca:"Hipoteca", sub_comunidad:"Comunitat de veïns", sub_trastero:"Traster", sub_movil:"Mòbil", sub_fibra:"Fibra i internet", sub_fijo:"Telèfon fix", sub_streaming_video:"Sèries i pel·lícules", sub_musica:"Música i audiollibres", sub_nube:"Núvol", sub_software:"Programari i apps", sub_prensa:"Premsa i revistes", sub_deporte_tv:"Esport a la TV", sub_loterias:"Loteries", sub_once:"ONCE", sub_apuestas:"Apostes esportives", sub_casino:"Casino, bingo i pòquer", sub_estanco:"Estanc", sub_vapeo:"Vapeig", sub_guarderia:"Escola bressol", sub_comedor:"Menjador i quota escolar", sub_extraescolares:"Extraescolars i casals", sub_juguetes:"Joguines", sub_bebe:"Nadó", sub_canguro:"Cangur", sub_ong:"ONG", sub_iglesia:"Església", sub_micromecenazgo:"Micromecenatge", sub_cuota_reta:"Quota d'autònoms", sub_gestoria:"Gestoria", sub_coworking:"Coworking", sub_material_trabajo:"Material de feina", sub_col_prof:"Col·legi professional", sub_cuota_prestamo:"Quota de préstec", sub_financiacion:"Pagament ajornat", sub_tarjeta_credito:"Targeta revolving", sub_intereses_deuda:"Interessos i demores", sub_publico:"Transport públic", sub_sharing:"Bici i patinet compartits", sub_carga_ev:"Càrrega elèctrica", sub_carsharing:"Cotxe compartit", sub_ropa_adulto:"Roba", sub_calzado:"Calçat", sub_ropa_deporte:"Roba esportiva", sub_complementos:"Bosses i complements", sub_alarma:"Alarma", sub_irpf:"IRPF i Hisenda", sub_ibi:"IBI i tributs locals", sub_notaria:"Notaria i registres", sub_barberia:"Barberia", sub_estetica:"Estètica i ungles", sub_depilacion:"Depilació", sub_mantenimiento:"Manteniment de compte", sub_tarjeta:"Quota de targeta", sub_descubierto:"Descobert i devolucions", sub_cajero:"Caixer d'altres", sub_broker:"Broker", sub_cripto_fee:"Cripto", sub_divisa:"Canvi de divisa", sub_flores:"Flors", sub_celebraciones:"Celebracions i casaments", sub_nomina:"Nòmina", sub_pension:"Pensió", sub_paro:"Atur i prestacions", sub_ayudas:"Ajuts i beques", sub_alquiler_cobrado:"Lloguer cobrat", sub_devolucion_hacienda:"Devolució d'Hisenda", sub_venta_2mano:"Venda de segona mà", sub_bizum_recibido:"Bizum rebut", sub_reembolso:"Devolució d'una compra", sub_intereses_cobrados:"Interessos cobrats", sub_dividendos:"Dividends", sub_facturas:"Factures cobrades", sub_premios:"Premis", sub_regalo_recibido:"Regals rebuts", sub_gastos_empresa:"Dietes i despeses d'empresa",
   cat_super:"Supermercat", cat_pan:"Fleca", cat_bares:"Bars i restaurants", cat_cine:"Cinema", cat_padel:"Pàdel", cat_heladeria:"Gelateria", cat_ia:"Intel·ligència artificial", cat_ocio:"Oci", cat_gaming:"Videojocs", cat_viajes:"Viatges", cat_transporte:"Transport", cat_gasolina:"Benzina", cat_taxi:"Taxi", cat_multas:"Multes", cat_zona_azul:"Zona blava", cat_peajes:"Peatges", cat_coche:"Cotxe", cat_parking:"Pàrquing", cat_agua:"Aigua", cat_luz:"Llum", cat_gas:"Gas", cat_tasas:"Impostos i multes", cat_recibos:"Rebuts", cat_compras:"Compres", cat_educacion:"Educació", cat_salud:"Salut", cat_pelu:"Perruqueria", cat_belleza:"Bellesa", sub_unas:"Ungles", sub_estetica_facial:"Estètica facial", sub_depilacion_laser:"Depilació làser", sub_perfumeria:"Perfumeria", sub_spa:"Spa i massatges", cat_mascotas:"Mascotes", cat_hogar:"Llar", cat_regalos:"Regals", cat_joyeria:"Joieria", cat_ropa:"Roba i calçat", cat_seguros:"Assegurances", cat_deporte:"Esport", cat_comisiones:"Comissions bancàries", cat_vivienda:"Habitatge", cat_telefonia:"Telèfon i internet", cat_suscripciones:"Subscripcions", cat_juego:"Loteria i apostes", cat_tabaco:"Tabac i vapeig", cat_hijos:"Fills", cat_donaciones:"ONG i donacions", cat_autonomo:"Feina i autònom", cat_bizum:"Bizum", cat_otros:"Altres", cat_ingreso:"Ingrés", cat_inversion:"Inversió", cat_traspaso:"Traspàs", cat_deudas:"Quota de deute", cat_hogar_aporte:"Aportació parella",
   af_floor:"Coixí mínim de {bank}", af_floor_ph:"sense límit",
-  af_fin_margin_ok:"La quota t'hi cap: et quedarien {x} lliures al mes", af_fin_margin_tight:"Just: la quota s'emporta més de la meitat del que et queda lliure ({x}/mes)",
-  af_fin_margin_no:"No t'hi cap: al mes et queden lliures {x}", af_fin_margin_none:"Apunta la teva nòmina a Pla per saber si la quota t'hi cap.",
+  af_fin_margin_ok:"La quota t'hi cap: et quedarien {x}/mes lliures", af_fin_margin_tight:"Just: la quota es menja més de la meitat del teu marge lliure ({x}/mes)",
+  af_fin_margin_no:"No t'hi cap: el teu marge lliure mensual és {x}", af_fin_margin_none:"Apunta la teva nòmina (Pla → Gestionar → ingressos) i et dic si la quota t'hi cap cada mes.",
   af_fin_create:"Crear el deute · {x}/mes", af_fin_created:"Deute creat · el veuràs a Pla → Deutes",
   fj_debt_tag:"quota de deute",
-  fj_income_tag:"ingrés", fj_transfer_tag:"traspàs",
+  fj_income_tag:"ingrés", fj_transfer_tag:"transferència",
   fj_permonth:"{x}/mes", fj_edit:"Edita", fj_save:"Desa", fj_fixed:"Rebut",
   fj_day:"dia", 
   ask_ok:"D'acord", ask_all:"Tot · {x}",
   fj_cancel:"Cancel·la", 
   fj_amort:"amortitza/mes", 
   
-  fj_income:"Ingrés", fj_transfer:"Traspàs", 
+  fj_income:"Ingrés", fj_transfer:"Transferència", 
 });
 
 /* --- Diccionario: Inversiones, Proyección, Patrimonio, Deudas y login --- */
@@ -2515,24 +2486,24 @@ Object.assign(LANG.es,{
   pt_ob_extra:"Cuenta", pt_ob_badge:"del banco", pt_ob_stale:"sin actualizar", pt_ob_joint:"Conjunta", pt_ob_saving:"Ahorro", pt_ob_current:"Corriente",
   pt_goods:"Bienes", 
   
-  db_pending:"Pendiente", db_delete:"Borrar esta deuda", db_delete_short:"Borrar", db_savechanges:"Guardar cambios",
+  db_pending:"Pendiente", db_delete:"Eliminar esta deuda", db_delete_short:"Eliminar", db_savechanges:"Guardar cambios",
   db_concept:"Ej.: financiación del móvil", db_add:"Añadir deuda", rpt_d_vacio:"Sin deudas", db_newdebt:"Nueva deuda", db_addedmanual:"Añadida manualmente",
   db_months_ph:"Plazo (meses)",
   db_balloon_tag:"(pago final)", db_balloon_line:"Pago final: {x}", db_down_line:"Entrada: {x}",
-  db_err_amount:"⚠ Escribe el importe total de la deuda", db_err_quota:"⚠ Pon la cuota al mes o el plazo en meses", db_err_paid:"⚠ Ya has pagado todas las cuotas del plazo. Revisa el plazo.", db_added:"✓ Deuda añadida",
-  db_amortize:"Amortizar", db_amortize_prompt:"¿Cuánto amortizas de «{name}»?", db_amortize_sub:"Debes {x}. Lo que pongas lo baja y acorta el plazo; la cuota no cambia.", db_amortized:"✓ Amortizado {x} · pendiente {y}", db_amortize_changed:"La deuda ha cambiado. Vuelve a intentarlo.", db_amortize_save_first:"Guarda antes los cambios.", db_amortize_full:"🎉 ¡Deuda terminada!",
-  db_est_zero:"Según tus cuotas ya no debes nada. ¿La ha cerrado el banco?", db_settle_q:"¿«{name}» ya está pagada?", db_settle_sub:"Confirma que ya no debes nada. Tus movimientos no cambian.", db_settle_ok:"Sí, terminada", db_settled:"✓ Terminada. Si la archivas, conserva sus pagos.",
-  db_archive:"Archivar deuda", db_archived:"Deuda archivada", db_archive_title:"Deudas archivadas ({n})", db_archive_hint:"Siguen aquí con todos sus pagos.", db_unarchive:"Volver a mostrar", db_delete_q:"¿Borrar «{name}»?", db_delete_sub:"Solo puedes borrar una deuda sin gastos marcados.", db_delete_linked:"Tiene gastos marcados y no se puede borrar. Archívala cuando termines de pagarla.",
-  da_title:"¿Cuándo amortizar?", da_sub:"Prueba un importe y mira qué ahorras",
+  db_err_amount:"⚠ Falta el importe total de la deuda", db_err_quota:"⚠ Pon la cuota/mes o el plazo en meses", db_err_paid:"⚠ Has pagado tantas cuotas como el plazo: esa deuda ya está liquidada", db_added:"✓ Deuda añadida",
+  db_amortize:"Amortizar", db_amortize_prompt:"¿Cuánto amortizas de «{name}»?", db_amortize_sub:"Pendiente ahora: {x}. Lo que pongas baja el saldo y acorta el plazo, manteniendo la misma cuota.", db_amortized:"✓ Amortizado {x} · pendiente {y}", db_amortize_changed:"La deuda ha cambiado. Vuelve a intentarlo.", db_amortize_save_first:"Guarda antes los cambios.", db_amortize_full:"🎉 ¡Deuda liquidada!",
+  db_est_zero:"Saldo estimado: 0 €. Confirma si el banco ya la ha liquidado.", db_settle_q:"¿«{name}» ya está liquidada?", db_settle_sub:"Confirma el saldo real. Esta acción no crea pagos ni cambia los movimientos guardados.", db_settle_ok:"Marcar liquidada", db_settled:"✓ Liquidada. Puedes archivarla sin perder sus pagos.",
+  db_archive:"Archivar deuda", db_archived:"Deuda archivada", db_archive_title:"Deudas archivadas ({n})", db_archive_hint:"Siguen guardadas para consultar los pagos vinculados.", db_unarchive:"Volver a mostrar", db_delete_q:"¿Eliminar «{name}»?", db_delete_sub:"Solo se puede eliminar si no tiene pagos vinculados.", db_delete_linked:"Esta deuda tiene pagos vinculados y no se puede eliminar. Consérvala en la lista o archívala al liquidarla.",
+  da_title:"¿Cuándo amortizar?", da_sub:"simula y decide con números",
   da_rate:"Interés anual (TAE %)", da_rate_hint:"Pon el interés para ver cuánto ahorras amortizando (0 si no tiene).",
   da_amount:"¿Cuánto amortizarías?",
   da_cut:"Te quitas {n} cuotas: acabarías en {d} en vez de {d0}.",
-  da_nocut:"Con ese importe no te quitas ninguna cuota entera; baja la última.",
+  da_nocut:"Con ese importe no te quitas una cuota entera (recorta el último pago).",
   da_saved:"≈ {x} menos de intereses de aquí al final.",
   da_saved_yr:"≈ {x} menos de intereses al año.",
-  da_wait:"Cada mes de espera te cuesta unos {x} en intereses.",
-  da_rate0:"Al 0 % no ahorras nada adelantando pagos{p}.",
-  da_rate0_cash:" (tu dinero en la cuenta te da un {b}%)",
+  da_wait:"Cada mes que esperas, esta deuda te cuesta ≈ {x} en intereses: si vas a amortizar, cuanto antes mejor.",
+  da_rate0:"Al 0 % no hay prisa por amortizar{p}: ese dinero trabaja más en tu bolsillo.",
+  da_rate0_cash:" (tu efectivo remunerado da un {b}%)",
   db_amortize_cut:"Te quitas {n} cuotas.",
   lk_unlock:"Desbloquea para continuar", lk_failed:"No se pudo verificar. Inténtalo de nuevo.", lk_unlockbtn:"Desbloquear con huella", lk_cant:"No puedo desbloquear",
   lk_escape:"¿Quitar el candado de huella?", lk_escape_sub:"Solo en este dispositivo. Podrás volver a activarlo desde tu cuenta.", lk_escape_ok:"Quitar el candado",
@@ -2568,21 +2539,21 @@ Object.assign(LANG.en,{
   db_concept:"E.g. phone financing", db_add:"Add debt", rpt_d_vacio:"No debts", db_newdebt:"New debt", db_addedmanual:"Added manually",
   db_months_ph:"Term (months)",
   db_balloon_tag:"(final payment)", db_balloon_line:"Final payment: {x}", db_down_line:"Down payment: {x}",
-  db_err_amount:"⚠ Enter the total debt amount", db_err_quota:"⚠ Set the monthly instalment or the term in months", db_err_paid:"⚠ You've already paid every instalment in the term. Check the term.", db_added:"✓ Debt added",
-  db_amortize:"Pay down", db_amortize_prompt:"How much of “{name}” do you pay down?", db_amortize_sub:"You owe {x}. What you enter lowers it and shortens the term; same instalment.", db_amortized:"✓ Paid down {x} · outstanding {y}", db_amortize_changed:"The debt has changed. Try again.", db_amortize_save_first:"Save your changes first.", db_amortize_full:"🎉 Debt paid off!",
-  db_est_zero:"By your instalments you owe nothing. Has the bank closed it?", db_settle_q:"Have you paid off “{name}”?", db_settle_sub:"Confirm you owe nothing more. Your transactions don't change.", db_settle_ok:"Yes, paid off", db_settled:"✓ Paid off. If you archive it, its payments are kept.",
-  db_archive:"Archive debt", db_archived:"Debt archived", db_archive_title:"Archived debts ({n})", db_archive_hint:"They're still here with all their payments.", db_unarchive:"Show again", db_delete_q:"Delete “{name}”?", db_delete_sub:"You can only delete a debt with no marked expenses.", db_delete_linked:"It has marked expenses and can't be deleted. Archive it once you finish paying it off.",
-  da_title:"When to pay down?", da_sub:"Try an amount and see what you save",
+  db_err_amount:"⚠ Missing the total debt amount", db_err_quota:"⚠ Set the payment/mo or the term in months", db_err_paid:"⚠ You've paid as many installments as the term: that debt is already settled", db_added:"✓ Debt added",
+  db_amortize:"Pay down", db_amortize_prompt:"How much of “{name}” do you pay down?", db_amortize_sub:"Outstanding now: {x}. Whatever you enter drops the balance and shortens the term, keeping the same payment.", db_amortized:"✓ Paid down {x} · outstanding {y}", db_amortize_changed:"The debt has changed. Try again.", db_amortize_save_first:"Save your changes first.", db_amortize_full:"🎉 Debt settled!",
+  db_est_zero:"Estimated balance: €0. Confirm whether the bank has settled it.", db_settle_q:"Has “{name}” been settled?", db_settle_sub:"Confirm the real balance. This does not create a payment or change saved transactions.", db_settle_ok:"Mark as settled", db_settled:"✓ Settled. You can archive it without losing its payments.",
+  db_archive:"Archive debt", db_archived:"Debt archived", db_archive_title:"Archived debts ({n})", db_archive_hint:"They remain saved so you can find linked payments.", db_unarchive:"Show again", db_delete_q:"Delete “{name}”?", db_delete_sub:"You can only delete a debt with no linked payments.", db_delete_linked:"This debt has linked payments and cannot be deleted. Keep it in the list or archive it once settled.",
+  da_title:"When to pay down?", da_sub:"simulate and decide with numbers",
   da_rate:"Annual interest (APR %)", da_rate_hint:"Add the interest rate to see what paying down saves (0 if none).",
   da_amount:"How much would you pay down?",
-  da_cut:"You'd drop {n} instalments: done by {d} instead of {d0}.",
-  da_nocut:"That amount doesn't drop a whole instalment; it lowers the last one.",
+  da_cut:"You'd drop {n} payments: done by {d} instead of {d0}.",
+  da_nocut:"That amount doesn't remove a whole payment (it trims the last one).",
   da_saved:"≈ {x} less interest between now and the end.",
   da_saved_yr:"≈ {x} less interest per year.",
-  da_wait:"Each month you wait costs about {x} in interest.",
-  da_rate0:"At 0% paying early saves nothing{p}.",
-  da_rate0_cash:" (your money in the account earns {b}%)",
-  db_amortize_cut:"You drop {n} instalments.",
+  da_wait:"Every month you wait, this debt costs ≈ {x} in interest: if you're going to do it, sooner is better.",
+  da_rate0:"At 0% there's no rush to pay down{p}: that money works harder in your pocket.",
+  da_rate0_cash:" (your interest-bearing cash pays {b}%)",
+  db_amortize_cut:"You drop {n} payments.",
   lk_unlock:"Unlock to continue", lk_failed:"Couldn't verify. Try again.", lk_unlockbtn:"Unlock with fingerprint", lk_cant:"I can't unlock",
   lk_escape:"Remove the fingerprint lock?", lk_escape_sub:"On this device only. You can re-enable it from your account.", lk_escape_ok:"Remove lock",
   au_account:"Your account", au_bio_off:"Turn off fingerprint unlock", au_bio_on:"Turn on fingerprint unlock", au_nobio:"This device/browser doesn't support fingerprint.",
@@ -2613,24 +2584,24 @@ Object.assign(LANG.ca,{
   pt_ob_extra:"Compte", pt_ob_badge:"del banc", pt_ob_stale:"sense actualitzar", pt_ob_joint:"Conjunta", pt_ob_saving:"Estalvi", pt_ob_current:"Corrent",
   pt_goods:"Béns", 
   
-  db_pending:"Pendent", db_delete:"Esborra aquest deute", db_delete_short:"Esborra", db_savechanges:"Desa els canvis",
+  db_pending:"Pendent", db_delete:"Elimina aquest deute", db_delete_short:"Elimina", db_savechanges:"Desa els canvis",
   db_concept:"Ex.: finançament del mòbil", db_add:"Afegeix deute", rpt_d_vacio:"Sense deutes", db_newdebt:"Nou deute", db_addedmanual:"Afegida manualment",
   db_months_ph:"Termini (mesos)",
   db_balloon_tag:"(pagament final)", db_balloon_line:"Pagament final: {x}", db_down_line:"Entrada: {x}",
-  db_err_amount:"⚠ Escriu l'import total del deute", db_err_quota:"⚠ Posa la quota al mes o el termini en mesos", db_err_paid:"⚠ Ja has pagat totes les quotes del termini. Revisa el termini.", db_added:"✓ Deute afegit",
-  db_amortize:"Amortitza", db_amortize_prompt:"Quant amortitzes de «{name}»?", db_amortize_sub:"Deus {x}. El que posis ho rebaixa i escurça el termini; la quota no canvia.", db_amortized:"✓ Amortitzat {x} · pendent {y}", db_amortize_changed:"El deute ha canviat. Torna-ho a provar.", db_amortize_save_first:"Desa abans els canvis.", db_amortize_full:"🎉 Deute acabat!",
-  db_est_zero:"Segons les quotes no deus res. L'ha tancat el banc?", db_settle_q:"«{name}» ja està pagat?", db_settle_sub:"Confirma que ja no deus res. Els teus moviments no canvien.", db_settle_ok:"Sí, acabat", db_settled:"✓ Acabat. Si l'arxives, conserva els pagaments.",
-  db_archive:"Arxiva el deute", db_archived:"Deute arxivat", db_archive_title:"Deutes arxivats ({n})", db_archive_hint:"Continuen aquí amb tots els pagaments.", db_unarchive:"Torna'l a mostrar", db_delete_q:"Vols esborrar «{name}»?", db_delete_sub:"Només pots esborrar un deute sense despeses marcades.", db_delete_linked:"Té despeses marcades i no es pot esborrar. Arxiva'l quan acabis de pagar-lo.",
-  da_title:"Quan amortitzar?", da_sub:"Prova un import i mira què estalvies",
+  db_err_amount:"⚠ Falta l'import total del deute", db_err_quota:"⚠ Posa la quota/mes o el termini en mesos", db_err_paid:"⚠ Has pagat tantes quotes com el termini: aquest deute ja està liquidat", db_added:"✓ Deute afegit",
+  db_amortize:"Amortitza", db_amortize_prompt:"Quant amortitzes de «{name}»?", db_amortize_sub:"Pendent ara: {x}. El que posis baixa el saldo i escurça el termini, mantenint la mateixa quota.", db_amortized:"✓ Amortitzat {x} · pendent {y}", db_amortize_changed:"El deute ha canviat. Torna-ho a provar.", db_amortize_save_first:"Desa abans els canvis.", db_amortize_full:"🎉 Deute liquidat!",
+  db_est_zero:"Saldo estimat: 0 €. Confirma si el banc ja l'ha liquidat.", db_settle_q:"«{name}» ja està liquidat?", db_settle_sub:"Confirma el saldo real. Aquesta acció no crea pagaments ni canvia els moviments desats.", db_settle_ok:"Marca'l com a liquidat", db_settled:"✓ Liquidat. El pots arxivar sense perdre'n els pagaments.",
+  db_archive:"Arxiva el deute", db_archived:"Deute arxivat", db_archive_title:"Deutes arxivats ({n})", db_archive_hint:"Continuen desats per consultar els pagaments vinculats.", db_unarchive:"Torna'l a mostrar", db_delete_q:"Vols eliminar «{name}»?", db_delete_sub:"Només es pot eliminar si no té pagaments vinculats.", db_delete_linked:"Aquest deute té pagaments vinculats i no es pot eliminar. Conserva'l a la llista o arxiva'l quan estigui liquidat.",
+  da_title:"Quan amortitzar?", da_sub:"simula i decideix amb números",
   da_rate:"Interès anual (TAE %)", da_rate_hint:"Posa l'interès per veure quant estalvies amortitzant (0 si no en té).",
   da_amount:"Quant amortitzaries?",
   da_cut:"Et treus {n} quotes: acabaries el {d} en comptes del {d0}.",
-  da_nocut:"Amb aquest import no et treus cap quota sencera; baixa l'última.",
+  da_nocut:"Amb aquest import no et treus una quota sencera (retalla l'últim pagament).",
   da_saved:"≈ {x} menys d'interessos d'aquí al final.",
   da_saved_yr:"≈ {x} menys d'interessos l'any.",
-  da_wait:"Cada mes d'espera et costa uns {x} en interessos.",
-  da_rate0:"Al 0 % no estalvies res avançant pagaments{p}.",
-  da_rate0_cash:" (els teus diners al compte et donen un {b}%)",
+  da_wait:"Cada mes que esperes, aquest deute et costa ≈ {x} en interessos: si has d'amortitzar, com més aviat millor.",
+  da_rate0:"Al 0 % no hi ha pressa per amortitzar{p}: aquests diners treballen més a la teva butxaca.",
+  da_rate0_cash:" (el teu efectiu remunerat dona un {b}%)",
   db_amortize_cut:"Et treus {n} quotes.",
   lk_unlock:"Desbloqueja per continuar", lk_failed:"No s'ha pogut verificar. Torna-ho a provar.", lk_unlockbtn:"Desbloqueja amb empremta", lk_cant:"No puc desbloquejar",
   lk_escape:"Treure el bloqueig d'empremta?", lk_escape_sub:"Només en aquest dispositiu. Podràs tornar a activar-lo des del teu compte.", lk_escape_ok:"Treu el bloqueig",
@@ -2645,14 +2616,14 @@ Object.assign(LANG.ca,{
 
 /* ---- Metas de ahorro (#15) ---- */
 Object.assign(LANG.es,{
-  tab_logros:"Logros",
+  tab_metas:"Metas", tab_logros:"Logros",
   
   gl_create:"Crear meta", gl_cancel:"Cancelar",
   gl_name_ph:"Ej.: vacaciones", gl_deadline_none:"Sin fecha",
   gl_newdefault:"Mi meta", gl_kind_emergencia:"Colchón", gl_kind_libertad:"Libertad",
   ah_mas:"Más datos", ah_debes:"Lo que debes", ah_cuota:"Cuota al mes", ah_dia_cobro:"Día de cobro", ah_plazo:"Plazo", ah_meses:"meses", ah_entrada:"Entrada", ah_pago_final:"Pago final", ah_pagadas:"Ya pagadas", ah_objetivo:"Objetivo", ah_ya_ahorrado:"Ya ahorrado", ah_al_mes:"Al mes", ah_fecha:"Fecha límite", ah_icono:"Elegir icono",
   gl_contribute:"Aportar",
-  gl_save:"Guardar cambios", gl_delete:"Borrar meta", gl_of:"de",
+  gl_save:"Guardar cambios", gl_delete:"Eliminar meta", gl_of:"de",
   gl_eta:"A tu ritmo ({x}/mes) la cumples en {when} 🟢",
   gl_eta_ok:"Vas bien 🟢 · faltan {x}", gl_eta_behind:"Necesitas {x}/mes para llegar a tiempo 🟠",
   gl_eta_reached:"🎉 ¡Conseguida!", gl_eta_overdue:"La fecha ya pasó 🟠 · ajústala",
@@ -2674,12 +2645,12 @@ Object.assign(LANG.es,{
   // INC-0410 es: límite para no invalidar textos ajenos al alta de reglas.
 });
 Object.assign(LANG.en,{
-  tab_logros:"Achievements",
+  tab_metas:"Goals", tab_logros:"Achievements",
   
   gl_create:"Create goal", gl_cancel:"Cancel",
   gl_name_ph:"E.g. holidays", gl_deadline_none:"No date",
   gl_newdefault:"My goal", gl_kind_emergencia:"Safety net", gl_kind_libertad:"Freedom",
-  ah_mas:"More details", ah_debes:"What you owe", ah_cuota:"Monthly instalment", ah_dia_cobro:"Payment day", ah_plazo:"Term", ah_meses:"months", ah_entrada:"Down payment", ah_pago_final:"Final payment", ah_pagadas:"Already paid", ah_objetivo:"Goal", ah_ya_ahorrado:"Already saved", ah_al_mes:"Per month", ah_fecha:"Deadline", ah_icono:"Choose icon",
+  ah_mas:"More details", ah_debes:"What you owe", ah_cuota:"Monthly payment", ah_dia_cobro:"Payment day", ah_plazo:"Term", ah_meses:"months", ah_entrada:"Down payment", ah_pago_final:"Final payment", ah_pagadas:"Already paid", ah_objetivo:"Goal", ah_ya_ahorrado:"Already saved", ah_al_mes:"Per month", ah_fecha:"Deadline", ah_icono:"Choose icon",
   gl_contribute:"Add",
   gl_save:"Save changes", gl_delete:"Delete goal", gl_of:"of",
   gl_eta:"At your pace ({x}/mo) you'll hit it in {when} 🟢",
@@ -2703,14 +2674,14 @@ Object.assign(LANG.en,{
   // INC-0410 en: límite para no invalidar textos ajenos al alta de reglas.
 });
 Object.assign(LANG.ca,{
-  tab_logros:"Assoliments",
+  tab_metas:"Metes", tab_logros:"Assoliments",
   
   gl_create:"Crea una meta", gl_cancel:"Cancel·la",
   gl_name_ph:"Ex.: vacances", gl_deadline_none:"Sense data",
   gl_newdefault:"La meva meta", gl_kind_emergencia:"Coixí", gl_kind_libertad:"Llibertat",
-  ah_mas:"Més dades", ah_debes:"El que deus", ah_cuota:"Quota al mes", ah_dia_cobro:"Dia de cobrament", ah_plazo:"Termini", ah_meses:"mesos", ah_entrada:"Entrada", ah_pago_final:"Pagament final", ah_pagadas:"Ja pagades", ah_objetivo:"Objectiu", ah_ya_ahorrado:"Ja estalviat", ah_al_mes:"Al mes", ah_fecha:"Data límit", ah_icono:"Tria una icona",
+  ah_mas:"Més dades", ah_debes:"El que deus", ah_cuota:"Quota al mes", ah_dia_cobro:"Dia de cobrament", ah_plazo:"Termini", ah_meses:"mesos", ah_entrada:"Entrada", ah_pago_final:"Pagament final", ah_pagadas:"Ja pagades", ah_objetivo:"Objectiu", ah_ya_ahorrado:"Ja estalviat", ah_al_mes:"Al mes", ah_fecha:"Data límit", ah_icono:"Triar icona",
   gl_contribute:"Aporta",
-  gl_save:"Desa els canvis", gl_delete:"Esborra la meta", gl_of:"de",
+  gl_save:"Desa els canvis", gl_delete:"Elimina la meta", gl_of:"de",
   gl_eta:"Al teu ritme ({x}/mes) l'assoleixes el {when} 🟢",
   gl_eta_ok:"Vas bé 🟢 · falten {x}", gl_eta_behind:"Necessites {x}/mes per arribar a temps 🟠",
   gl_eta_reached:"🎉 Assolit!", gl_eta_overdue:"La data ja ha passat 🟠 · ajusta-la",
@@ -2727,7 +2698,7 @@ Object.assign(LANG.ca,{
   // INC-0410 ca: los avisos del alta y el estado del reparto también deben invalidar su revisión.
   rr_detect_t:"💰 Ingrés detectat: {x}", rr_detect_sub:"Rebut el {d}. Segons les teves regles, aquest és el repartiment:",
   rr_remainder:"I et queden {x} per a despesa diària, sense tocar.",
-  rr_apply:"Aplica el repartiment", rr_dismiss:"Ara no",
+  rr_apply:"Aplicar repartiment", rr_dismiss:"Ara no",
   rr_applied_ok:"✓ Repartiment aplicat a les teves metes",
   // INC-0410 ca: límite para no invalidar textos ajenos al alta de reglas.
 });
@@ -2938,7 +2909,7 @@ Object.assign(LANG.es,{
   exp_pull_invalid:"No se pudo completar la descarga. Lo guardado se conserva; vuelve a intentarlo.",
   st_ver_web:"web v{v}", st_ver_both:"web v{w} · app {a}",
   bp_search:"Buscar banco…", bp_loading:"Cargando bancos…", bp_noresults:"Ningún banco coincide.",
-  bp_syncing:"Actualizando…",
+  bp_need_login:"Inicia sesión para conectar tu banco", bp_syncing:"Actualizando…",
   bp_st_pending:"pendiente", bp_st_expired:"caducado", bp_st_noacct:"sin cuentas",
   bp_noacct_help:"Autorizaste el banco pero no llegó ninguna cuenta. En modo restringido, Enable Banking solo trae las cuentas que has dado de alta en su panel de control. Entra en el panel de Enable Banking, enlaza (whitelistea) esta cuenta y pulsa «Volver a intentar».",
   bp_retry_link:"Volver a intentar", bp_naccts:"{n} cuentas",
@@ -3005,7 +2976,7 @@ Object.assign(LANG.en,{
   exp_pull_invalid:"The download could not be completed. Saved transactions are kept; please try again.",
   st_ver_web:"web v{v}", st_ver_both:"web v{w} · app {a}",
   bp_search:"Search bank…", bp_loading:"Loading banks…", bp_noresults:"No bank matches.",
-  bp_syncing:"Refreshing…",
+  bp_need_login:"Sign in to connect your bank", bp_syncing:"Refreshing…",
   bp_st_pending:"pending", bp_st_expired:"expired", bp_st_noacct:"no accounts",
   bp_noacct_help:"You authorised the bank but no account came through. In restricted mode, Enable Banking only returns accounts you've registered in its control panel. Open the Enable Banking panel, link (whitelist) this account and tap «Try again».",
   bp_retry_link:"Try again", bp_naccts:"{n} accounts",
@@ -3072,7 +3043,7 @@ Object.assign(LANG.ca,{
   exp_pull_invalid:"No s'ha pogut completar la descàrrega. Els moviments desats es conserven; torna-ho a intentar.",
   st_ver_web:"web v{v}", st_ver_both:"web v{w} · app {a}",
   bp_search:"Cerca banc…", bp_loading:"Carregant bancs…", bp_noresults:"Cap banc coincideix.",
-  bp_syncing:"Actualitzant…",
+  bp_need_login:"Inicia sessió per connectar el teu banc", bp_syncing:"Actualitzant…",
   bp_st_pending:"pendent", bp_st_expired:"caducat", bp_st_noacct:"sense comptes",
   bp_noacct_help:"Vas autoritzar el banc però no va arribar cap compte. En mode restringit, Enable Banking només porta els comptes que has donat d'alta al seu panell de control. Entra al panell d'Enable Banking, enllaça (whitelist) aquest compte i prem «Torna-ho a provar».",
   bp_retry_link:"Torna-ho a provar", bp_naccts:"{n} comptes",
@@ -3230,18 +3201,6 @@ const MC_TZ="Europe/Madrid";
    app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
    con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
 function mcIsoDe(fmt, when){
-  // AL ABRIR, UN DÍA DE MADRID POR GASTO (24/12/2026): con 6.000 gastos Intl se llevaba una décima parte del primer
-  // dibujo, el atasco que se nota en el móvil. Desde 1980 Madrid va 1 o 2 h por delante de UTC: antes de las 22:00 UTC
-  // es el mismo día y desde las 23:00 el siguiente; solo la hora de en medio depende del cambio de hora y se pregunta.
-  // Si España cambiara de huso, `tests/dia-madrid-sin-intl.test.mjs` lo dice. El espejo del servidor da lo mismo.
-  let z=fmt.mcZona; if(z===undefined){ const o=fmt.resolvedOptions?fmt.resolvedOptions():{}; z=fmt.mcZona=(o.timeZone==="Europe/Madrid"||o.timeZone==="UTC")&&o.year&&o.month?[o.timeZone==="UTC",o.day?10:7]:null; }
-  const u=+when, h=z&&u>=315532800000&&u<4e12?(z[0]?0:Math.floor(u/36e5)%24):22;
-  if(h!==22){
-    // El texto de cada día se guarda: hacerlo de nuevo cuesta lo mismo que Intl. Son pocos miles por muchos años que haya.
-    const n=Math.floor((h===23?u+36e5:u)/864e5), v=mcIsoDe.dias||(mcIsoDe.dias=new Map()); let d=v.get(n);
-    if(!d) v.set(n,d=new Date(n*864e5).toISOString().slice(0,10));
-    return z[1]===10?d:d.slice(0,7);
-  }
   // Leer las piezas cuesta el doble que el texto y al abrir se llama dos veces por gasto: si el texto ya
   // viene en ISO, como en cualquier móvil al día, vale tal cual. Con ICU 72 no casa y van las piezas.
   const s=fmt.format(when); if(/^\d{4}-\d\d(-\d\d)?$/.test(s)) return s;
@@ -3290,8 +3249,8 @@ const mkOf=(d)=> mk(d.getFullYear(), d.getMonth());
 /* EL DÍA DEL SALDO (23/12/2026). Si otro móvil ya cerró el mes y este aún va por el viejo, el `value` que baja
    ya lleva ese mes dentro: es el del día 1 del siguiente. Volver a sumarle la nómina y restarle el gasto
    enseñaba otra cifra, y al corregirla a mano se guardaba mal en los dos. Más de un mes es un reloj mal puesto. */
-function ahoraDelSaldo(s, hoy){
-  const n=hoy||new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
+function ahoraDelSaldo(s){
+  const n=new Date(), sig=new Date(n.getFullYear(), n.getMonth()+1, 1, 12);
   return s&&s.trAnchor===mkOf(sig) ? sig : n;
 }
 function lastWorkingDay(y,m){                                        // último lun-vie del mes
@@ -3548,7 +3507,7 @@ function cargoDeRecibo(e, s){
    → {f, y, m, today}: el recibo y el mes que paga, o null. */
 function reciboSinMarca(e, s){
   if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e) && !isManualExpenseSource(e.source)) return null;
-  return recibosSinMarcaDeMes(s, diaMadrid(e.date).slice(0,7)).get(e) || null;
+  return recibosSinMarcaDeMes(s, String(e.date||"").slice(0,7)).get(e) || null;
 }
 /* Lo que la lista escribe junto a un cargo de recibo: «Recibo: X» si es seguro, «¿Recibo: X?» si
    solo lo parece (`cargoDeReciboFirme`); "" si no es de ninguno. Texto y no objeto: va de prop
@@ -3621,8 +3580,7 @@ function recompensasDelMes(state, trAcc, monthStartMs){
    `applyAccountRole` los re-calculaba a mano con copias que divergían: el redondeo de TR salía de
    la diaria VIEJA, y el gasto del mes no pasaba por `expenseCountsCash`. Ahora los dos llaman a
    esto — `totals` con el estado actual y `applyAccountRole` con el estado CON EL ROL NUEVO. */
-// `hoy` (opcional): el día con el que se mira el saldo, para quien compara un antes y un después (`conSaldoMostrado`).
-function insumosSaldoGasto(state, hoy){
+function insumosSaldoGasto(state){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
   const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
@@ -3631,7 +3589,7 @@ function insumosSaldoGasto(state, hoy){
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   // El saldo va por su día (`ahoraDelSaldo`); el gasto del mes y el calendario que se devuelven, por el de hoy.
-  const now=new Date(), dia=ahoraDelSaldo(state, hoy), mesSaldo=startOfMonth(dia);
+  const now=new Date(), dia=ahoraDelSaldo(state), mesSaldo=startOfMonth(dia);
   const expSaldo=+mesSaldo===desde ? thisMonthExp : thisMonthExp.filter(function(e){ return dateMs(e.date)>=+mesSaldo; });
   const injTR=(trAcc && nominaYaEntro(dia)) ? accInject(trAcc) : 0;
   const rec=recompensasEstimadas(state, trAcc, expSaldo, +mesSaldo, true);
@@ -4405,14 +4363,11 @@ function detectSubscriptions(expenses){
       else grupos.push({base:x.amount, rows:[x]});
     });
     const hallados=[];
-    const mide=function(rows){
+    grupos.forEach(function(gr){
+      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
       // Dos cobros el mismo día no son dos periodos: cuenta uno.
       const ms=[]; rows.forEach(function(x){ if(!ms.length || x.ms-ms[ms.length-1]>864e5/2) ms.push(x.ms); });
-      const r=periodo(ms);
-      return r ? {rows:rows, ms:ms, r:r} : null;
-    };
-    const anota=function(m){
-      const rows=m.rows, ms=m.ms, r=m.r;
+      const r=periodo(ms); if(!r) return;
       // Los tres cobros más recientes, para su ficha (Gastos v5): fechas, día y banco salen de
       // cargos reales. Se guarda la referencia, sin copiar el histórico.
       const ult=rows.slice(-3).reverse(), p=r.p;
@@ -4424,63 +4379,6 @@ function detectSubscriptions(expenses){
         yearly:Math.round(amount*porAnio), months:ms.length, span:r.slots, last:last, active:active, ult:ult, lastMs:lastMs,
         // Para el calendario (src/lazy): todos sus cobros, por referencia, y 2 si cobra un periodo sí y otro no.
         todos:rows, cada:r.cada });
-    };
-    // Rescate (solo cuando el grupo entero no cuadra): una serie de verdad, del mismo importe exacto,
-    // en periodos seguidos sin huecos y con el día parecido. Con 3 cobros mensuales al azar casi
-    // cualquier trío cuadra, así que la mensual pide 4 cobros o más y días a 3 como mucho unos de
-    // otros; la bimestral, 4 cobros o más cada 2 meses; la semanal, semanas seguidas; la anual (desde
-    // 2 cobros), el mismo día del año a 3 días. Se rescata una sola serie, o dos si cada una lo cumple.
-    const diaDe=function(x){ return parseDate(x.e.date).getDate(); };
-    const diaAnio=function(x){ const d=parseDate(x.e.date); return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(d.getFullYear(),0,1))/864e5); };
-    // Lo que ocupan los días en el círculo (mes de 31, año de 366): así el 31 y el 1 quedan cerca.
-    const arco=function(vals,mod){ const v=vals.slice().sort(function(a,b){ return a-b; }); let hueco=0; for(let i=0;i<v.length;i++){ const sig=i+1<v.length?v[i+1]:v[0]+mod; hueco=Math.max(hueco,sig-v[i]); } return mod-hueco; };
-    const serieDeVerdad=function(mm){
-      const rows=mm.rows, p=mm.r.p, cents={};
-      let distintos=0;
-      rows.forEach(function(x){ const c=Math.round(x.amount*100); if(!cents[c]){ cents[c]=1; distintos++; } });
-      if(distintos!==1) return false;
-      if(p.per==="anio") return rows.length>=2 && arco(rows.map(diaAnio),366)<=3;
-      if(p.per==="semana") return false;   // sin rescate semanal (revisión 24/12/2026): inventaba semanales que la beta no enseña
-      if(mm.ms.length<4) return false;
-      if(mm.r.cada===2){ if(mm.r.slots!==2*mm.ms.length-1) return false; }
-      else if(mm.ms.length!==mm.r.slots) return false;
-      return arco(rows.map(diaDe),31)<=3;
-    };
-    grupos.forEach(function(gr){
-      const rows=gr.rows.sort(function(a,b){ return a.ms-b.ms; });
-      // Primero probamos el grupo entero, como siempre: así las series con variación de céntimos
-      // (divisa) o subidas seguidas no cambian. Solo si el grupo entero no cuadra —o si un único
-      // importe suelto ha degradado una serie bimestral limpia (`cada === 2`) a mensual con huecos—
-      // quitamos los importes únicos; si tampoco cuadra (p. ej. dos suscripciones cercanas en
-      // precio o dos compras sueltas iguales), probamos cada importe exacto por separado; ese
-      // rescate solo vale si lo que sale es una serie de verdad (24/12/2026).
-      const m=mide(rows);
-      const porCent=new Map();
-      rows.forEach(function(x){
-        const c=Math.round(x.amount*100), l=porCent.get(c);
-        if(l) l.push(x); else porCent.set(c,[x]);
-      });
-      if(m){
-        if(porCent.size>1 && m.r.cada===1 && m.r.slots-m.ms.length>=2){
-          const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
-          if(rep.length===rows.length-1){
-            const mr=mide(rep);
-            // También aquí el rescate exige una serie de verdad, y el importe suelto no puede ser el
-            // cobro más reciente (revisión 24/12/2026): ante la duda, se queda lo de la beta.
-            if(mr && mr.r.cada===2 && serieDeVerdad(mr) && porCent.get(Math.round(rows[rows.length-1].amount*100)).length>1){ anota(mr); return; }
-          }
-        }
-        anota(m); return;
-      }
-      if(porCent.size>1){
-        const rep=rows.filter(function(x){ return porCent.get(Math.round(x.amount*100)).length>1; });
-        // El rescate solo vale con una serie de verdad (24/12/2026): si no, compras sueltas con
-        // precios que se repiten (café, gasolina) salían como suscripción.
-        const cand=[];
-        if(rep.length && rep.length<rows.length){ const mr=mide(rep); if(mr && serieDeVerdad(mr)) cand.push(mr); }
-        if(!cand.length) porCent.forEach(function(sub){ const ms=mide(sub); if(ms && serieDeVerdad(ms)) cand.push(ms); });
-        if(cand.length && cand.length<=2) cand.forEach(anota);
-      }
     });
     // La clave de siempre (`catKey`, la que guardan «descartar» y «dada de baja») para la más cara;
     // si el mismo comercio cobra otra, la suya lleva el importe para no pisarse.
@@ -4811,353 +4709,6 @@ function fixMovInvasion(state){
 // (nómina + transferencias). Idempotente: no pisa ediciones una vez que ya hay flows.
 // history conserva el formato legado al cargar estados. Inicio muestra sólo el total
 // actual; ya no conecta esos números sin fecha como evolución (4.26.112).
-/* i49: primera apertura y tutoriales con la ardilla. Los pinta el trozo `tutoriales.js`; `<b>` es HTML nuestro. */
-Object.assign(LANG.es,{
-  tt_tit:"Tutoriales",
-  tt_portada:"Un minuto cada uno. Son de prueba: no tocan tus datos.",
-  tt_prueba:"Datos de prueba",
-  tt_boc:"La ardilla te explica",
-  tt_saltar:"Saltar",
-  tt_sig:"Siguiente",
-  tt_listo:"Listo",
-  tt_hecho:"Hecho",
-  tt_empezar:"Empezar",
-  tt_repetir:"Repetir",
-  tt_pasos:"{n} pasos · 1 min",
-  tt_avance:"{n} de {m}",
-  tt_toca:"Toca un paso y te llevo.",
-  tt_ver:"Enséñamelo",
-  tt_otra:"Enséñamelo otra vez",
-  tt_cerrar:"Cerrar",
-  tt_g_empezar:"Para empezar",
-  tt_g_dia:"Tu día a día",
-  tt_banco_n:"Conecta tu banco",
-  tt_banco_q:"Tus gastos entran solos, sin apuntarlos.",
-  tt_banco_0:"Toca aquí arriba y entra con tu cuenta.",
-  tt_banco_1:"En Inicio, toca el círculo y entra con tu cuenta.",
-  tt_banco_2:"En <b>{a}</b>, toca <b>{b}</b>.",
-  tt_banco_3:"Elige el tuyo y da permiso. Es solo para mirar.",
-  tt_banco_4:"Toca la flecha y verás entrar tus gastos.",
-  tt_banco_5:"Cada tres meses te pedirá renovar el permiso.",
-  tt_banco_eliges:"Elige tu banco.",
-  tt_banco_das:"Da permiso. Es solo para mirar.",
-  tt_banco_entran:"Ya están aquí: han entrado solos.",
-  tt_permiso:"Fuvy podrá ver tus cuentas. No puede mover tu dinero.",
-  tt_dar:"Dar permiso",
-  tt_gasto_n:"Apunta un gasto",
-  tt_gasto_q:"Lo que pagas, apuntado al momento.",
-  tt_gasto_1:"Toca el <b>+</b>.",
-  tt_gasto_2:"Pon cuánto y en qué.",
-  tt_gasto_3:"Elige cómo pagaste: tarjeta, efectivo o Bizum.",
-  tt_gasto_4:"Elige la categoría y toca <b>{x}</b>.",
-  tt_gasto_fin:"¡Eso es! Era de prueba: no se ha guardado.",
-  tt_sitio_super:"Súper",
-  tt_sitio_n:"Cada gasto en su sitio",
-  tt_sitio_q:"Así sabes en qué se te va el dinero.",
-  tt_sitio_1:"Toca un gasto.",
-  tt_sitio_2:"Elige su categoría y toca <b>{x}</b>.",
-  tt_sitio_3:"La próxima vez, Fuvy la recuerda.",
-  tt_sitio_4:"Toca las barras y mantén pulsada una categoría para ponerle un límite.",
-  tt_sitio_manten:"Mantén pulsado <b>{x}</b>.",
-  tt_sitio_cuanto:"Elige cuánto y toca <b>{x}</b>.",
-  tt_sitio_ya:"Ya está: el súper ya tiene su límite.",
-  tt_desp_n:"Tu presupuesto y la despensa",
-  tt_desp_q:"Cuánto puedes gastar al día, y un colchón por si acaso.",
-  tt_desp_1:"Pon cuánto quieres gastar al mes.",
-  tt_desp_2:"Mira cuánto tienes libre y cuánto toca al día.",
-  tt_desp_3:"Si llegas al límite, te digo cuánto te he guardado.",
-  tt_desp_4:"Toca <b>{x}</b> y tendrás más para gastar.",
-  tt_desp_toca:"Toca <b>{x}</b> y pon tu presupuesto.",
-  tt_desp_pon:"Pon cuánto quieres gastar al mes y toca <b>{x}</b>.",
-  tt_movil:"Móvil e internet",
-  tt_subs_n:"Tus suscripciones",
-  tt_subs_q:"Cuáles tienes y cuánto te cuestan al mes.",
-  tt_subs_1:"En Gastos, toca el reloj: ahí están todas.",
-  tt_subs_2:"Mira cuánto pagas al mes.",
-  tt_subs_3:"¿Tu móvil te incluye alguna? Tócalo.",
-  tt_subs_4:"Marca cuál y toca <b>{x}</b>.",
-  tt_subs_5:"Ya no se cuenta dos veces.",
-  tt_subs_aqui:"Aquí están todas, en el día que se cobran.",
-  tt_subs_paga:"Esto pagas al mes. Solo suma lo que se cobra aparte.",
-  tt_subs_marca:"Marca {y} y toca <b>{x}</b>.",
-  tt_subs_ya:"Ya está: va con tu móvil y no se cuenta dos veces.",
-  tt_super:"Súper",
-  tt_cafe:"Café",
-  tt_canas:"Cañas",
-  tt_abrigo:"Abrigo",
-  tt_abono:"Abono de autobús",
-  tt_hola:"Bienvenida",
-  tt_h0_t:"¡Hola! Soy la ardilla de Fuvy.",
-  tt_h0_s:"Te digo cuánto tienes y en qué se te va.",
-  tt_h0_b:"Empezar",
-  tt_h0_c:"Ya tengo cuenta",
-  tt_h1_t:"Todo tu dinero, junto",
-  tt_h1_s:"Cuentas, deudas, metas e inversiones.",
-  tt_h1_a:"Cuentas",
-  tt_h1_b:"Deudas",
-  tt_h1_c:"Metas",
-  tt_h1_d:"Inversiones",
-  tt_h2_t:"Un gasto, dos toques",
-  tt_h2_s:"Y si conectas tu banco, los gastos entran solos.",
-  tt_h2_a:"entra solo del banco",
-  tt_h2_b:"lo apuntas tú",
-  tt_h3_t:"¿Cuánto quieres gastar al mes?",
-  tt_h3_s:"Te lo digo antes de pasarte.",
-  tt_h3_b:"Poner {x} al mes",
-  tt_h3_me:"50 € menos",
-  tt_h3_ma:"50 € más",
-  tt_h4_t:"¿Creamos tu cuenta?",
-  tt_h4_s:"Así conectas tu banco y no pierdes nada si cambias de móvil.",
-  tt_h4_b:"Crear cuenta",
-  tt_h4_c:"Seguir sin cuenta",
-  tt_c_in:"Entra en tu cuenta",
-  tt_c_up:"Crea tu cuenta",
-  tt_c_mail:"Correo",
-  tt_c_pass:"Contraseña",
-  tt_c_falta:"Pon tu correo y tu contraseña",
-  tt_c_falta1:"Pon tu correo",
-  tt_c_dentro:"Ya estás dentro.",
-  tt_c_ok:"Revisa tu correo",
-  tt_c_ok_s:"Toca el enlace que te he mandado a {x}.",
-  tt_c_spam:"¿No llega? Mira en spam.",
-  tt_c_vale:"Entendido",
-  tt_c_otro:"Usar otro correo",
-  tt_c_olv:"Cambia tu contraseña",
-  tt_c_olv_s:"Te mando un enlace para poner otra.",
-  tt_c_olv_b:"Mándame el enlace",
-  tt_c_env:"Si tienes cuenta, te llega un enlace para cambiar la contraseña.",
-});
-Object.assign(LANG.en,{
-  tt_tit:"Tutorials",
-  tt_portada:"A minute each. They're just practice: your data stays untouched.",
-  tt_prueba:"Sample data",
-  tt_boc:"The squirrel explains",
-  tt_saltar:"Skip",
-  tt_sig:"Next",
-  tt_listo:"Done",
-  tt_hecho:"Done",
-  tt_empezar:"Start",
-  tt_repetir:"Repeat",
-  tt_pasos:"{n} steps · 1 min",
-  tt_avance:"{n} of {m}",
-  tt_toca:"Tap a step and I'll take you there.",
-  tt_ver:"Show me",
-  tt_otra:"Show me again",
-  tt_cerrar:"Close",
-  tt_g_empezar:"To get started",
-  tt_g_dia:"Day to day",
-  tt_banco_n:"Connect your bank",
-  tt_banco_q:"Your spending comes in by itself, nothing to type.",
-  tt_banco_0:"Tap up here and sign in to your account.",
-  tt_banco_1:"On Home, tap the circle and sign in to your account.",
-  tt_banco_2:"In <b>{a}</b>, tap <b>{b}</b>.",
-  tt_banco_3:"Pick yours and give permission. It's only for looking.",
-  tt_banco_4:"Tap the arrow and watch your spending come in.",
-  tt_banco_5:"Every three months it will ask you to renew permission.",
-  tt_banco_eliges:"Pick your bank.",
-  tt_banco_das:"Give permission. It's only for looking.",
-  tt_banco_entran:"Here they are: they came in by themselves.",
-  tt_permiso:"Fuvy will be able to see your accounts. It can't move your money.",
-  tt_dar:"Give permission",
-  tt_gasto_n:"Log an expense",
-  tt_gasto_q:"What you pay, logged right away.",
-  tt_gasto_1:"Tap the <b>+</b>.",
-  tt_gasto_2:"Enter how much and what for.",
-  tt_gasto_3:"Choose how you paid: card, cash or Bizum.",
-  tt_gasto_4:"Pick the category and tap <b>{x}</b>.",
-  tt_gasto_fin:"That's it! It was just practice: nothing was saved.",
-  tt_sitio_super:"Supermarket",
-  tt_sitio_n:"Every expense in its place",
-  tt_sitio_q:"So you know where your money goes.",
-  tt_sitio_1:"Tap an expense.",
-  tt_sitio_2:"Choose its category and tap <b>{x}</b>.",
-  tt_sitio_3:"Next time, Fuvy remembers it.",
-  tt_sitio_4:"Tap the bars, then press and hold a category to set a limit.",
-  tt_sitio_manten:"Press and hold <b>{x}</b>.",
-  tt_sitio_cuanto:"Choose how much and tap <b>{x}</b>.",
-  tt_sitio_ya:"All set: groceries now have a limit.",
-  tt_desp_n:"Your budget and the pantry",
-  tt_desp_q:"How much you can spend a day, and a cushion just in case.",
-  tt_desp_1:"Set how much you want to spend a month.",
-  tt_desp_2:"See how much you have left and how much that is per day.",
-  tt_desp_3:"If you hit your limit, I'll tell you how much I've saved you.",
-  tt_desp_4:"Tap <b>{x}</b> and you'll have more to spend.",
-  tt_desp_toca:"Tap <b>{x}</b> and set your budget.",
-  tt_desp_pon:"Set how much you want to spend a month and tap <b>{x}</b>.",
-  tt_movil:"Phone & internet",
-  tt_subs_n:"Your subscriptions",
-  tt_subs_q:"Which ones you have and what they cost a month.",
-  tt_subs_1:"In Spending, tap the clock: they're all there.",
-  tt_subs_2:"See how much you pay a month.",
-  tt_subs_3:"Does your phone plan include any? Tap it.",
-  tt_subs_4:"Choose which one and tap <b>{x}</b>.",
-  tt_subs_5:"It's no longer counted twice.",
-  tt_subs_aqui:"They're all here, on the day they're charged.",
-  tt_subs_paga:"This is what you pay a month. It only adds up what's charged separately.",
-  tt_subs_marca:"Choose {y} and tap <b>{x}</b>.",
-  tt_subs_ya:"All set: it comes with your phone plan and isn't counted twice.",
-  tt_super:"Groceries",
-  tt_cafe:"Café",
-  tt_canas:"Drinks",
-  tt_abrigo:"Coat",
-  tt_abono:"Bus pass",
-  tt_hola:"Welcome",
-  tt_h0_t:"Hi! I'm the Fuvy squirrel.",
-  tt_h0_s:"I'll tell you how much you have and where it goes.",
-  tt_h0_b:"Get started",
-  tt_h0_c:"I have an account",
-  tt_h1_t:"All your money, together",
-  tt_h1_s:"Accounts, debts, goals and investments.",
-  tt_h1_a:"Accounts",
-  tt_h1_b:"Debts",
-  tt_h1_c:"Goals",
-  tt_h1_d:"Investments",
-  tt_h2_t:"One expense, two taps",
-  tt_h2_s:"Connect your bank and your spending comes in by itself.",
-  tt_h2_a:"comes in from your bank",
-  tt_h2_b:"you log it",
-  tt_h3_t:"How much do you want to spend a month?",
-  tt_h3_s:"I'll tell you before you go over.",
-  tt_h3_b:"Set {x} a month",
-  tt_h3_me:"50 € less",
-  tt_h3_ma:"50 € more",
-  tt_h4_t:"Shall we create your account?",
-  tt_h4_s:"That way you can connect your bank and lose nothing if you change phones.",
-  tt_h4_b:"Create account",
-  tt_h4_c:"Continue without an account",
-  tt_c_in:"Sign in to your account",
-  tt_c_up:"Create your account",
-  tt_c_mail:"Email",
-  tt_c_pass:"Password",
-  tt_c_falta:"Enter your email and password",
-  tt_c_falta1:"Enter your email",
-  tt_c_dentro:"You're in.",
-  tt_c_ok:"Check your email",
-  tt_c_ok_s:"Tap the link I sent to {x}.",
-  tt_c_spam:"Not there? Check your spam folder.",
-  tt_c_vale:"Got it",
-  tt_c_otro:"Use another email",
-  tt_c_olv:"Change your password",
-  tt_c_olv_s:"I'll send you a link to set a new one.",
-  tt_c_olv_b:"Send me the link",
-  tt_c_env:"If you have an account, you'll get a link to change your password.",
-});
-Object.assign(LANG.ca,{
-  tt_tit:"Tutorials",
-  tt_portada:"Un minut cadascun. Són de prova: no toquen les teves dades.",
-  tt_prueba:"Dades de prova",
-  tt_boc:"L'esquirol t'ho explica",
-  tt_saltar:"Salta",
-  tt_sig:"Següent",
-  tt_listo:"Fet",
-  tt_hecho:"Fet",
-  tt_empezar:"Comença",
-  tt_repetir:"Repeteix",
-  tt_pasos:"{n} passos · 1 min",
-  tt_avance:"{n} de {m}",
-  tt_toca:"Toca un pas i t'hi porto.",
-  tt_ver:"Ensenya-m'ho",
-  tt_otra:"Ensenya-m'ho un altre cop",
-  tt_cerrar:"Tanca",
-  tt_g_empezar:"Per començar",
-  tt_g_dia:"El teu dia a dia",
-  tt_banco_n:"Connecta el teu banc",
-  tt_banco_q:"Les teves despeses entren soles, sense apuntar-les.",
-  tt_banco_0:"Toca aquí dalt i entra amb el teu compte.",
-  tt_banco_1:"A Inici, toca el cercle i entra amb el teu compte.",
-  tt_banco_2:"A <b>{a}</b>, toca <b>{b}</b>.",
-  tt_banco_3:"Tria el teu i dona permís. És només per mirar.",
-  tt_banco_4:"Toca la fletxa i veuràs entrar les teves despeses.",
-  tt_banco_5:"Cada tres mesos et demanarà renovar el permís.",
-  tt_banco_eliges:"Tria el teu banc.",
-  tt_banco_das:"Dona permís. És només per mirar.",
-  tt_banco_entran:"Ja són aquí: han entrat soles.",
-  tt_permiso:"Fuvy podrà veure els teus comptes. No pot moure els teus diners.",
-  tt_dar:"Dona permís",
-  tt_gasto_n:"Apunta una despesa",
-  tt_gasto_q:"El que pagues, apuntat al moment.",
-  tt_gasto_1:"Toca el <b>+</b>.",
-  tt_gasto_2:"Posa quant i en què.",
-  tt_gasto_3:"Tria com has pagat: targeta, efectiu o Bizum.",
-  tt_gasto_4:"Tria la categoria i toca <b>{x}</b>.",
-  tt_gasto_fin:"Això és! Era de prova: no s'ha desat.",
-  tt_sitio_super:"Súper",
-  tt_sitio_n:"Cada despesa al seu lloc",
-  tt_sitio_q:"Així saps en què se te'n van els diners.",
-  tt_sitio_1:"Toca una despesa.",
-  tt_sitio_2:"Tria'n la categoria i toca <b>{x}</b>.",
-  tt_sitio_3:"La pròxima vegada, Fuvy la recorda.",
-  tt_sitio_4:"Toca les barres i mantén premuda una categoria per posar-li un límit.",
-  tt_sitio_manten:"Mantén premut <b>{x}</b>.",
-  tt_sitio_cuanto:"Tria quant i toca <b>{x}</b>.",
-  tt_sitio_ya:"Ja està: el súper ja té el seu límit.",
-  tt_desp_n:"El teu pressupost i el rebost",
-  tt_desp_q:"Quant pots gastar al dia, i un coixí per si de cas.",
-  tt_desp_1:"Posa quant vols gastar al mes.",
-  tt_desp_2:"Mira quant tens lliure i quant toca al dia.",
-  tt_desp_3:"Si arribes al límit, et dic quant t'he guardat.",
-  tt_desp_4:"Toca <b>{x}</b> i tindràs més per gastar.",
-  tt_desp_toca:"Toca <b>{x}</b> i posa el teu pressupost.",
-  tt_desp_pon:"Posa quant vols gastar al mes i toca <b>{x}</b>.",
-  tt_movil:"Mòbil i internet",
-  tt_subs_n:"Les teves subscripcions",
-  tt_subs_q:"Quines tens i quant et costen al mes.",
-  tt_subs_1:"A Despeses, toca el rellotge: hi són totes.",
-  tt_subs_2:"Mira quant pagues al mes.",
-  tt_subs_3:"El teu mòbil te n'inclou alguna? Toca'l.",
-  tt_subs_4:"Marca quina i toca <b>{x}</b>.",
-  tt_subs_5:"Ja no es compta dues vegades.",
-  tt_subs_aqui:"Aquí les tens totes, el dia que es cobren.",
-  tt_subs_paga:"Això pagues al mes. Només suma el que es cobra a part.",
-  tt_subs_marca:"Marca {y} i toca <b>{x}</b>.",
-  tt_subs_ya:"Ja està: va amb el teu mòbil i no es compta dues vegades.",
-  tt_super:"Súper",
-  tt_cafe:"Cafè",
-  tt_canas:"Canyes",
-  tt_abrigo:"Abric",
-  tt_abono:"Abonament d'autobús",
-  tt_hola:"Benvinguda",
-  tt_h0_t:"Hola! Soc l'esquirol de Fuvy.",
-  tt_h0_s:"Et dic quant tens i en què se te'n va.",
-  tt_h0_b:"Comença",
-  tt_h0_c:"Ja tinc compte",
-  tt_h1_t:"Tots els teus diners, junts",
-  tt_h1_s:"Comptes, deutes, objectius i inversions.",
-  tt_h1_a:"Comptes",
-  tt_h1_b:"Deutes",
-  tt_h1_c:"Objectius",
-  tt_h1_d:"Inversions",
-  tt_h2_t:"Una despesa, dos tocs",
-  tt_h2_s:"I si connectes el teu banc, les despeses entren soles.",
-  tt_h2_a:"entra sol del banc",
-  tt_h2_b:"l'apuntes tu",
-  tt_h3_t:"Quant vols gastar al mes?",
-  tt_h3_s:"T'ho dic abans de passar-te.",
-  tt_h3_b:"Posa {x} al mes",
-  tt_h3_me:"50 € menys",
-  tt_h3_ma:"50 € més",
-  tt_h4_t:"Creem el teu compte?",
-  tt_h4_s:"Així connectes el teu banc i no perds res si canvies de mòbil.",
-  tt_h4_b:"Crea un compte",
-  tt_h4_c:"Continua sense compte",
-  tt_c_in:"Entra al teu compte",
-  tt_c_up:"Crea el teu compte",
-  tt_c_mail:"Correu",
-  tt_c_pass:"Contrasenya",
-  tt_c_falta:"Posa el teu correu i la contrasenya",
-  tt_c_falta1:"Posa el teu correu",
-  tt_c_dentro:"Ja ets a dins.",
-  tt_c_ok:"Mira el teu correu",
-  tt_c_ok_s:"Toca l'enllaç que t'he enviat a {x}.",
-  tt_c_spam:"No arriba? Mira a spam.",
-  tt_c_vale:"Entesos",
-  tt_c_otro:"Fes servir un altre correu",
-  tt_c_olv:"Canvia la contrasenya",
-  tt_c_olv_s:"T'envio un enllaç per posar-ne una altra.",
-  tt_c_olv_b:"Envia'm l'enllaç",
-  tt_c_env:"Si tens compte, t'arriba un enllaç per canviar la contrasenya.",
-});
-/* fin i49 */
 function seedFlows(s){
   if(!s) return s;
   /* EL EFECTIVO QUE YA EXISTE, A «SOLO GASTO DIARIO» — sin flag, en cada carga (13/9, hotfix).
@@ -5352,34 +4903,18 @@ const THEMES=[["green","Verde","#5FD08A"],["dark","Oscuro","#3A3A40"],["light","
     otono:["🍂","🍁","🍄","🌰","🍁"],
     primavera:["🌸","🌿","🦋","🌼","🌸"]
   };
-Object.assign(LANG.es,{g_note_unconfirmed:"Puede que la nota solo esté en este móvil. Vuelve a intentarlo.",g_note_retry:"Reintentar"});
-Object.assign(LANG.en,{g_note_unconfirmed:"The note may only be on this phone. Try again.",g_note_retry:"Retry"});
-Object.assign(LANG.ca,{g_note_unconfirmed:"Potser la nota només és en aquest mòbil. Torna-ho a provar.",g_note_retry:"Torna-ho a provar"});
-Object.assign(LANG.es,{g_rename_pending:"El nombre nuevo aún no se ha guardado en tu cuenta. Se reintenta solo."});
-Object.assign(LANG.en,{g_rename_pending:"The new name isn't saved to your account yet. It retries on its own."});
-Object.assign(LANG.ca,{g_rename_pending:"El nom nou encara no s'ha desat al teu compte. Es torna a provar sol."});
-Object.assign(LANG.es,{g_rename_paused:"Puede que el nombre nuevo solo esté en este móvil. Toca Reintentar."});
-Object.assign(LANG.en,{g_rename_paused:"The new name may only be on this phone. Tap Retry."});
-Object.assign(LANG.ca,{g_rename_paused:"Potser el nom nou només és en aquest mòbil. Toca Torna-ho a provar."});
+Object.assign(LANG.es,{g_note_unconfirmed:"Nota sin confirmar en la nube. Se conserva en este dispositivo.",g_note_retry:"Reintentar"});
+Object.assign(LANG.en,{g_note_unconfirmed:"Note not confirmed in the cloud. Kept on this device.",g_note_retry:"Retry"});
+Object.assign(LANG.ca,{g_note_unconfirmed:"Nota sense confirmar al núvol. Es conserva en aquest dispositiu.",g_note_retry:"Torna-ho a provar"});
+Object.assign(LANG.es,{g_rename_pending:"Nombre pendiente de confirmar. Se conserva en este dispositivo y se reintentará al volver la conexión."});
+Object.assign(LANG.en,{g_rename_pending:"Name awaiting confirmation. Kept on this device and retried when the connection returns."});
+Object.assign(LANG.ca,{g_rename_pending:"Nom pendent de confirmar. Es conserva en aquest dispositiu i es tornarà a intentar quan torni la connexió."});
+Object.assign(LANG.es,{g_rename_paused:"No se ha podido confirmar el nombre. Sigue guardado en este dispositivo. Pulsa Reintentar cuando quieras volver a enviarlo."});
+Object.assign(LANG.en,{g_rename_paused:"The name could not be confirmed. It is still saved on this device. Tap Retry when you want to send it again."});
+Object.assign(LANG.ca,{g_rename_paused:"No s'ha pogut confirmar el nom. Continua desat en aquest dispositiu. Prem Torna-ho a provar quan el vulguis tornar a enviar."});
 Object.assign(LANG.es,{g_mov_reorden:"mantén pulsado para cambiar su orden en el día"});
 Object.assign(LANG.en,{g_mov_reorden:"press and hold to change its order within the day"});
 Object.assign(LANG.ca,{g_mov_reorden:"mantén premut per canviar-ne l'ordre dins del dia"});
-/* LA BIENVENIDA QUE NO LLEGÓ (24/12/2026). Si la primera vez su fichero no carga, se entra en la app igual y queda esta marca
-   en el móvil: al volver a abrirla sale la bienvenida, pero solo si sigue todo por estrenar. En cuanto hay algo hecho,
-   la marca se borra y no vuelve, aunque luego se vacíe la cartera. */
-const BIENV_PEND="_bienvPend";
-function bienvenidaDebida(s){
-  try{
-    if(!localStorage.getItem(BIENV_PEND)) return false;
-    const hay=function(k){ return !!(s[k]&&Object.keys(s[k]).length); };
-    const usada=!mcSinNada(s)||["expenses","fixed","goals","shared","flows","oneoffs","aportaciones","categoryBudgets"].some(hay)||s.budget!==700
-      // Ni a quien entró con su cuenta o tiene meses o ahorro. El 0 inicial y el 700 de este mes los pone la app sola al entrar.
-      ||!!(s._entra||s._historyOwner)||!!s.monthStartNet||(s.history||[]).some(function(v){ return v!==0; })||ahorroMesFijado(s)
-      ||Object.values(s.budgetByMonth||{}).some(function(v){ return v!==700; });
-    if(usada) localStorage.removeItem(BIENV_PEND);
-    return !usada;
-  }catch(e){ return false; }
-}
 function loadState(){
   const saved = mcLoadRaw(mcStateKey());
   if(saved && saved.accounts){
@@ -5397,7 +4932,6 @@ function loadState(){
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
     const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
-    if(bienvenidaDebida(s)) s.onboarded=false;
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
     return s;
@@ -5604,22 +5138,22 @@ Object.assign(LANG.ca,{
   "bk_field_budget": "Pressupost"
 });
 
-Object.assign(LANG.es,{g_auto_paired:"Aviso y movimiento del banco unidos",g_auto_separate:"No es el mismo: separar",g_auto_separated:"Se han separado los dos movimientos"});
-Object.assign(LANG.en,{g_auto_paired:"Notification and bank transaction matched",g_auto_separate:"Not the same: separate",g_auto_separated:"The two transactions have been separated"});
-Object.assign(LANG.ca,{g_auto_paired:"Avís i moviment del banc units",g_auto_separate:"No és el mateix: separar",g_auto_separated:"S'han separat els dos moviments"});
+Object.assign(LANG.es,{g_auto_paired:"Aviso y apunte del banco unidos",g_auto_separate:"No es el mismo: separar",g_auto_separated:"Se han separado los dos movimientos"});
+Object.assign(LANG.en,{g_auto_paired:"Notification and bank entry matched",g_auto_separate:"Not the same: separate",g_auto_separated:"The two transactions have been separated"});
+Object.assign(LANG.ca,{g_auto_paired:"Avís i apunt del banc units",g_auto_separate:"No és el mateix: separar",g_auto_separated:"S'han separat els dos moviments"});
 
-Object.assign(LANG.es,{g_auto_rejoin:"Volver a unir",g_auto_deleted:"Aviso y movimiento del banco borrados",g_auto_edit_separated:"Cambio guardado. El aviso y el apunte del banco se han separado"});
-Object.assign(LANG.en,{g_auto_rejoin:"Match again",g_auto_deleted:"Notification and bank transaction deleted",g_auto_edit_separated:"Change saved. The notification and bank entry have been separated"});
-Object.assign(LANG.ca,{g_auto_rejoin:"Torna a unir",g_auto_deleted:"Avís i moviment del banc esborrats",g_auto_edit_separated:"Canvi desat. L’avís i l’apunt del banc s’han separat"});
+Object.assign(LANG.es,{g_auto_rejoin:"Volver a unir",g_auto_deleted:"Aviso y apunte del banco borrados",g_auto_edit_separated:"Cambio guardado. El aviso y el apunte del banco se han separado"});
+Object.assign(LANG.en,{g_auto_rejoin:"Match again",g_auto_deleted:"Notification and bank entry deleted",g_auto_edit_separated:"Change saved. The notification and bank entry have been separated"});
+Object.assign(LANG.ca,{g_auto_rejoin:"Tornar a unir",g_auto_deleted:"Avís i apunt del banc esborrats",g_auto_edit_separated:"Canvi desat. L’avís i l’apunt del banc s’han separat"});
 
 // Edición individual de Deudas y Metas (14/10): el guardado conserva el formato del estado.
 Object.assign(LANG.es, {
-  plan_conflict_title:"Cambio por revisar",
+  plan_conflict_title:"Cambio pendiente de revisar",
   plan_sync_invalid:"No se ha podido leer el Plan. Tus datos se conservan; vuelve a intentarlo.",
   plan_deleted_while_editing:"Una deuda se borró en otro móvil mientras la editabas.",
   plan_recover:"Recuperar",
   plan_discard_draft_q:"¿Descartar este cambio?",
-  plan_discard_draft_sub:"La deuda seguirá borrada y perderás este cambio.",
+  plan_discard_draft_sub:"La deuda seguirá borrada y se eliminará este borrador de este dispositivo.",
   plan_conflict_current:"Valor actual",
   plan_conflict_local:"Tu cambio",
   plan_conflict_review:"Revisar mi cambio",
@@ -5631,28 +5165,28 @@ Object.assign(LANG.es, {
   plan_edit_name:"Nombre",
   plan_edit_quota:"Cuota al mes (€)",
   plan_edit_invalid:"Revisa los importes y el día. Usa números positivos, con coma o punto para los decimales.",
-  db_err_term_quota:"El plazo y la cuota no encajan con lo que debes. Revisa uno de los dos.",
+  db_err_term_quota:"El plazo y la cuota no encajan con el saldo pendiente. Revisa el plazo o la cuota.",
   db_extend_term:"Alargar el plazo a {n} meses",
-  db_extend_unknown:"No se puede calcular el plazo con esta TAE. Pregúntaselo a tu banco.",
+  db_extend_unknown:"No se puede calcular un plazo con esta TAE sin conocer cuánto amortiza cada cuota. Revisa el plazo con tu banco.",
   db_err_quota_range:"Con {n} cuotas por pagar, la cuota tiene que estar entre {min} y {max}.",
   db_err_quota_min:"Con {n} cuota por pagar, la cuota tiene que ser de al menos {min}.",
-  db_edit_quota_zero:"Aún debes dinero: la cuota no puede ser 0.",
-  db_finished_edit_hint:"Deuda terminada: solo puedes cambiar el nombre y la nota.",
-  plan_edit_changed:"Esto ha cambiado o se ha borrado. Cierra y vuelve a abrirlo.",
+  db_edit_quota_zero:"Queda saldo pendiente: la cuota no puede ser 0.",
+  db_finished_edit_hint:"Deuda terminada: solo se pueden cambiar datos no financieros.",
+  plan_edit_changed:"Este dato cambió o se borró. Cierra y vuelve a abrir la edición para ver la versión actual.",
   plan_edit_saved:"Cambios guardados",
   db_edit_title:"Editar deuda",
-  db_day_prompt:"Sin día de cargo · Poner día",
+  db_day_prompt:"Sin día de cobro · ponle día",
   db_left_count:"Quedan {n}/{tot} cuotas",
   db_edit_term_confirm:"¿Guardar con el nuevo plazo?",
-  db_edit_term_summary:"Plazo total: {before} → {after} meses. Cuotas por pagar: {leftBefore} → {leftAfter}.",
-  db_edit_term_summary_one:"Plazo total: {before} → {after} mes. Cuotas por pagar: {leftBefore} → {leftAfter}.",
+  db_edit_term_summary:"Plazo total: {before} → {after} meses. Cuotas pendientes: {leftBefore} → {leftAfter}.",
+  db_edit_term_summary_one:"Plazo total: {before} → {after} mes. Cuotas pendientes: {leftBefore} → {leftAfter}.",
   db_edit_term_cancel:"Seguir editando",
   db_edit_projection_changed:"La previsión ha cambiado. Revisa los datos y vuelve a guardar para confirmarla.",
-  db_rate_discount_remove:"Quita primero el descuento del recibo compartido y luego pon el interés.",
+  db_rate_discount_remove:"Primero quita el descuento del recibo compartido para poner una TAE positiva.",
   db_set_rate:"Añadir interés",
   gl_edit_title:"Editar meta",
   
-  gl_delete_q:"¿Borrar «{name}»?",
+  gl_delete_q:"¿Eliminar «{name}»?",
   gl_delete_sub:"La meta desaparecerá de la lista. Las reglas y las aportaciones anteriores se conservan."
 });
 Object.assign(LANG.en, {
@@ -5661,7 +5195,7 @@ Object.assign(LANG.en, {
   plan_deleted_while_editing:"A debt was deleted on another device while you were editing it.",
   plan_recover:"Recover",
   plan_discard_draft_q:"Discard this change?",
-  plan_discard_draft_sub:"The debt stays deleted and you'll lose this change.",
+  plan_discard_draft_sub:"The debt will remain deleted and this draft will be removed from this device.",
   plan_conflict_current:"Current value",
   plan_conflict_local:"Your change",
   plan_conflict_review:"Review my change",
@@ -5671,26 +5205,26 @@ Object.assign(LANG.en, {
   plan_conflict_note:"Note",
   plan_conflict_account:"Account",
   plan_edit_name:"Name",
-  plan_edit_quota:"Monthly instalment (€)",
+  plan_edit_quota:"Monthly payment (€)",
   plan_edit_invalid:"Check the amounts and day. Use positive numbers, with a comma or dot for decimals.",
-  db_err_term_quota:"The term and the instalment don't match what you owe. Check one of them.",
+  db_err_term_quota:"The term and payment do not match the remaining balance. Check the term or payment.",
   db_extend_term:"Extend the term to {n} months",
-  db_extend_unknown:"The term can't be worked out with this APR. Ask your bank.",
-  db_err_quota_range:"With {n} instalments left, the instalment must be between {min} and {max}.",
-  db_err_quota_min:"With {n} instalment left, the instalment must be at least {min}.",
-  db_edit_quota_zero:"You still owe money: the instalment can't be 0.",
-  db_finished_edit_hint:"Debt paid off: you can only change the name and the note.",
-  plan_edit_changed:"This has changed or been deleted. Close it and open it again.",
+  db_extend_unknown:"A term cannot be calculated with this APR without knowing how much principal each payment repays. Check the term with your bank.",
+  db_err_quota_range:"With {n} payments left, the payment must be between {min} and {max}.",
+  db_err_quota_min:"With {n} payment left, the payment must be at least {min}.",
+  db_edit_quota_zero:"There is still a balance left: the payment cannot be 0.",
+  db_finished_edit_hint:"Completed debt: only non-financial details can be changed.",
+  plan_edit_changed:"This item changed or was deleted. Close and reopen the editor to see the current version.",
   plan_edit_saved:"Changes saved",
   db_edit_title:"Edit debt",
-  db_day_prompt:"No payment day · Set day",
-  db_left_count:"{n}/{tot} instalments left",
+  db_day_prompt:"No payment day · set a day",
+  db_left_count:"{n}/{tot} payments left",
   db_edit_term_confirm:"Save with the new term?",
-  db_edit_term_summary:"Total term: {before} → {after} months. Instalments left: {leftBefore} → {leftAfter}.",
-  db_edit_term_summary_one:"Total term: {before} → {after} month. Instalments left: {leftBefore} → {leftAfter}.",
+  db_edit_term_summary:"Total term: {before} → {after} months. Remaining payments: {leftBefore} → {leftAfter}.",
+  db_edit_term_summary_one:"Total term: {before} → {after} month. Remaining payments: {leftBefore} → {leftAfter}.",
   db_edit_term_cancel:"Keep editing",
   db_edit_projection_changed:"The projection has changed. Review the details and save again to confirm it.",
-  db_rate_discount_remove:"First remove the discount from the shared bill, then set the interest.",
+  db_rate_discount_remove:"First remove the discount from the shared bill to set a positive APR.",
   db_set_rate:"Add interest",
   gl_edit_title:"Edit goal",
   
@@ -5698,12 +5232,12 @@ Object.assign(LANG.en, {
   gl_delete_sub:"The goal will disappear from the list. Rules and past contributions are kept."
 });
 Object.assign(LANG.ca, {
-  plan_conflict_title:"Canvi per revisar",
+  plan_conflict_title:"Canvi pendent de revisar",
   plan_sync_invalid:"No s'ha pogut llegir el Pla. Les teves dades es conserven; torna-ho a provar.",
   plan_deleted_while_editing:"Un deute s'ha esborrat en un altre mòbil mentre l'editaves.",
   plan_recover:"Recupera",
   plan_discard_draft_q:"Vols descartar aquest canvi?",
-  plan_discard_draft_sub:"El deute continuarà esborrat i perdràs aquest canvi.",
+  plan_discard_draft_sub:"El deute continuarà esborrat i aquest esborrany s'eliminarà d'aquest dispositiu.",
   plan_conflict_current:"Valor actual",
   plan_conflict_local:"El teu canvi",
   plan_conflict_review:"Revisa el meu canvi",
@@ -5715,28 +5249,28 @@ Object.assign(LANG.ca, {
   plan_edit_name:"Nom",
   plan_edit_quota:"Quota al mes (€)",
   plan_edit_invalid:"Revisa els imports i el dia. Fes servir nombres positius, amb coma o punt per als decimals.",
-  db_err_term_quota:"El termini i la quota no encaixen amb el que deus. Revisa'n un dels dos.",
+  db_err_term_quota:"El termini i la quota no encaixen amb el saldo pendent. Revisa el termini o la quota.",
   db_extend_term:"Allarga el termini a {n} mesos",
-  db_extend_unknown:"No es pot calcular el termini amb aquesta TAE. Pregunta-ho al teu banc.",
+  db_extend_unknown:"No es pot calcular un termini amb aquesta TAE sense saber quant amortitza cada quota. Revisa el termini amb el teu banc.",
   db_err_quota_range:"Amb {n} quotes per pagar, la quota ha d'estar entre {min} i {max}.",
   db_err_quota_min:"Amb {n} quota per pagar, la quota ha de ser d'almenys {min}.",
-  db_edit_quota_zero:"Encara deus diners: la quota no pot ser 0.",
-  db_finished_edit_hint:"Deute acabat: només pots canviar el nom i la nota.",
-  plan_edit_changed:"Això ha canviat o s'ha esborrat. Tanca-ho i torna-ho a obrir.",
+  db_edit_quota_zero:"Queda saldo pendent: la quota no pot ser 0.",
+  db_finished_edit_hint:"Deute acabat: només es poden canviar dades no financeres.",
+  plan_edit_changed:"Aquesta dada ha canviat o s’ha esborrat. Tanca i torna a obrir l’edició per veure la versió actual.",
   plan_edit_saved:"Canvis desats",
   db_edit_title:"Edita el deute",
-  db_day_prompt:"Sense dia de càrrec · Posa dia",
+  db_day_prompt:"Sense dia de cobrament · posa-hi dia",
   db_left_count:"Queden {n}/{tot} quotes",
   db_edit_term_confirm:"Vols desar amb el nou termini?",
-  db_edit_term_summary:"Termini total: {before} → {after} mesos. Quotes per pagar: {leftBefore} → {leftAfter}.",
-  db_edit_term_summary_one:"Termini total: {before} → {after} mes. Quotes per pagar: {leftBefore} → {leftAfter}.",
+  db_edit_term_summary:"Termini total: {before} → {after} mesos. Quotes pendents: {leftBefore} → {leftAfter}.",
+  db_edit_term_summary_one:"Termini total: {before} → {after} mes. Quotes pendents: {leftBefore} → {leftAfter}.",
   db_edit_term_cancel:"Continua editant",
   db_edit_projection_changed:"La previsió ha canviat. Revisa les dades i torna a desar per confirmar-la.",
-  db_rate_discount_remove:"Treu primer el descompte del rebut compartit i després posa l'interès.",
+  db_rate_discount_remove:"Primer treu el descompte del rebut compartit per posar una TAE positiva.",
   db_set_rate:"Afegeix interès",
   gl_edit_title:"Edita la meta",
   
-  gl_delete_q:"Vols esborrar «{name}»?",
+  gl_delete_q:"Vols eliminar «{name}»?",
   gl_delete_sub:"La meta desapareixerà de la llista. Les regles i les aportacions anteriors es conserven."
 });
 // Plan › Recibos v6, tanda 5: personas, recibos compartidos, «Te deben» y «Lo descuento» (SPEC §5-§6).
@@ -5749,8 +5283,8 @@ Object.assign(LANG.es,{
   pe_recibos:"Sus recibos", pe_que_recibos:"¿Qué recibos comparte?", pe_sin_recibos:"Ningún recibo se puede compartir", pe_borrar:"Borrar", kp_borrar:"Borrar", pe_seguro:"¿Seguro? Sale de todos sus recibos",
   rp5_mas:"Más opciones", rp5_con_alguien:"¿Lo pagas con alguien?", rp5_no_admite:"Solo se comparte un recibo de cada mes o cada pocos meses",
   rp5_otra:"Otra", rp5_importe_de:"Parte de {name}", rp5_quitar:"Quitar a {name}", rp5_tu_parte:"Tu parte",
-  rp5_supera:"Las partes pasan del importe: no te queda parte", rp5_descuento_mensual:"«Lo descuento» solo vale para recibos de cada mes",
-  rp5_rehacer:"Estas partes ya no cuadraban: revísalas y guarda", pe_viejo_ajustar:"Antes de guardar, revisa el reparto de {name}"
+  rp5_supera:"Las partes pasan del importe: no te queda parte", rp5_descuento_mensual:"«Lo descuento» solo en recibos de cada mes",
+  rp5_rehacer:"Estas partes ya no cuadraban: revísalas y guarda", pe_viejo_ajustar:"En {name} ajustarás las partes antes de guardar"
 });
 Object.assign(LANG.en,{
   pr6_pagas_mas:"you pay {a} + {b} from {from}", pr6_te_han_pagado:"{a} of {n} have paid you", pr6_su_parte_ok:"share paid", pr6_su_parte_falta:"share pending", pr6_tu_parte:"Your share {x}",
@@ -5762,19 +5296,19 @@ Object.assign(LANG.en,{
   rp5_mas:"More options", rp5_con_alguien:"Do you pay it with someone?", rp5_no_admite:"Only a monthly bill or one every few months can be shared",
   rp5_otra:"Other", rp5_importe_de:"{name}'s share", rp5_quitar:"Remove {name}", rp5_tu_parte:"Your share",
   rp5_supera:"The shares exceed the amount: nothing left for you", rp5_descuento_mensual:"“I deduct it” only works on monthly bills",
-  rp5_rehacer:"These shares no longer added up: check them and save", pe_viejo_ajustar:"Before saving, check the split of {name}"
+  rp5_rehacer:"These shares no longer added up: check them and save", pe_viejo_ajustar:"You'll adjust the shares of {name} before saving"
 });
 Object.assign(LANG.ca,{
   pr6_pagas_mas:"pagues {a} + {b} de {from}", pr6_te_han_pagado:"t'han pagat {a} de {n}", pr6_su_parte_ok:"ja ha pagat la part", pr6_su_parte_falta:"falta la seva part", pr6_tu_parte:"La teva part {x}",
   pr6_te_deben:"Et deuen {x}", pr6_te_deben_t:"Et deuen", pr6_te_han_pagado_todos:"T'han pagat tots",
   pr6_ya_me_lo_ha_pagado:"Ja m'ho ha pagat", pr6_deben_saldar:"Dona-ho per pagat", pr6_deben_parcial:"ha pagat {a} · falta {b}", pr6_deben_via_dia:"{via} el dia {d}", pr6_te_lo_ha_pagado:"T'ho ha pagat", pr6_deben_pend:"pendent",
-  pe_title:"Persones", pe_add:"Afegeix una persona", pe_nueva:"Persona nova", pe_nombre:"Nom",
+  pe_title:"Persones", pe_add:"Afegir una persona", pe_nueva:"Persona nova", pe_nombre:"Nom",
   pe_como_paga:"Com et paga?", pe_bizum:"Bizum", pe_transfer:"Transferència", pe_debt:"Ho descompto", pe_descuenta_de:"La seva part es descompta de",
-  pe_recibos:"Els seus rebuts", pe_que_recibos:"Quins rebuts comparteix?", pe_sin_recibos:"Cap rebut es pot compartir", pe_borrar:"Esborra", kp_borrar:"Esborrar", pe_seguro:"Segur? Surt de tots els seus rebuts",
+  pe_recibos:"Els seus rebuts", pe_que_recibos:"Quins rebuts comparteix?", pe_sin_recibos:"Cap rebut es pot compartir", pe_borrar:"Esborrar", kp_borrar:"Esborrar", pe_seguro:"Segur? Surt de tots els seus rebuts",
   rp5_mas:"Més opcions", rp5_con_alguien:"El pagues amb algú?", rp5_no_admite:"Només es comparteix un rebut de cada mes o de cada pocs mesos",
-  rp5_otra:"Una altra", rp5_importe_de:"Part de {name}", rp5_quitar:"Treu {name}", rp5_tu_parte:"La teva part",
-  rp5_supera:"Les parts superen l'import: no et queda part", rp5_descuento_mensual:"«Ho descompto» només val per a rebuts de cada mes",
-  rp5_rehacer:"Aquestes parts ja no quadraven: revisa-les i desa", pe_viejo_ajustar:"Abans de desar, revisa el repartiment de {name}"
+  rp5_otra:"Una altra", rp5_importe_de:"Part de {name}", rp5_quitar:"Treure {name}", rp5_tu_parte:"La teva part",
+  rp5_supera:"Les parts superen l'import: no et queda part", rp5_descuento_mensual:"«Ho descompto» només en rebuts de cada mes",
+  rp5_rehacer:"Aquestes parts ja no quadraven: revisa-les i desa", pe_viejo_ajustar:"A {name} ajustaràs les parts abans de desar"
 });
 // Recibos: prueba gratis y permanencia (decisión del dueño, 10/11/2026).
 Object.assign(LANG.es,{
@@ -5803,9 +5337,9 @@ Object.assign(LANG.ca,{
 });
 // Tus recibos (Gestionar) según la SPEC §3 del rediseño de Recibos: secciones planas, mes/año y solapes.
 Object.assign(LANG.es,{
-  mg_al_ano:"Se te van al año", mg_desglose:"recibos {a} + cuotas {b}", mg_por_mes:"{x}/mes", mg_por_ano:"{x}/año",
-  mg_cuenta:"Cuenta", mg_todas:"Todas", mg_recibos:"Recibos", mg_anadir:"Añadir", mg_dia:"día", mg_compartido:"compartido",
-  mg_add_recibo:"Añadir un recibo", mg_add_once:"Añadir un cargo de una sola vez", mg_add_flow:"Añadir lo que entra o lo que mueves", mg_in_vacio:"Añade tu nómina para saber lo que entra", mg_sin_dia:"sin día fijo", mg_ult_cargo:"último cargo {x} ({d})",
+  mg_al_ano:"SE TE VAN AL AÑO", mg_desglose:"recibos {a} + cuotas {b}", mg_por_mes:"{x}/mes", mg_por_ano:"{x}/año",
+  mg_cuenta:"Cuenta", mg_todas:"Todas", mg_recibos:"Recibos", mg_anadir:"Añadir", mg_dia:"DÍA", mg_compartido:"compartido",
+  mg_add_recibo:"Añadir un recibo", mg_add_once:"Añadir un cargo de una sola vez", mg_add_flow:"Añadir lo que entra o lo que mueves", mg_in_vacio:"Añade tu nómina para que el Plan sepa lo que entra", mg_sin_dia:"sin día fijo", mg_ult_cargo:"último cargo {x} ({d})",
   mg_una_vez:"De una sola vez", mg_no_repiten:"no se repiten", mg_mas:"{a} + {b} de {from}",
   mg_personas_sub:"con quien compartes recibos", mg_persona_sub:"{list} · {x} al mes", mg_se_descuenta:"se descuenta de {x}",
   mg_nada:"Nada con «{q}»", mg_anadir_q:"Añadir «{q}» como recibo",
@@ -5814,9 +5348,9 @@ Object.assign(LANG.es,{
   mg_ov_x:"Ocultar este aviso"
 });
 Object.assign(LANG.en,{
-  mg_al_ano:"Goes out every year", mg_desglose:"bills {a} + instalments {b}", mg_por_mes:"{x}/mo", mg_por_ano:"{x}/yr",
-  mg_cuenta:"Account", mg_todas:"All", mg_recibos:"Bills", mg_anadir:"Add", mg_dia:"day", mg_compartido:"shared",
-  mg_add_recibo:"Add a bill", mg_add_once:"Add a one-off charge", mg_add_flow:"Add what comes in or what you move", mg_in_vacio:"Add your salary to see what comes in", mg_sin_dia:"no fixed day", mg_ult_cargo:"last charge {x} ({d})",
+  mg_al_ano:"GOES OUT EVERY YEAR", mg_desglose:"bills {a} + instalments {b}", mg_por_mes:"{x}/month", mg_por_ano:"{x}/year",
+  mg_cuenta:"Account", mg_todas:"All", mg_recibos:"Bills", mg_anadir:"Add", mg_dia:"DAY", mg_compartido:"shared",
+  mg_add_recibo:"Add a bill", mg_add_once:"Add a one-off charge", mg_add_flow:"Add what comes in or what you move", mg_in_vacio:"Add your paycheck so the Plan knows what comes in", mg_sin_dia:"no fixed day", mg_ult_cargo:"last charge {x} ({d})",
   mg_una_vez:"One-off", mg_no_repiten:"they don't repeat", mg_mas:"{a} + {b} from {from}",
   mg_personas_sub:"who you share bills with", mg_persona_sub:"{list} · {x} a month", mg_se_descuenta:"deducted from {x}",
   mg_nada:"Nothing matching “{q}”", mg_anadir_q:"Add “{q}” as a bill",
@@ -5825,54 +5359,54 @@ Object.assign(LANG.en,{
   mg_ov_x:"Hide this notice"
 });
 Object.assign(LANG.ca,{
-  mg_al_ano:"Se't van a l'any", mg_desglose:"rebuts {a} + quotes {b}", mg_por_mes:"{x}/mes", mg_por_ano:"{x}/any",
-  mg_cuenta:"Compte", mg_todas:"Tots", mg_recibos:"Rebuts", mg_anadir:"Afegeix", mg_dia:"dia", mg_compartido:"compartit",
-  mg_add_recibo:"Afegeix un rebut", mg_add_once:"Afegeix un càrrec d'una sola vegada", mg_add_flow:"Afegeix el que entra o el que mous", mg_in_vacio:"Afegeix la nòmina per saber què entra", mg_sin_dia:"sense dia fix", mg_ult_cargo:"últim càrrec {x} ({d})",
+  mg_al_ano:"SE'T VAN A L'ANY", mg_desglose:"rebuts {a} + quotes {b}", mg_por_mes:"{x}/mes", mg_por_ano:"{x}/any",
+  mg_cuenta:"Compte", mg_todas:"Tots", mg_recibos:"Rebuts", mg_anadir:"Afegir", mg_dia:"DIA", mg_compartido:"compartit",
+  mg_add_recibo:"Afegir un rebut", mg_add_once:"Afegir un càrrec d'una sola vegada", mg_add_flow:"Afegir el que entra o el que mous", mg_in_vacio:"Afegeix la teva nòmina perquè el Pla sàpiga el que entra", mg_sin_dia:"sense dia fix", mg_ult_cargo:"últim càrrec {x} ({d})",
   mg_una_vez:"D'una sola vegada", mg_no_repiten:"no es repeteixen", mg_mas:"{a} + {b} de {from}",
   mg_personas_sub:"amb qui comparteixes rebuts", mg_persona_sub:"{list} · {x} al mes", mg_se_descuenta:"es descompta de {x}",
-  mg_nada:"Res amb «{q}»", mg_anadir_q:"Afegeix «{q}» com a rebut",
+  mg_nada:"Res amb «{q}»", mg_anadir_q:"Afegir «{q}» com a rebut",
   mg_ov_musica:"{list} inclouen música", mg_ov_series:"{n} plataformes de sèries: {list}",
   mg_ov_m2:"{x} al mes entre els dos", mg_ov_mn:"{x} al mes entre els {n}", mg_ov_v2:"{x} al mes entre les dues", mg_ov_vn:"{x} al mes entre les {n}",
   mg_ov_x:"Amaga aquest avís"
 });
 // «Lo descuento» que no cuadra con su deuda y lo que baja una deuda sin interés (feedback 1/11/2026).
 Object.assign(LANG.es,{
-  rp6_pasas_q:"¿Cuánto le pasas al mes?", rp6_no_cuadra:"No cuadra · Ajustar", db_err_term_amort:"El plazo y lo que baja la deuda cada mes no encajan. Revisa uno de los dos.", db_err_globo_plazo:"Con pago final, pon también cuántas cuotas quedan.", db_err_fit:"Con {n} cuotas y el pago final, lo que debes tendría que ser {x}.", db_usar_x:"Usar {x}", db_total_plazos:"Eso parece el precio total a plazos (con la entrada). Lo financiado es {x}.",
+  rp6_pasas_q:"¿Cuánto le pasas al mes?", rp6_no_cuadra:"No cuadra · Ajustar", db_err_term_amort:"El plazo y lo que baja la deuda no encajan con el pendiente.", db_err_globo_plazo:"Con pago final pon el plazo: las cuotas que quedan hasta él.", db_err_fit:"Con {n} cuotas y el pago final, el pendiente que encaja es {x}.", db_usar_x:"Usar {x}", db_total_plazos:"Eso parece el precio total a plazos (con la entrada). Lo financiado es {x}.",
   rp6_desc_q:"¿Le pasas {x} y la deuda baja esto?", rp6_desc_ok:"Ajustar la deuda", rp6_desc_no:"Dejarla como está",
   db_amort_ph:"Baja la deuda al mes (€)", db_amort_hint:"Puede no ser lo que sale del banco.",
   db_this_month:"Al guardar, la cuota de este mes ya cuenta como pagada.",
-  db_edit_amort_zero:"Aún debes dinero: tiene que bajar algo cada mes."
+  db_edit_amort_zero:"Queda saldo pendiente: tiene que bajar algo cada mes."
 });
 Object.assign(LANG.en,{
-  rp6_pasas_q:"How much do you send each month?", rp6_no_cuadra:"Doesn’t add up · Adjust", db_err_term_amort:"The term and the monthly debt drop don't match. Check one of them.", db_err_globo_plazo:"With a final payment, also set how many instalments are left.", db_err_fit:"With {n} instalments and the final payment, you should owe {x}.", db_usar_x:"Use {x}", db_total_plazos:"That looks like the total instalment price (with the down payment). The financed amount is {x}.",
+  rp6_pasas_q:"How much do you send each month?", rp6_no_cuadra:"Doesn’t add up · Adjust", db_err_term_amort:"The term and how much the debt goes down do not match the balance.", db_err_globo_plazo:"With a final payment, set the term: the payments left until it.", db_err_fit:"With {n} payments and the final payment, the balance that fits is {x}.", db_usar_x:"Use {x}", db_total_plazos:"That looks like the total instalment price (with the down payment). The financed amount is {x}.",
   rp6_desc_q:"You send {x} and the debt goes down by this?", rp6_desc_ok:"Adjust the debt", rp6_desc_no:"Leave it as is",
   db_amort_ph:"Debt goes down per month (€)", db_amort_hint:"It may differ from what leaves the bank.",
-  db_this_month:"When you save, this month's instalment already counts as paid.",
-  db_edit_amort_zero:"You still owe money: it has to go down every month."
+  db_this_month:"When you save, this month’s payment already counts as paid.",
+  db_edit_amort_zero:"There is still a balance left: it has to go down every month."
 });
 Object.assign(LANG.ca,{
-  rp6_pasas_q:"Quant li passes cada mes?", rp6_no_cuadra:"No quadra · Ajusta", db_err_term_amort:"El termini i el que baixa el deute cada mes no encaixen. Revisa'n un dels dos.", db_err_globo_plazo:"Amb pagament final, posa també quantes quotes queden.", db_err_fit:"Amb {n} quotes i el pagament final, hauries de deure {x}.", db_usar_x:"Fes servir {x}", db_total_plazos:"Això sembla el preu total a terminis (amb l'entrada). El finançat és {x}.",
-  rp6_desc_q:"Li passes {x} i el deute baixa això?", rp6_desc_ok:"Ajusta el deute", rp6_desc_no:"Deixa'l com està",
+  rp6_pasas_q:"Quant li passes cada mes?", rp6_no_cuadra:"No quadra · Ajustar", db_err_term_amort:"El termini i el que baixa el deute no encaixen amb el pendent.", db_err_globo_plazo:"Amb pagament final posa el termini: les quotes que queden fins a ell.", db_err_fit:"Amb {n} quotes i el pagament final, el pendent que encaixa és {x}.", db_usar_x:"Fer servir {x}", db_total_plazos:"Això sembla el preu total a terminis (amb l'entrada). El finançat és {x}.",
+  rp6_desc_q:"Li passes {x} i el deute baixa això?", rp6_desc_ok:"Ajustar el deute", rp6_desc_no:"Deixar-lo com està",
   db_amort_ph:"Baixa el deute al mes (€)", db_amort_hint:"Pot no ser el que surt del banc.",
   db_this_month:"En desar, la quota d’aquest mes ja compta com a pagada.",
-  db_edit_amort_zero:"Encara deus diners: ha de baixar alguna cosa cada mes."
+  db_edit_amort_zero:"Queda saldo pendent: ha de baixar alguna cosa cada mes."
 });
 // Lo que entra y lo que mueves con el ciclo de un recibo: enlazado con Gastos y «Ya ha entrado» (12/11/2026).
 Object.assign(LANG.es,{
   fl_ya_entrado:"Ya ha entrado", fl_llego_btn:"Ya ha llegado", fl_cual:"¿Cuál es el ingreso?", fl_cual_tr:"¿Cuál es el movimiento?",
   fl_otra_forma:"Lo recibí de otra forma", fl_otra_forma_tr:"Lo moví de otra forma", fl_no_es:"No es este", fl_aun_no:"Aún no ha llegado",
   fl_mov_de:"movimiento de {bank}", fl_de_a:"de {from} a {to}", fl_otros:"Otros movimientos de {bank}", fl_menos:"Menos movimientos", fl_mas:"Más movimientos", fl_sin_parecidos:"Ningún movimiento de ese importe", fl_otro_banco:"Llegó a {bank}", fl_cambiar_cuenta:"Cambiar la cuenta",
-  fl_sin_movs:"Sin movimientos de {bank} este mes", fl_sin_mov:"Sin movimiento del banco", fl_elegir:"Elegir su movimiento", fl_llego_parcial:"llegó {x} de {y}", fl_cuenta_dia:"El saldo la cuenta el día {d}", fl_enlazado_toast:"{name}: unido",
+  fl_sin_movs:"Sin movimientos de {bank} este mes", fl_sin_mov:"Sin movimiento del banco", fl_elegir:"Elegir su movimiento", fl_llego_parcial:"llegó {x} de {y}", fl_cuenta_dia:"El saldo la cuenta el día {d}", fl_enlazado_toast:"{name} enlazado",
   fl_entrado_toast:"{name} pasa a Ya ha entrado", fl_vuelve_toast:"{name} vuelve a Lo que aún entrará",
 fl_t_name:"¿Qué entra?", fl_t_name_tr:"¿Qué mueves?", fl_name_ph:"Nómina, pensión…",
   fl_t_amount:"¿Cuánto?", fl_t_when:"¿Cuándo?", fl_t_to:"¿En qué cuenta entra?", fl_t_from:"¿De qué cuenta sale?", fl_t_dest:"¿A qué cuenta va?",
   fl_t_edit:"Editar", fl_r_to:"Entra en", fl_r_from:"Sale de", fl_r_dest:"Va a", fl_s_nomina:"Nómina", fl_s_pension:"Pensión"
 });
 Object.assign(LANG.en,{
-  fl_ya_entrado:"Already in", fl_llego_btn:"It's arrived", fl_cual:"Which payment is it?", fl_cual_tr:"Which transaction is it?",
+  fl_ya_entrado:"Already in", fl_llego_btn:"It's arrived", fl_cual:"Which payment is it?", fl_cual_tr:"Which movement is it?",
   fl_otra_forma:"I got it another way", fl_otra_forma_tr:"I moved it another way", fl_no_es:"Not this one", fl_aun_no:"Not here yet",
-  fl_mov_de:"{bank} transaction", fl_de_a:"from {from} to {to}", fl_otros:"Other transactions in {bank}", fl_menos:"Fewer transactions", fl_mas:"More transactions", fl_sin_parecidos:"No transaction of that amount", fl_otro_banco:"Arrived in {bank}", fl_cambiar_cuenta:"Change the account",
-  fl_sin_movs:"No transactions in {bank} this month", fl_sin_mov:"No bank transaction", fl_elegir:"Pick its transaction", fl_llego_parcial:"{x} of {y} in", fl_cuenta_dia:"Your balance counts it on day {d}", fl_enlazado_toast:"{name} linked",
+  fl_mov_de:"{bank} movement", fl_de_a:"from {from} to {to}", fl_otros:"Other movements in {bank}", fl_menos:"Fewer movements", fl_mas:"More movements", fl_sin_parecidos:"No movement of that amount", fl_otro_banco:"Arrived in {bank}", fl_cambiar_cuenta:"Change the account",
+  fl_sin_movs:"No movements in {bank} this month", fl_sin_mov:"No bank movement", fl_elegir:"Pick its movement", fl_llego_parcial:"{x} of {y} in", fl_cuenta_dia:"Your balance counts it on day {d}", fl_enlazado_toast:"{name} linked",
   fl_entrado_toast:"{name} moves to Already in", fl_vuelve_toast:"{name} is back in Still to come in",
 fl_t_name:"What comes in?", fl_t_name_tr:"What do you move?", fl_name_ph:"Salary, pension…",
   fl_t_amount:"How much?", fl_t_when:"When?", fl_t_to:"Which account does it go into?", fl_t_from:"Which account does it leave?", fl_t_dest:"Which account does it go to?",
@@ -5881,12 +5415,12 @@ fl_t_name:"What comes in?", fl_t_name_tr:"What do you move?", fl_name_ph:"Salary
 Object.assign(LANG.ca,{
   fl_ya_entrado:"Ja ha entrat", fl_llego_btn:"Ja ha arribat", fl_cual:"Quin és l'ingrés?", fl_cual_tr:"Quin és el moviment?",
   fl_otra_forma:"L'he rebut d'una altra manera", fl_otra_forma_tr:"L'he mogut d'una altra manera", fl_no_es:"No és aquest", fl_aun_no:"Encara no ha arribat",
-  fl_mov_de:"moviment de {bank}", fl_de_a:"de {from} a {to}", fl_otros:"Altres moviments de {bank}", fl_menos:"Menys moviments", fl_mas:"Més moviments", fl_sin_parecidos:"Cap moviment d'aquest import", fl_otro_banco:"Ha arribat a {bank}", fl_cambiar_cuenta:"Canvia el compte",
-  fl_sin_movs:"Sense moviments de {bank} aquest mes", fl_sin_mov:"Sense moviment del banc", fl_elegir:"Tria'n el moviment", fl_llego_parcial:"ha arribat {x} de {y}", fl_cuenta_dia:"El saldo el compta el dia {d}", fl_enlazado_toast:"{name}: unit",
+  fl_mov_de:"moviment de {bank}", fl_de_a:"de {from} a {to}", fl_otros:"Altres moviments de {bank}", fl_menos:"Menys moviments", fl_mas:"Més moviments", fl_sin_parecidos:"Cap moviment d'aquest import", fl_otro_banco:"Ha arribat a {bank}", fl_cambiar_cuenta:"Canviar el compte",
+  fl_sin_movs:"Sense moviments de {bank} aquest mes", fl_sin_mov:"Sense moviment del banc", fl_elegir:"Triar-ne el moviment", fl_llego_parcial:"ha arribat {x} de {y}", fl_cuenta_dia:"El saldo el compta el dia {d}", fl_enlazado_toast:"{name} enllaçat",
   fl_entrado_toast:"{name} passa a Ja ha entrat", fl_vuelve_toast:"{name} torna a El que encara entrarà",
 fl_t_name:"Què entra?", fl_t_name_tr:"Què mous?", fl_name_ph:"Nòmina, pensió…",
   fl_t_amount:"Quant?", fl_t_when:"Quan?", fl_t_to:"A quin compte entra?", fl_t_from:"De quin compte surt?", fl_t_dest:"A quin compte va?",
-  fl_t_edit:"Edita", fl_r_to:"Entra a", fl_r_from:"Surt de", fl_r_dest:"Va a", fl_s_nomina:"Nòmina", fl_s_pension:"Pensió"
+  fl_t_edit:"Editar", fl_r_to:"Entra a", fl_r_from:"Surt de", fl_r_dest:"Va a", fl_s_nomina:"Nòmina", fl_s_pension:"Pensió"
 });
 /* Plan › barra de reparto, hoja «A dónde va tu sueldo», Deudas y Metas nuevas (prototipo aprobado). */
 Object.assign(LANG.es,{
@@ -5897,7 +5431,7 @@ Object.assign(LANG.es,{
   rpt_si_gastas_sobra:"Si gastas los {x} que quedan, sobrarían",
   rpt_si_gastas_falta:"Si gastas los {x} que quedan, faltarían",
   rpt_gas_pasa:"Tu presupuesto de Gastos pasa de {a} a {b}",
-  rpt_sheet_title:"A dónde va tu nómina",
+  rpt_sheet_title:"A dónde va tu sueldo",
   rpt_entran:"Entran este mes",
   rpt_sobran:"Te sobran",
   rpt_rec:"Recibos",
@@ -5907,11 +5441,13 @@ Object.assign(LANG.es,{
   rpt_gas:"Gastos",
   rpt_n_rec:"{n} recibos",
   rpt_n_rec_1:"1 recibo",
-  rpt_n_deuda_1:"1 deuda",
-  rpt_n_deudas:"{n} deudas",
-  rpt_sin_aportacion:"Sin aportación",
+  rpt_mas_cuota_1:"+1 cuota en Deudas",
+  rpt_mas_cuotas:"+{n} cuotas en Deudas",
+  rpt_sin_aportacion:"Sin aportación configurada",
   rpt_aho_detectado:"Este mes has invertido {x}: puedes ponerlo como aportación.",
-  rpt_n_ritmo:"{n} con aportación",
+  rpt_n_cuotas:"{n} cuotas",
+  rpt_n_cuotas_1:"1 cuota",
+  rpt_n_ritmo:"{n} con ritmo",
   rpt_plan_mensual:"Plan mensual",
   bud_ahorro_mes:"Ahorro al mes",
   bolsa_emergencia:"Emergencia", bolsa_inversion:"Inversión", bolsa_otros:"Otros", bolsa_propia:"Propio",
@@ -5931,7 +5467,7 @@ Object.assign(LANG.es,{
   rpt_invertido:"Invertido este mes",
   rpt_traspaso:"Traspaso propio · no suma",
   rpt_ver_reparto:"Ver reparto",
-  rpt_chip:"A dónde va tu nómina",
+  rpt_chip:"A dónde va tu sueldo",
   rpt_volver:"Volver",
   rpt_resta_t:"Restar del presupuesto",
   rpt_resta_s:"{x} al mes",
@@ -5945,7 +5481,7 @@ Object.assign(LANG.es,{
   rpt_esc_final:"pago final {x} en {m}",
   rpt_hoy:"Hoy",
   rpt_datos:"Datos",
-  rpt_eliminar:"Borrar",
+  rpt_eliminar:"Eliminar",
   rpt_d_hero:"Este mes pagas",
   rpt_d_sub:"{a} pagados · faltan {b}",
   rpt_d_debes:"Debes",
@@ -5954,7 +5490,7 @@ Object.assign(LANG.es,{
   rpt_d_pagado:"Ya pagado",
   rpt_d_terminadas:"Terminadas",
   rpt_d_sin_cuota:"Sin cuota este mes",
-  rpt_d_falta_dia:"Sin día de cargo",
+  rpt_d_falta_dia:"Falta el día",
   rpt_d_dia:"día",
   rpt_d_ultima:"Última cuota · acaba {m}",
   rpt_d_quedan:"Quedan {n} · acaba {m}",
@@ -5977,10 +5513,10 @@ Object.assign(LANG.es,{
   rpt_m_sin_prevision:"Sin previsión",
   rpt_m_faltan:"Faltan",
   rpt_m_al_mes:"Al mes",
-  rpt_m_sin_ritmo:"Sin aportación",
+  rpt_m_sin_ritmo:"Sin ritmo",
   rpt_m_fecha:"Fecha",
   rpt_m_sin_fecha:"Sin fecha",
-  rpt_m_desde_gastos:"Gastos marcados",
+  rpt_m_desde_gastos:"Desde Gastos",
   rpt_m_banco:"Banco",
   rpt_m_apartas:"Apartas",
   rpt_m_mes:"/mes",
@@ -5997,11 +5533,11 @@ Object.assign(LANG.en,{
   rpt_libre_hasta:"Free so far",
   rpt_todo:"All assigned",
   rpt_faltan:"You are short",
-  rpt_wait:"Your salary is missing",
+  rpt_wait:"Your paycheck is missing",
   rpt_si_gastas_sobra:"Spend the {x} left and you'd keep",
   rpt_si_gastas_falta:"Spend the {x} left and you'd be short",
   rpt_gas_pasa:"Your Spending budget goes from {a} to {b}",
-  rpt_sheet_title:"Where your salary goes",
+  rpt_sheet_title:"Where your pay goes",
   rpt_entran:"Coming in this month",
   rpt_sobran:"You have left",
   rpt_rec:"Bills",
@@ -6011,11 +5547,13 @@ Object.assign(LANG.en,{
   rpt_gas:"Spending",
   rpt_n_rec:"{n} bills",
   rpt_n_rec_1:"1 bill",
-  rpt_n_deuda_1:"1 debt",
-  rpt_n_deudas:"{n} debts",
-  rpt_sin_aportacion:"No contribution",
+  rpt_mas_cuota_1:"+1 instalment in Debts",
+  rpt_mas_cuotas:"+{n} instalments in Debts",
+  rpt_sin_aportacion:"No contribution set",
   rpt_aho_detectado:"You invested {x} this month: you can set it as a contribution.",
-  rpt_n_ritmo:"{n} with a contribution",
+  rpt_n_cuotas:"{n} instalments",
+  rpt_n_cuotas_1:"1 instalment",
+  rpt_n_ritmo:"{n} with a pace",
   rpt_plan_mensual:"Monthly plan",
   bud_ahorro_mes:"Savings per month",
   bolsa_emergencia:"Emergency", bolsa_inversion:"Investing", bolsa_otros:"Other", bolsa_propia:"Own",
@@ -6035,7 +5573,7 @@ Object.assign(LANG.en,{
   rpt_invertido:"Invested this month",
   rpt_traspaso:"Own transfer · not counted",
   rpt_ver_reparto:"See breakdown",
-  rpt_chip:"Where your salary goes",
+  rpt_chip:"Where your pay goes",
   rpt_volver:"Back",
   rpt_resta_t:"Take off the budget",
   rpt_resta_s:"{x} a month",
@@ -6056,16 +5594,16 @@ Object.assign(LANG.en,{
   rpt_d_acaba_antes:"Ends first",
   rpt_d_por_pagar:"To pay",
   rpt_d_pagado:"Already paid",
-  rpt_d_terminadas:"Paid off",
+  rpt_d_terminadas:"Finished",
   rpt_d_sin_cuota:"No instalment this month",
-  rpt_d_falta_dia:"No payment day",
+  rpt_d_falta_dia:"Day missing",
   rpt_d_dia:"day",
   rpt_d_ultima:"Last instalment · ends {m}",
   rpt_d_quedan:"{n} left · ends {m}",
   rpt_d_acaba:"Ends {m}",
   rpt_d_dia_acaba:"Day {d} · ends {m}",
   rpt_d_amortizado:"Outstanding · {p}% paid off",
-  rpt_d_dia_cobro:"Payment day",
+  rpt_d_dia_cobro:"Charge day",
   rpt_d_poner_dia:"Set day", rpt_d_banco_dia:"The bank charges on day {d}: change it?", rpt_d_banco_ok:"Change to {d}",
   rpt_d_cuota:"Instalment",
   rpt_d_cuotas:"Instalments",
@@ -6081,10 +5619,10 @@ Object.assign(LANG.en,{
   rpt_m_sin_prevision:"No forecast",
   rpt_m_faltan:"Left",
   rpt_m_al_mes:"Per month",
-  rpt_m_sin_ritmo:"No contribution",
+  rpt_m_sin_ritmo:"No pace",
   rpt_m_fecha:"Date",
   rpt_m_sin_fecha:"No date",
-  rpt_m_desde_gastos:"Marked expenses",
+  rpt_m_desde_gastos:"From Spending",
   rpt_m_banco:"Bank",
   rpt_m_apartas:"You set aside",
   rpt_m_mes:"/mo",
@@ -6105,7 +5643,7 @@ Object.assign(LANG.ca,{
   rpt_si_gastas_sobra:"Si gastes els {x} que queden, en sobrarien",
   rpt_si_gastas_falta:"Si gastes els {x} que queden, en faltarien",
   rpt_gas_pasa:"El teu pressupost de Despeses passa de {a} a {b}",
-  rpt_sheet_title:"On va la teva nòmina",
+  rpt_sheet_title:"On va el teu sou",
   rpt_entran:"Entren aquest mes",
   rpt_sobran:"Et sobren",
   rpt_rec:"Rebuts",
@@ -6115,11 +5653,13 @@ Object.assign(LANG.ca,{
   rpt_gas:"Despeses",
   rpt_n_rec:"{n} rebuts",
   rpt_n_rec_1:"1 rebut",
-  rpt_n_deuda_1:"1 deute",
-  rpt_n_deudas:"{n} deutes",
-  rpt_sin_aportacion:"Sense aportació",
+  rpt_mas_cuota_1:"+1 quota a Deutes",
+  rpt_mas_cuotas:"+{n} quotes a Deutes",
+  rpt_sin_aportacion:"Sense aportació configurada",
   rpt_aho_detectado:"Aquest mes has invertit {x}: pots posar-ho com a aportació.",
-  rpt_n_ritmo:"{n} amb aportació",
+  rpt_n_cuotas:"{n} quotes",
+  rpt_n_cuotas_1:"1 quota",
+  rpt_n_ritmo:"{n} amb ritme",
   rpt_plan_mensual:"Pla mensual",
   bud_ahorro_mes:"Estalvi al mes",
   bolsa_emergencia:"Emergència", bolsa_inversion:"Inversió", bolsa_otros:"Altres", bolsa_propia:"Pròpia",
@@ -6138,10 +5678,10 @@ Object.assign(LANG.ca,{
   rpt_han_entrado:"Han entrat a part",
   rpt_invertido:"Invertit aquest mes",
   rpt_traspaso:"Traspàs propi · no suma",
-  rpt_ver_reparto:"Mostra el repartiment",
-  rpt_chip:"On va la teva nòmina",
-  rpt_volver:"Torna",
-  rpt_resta_t:"Resta del pressupost",
+  rpt_ver_reparto:"Veure repartiment",
+  rpt_chip:"On va el teu sou",
+  rpt_volver:"Tornar",
+  rpt_resta_t:"Restar del pressupost",
   rpt_resta_s:"{x} al mes",
   rpt_salen:"{x} surten del teu pressupost de Despeses",
   rpt_te_pasas:"Amb això te'n passes {x} del pressupost",
@@ -6153,16 +5693,16 @@ Object.assign(LANG.ca,{
   rpt_esc_final:"pagament final {x} el {m}",
   rpt_hoy:"Avui",
   rpt_datos:"Dades",
-  rpt_eliminar:"Esborra",
+  rpt_eliminar:"Elimina",
   rpt_d_hero:"Aquest mes pagues",
   rpt_d_sub:"{a} pagats · falten {b}",
   rpt_d_debes:"Deus",
   rpt_d_acaba_antes:"Acaba abans",
   rpt_d_por_pagar:"Per pagar",
   rpt_d_pagado:"Ja pagat",
-  rpt_d_terminadas:"Acabats",
+  rpt_d_terminadas:"Acabades",
   rpt_d_sin_cuota:"Sense quota aquest mes",
-  rpt_d_falta_dia:"Sense dia de càrrec",
+  rpt_d_falta_dia:"Falta el dia",
   rpt_d_dia:"dia",
   rpt_d_ultima:"Última quota · acaba {m}",
   rpt_d_quedan:"Queden {n} · acaba {m}",
@@ -6185,10 +5725,10 @@ Object.assign(LANG.ca,{
   rpt_m_sin_prevision:"Sense previsió",
   rpt_m_faltan:"Falten",
   rpt_m_al_mes:"Al mes",
-  rpt_m_sin_ritmo:"Sense aportació",
+  rpt_m_sin_ritmo:"Sense ritme",
   rpt_m_fecha:"Data",
   rpt_m_sin_fecha:"Sense data",
-  rpt_m_desde_gastos:"Despeses marcades",
+  rpt_m_desde_gastos:"Des de Despeses",
   rpt_m_banco:"Banc",
   rpt_m_apartas:"Reserves",
   rpt_m_mes:"/mes",
@@ -6244,7 +5784,7 @@ Object.assign(LANG.ca,{
   mb_n_meses:"{n} mesos",
   mb_tasa_ayuda:"El que podries retirar cada any sense esgotar-lo", mb_provisional:"provisional",
   mb_sin_gasto_c:"El calcularem quan tinguis un mes de despeses", mb_sin_gasto_l:"La calcularem quan tinguis un mes de despeses", mb_sin_gasto_corto:"Amb un mes de despeses",
-  mb_ver_proy:"Mostra la projecció ›", mb_de:"de {x}",
+  mb_ver_proy:"Veure projecció ›", mb_de:"de {x}",
   mb_puesto:"Posat per tu", mb_mercado:"El mercat", mb_regalo:"Saveback i recompenses", mb_en_cartera:"A la teva cartera",
   mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_mes_vacio:"{m} sense dades", mb_banco_fuera:"No compta {b}: no és de despesa diària", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst", mb_al_mes_enlazada:"de la teva aportació mensual",
   mb_falta_cambio_1:"Falta el canvi d'1 posició · xifra aproximada", mb_falta_cambio:"Falta el canvi de {n} posicions · xifra aproximada",
@@ -6385,4 +5925,54 @@ Object.assign(LANG.ca,{
   nq_si:"Sí, és la mateixa", nq_no:"No, és una altra", nq_si_sal:"Sí", nq_no_sal:"No",
   nq_ok_si:"Es compta una sola vegada", nq_ok_no:"Compten totes dues", nq_ok_sal:"Aquesta sortida ja no compta", nq_ok_sal_no:"Aquesta sortida continua comptant",
   nq_f_e:"És la mateixa nòmina del {d}: no compta.", nq_f_s:"És la sortida de la nòmina del {d}: no compta.", nq_f_no:"Vas dir que és una altra nòmina: compta."
+});
+// LOS TEXTOS QUE LA 4.26.330 AÚN USA (25/12/2026). Si la web se cierra antes de acabar de bajar esta versión, vuelve la portada
+// de la 4.26.330, pero su service worker ya ha pisado i18n/*.json con los de aquí: Suscripciones enseñaba «gv5_subs_none». Aquí no
+// los lee nadie. Se quitan cuando en producción ya no mande la 4.26.330; lo vigila tests/textos-version-prod.test.mjs.
+Object.assign(LANG.es,{
+  v4_budget_sheet_res:"Ya tienes {r} apartados para metas y deudas: tu límite para gastar queda en {x}.",
+  v4_budget_sheet_desp:"La despensa ha puesto {d} este periodo: puedes gastar {x}.", gv5_subs_n:"al mes · {n} por revisar", gv5_subs_none:"nada por revisar",
+  gv5_subs_ok_t:"Todo en orden", gv5_subs_ok_d:"Aquí saldrán los cobros repetidos que no estén en Recibos.", gv5_sub_i_que_t:"Qué aparece aquí",
+  gv5_sub_i_que:"Cobros que se repiten y que todavía no están en Recibos.", gv5_sub_i_como_t:"Cómo se detectan",
+  gv5_sub_i_como:"Mismo comercio y mismo importe, cada semana, mes o año. El súper, la gasolina y los bares no cuentan.", gv5_sub_i_hacer_t:"Qué puedes hacer",
+  gv5_sub_i_hacer:"Pásala a Recibos (se apunta en tu cuenta de Recibos), márcala como dada de baja o déjala como gasto normal.", gv5_sub_i_ok:"Entendido",
+  gv5_sub_seguidos:"{n} meses seguidos", gv5_sub_de:"{n} de {m} meses", gv5_sub_almes:"al mes", gv5_sub_sem_seguidas:"{n} semanas seguidas",
+  gv5_sub_anios_seguidos:"{n} años seguidos", gv5_sub_cadames:"Cada mes", gv5_sub_cadaanio:"Cada año", gv5_sub_alasem:"a la semana", gv5_sub_alanio:"al año",
+  gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Se cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_dia:"Se cobra el día {d}", gv5_sub_sinbanco:"banco: — (apuntada a mano)",
+  gv5_sub_ultimos:"Últimos cobros", gv5_sub_anio:"Unos {y} al año.", gv5_sub_anio_si:"Unos {y} al año si se cobra todos los meses.", gv5_sub_importe:"Importe para Recibos",
+  gv5_sub_recibos:"Pasar a Recibos", gv5_sub_recibos_ok:"✓ «{n}» pasa a Recibos ({b})",
+  gv5_sub_baja_sub:"Sale de esta lista. Si vuelve a cobrarte, aparecerá otra vez con un aviso.", gv5_sub_baja_ok:"«{n}» sale de la lista · si vuelve a cobrar, saldrá aquí",
+  gv5_sub_no_q:"¿«{n}» no es una suscripción?", gv5_sub_no_sub:"Se queda como un gasto normal y no volverá a salir aquí. No se puede deshacer."
+});
+Object.assign(LANG.en,{
+  v4_budget_sheet_res:"{r} is already set aside for goals and debts, so your spending limit is {x}.",
+  v4_budget_sheet_desp:"Your stash added {d} for this period: you can spend {x}.", gv5_subs_n:"a month · {n} to review", gv5_subs_none:"nothing to review",
+  gv5_subs_ok_t:"All clear", gv5_subs_ok_d:"Repeating charges not in Bills will show up here.", gv5_sub_i_que_t:"What shows up here",
+  gv5_sub_i_que:"Charges that repeat and aren't in Bills yet.", gv5_sub_i_como_t:"How they're detected",
+  gv5_sub_i_como:"Same shop and same amount, every week, month or year. Groceries, fuel and bars don't count.", gv5_sub_i_hacer_t:"What you can do",
+  gv5_sub_i_hacer:"Move it to Bills (it goes on your Bills account), mark it cancelled or leave it as a normal expense.", gv5_sub_i_ok:"Got it",
+  gv5_sub_seguidos:"{n} months in a row", gv5_sub_de:"{n} of {m} months", gv5_sub_almes:"a month", gv5_sub_sem_seguidas:"{n} weeks in a row",
+  gv5_sub_anios_seguidos:"{n} years in a row", gv5_sub_cadames:"Every month", gv5_sub_cadaanio:"Every year", gv5_sub_alasem:"a week", gv5_sub_alanio:"a year",
+  gv5_sub_dia_sem:"Every {d}", gv5_sub_dia_anio:"Charged on {d}", gv5_sub_eqmes:"{x} a month", gv5_sub_dia:"Charged on day {d}", gv5_sub_sinbanco:"bank: — (added by hand)",
+  gv5_sub_ultimos:"Latest charges", gv5_sub_anio:"About {y} a year.", gv5_sub_anio_si:"About {y} a year if it's charged every month.", gv5_sub_importe:"Amount for Bills",
+  gv5_sub_recibos:"Move to Bills", gv5_sub_recibos_ok:"✓ \"{n}\" moved to Bills ({b})",
+  gv5_sub_baja_sub:"It leaves this list. If it charges you again, it'll come back with a warning.",
+  gv5_sub_baja_ok:"\"{n}\" left the list · if it charges again, it'll show up here", gv5_sub_no_q:"\"{n}\" isn't a subscription?",
+  gv5_sub_no_sub:"It stays as a normal expense and won't show up here again. This can't be undone."
+});
+Object.assign(LANG.ca,{
+  v4_budget_sheet_res:"Ja tens {r} apartats per a metes i deutes: el teu límit per gastar queda en {x}.",
+  v4_budget_sheet_desp:"El rebost hi ha posat {d} aquest període: pots gastar {x}.", gv5_subs_n:"al mes · {n} per revisar", gv5_subs_none:"res per revisar",
+  gv5_subs_ok_t:"Tot en ordre", gv5_subs_ok_d:"Aquí sortiran els càrrecs repetits que no siguin a Rebuts.", gv5_sub_i_que_t:"Què hi apareix",
+  gv5_sub_i_que:"Càrrecs que es repeteixen i que encara no són a Rebuts.", gv5_sub_i_como_t:"Com es detecten",
+  gv5_sub_i_como:"Mateix comerç i mateix import, cada setmana, mes o any. El súper, la benzina i els bars no compten.", gv5_sub_i_hacer_t:"Què hi pots fer",
+  gv5_sub_i_hacer:"Passa-la a Rebuts (s'apunta al teu compte de Rebuts), marca-la com a donada de baixa o deixa-la com a despesa normal.", gv5_sub_i_ok:"Entesos",
+  gv5_sub_seguidos:"{n} mesos seguits", gv5_sub_de:"{n} de {m} mesos", gv5_sub_almes:"al mes", gv5_sub_sem_seguidas:"{n} setmanes seguides",
+  gv5_sub_anios_seguidos:"{n} anys seguits", gv5_sub_cadames:"Cada mes", gv5_sub_cadaanio:"Cada any", gv5_sub_alasem:"a la setmana", gv5_sub_alanio:"l'any",
+  gv5_sub_dia_sem:"Cada {d}", gv5_sub_dia_anio:"Es cobra el {d}", gv5_sub_eqmes:"{x} al mes", gv5_sub_dia:"Es cobra el dia {d}", gv5_sub_sinbanco:"banc: — (apuntada a mà)",
+  gv5_sub_ultimos:"Últims càrrecs", gv5_sub_anio:"Uns {y} l'any.", gv5_sub_anio_si:"Uns {y} l'any si es cobra cada mes.", gv5_sub_importe:"Import per a Rebuts",
+  gv5_sub_recibos:"Passa a Rebuts", gv5_sub_recibos_ok:"✓ «{n}» passa a Rebuts ({b})",
+  gv5_sub_baja_sub:"Surt d'aquesta llista. Si et torna a cobrar, tornarà a aparèixer amb un avís.",
+  gv5_sub_baja_ok:"«{n}» surt de la llista · si torna a cobrar, sortirà aquí", gv5_sub_no_q:"«{n}» no és una subscripció?",
+  gv5_sub_no_sub:"Es queda com una despesa normal i no tornarà a sortir aquí. No es pot desfer."
 });

@@ -1009,7 +1009,7 @@ function debtDiasVinculados(s){
   xs.forEach(function(x){
     if(!x||x.debtId==null||x.category!=="deudas"||x.possibleDup||!(Number(x.amount)>0)) return;
     if(x.status&&String(x.status).toUpperCase()!=="BOOK") return;
-    const ds=diaMadrid(x.date); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||expenseIsTombstoned(x,del)) return;
+    const ds=String(x.date||"").slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||expenseIsTombstoned(x,del)) return;
     // Por mes, el último cargo: a trozos, el que completa la cuota.
     const k=x.debtId, mes=ds.slice(0,7), o=out[k]||(out[k]={});
     if(!o[mes]||ds>o[mes]) o[mes]=ds;
@@ -1062,14 +1062,13 @@ function isDebtPaidThisMonth(d,today,s,y,m){ return debtCuotaPartes(s,d,y,m,toda
 // moverlo no convierta el mismo recibo en otro pendiente. Si se corrige a un día que ya ha llegado
 // con feed RECIÉN sincronizado que cubre el día pero sin cargo, `wait` guarda ese año-mes e
 // impide inventar el pago. Un feed viejo no sirve para negar un cobro de hoy (feedback 25/9).
-// La espera del mes que viene también vale en el móvil que aún va por este (madrugada en Madrid, tarde en Nueva York).
 // Rehacer un vínculo crea una prueba expense antes del pull. Solo su origen bancario local
 // adelanta el calendario; BOOK conserva su regla anterior y las notificaciones no mueven saldo.
 const isPaidIn=(e,m,t,y,s)=>{
   const year=y||new Date().getFullYear(),ym=year*12+m,d=dayIn(e,m,year);
   if(e.paidYm===ym) return true;
   const p=s&&fixedPaymentProof(s,e,year,m,t);
-  return !!(p&&p.kind==="expense"&&fixedPaymentDerivedDay(s,{proof:p})) || !(e.wait>=ym)&&d!=null&&d<=t;
+  return !!(p&&p.kind==="expense"&&fixedPaymentDerivedDay(s,{proof:p})) || e.wait!==ym&&d!=null&&d<=t;
 };
 /* «Lo pagué de otra forma» (SPEC §2.6.3) sin cargo del banco detrás: ese banco ya NO lo va a cobrar.
    Una sola regla para todo lo que resta recibos de un banco (saldo de la cuenta, pendiente y
@@ -1195,7 +1194,7 @@ function cargosBookDelBanco(s, ent){
   return porBanco[ent]||[];
 }
 function puedeHaberloCobrado(s,e,y,m,t,target,rd){
-  if(e.paymentProofs&&(e.paymentProofs[y*12+m]||fixedPaymentCorrida(s,e,y*12+m-1))) return true;
+  if(e.paymentProofs&&e.paymentProofs[y*12+m]) return true;
   const lista=cargosBookDelBanco(s,accOf(e)), dd=dayIn(e,m,y), porImporte=t==null||dd!=null&&dd<=t;
   const mes=y+"-"+String(m).padStart(2,"0")+"-", hasta=mes+String(rd).padStart(2,"0");
   // Sin su nombre, `fixedPaymentPorImporte` exige el céntimo y el día a ±`CUOTA_DIAS` de su ventana: un

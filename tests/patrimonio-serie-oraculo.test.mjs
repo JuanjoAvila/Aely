@@ -290,19 +290,4 @@ for (let semilla = 1; semilla <= 12; semilla++) {
   } finally { pon(zonaDeAntes); }
 }
 
-// 8) El texto de un gasto corriente no decide nada en la serie (23/12/2026): solo se busca en él al titular y a los
-//    brókers si es un traspaso o está en «otros». Los demás no se leen, y aquí leerlos se cuenta.
-{
-  let leidos = 0;
-  const fila = (id, category, amount) => Object.defineProperty({ id, date: "2026-09-10T10:00:00Z", amount, merchant: "Comercio " + id, category, ent: "sabadell", source: "ob" },
-    "note", { enumerable: true, get() { leidos++; return "transferencia a cuenta propia"; } });
-  const inv = { investments: [{ id: "i1", ent: "myinvestor", value: 4000, shares: 1 }], aportaciones: [{ id: "a1", ent: "myinvestor", amount: 500 }] };
-  const corrientes = Array.from({ length: 200 }, (_, i) => fila("c" + i, i % 2 ? "super" : "compras", 500));
-  nuevo.netWorthSeries({ ...cartera(historico(120, 61).concat(corrientes)), ...inv }, { today: HOY });
-  assert.equal(leidos, 0, "la serie lee el texto de gastos corrientes, que no decide nada");
-  const s = { ...cartera(historico(120, 61).concat([fila("t1", "traspaso", 500), fila("t2", "otros", 500)])), ...inv };
-  nuevo.netWorthSeries(s, { today: HOY });
-  assert.ok(leidos > 0, "el traspaso y el «otros» sí se miran: si no, el caso no prueba nada");
-}
-
 console.log("patrimonio-serie-oraculo: " + comparadas + " series (" + puntos + " puntos) idénticas a la función de antes, al céntimo, con las cachés llenas y en frío; 4 mutantes de caché muertos OK");

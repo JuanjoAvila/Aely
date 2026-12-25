@@ -149,8 +149,7 @@ Manda sobre cualquier otra frase de esta guía sobre qué se prueba **antes de b
 
 - **Antes de publicar en beta corren tres cosas y ninguna más**: sintaxis y build; las pruebas
   asociadas al cambio; y el paquete fijo de datos y dinero (`PAQUETE_FIJO` en
-  `scripts/beta-rapida.mjs`). Si algo de eso sale rojo, no se publica. Si pasan de 10 minutos, avisa y
-  corren todas igual: el reloj no deja una beta sin publicar (25/12/2026).
+  `scripts/beta-rapida.mjs`). Si algo de eso sale rojo, no se publica.
 - **Las asociadas las escribe a mano quien sube**, en `pruebas-beta/<VERSION>.json`
   ([formato](pruebas-beta/README.md)). Sin lista, o con un nombre que no existe, el push sale rojo y dice
   qué falta. Tocar 01, 02, 00, 08 u 11 ya no es la suite entera.

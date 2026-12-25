@@ -49,40 +49,9 @@ function receiptEveProducer(state,totals,now){
     return eve;
   };
 }
-/* LOS CARGOS DEL MES, UNA VEZ (24/12/2026). Inicio, Plan, el reparto, la despensa y el asistente piden lo mismo por su
-   lado: medido en su móvil, tres veces en los primeros 6 s y 100 ms de parón (el peor, al entrar en Gastos). Se guarda lo
-   último calculado mientras no cambie NADA del estado: la clave son todos sus campos, no una lista de los que se leen, para
-   que uno nuevo no deje una cifra vieja. Fuera solo quedan la hora de guardado, el histórico de saldos y los ajustes que
-   no son el perfil: `plan-recordado.test` comprueba que el cálculo no los lee. Además, el día (el suyo y el de Madrid), el
-   idioma y de quién es la cartera. Va aquí y no dentro para no mover la cuenta. Lo devuelto es compartido: no se modifica. */
-const _planMemo=[];
-planChargesMonth=(function(calcula){ return function(s,m,y,today){
-  s=s||{};
-  const k=[m,y,today,netWorthDay(),new Date().toDateString(),mcStateKey(),t("db_balloon_tag"),t("fj_income"),t("fj_transfer"),(s.settings||{}).profile];
-  Object.keys(s).forEach(function(c){ if(!/^(_savedAt|accountBalanceHistory|settings)$/.test(c)) k.push(c,s[c],(s[c]||{}).length); });
-  const i=_planMemo.findIndex(function(x){ return x.k.length===k.length&&x.k.every(function(v,n){ return v===k[n]; }); });
-  const x=i<0?{k:k,v:calcula(s,m,y,today)}:_planMemo.splice(i,1)[0];
-  _planMemo.unshift(x); _planMemo.splice(4);
-  return x.v;
-}; })(planChargesMonth);
 /* Monta la barra de abajo donde le toca: en su sitio o, con Tus recibos encima (N8), en <body>. */
 function BarraFuera({fuera, children}){
   return fuera?ReactDOM.createPortal(children, document.body):children;
-}
-/* LA PESTAÑA QUE NO SE VE SE PONE AL DÍA APARTE (23/12/2026). Las cuatro están montadas, y un gasto nuevo de la nube
-   las repintaba todas en una sola tarea: al volver a la app la pantalla se quedaba parada casi medio segundo por tres
-   pestañas que nadie estaba mirando. La que se ve recibe su contenido en el acto, como siempre; las otras siguen con
-   el que tenían y React las rehace justo después, a trozos y dejando pasar el dedo y los frames. Al entrar en una
-   recibe el suyo de ahora aunque no hubiera terminado; solo la vecina que asoma al arrastrar puede ir un instante por
-   detrás. Mientras espera se queda con lo ÚLTIMO PINTADO y no con el valor diferido de React: saliendo de una pestaña
-   recién cambiada, ese es el de antes del cambio, y el gasto que él acababa de ver desaparecería un momento.
-   `de` es de quién es la cartera: al entrar otra persona no se espera nada, o al arrastrar asomaría el dinero de la
-   anterior. */
-function PaginaAparte({el,viva,de}){
-  const luego=useDeferredValue(el), puesto=useRef({el:el,de:de});
-  const sale=viva||luego===el||puesto.current.de!==de?el:puesto.current.el;
-  useLayoutEffect(function(){ puesto.current={el:sale,de:de}; });
-  return sale;
 }
 function App(){
   const [state,setStateRaw]=useState(loadState);
@@ -402,7 +371,6 @@ function App(){
   const [gastosForceAll,setGastosForceAll]=useState(0);    // al importar una hoja, aterrizar en Gastos con el filtro en "Todo" (si no, "Este mes" tapa lo importado)
   const [planGoto,setPlanGoto]=useState(null);             // segmento de Plan a forzar desde «Ver plan» ({id,ts})
   const [tourOpen,setTourOpen]=useState(false);            // tour guiado (coach-marks)
-  const [tutOpen,setTutOpen]=useState(false);              // Ajustes → Tutoriales
   const [tourCorto,setTourCorto]=useState(false);          // sin datos: solo + · Plan · Cartera · perfil
   const [toast,setToast]=useState(null);
   const [syncReport,setSyncReport]=useState(null);
@@ -444,9 +412,6 @@ function App(){
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
-    // Solo la lectura que acaba de llegar recién abierta la app. Después de los gemelos, que pueden rehacer filas.
-    const lee=edited?null:next[cloudMergeKey.current];
-    if(lee&&lee!==prev[cloudMergeKey.current]&&lee.read.conserva) next=goalSyncKeepEqual(prev,next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -477,7 +442,7 @@ function App(){
   /* Un aviso con cifras puede llegar como función: se vuelve a formatear en cada pintado y el ojo
      esconde también la cifra del que ya está en pantalla (auditoría de la 222, P2-13). */
   const showToast=(m)=>{ setToast(typeof m==="function"?{f:m}:m); if(toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, typeof m==="string"&&trQueFalta(m) ? 8000 : String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);   // con botón, tiempo para tocarlo
+    toastTimer.current=setTimeout(()=>{ toastTimer.current=0; setToast(null); }, String((typeof m==="function"?m():m)||"").length>60 ? 4000 : 2200);
     // Telemetría: TODO error que ve el usuario en pantalla viaja a app_events. Antes solo se
     // subían los crashes/errores no capturados — los fallos "domados" (✕/⚠ en un toast, como el
     // permission denied del ingest) eran invisibles para el admin (bug 2026-07-11).
@@ -517,11 +482,9 @@ function App(){
         if(active&&ready===savedLang) setLangLoaded(function(n){ return n+1; });
       });
     };
-    // Textos cambiados con la app abierta (`langPackNuevos`): ya están, solo falta repintar.
-    const nuevos=function(){ load(); setLangLoaded(function(n){ return n+1; }); };
     load();
-    window.addEventListener("online",load); window.addEventListener("mc-idioma",nuevos);
-    return function(){ active=false; window.removeEventListener("online",load); window.removeEventListener("mc-idioma",nuevos); };
+    window.addEventListener("online",load);
+    return function(){ active=false; window.removeEventListener("online",load); };
   },[savedLang]);
   CURLANG = langPackReady(savedLang)?savedLang:"es";
   // `<html lang>` fijo en «es» hacía que el lector de pantalla leyera el inglés y el catalán con
@@ -534,9 +497,6 @@ function App(){
   const uid = session && session.user ? session.user.id : null;
   mcMiUid=uid;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
-  // Al cambiar de cuenta o de cartera, y también al estrenarla, lo que quedara por ensayar llevaba los datos de antes: fuera.
-  useLayoutEffect(function(){ return mcEnsayosFuera; },[uid]);
-  useLayoutEffect(function(){ return mcEnsayosFuera; },[state._historyOwner]);
   useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
   useEffect(function(){obAbsorbedLive.current=true;return function(){obAbsorbedLive.current=false;};},[]);
@@ -554,8 +514,6 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
-  // De cuándo son los cálculos en pantalla: al abrir, o la última lectura que los rehízo (`nubePuedeConservar`).
-  if(!cloudPullRef.calculado) cloudPullRef.calculado=Date.now();
   const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
@@ -578,7 +536,6 @@ function App(){
     }
     stateRef.current=state;
     cloudUpdatedAtRef.current=read.revision;cloudReadRef.current=read;
-    if(read.mezclaAt&&!read.conserva) cloudPullRef.calculado=read.mezclaAt;
     read.ready=true;read.valid=true;read.merging=false;read.commit(true);
   };
   useLayoutEffect(commitCloudRead,[state]);
@@ -703,35 +660,26 @@ function App(){
       if(sub) sub.then(function(h){ if(h&&h.remove) return h.remove(); }).catch(function(){});
     };
   },[]);
-  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Solo se PINTA:
-     abrir la app no puede bajar, vaciar ni cerrar lo guardado (23/12/2026). `vista` es el estado con eso puesto, para las pantallas,
-     el widget y los avisos; lo que se guarda, se sube o se copia es `state`. Espera a la lectura de la nube en curso, gastos
-     incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no sobra nada. */
-  const [despVista,setDespVista]=useState(null), despAhora=useRef(null), despensaLectura=useRef(null);
+  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Escribe solo, así que espera a la
+     lectura de la nube en curso, gastos incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no
+     sobra nada, y lo que baja no vuelve a subir. Si esa lectura falla, vale lo que hubiera desde la última buena; y sin ninguna,
+     solo tras una edición de aquí, que ya hizo este estado más nuevo. */
+  const despensaLectura=useRef(null);
   useEffect(function(){
     let vivo=true;
-    // Solo si cambia: con otra edición a medias, avisar de lo mismo repinta App, que rehace esa edición con otro sello, sale otro
-    // `state` y vuelve aquí sin fin. Al pasar un gasto a otra categoría la app se quedaba colgada (23/12/2026).
-    const deja=function(v){ if(v!==despAhora.current){ despAhora.current=v; setDespVista(v); } };
-    const pon=function(){
-      if(!vivo) return;
-      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })){ deja(null); return; }
-      // Va aparte del index (precacheado). Si no llega, se ve lo guardado.
-      trozoCarga("despensa.js","mcDespensa").then(function(){
-        if(vivo) deja(despensaVista(state,despAhora.current));
-      },function(){});
-    };
-    if(!cloudReadRef.current) pon();
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){
+      if(!vivo) return;
       const leida=cloudReadRef.current;
       if(ok) despensaLectura.current=leida;
-      if(!cloud.enabled()||!leida||leida===despensaLectura.current) pon();
+      if(cloud.enabled()&&(leida?leida!==despensaLectura.current:!planSyncEditToken(state))) return;
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })) return;
+      // Va aparte del index (precacheado). Si no llega, lo añadido sigue contando igual y se pone al día en cuanto llegue.
+      trozoCarga("despensa.js","mcDespensa").then(function(){
+        if(vivo) despensaPon(state,set);
+      },function(){});
     });
     return function(){ vivo=false; };
   },[state]);
-  const vista=useMemo(function(){
-    return despVista&&goalSyncEqual(despVista.de,state.reservaLog)?Object.assign({},state,{reservaLog:despVista.log}):state;
-  },[state,despVista]);
   // INC-0410 mensual: límite del asiento del mes en App.
   const wR=useRef(false),wS=useRef(0),wP=useRef(null),wC=useRef([]),wRead=useRef(null),wOwner=useRef(null);
   const bankJustConnected=useRef(false);    // marca la vuelta de ?bank=ok para sincronizar en cuanto haya sesión
@@ -789,12 +737,7 @@ function App(){
       return (needsGemelos?cloud.pullState():Promise.resolve(null)).then(function(pack){
       if(ps!==wS.current||sessionRef.current!==readSession) return {total:0,nuevos:0};
       const cloudGemelos=pack&&pack.data&&Array.isArray(pack.data.gemelos)?pack.data.gemelos:[];
-      let preparada=null;
       return cloud.pullExpenses(readProof).then(function(rows){
-        const vigente=function(){ return ps===wS.current&&sessionRef.current===readSession; };
-        if(!vigente()||!lecturaGrande(rows)) return rows;
-        return lecturaARatos(rows,function(){ return stateRef.current; },vigente,readStartedAt).then(function(l){ preparada=l; return rows; });
-      }).then(function(rows){
       // Si otra lectura empezó después, este resultado puede ser una foto anterior aunque
       // haya llegado el último. No mezclarlo con el estado ni reenviarlo al widget (FIN-05).
       if(sessionRef.current!==readSession)return {total:0,nuevos:0};
@@ -805,18 +748,14 @@ function App(){
       // confirma páginas sueltas. La ausencia sigue sin significar borrado, incluso al terminar.
       const delSet=expenseDeletedSet(stateRef.current);
       // Las filas iguales a las de la lectura anterior conservan su gasto (ver `expensesFromRows`).
-      const leidas=expensesFromRows(rows, stateRef.current._historyOwner);
-      // Con la lectura preparada y nada tocado desde entonces, lo de aquí ya está hecho: repetirlo eran 70 ms a CPU ×4 (24/12/2026).
-      const hechas=lecturaVale(preparada,stateRef.current)&&preparada.leidas===leidas?preparada:null;
-      let incoming=hechas?hechas.incoming:leidas.filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
+      let incoming=expensesFromRows(rows, stateRef.current._historyOwner).filter(function(e){ return e.amount!==0 && !expenseIsTombstoned(e, delSet); });
       // Backfill: sube a la tabla TODO gasto local que aún no esté en ella (no solo los manuales).
       // Esto garantiza que la tabla sea la fuente de verdad COMPLETA antes de dejar de duplicar
       // los gastos en app_state (ver slimForCloud). Upsert idempotente (ignoreDuplicates).
-      const claveDe=hechas?hechas.clave:keyOfExpense;
-      const tableKeys=hechas?hechas.tabla:{}; if(!hechas) incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
+      const tableKeys={}; incoming.forEach(function(e){ tableKeys[keyOfExpense(e)]=e.id; });
       // Una versión retirada del nombre sigue siendo una fila remota real del mismo titular.
       // La cobertura no presume banco/cuenta/referencia ni acepta importes no finitos.
-      const tableRenames=Object.create(null), renombradas=new Set();
+      const tableRenames=Object.create(null);
       const renameCoverageKey=function(e){
         if(!e||!isExpenseUuid(e.id)||typeof e.amount!=="number"||!Number.isFinite(e.amount)||e.amount===0||
           !expenseKnownIdentity(e)||typeof e.obAcc!=="string"||!e.obAcc.trim()||typeof e.extId!=="string"||!e.extId.trim())return "";
@@ -824,12 +763,11 @@ function App(){
         // Misma normalización canónica de ordinal que el lector, no identidad literal de un inválido.
         return key?JSON.stringify([e.id,key.split("|")[1],String(e.date),e.amount,obOrdinalOf(e)]):"";
       };
-      // Sin ningún nombre retirado no hay nada que buscar en la tabla.
-      if(delSet&&Object.keys(delSet).some(function(k){ return k.indexOf("expense-rename|")===0; })&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
+      if(delSet&&readProof.valid&&readProof.userId===readOwner&&sessionRef.current===readSession&&stateRef.current._historyOwner===readOwner){
         (Array.isArray(rows)?rows:[]).forEach(function(raw){
           if(!raw||raw.user_id!==readOwner||!isExpenseUuid(raw.id))return;
-          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=key&&delSet[key]&&renameCoverageKey(e);
-          if(coverage){tableRenames[coverage]=1;renombradas.add(e.id);}
+          const e=expenseFromRow(raw),key=expenseRenameKey(e),coverage=renameCoverageKey(e);
+          if(key&&delSet[key]&&coverage)tableRenames[coverage]=1;
         });
       }
       // Una fila local con lápida nunca vuelve en `incoming` (se filtra arriba), así que sin esta
@@ -838,11 +776,9 @@ function App(){
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       let backfill=[]; const tapados=[];
       if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){
-        if(e.amount===0) return;
-        const id=tableKeys[claveDe(e)];
-        // La que ya está tal cual en la tabla, que son casi todas, no necesita mirar lápidas ni nombres viejos.
-        if(id&&id===e.id || renombradas.has(e.id)&&tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
-        if(!id) backfill.push(e); else tapados.push(e);
+        if(e.amount===0 || tableRenames[renameCoverageKey(e)] || expenseIsTombstoned(e, delSet)) return;
+        const id=tableKeys[keyOfExpense(e)];
+        if(!id) backfill.push(e); else if(id!==e.id) tapados.push(e);
       });
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
@@ -870,13 +806,27 @@ function App(){
          Para hacerlo bien hace falta decisión persistida con identidad fiable y un ACK — es el
          bloqueo de identidad de gastos, no un parche de esta ronda. */
       // "nuevo" = no lo teníamos en NINGÚN origen local (así, ya sincronizado → 0 → "Ya estás al día")
-      const previousExpenses=stateRef.current.expenses||[];
-      // Lo preparado cuenta si acaba en las mismas filas: una versión retirada arriba lo descarta.
-      const lista=lecturaVale(preparada,stateRef.current)&&preparada.incoming.length===incoming.length
-        &&incoming.every(function(e,i){ return e===preparada.incoming[i]; })?preparada:null;
-      if(lista) incoming=lista.incoming;
-      const identityScope=lista?lista.scope:expenseIdentityScopes(previousExpenses,incoming);
-      const count=lista?lista.nuevos:gastosNuevosDeLectura(previousExpenses,incoming,identityScope);
+      const previousExpenses=stateRef.current.expenses||[],identityScope=expenseIdentityScopes(previousExpenses,incoming);
+      // La nube ordena por id, no como la lista local, y esta puede conservar avisos.
+      // Solo una identidad completa idéntica acredita presencia; colisiones o cambios
+      // vuelven al cálculo con ámbito. El mapa pertenece a esta foto, nunca al siguiente pull.
+      const prevIds=new Map();
+      previousExpenses.forEach(function(e){ if(e&&e.id)prevIds.set(e.id,prevIds.has(e.id)?null:e); });
+      const missing=[];let count=0;
+      incoming.forEach(function(e){
+        const p=e&&prevIds.get(e.id);
+        if(p&&p.id===e.id&&p.date===e.date&&p.amount===e.amount&&p.merchant===e.merchant
+          &&p.source===e.source&&p.ent===e.ent&&p.obAcc===e.obAcc&&p.obOrd===e.obOrd&&p.extId===e.extId){identityScope.alias(e,p);return;}
+        missing.push(e);
+      });
+      identityScope.unmatched=missing;
+      if(missing.length){
+        // Un UUID absorbido puede seguir en la nube. Solo su clave con ámbito
+        // acredita presencia; el resto del histórico no necesita esa clave compuesta.
+        const wanted=new Set(missing.map(identityScope.key)),prevKeys={},seenC={};
+        previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
+        missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
+      }
       // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
       const trasLeer=unaSubida(function(x){
         x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
@@ -894,9 +844,8 @@ function App(){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
         // por página ni cuando las filas recibidas son iguales a las que ya había.
-        const hecha=lista&&lecturaVale(lista,prev)?lista:null;
-        const kept=hecha?hecha.kept:keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
-        const merged=hecha?hecha.merged:mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope,leidas);
+        const kept=keepCategoryChoices(prev.expenses, incoming, readStartedAt,identityScope);
+        const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
         // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
@@ -907,7 +856,7 @@ function App(){
         // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
         // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
         const promo=quitaPublicidadNoti(base);
-        const rec=reconcileObDupes(fixMovInvasion(promo.state),prev);
+        const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         rec.state=reconcileGemelosAutomaticos(rec.state,prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
@@ -1080,8 +1029,6 @@ function App(){
         read.baseData=cloudState;
         read.revision=cloudPack.updated_at;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
-        // Fuera del updater: React puede repetirlo, y las dos veces tiene que decidir lo mismo.
-        read.mezclaAt=Date.now();read.conserva=!!cloudPullRef.calculado&&nubePuedeConservar(cloudPullRef.calculado,read.mezclaAt,stateRef.current);
         // LAST-WRITE-WINS: si lo LOCAL es más reciente (p.ej. cambios hechos sin conexión),
         // NO lo pisamos con la nube vieja; solo unimos los gastos (aditivo). Si la nube es más
         // nueva o igual, adoptamos su estado. Los gastos SIEMPRE se mezclan (nunca se pierden).
@@ -1208,7 +1155,7 @@ function App(){
           const next=liberarReservasHuerfanas(accountKeysUnicas(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())));
           // Una lectura vieja no deshace el backup que este mismo titular ya terminó hoy.
           const backup=prev._historyOwner===u&&prev.lastBackup===new Date().toISOString().slice(0,10)?{lastBackup:prev.lastBackup}:null;
-          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read,mezcla:true}});
+          return Object.assign({},planSyncDerived(next,prev),backup,{[cloudMergeKey.current]:{read:read}});
         },false);
         // Evaluar (incluso repetir) el updater no acredita nada: esperamos el commit de React.
         return committed;
@@ -1291,11 +1238,9 @@ function App(){
   /* Al sincronizar A MANO se lanzan a la vez bancos y brókers y cada uno tenía su toast: ganaba el
      último en acabar y el otro no se veía nunca («si actualizo… no me dice nada», 12/9). Con
      `opts.collect` cada uno deja su aviso en la lista y `sincronizarAMano` enseña UNO solo. */
-  /* El último aviso de fallo de la lectura del BANCO: al cerrar Conexiones tras renovarlo, gana a
-     «✓ renovado». Los de los brókers no cuentan (`brk`): quedaba guardado el «sesión caducada» de una
-     sincronización anterior y salía justo después de entrar bien en Trade Republic (24/12/2026). */
+  // El último aviso de fallo de la lectura en curso: al cerrar Conexiones tras renovar, gana a «✓ renovado».
   const avisoSync=useRef(null);
-  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠"&&!(opts&&opts.brk)) avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
+  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠") avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
   const runBankSync=function(opts){
     opts=opts||{};
     if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
@@ -1403,7 +1348,6 @@ function App(){
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
         // se re-ancla con el saldo real del banco (que ya incluye esas compras).
         // `links` lleva el suelo del tramo recuperado (`syncFrom`): sin él, lo anterior al margen se tira.
-        prev=separaConElBanco(prev, txs, links);
         const imported=importObExpenses(prev, txs, links);
         const monthlyPlan=trMonthlyImportPlan(prev,imported,txs,at), add=monthlyPlan.rows;
         // Aporte automático reconocido (categoría "inversion", ver importObExpenses): compra ya
@@ -1416,7 +1360,6 @@ function App(){
           if(!ib) return;
           invState=ib.state;
           e.investInvId=ib.invId; e.investShares=ib.shares; e.investCInv=ib.cInv; e.investAmountEur=ib.amountEur;
-          e.investLibro=1; invState=apuntaCompra(invState,e,ib);   // para poder devolverlo desde cualquier móvil
         });
         // Las cuotas de deuda que entran ahora suben YA marcadas (4.21.0): si esperaran al efecto,
         // la actualización en la nube podría llegar antes que la fila.
@@ -1452,11 +1395,10 @@ function App(){
         const withNotes=tagObAccountsFromBankTx(enrichNotesFromBankTx(baseExp, txs), txs);
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
-        // Los recibos, con el día de Madrid, el de cada cargo; la nómina de abajo va con el del saldo, que es el del móvil.
-        const hoy=madridYmdParts(+now), withProofs=reconcileFixedPaymentProofs(withTx,hoy.y,hoy.m,hoy.d);
+        const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
-        const marcados=marcarCargosEnlazados(withProofs,hoy.y,hoy.m,hoy.d);
+        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
         marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
@@ -1611,7 +1553,7 @@ function App(){
   const brokerSyncing=useRef(false);
 
   // Re-ancla contra el bróker las posiciones reconocidas y sella la marca de tiempo.
-  const applyBrokerPositions=function(positions, stampKey, cash, recibo){
+  const applyBrokerPositions=function(positions, stampKey, cash){
     set(function(s){
       const keyOf=function(p){ return p.isin||p.ticker||p.name; };
       const m={};
@@ -1634,10 +1576,7 @@ function App(){
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
       // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync"){
-        const antes=next; next=applyTrCash(antes,cash,totals);
-        if(recibo&&typeof cash==="number"&&next!==antes) recibo.trLeido=huellaTr(next,uid);   // `filasSinAvisoTr`
-      }
+      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
       return next;
     });
   };
@@ -1656,8 +1595,6 @@ function App(){
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
     }catch(e){}
-    // TR corta la sesión a menudo: con Fuvy delante ya lo dice la pantalla, con su botón. Otro aviso encima es insistir.
-    if(document.visibilityState==="visible") return;
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
@@ -1702,12 +1639,11 @@ function App(){
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(filasConPuenteLeido(col)); rows.recibo=col;
-      if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
-    opts=Object.assign({brk:true},opts);
+    opts=opts||{};
     if(brokerSyncing.current) return Promise.resolve({b:1,n:0});
     brokerSyncing.current=true;
     const jobs=[];
@@ -1736,7 +1672,7 @@ function App(){
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
           if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
-          applyBrokerPositions(res.positions, "lastTrSync", res.cash, opts.collect); updatedB.push("Trade Republic");
+          applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
           // Sin efectivo en la respuesta, el saldo de la cuenta de TR sigue el de antes: «al día» a secas mentía.
           if(res.cash==null && (st.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"; })) sinEfectivo.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
@@ -1747,9 +1683,7 @@ function App(){
           if(!opts.manual || !hadPhone || !bridge.sync) return;
           return syncTr();
         }
-        // `connected` es «se conectó alguna vez»: con la caducidad ya sabida, abrir Fuvy la borraba y TR volvía a
-        // salir «al día» (24/12). Solo la quita una lectura que salga bien.
-        if(!(typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())) signalTrAlive({manual:opts.manual});
+        signalTrAlive({manual:opts.manual});
         if(!opts.manual || !bridge.sync) return;   // sync TR solo a demanda
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
@@ -1812,7 +1746,7 @@ function App(){
       brokerSyncing.current=false;
       if(opts.manual){
         if(expiredB.length){
-          expiredB.forEach(function(bank){ avisaSync(opts, bank==="Trade Republic"?t("v4_tr_inv_exp"):tf("v4_sync_broker_exp",{b:bank})); });
+          expiredB.forEach(function(bank){ avisaSync(opts, tf("v4_sync_broker_exp",{b:bank})); });
           // TR: deja Cartera delante para que el banner se vea (mismo patrón que OB).
           if(expiredB.indexOf("Trade Republic")>=0){
             const ci=tabOrderOf(stateRef.current).indexOf("cartera");
@@ -1868,7 +1802,7 @@ function App(){
       clearTimeout(tmr);
       if(!alive) return;
       if(sessionRef.current!==s)renewPull(s);
-      setSession(sessionRef.current=s); mcSesionVista(!!s);
+      setSession(sessionRef.current=s);
       if(!s){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
       if(s){if(!resumePull&&!cloudPullRef.current)mcScheduleIdle(()=>{ if(sessionRef.current===s&&!cloudPullRef.current){ if(alive) syncFromCloud(s); } },2500,"arranque");}else boot();
     }, ()=>{ clearTimeout(tmr); boot(); });
@@ -1880,7 +1814,7 @@ function App(){
       // cancela su espera de commit, que React puede descartar sin ejecutar sus efectos.
       if(prev!==s)renewPull(s);
       if(!s||login){if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;}
-      setSession(sessionRef.current=s); mcSesionVista(!!s);
+      setSession(sessionRef.current=s);
       // Cerrar sesión rompe la asociación implícita del extracto local con el titular. El
       // próximo login no debe heredar sus apuntes, aunque no exista cartera en la nube.
       // Otra cuenta (o ninguna): ni gastos memorizados ni hora de lectura de la anterior.
@@ -1951,11 +1885,7 @@ function App(){
      tomaba Y como estado nuevo: otro envío 1,2 s después, otro ACK con `_goalSync` nuevo, y las
      cuatro pestañas repintadas — Gastos con todas las filas que hubieras bajado. Un envío a la
      nube y un repintado entero por cada gesto, sin fin. */
-  /* Tras mezclar una lectura SIEMPRE se repasa si hay algo que subir, aunque la mezcla deje lo mismo que había:
-     lo apuntado sin red es justo eso, igual aquí y distinto en la nube (`goalSyncKeepEqual`, 23/12/2026). */
-  const marcaNube=state[cloudMergeKey.current], mezclada=!!(marcaNube&&marcaNube.mezcla&&(cloudEffectState.current||{})[cloudMergeKey.current]!==marcaNube);
   if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current)) cloudUploadState.current=state;
-  if(mezclada) cloudUploadState.current=state;
   cloudEffectState.current=state;
   const uploadState=cloudUploadState.current;
   /* AL ESCONDER SE SUBE YA (23/12/2026, #1106). Cambiar el límite y salir dentro de esos 1,2 s dejaba el límite
@@ -2186,13 +2116,10 @@ function App(){
   // al volver a primer plano (visibilitychange). Solo hace algo en la app nativa (natPlugin+consumeGoto).
   /* Al volver de autorizar un banco: quita YA el cartel de los que la nube marca activos, sin esperar
      al sync de todos (ver `issuesTrasReconectar`). Si falla la consulta, no pasa nada: el sync de
-     detrás lo arregla como antes. La respuesta puede esperar a que él pare (`mcEnCalma`): si mientras
-     entró otra cuenta, esos bancos no son los suyos y su aviso se queda (Chatin, 25/12/2026). */
+     detrás lo arregla como antes. */
   const limpiaCartelReconectado=function(){
-    const quien=function(){ return ((sessionRef.current||{}).user||{}).id; }, u=quien(), o=stateRef.current._historyOwner;
     Promise.resolve().then(function(){ return cloud.bankLinks(); }).then(function(db){
       set(function(s){
-        if(quien()!==u||(o&&s._historyOwner!==o)) return s;
         const nx=issuesTrasReconectar(s.bankIssues, db);
         return nx===s.bankIssues ? s : Object.assign({}, s, { bankIssues:nx });
       });
@@ -2325,7 +2252,6 @@ function App(){
     }
     if(g==="gastos" || g.indexOf("exp|")===0){
       const gi=tabOrderOf(stateRef.current).indexOf("gastos");
-      gastosVeMovs();
       if(gi>=0) setTab(gi);
       if(g.indexOf("exp|")===0){
         const parts=g.split("|");
@@ -2458,8 +2384,7 @@ function App(){
     if(cloud.enabled()) r.marcadas.forEach(function(e){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
-  // La marca de la lectura: la pasada se repite con cada bajada aunque traiga lo mismo (`goalSyncKeepEqual`).
-  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias, state.cuotaMano, state[cloudMergeKey.current]]);
+  },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
 
   /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
      281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
@@ -2468,12 +2393,12 @@ function App(){
      Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
      y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
   useEffect(function(){
-    const hoy=madridYmdParts(Date.now()), y=hoy.y, m=hoy.m, d=hoy.d;
+    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
     const r=marcarCargosEnlazados(stateRef.current, y, m, d);
     if(!r.subir.length) return;
     set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
     if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
-  },[state.expenses, state.fixed, state.reciboNo,state[cloudMergeKey.current]]);
+  },[state.expenses, state.fixed, state.reciboNo]);
 
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado
@@ -2493,8 +2418,7 @@ function App(){
     const fin=function(){ recompensasVuelo.current=false; };
     syncFromCloud(sessionRef.current);
     (pullOkRef.current||Promise.resolve(false)).then(function(ok){ fin(); if(ok) aplica(); },fin);
-  // Sin la marca de la lectura, un aviso que esperaba a la sesión se quedaba sin sumar si la nube traía lo mismo.
-  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas,state[cloudMergeKey.current]]);
+  },[state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas]);
 
   const [showAuth,setShowAuth]=useState(false);
   const [recovery,setRecovery]=useState(false);
@@ -2551,26 +2475,10 @@ function App(){
     });
     return function(){ try{ Promise.resolve(h).then(function(x){ x&&x.remove&&x.remove(); }); }catch(e){} };
   },[]);
-  /* En un ordenador, Escape es el «atrás» del móvil: cierra la capa de arriba. Solo unas pocas hojas lo
-     atendían; Ajustes, el perfil, Apuntar o la ficha de un gasto no (23/12/2026). En `window` llega
-     después de esas hojas, que ya cortan o marcan la tecla, y aquí no se cierra otra más. */
-  useEffect(function(){
-    const tecla=function(e){
-      if(e.key!=="Escape"||e.defaultPrevented||e.repeat||e.isComposing) return;
-      if(!document.documentElement.classList.contains("mc-pc")||document.querySelector(".tour-wrap")) return;
-      if(_mcBackCloseNative()) e.preventDefault();
-    };
-    window.addEventListener("keydown",tecla);
-    return function(){ window.removeEventListener("keydown",tecla); };
-  },[]);
   const [locked,setLocked]=useState(function(){ return bio.enabled(); });
   // Con el candado puesto o en pleno alta no hay ninguna cifra que pueda cambiar debajo, así que
   // el splash sobra: se retira ya en vez de robarle al usuario el segundo de espera de la nube.
-  // La bienvenida va en su propio fichero: la pantalla de carga espera a tenerlo, para no enseñar un hueco entre las dos.
-  useEffect(function(){
-    if(locked) mcBootReady();
-    else if(state.onboarded===false) trozoCarga("tutoriales.js","BienvenidaArdilla").then(mcBootReady,mcBootReady);
-  },[locked, state.onboarded]);
+  useEffect(function(){ if(locked || state.onboarded===false) mcBootReady(); },[locked, state.onboarded]);
   // Premonta Settings/Perfil en idle: la 1ª vez que arrastras salía el panel negro vacío
   // (contenido solo al soltar — feedback 2026-07-18). El shell cerrado no se ve.
   useEffect(function(){
@@ -2623,7 +2531,7 @@ function App(){
   useEffect(function(){
     const h=function(e){
       const d=(e&&e.detail)||{};
-      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||"",vez:Date.now()}); });
+      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||""}); });
     };
     window.addEventListener("mc-open-banks",h);
     return function(){ window.removeEventListener("mc-open-banks",h); };
@@ -2638,7 +2546,7 @@ function App(){
     /* Si la lectura del banco tras renovar falló, gana su aviso: «✓ renovado» encima lo tapaba y
        quedaba solo el éxito (filtro de diseño R2, 19/11). Y la fila de Ajustes relee el estado,
        que si no seguía diciendo «pide renovar» justo después del aviso. */
-    showToast((ac.n&&avisoSync.current) || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
+    showToast(avisoSync.current || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
     try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
     let el=null;
     if(b.origen==="settings") el=drawerRef.current&&drawerRef.current.querySelector("[data-bank-grp] > .set-row");
@@ -2699,8 +2607,8 @@ function App(){
   // Banner «Reconectar {banco}» de Cartera: el ÚNICO toque que lanza la autorización.
   // Candado compartido (bankConnectOnce): dos toques seguidos no gastan el permiso dos veces.
   const reconnectBank=function(aspsp){
-    if(!cloud.enabled()||!sessionRef.current){ mcPideEntrar(showToast); return; }
-    showToast(bancoAbriendoTxt(aspsp));
+    if(!cloud.enabled()||!sessionRef.current){ showToast(t("bp_need_login")); return; }
+    showToast(t("bank_connecting"));
     bankConnectOnce(aspsp,"ES",sessionRef.current.user.id).then(function(d){ location.href=d.url; })
       .catch(function(e){
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -2708,13 +2616,6 @@ function App(){
         if(bankRateLimited(e)){ showToast("⚠ "+t("bank_rate_limit")); return; }
         falloBanco("⚠ "+t("bank_error"),e);
       });
-  };
-  // El botón del aviso de Trade Republic: directo a la entrada que falta, sin buscarla en Ajustes.
-  const conectaTr=function(cual){
-    setToast(null);
-    if(cual==="inv"){ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); return; }
-    const is=(stateRef.current.bankIssues||[]).find(function(i){ return i&&entFromAspsp(i.aspsp)==="trade_republic"; });
-    reconnectBank(is?is.aspsp:"Trade Republic");
   };
   useEffect(function(){
     // navigator.onLine / el evento offline MIENTEN con VPN (Tailscale) en la WebView de Android:
@@ -2869,10 +2770,10 @@ function App(){
              eje ya sea vertical en el siguiente tirón (medido 5/8 + hot-patch). El translateX del
              track con momentum se aguanta con preventDefault del eje x; el candado caro solo
              aporta cuando hay scroll de verdad a mitad de lista. */
-          // Primero el reloj, que es gratis: medir la página aquí obliga a recolocarla a mitad del gesto, y sin scroll
-          // reciente la medida no decide nada (24/12: hasta 8 ms por deslizada con la CPU a la mitad).
-          const maxY=Date.now()-lastScrollAt.current<200?pageEl.scrollHeight-pageEl.clientHeight:null;
-          if(maxY!==null && !(maxY>0 && maxY-(pageEl.scrollTop||0)<=2)){
+          const maxY=pageEl.scrollHeight-pageEl.clientHeight;
+          const atBottom=(maxY>0 && (maxY-(pageEl.scrollTop||0))<=2);
+          const conMomentum=!atBottom && (Date.now()-lastScrollAt.current)<200;
+          if(conMomentum){
             pageEl.dataset.mcLockY=String(pageEl.scrollTop||0);
             pageEl.style.overflow="hidden";
           }
@@ -3408,9 +3309,6 @@ function App(){
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,state.trAnchor,calendarDay]);
 
   const budgetMonth=budgetYmKey();
-  // Las cifras de ahora, para «Pregúntame» (`helpSnapAhora`) y para lo que se abre tarde (`trozoToque`). Va detrás de `budgetMonth`
-  // porque tres pruebas del dinero recortan y ejecutan lo que hay desde `totals` hasta él, y ahí no existe MC_ASIST.
-  MC_ASIST.tt=totals; MC_ASIST.vista=vista;
   useEffect(function(){
     const patch=ensureBudgetMonthSnap(state);
     if(patch) set(function(s){ return Object.assign({},s,patch); },false);
@@ -3418,8 +3316,8 @@ function App(){
 
   /* Una sola racha compartida por Inicio y el detector de logros. Con históricos grandes,
      calcularla otra vez dentro de cada pantalla triplicaba el recorrido al terminar un sync. */
-  const budgetStreak=useMemo(function(){ return underBudgetStreak(vista); },
-    [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,vista.reservaLog,
+  const budgetStreak=useMemo(function(){ return underBudgetStreak(state); },
+    [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,state.reservaLog,
      state.settings&&state.settings.expenseBanks,state.settings&&state.settings.gTotalMode,budgetMonth].concat(stateDeps(state,RECIBO_STATE)));
 
   const [pricing,setPricing]=useState(false);
@@ -3565,12 +3463,10 @@ function App(){
     query();
     return function(){ vivo=false; clearTimeout(tm); };
   },[]);
-  // La cifra del widget se rehace con los datos y con su ventana, no en cada gesto. La ventana sí se mira siempre: la nómina
-  // caduca a los 45 días EXACTOS, a cualquier hora, y la cifra y el ancla tienen que salir de la misma mirada.
-  const wPer=budgetPeriodOf(vista,wV2?null:Date.now()), wDia=madridYmdParts(Date.now());
-  const budW=useMemo(function(){ return monthBudgetStats(vista,null,null,wV2&&"mes",wPer); },[wV2,vista,USER_CAT_RULES,wPer.startMs,wPer.todayEndMs,wPer.cycle&&wPer.cycle.inc,wDia.ym+wDia.d]);
+  const budW=wV2?dashboardBudgetStats(state):monthBudgetStats(state,Date.now());
   const trAccW=widgetBankOf(state);
-  const wAnchor=wPer.cycle?keyOfExpense(wPer.cycle.inc):"";
+  const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
+  const wAnchor=wPay?keyOfExpense(wPay.inc):"";
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
@@ -3671,19 +3567,18 @@ function App(){
   useEffect(function(){
     // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos
     // "tutorial + iniciar sesión a la vez" del primer arranque.
-    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !tutOpen && !showAuth && !drawerOpen){
+    if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
       // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
       // tour, los pasos no pueden cambiar debajo del dedo (08/12).
       const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
-  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen,tutOpen]);
+  },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
   const endTour=function(){
     setTourOpen(false);
     if(stateRef.current.tourSeen===false) set(function(s){ return Object.assign({},s,{tourSeen:true}); });
   };
   const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourCorto(false); setTourOpen(true); };
-  const abreTutoriales=function(){ setDrawerOpen(false); setProfileOpen(false); setTutOpen(true); };
   // ✨ Novedades: al estrenar una versión nueva, popup UNA vez (petición 2026-07-12: la pareja
   // no se entera de qué trae cada update). No en el primer arranque de un usuario nuevo (sella
   // silencioso tras el onboarding), ni encima del login/candado/tour.
@@ -3698,7 +3593,7 @@ function App(){
     ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
   // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
-  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen||tutOpen);
+  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
@@ -3731,7 +3626,7 @@ function App(){
         setWhatsNew(true);
       });
     }); },420);
-  },[state.onboarded,locked,showAuth,tourOpen,tutOpen]);
+  },[state.onboarded,locked,showAuth,tourOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
   const alertOwner=useRef(null);
@@ -3954,7 +3849,7 @@ function App(){
     if(state.onboarded===false||locked) return;
     // Antes de restaurar la sesión no hay permiso para avisar ni se debe gastar el sello.
     if(typeof alertCalendar!=="undefined"&&alertCalendar.ios&&(!alertAccount||showAuth)) return;
-    const bs=dashboardBudgetStats(vista);
+    const bs=dashboardBudgetStats(state);
     const bud=bs.budget!=null?bs.budget:0; if(!(bud>0)) return;
     const spent=Math.max(0, bs.against||0);
     const pct=spent/bud*100;
@@ -3974,7 +3869,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,vista.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
+  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){
@@ -4003,23 +3898,9 @@ function App(){
     },false);
   },[state.assets,calendarDay]);
 
-  /* «Te aviso si veo un cobro parecido» (chat de la ardilla): qué cargo toca sale de public/chat-bajas.js, que solo se pide con algo
-     vigilado. Con cuenta espera a la nube: otro móvil pudo avisarlo ya. */
-  useEffect(function(){
-    if(!(state.subsVigila||[]).length||state.onboarded===false||locked||showAuth||mcSandbox()||alertDataOwner&&!alertAccount) return;
-    let vivo=true;
-    const tm=setTimeout(function(){
-      trozoCarga("chat-bajas.js","cbAvisa").then(function(){
-        const read=cloudReadRef.current, quien=sessionRef.current?sessionRef.current.user.id:null;
-        if(!vivo||(uid||null)!==quien||uid&&!(read&&read.owner===uid&&read.ready&&read.valid)||cloudPullRef.current&&cloudPullRef.current.merging) return;
-        window.cbAvisa(stateRef.current,{nat:natPlugin(),toast:showToast,set:set});
-      }).catch(function(){});
-    },3000);
-    return function(){ vivo=false; clearTimeout(tm); };
-  },[uid,alertDataOwner,alertAccount,state.subsVigila,state.subsAvisado,state.expenses,state.onboarded,locked,showAuth,state[cloudMergeKey.current]]);
   // GAMIFICACIÓN: detecta logros nuevos y subidas de nivel → toast/confeti (1ª vez siembra sin avisar).
   useEffect(function(){
-    const g=gamifOf(vista, totals, budgetStreak);
+    const g=gamifOf(state, totals, budgetStreak);
     const stored=state.badges||[];
     const nowUnlocked=g.badges.filter(function(b){return b.unlocked;}).map(function(b){return b.id;});
     const fresh=nowUnlocked.filter(function(id){ return stored.indexOf(id)<0; });
@@ -4030,7 +3911,7 @@ function App(){
     if(levelUp){ showToast(tf("gm_levelup",{n:g.lvl+1})); }   // rediseño 1c: subir de nivel = aviso tranquilo, sin confeti (el confeti se reserva a metas)
     else if(fresh.length && seeded){ showToast(tf("gm_badge_new",{x:t("gm_b_"+fresh[0])})); }
   },[state.expenses,state.goals,state.budget,state.budgetByMonth,state.trRewardsTotal,
-     state.accounts,vista.reservaLog,state.settings&&state.settings.expenseBanks,
+     state.accounts,state.reservaLog,state.settings&&state.settings.expenseBanks,
      state.settings&&state.settings.gTotalMode,budgetStreak].concat(stateDeps(state,RECIBO_STATE)));
   const fetchPrices=function(silent){
     refreshFx();   // y también al pulsar "Precios USD"
@@ -4111,13 +3992,6 @@ function App(){
     goTab(i);
     const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
     if(pg) pg.scrollTop=0;
-  };
-  /* Entrar en Gastos a ver movimientos. En transición, para que el cambio de sección y el de pestaña
-     salgan en la misma pasada (ver `goTab`). Apuntar sin salir de Gastos no mueve de sección. */
-  const goGastosMovs=function(){
-    const i=tabIds.indexOf("gastos");
-    if(i>=0&&i!==tabRef.current) React.startTransition(gastosVeMovs);
-    goTabTop(i);
   };
   /* ADÓNDE LLEVA «Abrir en Cartera ›» DE LA FILA GRIS DE INVERSIONES (Gastos v5, 25/10/2026).
      El destino vive SOLO aquí a propósito: cuando exista la pestaña de inversiones (petición
@@ -5145,7 +5019,7 @@ function App(){
   const TABBYID={}; TABS.forEach(function(tt){ TABBYID[tt.id]=tt; });
   const pageFor=function(id){
     const simple=!!(state.settings&&state.settings.simpleMode);
-    if(id==="dash") return React.createElement(Dashboard,{state:vista,totals:totals,set:set,showToast:showToast,
+    if(id==="dash") return React.createElement(Dashboard,{state:state,totals:totals,set:set,showToast:showToast,
       onOpenSettings:function(){ setDrawerOpen(true); },
       onOpenProfile:function(){
         // Montar cerrado un frame y luego abrir: si montas ya con .open no hay animación de entrada.
@@ -5156,21 +5030,21 @@ function App(){
       // (`focusExp`), que sin id casa por importe y comercio.
       onGoGastos:function(e){
         if(e&&e.id) setGotoExp({id:e.id,amount:Math.abs(Number(e.amount)||0),merchant:e.merchant||"",ts:Date.now()});
-        goGastosMovs();
+        const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i);
       },
       // `foco`: {reciboId} o {goalId} para abrir ese recibo o esa meta al llegar (ver PlanTab).
       onGoPlan:function(seg,foco){ if(seg) setPlanGoto(Object.assign({id:seg,ts:Date.now()},foco||null)); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); }});
     // Sin prop `active`: ver `mcOnGastosActive` — si viaja por props, entrar en Gastos
     // reconstruye el árbol entero encima del gesto (asimetría Deudas→Gastos vs →Cartera).
-    if(id==="gastos") return React.createElement(Expenses,{state:vista,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
+    if(id==="gastos") return React.createElement(Expenses,{state:state,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
       // «Abrir en Plan · Deudas/Metas» de las filas grises (Gastos v5): mismo camino que Inicio.
       // `debtId`: si todas las cuotas del bloque son de una misma deuda, se aterriza en su tarjeta.
       onGoPlan:function(seg,debtId){ if(seg) setPlanGoto({id:seg,ts:Date.now(),debtId:debtId}); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); },
       onGoInversiones:goInversiones});
-    if(id==="plan") return React.createElement(PlanTab,{state:vista,set:set,totals:totals,showToast:showToast,simple:simple,gotoSeg:planGoto,clearGoto:function(){ setPlanGoto(null); }});
+    if(id==="plan") return React.createElement(PlanTab,{state:state,set:set,totals:totals,showToast:showToast,simple:simple,gotoSeg:planGoto,clearGoto:function(){ setPlanGoto(null); }});
     // El «Sincronizar» de Cartera actualiza TODO lo conectado: Open Banking + TR + MyInvestor
     // (petición 2026-07-18: «que también sincronice Trade Republic y MyInvestor»).
-    if(id==="cartera") return React.createElement(CarteraTab,{state:vista,set:set,totals:totals,fetchPrices:fetchPrices,pricing:pricing,simple:simple,showToast:showToast,onBankSync:sincronizarAMano,syncInv,onReconnectBank:reconnectBank});
+    if(id==="cartera") return React.createElement(CarteraTab,{state:state,set:set,totals:totals,fetchPrices:fetchPrices,pricing:pricing,simple:simple,showToast:showToast,onBankSync:sincronizarAMano,syncInv,onReconnectBank:reconnectBank});
     return null;
   };
 
@@ -5210,7 +5084,7 @@ function App(){
     tabIds.forEach(function(id){ if(id!=="gastos") out[id]=pageFor(id); });
     return out;
     // eslint-disable-next-line
-  },[vista, totals, budgetStreak, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, langLoaded]);
+  },[state, totals, budgetStreak, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, langLoaded]);
   /* Gastos iba en memo aparte POR la prop `active` — y esa prop era el lag. Ahora se entera
      por bus (`mcSetGastosActive` abajo) y comparte deps con las otras: entrar/salir de Gastos
      ya NO reconstruye Expenses. Se deja el memo propio por si mañana vuelve a necesitar algo
@@ -5218,14 +5092,7 @@ function App(){
   const contenidoGastos=useMemo(function(){
     return tabIds.indexOf("gastos")>=0 ? pageFor("gastos") : null;
     // eslint-disable-next-line
-  },[vista, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
-  // Ajustes, ya montado y cerrado, se repintaba entero con cada cambio de pestaña y cada barra que se esconde (24/12/2026).
-  // Cerrado solo sigue a sus datos; abierto se rehace siempre, como antes, y así ningún toque usa un cierre viejo.
-  const ajustes=useMemo(function(){
-    return drawerMounted && React.createElement(SettingsPanel,{state:state,vista:vista,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,onTutoriales:abreTutoriales,totals:totals,refreshFx:refreshFx,
-      goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }});
-    // eslint-disable-next-line
-  },[drawerMounted,state,vista,totals,uid,langLoaded,drawerOpen?{}:0]);
+  },[state, totals, tabIds.join("|"), gotoExp, planGoto, pricing, uid, locked, gastosForceAll, langLoaded]);
   // Aviso barato a Expenses: sin setState en App que no haga falta, y sin re-render de Gastos.
   useEffect(function(){ mcSetGastosActive(tabIds[tab]==="gastos"); },[tab, tabIds]);
   useEffect(function(){ mcSetCarteraActive(tabIds[tab]==="cartera"); },[tab, tabIds]);
@@ -5271,7 +5138,7 @@ function App(){
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
     return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
-      show ? React.createElement(PaginaAparte,{el:id==="gastos"?contenidoGastos:contenidos[id],viva:i===tab,de:state._historyOwner}) : null
+      show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
 
@@ -5284,7 +5151,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, cuenta:cloud.enabled()&&!session, showToast:showToast}),
+    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
     authHoja,
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
@@ -5333,10 +5200,8 @@ function App(){
     cloud.enabled() && sharedOpen && React.createElement(SharedPanel,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
-      goGastos:goGastosMovs}),
-    tutOpen && React.createElement(PuertaTrozo,{src:"tutoriales.js",comp:"TutorialesHoja",p:{onClose:function(){ setTutOpen(false); setDrawerOpen(true); },showToast:showToast,goTab:goTab}}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, tabIds:tabIds, corto:tourCorto,
-      goTab:function(i){ if(tabIds[i]==="gastos") goGastosMovs(); else goTab(i); }}),
+      goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
@@ -5344,15 +5209,12 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast,
-      !toast.f&&trQueFalta(toast) && React.createElement("button",{type:"button",className:"bk-renew",style:{display:"block",margin:"10px auto 0"},onClick:function(){ conectaTr(trQueFalta(toast)); }}, t("bs_cta"))),
+    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
     // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
     banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
-      focusAspsp:banks.focus,focusVez:banks.vez,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
-    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:filasSinAvisoTr(syncReport,state,uid),onTr:conectaTr,onClose:function(){ setSyncReport(null); }}),document.body),
+      focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
+    syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
-    // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
-    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
     React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
@@ -5375,7 +5237,8 @@ function App(){
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      ajustes
+      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+        goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
       // Solo recibe toques en tableta a lo ancho, donde el perfil es una tarjeta con fondo alrededor.
