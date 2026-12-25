@@ -732,8 +732,10 @@ export const E2E_MAP = [
   // La primera apertura y los tutoriales con la ardilla: aparte. La puerta y la fila de Ajustes, en 10; quién se ve, en 11; la hoja de Apuntar que rellena, en 14.
   ...["src/lazy/tutoriales-ardilla.js", "src/lazy/tutoriales-guia.js", "src/lazy/tutoriales-bienvenida.js", "src/lazy/tutoriales.js"].map((file) => ({ file, specs: ["e2e/tutoriales.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/primer-dia.spec.mjs", "e2e/alta-terminos.spec.mjs", "e2e/alta-revisa-correo.spec.mjs"] })),
   { file: "src/modules/10-app-components.js", specs: ["e2e/alta-perfil.spec.mjs"] },
-  ...["01-i18n", "10-app-components", "11-app-main", "14-v4-screens", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
+  ...["01-i18n", "02-ui-shared", "03-tab-dash", "04-tab-gastos", "10-app-components", "11-app-main", "14-v4-screens", "15-import-hoja"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
   { file: "src/shell.html", specs: ["e2e/tutoriales.spec.mjs"] },
+  // «Tus suscripciones» monta el calendario de verdad.
+  ...["calendario-logica", "calendario-hoja", "calendario-subs"].map((m) => ({ file: "src/lazy/" + m + ".js", specs: ["e2e/tutoriales.spec.mjs"] })),
   { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // «Revisar esta beta» (23/12): también va aparte; `compartir-perezoso` la abre sin red la primera vez.
   { file: "src/lazy/panel-beta.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/revisar-beta.spec.mjs", "e2e/beta-panel-reopen.spec.mjs", "e2e/ajustes-versiones.spec.mjs", "e2e/inicio-offline.spec.mjs", "e2e/beta-tirones.spec.mjs"] },
@@ -744,6 +746,14 @@ export const E2E_MAP = [
   { file: "src/lazy/viaje.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
   // Compartido por dentro (23/12): el hogar, «Hogar este mes» y los grupos.
   { file: "src/lazy/compartido.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/viaje.spec.mjs", "e2e/edicion-moderna.spec.mjs", "e2e/hogar-endurecido.spec.mjs", "e2e/recibos-gestionar-v6.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  // «Pregúntame» (23/12): la hoja y sus respuestas; el botón y las cifras siguen en 16.
+  { file: "src/lazy/ayuda.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/help-assistant.spec.mjs", "e2e/help-preguntar-borde.spec.mjs", "e2e/hojas-con-teclado.spec.mjs", "e2e/asistente-ordenes.spec.mjs", "e2e/red-falsa-offline.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/ardilla-motor.spec.mjs", "e2e/inicio-offline.spec.mjs"] },
+  // La proyección de las inversiones (23/12): se despliega al pie de Cartera › Inversiones.
+  { file: "src/lazy/proyeccion.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/cartera-inversiones.spec.mjs", "e2e/fin31-cartera-moneda.spec.mjs"] },
+  // El informe del mes (23/12): la imagen, su vista previa y guardarla; `shareMonthReport`, la entrada, sigue en 02.
+  { file: "src/lazy/informe.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/informe-mes.spec.mjs", "e2e/informe-vista-previa.spec.mjs", "e2e/patrimonio-otros-sitios.spec.mjs"] },
+  // Lo que se abre de un toque y puede tardar (23/12): la espera y con qué se abre.
+  ...["src/lazy/ayuda.js", "src/lazy/informe.js", "src/modules/02-ui-shared.js", "src/modules/15-import-hoja.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/toque-que-espera.spec.mjs"] })),
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
@@ -767,6 +777,8 @@ export const E2E_MAP = [
   ...["src/lazy/calendario-logica.js", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/14-v4-screens.js"].map((file) => ({ file, specs: ["e2e/dia-uno.spec.mjs"] })),
   // «Ver cuáles han subido»: las cuentas y sus hojas aparte, su puerta en el chat, el modelo del calendario y el aviso, que lo lanza 11.
   ...["src/lazy/chat-bajas.js", "src/lazy/chat-bajas-hoja.js", "src/lazy/chat-bajas-puerta.js", "src/lazy/calendario-logica.js", "src/lazy/calendario-subs.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/chat-bajas.spec.mjs"] })),
+  // Lo que se ahorra, a una meta o a la despensa: aparte. Crea la meta como Plan (09) y la despensa solo la cuenta: ahí no escribe nada.
+  ...["src/lazy/chat-mover.js", "src/lazy/chat.js", "src/lazy/chat-ardilla.js", "src/lazy/chat-bajas-hoja.js", "src/modules/01-i18n.js", "src/modules/09-tab-debts-goals.js", "src/modules/16-help-assistant.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/chat-mover.spec.mjs"] })),
   // Tirar hacia abajo desde el calendario cambia de sección; de lado, de mes. El tirón vive en 02.
   ...["src/lazy/calendario-hoja.js", "src/lazy/calendario-subs.js", "src/modules/02-ui-shared.js", "src/modules/04-tab-gastos.js"].map((file) => ({ file, specs: ["e2e/gastos-subs-tiron.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },

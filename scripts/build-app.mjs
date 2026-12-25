@@ -126,6 +126,18 @@ console.log(`  · public/viaje.js (${(viaje.length / 1024).toFixed(0)} KB, apart
 const compartido = fs.readFileSync(path.join(root, "src", "lazy", "compartido.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "compartido.js"), compartido);
 console.log(`  · public/compartido.js (${(compartido.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Pregúntame», la hoja y sus respuestas (23/12/2026). El botón y la foto de las cifras siguen en 16-help-assistant. */
+const ayuda = fs.readFileSync(path.join(root, "src", "lazy", "ayuda.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "ayuda.js"), ayuda);
+console.log(`  · public/ayuda.js (${(ayuda.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* La proyección de Cartera › Inversiones (23/12/2026): la calculadora que se despliega al pie. */
+const proyeccion = fs.readFileSync(path.join(root, "src", "lazy", "proyeccion.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "proyeccion.js"), proyeccion);
+console.log(`  · public/proyeccion.js (${(proyeccion.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* El informe del mes (23/12/2026): la imagen, su vista previa y guardarla. */
+const informe = fs.readFileSync(path.join(root, "src", "lazy", "informe.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "informe.js"), informe);
+console.log(`  · public/informe.js (${(informe.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
@@ -145,8 +157,8 @@ const tutoriales = ["tutoriales-ardilla.js", "tutoriales-guia.js", "tutoriales-b
 fs.writeFileSync(path.join(root, "public", "tutoriales.js"), tutoriales);
 console.log(`  · public/tutoriales.js (${(tutoriales.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
-/* «Ver cuáles han subido»: las cuentas, el aviso y sus hojas. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
-const bajas = ["chat-bajas.js", "chat-bajas-hoja.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+/* «Ver cuáles han subido»: las cuentas, el aviso, sus hojas y qué hacer con lo ahorrado. Aparte del chat: con algo vigilado lo pide App sin abrirlo. */
+const bajas = ["chat-bajas.js", "chat-bajas-hoja.js", "chat-mover.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "chat-bajas.js"), bajas);
 console.log(`  · public/chat-bajas.js (${(bajas.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
