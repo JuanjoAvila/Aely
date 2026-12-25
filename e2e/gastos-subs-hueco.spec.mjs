@@ -125,6 +125,33 @@ for (const width of [412, 360]) test.describe(`a ${width} de ancho`, () => {
     const fin = await mide(page);
     acaba(fin); expect(Math.abs(fin.baja - corto.baja)).toBeLessThanOrEqual(1);
   });
+
+  // La escucha del fin se gastaba con el primer dedo que se iba, y la lista se quedaba con el alto del mes largo (24/12/2026).
+  for (const como of ["soltados", "cancelados"]) test(`dos dedos en la misma fila, ${como}: la página baja cuando no queda ninguno`, async ({ page }) => {
+    await abreSubs(page, LARGO);
+    await pasa(page, 1, "Octubre");
+    const corto = await mide(page);
+    await pasa(page, 1, "Noviembre"); await mide(page);
+    const p = await page.evaluate(() => {
+      const barra = document.querySelector(".botnav").getBoundingClientRect().top;
+      for (const f of [...document.querySelectorAll('[data-gx-secc="subs"] .cs-fila')].reverse()) {
+        const r = f.getBoundingClientRect(), y = r.top + r.height / 2; if (r.bottom > barra - 20) continue;
+        for (let x = r.left + 8; x < r.right - 60; x += 8) { const e = document.elementFromPoint(x, y); if (e && f.contains(e) && e === document.elementFromPoint(x + 50, y)) return { x, y }; }
+      }
+    });
+    expect(p, "hay una fila donde caben los dos dedos").toBeTruthy();
+    const cdp = await page.context().newCDPSession(page), uno = { x: p.x, y: p.y, id: 1 }, dos = { x: p.x + 50, y: p.y, id: 2 };
+    const dedos = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const estado = () => page.evaluate(() => ({ alto: document.querySelector(".cs-lista").style.minHeight !== "", y: Math.round(document.querySelector(".page-scroll-host").scrollTop) }));
+    await dedos("touchStart", uno); await dedos("touchStart", uno, dos);
+    await pasa(page, 1, "Diciembre"); await page.waitForTimeout(700);
+    const puesto = await estado(); expect(puesto.alto, "con los dedos puestos, espera").toBe(true); expect(puesto.y).toBeGreaterThan(corto.baja + 60);
+    if (como === "soltados") { await dedos("touchEnd", dos); await page.waitForTimeout(700); expect(await estado(), "queda un dedo: sigue esperando").toEqual(puesto); await dedos("touchEnd"); }
+    else await dedos("touchCancel");
+    await expect.poll(async () => (await estado()).alto, { timeout: 3000 }).toBe(false);
+    const fin = await mide(page);
+    acaba(fin); expect(Math.abs(fin.baja - corto.baja)).toBeLessThanOrEqual(1);
+  });
 });
 
 test.describe("Plan", () => {
