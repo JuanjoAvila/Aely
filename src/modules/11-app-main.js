@@ -2834,66 +2834,6 @@ function App(){
       velo.style.opacity=px==null?"":String(1-px/drawerRec.current);
     }
   };
-  /* AJUSTES SE ASIENTA CON EL MUELLE DEL CARRUSEL (26/12/2026, fuera de iOS). Al soltar arrancaba la curva fija del
-     CSS: un fotograma parado y un acelerón hasta el doble, fuera como fuera el dedo. Solo tras un gesto: abrir por
-     botón, «‹» y Atrás siguen con su curva. `cajonPx`: dónde va el panel con el dedo. */
-  const cajonRaf=useRef(0), cajonHacia=useRef(null), cajonPx=useRef(null), cajonPintado=useRef(null);
-  /* El muelle va en px de pantalla, como el dedo; el panel, en los suyos, que con la letra pequeña o grande son otros
-     (`zoom` del body). Sin pasar de unos a otros se quedaba corto o se pasaba, y saltaba al llegar. Solo en el móvil:
-     en pantalla ancha `drawerRec` ya va en los del panel. */
-  const cajonEscala=useRef(1);
-  const pintaCajon=function(px){
-    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+px*cajonEscala.current+"px,0,0)";
-    cajonRecorte(-px);
-  };
-  const cortarCajon=function(){
-    if(!cajonRaf.current) return;
-    cancelAnimationFrame(cajonRaf.current); cajonRaf.current=0;
-    if(drawerRef.current) drawerRef.current.style.transition="";
-  };
-  // Solo toma nota, un fotograma tras otro: el panel lo pinta el dedo, como siempre.
-  const sigueCajon=function(px){
-    cajonPx.current=px;
-    if(cajonRaf.current) return;
-    cajonPintado.current=null; cajonHacia.current=null;   // con el dedo puesto no va a ningún sitio
-    const mira=function(now){
-      cajonPintado.current=anotaPintado(cajonPintado.current,now,cajonPx.current);
-      cajonRaf.current=requestAnimationFrame(mira);
-    };
-    cajonRaf.current=requestAnimationFrame(mira);
-  };
-  const asentarCajon=function(abre){
-    const el=drawerRef.current, p=cajonPintado.current;
-    cortarCajon();
-    if(!el) return;
-    el.classList.remove("dragging");
-    if(!p||mcIsIOS()||mcReduced()){
-      el.style.transform="";
-      cajonRecorte(null);
-      return;
-    }
-    const v=velDedo(soltadoEn.current), toX=abre?0:-(drawerRec.current||dW());
-    const paso=muelleDesde({x:p.x,t:p.t,v:v,vista:p.v==null?v:p.v},toX);
-    cajonEscala.current=drawerRec.current?1:(parseFloat(getComputedStyle(el).width)||dW())/dW();
-    // La sombra sigue con su fundido; mover y recortar los lleva el muelle.
-    el.style.transition="box-shadow .42s ease";
-    cajonHacia.current=abre;
-    pintaCajon(p.x);
-    let llego=false;
-    const anda=function(now){
-      if(!llego){
-        const d=paso(now);
-        pintaCajon(toX+d); llego=!d;
-        cajonRaf.current=requestAnimationFrame(anda); return;
-      }
-      /* Ya pintado en su sitio exacto: ahora mandan las clases. Soltarlo a falta de un punto le daba al velo de tableta
-         otro fundido entero. La transición vuelve un fotograma después, o animaría el cambio de px a clase. */
-      el.style.transform="";
-      cajonRecorte(null);
-      cajonRaf.current=requestAnimationFrame(cortarCajon);
-    };
-    cajonRaf.current=requestAnimationFrame(anda);
-  };
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
     if(appShellRef.current){
@@ -2908,10 +2848,7 @@ function App(){
     document.documentElement.classList.toggle("settings-open", !!drawerOpen);
     if(!dragging.current && gestureMode.current!=="drawer"){
       setSettingsProgress(drawerOpen?1:0);
-      // Si ya va hacia ahí desde el dedo, se le deja llegar; con «‹» o Atrás a medias, se corta y manda la curva.
-      if(cajonRaf.current && cajonHacia.current===drawerOpen) return;
       if(drawerRef.current){
-        cortarCajon();
         drawerRef.current.classList.toggle("open", ajustesPuestos);
         drawerRef.current.style.transform="";
         cajonRecorte(null);
@@ -3109,31 +3046,30 @@ function App(){
     return function(){ document.documentElement.classList.remove("profile-open"); };
   },[profileOpen]);
   const dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
-  const drawerStart=function(e){ const t=e.touches[0]; recorrido.current=[[e.timeStamp,t.clientX,t.clientY]]; drawerRec.current=drawerRecorrido(); dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
+  const drawerStart=function(e){ const t=e.touches[0]; drawerRec.current=drawerRecorrido(); dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
   const drawerMove=function(e){
     if(!dDrag.current) return;
     const t=e.touches[0], ddx=t.clientX-dSX.current, ddy=t.clientY-dSY.current;
-    recorrido.current.push([e.timeStamp,t.clientX,t.clientY]); if(recorrido.current.length>40) recorrido.current.shift();
-    if(dAx.current===null){ if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return; dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y"; if(dAx.current==="x"&&drawerRef.current){ cortarCajon(); drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer"); } }
+    if(dAx.current===null){ if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return; dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y"; if(dAx.current==="x"&&drawerRef.current){ drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer"); } }
     if(dAx.current!=="x") return;
     // Solo cierra tirando a la izquierda (derecha→izquierda). Si tiras a la derecha, no pelea.
-    if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; cajonRecorte(0); sigueCajon(0); return; }
+    if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; cajonRecorte(0); return; }
     dDX.current=ddx;
     const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx)/(rec||dW())));
     if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
     cajonRecorte(closeProg*rec);
-    sigueCajon(-closeProg*(rec||dW()));
   };
-  const drawerEnd=function(e){
+  const drawerEnd=function(){
     if(!dDrag.current) return; dDrag.current=false;
-    soltadoEn.current=e.timeStamp;
+    if(drawerRef.current) drawerRef.current.classList.remove("dragging");
     freezeShell(false);
     const dist=dDX.current;
     const dt=Math.max(1,Date.now()-dT.current);
     const vel=dist/dt;
     const closeProg=Math.min(1,Math.max(0,(-dist)/(drawerRec.current||dW())));
     const flick=vel<-0.35 && dist<-24;
-    if(dAx.current==="x") asentarCajon(!(closeProg>0.35 || flick));
+    if(drawerRef.current) drawerRef.current.style.transform="";
+    cajonRecorte(null);
     setDrawerOpen(!(closeProg>0.35 || flick));
     setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
     dAx.current=null;
@@ -3147,7 +3083,6 @@ function App(){
   // El navegador se lleva el gesto (ver `onCancel`): Ajustes se queda como estaba, sin decidir.
   const drawerCancel=function(){
     if(!dDrag.current) return; dDrag.current=false; dAx.current=null; dDX.current=0;
-    cortarCajon();
     if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
     cajonRecorte(null);
     freezeShell(false);
@@ -4284,14 +4219,6 @@ function App(){
   const dragRaf=useRef(0), dragOff=useRef(null);
   // Lo último que se vio con el dedo puesto: hora del fotograma, dónde y a qué velocidad (null: aún no se sabe).
   const pintado=useRef(null);
-  const anotaPintado=function(a,now,x){
-    const dt=a?now-a.t:0;
-    if(!a) return {t:now,x:x,v:null,mov:null};
-    if(dt<=0) return a;
-    // Un fotograma suelto sin muestra del dedo no es que se haya parado: cuenta la media con el anterior.
-    const mov=(x-a.x)/dt;
-    return {t:now,x:x,v:mov||(a.mov||0)/2,mov:mov};
-  };
   const pintarArrastre=function(now){
     dragRaf.current=0;
     const el=trackRef.current, off=dragOff.current;
@@ -4302,7 +4229,13 @@ function App(){
        el usuario está scrolleando y hace falta cada milisegundo. */
     if(!el || off==null || !dragging.current || axis.current!=="x") return;
     el.style.transform="translate3d("+off+"px,0,0)";
-    pintado.current=anotaPintado(pintado.current,now,off);
+    const a=pintado.current, dt=a?now-a.t:0;
+    if(!a) pintado.current={t:now,x:off,v:null,mov:null};
+    else if(dt>0){
+      // Un fotograma suelto sin muestra del dedo no es que se haya parado: cuenta la media con el anterior.
+      const mov=(off-a.x)/dt;
+      pintado.current={t:now,x:off,v:mov||(a.mov||0)/2,mov:mov};
+    }
     dragRaf.current=requestAnimationFrame(pintarArrastre);
   };
   const pedirPintado=function(px){
@@ -4540,36 +4473,6 @@ function App(){
   // Al soltar acelera como mucho x1,3 por fotograma de 120 Hz, y por debajo de VEL_LIBRE (px/ms) sin tope: ahí
   // no se ve, y desde parado no arrancaría nunca (26/12/2026: pasaba de 11 a 44 puntos en un fotograma).
   const ACELERA=Math.log(1.3)*120/1000, VEL_LIBRE=0.43;
-  /* EL MUELLE, uno para el carrusel y para Ajustes. Amortiguación crítica: se acerca sin rebotar mientras la
-     velocidad de salida no pase de `MUELLE_W` por la distancia, y por eso se acota ahí. `dt` también va acotado: un
-     fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto. Va paso a paso, y no
-     con la fórmula de una vez, para poder limitar lo que acelera. Devuelve lo que falta en cada fotograma; 0, llegó.
-     `techo`: NO VA MÁS DEPRISA QUE EL DEDO QUE LO SUELTA. El dedo afloja al levantarse y el muelle volvía a subir por
-     encima: en su vídeo del 26/12, un bache en 1 de cada 4 gestos seguidos. Solo si el dedo iba tan despacio que
-     tardaría más de `LLEGA` ms en cubrir lo que falta, sube hasta la velocidad justa para eso. */
-  const LLEGA=260;
-  const muelleDesde=function(imp,toX){
-    const punto=1/(window.devicePixelRatio||1);   // un punto real de la pantalla
-    let d=imp.x-toX, antes=imp.t||performance.now(), vista=Math.abs(imp.vista);
-    const tope=MUELLE_W*Math.abs(d);
-    // Si el dedo iba hacia el otro lado, la página frena y vuelve, no se clava; salvo pasado el borde (`fuera`).
-    let v=imp.v*d>0&&!imp.fuera?imp.v:Math.max(-tope,Math.min(tope,imp.v));
-    let techo=Math.max(VEL_LIBRE,-imp.vista*Math.sign(d));
-    return function(now){
-      const dt=Math.min(25,Math.max(0,now-antes)); antes=Math.max(antes,now);
-      const b=v+MUELLE_W*d, e=Math.exp(-MUELLE_W*dt), acel=Math.max(VEL_LIBRE,vista*Math.exp(ACELERA*dt));
-      techo=Math.max(techo,Math.abs(d)/LLEGA);
-      let sig=(d+b*dt)*e; v=(b-MUELLE_W*(d+b*dt))*e;
-      const max=(sig-d)*d<0?Math.min(techo,acel):acel;
-      if(Math.abs(sig-d)>max*dt){ v=sig>d?max:-max; sig=d+v*dt; }
-      /* LA COLA, DE PUNTO EN PUNTO: el muelle no llega nunca, y cortarlo a medio px era un último paso de
-         2 a 4 puntos. Cuando ya avanza menos de un punto por fotograma, avanza uno justo hasta llegar. */
-      if(sig*d<=0) sig=0;   // no se pasa de largo
-      else if(dt>0&&Math.abs(sig)<Math.abs(d)&&Math.abs(d-sig)<punto) sig=Math.abs(d)<=punto?0:d-Math.sign(d)*punto;
-      if(dt>0) vista=Math.abs(sig-d)/dt;
-      return d=sig;
-    };
-  };
   const asentarTrack=function(i){
     const el=trackRef.current; if(!el) return;
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
@@ -4616,10 +4519,25 @@ function App(){
       return;
     }
     if(imp){
-      const paso=muelleDesde(imp,toX);
+      /* Muelle con amortiguación crítica: se acerca sin rebotar mientras la velocidad de salida no
+         pase de `MUELLE_W` por la distancia, y por eso se acota ahí. `dt` también va acotado: un
+         fotograma perdido se nota menos si la página sigue desde donde estaba que si pega el salto.
+         Va paso a paso, y no con la fórmula de una vez, para poder limitar lo que acelera. */
+      let d=fromX-toX, antes=imp.t||performance.now(), vista=Math.abs(imp.vista);
+      const tope=MUELLE_W*Math.abs(d);
+      let v=Math.max(-tope,Math.min(tope,imp.v));
       const muelle=function(now){
         if(gen!==settleGen.current) return;
-        const d=paso(now);
+        const dt=Math.min(25,Math.max(0,now-antes)); antes=Math.max(antes,now);
+        const b=v+MUELLE_W*d, e=Math.exp(-MUELLE_W*dt), max=Math.max(VEL_LIBRE,vista*Math.exp(ACELERA*dt));
+        let sig=(d+b*dt)*e; v=(b-MUELLE_W*(d+b*dt))*e;
+        if(Math.abs(sig-d)>max*dt){ v=sig>d?max:-max; sig=d+v*dt; }
+        /* LA COLA, DE PUNTO EN PUNTO: el muelle no llega nunca, y cortarlo a medio px era un último paso de
+           2 a 4 puntos. Cuando ya avanza menos de un punto por fotograma, avanza uno justo hasta llegar. */
+        if(sig*d<=0) sig=0;   // no se pasa de largo
+        else if(dt>0&&Math.abs(sig)<Math.abs(d)&&Math.abs(d-sig)<punto) sig=Math.abs(d)<=punto?0:d-Math.sign(d)*punto;
+        if(dt>0) vista=Math.abs(sig-d)/dt;
+        d=sig;
         el.style.transform="translate3d("+(toX+d)+"px,0,0)";
         if(d){ settleRaf.current=requestAnimationFrame(muelle); return; }
         settleRaf.current=0; settleTo.current=-1;
@@ -4648,7 +4566,7 @@ function App(){
     settleRaf.current=requestAnimationFrame(step);
   };
   useEffect(function(){
-    return function(){ cortarCajon(); if(settleRaf.current) cancelAnimationFrame(settleRaf.current); if(settleAnim.current){ try{ settleAnim.current.cancel(); }catch(e){} } };
+    return function(){ if(settleRaf.current) cancelAnimationFrame(settleRaf.current); if(settleAnim.current){ try{ settleAnim.current.cancel(); }catch(e){} } };
   },[]);
   /* Aquí vivían revealDots()/hideDotsSoon(), que encendían y apagaban el indicador de puntitos
      del swipe. Ese indicador se lo llevó por delante el rediseño v4: `.app.v4 .dots` está oculto
@@ -4806,7 +4724,6 @@ function App(){
           gestureMode.current="drawer";
           drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
-          cortarCajon();
           if(drawerRef.current) drawerRef.current.classList.add("dragging");
           freezeShell(true,"drawer");
         } else {
@@ -4889,7 +4806,6 @@ function App(){
       const rec=drawerRec.current, prog=Math.min(1,Math.max(0,(ddx-ancla.current)/(rec||drawerW())));
       if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-rec*(1-prog))+"px,0,0)":"translate3d("+(-100+prog*100)+"%,0,0)";
       cajonRecorte(rec*(1-prog));
-      sigueCajon(-(rec||drawerW())*(1-prog));
       if(e.cancelable) e.preventDefault();
       return;
     }
@@ -4968,10 +4884,12 @@ function App(){
       pDY.current=0;
     } else if(axis.current==="x"){
       if(gestureMode.current==="drawer"){
+        if(drawerRef.current) drawerRef.current.classList.remove("dragging");
         freezeShell(false);
         const dw=drawerRec.current||drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
         const open = dist > dw*0.35 || ((dist/dt)>0.4 && dist>28);
-        asentarCajon(open);
+        if(drawerRef.current) drawerRef.current.style.transform="";
+        cajonRecorte(null);
         setDrawerOpen(open);
         setSettingsProgress(open?1:0);
       } else {
@@ -5004,7 +4922,7 @@ function App(){
              faltaba hasta el dedo (un frenazo) y el segundo llevaba ya el muelle entero (26/12/2026). El tramo
              no se pierde, lo recorre el muelle. Si no dio tiempo a pintar nada, se sale del dedo. */
           const v=velDedo(soltadoEn.current)*(tope?(base===0?0:0.28):1), p=pintado.current;
-          impulso.current=p?{x:p.x,t:p.t,v:v,vista:p.v==null?v:p.v,fuera:p.x>0||p.x<-(tabIds.length-1)*trackW.current}:{x:pxDedo,v:v,vista:v};
+          impulso.current=p?{x:p.x,t:p.t,v:v,vista:p.v==null?v:p.v}:{x:pxDedo,v:v,vista:v};
         }
         asentarTrack(nt);
         return;
@@ -5296,12 +5214,8 @@ function App(){
       asentarTrack(enganche.current>=0?enganche.current:tabRef.current);
       enganche.current=-1;
     }
-    // Si Ajustes ya va hacia su sitio, el gesto cancelado es otro: se le deja llegar.
-    if(!cajonRaf.current || cajonHacia.current==null){
-      cortarCajon();
-      if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
-      cajonRecorte(null);
-    }
+    if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
+    cajonRecorte(null);
     freezeShell(false);
     setSettingsProgress(drawerOpen?1:0);
   };
