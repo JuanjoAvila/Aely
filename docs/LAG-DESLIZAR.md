@@ -103,7 +103,7 @@ simulado a 120 por segundo (40 gestos distintos con 5 semillas, y 40 seguidos co
 |---|---|---|
 | fotogramas seguidos a la misma velocidad (±4 %), el peor | 21 | 6 |
 | mayor cambio de un fotograma a otro, de la velocidad máxima | 36 % | 21 % |
-| 99 % del camino, mediana y el peor | 408 y 425 ms | 492 y 500 ms |
+| 99 % del camino, mediana y el peor | 408 y 425 ms | 483 y 500 ms |
 | baches de 40 seguidos, media | 1,75 | 1,47 |
 
 **Se probó y NO:** un muelle de amortiguación crítica sin tope, con la rigidez sacada del dedo (`3·v/distancia`). Quita la
