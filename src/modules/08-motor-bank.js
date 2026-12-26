@@ -65,9 +65,12 @@ function flowMismoPagadorDeSiempre(s,f,tx,y,m,today){
   let v=flowMesAntes(y,m);
   const pasado=suyos(v[0],v[1]);
   if(suyos(y,m).length!==1||pasado.length!==1||!recAmtClose(eur,-Number(pasado[0].amount))) return false;
-  // Y cerca del día previsto: quien paga cada día 18 (un alquiler) no es la nómina del 31 (verificador, 26/12/2026).
-  const dia=flowDay(f,v[0],v[1]);
-  if(dia==null||Math.abs(recDay(pasado[0].date)-dia)>FLOW_ADELANTO) return false;
+  // Y el mes pasado, en su día (tres de margen, un fin de semana), y este claramente antes: quien paga cada 18 o
+  // cada 23 (un alquiler) no es la nómina del 31, tampoco viniendo de febrero (verificador, 26/12/2026).
+  const dia=flowDay(f,v[0],v[1]), antes=recDay(pasado[0].date);
+  if(dia==null||Math.abs(antes-dia)>3||antes-recDay(tx.date)<5) return false;
+  // Con otra entrada prevista en ese banco no se sabe de quién es: su importe apuntado puede no ser el que paga.
+  if((s.flows||[]).some(function(o){ return o&&o!==f&&Number(o.amount)>0&&o.kind==="income"&&(o.to||"sabadell")===bank&&flowOccursIn(o,m,y); })) return false;
   for(let i=0;i<11;i++){ v=flowMesAntes(v[0],v[1]); if(suyos(v[0],v[1]).length>1) return false; }
   return true;
 }

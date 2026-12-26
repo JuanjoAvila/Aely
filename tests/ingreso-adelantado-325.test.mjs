@@ -73,12 +73,20 @@ function suite(c){
   caso("un alquiler de cada día 18 no es la nómina del 31",()=>{
     for(const eur of [1400,1380]) assert.deepEqual(
       recorre({expenses:[OCT,NOV,fila("2026-11-18",eur,"ALQUILER PISO NORTE")],bankTx:[tx("2026-12-18",eur,"ALQUILER PISO NORTE")]}),OTRA);
-    // En noviembre la suya es el 30: a 7 días aún vale y a 8 ya no.
-    assert.deepEqual(recorre({expenses:[fila("2026-11-23",1400)]}),UNA);
-    assert.deepEqual(recorre({expenses:[fila("2026-11-22",1400)]}),OTRA);
+    // En noviembre la suya es el 30: a 3 días aún vale y a 4 ya no.
+    assert.deepEqual(recorre({expenses:[fila("2026-11-27",1400)]}),UNA);
+    assert.deepEqual(recorre({expenses:[fila("2026-11-26",1400)],bankTx:[tx("2026-12-18",1400)]}),OTRA);
+    // Febrero prevé el 28 y marzo el 31: un alquiler del 25 que en marzo cae en el 23 está cerca de los dos.
+    reloj.ms=Date.parse("2027-03-25T12:00:00Z");
+    const s={accounts:[{id:"sab",ent:"sabadell",role:"fijos",value:100}],flows:[NOM],expenses:[fila("2027-02-25",1400)],bankTx:[tx("2027-03-23",1400)],fixed:[],debts:[],oneoffs:[],settings:{}};
+    assert.equal(c.flowEarlyBankTx(s,NOM,2027,3,25),false);
+    s.expenses=[fila("2027-02-26",1400)]; s.bankTx=[tx("2027-03-19",1400)];
+    assert.equal(c.flowEarlyBankTx(s,NOM,2027,3,25).date,"2027-03-19");
   });
   caso("dos entradas previstas del mismo importe siguen siendo ambiguas",()=>assert.deepEqual(
     recorre({flows:[NOM,{id:"n2",kind:"income",name:"Otra",amount:1400,to:"sabadell",day:31}]}),[1500,1500,4300,4300]));
+  caso("ni con otra nómina prevista cuyo importe apuntado no es el que paga",()=>assert.deepEqual(
+    recorre({flows:[NOM,{id:"n2",kind:"income",name:"Otra",amount:1100,to:"sabadell",day:31}]}),[1500,1500,4000,4000]));
   caso("si la de verdad llega el 28, manda la de su semana y no se deshace nada",()=>{
     reloj.ms=Date.parse("2026-12-29T12:00:00Z");
     const s={accounts:[{id:"sab",ent:"sabadell",role:"fijos",value:100}],flows:[NOM],expenses:[NOV],bankTx:[tx("2026-12-18",1400),tx("2026-12-28",1400)],fixed:[],debts:[],oneoffs:[],settings:{}};
@@ -94,7 +102,9 @@ console.log("ingreso-adelantado-325: casos OK");
 const mutantes=[
   ["sin mirar el mes pasado","||pasado.length!==1||!recAmtClose(eur,-Number(pasado[0].amount))) return false;",") return false;"],
   ["mes pasado de otro importe","||!recAmtClose(eur,-Number(pasado[0].amount))",""],
-  ["mes pasado lejos de su día","Math.abs(recDay(pasado[0].date)-dia)>FLOW_ADELANTO","false"],
+  ["mes pasado lejos de su día","Math.abs(antes-dia)>3","false"],
+  ["con otra entrada prevista",'o&&o!==f&&Number(o.amount)>0&&o.kind==="income"',"false"],
+  ["casi el mismo día que el mes pasado","||antes-recDay(tx.date)<5",""],
   ["quincenas solo si son iguales","Math.abs(v-eur)<=eur*0.1","recAmtClose(eur,v)"],
   ["sin mirar los demás meses","if(suyos(v[0],v[1]).length>1) return false;",""],
   ["sin tope de días","planned-day>FLOW_ADELANTO_PAGADOR","false"],
