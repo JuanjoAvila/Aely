@@ -2731,7 +2731,8 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
+    // De cuatro a seis semanas: al pasar de mes, la fila que sobra o falta se acomoda.
+    React.createElement(Acomoda,null,React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d), fuera=!!(min&&iso<min);
@@ -2741,7 +2742,7 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
           className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
           onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
-    ),
+    )),
     React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
@@ -3302,6 +3303,31 @@ function Pliega(p){
   return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco}},
     React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
 }
+/* Lo que cambia de alto con la pantalla ya quieta (otra cosa en el mismo sitio, una fila más): el hueco crece o se encoge en
+   260 ms en vez de saltar. Lo de dentro mide lo suyo desde el primer fotograma, que es lo que leen las medidas de la hoja. Una
+   dentro de otra (el calendario del rango, en Filtros): la de fuera sigue a la que ya se mueve, no la persigue. No vale para lo
+   que anima su alto por dentro de otra manera. */
+function Acomoda(p){
+  const ref=useRef(null);
+  useLayoutEffect(function(){
+    const el=ref.current, dentro=el.firstElementChild, alto=function(x){ return parseFloat(getComputedStyle(x).height)||0; };
+    if(!window.ResizeObserver||!el.animate) return undefined;
+    let ultimo=null, anima=null;
+    const ro=new ResizeObserver(function(){
+      const hoy=alto(dentro), antes=anima?alto(el):ultimo;
+      if(hoy===ultimo) return;
+      ultimo=el.getClientRects().length?hoy:null; // escondida no cuenta: al volver a verse no se despliega
+      if(antes===null||ultimo===null||mcReduced()||dentro.querySelector(".acomoda")) return;
+      if(anima) anima.cancel();
+      el.className="acomoda"; // recorta por abajo mientras dura (shell.html)
+      anima=el.animate([{height:antes+"px"},{height:hoy+"px"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
+      anima.onfinish=function(){ anima=null; el.className=""; };
+    });
+    ro.observe(dentro);
+    return function(){ ro.disconnect(); };
+  },[]);
+  return React.createElement("div",{ref:ref},React.createElement("div",{style:{display:"flow-root"}},p.children));
+}
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
@@ -3531,7 +3557,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   };
   /* `catsIngreso`: la ficha de un ingreso YA apuntado también deja cambiar la categoría (22/12/2026: lo
      que llegaba del banco como ingreso no había forma de sacarlo de ahí). En Apuntar sigue sin salir. */
-  const catsBlock=(!isIn||catsIngreso) && React.createElement(React.Fragment,{key:"cats"},
+  const catsBlock=React.createElement(Acomoda,{key:"cats"},(!isIn||catsIngreso) && React.createElement(React.Fragment,null,
     /* Sin sitio para ninguna fila, la cabecera ES la elegida, y toda la línea abre el selector. Sin
        «CATEGORÍA ·» delante: el icono y el nombre ya lo dicen, y así «Inteligencia artificial» cabe
        entera a 360 (crítico de la v4). */
@@ -3556,7 +3582,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
         return React.createElement("button",{key:k||"_",type:"button",className:"v4-chip"+(on?" on":""),"aria-pressed":on,
             "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
             onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
-      })));
+      }))));
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),
         "data-testid":testPrefix||"expense-ficha","data-kb":kb?"1":null,ref:bodyRef,

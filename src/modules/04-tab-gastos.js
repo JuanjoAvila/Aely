@@ -3438,7 +3438,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
             return React.createElement("button",{key:p[0],type:"button",role:"radio","aria-checked":on,className:"gx-periodo-op"+(on?" on":""),
               "data-periodo":p[0],onClick:function(){ setPreset(p[0]); }}, t(p[1]));
           })),
-        periodoExtra && React.createElement("div",{className:"gx-periodo-extra"},periodoExtra),
+        React.createElement(Acomoda,null,periodoExtra && React.createElement("div",{className:"gx-periodo-extra"},periodoExtra)),
         /* QUÉ CONTAR: los tres cajones que separan lo que cuenta de lo que no («hay bastante caos
            entre gastos que cuentan, ingresos y movimientos que no cuentan»). Ninguno marcado = todo,
            como antes con el chip «Todo», que el diseño quita porque decía lo mismo que no marcar.

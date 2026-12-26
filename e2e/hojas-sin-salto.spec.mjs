@@ -98,3 +98,21 @@ test("la ficha de un gasto: la fecha y la nota", async ({ page }) => {
   await expect(hoja.locator(".v4-exp-note-in")).toBeFocused();
   expect.soft(nota.max, "la caja de la nota no se desplaza por dentro").toBe(0);
 });
+
+test("Apuntar: pasar a Ingreso y volver, y un mes con más semanas", async ({ page }) => {
+  const hoja = await apuntar(page);
+  suave(await sigue(page, hoja, () => hoja.getByRole("button", { name: "Ingreso", exact: true }).click()), "pasar a Ingreso");
+  suave(await sigue(page, hoja, () => hoja.getByRole("button", { name: "Gasto", exact: true }).click()), "volver a Gasto");
+  await page.getByTestId("ap-date").click();
+  await page.waitForTimeout(700);
+  // Septiembre ocupa cinco semanas y agosto, seis.
+  suave(await sigue(page, hoja.locator(".mc-cal > .v4-chip"), () => hoja.locator(".mc-cal-nav button").first().click(), { respecto: ".mc-cal" }), "ir a agosto");
+});
+
+test("Filtros: cambiar de periodo", async ({ page }) => {
+  await abre(page, "gastos");
+  await gastosAbreFiltros(page);
+  const hoja = page.locator(".v4-gastos-filter-sheet"), debajo = hoja.locator(".gx-fil-lab", { hasText: "Qué contar" });
+  await lista(page, hoja);
+  for (const [id, que] of [["cycle", "Mi ciclo"], ["custom", "Rango"], ["all", "Todo"]]) suave(await sigue(page, debajo, () => hoja.locator(`[data-periodo="${id}"]`).click(), { respecto: ".v4-gastos-filter-sheet .gx-periodo" }), que);
+});
