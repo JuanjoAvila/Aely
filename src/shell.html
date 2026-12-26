@@ -687,6 +687,19 @@
   /* Con el host fixed, no recortar el estirón nativo (Ajustes NO vive dentro de overflow:hidden). */
   .viewport.scroll-host-open{overflow:visible;}
   .track.scroll-host-park{transform:none !important;will-change:auto;overflow:hidden;}
+  /* LAS VECINAS, YA PUESTAS (27/12/2026; el porqué y las medidas, en `leaveScrollHost`). Solo en el móvil:
+     la clase la pone `enterScrollHost`, nunca en iOS ni por encima de 520 px. En reposo están pintadas y con la
+     MISMA caja que al deslizar: al lado y no debajo de la activa (así tampoco se filtran por el host
+     transparente), a pantalla completa y con el safe-top en el padding, que es lo que miden cuando `.app`
+     pierde el suyo. `pointer-events` se hereda, igual que `visibility`: si cambiara al reclamar volvería el
+     recálculo. Quien toque el padding de `.app.v4`, de `.page` o del host tiene que mirar aquí
+     (`e2e/carrusel-arranque`). */
+  html.mc-vecinas .track.scroll-host-park{position:relative;overflow:visible;}
+  html.mc-vecinas .track.scroll-host-park .page:not(.page-scroll-host){
+    visibility:visible;pointer-events:auto;
+    margin-top:calc(-4px - var(--safe-top));height:calc(100% + var(--safe-top) + 4px);
+    padding-top:calc(var(--safe-top) + 10px);}
+  html.mc-vecinas .track.scroll-host-park .page-scroll-host + .page{margin-left:100%;}
   /* Al deslizar tabs se QUITA `.page-scroll-host` (hace falta translate3d en el track).
      Antes eso bajaba el padding de ST+10 a 6px con el mismo scrollTop → cabecera cortada
      en las DOS páginas a la vez (reportado 12/9 con capturas, ola ya OK).
