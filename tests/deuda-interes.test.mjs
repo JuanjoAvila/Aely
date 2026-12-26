@@ -180,6 +180,16 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
     for(const [nombre,x] of cerradas) assert.equal(mod.reservadoDeudas({debts:[prestamo({...x,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),0,nombre);
     assert.equal(mod.reservadoDeudas({debts:[prestamo({value:5300,monthly:260,apr:12,asOf:NOV-21,restarPres:true})],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA),260,"la lineal ya la daba por pagada");
   });
+  test("editar solo el día, el tipo o la cuota de una cerrada con interés no borra su pasado de la gráfica",()=>{
+    const linea=d=>{ const p=c.netWorthDebtPolicy({debts:[d]},HOY,undefined);return ["2025-01-15","2026-01-15","2026-06-15","2026-10-15",HOY].map(x=>cts(p.at(x))).join(); };
+    const d=prestamo({value:10000,original:10000,apr:7,monthly:200,asOf:NOV-24,day:1,settledAt:CERRADA,value:4800}),antes=linea(d);
+    assert.notEqual(antes.split(",")[0],"0");
+    for(const x of [{day:"9"},{apr:"5"},{apr:"0"},{day:"9",apr:"5",name:"Otro"}]){ const e=edita(d,x);assert.equal(e.value,d.value);assert.equal(e.asOf,d.asOf);assert.equal(c.debtBalance(e),0);if(!x.day) assert.equal(linea(e),antes); }
+    // La cuota sí contaría hacia atrás y, más baja, la reviviría: en una cerrada no se cambia.
+    assert.equal(c.debtEditResult(d,{...plain(c.debtEditDraft(d)),monthly:"100"}).error,"db_finished_edit_hint");
+    for(const [patch,mira] of [[{day:9},x=>x.value===d.value&&x.asOf===d.asOf&&x.day===9],[{monthly:100},x=>linea(x)===antes]]){ let st={debts:[d]};c.patchDebtFields(f=>{st=f(st);},"p",patch);assert.ok(mira(st.debts[0]),JSON.stringify(patch));assert.equal(c.debtBalance(st.debts[0]),0); }
+    const viva=edita(d,{balance:"2500",monthly:"150"});assert.equal(cts(c.debtBalance(viva)),250000);assert.ok(c.debtTipoMes(viva)>0);
+  });
 }
 console.log("deuda-interes: "+total+" bien, "+fallos+" mal");
 if(fallos) process.exit(1);
