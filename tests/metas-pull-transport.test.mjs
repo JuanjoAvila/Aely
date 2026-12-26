@@ -31,8 +31,8 @@ function banco({deferred=false}={}){
   const ctx=loadPureLogicFromFile(),monthly=ctx.applyReservaMensual;
   const storage=new Map();ctx.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};ctx.window.localStorage=ctx.localStorage;
   vm.createContext(ctx);
-  const core=fs.readFileSync(path.join(root,"src/modules/00-core.js"),"utf8");
-  for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay)\(/gm)].map(m=>m[1])){
+  const core=fs.readFileSync(path.join(root,"src/modules/00-core.js"),"utf8")+fs.readFileSync(path.join(root,"src/lazy/metas-nube.js"),"utf8");
+  for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay)\(/gm)].map(m=>m[1])){
     vm.runInContext(bloque(core,"function "+name+"("),ctx);
   }
   // Se cargan de la fuente vigente: el guardián también funciona contra el transporte anterior,

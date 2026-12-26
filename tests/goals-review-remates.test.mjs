@@ -6,7 +6,7 @@ import vm from "node:vm";
 import {codeMask} from "../scripts/beta-source-code.mjs";
 import {loadPureLogicFromFile} from "../scripts/load-pure-logic.mjs";
 const root=new URL("../",import.meta.url);
-let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8"),app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
+let core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8")+fs.readFileSync(new URL("src/lazy/metas-nube.js",root),"utf8"),app=fs.readFileSync(new URL("src/modules/11-app-main.js",root),"utf8");
 const mutant=process.env.INC0410_REVIEW_MUTANT;
 if(mutant==="pierde"){const a="suyo=rw?sr:sl;";assert.ok(core.includes(a));core=core.replace(a,"suyo=sr;");}
 else if(mutant){const [a,b]=mutant==="M9"?["if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state,cloudMergeKey.current))","if(true)"]:["goalSyncAck(prev,du,sent,expected,r.updated_at)","goalSyncAck(prev,du,stateRef.current,expected,r.updated_at)"];assert.ok(app.includes(a));app=app.replace(a,b);}
@@ -15,7 +15,7 @@ const copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v)),owner="synth
 function logic(){
  const c=loadPureLogicFromFile(),data=new Map(),writes=[];vm.createContext(c);
  c.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{data.set(k,v);writes.push({key:k,bytes:Buffer.byteLength(v)});},removeItem:k=>data.delete(k)};c.window.localStorage=c.localStorage;
- for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
+ for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay|mcSaveRaw|mcLoadRaw)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);
  return {c,data,writes};
 }
 function seed(){return {accounts:[],investments:[],debts:[],fixed:[],expenses:[],bankTx:[{id:"local-feed"}],goals:[{id:"g",target:500,saved:0,done:false,doneAt:null}],budget:1000,settings:{reservaRules:[{id:"r",value:1}]},reservaLog:[],_savedAt:10,_historyOwner:owner};}
