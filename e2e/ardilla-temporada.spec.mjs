@@ -142,13 +142,11 @@ for (const [season, theme] of [["navidad", "green"], ["halloween", "green"], ["n
 for (const [como, season] of [["con «Ninguna»", "none"], ["sin haber elegido temporada", null], ["en la bienvenida", undefined]]) {
   test(`${como} no lleva nada ni se descarga ningún dibujo`, async ({ page }) => {
     const pide = [];
-    // En la bienvenida ella se mueve: pide sus gestos, que son su cuerpo de siempre. Un dibujo de temporada, en ninguna.
-    const suyo = season === undefined ? /ardilla-(?!cuerpo|cola|pelo|piensa|guarda|mira)/ : /ardilla-(?!cuerpo|cola)/;
-    page.on("request", (r) => { if (suyo.test(r.url())) pide.push(r.url()); });
+    page.on("request", (r) => { if (/ardilla-(?!cuerpo|cola)/.test(r.url())) pide.push(r.url()); });
     if (season !== undefined) await siembra(page, season);
     await apunta(page);
     await page.goto("/");
-    if (season === undefined) await expect(page.locator(".tt-hola .h-tx h1")).toBeVisible({ timeout: 15_000 }); else await enSuBoton(page);
+    if (season === undefined) await expect(page.locator(".v4-ob-lockup-badge")).toBeVisible({ timeout: 15_000 }); else await enSuBoton(page);
     await expect(page.locator("#mc-load, .mcl-tapa, body > .ard")).toHaveCount(0, { timeout: 15_000 });
     // Y el atributo, sin poner: `html[data-season]` casa con que esté, valga lo que valga, y el botón de Apuntar encendía su halo sin temporada (27/7).
     expect(await apuntado(page)).toEqual({ lleva: season === undefined ? ["carga nada"] : ["carga nada", "aire nada"], temporadas: ["ninguna"] });

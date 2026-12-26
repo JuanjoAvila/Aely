@@ -72,13 +72,9 @@ async function openReopenChecklist(page) {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
   // El listener beta vive en Ajustes: esperar su pantalla conserva la puerta real.
   await expect(page.getByRole("heading", { name: /Ajustes|Settings|Ajustos/i })).toBeVisible({ timeout: 8_000 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-beta-review")));
   const panel = page.locator(".beta-review");
-  // El título de Ajustes se ve un instante antes de que Ajustes empiece a escuchar: un aviso en ese hueco
-  // se perdía y el panel no salía nunca (24/12/2026). Se repite hasta que está; repetirlo no hace nada más.
-  await expect(async () => {
-    if (!await panel.count()) await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-beta-review")));
-    await expect(panel).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 8_000 });
+  await expect(panel).toBeVisible({ timeout: 8_000 });
   await expect(panel.locator(".beta-tanda")).toHaveCount(1);
   await expect(panel.locator(".beta-tanda")).toContainText("Reapertura sintética");
   return panel;

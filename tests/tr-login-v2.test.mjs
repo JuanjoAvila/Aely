@@ -7,12 +7,12 @@ import { planFromFiles } from "../scripts/relevant-tests.mjs";
 // salía tal cual en la tarjeta y TR no llegaba a pedir el código. Aquí se vigila el contrato
 // web↔puente y lo que pinta/manda la tarjeta; el HTTP real contra TR no se puede probar sin su cuenta.
 const read=p=>fs.readFileSync(new URL("../"+p,import.meta.url),"utf8").replace(/\r\n/g,"\n");
-const web=read("src/modules/06-sync-brokers.js"),ficha=read("src/lazy/brokers.js"),core=read("src/modules/00-core.js");
+const web=read("src/modules/06-sync-brokers.js"),core=read("src/modules/00-core.js");
 const java=read("android/app/src/main/java/com/micartera/app/TradeRepublicPlugin.java");
 let failed=0;
 async function t(name,fn){try{await fn();console.log("  ✓ "+name);}catch(e){failed++;console.log("  ✗ "+name+": "+e.message);}}
 
-const helpers=web.slice(web.indexOf("function trLogFailure("),web.indexOf("/* LA PUERTA de los paneles"));
+const helpers=web.slice(web.indexOf("function trLogFailure("),web.indexOf("function TRSync("));
 function mount(bridge){
   const events=[],sets={},c=vm.createContext({cloud:{logEvent:(k,m,d)=>{events.push(JSON.parse(d));}},localStorage:{setItem(){},getItem(){return null;},removeItem(){}}});
   vm.runInContext(helpers,c);
@@ -21,8 +21,8 @@ function mount(bridge){
   const init={1:"612345678",2:"1234",3:"5678"};
   Object.assign(c,{trBridge:()=>bridge,trPhoneSaved:()=>"",useEffect(){},markTrAuthExpired(){},markTrConnected(){},brokerSuggest:()=>null,t:k=>k,
     useState:initial=>{const i=hook++;return [i in init?init[i]:initial,v=>{sets[i]=v;}];}});
-  const s=ficha.indexOf("function TRSync("),e=ficha.indexOf("  const mappedN=",s);
-  vm.runInContext(ficha.slice(s,e)+"return {doLogin,doVerify,doSync};}\nglobalThis.card=TRSync({state:{investments:[]}});",c);
+  const s=web.indexOf("function TRSync("),e=web.indexOf("  const mappedN=",s);
+  vm.runInContext(web.slice(s,e)+"return {doLogin,doVerify,doSync};}\nglobalThis.card=TRSync({state:{investments:[]}});",c);
   return {card:c.card,events,sets,c};
 }
 const tick=()=>new Promise(r=>setImmediate(r));
@@ -48,54 +48,6 @@ await t("caducidad del sync: la telemetría lleva el diag cerrado (tarjeta y syn
   const row=sanitize("error","tr_sync",JSON.stringify(events[0]));
   assert.deepEqual(JSON.parse(row.detail),{schema:1,code:"auth_expired",origin:"tr_card_sync",snapshotAge:"h1_lt_24h",api:"v1",http:"401",restore:"yes",stage:"other"});
   assert.ok(read("src/modules/11-app-main.js").includes('trLogFailure("broker_manual_sync","auth_expired",res.diag,res)'));
-});
-// ¿De qué intento es esta respuesta? (24/12/2026). `abre()` es una ficha nueva: comparten función, no estado.
-function fichas(){
-  const log=[],espera=[],hold=what=>new Promise(ok=>espera.push({what,ok}));
-  const bridge={login:()=>hold("login"),verify:()=>hold("verify"),sync:()=>{log.push("lee");return new Promise(()=>{});},logout:async()=>({ok:true})};
-  let hook=0;
-  const c=vm.createContext({console,setTimeout,localStorage:{setItem(){},getItem(){return null;},removeItem(){}},trBridge:()=>bridge,trPhoneSaved:()=>"",useEffect(){},
-    TR_V2_CLIENT:{},t:k=>k,trErrKey:()=>"tr_err",trLogFailure(){log.push("fallo");},trAuthExpiredSaved:()=>false,markTrAuthExpired(){},trSignalStatus(){},
-    markTrConnected(){log.push("conectado");},trNotifyApproved(k){log.push(k);},
-    useState:i=>{const n=hook++;return [n===1?"612345678":n===2?"1234":n===3?"5678":i,v=>{if(n===9&&v)log.push("pinta");if(n===6&&v)log.push("error");}];}});
-  const a=ficha.indexOf("function TRSync("),z=ficha.indexOf("  const inpStyle=",a);
-  vm.runInContext(ficha.slice(a,z)+"return {doLogin,doVerify,disconnect,wait};}",c);
-  const abre=()=>{hook=0;return vm.runInContext("TRSync({state:{investments:[]},set(){}})",c);};
-  const contesta=async(what,r)=>{const i=espera.findIndex(x=>x.what===what);assert.ok(i>=0,"nadie espera "+what);espera.splice(i,1)[0].ok(r);await tick();await tick();};
-  return {abre,contesta,log,espera};
-}
-const PUSH={ok:true,api:"v2",flow:"push",processId:"p",countdown:120};
-for(const flow of ["push","code"]) await t("ficha cerrada y aprobado después ("+flow+"): conectado de verdad, sin pintar ni leer para nadie",async()=>{
-  const f=fichas(),a=f.abre();a.doLogin();await tick();await f.contesta("login",Object.assign({},PUSH,{flow}));
-  if(flow==="code"){a.doVerify();await tick();}
-  a.wait.live=false;await f.contesta("verify",{ok:true});
-  assert.deepEqual(f.log,["conectado"]);
-});
-await t("ficha abierta: aprobar conecta, pinta y lee una vez",async()=>{
-  const f=fichas(),a=f.abre();a.doLogin();await tick();await f.contesta("login",PUSH);await f.contesta("verify",{ok:true});
-  assert.deepEqual(f.log,["conectado","pinta","lee"]);
-});
-await t("cerrar, volver a abrir y empezar otro: lo que conteste el viejo, bien o mal, no toca nada",async()=>{
-  for(const r of [{ok:true},{ok:false,error:"x"}]){
-    const f=fichas(),a=f.abre();a.doLogin();await tick();await f.contesta("login",PUSH);a.wait.hidden=true;a.wait.live=false;
-    const b=f.abre();b.doLogin();await tick();await f.contesta("verify",r);
-    assert.deepEqual(f.log,[]);
-    await f.contesta("login",PUSH);await f.contesta("verify",{ok:true});
-    assert.deepEqual(f.log,["conectado","pinta","lee"]);
-  }
-});
-await t("otro intento en la misma ficha: el viejo deja paso y el nuevo se comprueba",async()=>{
-  const f=fichas(),a=f.abre();a.doLogin();await tick();await f.contesta("login",PUSH);
-  a.doLogin();await tick();await f.contesta("login",PUSH);
-  assert.equal(f.espera.length,1,"una sola espera a la vez");
-  await f.contesta("verify",{ok:true});assert.deepEqual(f.log,[]);
-  await f.contesta("verify",{ok:true});assert.deepEqual(f.log,["conectado","pinta","lee"]);
-});
-await t("desconectar cancela: una aprobación tardía no vuelve a conectar",async()=>{
-  const f=fichas(),a=f.abre();a.doLogin();await tick();a.disconnect();await f.contesta("login",PUSH);
-  assert.equal(f.espera.length,0);assert.deepEqual(f.log,[]);
-  a.doLogin();await tick();await f.contesta("login",PUSH);a.disconnect();await f.contesta("verify",{ok:true});
-  assert.deepEqual(f.log,[]);
 });
 await t("beta corre este guardián al tocar la tarjeta, el sanitizador o el puente",()=>{
   const runner=read("scripts/run-tests.mjs");

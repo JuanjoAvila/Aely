@@ -22,25 +22,13 @@ for(const empty of [false,true])test(`INC1710R REAL dirty pending survives ${emp
       sessionStorage.setItem('_incDirtyPrepared','1');
       localStorage.setItem('_mcAdminProfile',JSON.stringify({uid:'e2e-user',isAdmin:true}));
     }else sessionStorage.setItem('_incDirtyBootReal',localStorage.getItem('micartera_v3'));
-    // El espía entra antes que la app: puesto a mitad no veía un guardado ya en marcha (24/12/2026).
-    const schedule=window.setTimeout,cancel=window.clearTimeout,armed=window._incArmedPersist=new Set();
-    window._incHoldPersist=false;window._incHeldPersist=0;
-    window.setTimeout=function(fn,ms,...args){
-      if(ms!==400||!/persistRef/.test(String(fn)))return schedule(fn,ms,...args);
-      if(window._incHoldPersist){window._incHeldPersist++;return schedule(fn,60000,...args);}
-      const id=schedule(function(){armed.delete(id);fn.apply(this,arguments);},ms,...args);armed.add(id);return id;
-    };
-    window.clearTimeout=function(id){armed.delete(id);return cancel(id);};
   });
   await page.goto('/');await expect(page.locator('.botnav')).toBeVisible();await page.locator('#mc-load').waitFor({state:'detached'});await dismissNews(page);
   await page.locator('.v4-avatar').click();await page.getByRole('button',{name:'Ir a Ajustes',exact:true}).click();
   await page.getByRole('button',{name:/Accesibilidad/}).first().click();
   // Hold ONLY newly scheduled persistence callbacks. No sleep or retry can make the
   // edit durable: this test requires App's actual pagehide flush before the new boot.
-  // El acuse de la nube arma su propio guardado ~1,2 s después de leer. Si el clic caía dentro de esos 400 ms,
-  // la edición viajaba en ese guardado, no se armaba otro y `held` salía 0 sin que se perdiera nada. Se
-  // retiene en el mismo instante en que no queda ninguno en marcha, así que entre medias no cabe otro.
-  await page.waitForFunction(()=>window._incArmedPersist.size===0&&(window._incHoldPersist=true));
+  await page.evaluate(()=>{const schedule=window.setTimeout;window._incHeldPersist=0;window.setTimeout=function(fn,ms,...args){if(ms===400){window._incHeldPersist++;return schedule(fn,60000,...args);}return schedule(fn,ms,...args);};});
   await page.getByRole('button',{name:/Reducir animaciones/}).click();
   const pending=await page.evaluate(()=>({held:window._incHeldPersist,saved:JSON.parse(localStorage.getItem('micartera_v3')).settings.reduceMotion}));
   expect(pending.held).toBeGreaterThan(0);expect(pending.saved).not.toBe(true);

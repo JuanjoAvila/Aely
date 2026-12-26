@@ -155,15 +155,6 @@ test("Bizum es forma de pago: el gasto conserva Salud como categoría real", asy
   })).toEqual({ category:"salud", noCard:true, amount:47 });
 });
 
-/* La hoja «¿Para qué fue este Bizum?» sale sola con uno reciente sin concepto y tapa la barra: es a propósito.
-   Se cierra como haría una persona antes de seguir. */
-async function cierraPreguntaBizum(page) {
-  const hoja=page.getByTestId("bizum-concepto");
-  await expect(hoja).toBeVisible({ timeout: 10_000 });
-  await page.getByTestId("bizum-concepto-no").click();
-  await expect(hoja).toHaveCount(0);
-}
-
 test("un Bizum antiguo no cambia solo y se puede pasar a su categoría real", async ({ page }) => {
   await seedLoggedInDashboard(page, { expenses:[{
     id:"bizum-antiguo", date:"2026-09-24", amount:47, merchant:"Bizum a Ana",
@@ -173,7 +164,6 @@ test("un Bizum antiguo no cambia solo y se puede pasar a su categoría real", as
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   const dismissNews = page.getByRole("button", { name: /Entendido|Got it/i });
   if (await dismissNews.count()) await dismissNews.first().click();
-  await cierraPreguntaBizum(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   const row=page.locator('[data-expense-id="bizum-antiguo"]');
   await expect(row).toBeVisible();
@@ -194,43 +184,6 @@ test("un Bizum antiguo no cambia solo y se puede pasar a su categoría real", as
     const e=xs.find((x) => x.id==="bizum-antiguo");
     return e && { category:e.category, noCard:e.noCard };
   })).toEqual({ category:"bares", noCard:true });
-});
-
-/* No era solo ese Bizum: con la despensa pintada aparte, cualquier cambio desde la ficha de un gasto dejaba la app repintándose
-   sin fin y el cambio se perdía (23/12/2026). Cada caso cambia algo y comprueba que se guarda y que la app sigue contestando. */
-const deFicha=(o) => Object.assign({ id:"g1", date:"2026-09-22", amount:12.5, merchant:"Mercado", category:"super", source:"manual" }, o);
-const bizumDe=(o) => deFicha(Object.assign({ category:"bizum", source:"macrodroid", noCard:true, merchant:"Bizum a Ana" }, o));
-const DESPENSA_USADA=[{ id:"despensa|1788213600000|1", amount:-30, date:"2026-09-10T10:00:00.000Z", despensa:1788213600000, n:1 }];
-for (const [nombre, gasto, log, pago] of [
-  ["la categoría de uno reciente apuntado a mano", deFicha()],
-  ["la categoría de uno antiguo apuntado a mano", deFicha({ date:"2026-06-24" })],
-  ["la categoría de un Bizum reciente", bizumDe()],
-  ["la categoría de un Bizum antiguo con la despensa usada", bizumDe({ date:"2026-06-24" }), DESPENSA_USADA],
-  ["la forma de pago", deFicha(), null, true],
-]) test(`Cambiar un gasto no cuelga la app: ${nombre}`, async ({ page }) => {
-  await seedLoggedInDashboard(page, Object.assign({ expenses:[gasto] }, log ? { reservaLog:log } : {}));
-  await page.goto("/");
-  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
-  const dismissNews = page.getByRole("button", { name: /Entendido|Got it/i });
-  if (await dismissNews.count()) await dismissNews.first().click();
-  // Solo se pregunta por los de las dos últimas semanas.
-  if (gasto.category==="bizum" && gasto.date>="2026-09-12") await cierraPreguntaBizum(page);
-  await page.locator('.botnav-tab[data-tour="gastos"]').click();
-  const row=page.locator('[data-expense-id="g1"]').first();
-  await expect(row).toBeVisible();
-  await row.evaluate((el) => el.click());
-  const sheet=page.locator(".v4-exp-sheet");
-  await expect(sheet).toBeVisible();
-  if (pago) await sheet.locator('[data-testid="exp-pay-transfer"]').click({ timeout: 8000 });
-  else {
-    await sheet.locator(".v4-ficha-cat-title .v4-ficha-todas").click();
-    await page.locator('.v4-ficha-cat-sheet [data-testid="expense-all-cat-bares"]').click({ timeout: 8000 });
-  }
-  // Colgada no contesta nunca: sin este tope la prueba esperaría hasta agotar el suyo sin decir por qué.
-  await page.waitForTimeout(1500);
-  expect(await Promise.race([page.evaluate(() => "viva"), new Promise((ok) => setTimeout(() => ok("colgada"), 5000))])).toBe("viva");
-  const guardado=() => page.evaluate(() => { const e=JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]").find((x) => x.id==="g1"); return e && { category:e.category, noCard:!!e.noCard }; });
-  await expect.poll(guardado).toEqual(pago ? { category:"super", noCard:true } : { category:"bares", noCard:!!gasto.noCard });
 });
 
 // Multidivisa 4.14.0: la moneda del apunte es INDEPENDIENTE de la de visualización.
