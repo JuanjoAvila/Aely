@@ -218,9 +218,19 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
       // Lo que se cobra de aquí al final, traído a hoy, es lo que se debe.
       const r=tin/1200,m=n-k,hoy=d.monthly*(1-(1+r)**-(m-1))/r+u/100*(1+r)**-m;assert.ok(Math.abs(hoy-c.debtBalance(d))<0.02,que);
     }
-    // Lo que se pidió, si está mal apuntado, no cambia la cuenta.
-    const d=plazo(3000,3,300,40),m={...d,original:119999};
-    for(const f of [c.debtBalance,x=>c.debtLeftInfo(x).n,x=>c.debtCuotaIn(x,2026,11),x=>c.debtBalance(c.deudaAmortizada(x,c.debtBalance(x),500))]) assert.equal(f(m),f(d));
+    // Sin constar que `value` es lo que se pidió, la lineal que ya se veía.
+    const d=plazo(3000,3,300,40); for(const original of [119999,null,undefined]) assert.equal(cts(c.debtBalance({...d,original})),cts(3000-40*d.amort));
+  });
+  test("un saldo escrito o amortizado con la versión anterior no se mueve solo al actualizar",()=>{
+    // Aquella guardaba value = saldo + bajada × pagadas: con saldos redondos parecía un préstamo recién pedido.
+    for(const [v,tin,n,k,s] of [[24000,5,96,13,20000],[12000,3,48,13,8500],[150000,3,300,26,130000]]){
+      const d=plazo(v,tin,n,k),am=d.amort,x={...d,value:+(s+am*k).toFixed(2),months:k+Math.ceil(cts(s)/cts(am))};
+      assert.equal(cts(c.debtBalance(x)),cts(s),"escrito "+s); assert.equal(cts(c.netWorthDebtPolicy({debts:[x]},HOY,undefined).at(HOY)),cts(s));
+      const viejo={...d,value:+(v-500).toFixed(2),months:k+Math.ceil(cts(v-am*k-500)/cts(am))}; assert.equal(cts(c.debtBalance(viejo)),cts(v-am*k-500),"amortizado");
+      // Escrito aquí, sí sigue el cuadro; y si luego lo toca la anterior, vuelve a lo que ella enseña.
+      const aqui=edita(d,{balance:String(s-1000)}); assert.equal(cts(c.debtBalance(aqui)),cts(s-1000)); assert.ok(c.debtPlazo(aqui),"cuadro desde el saldo escrito");
+      const otra={...aqui,value:+(s-2000+aqui.amort*k).toFixed(2)}; assert.equal(cts(c.debtBalance(otra)),cts(s-2000));
+    }
   });
   test("cuota redondeada arriba, abajo o cerca, y cierres anticipados: no se borra nada que el banco cobre",()=>{
     let z=4242;const azar=()=>{z=(z*1103515245+12345)%2147483648;return z/2147483648;};
@@ -287,9 +297,9 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
     const d=plazo(15000,7,60,20),yo=c.deudaAmortizada(d,c.debtBalance(d),1000);
     for(const [l,r] of [[[yo],[{...d,name:"Otro"}]],[[{...d,name:"Otro"}],[yo]]]){ const m=c.mergePlanThreeWay([d],l,r,"debts",[]);
       assert.equal(m.conflicts.length,0);assert.equal(cts(c.debtBalance(m.rows[0])),cts(c.debtBalance(yo)));assert.equal(m.rows[0].name,"Otro"); }
-    // Aquella amortiza 500 quitándolos del origen: aquí se ven los 500 y los intereses que habrían dado desde entonces.
-    const viejo={...d,value:14500,months:58},m=c.mergePlanThreeWay([d],[d],[viejo],"debts",[]),baja=c.debtBalance(d)-c.debtBalance(m.rows[0]);
-    assert.equal(m.conflicts.length,0);assert.equal(cts(baja),cts(500*(1+7/1200)**20));
+    // Aquella amortiza 500 quitándolos del origen: aquí se ve lo mismo que en ella.
+    const viejo={...d,value:14500,months:58},m=c.mergePlanThreeWay([d],[d],[viejo],"debts",[]);
+    assert.equal(m.conflicts.length,0);assert.equal(c.debtBalance(m.rows[0]),14500-20*250);
     // Y al revés: aquella lee `value`, `amort` y `months`, así que lo que guarda esta tiene que valerle en lineal.
     assert.equal(cts(yo.amort),cts(yo.value/yo.months));
   });
