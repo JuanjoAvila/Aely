@@ -585,10 +585,11 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   // deno-lint-ignore no-explicit-any
   const ultimaAjuste = (d: any): number | null => {
     if (!d || d.months == null || !(d.months >= 1)) return null;
+    if (d.restoDe != null && cts(d.restoDe) === cts(d.value)) return null;
     const n = d.months, A = cts(amort(d)), P = cts(d.value) - cts(d.balloon);
     if (!(A > 0) || !(P > 0)) return null;
     const last = P - (n - 1) * A;
-    return last > 0 && last <= A + n ? last - A : null;
+    return last > 0 && last <= A + Math.max(n, Math.round(A / 100)) ? last - A : null;
   };
   // deno-lint-ignore no-explicit-any
   const saldo = (d: any) => {
@@ -608,11 +609,16 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     if (d.months != null) { const a = anchorOf(d); return ymNow >= a && (ymNow - a) < d.months && bal > 0.005; }
     return bal > 0.005;
   };
+  // Espejo de `debtFin` (07): mes de la última cuota. null = no se sabe (sin plazo, nunca).
+  // deno-lint-ignore no-explicit-any
+  const finDe = (d: any): number | null =>
+    Number(d.monthly) > 0 && d.months != null && d.months >= 1 ? anchorOf(d) + d.months - 1 : null;
+  // Espejo de `debtCuentaEnMes`: nunca pasada la última, y el mes de la última cuenta aunque el saldo ya sea 0.
   // deno-lint-ignore no-explicit-any
   const activaEn = (d: any, y: number, m: number) => {
-    const a = anchorOf(d);
-    if (!d || !d.monthly || d.months == null || a <= ymNow) return activa(d);
-    const ym = y * 12 + (m - 1);
+    const a = anchorOf(d), ym = y * 12 + (m - 1), f = finDe(d);
+    if (f === ym && !d.settledAt && !d.archivedAt) return true;
+    if (!d.monthly || d.months == null || a <= ymNow) return activa(d) && !(f != null && ym > ymNow && ym > f);
     return ym >= a && ym < a + d.months && Number(d.value) > 0.005;
   };
   // deno-lint-ignore no-explicit-any

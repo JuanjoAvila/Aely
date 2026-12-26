@@ -1555,14 +1555,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   },[set]);
   const editCatBudget=useCallback(function(id){
     const cur=Number((state.categoryBudgets||{})[id])||0;
-    const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
     const chips=[{v:100,label:"100 €"},{v:200,label:"200 €"},{v:300,label:"300 €"}];
     if(cur>0) chips.push({v:0,label:t("g_cat_budget_clear")});
-    askText({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
+    askImporte({ title:tf("g_cat_budget_title",{cat:catName(id)}), sub:t("g_cat_budget_sub"),
       ph:cur>0?String(cur).replace(".",numDecSep()):"200", ok:t("save"), chips:chips })
-      .then(function(raw){
-        if(raw==null) return;
-        const amt=parseAmt(raw);
+      .then(function(amt){
+        if(amt==null) return;
         set(function(s){
           const next=Object.assign({}, s.categoryBudgets||{});
           if(!(amt>0)) delete next[id];
