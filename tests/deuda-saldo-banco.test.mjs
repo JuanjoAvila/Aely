@@ -34,8 +34,10 @@ test("«Ahora no» no cambia ninguna cifra ni vuelve a preguntar",()=>{
   assert.equal(feb.debtPideSaldo(n),false);
 });
 test("coma, punto y miles; vacío, cero, negativo y texto no",()=>{
-  for(const s of ["88339,65","88339.65"," 88339,65 ","88.339,65","88,339.65"]) assert.equal(c.debtSaldoLeido(s),88339.65,s);
-  for(const s of ["","  ","0","0,00","0,001","-5","-88339,65","abc","1e5",null,undefined]) assert.equal(c.debtSaldoLeido(s),null,String(s));
+  for(const s of ["88339,65","88339.65"," 88339,65 ","88.339,65","88,339.65","88.339,65 €","88 339,65"]) assert.equal(c.debtSaldoLeido(s),88339.65,s);
+  // Sin céntimos, el punto o la coma de los miles no es un decimal: se leía 88,34 y con una deuda pequeña se guardaba.
+  for(const [s,n] of [["88.339",88339],["88,339",88339],["1.234",1234],["1.234.567",1234567],["1.234.567,8",1234567.8],["88339",88339],["88,3",88.3],["88.34",88.34],["1500,",1500],[",50",0.5]]) assert.equal(c.debtSaldoLeido(s),n,s);
+  for(const s of ["","  ","0","0,00","0,001","-5","-88339,65","abc","1e5","88,3391","0,339","8833,965","88.33,65","88.339.65","1.23.456",null,undefined]) assert.equal(c.debtSaldoLeido(s),null,String(s));
 });
 test("solo se pregunta en una deuda viva, sin plazo y con interés",()=>{
   for(const x of [{apr:null},{apr:0},{apr:""},{months:60},{value:0},{value:900},{settledAt:"2026-11-01"},{archivedAt:"2026-11-01"},{amort:320},{apr:105}])
