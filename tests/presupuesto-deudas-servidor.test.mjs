@@ -63,7 +63,9 @@ assert.equal(srv.reservadoDeudas(base({debts:[deuda()]}),inicioMes,AHORA),260);
   const sp=deuda({value:1000,original:4000,monthly:300,months:undefined,apr:6,asOf:NOV-1,day:10}),cp=deuda({value:1200,original:1200,monthly:300,months:4,asOf:NOV,day:10});
   const variantes=[sp,cp,{...sp,apr:0},{...sp,amort:250},{...sp,settledAt:"2027-02-11T10:00:00Z"},{...cp,archivedAt:"2027-02-11T10:00:00Z"},
     {...sp,value:600.4,monthly:202},{...cp,value:1185.1,original:1185.1,amort:296.28,apr:6},{...cp,value:1100,original:4000,amort:275,apr:6},
-    {...cp,value:100,monthly:100,months:3,asOf:NOV-3,restoDe:100},{...cp,value:1204.5,original:1204.5}];
+    {...cp,value:100,monthly:100,months:3,asOf:NOV-3,restoDe:100},{...cp,value:1204.5,original:1204.5},
+    // Resto de 2 € (dentro del 1 % de la cuota) y saldo que ya es el resto: quitar la tolerancia o `restoDe` del servidor no lo cazaba nadie.
+    {...cp,value:1202,original:1202},{...cp,value:1199.5,original:1199.5,restoDe:1199.5}];
   const visto=[];
   for(const [mes,d] of [[-1,20],[0,9],[1,20],[2,9],[2,20],[3,9],[3,20],[4,20]]){
     const t=Date.UTC(2026,10+mes,d,11),cl=cargarMotor(null,t),reloj=Date.now; Date.now=()=>t;
