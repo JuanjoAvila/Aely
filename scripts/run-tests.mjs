@@ -320,6 +320,7 @@ const steps = [
   ["plan-cifras-255", ["node", "tests/plan-cifras-255.test.mjs"]],
   ["plan-fin-deuda", ["node", "tests/plan-fin-deuda.test.mjs"]],
   ["plan-cerrado-interruptor", ["node", "tests/plan-cerrado-interruptor.test.mjs"]],
+  ["deuda-interes", ["node", "tests/deuda-interes.test.mjs"]],
   ["presupuesto-deudas-servidor", ["node", "tests/presupuesto-deudas-servidor.test.mjs"]],
   ["cuotas-deudas", ["node", "tests/cuotas-deudas.test.mjs"]],
   ["meta-aportacion", ["node", "tests/meta-aportacion.test.mjs"]],

@@ -1803,10 +1803,10 @@ function repartoDescuentaDe(s,x,e){
   if(!x||x.via!=="debt"||x.debtId==null||chargeMonths(e).length!==12) return null;
   return (s.debts||[]).find(function(d){ return d.id===x.debtId&&deudaDescontable(d); })||null;
 }
-/* Solo deudas sin interés (el préstamo familiar): en una con TAE la cuota lleva intereses y
+/* Solo deudas sin interés (el préstamo familiar): en una con interés la cuota lleva intereses y
    reescribir cuota y amortización apagaría el interés en la reconstrucción del patrimonio
    (`rateOf` deja de aplicarlo con `amort`; rev. t5, R1). */
-function deudaDescontable(d){ return debtActive(d)&&!(Number(d&&d.apr)>0); }
+function deudaDescontable(d){ return debtActive(d)&&!debtTieneInteres(d); }
 /* «Lo descuento» (SPEC §6): la parte de esa persona no te la paga; se resta de lo que le pagas a
    ella por una deuda. La cuota (`monthly`) sigue siendo lo que sale del banco; «tu parte» de la
    cuota es cuota + descuentos («pagas 197 € + 53 € de Pepephone»): ese dinero también es tuyo,
@@ -1849,7 +1849,7 @@ function deudasTrasReparto(antes,despues){
   const debts=(despues.debts||[]).map(function(d){
     const prev=(antes.debts||[]).find(function(o){ return o.id===d.id; })||d;
     const dA=Math.round(deudaDescuentoBase(antes,prev)*100), dD=Math.round(deudaDescuentoBase(despues,d)*100);
-    if(dA===dD||Number(d.apr)>0) return d;
+    if(dA===dD||debtTieneInteres(d)) return d;
     const cuota=Math.round((Number(d.monthly)||0)*100), amort=Math.round((d.amort!=null?Number(d.amort):Number(d.monthly)||0)*100);
     if(amort!==cuota+dA||amort-dD<=0) return d;
     const n=Object.assign({},d,{monthly:(amort-dD)/100,amort:amort/100});
@@ -7989,6 +7989,8 @@ function billsCuotasEnAno(d, curMonth, curYear){
   const cur=curYear*12+curMonth-1, anchor=(typeof d.asOf==="number")?d.asOf:cur;
   if(d.months!=null) return Math.min(12,Math.max(0,anchor+d.months-cur));
   const a=debtAmort(d);
+  // Con interés, las cuotas del cuadro: hacen falta más que dividiendo el saldo entre la cuota.
+  if(debtTipoMes(d)>0){ const n=debtCuotasPara(d,debtBalance(d)); return n==null?12:Math.min(12,n); }
   // En céntimos (`cuotasQueQuedan`), como el resto de cuentas de cuotas: el `-1e-9` en euros era un parche.
   // Bajada de menos de medio céntimo: no hay fin que contar y sigue cobrando todo el año, como `debtLeftInfo` (rev. 237 R2).
   return Math.round(a*100)>0?Math.min(12,cuotasQueQuedan(debtBalance(d),a)):12;
@@ -8385,12 +8387,16 @@ function patchDebtFields(set, id, patch){
       /* El saldo de hoy es value − bajada × pagadas: cambiar la bajada sin re-anclar movía el saldo
          hacia atrás (la misma regla que Editar deuda, feedback 1/11/2026). El plazo sale de la nueva. */
       const am=debtAmort(n),paid=debtCuotasDesdeAncla(n);
+      if(n.months==null&&d.value!=null&&(debtInteres(d)>0||debtInteres(n)>0)){
+        const mueve=["monthly","amort"].some(function(k){ return Math.round((Number(n[k])||0)*100)!==Math.round((Number(d[k])||0)*100); });
+        return mueve||(n.day||null)!==(d.day||null)?debtReancla(n,debtBalance(d)):n;
+      }
       if(Math.round(am*100)!==Math.round(debtAmort(d)*100)&&d.value!=null&&am>0){
         const bal=+debtBalance(d).toFixed(2);
-        // Con TAE el modelo lineal no sabe el plazo (como `db_extend_unknown` en Editar deuda): se deja.
+        // Con plazo e interés el modelo lineal no sabe el plazo (como `db_extend_unknown` en Editar deuda): se deja.
         if(n.months!=null&&debtEditAmortable(n)){ const k=debtEditMonths(n,bal,am,paid); if(k!=null&&k>paid) n.months=k; }
         /* Re-anclar con las cuotas que va a contar `debtBalance`, con su tope: si el plazo no se pudo
-           recalcular (TAE) y ya había vencido, contar las de sin tope inflaba el saldo en
+           recalcular (interés) y ya había vencido, contar las de sin tope inflaba el saldo en
            bajada × (vencidas − plazo) (revisión de dinero 234, H-A1). */
         const cuenta=n.months!=null?Math.min(paid,n.months):paid;
         n.value=+(bal+am*cuenta+(n.balloon>0&&n.months!=null&&cuenta>=n.months?n.balloon:0)).toFixed(2);

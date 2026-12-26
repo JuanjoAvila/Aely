@@ -54,11 +54,14 @@ function debtOracle(d,day,now=today){
   }
   let value=principal-amort*n;
   const apr=Number(String(d.apr??"").replace(",","."));
-  const effectiveRate=!term&&d.amort==null&&apr>0&&(principal-amort*Math.max(0,month(now)-anchor))*apr/1200<cents(d.monthly);
-  if(effectiveRate&&n<paid){
-    const apr100=BigInt(Math.round(apr*100)),denRate=120000n,numRate=denRate+apr100;
-    let num=BigInt(principal-amort*paid),den=1n;
-    for(let i=n;i<paid;i++){num=(num+BigInt(cents(d.monthly))*den)*denRate;den*=numRate;}
+  const effectiveRate=!term&&d.amort==null&&apr>0&&principal*apr/1200<cents(d.monthly);
+  // Con interés la cuota no baja la deuda entera (26/12/2026): desde el ancla se suma el del mes y se
+  // resta la cuota; hacia atrás se deshace. Fracción exacta, sin los redondeos de la app.
+  if(effectiveRate){
+    const apr100=BigInt(Math.round(apr*100)),denRate=120000n,numRate=denRate+apr100,quota=BigInt(cents(d.monthly));
+    let num=BigInt(principal),den=1n;
+    for(let i=0;i<n&&num>0n;i++){num=num*numRate-quota*den*denRate;den*=denRate;}
+    for(let i=n;i<0;i++){num=(num+quota*den)*denRate;den*=numRate;}
     value=Number(num)/Number(den);
   }
   if(d.balloon>0&&term&&n>=d.months)value-=cents(d.balloon);
@@ -96,7 +99,7 @@ function checkPolicy(ds,now=today,current){
   ds.forEach((d,i)=>{
     const a=d.amort!=null?d.amort:d.monthly||0,estimated=a>0&&d.value>0.005&&!d.settledAt;
     const apr=d.apr==null||d.apr===""?null:Number(String(d.apr).replace(",","."));
-    assert.deepEqual(notes[i],{kind:"debt",name:d.name,estimated,constant:!estimated,noRate:estimated&&d.months==null&&d.amort==null&&apr==null,badRate:estimated&&d.months==null&&d.amort==null&&apr>0&&(d.value-a*Math.max(0,month(now)-(d.asOf??month(now))))*apr/1200>=d.monthly});
+    assert.deepEqual(notes[i],{kind:"debt",name:d.name,estimated,constant:!estimated,noRate:estimated&&d.months==null&&d.amort==null&&apr==null,badRate:estimated&&d.months==null&&d.amort==null&&apr>0&&d.value*apr/1200>=d.monthly});
   });
   assert.equal(JSON.stringify(state),saved,"la consulta conserva el estado");
 }
