@@ -1,0 +1,57 @@
+# TEMPORAL: pruebas de Node en la nube. No llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pieza: [base, K2]
+        parte: [0, 1]
+        include:
+          - {pieza: base, sha: 51067f0ba0c35af046989b84973085e2e04d749a}
+          - {pieza: K2, sha: 995c2666aebf28385913284d5c702f7de1e1559a}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Pruebas
+        run: |
+          set +e; git checkout -q ${{ matrix.sha }}; echo "SHA $(git rev-parse HEAD)"; npm ci >/dev/null 2>&1; npm run build >/dev/null 2>&1; echo "EXIT build $?"
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1; mkdir -p /tmp/s
+          uno(){ n=$(basename $1); timeout 1200 node $1 > /tmp/s/$n.txt 2>&1; echo "RES EXIT $? $n"; }; export -f uno
+          ls tests/*.test.mjs | awk 'NR%2==${{ matrix.parte }}' | xargs -P 4 -I{} bash -c 'uno {}' | tee /tmp/s/_res.txt
+          grep -v 'RES EXIT 0 ' /tmp/s/_res.txt | while read a b c n; do echo "=== ROJA $n ($c)"; tail -15 /tmp/s/$n.txt | cut -c1-400; done; echo "TOTAL $(wc -l < /tmp/s/_res.txt) FIN"
+  k2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Sonda y azar de K2
+        run: |
+          set +e; cp -r _nube /tmp/n; git checkout -q 995c2666aebf28385913284d5c702f7de1e1559a; npm ci >/dev/null 2>&1; npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1
+          git worktree add -q /tmp/base 51067f0ba0c35af046989b84973085e2e04d749a; git worktree add -q /tmp/b414 b414a1aaa08bc5499bbbdae3475085f07a902f8e
+          fase(){ npm run build >/dev/null 2>&1; echo "== $1 (build $?)"; cp /tmp/n/_sonda-k.mjs tests/; for a in "despues GBP 0" "despues GBP 5" "desde-inicio GBP 0" "despues EUR 0"; do node tests/_sonda-k.mjs $a > /tmp/o 2>&1; echo "EXIT $? sonda $a"; tail -4 /tmp/o | cut -c1-400; done
+            for t in bank-reconnect cuenta-otra-moneda; do node tests/$t.test.mjs > /tmp/o 2>&1; echo "EXIT $? $t"; grep -E '✗|FAIL' /tmp/o | cut -c1-300; done; rm tests/_sonda-k.mjs; }
+          git checkout -q 51067f0ba0c35af046989b84973085e2e04d749a -- src; fase antes; git checkout -q 995c2666aebf28385913284d5c702f7de1e1559a -- src public; git status --short | head; fase despues
+          node tests/bank-reconnect.test.mjs --vivo >/tmp/o 2>&1; echo "EXIT $? bank-reconnect --vivo"
+          for o in '' --iguales; do for s in 1 2 3; do node /tmp/n/azarK4.mjs /tmp/base/ $PWD/ $s 400 todas $o > /tmp/a$s 2>&1 & node /tmp/n/azarK4.mjs /tmp/base/ /tmp/b414/ $s 400 todas $o > /tmp/v$s 2>&1 & done; wait; for s in 1 2 3; do echo "== azar $s $o"; head -14 /tmp/a$s | cut -c1-900; echo "-- con b414 $s $o"; head -8 /tmp/v$s | cut -c1-900; done; done
+          git status --short | head; echo FIN
