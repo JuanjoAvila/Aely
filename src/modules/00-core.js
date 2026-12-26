@@ -5097,6 +5097,8 @@ function saqueApunta(a, e, v){
   if(ks.length>60) ks.sort(function(x,y){ return dateMs(m[x].d)-dateMs(m[y].d); }).slice(0, ks.length-60).forEach(function(k){ delete m[k]; });
   return Object.assign({}, a, {saques:m});
 }
+// La fila del saque escrita con lo que las cuentas recuerdan de él.
+function saqueFila(id, y){ return {id:id, date:y.d, amount:y.v, merchant:"Cajero", category:"traspaso", source:"manual", ent:y.ent||undefined, noCard:true}; }
 /* BORRAR O CORREGIR UN SAQUE DEVUELVE LO SUYO AL SOBRE (25/12/2026). Al restar una sola vez, borrar el de 50 devolvía
    los 50 al banco y el sobre se los quedaba: dinero inventado. Pasa por el `set` de la app y no por cada botón: así
    vale igual para borrar, deshacer, corregir, cambiar de banco o lo que llegue del otro móvil, y repetirlo no mueve
@@ -5129,17 +5131,76 @@ function saquesAlDia(state, prev){
     return n;
   };
   if(fuera.size) state=Object.assign({}, state, {expenses:state.expenses.map(function(e){ return fuera.has(e)?corregida(e):e; }).filter(Boolean)});
+  /* EL BANCO CAMBIADO EN EL OTRO MÓVIL (27/12/2026) no deja lápida y la fila de aquí no lo aprende: con el apunte ya en
+     el banco nuevo, este móvil lo devolvía al viejo y le restaba otra vez el saque. Si el cambio viene de la nube, manda. */
+  const leida=prev&&prev._stateSync&&prev._stateSync.base;
+  if(leida) cuentas.filter(isEfectivoEnt).forEach(function(c){
+    const v=(leida.accounts||[]).find(function(x){ return x.id===c.id; });
+    if(v&&v.saques&&c.saques) Object.keys(c.saques).forEach(function(id){
+      const e=filas.get(id), y=c.saques[id], x=v.saques[id];
+      if(!e||!x||!y.v||y.k!==expenseDeletionKey(e)||y.ent===(e.ent||"")||x.ent!==(e.ent||"")) return;
+      const n=Object.assign({}, e, {ent:y.ent||undefined});
+      filas.set(id, n);
+      state=Object.assign({}, state, {expenses:state.expenses.map(function(z){ return z===e?n:z; })});
+    });
+  });
   const mas=function(a, x){ return x ? conValor(a, +((a.value||0)+x).toFixed(2)) : a; };
   let accounts=cuentas;
+  /* EL SAQUE DEL OTRO MÓVIL LLEGA ANTES EN EL SOBRE QUE EN LA LISTA (27/12/2026). Las cuentas bajan primero y el mes
+     se cierra ahí mismo: sacas 50 el 30 y el otro móvil lee el 1, diciembre se cerraba sin él y quedaba 1.000/150 para
+     siempre. Con el mes sin cerrar se escribe la fila con lo apuntado (la de verdad llega con el mismo id y la
+     sustituye). Si este móvil ya lo había cerrado, se resta de la cuenta y se le apunta, que es lo que evita repetirlo. */
+  if(prev&&prev.trAnchor) ids.forEach(function(id){
+    const a=accounts.find(function(c){ const y=isEfectivoEnt(c)&&c.saques&&c.saques[id]; return y&&y.v>0&&!y.q&&!(delSet&&delSet[y.k]); }), y=a&&a.saques[id];
+    if(!y||filas.has(id)||mkOf(new Date(y.d))>=mkOf(new Date())) return;
+    const n=saqueFila(id, y), diaria=accounts.find(function(c){ return c.spendFrom&&c.ent===y.ent; });
+    if(!diaria||expenseDeletionKey(n)!==y.k||accounts.some(function(c){ return c.ent===y.ent&&c.saques&&c.saques[id]; })) return;
+    if(mkOf(new Date(y.d))>=state.trAnchor){
+      filas.set(id, n);
+      state=Object.assign({}, state, {expenses:[n].concat(state.expenses||[])});
+      return;
+    }
+    const era=(prev.accounts||[]).find(function(c){ return c.id===diaria.id; });
+    if(!era||diaria.bankIban||era.value!==diaria.value||mkOf(new Date(y.d))>=prev.trAnchor||(prev.accounts||[]).some(function(c){ return c.saques&&c.saques[id]; })) return;
+    accounts=accounts.map(function(c){ return c===diaria ? saqueApunta(mas(c, -y.v), n) : c; });
+  });
+  const hechos=new Set();
   if(prev&&prev.trAnchor) fuera.forEach(function(e){
     const suyas=accounts.filter(function(a){ return a.ent===e.ent&&!isEfectivoEnt(a); }), diaria=suyas.find(accDaily);
     const era=diaria&&(prev.accounts||[]).find(function(a){ return a.id===diaria.id; });
-    if(!era||diaria.bankIban||era.value!==diaria.value||mkOf(new Date(e.date))>=prev.trAnchor||suyas.some(function(a){ return a.saques&&a.saques[e.id]; })) return;
+    if(!era||diaria.bankIban||mkOf(new Date(e.date))>=prev.trAnchor||suyas.some(function(a){ return a.saques&&a.saques[e.id]; })) return;
+    // El saldo que baja es justo el de aquí más el saque: el otro lo borró antes de cerrar, y sin actualizar no baja el sobre.
+    const sinPagar=+(diaria.value-era.value).toFixed(2)===e.amount;
+    if(!sinPagar&&era.value!==diaria.value) return;
+    hechos.add(e.id);
     accounts=accounts.map(function(a){
       const y=isEfectivoEnt(a)&&a.saques&&a.saques[e.id];
+      if(sinPagar) return !y||y.q||y.v!==e.amount||filas.has(e.id) ? a : Object.assign({}, mas(a, -y.v), {saques:Object.assign({}, a.saques, {[e.id]:Object.assign({}, y, {v:0,s:1})})});
       return !y||y.q||y.v===e.amount ? a : Object.assign({}, mas(a, e.amount-y.v), {saques:Object.assign({}, a.saques, {[e.id]:Object.assign({}, y, {q:1})})});
     });
   });
+  /* Y al revés: aquí diciembre seguía abierto y el otro móvil lo cerró sin saber lo que aún no se había subido (un saque,
+     su corrección o su borrado). Su saldo resta lo que decía la nube y el sobre trae lo de aquí: se resta la diferencia. */
+  const visto=prev&&prev._stateSync&&prev._stateSync.base, desde=visto&&visto.trAnchor<prev.trAnchor?visto.trAnchor:prev&&prev.trAnchor;
+  const nube=desde&&desde<state.trAnchor&&state._stateSync&&state._stateSync.base, pagadora=nube&&nube.trAnchor===state.trAnchor&&accounts.find(function(c){ return c.spendFrom; });
+  const enNube=pagadora&&(nube.accounts||[]).find(function(c){ return c.id===pagadora.id; });
+  if(enNube&&!pagadora.bankIban&&enNube.value===pagadora.value&&cuentas.indexOf(pagadora)>=0){
+    const resta=function(cs, id){
+      const a=cs.find(function(c){ return isEfectivoEnt(c)&&c.saques&&c.saques[id]; }), y=a&&a.saques[id], mes=y&&mkOf(new Date(y.d));
+      return y&&y.ent===pagadora.ent&&mes>=desde&&mes<state.trAnchor&&!cs.some(function(c){ return c.ent===y.ent&&c.saques&&c.saques[id]; }) ? y.v : 0;
+    };
+    let falta=0; const dichos=[];
+    ids.forEach(function(id){
+      if(hechos.has(id)||accounts.concat(nube.accounts).some(function(c){ return c.saques&&c.saques[id]&&c.saques[id].q; })) return;
+      const v=resta(nube.accounts, id); falta+=resta(accounts, id)-v; if(v) dichos.push(v);
+    });
+    /* Un móvil sin actualizar cierra con el saque en el sobre y sin la fila. Se nota porque su saldo se pasa, al céntimo,
+       de lo que da cerrar aquí con la lista entera: solo entonces se resta. */
+    const aqui=goalSyncCopy(Object.assign({}, prev, {_stateSync:null, accountBalanceHistory:{}})); aqui.accounts=(reconcileTR(aqui)||aqui).accounts;
+    const cerrada=aqui.accounts.find(function(c){ return c.id===pagadora.id; }), pasa=cerrada?+(pagadora.value-falta-cerrada.value).toFixed(2):0;
+    if(pasa>0&&[+dichos.reduce(function(n,v){ return n+v; }, 0).toFixed(2)].concat(dichos).indexOf(pasa)>=0) falta+=pasa;
+    if(+falta.toFixed(2)) accounts=accounts.map(function(c){ return c===pagadora ? mas(c, -falta) : c; });
+  }
   const cambia=function(vieja, nueva){ accounts=accounts.map(function(a){ return a===vieja?nueva:a; }); };
   ids.forEach(function(id){
     const fila=filas.get(id), nuevoK=fila&&expenseDeletionKey(fila);
@@ -5148,7 +5209,7 @@ function saquesAlDia(state, prev){
       return y&&(fila ? y.k!==nuevoK||y.v!==fila.amount||y.ent!==(fila.ent||"")||y.d!==fila.date : y.v!==0&&delSet&&delSet[y.k]);
     });
     if(!toca.length) return;
-    const antes=function(y){ return {id:id, date:y.d, amount:y.v, merchant:"Cajero", category:"traspaso", source:"manual", ent:y.ent||undefined, noCard:true}; };
+    const antes=function(y){ return saqueFila(id, y); };
     const n=fila?fila.amount:0, foto=accounts;
     const restaba=function(a, y){ return y.v!==0&&saqueRestaSolo(state, a, antes(y)); };
     toca.forEach(function(a){

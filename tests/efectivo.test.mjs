@@ -483,7 +483,7 @@ t("con el mes del saque ya cerrado en la diaria, borrarlo no quita dinero: el ba
 /* EL SAQUE BORRADO EN EL OTRO MÓVIL SE VA TAMBIÉN DE ESTE (25/12/2026). La unión de gastos solo suma: la fila
    borrada en B seguía en la lista de A, el banco la seguía restando y el sobre bajaba: 950/100, 50 menos. Aquí hay
    dos móviles y una nube, con la fusión, la unión y la lectura de la app; la tabla solo la cambia lo que toca él. */
-const dosMoviles = (cuentas, { sinSaques, sobres, mes } = {}) => {
+const dosMoviles = (cuentas, { sinSaques, sobres, mes, viejo } = {}) => {
   const nube = { estado: null, filas: new Map(), n: 0 };
   const sube = (m) => { nube.estado = limpio(ctx.slimForCloud(m.caja.s)); m.caja.s = ctx.estadoSyncAck(m.caja.s, "u", limpio(m.caja.s), (m.caja.s._stateSync || {}).revision, "r" + ++nube.n); };
   const hace = (m, fn) => {
@@ -497,7 +497,8 @@ const dosMoviles = (cuentas, { sinSaques, sobres, mes } = {}) => {
     const lista = ctx.mergeExpenses(prev.expenses, c.expenses || [], ctx.expenseDeletedSet({ deleted: (c.deleted || []).concat(prev.deleted || []) })).list;
     const r = ctx.estadoSyncPull(prev, c, "u", "r" + nube.n, true, nuevo), out = nuevo ? Object.assign({}, prev) : Object.assign({}, prev, c);
     if (r.fusion) r.fusion.claves.forEach((k) => { if (k in r.fusion.estado) out[k] = r.fusion.estado[k]; else delete out[k]; });
-    return ctx.reconcileTR(ctx.saquesAlDia(Object.assign(out, { expenses: lista, _stateSync: r._stateSync }, ctx.lapidasUnion(prev, c)), prev));
+    const s = Object.assign(out, { expenses: lista, _stateSync: r._stateSync }, ctx.lapidasUnion(prev, c));
+    return ctx.reconcileTR(viejo && m === B ? s : ctx.saquesAlDia(s, prev));
   }, false);
   const bajaFilas = (m) => m.set((prev) => {
     const del = ctx.expenseDeletedSet(prev), todas = limpio([...nube.filas.values()]), entra = todas.filter((e) => !ctx.expenseIsTombstoned(e, del));
@@ -623,10 +624,35 @@ for (const [caso, toca, cerrado, abierto] of [
   if (antesDeBajar) { A.set((x) => ctx.reconcileTR(limpio(x))); assert.deepEqual(A.ve(), ["tr:950", "zz:150"]); }
   if (primeroA) { d.sube(A); d.baja(B); }
   d.sube(B); d.baja(A); d.sube(A); d.baja(B); d.sube(B);
-  const sale = antesDeBajar ? cerrado : abierto;
+  // Si B lee la nube ya cerrada, sabe que lo suyo fue antes y devuelve la diferencia: nunca salió del banco (27/12/2026).
+  const sale = antesDeBajar && !primeroA ? cerrado : abierto;
   assert.deepEqual([A.ve(), B.ve()], [sale, sale]);
   d.quieto(caso);
 });
+
+/* EL MES CAMBIA CON UN MÓVIL SIN PONERSE AL DÍA (27/12/2026). Las cuentas bajan antes que la lista y el mes se cierra ahí:
+   el saque del otro móvil quedaba fuera del cierre, 1.000/150 para siempre. Con «viejo», el otro lleva la versión
+   publicada, que no ajusta nada al leer. */
+const NOCHE = "2026-12-31T18:00:00Z", dosTR = [diariaTR(), recibosSB()], justo = ["sb:1000", "tr:950", "zz:150"], nada = ["sb:1000", "tr:1000", "zz:100"];
+const alCambiarDeMes = (nombre, sale, dic, ene, op) => t("dos móviles, " + nombre, () => {
+  const d = enFecha(DIC, () => { const x = dosMoviles(dosTR, Object.assign({ mes: "2026-12" }, op)); dic(x); return x; }), { A, B } = d;
+  enFecha(ENE, () => {
+    ene(d); for (let i = 0; i < 2; i++) for (const m of [A, B]) { abreApp(m); d.baja(m); d.sube(m); }
+    assert.deepEqual([A.ve(), B.ve()], [sale, sale]); d.quieto(nombre);
+  });
+  enFecha(FEB, () => { for (const m of [A, B]) { abreApp(m); d.baja(m); d.sube(m); } assert.deepEqual([A.ve(), B.ve()], [sale, sale], "en febrero"); });
+});
+const sacaA = (d) => { d.hace(d.A, (m) => m.saca(TR, 50)); }, sacaYsube = (d) => { sacaA(d); d.sube(d.A); }, losDos = (d) => { sacaYsube(d); d.baja(d.B); d.sube(d.B); d.baja(d.A); };
+alCambiarDeMes("el otro lee el saque ya en enero", justo, sacaYsube, (d) => { d.baja(d.B); d.sube(d.B); });
+alCambiarDeMes("el otro cerró diciembre antes de leer el saque", justo, sacaYsube, (d) => { abreApp(d.B); d.baja(d.B); d.sube(d.B); });
+alCambiarDeMes("el saque sin subir, y el otro cierra y sube", justo, sacaA, (d) => { abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); });
+alCambiarDeMes("corregido a 80 sin subir, y el otro cierra y sube", ["sb:1000", "tr:920", "zz:180"], (d) => { losDos(d); d.hace(d.A, (m) => m.edita({ amount: "80" })); },
+  (d) => { abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); });
+alCambiarDeMes("borrado en enero con diciembre abierto en los dos", nada, losDos, (d) => { d.hace(d.A, (m) => m.borra()); d.sube(d.A); d.baja(d.B); d.sube(d.B); });
+alCambiarDeMes("borrado en enero sin subir, y el otro cierra y sube", nada, losDos, (d) => { d.hace(d.A, (m) => m.borra()); abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); });
+alCambiarDeMes("el banco cambiado en enero en el otro", ["sb:950", "tr:1000", "zz:150"], losDos, (d) => { d.hace(d.A, (m) => m.pon({ ent: "sabadell" })); d.sube(d.A); d.baja(d.B); d.sube(d.B); });
+alCambiarDeMes("el otro sin actualizar lee el saque ya en enero", justo, sacaYsube, (d) => { d.baja(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); }, { sinSaques: true, viejo: true });
+alCambiarDeMes("el otro, sin actualizar, lo borra en enero antes de cerrar", nada, losDos, (d) => { d.hace(d.B, (m) => m.borra()); abreApp(d.A); abreApp(d.B); d.sube(d.B); d.baja(d.A); d.sube(d.A); }, { sinSaques: true, viejo: true });
 
 t("la lectura de la nube ajusta los saques antes de cerrar el mes", () => {
   assert.ok(fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8").includes("reconcileTR(saquesAlDia(baseObj,prev))"));
