@@ -32,7 +32,8 @@ function logic(source=process.env.AELY_T4_SOURCE){
   }
   const js=JSON.parse(read("src/build-order.json")).map(f=>f==="08-motor-bank.js"?motor:read("src/modules/"+f)).join("\n");
   // El motor de la base ya lleva dentro lo que hoy vive en import-banco.js: sin quitar su puerta se cargaría detrás, dos veces.
-  const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>source==="base"?js.replace('src:"import-banco.js"','src:""'):js));
+  // Desde el 26/12/2026 esa puerta está en ajustes.js, que tampoco hace falta aquí: sin quitar la suya entraría igual.
+  const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>source==="base"?js.replace('src:"import-banco.js"','src:""').replace('useTrozo("ajustes.js"','useTrozo(""'):js));
   c.Date=class extends Date{
     constructor(...args){super(...(args.length?args:["2026-10-18T12:00:00+02:00"]));}
     static now(){return Date.parse("2026-10-18T12:00:00+02:00");}
