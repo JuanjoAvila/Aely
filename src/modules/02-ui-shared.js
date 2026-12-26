@@ -2145,19 +2145,23 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     const target=e.target;
     if(target&&target.closest&&target.closest("input,textarea,select,[data-noswipe]")) return;
     const t=e.touches[0];
-    dr.current={x:t.clientX,y:t.clientY,d:0,t:Date.now(),axis:null};
+    dr.current={x:t.clientX,a:t.clientX,y:t.clientY,d:0,t:Date.now(),axis:null};
   };
   const motion=function(e){
     if(!dr.current||busy.current||!(e.touches&&e.touches[0])) return;
     const t=e.touches[0], dx=t.clientX-dr.current.x, dy=t.clientY-dr.current.y;
     if(dr.current.axis===null){
       dr.current.axis=gestureAxis(dx,dy);
-      if(!dr.current.axis) return;
+      if(!dr.current.axis){ dr.current.a=t.clientX; return; }
       if(dr.current.axis!=="x"){ dr.current=null; return; }
+      /* `a`: desde donde cuenta lo que se pinta (26/12/2026). Lo recorrido hasta saber que va de lado no se pinta, o la
+         página daba un salto de 12 px al empezar; y si aún volvía de otro tirón, se coge donde se ve. Para irse cuenta todo. */
+      if(!opts.hoja&&ref.current) dr.current.a-=new DOMMatrixReadOnly(getComputedStyle(ref.current).transform).m41;
     }
     if(dx<=0) return;
     dr.current.d=dx;
-    move(dx,Math.min(1,dx/(window.innerWidth||360)));
+    const v=Math.max(0,t.clientX-dr.current.a);
+    move(v,Math.min(1,v/(window.innerWidth||360)));
     if(e.cancelable) e.preventDefault();
     if(e.stopPropagation) e.stopPropagation();
   };

@@ -103,3 +103,13 @@ test("una hoja que aún sube se deja coger (seguía subiendo contra el dedo)", a
   expect(y, "se la coge a medio subir").toBeGreaterThan(200);
   pegada(await dedo(page, { x0: 206, y0: y + 22, eje: "y", mira: APUNTAR, ...SUAVE }), { desde: 3 });
 });
+
+const BANCOS = { x0: 80, y0: 500, eje: "x", mira: ".v4-banks-push.open" };
+test("volver atrás arrastrando arranca pegado al dedo (12 px de golpe), y si aún volvía se coge donde está", async ({ page }) => {
+  await abre(page, PLAN);
+  await abreBancos(page); await quieta(page, BANCOS.mira);
+  const r = await dedo(page, { ...BANCOS, ...SUAVE, luego: [{ espera: 3, x0: BANCOS.x0, y0: BANCOS.y0, ...SUAVE }] });
+  pegada(r);
+  pegada(r, { toque: 1, desde: 4 });
+  expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
+});
