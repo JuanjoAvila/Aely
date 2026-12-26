@@ -1346,10 +1346,24 @@ function debtInteres(d){
    fin: no se aplica y la «i» de Inicio lo dice. Se mira sobre el ancla, que no cambia con los meses: sobre el
    saldo de hoy, un tipo imposible empezaría a valer solo al bajar la deuda. */
 function debtTipoMes(d){ const r=debtInteres(d); return r>0&&Number(d.value)*r<Number(d.monthly)?r:0; }
-// Cuotas {n} que cancelan `bal` y los intereses {i} que suman. null = no se acaba (o pasa de mil años).
-function debtCuadro(bal, q, r){
+/* LA CUOTA DE MÁS (26/12/2026). El banco cobra la cuota al céntimo (hasta uno de menos) y redondea el interés de cada
+   mes (hasta medio): ese céntimo y medio al mes, con sus intereses, es lo más que puede quedar tras `n` cuotas por
+   puro redondeo, y se lo lleva la última. La app abría otra cuota entera por 1,30 €. Nunca más de media cuota; un resto
+   mayor es deuda de verdad y conserva su cuota final. */
+function debtHolgura(q, r, n){ return Math.min(q/2,0.015*(Math.pow(1+r,n)-1)/r); }
+/* Cuotas que el préstamo llevaba pagadas en su ancla: también redondearon, y contando solo desde el ancla la cuota de
+   más volvía al tocar la deuda cerca del final. Las dice `cuotaDesde` y, si no, las que van de lo que se pidió
+   (`original`) al saldo del ancla. Dada de alta a medias, sin ninguno de los dos, no se sabe: 0. */
+function debtCuotasAntes(d, r){
+  const q=Number(d.monthly), v=Number(d.value), o=Number(d.original)||0;
+  const a=typeof d.cuotaDesde==="number"&&typeof d.asOf==="number"?Math.max(0,d.asOf-d.cuotaDesde):0;
+  return Math.max(a,o>v&&o*r<q?Math.log((q-v*r)/(q-o*r))/Math.log(1+r):0);
+}
+/* Cuotas {n} que cancelan `bal` y los intereses {i} que suman, con `antes` ya pagadas. null = no se acaba (o pasa de
+   mil años). */
+function debtCuadro(bal, q, r, antes){
   let b=Number(bal)||0, n=0, i=0;
-  while(b>0.005){ const it=b*r; if(it>=q||n>=12000) return null; i+=it; b=b+it-q; n++; }
+  while(b>(n?Math.max(0.005,debtHolgura(q,r,(antes||0)+n)):0.005)){ const it=b*r; if(it>=q||n>=12000) return null; i+=it; b=b+it-q; n++; }
   return {n:n, i:i};
 }
 /* Mover saldo, cuota, día o tipo de una deuda con interés la cuenta desde HOY con el saldo que se veía. Con el
@@ -1398,7 +1412,12 @@ function debtUltimaAjuste(d){
 function debtBalanceAfter(d, n){
   if(d.months!=null){ n=Math.min(n,d.months); if(n>=d.months&&debtUltimaAjuste(d)!=null) return 0; }
   const r=debtTipoMes(d);
-  if(r>0){ let s=Number(d.value); for(let k=0;k<n&&s>0;k++) s=s+s*r-Number(d.monthly); return Math.max(0,s); }
+  if(r>0){
+    // Se cierra con la misma cuota que cuenta `debtCuadro`: ni «0 cuotas» con saldo ni saldo sin cuota.
+    const q=Number(d.monthly), antes=debtCuotasAntes(d,r); let s=Number(d.value);
+    for(let k=1;k<=n;k++){ s=s+s*r-q; if(s<=Math.max(0.005,debtHolgura(q,r,antes+k))) return 0; }
+    return Math.max(0,s);
+  }
   let b=d.value - debtAmort(d)*n; if(d.balloon>0 && d.months!=null && n>=d.months) b-=d.balloon; return Math.max(0, b);
 }
 /* La cuota en EFECTIVO del mes (y, m 1-12; sin mes, el de hoy): `monthly`, salvo la última de un plazo,

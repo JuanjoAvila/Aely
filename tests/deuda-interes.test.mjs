@@ -150,6 +150,35 @@ test("«¿Cuándo amortizar?» sigue sin contar cuotas en una deuda sin plazo",(
   // `reservadoDeudas` no da el saldo, pero sí si la deuda sigue viva: en la cuota en que la lineal ya la daba por
   // acabada, la del cuadro aún cobra. Cliente y servidor tienen que cambiar en el mismo mes.
   const mod=await import("data:text/javascript;base64,"+Buffer.from(transformSync(read("supabase/functions/_shared/presupuesto.ts"),{loader:"ts",format:"esm"}).code).toString("base64"));
+  /* LA CUOTA DE MÁS (26/12/2026): el banco redondea la cuota y el interés de cada mes, y el resto se lo lleva la última. La app
+     abría otra por 1,30 €. El banco se calcula aquí, en céntimos y con su plazo; importes al azar con semilla fija. */
+  const quedan=d=>c.debtLeftInfo(d)?.n;
+  // Saldo, gráfica, cuotas, Recibos y servidor: con la penúltima aún se debe y con la última, nada en ninguno.
+  const cierra=(d,n)=>{ for(const [j,viva] of [[n-1,true],[n,false]]){ const x={...d,restarPres:true,asOf:d.asOf-j,...(d.cuotaDesde!=null?{cuotaDesde:d.cuotaDesde-j}:{})},s=c.debtBalance(x),que=JSON.stringify(x);
+    assert.equal(s>0.005,viva,"saldo "+que);assert.equal(cts(c.netWorthDebtPolicy({debts:[x]},HOY,undefined).at(HOY)),cts(s),"gráfica "+que);
+    assert.equal(quedan(x),viva?1:undefined,"cuotas "+que);if(viva) assert.equal(c.billsCuotasEnAno(x,11,2026),1,"Recibos "+que);
+    assert.equal(mod.reservadoDeudas({debts:[x],fixed:[]},mod.inicioDeMesMs(AHORA),AHORA)>0,viva,"servidor "+que); } };
+  test("el resto del redondeo va en la última cuota: 2.000 préstamos, desde el inicio, a mitad y a 3 del final",()=>{
+    let z=12345;const azar=()=>{z=(z*1103515245+12345)%2147483648;return z/2147483648;};
+    const redondeos=[x=>Math.floor(x*100+1e-7)/100,x=>Math.ceil(x*100-1e-7)/100,x=>Math.round(x*100)/100];
+    for(let i=0;i<2000;i++){
+      const v=Math.round(2000+azar()*248000),n=12+Math.floor(azar()*349),tin=Math.round((0.5+azar()*9.5)*100)/100,r=tin/1200;
+      const monthly=redondeos[i%3](v*r/(1-(1+r)**-n)),s=[v];
+      for(let k=1;k<n;k++){ let it=s[k-1]*r; if(i%2) it=Math.round(it*100)/100; s.push(s[k-1]+it-monthly); }
+      const d=prestamo({value:v,original:v,monthly,apr:tin,asOf:NOV});
+      const anclas=[[d,n]];
+      for(const k of [n>>1,n-3]){ const value=Math.round(s[k]*100)/100; anclas.push([{...d,value,cuotaDesde:NOV-k,original:value},n-k],[{...d,value},n-k]); }
+      for(const [x,q] of anclas){ assert.equal(quedan(x),q,JSON.stringify([x,n]));if(i%10===0) cierra(x,q); }
+    }
+  });
+  test("un resto de verdad conserva su cuota final, y sin interés todo igual",()=>{
+    // Cuotas tecleadas en euros redondos: lo que dejan no nace del redondeo.
+    for(const [value,monthly,apr] of [[10000,300,3],[90000,500,3],[10021,500,3]]){ const d=prestamo({value,monthly,apr,original:value,asOf:NOV}),n=cuotas(value,monthly,apr);
+      assert.ok(frances(value,monthly,apr,n-1)>5);assert.equal(quedan(d),n);cierra(d,n); }
+    // Un euro escrito a mano o que deja una amortización se debe: tiene su cuota, no «0 cuotas».
+    const uno=prestamo({value:1,original:B0,asOf:NOV,cuotaDesde:NOV-200});assert.equal(c.debtBalance(uno),1);assert.equal(quedan(uno),1);
+    for(const apr of [0,null]){ const d=prestamo({value:1001.3,monthly:100,apr,original:5000,asOf:NOV});assert.equal(quedan(d),11);assert.equal(cts(c.debtBalance({...d,asOf:NOV-10})),130); }
+  });
   test("servidor y cliente dan por acabada la deuda en el mismo mes",()=>{
     let vivas=0,muertas=0;
     for(const apr of [3,"7,5",12,0,null,900]) for(const amort of [undefined,240]) for(let n=0;n<=30;n++){
