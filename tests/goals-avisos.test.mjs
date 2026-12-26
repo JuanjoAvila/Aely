@@ -3,6 +3,7 @@
    `node tests/goals-avisos.test.mjs --mutante=<n>` rompe una regla a propósito y tiene que ponerse rojo. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import vm from "node:vm";
 import { DUENO, asienta, copia, leeFuentes, leida, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
 const MUT = [
@@ -71,6 +72,7 @@ const MUT = [
   ["r.code===\"goals_junta\"", "false"],
   ["if(m.m===\"=\"&&!m.por) w.cola=w.cola.filter(x=>x.tipo!==\"junta\"||x.goalId!==g.id||x.id===id);", ""],
   ["a.tipo!==\"73\"&&a.tipo!==\"junta\"||", "a.tipo!==\"73\"||"],
+  ["w.cola=w.cola.filter(x=>x.tipo!==\"junta\"||x.goalId!==c.goalId);", ""],
   // Sin sesión se escribe sobre lo confirmado al salir.
   ["fuera=s&&!s._goalSync&&s._baseSalida", "fuera=null"],
 ];
@@ -505,7 +507,7 @@ const aLaVez = async (enA, enB) => {
   enB(B); enA(A); await va(B); await asienta(sv, [A, B]); return { sv, A, B };
 };
 // Escrito aquí y no sacado de la app: comparar el texto consigo mismo dio por bueno un aviso falso (27/12/2026).
-const JUNTA = (n, name = "Meta v") => "«" + name + "» se cambió en dos móviles a la vez y se sumó lo de los dos: hay " + n + " €. Revísala.";
+const JUNTA = (n, name = "Meta v") => "«" + name + "» se cambió en dos móviles a la vez y se juntaron los dos cambios. Ahora hay " + n + " €: revísala.";
 const JUNTAN = [
   ["uno fija 200 y el otro suma 20", (m) => pon(m, 200), (m) => m.suma("v", 20), 220],
   ["uno fija 100 y el otro suma 20", (m) => pon(m, 100), (m) => m.suma("v", 20), 120],
@@ -523,10 +525,10 @@ for (const [caso, enA, enB, hay] of JUNTAN) test("a la vez, " + caso + ": quien 
   await quieto(sv, [A, B]);
 });
 test("a la vez y en los tres idiomas", async () => {
-  const { A } = await aLaVez((m) => m.suma("v", 50), (m) => m.suma("v", 50)), dice = (l) => A.c.LANG[l].gl_junta;
-  assert.equal(dice("es"), "«{name}» se cambió en dos móviles a la vez y se sumó lo de los dos: hay {z}. Revísala.");
-  assert.equal(dice("en"), "“{name}” was changed on two phones at once and both changes were added: there's {z}. Check it.");
-  assert.equal(dice("ca"), "«{name}» s'ha canviat en dos mòbils alhora i s'ha sumat el de tots dos: hi ha {z}. Revisa-la.");
+  const { A } = await aLaVez((m) => m.suma("v", 50), (m) => m.suma("v", 50)), dice = (l) => vm.runInContext("LANG", A.c)[l].gl_junta;
+  assert.equal(dice("es"), "«{name}» se cambió en dos móviles a la vez y se juntaron los dos cambios. Ahora hay {z}: revísala.");
+  assert.equal(dice("en"), "“{name}” was changed on two phones at once and both changes were combined. There's now {z}: check it.");
+  assert.equal(dice("ca"), "«{name}» s'ha canviat en dos mòbils alhora i s'han ajuntat els dos canvis. Ara hi ha {z}: revisa-la.");
 });
 test("lo mismo a la vez sin que falle la red: manda la nube, choque y copia, y nada de sumado", async () => {
   for (const [caso, enA, enB] of JUNTAN) {
@@ -547,6 +549,13 @@ test("juntado y sin haberlo visto: con otro total puesto aquí ya no se dice, y 
     const { sv, A, B } = await aLaVez((m) => m.suma("v", 7), (m) => m.suma("v", 20)); toca(A); assert.deepEqual(A.mira(), []);
     await asienta(sv, [A, B]); assert.equal(v(sv) ? v(sv).saved : null, hay); await quieto(sv, [A, B]);
   }
+});
+test("juntado y sin haberlo visto, y el otro sigue: con otro total suyo se dice lo que hay ahora; si lo juntado se descarta, solo el choque", async () => {
+  const uno = await aLaVez((m) => m.suma("v", 7), (m) => m.suma("v", 20)); pon(uno.B, 300); await va(uno.B); await va(uno.A);
+  assert.deepEqual(uno.A.mira(), [JUNTA(300)]); assert.deepEqual(uno.A.copias("v"), []); await quieto(uno.sv, [uno.A, uno.B]);
+  const { sv, A, B } = await dosAlDia(); await pierdeSuma(B, 5); await va(A); B.suma("v", 20); A.suma("v", 7); await va(B);
+  await A.lee(); assert.equal(A.estado().goals.find((g) => g.id === "v").saved, 182); pon(B, 500); await va(B); await va(A);
+  assert.equal(v(sv).saved, 500); assert.equal(de(A), 1); assert.deepEqual(A.mira(), []); assert.equal(A.copias("v").length, 1); await quieto(sv, [A, B]);
 });
 test("juntado y luego reservas de verdad: cada aviso con lo suyo", async () => {
   const { sv, A, B } = await aLaVez((m) => pon(m, 200), (m) => m.suma("v", 20)); assert.deepEqual(A.mira(), [JUNTA(220)]);

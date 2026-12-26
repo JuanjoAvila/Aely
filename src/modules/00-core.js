@@ -7282,7 +7282,8 @@ function goalAvisosPaso(v,prev,s){
     if(!c.goalId) return;
     tocadas[c.goalId]=true;
     if(c.duda) encola({tipo:"74",goalId:c.goalId,id:c.copia&&c.copia.id||k});
-    if(c.copia) guarda(c.local,c.copia);
+    // Lo juntado aquí y sin ver se descartó después: el choque ya lo cuenta, y decir además que se juntó sería falso.
+    if(c.copia){ guarda(c.local,c.copia); w.cola=w.cola.filter(x=>x.tipo!=="junta"||x.goalId!==c.goalId); }
   });
   if(prev) goalSyncVueltas(prev,s).forEach(g=>encola({tipo:"71",goalId:g.id}));
   const base=(meta.base||[]).concat(meta.apartadas||[]);
@@ -7299,7 +7300,7 @@ function goalAvisosPaso(v,prev,s){
     } else if(nueva){
       // Escrita aquí y aún sin confirmar: el apunte de antes ya no dice nada, porque quien escribe parte de lo que ve.
       cierra();
-      // Con otro total puesto a mano, «se sumó lo de los dos: hay 300» sería falso.
+      // Quien pone aquí otro total ya ha visto el que había: no hace falta contarle de dónde salía.
       if(m.m==="="&&!m.por) w.cola=w.cola.filter(x=>x.tipo!=="junta"||x.goalId!==g.id||x.id===id);
       if(m.m==="="&&!m.por) w.apuntes[g.id]={id:id,de:m.de||"",total:g.saved,dicho:g.saved,sabe:goalAvisosAsientos(log,g.id)};
       return;
