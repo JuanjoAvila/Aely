@@ -106,10 +106,6 @@ console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(
 const copias = fs.readFileSync(path.join(root, "src", "lazy", "copias.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "copias.js"), copias);
 console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* La unión de las metas con la nube (26/12): la pide `cloud.pullState` (00-core) y, para abrir una copia, copias.js. */
-const metasNube = fs.readFileSync(path.join(root, "src", "lazy", "metas-nube.js"), "utf8").trimEnd() + "\n";
-fs.writeFileSync(path.join(root, "public", "metas-nube.js"), metasNube);
-console.log(`  · public/metas-nube.js (${(metasNube.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* Actividad, Privacidad y Sugerencias (4.26.319): se piden al abrirlas (PuertaPanel, 10-app-components). */
 const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);

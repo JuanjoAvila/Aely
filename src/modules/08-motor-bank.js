@@ -5094,12 +5094,6 @@ function marcaDeCargo(s, f){
   const y=Math.floor((k-1)/12), m=k-y*12, st=fixedPaymentState(s, f, y, m, billsHoyDe(y,m));
   return st.bankTx && f.paidDay===fixedPaymentDerivedDay(s, st) ? reciboPagadoCon(st) : null;
 }
-/* Al soltar un cargo del banco antes del día del recibo, ese día no llega «cobrado» solo: el calendario restaba otros 650 € con el
-   único cargo ya contado. Espera al banco (`wait`), que es quien dirá si se cobró aparte (25/12/2026). */
-function reciboEsperaAlBanco(f, k){
-  const h=madridYmdParts(Date.now()), d=dayIn(f, h.m, h.y);
-  return k===h.y*12+h.m && d!=null && d>h.d ? Object.assign({}, f, { wait:k }) : f;
-}
 /* «No es este recibo» desde la ficha. Pura: quita la marca, veta ese cargo para ese recibo y
    retira la prueba de pago que dependiera de él, para que el recibo vuelva a pendiente salvo que
    otro cargo lo pague. Sin esto la fila pasaba a contar como gasto y el recibo seguía pagado con
@@ -5119,7 +5113,9 @@ function quitarCargoDeRecibo(s, expenseId, ahora){
     const n=Object.assign({}, f);
     if(prueba){ n.paymentProofs=Object.assign({}, f.paymentProofs); delete n.paymentProofs[k]; }
     if(suya){ delete n.paidYm; delete n.paidDay; }
-    return suya || fixedPaymentDerivedDay(s,{proof:p}) ? reciboEsperaAlBanco(n, k) : n;
+    // Sin `wait`: esa espera la pone el banco cuando, leído ese día, no lo trae. Puesta aquí, enlazar y arrepentirse dejaba 650 €
+    // de más el día del recibo, y el mismo «No es» sin enlazar antes no (26/12/2026).
+    return n;
   });
   const sin=Object.assign({}, s, { expenses:s.expenses.map(function(x){ return x===orig ? e : x; }), fixed:fixed },
     reciboNoPon(s, reciboNoClaves(id, reciboNoIdentidad(orig), orig.id), true, ahora||Date.now()));
@@ -5335,10 +5331,6 @@ function desmarcarCargoEnlazado(s, expenseId, fixedId, antes){
   if(!x||x.reciboId!==fixedId) return null;
   const e=Object.assign({}, x); delete e.reciboId;
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
-  // Donde la fila ya resta. En una cuenta de solo recibos no: allí el calendario es lo único que baja el saldo.
-  const f=antes&&(antes.fixed||[]).find(function(r){ return r && r.id===fixedId; }), ds=diaMadrid(x.date), bank=expenseBankOf(x);
-  const k=f&&(s.accounts||[]).some(function(a){ return accDaily(a) && a.ent===bank; }) ? fixedPaymentClaveDe(f, Number(ds.slice(0,4))*12+Number(ds.slice(5,7)), x) : null;
-  if(k!=null&&fixedPaymentDerivedDay(antes,{proof:f.paymentProofs[k]})) con.fixed=s.fixed.map(function(r){ return r && r.id===fixedId ? reciboEsperaAlBanco(r, k) : r; });
   return { state:conSaldoDeFila(s, con, antes, x), e:e };
 }
 /* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la

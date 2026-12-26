@@ -3,34 +3,34 @@
   "v": "4.26.381",
   "d": "2026-12-26",
   "t": {
-   "es": "Tus metas, iguales en todos los móviles",
-   "en": "Your goals, the same on every phone",
-   "ca": "Les teves metes, iguals a tots els mòbils"
+   "es": "Enlazar y arrepentirse, sin descuadres",
+   "en": "Link and undo, no mix-ups",
+   "ca": "Enllaçar i desdir-se, sense embolics"
   },
   "items": {
    "es": [
-    "Si compartes metas y uno de los móviles no tiene la última versión, lo que sumáis cada uno se conserva mejor. Si dos cambios chocan, la app te avisa para que los revises."
+    "Si enlazas un cargo a un recibo y te arrepientes, el disponible vuelve a ser el mismo que si no lo hubieras enlazado."
    ],
    "en": [
-    "If you share goals and one of the phones isn't on the latest version, what each of you adds is kept more reliably. If two changes clash, the app tells you so you can check them."
+    "If you link a charge to a bill and change your mind, your available balance goes back to what it would be without the link."
    ],
    "ca": [
-    "Si comparteixes metes i un dels mòbils no té l'última versió, el que sumeu cadascú es conserva millor. Si dos canvis xoquen, l'app t'avisa perquè els revisis."
+    "Si enllaces un càrrec a un rebut i te'n desdius, el disponible torna a ser el mateix que si no l'haguessis enllaçat."
    ]
   },
   "tandas": [],
   "pruebas": {
    "es": [
-    "En Plan, Metas, suma dinero a una meta desde un móvil y ábrela después en otro que comparta la cuenta. BIEN: los dos enseñan la misma cifra; si el otro no tiene la última versión, puede seguir con la anterior hasta que se actualice. MAL: con los dos actualizados, uno se queda con la de antes tras abrir la app dos veces, o en el tuyo falta dinero sin ningún aviso.",
-    "Con la app sin conexión, suma dinero a una meta y vuelve a conectarte. BIEN: lo sumado sigue ahí y llega al otro móvil. MAL: desaparece o se suma dos veces."
+    "En Gastos, abre un cargo del banco de un recibo al que aún no le haya llegado su día. Apunta el disponible, pulsa «Paga un recibo», elige ese recibo y confirma. Luego vuelve a abrir el cargo y quítalo del recibo. BIEN: el disponible vuelve a la cifra apuntada y el recibo sale por pagar. MAL: queda otra cifra o el recibo sale pagado.",
+    "Cierra la app del todo, vuelve a abrirla y mira ese recibo en Plan. BIEN: sigue por pagar y el disponible no ha cambiado. MAL: aparece pagado o la cifra cambia sin que el banco haya traído nada nuevo."
    ],
    "en": [
-    "In Plan, Goals, add money to a goal on one phone, then open it on another that shares the account. RIGHT: both show the same amount; if the other phone isn't on the latest version, it may keep the previous amount until it updates. WRONG: with both up to date, one keeps the old amount after opening the app twice, or money is missing on yours with no notice.",
-    "With no connection, add money to a goal and go back online. RIGHT: what you added is still there and reaches the other phone. WRONG: it disappears or is added twice."
+    "In Expenses, open a bank charge for a bill whose day hasn't come yet. Note your available balance, tap “Pays a bill”, pick that bill and confirm. Then open the charge again and remove it from the bill. RIGHT: the balance goes back to the figure you noted and the bill shows as due. WRONG: you get a different figure or the bill shows as paid.",
+    "Close the app completely, open it again and check that bill in Plan. RIGHT: it is still due and the balance hasn't changed. WRONG: it shows as paid, or the figure changes without anything new from the bank."
    ],
    "ca": [
-    "A Pla, Metes, suma diners a una meta des d'un mòbil i obre-la després en un altre que comparteixi el compte. BÉ: tots dos ensenyen la mateixa xifra; si l'altre no té l'última versió, pot seguir amb l'anterior fins que s'actualitzi. MALAMENT: amb tots dos actualitzats, un es queda amb la d'abans després d'obrir l'app dues vegades, o al teu falten diners sense cap avís.",
-    "Sense connexió, suma diners a una meta i torna a connectar-te. BÉ: el que has sumat continua allà i arriba a l'altre mòbil. MALAMENT: desapareix o se suma dues vegades."
+    "A Despeses, obre un càrrec del banc d'un rebut al qual encara no li hagi arribat el dia. Apunta el disponible, prem «Paga un rebut», tria aquest rebut i confirma. Després torna a obrir el càrrec i treu-lo del rebut. BÉ: el disponible torna a la xifra apuntada i el rebut surt per pagar. MALAMENT: queda una altra xifra o el rebut surt pagat.",
+    "Tanca l'app del tot, torna-la a obrir i mira aquest rebut al Pla. BÉ: continua per pagar i el disponible no ha canviat. MALAMENT: surt pagat o la xifra canvia sense que el banc hagi portat res de nou."
    ]
   }
  },
