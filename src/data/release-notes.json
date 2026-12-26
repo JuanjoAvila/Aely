@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.390",
+  "d": "2026-12-26",
+  "t": {
+   "es": "Ajustes, al ritmo de tu dedo",
+   "en": "Settings follows your finger",
+   "ca": "Ajustos, al ritme del teu dit"
+  },
+  "items": {
+   "es": [
+    "Al abrir o cerrar Ajustes deslizando, la página sigue a la velocidad de tu dedo, sin pararse ni acelerar de golpe.",
+    "Pasar varias pestañas seguidas muy rápido va igual de suave."
+   ],
+   "en": [
+    "When you swipe Settings open or closed, the page keeps the speed of your finger, without stopping or jumping ahead.",
+    "Swiping quickly through several tabs is just as smooth."
+   ],
+   "ca": [
+    "En obrir o tancar Ajustos lliscant, la pàgina segueix a la velocitat del teu dit, sense aturar-se ni accelerar de cop.",
+    "Passar diverses pestanyes seguides molt de pressa va igual de suau."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, abre Ajustes deslizando desde el borde y ciérralo deslizando, varias veces, despacio y rápido. BIEN: la página sigue tu dedo y se para suave. MAL: se queda parada un instante al soltar, o pega un acelerón.",
+    "Pasa de Inicio a Gastos, Plan y Cartera muy rápido, sin esperar a que cada página se pare. BIEN: va seguido y suave. MAL: da tirones o acelera al soltar."
+   ],
+   "en": [
+    "On Home, swipe Settings open from the edge and swipe it closed, several times, slowly and quickly. RIGHT: the page follows your finger and stops gently. WRONG: it freezes for a moment when you let go, or suddenly speeds up.",
+    "Swipe from Home to Spending, Plan and Portfolio very quickly, without waiting for each page to stop. RIGHT: it flows smoothly. WRONG: it stutters or speeds up when you let go."
+   ],
+   "ca": [
+    "A Inici, obre Ajustos lliscant des de la vora i tanca'l lliscant, diverses vegades, a poc a poc i ràpid. BÉ: la pàgina segueix el teu dit i es para suau. MALAMENT: es queda aturada un instant en deixar-la anar, o accelera de cop.",
+    "Passa d'Inici a Despeses, Pla i Cartera molt de pressa, sense esperar que cada pàgina s'aturi. BÉ: va seguit i suau. MALAMENT: fa estrebades o accelera en deixar-la anar."
+   ]
+  }
+ },
+ {
   "v": "4.26.389",
   "d": "2026-12-26",
   "t": {
