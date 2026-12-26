@@ -55,7 +55,7 @@ al soltar salía siempre la misma curva de 420 ms, fuera cual fuera su velocidad
 
 1. **Umbral de 36 a 12 px** si va claramente de lado (más de 3 veces lo que sube o baja) y la última
    muestra lo sigue yendo. En diagonal, en el fondo de la lista y hacia Ajustes sigue el de antes.
-2. **Muelle en `rAF` al soltar**, con la velocidad del dedo de los últimos ~40 ms (de dónde sale, abajo).
+2. **Muelle en `rAF` al soltar**, que sale a la velocidad a la que iba la página y la frena (cómo, abajo).
    No rebota. La curva de 420 ms queda para los toques en la barra; iOS usa su propio muelle.
 3. **Tocar el carrusel en marcha lo para** y lo engancha. Si el dedo acaba sin ir de lado, se asienta
    en la pestaña a la que iba; si sube o baja, lo suelta a los 5 px. Eso se mira en **captura**: Plan
@@ -88,12 +88,28 @@ Guardián: `e2e/carrusel-sin-temblor.spec.mjs`, con reloj de mentira a 120 Hz (`
 
 - **Ajustes** entraba y salía con la curva fija del CSS: `32 32 28 | 0 40 42 46 … 71`. Un fotograma parado y un
   acelerón hasta el doble, fuera como fuera el dedo. Ahora, tras un gesto, lo lleva el mismo muelle que el carrusel
-  (`muelleDesde`): `32 32 28 | 28 28 28 …`. Por botón, «‹» o Atrás sigue la curva, y en iOS también. El muelle va en px de
+  (`muelleDesde`): `32 32 28 | 31 30 30 …`. Por botón, «‹» o Atrás sigue la curva, y en iOS también. El muelle va en px de
   pantalla y se convierte al pintar: con otra letra el body lleva `zoom` y los px del panel son otros.
-- **Pestañas a toda prisa.** El dedo afloja al levantarse y el muelle volvía a subir: `71 37 | 49 52 57 60`. Ahora no
-  va más deprisa que el dedo que lo suelta, salvo que así tardase más de `LLEGA` (260 ms) en cubrir lo que falta. De 40
-  gestos seguidos, con bache 8,5 → 0,5. A cambio, tras un gesto corto la página tarda algo más en llegar; bajar
-  `LLEGA` a 220 o 180 la acorta y devuelve baches (2 y 5 de 40).
+- **Pestañas a toda prisa.** El dedo afloja al levantarse y el muelle volvía a subir: `71 37 | 49 52 57 60`, un bache en
+  8,5 de cada 40 gestos seguidos. Se le puso de tope la velocidad del dedo, y eso trajo lo siguiente.
+
+**«La cinta»** (tercer vídeo: «algo raro» al soltar). Con aquel tope la página iba unos 20 fotogramas a velocidad fija y
+luego frenaba de golpe: `32 32 28 | 29 29 29 29 … 29 28 26 23`. Ahora `muelleDesde` es una **frenada**: sale a la velocidad
+a la que iba lo pintado y afloja desde el primer fotograma, `32 32 28 | 28 28 28 27 27 26 26 25 …`; lo que falta baja como
+`(1−t/T)^n`, con `n` de 2 a 3 y `T` hasta 540 ms. Solo sube si el dedo iba tan despacio que no llegaría. Con el dedo
+simulado a 120 por segundo (40 gestos distintos con 5 semillas, y 40 seguidos con 8):
+
+| | tope | frenada |
+|---|---|---|
+| fotogramas seguidos a la misma velocidad (±4 %), el peor | 21 | 6 |
+| mayor cambio de un fotograma a otro, de la velocidad máxima | 36 % | 21 % |
+| 99 % del camino, mediana y el peor | 408 y 425 ms | 492 y 500 ms |
+| baches de 40 seguidos, media | 1,75 | 1,47 |
+
+**Se probó y NO:** un muelle de amortiguación crítica sin tope, con la rigidez sacada del dedo (`3·v/distancia`). Quita la
+cinta, pero para llegar a tiempo tiene que subir al soltar: 5,6 baches de 40. Y con `T` a 560 ms, el 99 % se va a 517.
+
+Las hojas y el perfil (`mcCurvaDedo`) no lo tienen: de 1 a 3 fotogramas.
 
 Guardián: `e2e/gestos-sin-temblor.spec.mjs`.
 
@@ -353,5 +369,6 @@ Lo permanente que sí queda como guardián:
 - `e2e/carrusel-al-dedo.spec.mjs` — que la página se mueva antes de soltar, que en diagonal espere,
   que tocarla en marcha la pare y que en iPhone el umbral siga en 36 px.
 - `e2e/carrusel-sin-temblor.spec.mjs` — que al soltar no frene y acelere de golpe, y que no salte al llegar.
-- `e2e/gestos-sin-temblor.spec.mjs` — lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha.
+- `e2e/gestos-sin-temblor.spec.mjs` — lo mismo en Ajustes y en cuarenta gestos seguidos cogiendo la página en marcha, y que
+  afloje desde que se suelta, sin tramo a velocidad fija.
 - `tests/updates.test.mjs` — el canal de la APK, con el fallo del 26/7 reproducido.
