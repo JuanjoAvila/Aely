@@ -124,11 +124,11 @@ Object.keys(LEE).forEach(k=>{
     dias(lee(k,"2027-01-02T09:00:00",520,{expenses:[aviso("b","2027-01-01",100)]}),[["2027-01-03",[],520],["2027-02-01",[],40]]);
   });
   test("399 · "+k+" · solo de gasto diario, la cuota no va por calendario y no se devuelve nada",()=>{
-    // Esta es la que cae si a `cuotasRestadasDosVeces` se le quita el «ambos»: con una cuenta de recibos al lado que no la lleva.
     const s=lee(k,"2026-12-23T17:08:00",1000,{accounts:[{id:"aT",ent:TR,name:"TR",role:"diario",spendFrom:true,value:0}]});
     dias(s,[["2027-01-01",[aviso("b","2027-01-01",100)],900],["2027-01-03",[],900]]);
   });
   test("399 · "+k+" · solo de recibos, la cuota no resta como gasto y no se devuelve nada",()=>{
+    // Esta es la que cae si a `cuotasRestadasDosVeces` se le quita el «ambos».
     const s=lee(k,"2026-12-23T17:08:00",1000,{accounts:[{id:"aT",ent:TR,name:"TR",role:"fijos",spendFrom:false,value:0}]});
     dias(s,[["2027-01-01",[aviso("b","2027-01-01",100)],520],["2027-01-03",[],520],["2027-02-01",[],40]]);
   });
