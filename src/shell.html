@@ -2252,6 +2252,7 @@
      hueco de una pantalla era lo que él veía vacío al final de la lista; el último día llega a la
      cabecera por la raya de `GastosCabecera`. El comentario se queda como ancla del catálogo. */
   .gx-periodo-extra{margin:-4px 0 16px;}
+  .gx-periodo-extra>.v4-cycle-box,.gx-periodo-extra .range{margin-top:0;}
   /* Periodo en Filtros: selector de una sola opción. */
   .gx-periodo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:16px;background:var(--bg);border-radius:16px;}
   .gx-periodo-op{height:40px;border:0;border-radius:12px;background:transparent;color:var(--text);font:600 14px 'Manrope',sans-serif;cursor:pointer;}
@@ -2546,6 +2547,7 @@
   /* Recibo, deuda, meta, nota y retirada: UNA fila de baldosas iguales a las de categoría (16/11).
      Separadas de las categorías por un filete fino: son otra pregunta. Lo que llevan (el nombre del
      recibo, la nota) se lee en dos líneas como mucho. */
+  .v4-ficha-plegable .v4-ficha-adjust{margin-top:0;}
   .v4-ficha-adjust{margin:2px 0 10px;padding-top:12px;border-top:1px solid var(--line-soft);}
   .v4-ficha-ajustes{margin-bottom:0;}
   .v4-ficha-ajuste{transition:background-color .2s ease,border-color .2s ease,color .2s ease;}
@@ -2593,7 +2595,11 @@
   @media (prefers-reduced-motion:reduce){ .v4-ficha-teclado,.v4-ficha-teclado .v4-keys{transition:none;} }
   .v4-ficha-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .26s var(--ease),opacity .2s ease;}
   .v4-ficha-fold.open{grid-template-rows:1fr;opacity:1;}
-  .v4-ficha-fold-in{min-height:0;overflow:hidden;padding:0 2px;margin:0 -2px;}
+  /* `clip` y no solo `hidden`: con un campo dentro que toma el foco, el navegador desplazaba la caja aún cerrada para enseñarlo
+     y el campo entraba torcido y volvía (la Nota de un gasto, 13 px; barrido del 26/12/2026). */
+  .v4-ficha-fold-in{min-height:0;overflow:hidden;overflow:clip;padding:0 2px;margin:0 -2px;}
+  /* `Acomoda` mientras cambia de alto: recorta solo por abajo; lo que sangra a los lados o por arriba sigue entero. */
+  .acomoda{clip-path:inset(-100vh -100vw 0);}
   .v4-ficha-adjust-open{padding:9px 0 3px;}
   .v4-ficha-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;
     padding-top:8px;border-top:1px solid var(--line-soft);position:relative;}

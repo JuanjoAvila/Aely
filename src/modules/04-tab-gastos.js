@@ -1922,7 +1922,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Un mes cerrado: su total con la regla de la cifra y sin margen (no hay límite del pasado).
       const mode=monthSummary.mode, m=cifra.months[catsYm]||{sp:0,inc:0}, v=gastosValor(m,mode), es=gastosEntraSale(m);
       top={n:mode==="net"?Math.abs(v):v, favor:gxCifraOk(v)&&Math.round(v*100)<0, ym:catsYm, pre:tf("gv5_cats_pre",{period:cab.etiquetaMes(catsYm)}),
-        sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(es.sale),i:gxEur(es.entra)}):null};
+        // Vacía, no quitada, si el mes en curso la lleva: al pasar de uno a otro la fila de meses saltaba 19 px (26/12/2026).
+        sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(es.sale),i:gxEur(es.entra)}):(cab.pres||cab.top).sub!=null?"":null};
     } else if(seccVista==="cats"){
       const per=preset==="months"?monthLong(mad.m-1):preset==="cycle"&&!cicloPas?t("g_cycle"):monthSummary.periodLabel;
       const r=gxCifraOk(monthSummary.remaining)?monthSummary.remaining:null, x=r==null?null:Math.abs(r)<1?eur(Math.abs(r)):eur0(Math.abs(r));
@@ -3438,7 +3439,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
             return React.createElement("button",{key:p[0],type:"button",role:"radio","aria-checked":on,className:"gx-periodo-op"+(on?" on":""),
               "data-periodo":p[0],onClick:function(){ setPreset(p[0]); }}, t(p[1]));
           })),
-        periodoExtra && React.createElement("div",{className:"gx-periodo-extra"},periodoExtra),
+        React.createElement(Acomoda,null,periodoExtra && React.createElement("div",{className:"gx-periodo-extra"},periodoExtra)),
         /* QUÉ CONTAR: los tres cajones que separan lo que cuenta de lo que no («hay bastante caos
            entre gastos que cuentan, ingresos y movimientos que no cuentan»). Ninguno marcado = todo,
            como antes con el chip «Todo», que el diseño quita porque decía lo mismo que no marcar.
@@ -3745,7 +3746,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     parDerivado&&!nomDicha&&React.createElement("div",{className:"hint","data-testid":"exp-traspaso-derivado"},t(dividendo?"f_dividendo":"f_traspaso_derivado")),
     parDerivado&&noEsTraspaso&&nomEs!=="nq_f_e"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",style:{marginBottom:16},onClick:function(){ noEsTraspaso(exp); }},t(dividendo?"f_dividendo_no":"f_traspaso_no")),
     dividendoOfrece&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-dividendo-si",style:{marginBottom:16},onClick:function(){ setCat(exp,"inversion",true); }},t("f_dividendo_si")),
-    calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
+    React.createElement(Pliega,{open:calOpen},React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }})),
     duplicate,paired,reciboAviso,
     // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
     exp.amount<0&&setApp&&convivenciaDe(state)&&React.createElement(AporteHogarAviso,{state:state,set:setApp,ex:exp,showToast:showToast}),

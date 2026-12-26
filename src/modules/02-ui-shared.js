@@ -1027,17 +1027,26 @@ function mcBindEdgeHaptics(root, blocked){
      Plan corta la propagación de su touchmove (para que el swipe de pestañas no se lo quede) y
      el tirón contra el borde nunca llegaba aquí; la llegada sí, porque esa va por `scroll`. Lo
      que vive bajo [data-edge-capture] se mira en la fase de captura, antes de que Plan lo corte. */
-  const moveCapture=function(e){
-    if(!e.target||!e.target.closest||!e.target.closest("[data-edge-capture]")) return;
-    e.mcEdgeSeen=true; move(e);
+  /* Las hojas cortan sus toques igual (que el swipe de pestañas no se los quede): allí el arrastre no se veía y empujar abajo
+     no vibraba nunca; con poco recorrido («Nueva meta», 29 px), ni llegar (barrido del 26/12/2026). */
+  const HOJA=".v4-sheet,.bx-sheet,.mc-panel";
+  const cerca=function(e,sel){ return e.target&&e.target.closest?e.target.closest(sel):null; };
+  const startCapture=function(e){
+    const hoja=cerca(e,HOJA);
+    if(!hoja) return;
+    e.mcEdgeSeen=true; start(e);
+    if(g&&!hoja.contains(g.el)) g=null;                   // cabe entera: lo que se desliza es lo de detrás
+    // Tirar hacia abajo desde arriba del todo es bajar la hoja, no un choque.
+    if(g&&!hoja.matches(".mc-panel")) g.segPull=true;
   };
+  const startBubble=function(e){ if(!e.mcEdgeSeen) start(e); };
+  const moveCapture=function(e){ if(cerca(e,"[data-edge-capture],"+HOJA)){ e.mcEdgeSeen=true; move(e); } };
   const moveBubble=function(e){ if(!e.mcEdgeSeen) move(e); };
-  root.addEventListener("touchmove",moveCapture,{passive:true,capture:true});
-  const listeners={touchstart:start,touchmove:moveBubble,touchend:suelta,touchcancel:suelta,visibilitychange:end};
-  Object.keys(listeners).forEach(function(type){ root.addEventListener(type,listeners[type],{passive:true}); });
   // scroll no burbujea: captura también las llegadas de inercia después del touchend.
-  root.addEventListener("scroll",scroll,{passive:true,capture:true});
-  return function(){ end(); states=new WeakMap(); root.removeEventListener("scroll",scroll,true); root.removeEventListener("touchmove",moveCapture,true); Object.keys(listeners).forEach(function(type){ root.removeEventListener(type,listeners[type]); }); };
+  const captura={touchstart:startCapture,touchmove:moveCapture,touchend:suelta,touchcancel:suelta,scroll:scroll};
+  const burbuja={touchstart:startBubble,touchmove:moveBubble,visibilitychange:end};
+  [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.addEventListener(type,l[0][type],{passive:true,capture:l[1]}); }); });
+  return function(){ end(); states=new WeakMap(); [[captura,true],[burbuja,false]].forEach(function(l){ Object.keys(l[0]).forEach(function(type){ root.removeEventListener(type,l[0][type],l[1]); }); }); };
 }
 // Un solo objetivo: cambiar esta línea selecciona otra animación sin multiplicar disparos.
 const MC_INICIO_HAPTIC={selector:".v42-cycle-draw",animation:"v42-cycle-draw"};
@@ -2776,7 +2785,8 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
+    // De cuatro a seis semanas: al pasar de mes, la fila que sobra o falta se acomoda.
+    React.createElement(Acomoda,null,React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d), fuera=!!(min&&iso<min);
@@ -2786,7 +2796,7 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
           className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
           onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
-    ),
+    )),
     React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
@@ -3333,6 +3343,50 @@ function useDespliegue(open){
   },[open]);
   return {vivo:vivo, dentro:dentro};
 }
+/* Lo que aparece o se va con la pantalla ya quieta (un calendario, un campo más). A pelo, la hoja entera saltaba su alto de un
+   fotograma a otro (218 px al abrir la fecha de Apuntar; barrido del 26/12/2026): así crece y se encoge, y mientras se va sigue
+   pintando lo último que hubo. Leer el alto fija el punto de partida y arranca en este mismo fotograma: esperando dos, como
+   `useDespliegue`, lo que se cierra a la vez ya se había movido y la hoja bajaba para volver a subir. */
+function Pliega(p){
+  const open=p.open!=null?!!p.open:!!p.children, ref=useRef(null), ultimo=useRef(null);
+  const [vivo,setVivo]=useState(open), [dentro,setDentro]=useState(open);
+  if(p.children) ultimo.current=p.children;
+  useLayoutEffect(function(){
+    if(open){ if(ref.current) void ref.current.offsetHeight; setVivo(true); setDentro(true); return undefined; }
+    setDentro(false);
+    const tm=setTimeout(function(){ setVivo(false); },mcReduced()?0:300);
+    return function(){ clearTimeout(tm); };
+  },[open]);
+  // `hueco`: el `gap` de la lista donde va, que también se pliega.
+  const hueco=p.hueco||0, que=hueco?React.createElement("div",{style:{paddingTop:hueco}},ultimo.current):ultimo.current;
+  return (open||vivo)&&ultimo.current ? React.createElement("div",{ref:ref,className:"v4-ficha-fold"+(open&&dentro?" open":""),style:{marginTop:-hueco}},
+    React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
+}
+/* Lo que cambia de alto con la pantalla ya quieta (otra cosa en el mismo sitio, una fila más): el hueco crece o se encoge en
+   260 ms en vez de saltar. Lo de dentro mide lo suyo desde el primer fotograma, que es lo que leen las medidas de la hoja. Una
+   dentro de otra (el calendario del rango, en Filtros): la de fuera sigue a la que ya se mueve, no la persigue. No vale para lo
+   que anima su alto por dentro de otra manera. */
+function Acomoda(p){
+  const ref=useRef(null);
+  useLayoutEffect(function(){
+    const el=ref.current, dentro=el.firstElementChild, alto=function(x){ return parseFloat(getComputedStyle(x).height)||0; };
+    if(!window.ResizeObserver||!el.animate) return undefined;
+    let ultimo=null, anima=null;
+    const ro=new ResizeObserver(function(){
+      const hoy=alto(dentro), antes=anima?alto(el):ultimo;
+      if(hoy===ultimo) return;
+      ultimo=el.getClientRects().length?hoy:null; // escondida no cuenta: al volver a verse no se despliega
+      if(antes===null||ultimo===null||mcReduced()||dentro.querySelector(".acomoda")) return;
+      if(anima) anima.cancel();
+      el.className="acomoda"; // recorta por abajo mientras dura (shell.html)
+      anima=el.animate([{height:antes+"px"},{height:hoy+"px"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
+      anima.onfinish=function(){ anima=null; el.className=""; };
+    });
+    ro.observe(dentro);
+    return function(){ ro.disconnect(); };
+  },[]);
+  return React.createElement("div",{ref:ref},React.createElement("div",{style:{display:"flow-root"}},p.children));
+}
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
@@ -3562,7 +3616,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   };
   /* `catsIngreso`: la ficha de un ingreso YA apuntado también deja cambiar la categoría (22/12/2026: lo
      que llegaba del banco como ingreso no había forma de sacarlo de ahí). En Apuntar sigue sin salir. */
-  const catsBlock=(!isIn||catsIngreso) && React.createElement(React.Fragment,{key:"cats"},
+  const catsBlock=React.createElement(Acomoda,{key:"cats"},(!isIn||catsIngreso) && React.createElement(React.Fragment,null,
     /* Sin sitio para ninguna fila, la cabecera ES la elegida, y toda la línea abre el selector. Sin
        «CATEGORÍA ·» delante: el icono y el nombre ya lo dicen, y así «Inteligencia artificial» cabe
        entera a 360 (crítico de la v4). */
@@ -3587,7 +3641,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
         return React.createElement("button",{key:k||"_",type:"button",className:"v4-chip"+(on?" on":""),"aria-pressed":on,
             "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
             onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
-      })));
+      }))));
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),
         "data-testid":testPrefix||"expense-ficha","data-kb":kb?"1":null,ref:bodyRef,
