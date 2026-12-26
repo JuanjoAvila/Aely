@@ -102,14 +102,6 @@ t("fuente: las cinco escrituras van por expenseCloudEq (rama id/attrs)", () => {
       chunk += core.slice(start,end);
     }
     assert.match(chunk, /expenseCloudEq\(/, n + " debe filtrar con expenseCloudEq");
-    // `deleteExpense` admite además la fila leída: solo ESTRECHA lo que ya filtró expenseCloudEq por id
-    // (no borrar la que otro móvil cambió entre la lectura y el borrado, 22/12/2026).
-    if (n === "deleteExpense") {
-      const extra = /if\(fila\) q=q\.eq\("fecha",fila\.fecha\)\.eq\("importe",fila\.importe\)\.eq\("comercio",fila\.comercio\);/;
-      assert.match(chunk, extra, "la comprobación de la fila solo va cuando se pasa");
-      assert.ok(chunk.indexOf("expenseCloudEq(") < chunk.search(extra), "la identidad va primero");
-      chunk = chunk.replace(extra, "");
-    }
     assert.doesNotMatch(
       chunk,
       /\.eq\(['"]fecha['"]/,

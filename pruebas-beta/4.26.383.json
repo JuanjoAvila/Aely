@@ -1,0 +1,39 @@
+{
+  "que": "Corregir un gasto es un solo cambio en la nube y ningún móvil deja de verlo",
+  "e2e": [
+    "gastos-update-nube",
+    "dos-moviles-relojes",
+    "subida-limite",
+    "gastos-renombrar-sin-parpadeo",
+    "gastos-transfer-rename-offline",
+    "fin04-rename-note-ack",
+    "inc1710-reload-fallback-delay",
+    "modo-pruebas",
+    "sync-pull-refresco",
+    "revisar-beta",
+    "smoke",
+    "csp"
+  ],
+  "node": [
+    "check-syntax",
+    "gastos-relojes",
+    "gastos-update-nube",
+    "versiones-gasto",
+    "merge-expenses-cloud",
+    "expense-id-cloud",
+    "expense-transfer-rename",
+    "fin19-r8-ficha-income",
+    "recibos-bajas-y-union",
+    "subida-repite",
+    "security",
+    "i18n-keys",
+    "i18n-bundle",
+    "huella-bundle",
+    "release-notes-max",
+    "relevant-tests",
+    "docs-frescura",
+    "auth-disposal",
+    "auth-disposal-fit",
+    "presupuesto-rendimiento"
+  ]
+}
