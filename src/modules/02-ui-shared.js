@@ -1617,7 +1617,7 @@ function netWorthSeries(state, options){
       // efectivo con un cierre de hace dos semanas recortaba toda la serie a esa fecha (13/10).
       // Los cierres guardan el saldo entero: pesan la misma parte que el de hoy.
       const part=shares[i]===1?points:points.map(function(p){ return Object.assign({},p,{value:p.value*shares[i]}); });
-      manual.push({kind:"manual",value:values[i],points:part,before:part.length?part[0].value:0});
+      manual.push({kind:"manual",cash:cash,share:shares[i],value:values[i],points:part,before:part.length?part[0].value:0});
       if(points.length) gaps.push({day:points[0].day,kind:"manual",name:r.item.name||bank,constant:true,prior:true});
     }
     if(points.length&&(!first||points[0].day<first)) first=points[0].day;
@@ -1648,6 +1648,33 @@ function netWorthSeries(state, options){
     return /\byo mismo\b|\bmismo titular\b|\bcuenta propia\b/.test(text)||holder.length>=2&&holder.filter(function(w){ return text.indexOf(" "+w+" ")>=0; }).length>=2;
   };
   const daily={},contribs=[],hasCash=rows.some(r=>isEfectivoEnt(r.item));
+  /* EL CAJERO CON SOBRE (26/12/2026). La retirada no movía el pasado del banco aunque los cierres del sobre ya dijeran
+     que antes tenía menos: sacar 100 € bajaba 100 € todos los días de atrás. Ahora sale del banco (`sale`) el día en que
+     el sobre sube con ella, a tres días como mucho. Si el sobre no sube, no se sabe dónde están esos billetes y sigue
+     neutra, como siempre. */
+  if(hasCash){
+    const hoy=Date.parse(today)/864e5,subidas=[];
+    manual.filter(m=>m.cash).forEach(function(m){
+      m.points.filter(p=>p.day<today).concat({day:today,value:m.value}).forEach(function(p,i,l){
+        if(i&&p.value>l[i-1].value) subidas.push({m:m,day:p.day,civil:Date.parse(p.day)/864e5,room:Math.round((p.value-l[i-1].value)*100)});
+      });
+    });
+    const saques=entries.filter(r=>r.atm&&!r.ownTransfer&&flowBanks[r.bank]&&!isEfectivoEnt(r.bank)).sort((a,b)=>b.ms-a.ms);
+    // El «Cajero» del botón y la fila que luego trae el banco son la misma retirada: cuenta la del banco, el día del botón.
+    saques.filter(r=>isManualExpenseSource(r.expense.source)).forEach(function(r){
+      const b=saques.filter(x=>esFilaDeBanco(x.expense)&&!x.boton&&x.bank===r.bank&&x.expense.amount===r.expense.amount&&Math.abs(x.civil-r.civil)<=7)
+        .sort((x,y)=>Math.abs(x.civil-r.civil)-Math.abs(y.civil-r.civil))[0];
+      if(b) b.boton=r;
+      // Sin fila en una semana, el banco no la restó.
+      r.sobra=!!b||hoy-r.civil>7&&byBank[r.bank].some(x=>x.r.kind==="ob"||x.r.item.bankIban||x.r.item.bankUid);
+    });
+    saques.forEach(function(r){
+      const dia=(r.boton||r).civil,k=!r.sobra&&subidas.filter(x=>x.room*2>=r.cents&&Math.abs(x.civil-dia)<=TRASPASO_VENTANA_DIAS).sort((x,y)=>Math.abs(x.civil-dia)-Math.abs(y.civil-dia))[0];
+      if(!k) return;
+      r.sale=k.day;k.room-=r.cents;
+      if(k.day===today) k.m.saque=(k.m.saque||0)+Math.round(r.expense.amount*100*k.m.share);
+    });
+  }
   entries.forEach(function(row){
     const e=row.expense,day=row.day;
     // Un cierre manual ya recoge su pata: sólo dos cuentas reconstruidas por flujos
@@ -1663,6 +1690,7 @@ function netWorthSeries(state, options){
     // elegida en Gastos no acredita que otra cuenta haya recibido esos billetes (14/10).
     if(!row.ownTransfer&&row.atm){
       if(!hasCash) daily[day]=(daily[day]||0)-row.cents;
+      else if(row.sale) daily[row.sale]=(daily[row.sale]||0)-row.cents;
       return;
     }
     const text=String(e.merchant||"").toLowerCase(),target=e.toBank||e.to||e.counterpartyBank,transfer=e.category==="traspaso";
@@ -1794,7 +1822,7 @@ function netWorthSeries(state, options){
     // hoy y se ve entero. Los cierres de una cuenta manual se apuntan cada vez que se abre Cartera,
     // cambie o no: el de hoy no dice cuándo cambió.
     const past=s.points.filter(function(p){ return p.day<today; }).pop(), dated=s.kind==="asset"&&s.points.some(function(p){ return p.day===today; });
-    s.bridge=past&&!dated?gapOf(past.day,Math.round(past.value*100),Math.round(s.value*100)):null;
+    s.bridge=past&&!dated?gapOf(past.day,Math.round(past.value*100)+(s.saque||0),Math.round(s.value*100)):null;
     if(s.bridge){ s.bridge.kind=s.kind;bridges.push(s.bridge); }
   });
   bridges.forEach(function(b){ gaps.push({kind:"bridge",of:b.kind,day:b.from}); });
