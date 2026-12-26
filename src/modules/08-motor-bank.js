@@ -5264,11 +5264,11 @@ const DEUDA_TRAMITE=listaDePalabras("prestamo prestamos cuota cuotas adeudo adeu
   "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion banco cuenta cta transferencia");
 const DEUDA_FINANCIADO=listaDePalabras("sintetico sintetica otro otra otros otras compra coche moto casa piso hipoteca vivienda muebles reforma estudios");
 // Lo que cuelga del nombre de una empresa sin cambiar quién es: forma jurídica («S.A.U.» llega como «s a u»), país, número, el «R/» de recibo.
-const DEUDA_COLETILLA_RE=/^(sau?|slu?|efc|consumer|[aceflnrsu]|del?|por|ref|bank|sucursal|en|es|espana|spain|\d{5,})$/;
+const DEUDA_COLETILLA_RE=/^(sau?|slu?|efc|[aceflnrsu]|del?|por|ref|bank|sucursal|en|es|espana|spain|\d{5,})$/;
 // Solo prestan: su nombre ya dice que el cargo es una financiación. Ni bancos (también son una ciudad o un seguro) ni PayPal (cobra por otros).
 const DEUDA_FINANCIERA_RE=/^(cetelem|cofidis|wizink|sequra|klarna|oney)$/;
-// Con las abreviaturas del banco, «PTMO» y «RCBO.». El «R/» no: «R. FARMACIA ROBLE» es una tienda.
-const DEUDA_LO_DICE_RE=/\b(prest(amo|ec)|ptmos?\b|rcbos?\b|[cq]uota|hipotec|financ|deudas?\b|plazos?\b|mensualidad|transf(er|\b)|traspaso|bizum|amortiz|credit(o?s?)\b)/;
+// Con las abreviaturas del banco, «PTMO» y «RCBO.», y «EFC», que solo lo lleva una financiera. El «R/» no: «R. FARMACIA ROBLE» es una tienda.
+const DEUDA_LO_DICE_RE=/\b(prest(amo|ec)|ptmos?\b|rcbos?\b|efc\b|[cq]uota|hipotec|financ|deudas?\b|plazos?\b|mensualidad|transf(er|\b)|traspaso|bizum|amortiz|credit(o?s?)\b)/;
 /* ¿Qué más dice, aparte del nombre, que `e` es de la deuda `d`? `clave`: las palabras de quién cobra, que ya
    están todas en el cargo. Vale una de estas: comparten dos palabras; quien cobra es una financiera; el cargo dice
    préstamo, cuota, recibo… (o es una transferencia o un bizum: no es un comercio); el cargo se llama
