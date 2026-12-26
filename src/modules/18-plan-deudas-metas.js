@@ -294,8 +294,11 @@ function rptPie(principal,onEditar,onEliminar){
 function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
 // Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
 function debtSaldoLeido(raw){
-  const s=String(raw==null?"":raw).trim(), miles=/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s)?/\./g:/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(s)?/,/g:null;
-  const n=Math.round(planEditNumber(miles?s.replace(miles,""):s)*100)/100;
+  const s=String(raw==null?"":raw).replace(/[\s€]/g,"");
+  // Tres cifras tras un punto o una coma son miles: «88.339» se guardaba como 88,34 (revisión externa 26/12/2026).
+  const m=/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,2}))?$/.exec(s);
+  if(!m&&!/^\d*(?:[.,]\d{0,2})?$/.test(s)) return null;
+  const n=Math.round(planEditNumber(m?m[1].replace(/[.,]/g,"")+"."+(m[3]||"0"):s)*100)/100;
   return n>0?n:null;
 }
 // La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
