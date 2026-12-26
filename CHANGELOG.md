@@ -1,3 +1,11 @@
+## [4.26.389] — 2026-12-26 · Candidata de beta: pasar de pestaña ya no tiembla y bajar en Suscripciones vibra desde la primera vez
+
+- **Temblor al pasar de pestaña** (11): el muelle se cortaba a medio píxel CSS y `offsetWidth` redondeaba el ancho, así que el carrusel paraba corrido y la página fija lo corregía de golpe (4 puntos reales, medido en vídeo). El ancho lleva ya decimales y la cola avanza de punto en punto. Al soltar, el muelle salía de donde estaba el dedo y no de lo último pintado: un paso corto y luego un acelerón. Sale de lo pintado y acelera ×1,3 por fotograma como mucho.
+- **Primera bajada en Suscripciones** (02): el borde calla 450 ms tras el toque de cambiar de sección, y quien bajaba nada más entrar llegaba al final a los 330-440 ms, sin vibración y con el borde dado por avisado. Manda el arrastre: si el dedo empieza después del cambio, su llegada, o la de su inercia, suena una vez, aunque cambie el alto de la lista.
+- **No cambia**: la página sigue al dedo igual que antes, el muelle de iOS, y la fuerza y la duración de la vibración. Cambiar de sección tirando y tocar un día siguen dando un solo toque.
+- **Pruebas**: `carrusel-sin-temblor` y `gastos-subs-borde`, rojas con el código de la 4.26.387.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.388] — 2026-12-26 · Candidata de beta: los pasos para conectar CaixaBank desde un móvil
 
 - **Causa**: la página de CaixaBank abre la app del banco y, al volver a la web, el banco enseña la página bloqueada. Medido en Android 17 con Chrome 149: quitar los enlaces de la app no basta y «Sitio para ordenador» tampoco; hacen falta las dos cosas, y la segunda puesta antes y en la web del banco, porque Chrome la guarda por sitio.
