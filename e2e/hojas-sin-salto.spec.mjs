@@ -127,6 +127,21 @@ test("Categorías: al elegir un mes cerrado, la fila de meses no se mueve", asyn
   await expect(root.getByTestId("gastos-desglose")).toHaveText("");
 });
 
+test("Metas: el icono de una nueva y las cuentas del colchón", async ({ page }) => {
+  await abre(page, "plan");
+  await page.locator('.v4-seg-btn[data-seg="metas"]:visible').click();
+  await page.locator('[data-act="mb-open"]:visible').first().click();
+  const colchon = page.locator(".v4-sheet.rpt-sheet");
+  await lista(page, colchon);
+  suave(await sigue(page, colchon, () => colchon.locator(".mb-chk", { hasText: "Cuenta corriente" }).click()), "marcar una cuenta");
+  await page.goBack();
+  await expect(colchon).toHaveCount(0);
+  await page.locator('[data-act="goal-new"]:visible').first().click();
+  const nueva = page.locator(".v4-sheet.rp4");
+  await lista(page, nueva);
+  suave(await sigue(page, nueva.locator(".pr6-more"), () => nueva.locator(".rpa-emo").click()), "elegir icono");
+});
+
 test("Cartera: esconder la liquidez y renombrar una cuenta", async ({ page }) => {
   await abre(page, "cartera");
   const pag = page.locator(".page-scroll-host");

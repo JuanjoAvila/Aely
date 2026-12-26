@@ -582,11 +582,12 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
     state&&!metaFormCumplida(form)&&React.createElement(RptRestarHoja,{state:state,on:form.restarPres===true,
       sub:(function(){ const m=planEditNumber(form.monthly,true); return m>0?tf("rpt_resta_s",{x:rptC(Math.round(m*100))}):t("rpt_m_sin_ritmo"); })(),
       onToggle:function(){ set1({restarPres:!(form.restarPres===true)}); }}),
-    emoOpen&&React.createElement("div",{className:"emoji-pick"},emojis.map(function(e){
+    React.createElement(Pliega,{hueco:14},emoOpen&&React.createElement("div",{className:"emoji-pick"},emojis.map(function(e){
       return React.createElement("button",{key:e,type:"button",className:form.emoji===e?"on":"","aria-pressed":form.emoji===e,onClick:function(){ set1({emoji:e}); setEmoOpen(false); }},e);
-    })),
-    dlCal&&React.createElement(McCal,{soloMes:true,value:form.deadline?form.deadline+"-01":"",onPick:function(iso){ set1({deadline:String(iso).slice(0,7)}); setDlCal(false); }}),
-    dlCal&&form.deadline&&React.createElement("button",{type:"button",className:"v4-chip",style:{alignSelf:"flex-start"},onClick:function(){ set1({deadline:""}); setDlCal(false); }},t("gl_deadline_none")));
+    }))),
+    React.createElement(Pliega,{hueco:14},dlCal&&React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:14}},
+      React.createElement(McCal,{soloMes:true,value:form.deadline?form.deadline+"-01":"",onPick:function(iso){ set1({deadline:String(iso).slice(0,7)}); setDlCal(false); }}),
+      form.deadline&&React.createElement("button",{type:"button",className:"v4-chip",style:{alignSelf:"flex-start"},onClick:function(){ set1({deadline:""}); setDlCal(false); }},t("gl_deadline_none")))));
 }
 /* Las reglas de reserva de UNA meta según el interruptor de su hoja (las que ya guardaba la tarjeta «Ahorro mensual»; el motor
    es el de siempre: `addReservaRule`/`editReservaRule`/`removeReservaRule`). Encendido sin reglas = una mensual de importe fijo
