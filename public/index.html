@@ -37585,7 +37585,8 @@ function planReparto(state, o){
         if(e.amount<=-200&&e.category!=="bizum"&&esNomina(e,flows)) nominaLlego=true;
       }else{
         const nom=e.amount<=-200&&esNomina(e,flows);
-        if(nom||!repEsDevolucion(e)) entra+=c;
+        // La comisión que el banco devuelve, con la misma función que Inicio y Gastos: aquí seguía sumando en «Entran» (26/12/2026).
+        if(nom||!repEsDevolucion(e)&&!deshaceCargoQueNoCuenta(e,state)) entra+=c;
         if(nom) nominaLlego=true;
       }
       return;
@@ -40274,7 +40275,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="8bad661154b3d568848579fd16820bb88db461c15a9647695e8002e6c0e5d725";
+var _rnSha="0d2430b21a0bb048246a3555b3c621c907b8ea5acb43d371a42790c2fe8d8b52";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40347,7 +40348,8 @@ function WhatsNew({onClose, showToast, set, state}){
   const [todas,setNotes]=useState(function(){ return (RELEASE_NOTES||[]).slice(); });
   // Una nota con `resume` ya cuenta en pocas líneas todo lo que hay desde esa versión: las de en medio no llegaron a
   // producción y saldrían doce tarjetas repitiendo lo mismo (24/12/2026). Siguen en el fichero para el panel de pruebas.
-  const notes=todas.filter(function(r,i){ return !i||!todas[0].resume||!mcIsNewer(r.v,todas[0].resume); });
+  // Vale aunque encima haya notas más nuevas: con la 4.26.365 volvían a salir las diez (26/12/2026).
+  const notes=todas.filter(function(r){ return !todas.some(function(s){ return s.resume&&mcIsNewer(s.v,r.v)&&mcIsNewer(r.v,s.resume); }); });
   const [openV,setOpenV]=useState(null);
   useEffect(function(){
     var alive=true;

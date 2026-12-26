@@ -5,6 +5,7 @@
 // Nombres, importes e identificadores inventados.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 const source=file=>fs.readFileSync(new URL("../"+file,import.meta.url),"utf8").replaceAll("\r\n","\n");
@@ -115,5 +116,24 @@ caso("con una compra igual que sí contó, la devolución sigue restando aunque 
 });
 caso("en el mes natural nada cambia: el otro banco ya no contaba",()=>{
   const r=mira([NOM,CENA,COBRO,VUELTA],false); assert.equal(r.quedan,492); assert.deepEqual([...r.fuera],[]);
+});
+/* TODAS LAS PANTALLAS A LA VEZ (auditor, 26/12/2026): Inicio y Gastos quitaban la devolución y el Plan la seguía sumando en
+   «Entran»; con el límite agotado, la despensa ofrecía usar ese dinero. Con el par o sin él tiene que salir todo igual. */
+vm.runInContext(source("src/lazy/despensa-oferta.js")+";this.despensaGuardado=despensaGuardado;this.despensaOferta=despensaOferta;",c);
+const todo=(expenses,ciclo)=>{
+  const s=estado(expenses,ciclo), r=c.planReparto(s,{nowMs:AHORA}), m=c.dashboardBudgetStats(s), n=c.monthBudgetStats(s), o=c.despensaOferta(s,AHORA);
+  assert.equal(r.contra,Math.round(m.against*100),"el Plan y el límite de Inicio miran lo mismo");
+  return JSON.stringify({entra:r.entra,gastado:r.gastado,contra:r.contra,libre:r.libre,previsto:r.previsto,quedan:m.remaining,neto:n.spent-n.income,widget:n.against,despensa:o&&o.c,trozos:r.trozos});
+};
+caso("con el par o sin él, Inicio, Gastos, Plan, despensa y widget dan lo mismo",()=>{
+  const resto=(x)=>x?[fila("resto","bancod","2026-12-25T13:00:00.000Z",x,"Tienda Grande","compras")]:[];
+  let ofertas=0;
+  // Hoy, gastado justo lo que queda, y 20 más.
+  for(const x of [0,492,512]) for(const ciclo of [true,false]) for(const dice of ["Bonific. Comision Mant. Cuenta","Extorno comision","Devolucion comisiones","Retrocesion comision cuenta","Anulacion comision"]){
+    const sin=todo([NOM,CENA,...resto(x)],ciclo), con=todo([NOM,CENA,...resto(x),COBRO,Object.assign({},VUELTA,{merchant:dice,obName:dice})],ciclo);
+    assert.equal(con,sin,dice+", gastando "+x+(ciclo?", en el ciclo":", en el mes"));
+    if(JSON.parse(sin).despensa>0) ofertas++;
+  }
+  assert.ok(ofertas>0,"la despensa llegó a ofrecer algo: si no, no se estaba mirando");
 });
 console.log("devolucion-de-cargo-que-no-cuenta: "+n+" casos OK");

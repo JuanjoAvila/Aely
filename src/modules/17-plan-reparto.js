@@ -229,7 +229,8 @@ function planReparto(state, o){
         if(e.amount<=-200&&e.category!=="bizum"&&esNomina(e,flows)) nominaLlego=true;
       }else{
         const nom=e.amount<=-200&&esNomina(e,flows);
-        if(nom||!repEsDevolucion(e)) entra+=c;
+        // La comisión que el banco devuelve, con la misma función que Inicio y Gastos: aquí seguía sumando en «Entran» (26/12/2026).
+        if(nom||!repEsDevolucion(e)&&!deshaceCargoQueNoCuenta(e,state)) entra+=c;
         if(nom) nominaLlego=true;
       }
       return;

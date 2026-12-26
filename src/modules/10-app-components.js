@@ -1395,7 +1395,8 @@ function WhatsNew({onClose, showToast, set, state}){
   const [todas,setNotes]=useState(function(){ return (RELEASE_NOTES||[]).slice(); });
   // Una nota con `resume` ya cuenta en pocas líneas todo lo que hay desde esa versión: las de en medio no llegaron a
   // producción y saldrían doce tarjetas repitiendo lo mismo (24/12/2026). Siguen en el fichero para el panel de pruebas.
-  const notes=todas.filter(function(r,i){ return !i||!todas[0].resume||!mcIsNewer(r.v,todas[0].resume); });
+  // Vale aunque encima haya notas más nuevas: con la 4.26.365 volvían a salir las diez (26/12/2026).
+  const notes=todas.filter(function(r){ return !todas.some(function(s){ return s.resume&&mcIsNewer(s.v,r.v)&&mcIsNewer(r.v,s.resume); }); });
   const [openV,setOpenV]=useState(null);
   useEffect(function(){
     var alive=true;
