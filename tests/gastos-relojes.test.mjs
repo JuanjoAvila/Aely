@@ -30,7 +30,7 @@ function mundo(filaMas) {
   function movil(desfase, gastoMas, anterior) {
     const m = { desfase, red: true, ctx: null, cola: { pend: [], fin: Promise.resolve() } };
     const caido = { data: null, error: { message: "TypeError: Failed to fetch" } };
-    const sb = { auth: { getSession: async () => ({ data: { session: m.fuera ? null : { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
+    const sb = { auth: { getSession: async () => m.caduca && !m.red ? { data: { session: null }, error: caido.error } : ({ data: { session: m.fuera ? null : { user: { id: "owner" }, expires_at: 9e12 } }, error: null }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; } },
       from(tabla) {
         const f = []; let op = "select", body = null;
         const casa = (r) => f.every(([k, v]) => v === null ? r[k] == null : k === "fecha" ? micros(r[k]) === micros(v) : k === "importe" ? Number(r[k]) === Number(v) : String(r[k]) === String(v));
@@ -41,6 +41,8 @@ function mundo(filaMas) {
             if (!m.red) return copy(caido);
             if (tabla === "app_state") return { data: { data: copy(nube.estado), updated_at: iso() }, error: null };
             if (tabla !== "expenses") return { data: [], error: null };
+            // `m.pierde`: esa escritura tarda dos segundos, se escribe y la respuesta no llega; con "y cae", la red tampoco vuelve.
+            if (m.pierde && (op === "update" || op === "upsert")) { const cae = m.pierde === "y cae"; m.pierde = null; nube.t += 2000; return q.then(() => { m.red = !cae; return copy(caido); }); }
             const hit = nube.rows.filter(casa);
             if (op === "delete") nube.rows = nube.rows.filter((r) => !hit.includes(r));
             if (op === "update") { if (hit.some((r) => ocupa(Object.assign({}, r, body), r))) return { data: null, error: { code: "23505", message: "duplicate key" } }; hit.forEach((r) => enPg(Object.assign(r, copy(body), body.created_at === "now" ? { created_at: iso() } : {}))); }
@@ -219,25 +221,46 @@ for (const cambio of [12, T19]) for (const cierra of [false, true]) {
 }
 
 /* OTRO MÓVIL LE CAMBIÓ EL NOMBRE Y ESTE, SIN HABERLO LEÍDO, LE CORRIGE EL DÍA O EL IMPORTE. La corrección se
- * descartaba porque la fila ya no se llamaba igual: con cuenta, el gasto desaparecía de los demás móviles. */
+ * descartaba porque la fila ya no se llamaba igual: con cuenta, el gasto desaparecía de los demás móviles. Llega siempre,
+ * y con el nombre del que corrige, como cuando se borraba y se daba de alta. */
 const CARGOS = { "del banco con cuenta": [{ source: FUENTE(), ob_name: "Panaderia" }, Object.assign({ obName: "Panaderia" }, DE_BANCO)],
   "del banco sin cuenta": [{ source: "ob:caixa", ob_name: "Panaderia" }, { source: "ob", ent: "caixa", obName: "Panaderia" }],
   "de una notificación": [{ source: "macrodroid" }, { source: "macrodroid", ent: "trade_republic" }], "de Revolut": [{ source: "revolut" }, { source: "revolut" }], "a mano": [{}, {}] };
 const D18 = { date: "2026-12-18T00:00:00.000Z" }, corto = (imp, dia, nombre) => `${Number(imp)}@${String(dia).slice(8, 10)} ${nombre}`;
 const quedan = (w, ...moviles) => [w.nube.rows.map((r) => corto(r.importe, r.fecha, r.comercio)).join("+"), ...moviles.map((m) => m.vistos().map((e) => corto(e.amount, e.date, e.merchant)).join("+"))];
 const todos = (x, n) => Array(n).fill(x);
-for (const [que, [fila, gasto]] of Object.entries(CARGOS)) for (const [cambio, espera] of [[T19, "10@19 Lola"], [12, "12@20 Lola"]])
-  await test(`B renombra un gasto ${que} y A, sin haberlo leído, le corrige ${cambio === 12 ? "el importe" : "el día"}: quedan las dos cosas en todos`, async () => {
+for (const [que, [fila, gasto]] of Object.entries(CARGOS)) for (const [cambio, espera] of [[T19, "10@19 Panaderia"], [12, "12@20 Panaderia"]])
+  await test(`B renombra un gasto ${que} y A, sin haberlo leído, le corrige ${cambio === 12 ? "el importe" : "el día"}: queda la corrección, como entre dos anteriores`, async () => {
     for (const orden of ORDENES) for (const conRed of [true, false]) {
-      const w = mundo(fila), A = w.movil(0, gasto), B = w.movil(0, gasto); await asienta(w, A, B);
-      w.nube.t += 5 * MIN; await B.renombra("Lola"); await B.estado(); A.red = conRed; w.nube.t += 5 * MIN;
-      await A.corrige(cambio); w.nube.t += 30 * MIN; await A.vuelve(orden); await asienta(w, A, B);
-      const C = w.movil(0, gasto); await C.estado(); await C.lee();
-      // Límite, igual que en la versión anterior: a mano, quien lee la tabla antes de subir sube su gasto entero, con su nombre.
-      const nombre = que === "a mano" && !conRed && orden.startsWith("lee") ? espera.replace("Lola", "Panaderia") : espera;
-      assert.equal(quedan(w, A, B, C).join(" | "), todos(nombre, 4).join(" | "), orden + " A con red: " + conRed + " → " + quedan(w, A, B, C).join(" | "));
+      const hay = await comoAntes(async (a, b) => {
+        const w = mundo(fila), A = w.movil(0, gasto, a), B = w.movil(0, gasto, b); await asienta(w, A, B);
+        w.nube.t += 5 * MIN; await B.renombra("Lola"); await B.estado(); A.red = conRed; w.nube.t += 5 * MIN;
+        await A.corrige(cambio); w.nube.t += 30 * MIN; await A.vuelve(orden); await asienta(w, A, B);
+        const C = w.movil(0, gasto); await C.estado(); await C.lee(); return quedan(w, A, B, C);
+      }, orden + " A con red: " + conRed);
+      // Límite, igual que en la versión anterior: sin cuenta, un móvil puede enseñar además «10 Lola» junto a la corregida.
+      assert.deepEqual([hay[0], hay[3], ...hay.slice(1, 3).map((x) => x.split("+").find((y) => y === espera))], todos(espera, 4), orden + " A con red: " + conRed);
     }
   });
+
+/* RENOMBRAR SIN QUE LLEGUE A SUBIR, REABRIR Y VOLVER AL VALOR DE ANTES (25/12/2026). La segunda corrección no toca el nombre, y
+ * se dejaba el que tenía la nube: con el importe y el día del principio, la fila casaba con la retirada de la primera corrección
+ * y el gasto desaparecía de los dos móviles. */
+const NATIVO = { source: "native:trade_republic#eabc#t1797757200000#n1" };
+for (const [que, [fila, gasto]] of Object.entries(Object.assign({}, CARGOS, { "leído de la pantalla del banco": [NATIVO, NATIVO] })))
+  for (const [cambio, ida, vuelta] of [["importe", { amount: 12 }, { amount: 10 }], ["día", T19, { date: base.date }]])
+    await test(`renombrar un gasto ${que} y cambiarle el ${cambio} sin red, y después devolverlo: ${que === "del banco con cuenta" ? "acaba como entre dos anteriores" : "no desaparece y se llama como aquí"}`, async () => {
+      for (const orden of ORDENES) for (const como of ["reabre sin red", "reabre con red", "sesión sin renovar"]) {
+        const hay = await comoAntes(async (a, b) => {
+          const w = mundo(fila), A = w.movil(0, gasto, a), B = w.movil(0, gasto, b); await asienta(w, A, B);
+          A.red = false; A.caduca = como === "sesión sin renovar"; await A.corrige(Object.assign({ merchant: "Horno" }, ida)); if (!A.caduca) A.cierra();
+          w.nube.t += 30 * MIN; A.red = como !== "reabre sin red"; await A.corrige(vuelta); w.nube.t += MIN; await A.vuelve(orden); await B.vuelve(orden);
+          await asienta(w, A, B); return quedan(w, A, B);
+        }, orden + ", " + como);
+        // Límite, igual que en la versión anterior: con cuenta, la retirada del nombre del banco esconde el gasto en los móviles.
+        assert.deepEqual(que === "del banco con cuenta" ? hay.slice(0, 1) : hay, todos("10@20 Horno", que === "del banco con cuenta" ? 1 : 3), orden + ", " + como);
+      }
+    });
 
 /* LOS DOS CORRIGEN SIN RED COSAS DISTINTAS, gasto a gasto según de dónde vino. Del banco con cuenta, la versión anterior deja
  * en pantalla las dos: se mira la nube y el móvil que corrigió el último. */
@@ -339,22 +362,59 @@ function cadena(s) {
   for (let k = 0; k < n; k++) { if (k === n - 1) rnd(); ops.push({ q: de(["A", "B"]), v: de([{ amount: 10 }, { amount: 12 }, { amount: 15 }, { date: "2026-12-19T00:00:00.000Z" }, { date: "2026-12-20T09:00:00.000Z" }]), red: rnd() < 0.4, g: de([0.2, 1, 10]), cierra: rnd() < 0.3, vuelve: rnd() < 0.4, ord: de(V) }); }
   return { a, b, ops, primero: de(["A", "B"]), sin: de([1, 30, 1440]), orden: de(V) };
 }
+/* LA CORRECCIÓN SE ESCRIBE Y LA RESPUESTA SE PIERDE (25/12/2026). La cola se paraba ahí: la de detrás no subía y, si la app se
+ * cerraba, el otro móvil se quedaba sin el gasto. Y si mientras tanto otro lo devolvía a su valor, al volver se lo cambiaba otra vez. */
+for (const [detras, espera] of [[{ merchant: "Horno" }, "12@20 Horno"], [{ amount: 15 }, "15@20 Panaderia"], [{ amount: 10 }, "10@20 Panaderia"], [T19, "12@19 Panaderia"]])
+  await test(`se pierde la respuesta de una corrección con otra detrás (${espera}) y se cierra la app: llega la última`, async () => {
+    for (const orden of ORDENES) {
+      const hay = await comoAntes(async (a, b) => {
+        const w = mundo(), A = w.movil(0, null, a), B = w.movil(0, null, b); await asienta(w, A, B);
+        A.red = false; await A.corrige(12); w.nube.t += 10 * MIN; A.red = true; A.pierde = "una"; await A.corrige(detras); A.cierra();
+        w.nube.t += 10 * MIN; await B.vuelve(orden); await A.vuelve(orden); await asienta(w, A, B); return quedan(w, A, B);
+      }, orden);
+      assert.deepEqual(hay, todos(espera, 3), orden);
+    }
+  });
+for (const [que, ida, vuelta] of [["importe", { amount: 12 }, { amount: 10 }], ["día", T19, { date: base.date }]])
+  await test(`A corrige el ${que}, se pierde la respuesta y se queda sin red; B lo devuelve a como estaba: manda B`, async () => {
+    for (const orden of ORDENES) {
+      const hay = await comoAntes(async (a, b) => {
+        const w = mundo(), A = w.movil(0, null, a), B = w.movil(0, null, b); await asienta(w, A, B);
+        A.pierde = "y cae"; await A.corrige(ida); await A.estado(); w.nube.t += 10 * MIN; await B.vuelve(); w.nube.t += MIN; await B.corrige(vuelta); await B.estado();
+        w.nube.t += 10 * MIN; await A.vuelve(orden); await asienta(w, A, B); return quedan(w, A, B);
+      }, orden);
+      // Límite, igual que en la versión anterior: algún móvil puede no enseñarlo, o enseñar también lo de A.
+      assert.equal(hay[0], "10@20 Panaderia", orden);
+    }
+  });
+
+// Un móvil le cambia el nombre, casi siempre sin red y reabriendo la app antes de que suba, y él mismo corrige después; a veces, otra más en cualquiera de los dos.
+function cadenaNombre(s) {
+  let x = (s * 2654435761 + 54321) >>> 0; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }, de = (a) => a[Math.floor(rnd() * a.length)];
+  for (let k = 0; k < 9; k++) rnd();
+  const D = rnd() < 0.5 ? [0] : [-5, -2, 0, 2, 5], V = ["estado,sube,lee", "lee,estado,sube", "sube,lee,estado"], a = de(D), b = de(D), q = de(["A", "B"]), otro = q === "A" ? "B" : "A", cambio = de([{ amount: 12 }, T19]);
+  const op = (quien, v, red, cierra) => ({ q: quien, v, red: rnd() < red, g: de([0.2, 1, 10, 60]), cierra: rnd() < cierra, vuelve: rnd() < 0.2, ord: de(V) });
+  const ops = [op(q, Object.assign({ merchant: de(["Horno", "Tahona"]) }, rnd() < 0.8 ? cambio : {}), 0.15, 0.75), op(q, de([cambio.date ? { date: base.date } : { amount: 10 }, cambio.date ? { date: base.date } : { amount: 10 }, { amount: 15 }, { merchant: "Panaderia" }]), 0.5, 0.4)];
+  if (rnd() < 0.5) ops.push(op(de([q, otro]), de([{ amount: 10 }, { amount: 12 }, { date: base.date }, { merchant: "Panaderia" }, { merchant: "Horno", amount: 12 }]), 0.6, 0.4));
+  return { a, b, ops, cargo: de(Object.keys(CARGOS)), caduca: rnd() < 0.3, primero: de(["A", "B"]), sin: de([1, 30, 1440]), orden: de(V), pierde: rnd() < 0.3 && de(["una", "y cae"]) };
+}
 async function correCadena([va, vb], c) {
-  const w = mundo(), M = { A: w.movil(c.a * MIN, null, va), B: w.movil(c.b * MIN, null, vb) }; await asienta(w, M.A, M.B); let debe = null;
+  const [fila, gasto] = CARGOS[c.cargo || "a mano"], w = mundo(fila), M = { A: w.movil(c.a * MIN, gasto, va), B: w.movil(c.b * MIN, gasto, vb) }; M.A.caduca = M.B.caduca = !!c.caduca; M[c.ops[0].q].pierde = c.pierde; await asienta(w, M.A, M.B); let debe = null;
   for (const o of c.ops) {
     const m = M[o.q]; w.nube.t += o.g * MIN; if (o.vuelve) await m.vuelve(o.ord); m.red = o.red;
     const e = m.gasto(); if (!e || Object.keys(o.v).every((k) => String(e[k]) === String(o.v[k]))) continue;
-    await m.corrige(o.v); if (m.red) await m.estado(); const h = m.gasto(); debe = `${h.amount}@${dia(h.date)} Panaderia`; if (o.cierra) m.cierra();
+    await m.corrige(o.v); if (m.red) await m.estado(); const h = m.gasto(); debe = `${h.amount}@${dia(h.date)} ${h.merchant}`; if (o.cierra) m.cierra();
   }
   w.nube.t += c.sin * MIN; for (const m of c.primero === "A" ? [M.A, M.B] : [M.B, M.A]) { await m.vuelve(c.orden); w.nube.t += 12000; }
   await asienta(w, M.A, M.B); const hay = deTodos(w, M.A, M.B); return { hay, debe, bien: debe === null || hay.every((y) => y === debe), nada: debe !== null && hay.includes("nada") };
 }
-for (const [que, semillas] of [["las que hacían desaparecer el gasto", [1981, 5903]], ["las que lo dejaban peor", [4573, 4504, 8, 714, 2048, 2453, 4153, 4770, 5128]], ["otras 120", Array.from({ length: 120 }, (_, i) => i)]])
+const CIENTOVEINTE = Array.from({ length: 120 }, (_, i) => i);
+for (const [que, semillas, genera] of [["las que hacían desaparecer el gasto", [1981, 5903], cadena], ["las que lo dejaban peor", [4573, 4504, 8, 714, 2048, 2453, 4153, 4770, 5128], cadena], ["otras 120", CIENTOVEINTE, cadena], ["120 que además lo renombran y reabren la app antes de que suba", CIENTOVEINTE, cadenaNombre]])
   await test(`correcciones al azar con los relojes a ±5 min, ${que}: nunca peor que entre dos anteriores`, async () => {
     const mal = [];
     for (const s of semillas) {
-      const antes = await correCadena([true, true], cadena(s));
-      for (const x of COMBOS) { const r = await correCadena(x, cadena(s)); if ((antes.bien && !r.bien) || (r.nada && !antes.nada)) mal.push(`${s} ${quienes(x)}: ${antes.hay.join(" | ")} → ${r.hay.join(" | ")}`); }
+      const antes = await correCadena([true, true], genera(s));
+      for (const x of COMBOS) { const r = await correCadena(x, genera(s)); if ((antes.bien && !r.bien) || (r.nada && !antes.nada)) mal.push(`${s} ${quienes(x)}: ${antes.hay.join(" | ")} → ${r.hay.join(" | ")}`); }
     }
     assert.equal(mal.length, 0, `${mal.length}: ${mal.join("; ")}`);
   });
