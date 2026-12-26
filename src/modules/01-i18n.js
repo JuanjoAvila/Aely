@@ -3985,6 +3985,9 @@ function reconcileTR(s){
       // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
       // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
       if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
+      // La cuota del mes que viene que este cierre acaba de restar como gasto (`cuotasAdelantadasAlCerrar`, 07).
+      // Tras el interés: el banco ya la había cobrado.
+      if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + cuotasAdelantadasAlCerrar(s, acc.ent, ay, am+1, (devuelto.get(acc)||{}).r||leidaEn)).toFixed(2);
       // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
       if(acc.roundupManual!=null) delete acc.roundupManual;
       if(acc.savebackManual!=null) delete acc.savebackManual;

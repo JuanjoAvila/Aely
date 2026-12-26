@@ -148,3 +148,74 @@ test("399 · sin ninguna lectura no se devuelve nada: se queda como estaba",()=>
   const s=ponTR({settings:{expenseBanks:[TR],brokersOn:[]}}); s.accounts[0].value=1000; s.trAnchor="2026-12";
   dias(s,[["2027-01-01",[aviso("b","2027-01-01",100)],-60]]);
 });
+
+/* ORDEN 401 (26/12/2026): la cuota del día 1 que el banco cobra los últimos días del mes anterior. El cierre de
+   diciembre la restaba como gasto y enero otra vez por calendario, hasta volver a leer. Cuota 100 y alquiler 380. */
+// Con meses pagados el 1, Fuvy no aprende el 28 o el 29 como día de cobro.
+const PAGADAS=["2026-10-01","2026-11-01","2026-12-01"].map((d,i)=>Object.assign(aviso("h"+i,d,100),{debtId:"p1",category:"deudas"}));
+Object.keys(LEE).forEach(k=>{
+  const en23=x=>lee(k,"2026-12-23T17:08:00",1000,Object.assign({expenses:PAGADAS},x));
+  ["28","29","30","31"].forEach(d=>[false,true].forEach(releer=>test("401 · "+k+" · cobrada el "+d+"/12"+(releer?", releyendo el 31":"")+": enero no la resta otra vez",()=>{
+    let s=dias(en23(),[["2026-12-"+d,[aviso("b","2026-12-"+d,100)],900],["2026-12-31",[],900]]);
+    if(releer) s=LEE[k][0](s,900);
+    dias(s,[["2027-01-01",[],520],["2027-01-03",[],520],["2027-01-31",[aviso("d","2027-01-31",100)],420],["2027-02-01",[],40],["2027-03-01",[],-440]]);
+  })));
+  test("401 · "+k+" · fechada el 31 pero vista el 1, con diciembre ya cerrado: también una vez",()=>{
+    dias(en23(),[["2026-12-31",[],1000],["2027-01-01",[aviso("b","2026-12-31",100)],520],["2027-01-03",[],520]]);
+  });
+  test("401 · "+k+" · un pago aparte el 28 o el 30 y la de enero en su día: restan los dos",()=>{
+    ["28","30"].forEach(d=>["01","04"].forEach(e=>[false,true].forEach(releer=>{
+      let s=dias(en23(),[["2026-12-"+d,[aviso("b","2026-12-"+d,100)],900],["2026-12-31",[],900]]); if(releer) s=LEE[k][0](s,900);
+      // Sin enlazar, o enlazada a mano a la misma deuda.
+      [{},{debtId:"p1",category:"deudas"}].forEach(x=>dias(s,[["2027-01-"+e,[Object.assign(aviso("d","2027-01-"+e,100),x)],420],["2027-01-09",[],420]]));
+    })));
+  });
+  test("401 · "+k+" · cobrada el 25: puede ser la de diciembre con retraso, sale como antes",()=>{
+    dias(en23(),[["2026-12-25",[aviso("b","2026-12-25",100)],900],["2027-01-01",[],420]]);
+  });
+  test("401 · "+k+" · fechada el 1 y ya dentro al cerrar diciembre: ese cierre no la restó",()=>{
+    const s=en23(); s.expenses=[Object.assign(aviso("b","2027-01-01",100),{debtId:"p1",category:"deudas"})].concat(s.expenses);
+    dias(s,[["2027-01-01",[],520]]);
+  });
+  test("401 · "+k+" · a trozos, los dos el 31",()=>{
+    dias(en23(),[["2026-12-31",[["b",60],["d",40]].map(x=>Object.assign(aviso(x[0],"2026-12-31",x[1]),{debtId:"p1",category:"deudas"})),900],["2027-01-01",[],520]]);
+  });
+  test("401 · "+k+" · más de una cuota de golpe: vuelve una",()=>{
+    dias(en23(),[["2026-12-30",[aviso("b","2026-12-30",100),aviso("d","2026-12-30",100)],800],["2027-01-01",[],420]]);
+  });
+  test("401 · "+k+" · con el día 3, el 1 aún no ha restado: no se devuelve antes de tiempo",()=>{
+    const s=en23(); s.debts[0].day=3;
+    const n=dias(s,[["2026-12-31",[aviso("b","2026-12-31",100)],900]]);
+    dias(n,[["2027-01-01",[],520]]); dias(n,[["2027-01-04",[],520]]);
+  });
+  test("401 · "+k+" · solo de gasto diario: enero no la resta y no hay nada que devolver",()=>{
+    dias(en23({accounts:[{id:"aT",ent:TR,name:"TR",role:"diario",spendFrom:true,value:0}]}),[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],900]]);
+  });
+  test("401 · "+k+" · si los recibos los lleva otra cuenta del banco, a esta no se le devuelve",()=>{
+    let s=en23(); s.accounts.unshift({id:"aR",ent:TR,name:"Recibos",role:"fijos",spendFrom:false,value:0});
+    const ve=()=>+c.saldoCuentaMostrada(s.accounts[1],c.insumosSaldoGasto(s)).toFixed(2);
+    s=abre(s,"2026-12-31",[aviso("b","2026-12-31",100)]); const antes=ve(); s=abre(s,"2027-01-01"); assert.equal(ve(),antes);
+  });
+  test("401 · "+k+" · solo de recibos, el cargo no restó en diciembre y no se devuelve",()=>{
+    dias(en23({accounts:[{id:"aT",ent:TR,name:"TR",role:"fijos",spendFrom:false,value:0}]}),[["2026-12-31",[aviso("b","2026-12-31",100)],1000],["2027-01-01",[],520]]);
+  });
+});
+test("401 · el interés del mes es sobre lo que de verdad había al cerrar",()=>{
+  const s=lee("puente","2026-12-23T17:08:00",1000,{expenses:PAGADAS}); s.accounts[0].interestApr=12;
+  dias(s,[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],529]]);
+});
+// 620 y no 520: con la deuda ya a 0, el cierre no resta la cuota de diciembre. Ya era así; aquí se vigila que no suba a 720.
+test("401 · la última cuota, que el calendario no resta, no se devuelve",()=>{
+  const d=Object.assign({},inicio(1,100).debts[0],{months:3,value:300,original:300}), s=lee("puente","2026-12-23T17:08:00",1000,{expenses:PAGADAS,debts:[d]});
+  dias(s,[["2026-12-31",[aviso("b","2026-12-31",100)],900],["2027-01-01",[],620]]);
+});
+caso("401 · el banco con hora: cobrada el 31, y enero",inicio(1,200),
+  [["2026-12-20",[],130],["2026-12-31",[cuota("b","2026-12-31",200)],-70],["2027-01-01",[],-70],["2027-01-31",[cuota("d","2027-01-31",200)],-270],["2027-02-01",[],-270]]);
+test("401 · pendiente que ya estaba en la lectura: el banco pudo no haberla descontado, sale como antes",()=>{
+  recorre(inicio(1,200),[["2026-12-31",[cuota("b","2026-12-30",200,{obPending:true})],130],["2027-01-01",[],-70]],"no");
+  // La lectura sin hora del extracto también cuenta: su hora queda en `obBalAt`.
+  const s=paso(inicio(1,200),"2026-12-31",[cuota("b","2026-12-30",200,{obPending:true})],130,"si"); delete s.accounts[0].anclaReglas; s.obBalAt={BBVA:new Date(AHORA).toISOString()};
+  assert.equal(pinta(paso(s,"2027-01-01",[],0,"no")),-70);
+  // Pendiente, pero posterior a la lectura: no iba dentro.
+  recorre(inicio(1,200),[["2026-12-22",[],130],["2026-12-31",[cuota("b","2026-12-31",200,{obPending:true})],-70],["2027-01-01",[],-70]],"no");
+});
