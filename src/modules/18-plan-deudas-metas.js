@@ -286,6 +286,55 @@ function rptPie(principal,onEditar,onEliminar){
     React.createElement("button",{type:"button",className:"rpt-lnk","data-act":"ficha-editar",onClick:onEditar},t("fj_edit")),
     React.createElement("button",{type:"button",className:"rpt-lnk del","data-act":"ficha-eliminar",onClick:onEliminar},t("rpt_eliminar")))];
 }
+/* EL SALDO QUE DICE TU BANCO (26/12/2026). Hasta hoy a una deuda con interés se le restaba la cuota entera, y al editarla
+   ese error se quedaba dentro de `value`. La app no puede saber cuánto es: se pregunta una vez y solo cambia lo que se escriba.
+   `saldoBanco` viaja en la deuda: true = lo escribió la persona; "no" = «Ahora no». */
+// Con un tipo que no cuadra con la cuota no se descuenta nada (`debtTipoMes`): decir que sí sería falso.
+function debtPideSaldo(d){ return !!d&&!d.saldoBanco&&!d.settledAt&&!d.archivedAt&&debtTipoMes(d)>0&&debtBalance(d)>0.005; }
+// Se copia del banco, así que también vale con separador de miles (88.339,65). null = no sirve; 0 tampoco: para eso está liquidarla.
+function debtSaldoLeido(raw){
+  const s=String(raw==null?"":raw).trim(), miles=/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s)?/\./g:/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(s)?/,/g:null;
+  const n=Math.round(planEditNumber(miles?s.replace(miles,""):s)*100)/100;
+  return n>0?n:null;
+}
+// La deuda ya contestada; saldo null = «Ahora no», que no toca ninguna cifra. Sin resultado = no se puede guardar.
+function debtContestaSaldo(d,saldo){
+  if(saldo==null) return d.saldoBanco?d:Object.assign({},d,{saldoBanco:"no"});
+  const r=debtEditResult(d,Object.assign(debtEditDraft(d),{balance:String(saldo)}));
+  return r.error?null:Object.assign({},r.item,{saldoBanco:true});
+}
+function DebtSaldoBanco({d,h,nombre}){
+  const [txt,setTxt]=useState(""),[err,setErr]=useState("");
+  if(!debtPideSaldo(d)) return null;
+  const bal=debtBalance(d), eu=function(n){ return DISP.oculto?eur(n):NF.format(n)+" €"; };
+  const aplica=function(saldo){
+    // Sobre la deuda de ahora, no la pintada: mientras se confirma puede llegar otra de la nube.
+    h.set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?debtContestaSaldo(x,saldo)||x:x; })}); });
+    if(saldo!=null&&h.toast) h.toast(t("plan_edit_saved"));
+  };
+  const guardar=function(){
+    const n=debtSaldoLeido(txt);
+    if(n==null){ setErr("db_banco_err"); return; }
+    if(!debtContestaSaldo(d,n)){ setErr("plan_edit_invalid"); return; }
+    setErr("");
+    // Muy lejos de lo que se ve suele ser un punto o un cero de más: se confirma, no se rechaza.
+    if(Math.abs(n-bal)<=bal*0.2){ aplica(n); return; }
+    askConfirm({title:tf("db_banco_lejos",{x:NF.format(n)+" €"}),sub:tf("db_banco_ves",{x:eu(bal)}),ok:t("save")}).then(function(si){ if(si) aplica(n); });
+  };
+  return React.createElement("div",{className:"rpt-rsv","data-saldo-banco":d.id},
+    nombre&&React.createElement("span",{className:"rpt-rsv-s"},d.name),
+    React.createElement("span",{className:"rpt-rsv-t"},t("db_banco_q")),
+    React.createElement("label",{className:"dbx-tile",style:{margin:"10px 0"}},
+      React.createElement("span",null,tf("db_banco_ves",{x:eu(bal)})),
+      React.createElement("div",{className:"dbx-amt"},
+        React.createElement("input",{className:"serif num",style:{flex:1},inputMode:"decimal",autoComplete:"off","aria-label":t("db_banco_q"),"aria-invalid":!!err,value:txt,
+          onChange:function(e){ setTxt(e.target.value); setErr(""); }}),
+        React.createElement("b",null,"€"))),
+    err&&React.createElement("div",{className:"hint dbx-err",role:"alert",style:{marginBottom:10}},t(err)),
+    React.createElement("div",{className:"af-row"},
+      React.createElement("button",{type:"button",className:"btn dbx-soft",style:{flex:1},"data-act":"saldo-banco-no",onClick:function(){ aplica(null); }},t("rr_dismiss")),
+      React.createElement("button",{type:"button",className:"rpt-btn",style:{flex:1},"data-act":"saldo-banco-ok",onClick:guardar},t("save"))));
+}
 /* Ficha de una deuda: lo que debes, el interruptor, la escalera y los datos; amortizar, editar y eliminar al pie. */
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
@@ -308,6 +357,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     viva&&React.createElement("div",{className:"rpt-hs"},tf("rpt_d_amortizado",{p:Math.round(pct)})),
     viva&&React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
     !viva&&React.createElement("div",{className:"rpt-hs"},t(d.settledAt?"db_settled":"db_est_zero")),
+    React.createElement(DebtSaldoBanco,{d:d,h:h}),
     viva&&React.createElement(RptRestar,{state:state,set:set,d:d,cuota:cuota}),
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
@@ -382,6 +432,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     falta=r.deudas.reduce(function(a,x){ return a+x.faltaC; },0);
   const pend=enPeriodo.filter(function(d){ return !porId[d.id].pagada; }).sort(function(a,b){ const x=cleanDay(dayOf(a)),y=cleanDay(dayOf(b)); return (x==null?99:x)-(y==null?99:y); });
   const hechas=enPeriodo.filter(function(d){ return porId[d.id].pagada; });
+  const pideSaldo=visibles.find(debtPideSaldo);
   const pri=esc.pasos[0], priDeuda=pri&&(state.debts||[]).find(function(x){ return x.id===pri.id; });
   const fila=function(d,tipo){
     const day=cleanDay(dayOf(d)), li=debtLeftInfo(d), fin=finDe(d.id), x=porId[d.id];
@@ -413,6 +464,8 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
       celdas:[{l:t("rpt_d_debes"),v:eur0(total),testid:"debts-debes"},
         priDeuda?{l:t("rpt_d_acaba_antes"),v:priDeuda.name+" · "+rptMes(pri.ultimo),testid:"debts-acaba",onClick:function(){ h.abrir(priDeuda); },aria:t("rpt_d_acaba_antes")+": "+priDeuda.name}:{l:t("rpt_d_acaba_antes"),v:"—"}]}),
     tabs,
+    // De una en una: al contestar sale la siguiente.
+    pideSaldo&&React.createElement(DebtSaldoBanco,{key:"sb-"+pideSaldo.id,d:pideSaldo,h:h,nombre:true}),
     seccion(t("rpt_d_por_pagar"),pend,"pend","pend",falta),
     seccion(t("rpt_d_pagado"),hechas,"hecha","hechas",pag),
     seccion(t("rpt_d_sin_cuota"),otras,"otra","otras"),

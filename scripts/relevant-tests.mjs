@@ -307,6 +307,9 @@ export const E2E_MAP = [
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-interes.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-interes.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-interes.spec.mjs"] },
+  // «¿Cuánto te falta según tu banco?» (26/12/2026): contestar deja la cifra escrita y «Ahora no» no vuelve.
+  { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-saldo-banco.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-saldo-banco.spec.mjs"] },
   // La última cuota de un plazo se lleva el redondeo (revisión externa 15/11/2026): Recibos y Deudas.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
