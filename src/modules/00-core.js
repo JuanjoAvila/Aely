@@ -2181,9 +2181,6 @@ function mcOlvidaCuenta(de){
   const marcas=store.get("mc_marcas")||{};
   Object.keys(marcas).forEach(function(k){ if((marcas[k].de||de)===de) delete marcas[k]; });
   store.set("mc_marcas",marcas);
-  const vistas=store.get("mc_vistas")||{};
-  Object.keys(vistas).forEach(function(k){ if((vistas[k].de||de)===de) delete vistas[k]; });
-  store.set("mc_vistas",vistas);
 }
 /* «Contar un problema» (orden 69). Lo ve solo el administrador y en beta: su familia también puede tener la
    beta, así que el canal por sí solo no basta. `mcMiUid` es la sesión que pinta App; la seña de administrador
@@ -2760,7 +2757,6 @@ const cloud = (function(){
        `pisa` (la cola) escribe aunque otro móvil la haya cambiado, como hacía borrar y dar de alta: manda el último que
        sube. Menos si un UPDATE anterior salió y no se supo si llegó: solo lo repite si la fila sigue con el `created_at` que
        tenía entonces (`pisa.enviada`). Con otro, llegó o la corrigió después otro móvil, aunque fuera para dejarla como estaba.
-       Con `pisa.solo` (la lectura) no pisa nada: solo apunta `enviada`, para poder comprobar una respuesta perdida.
        El nombre es el que tiene el móvil que corrige, como en aquella alta: si otro lo había renombrado y este no lo leyó,
        vuelve el de aquí. Dejar el de la nube hacía casar la fila con una lápida de aquí y el gasto desaparecía.
        → "ok" | "falta" (no está en la nube) | "otra" (otro móvil la cambió) | "borrada" | "choque" (clave
@@ -2779,14 +2775,13 @@ const cloud = (function(){
       const nombre=upd.merchant||"";
       const hecha=function(row){ return cifras(row,upd)&&(row.comercio||"")===nombre; };
       if(!await obConfirmedCanUpload(orig,uid,sb))return null;
-      const manda=!!pisa&&!pisa.enviada&&!pisa.solo;
+      const manda=!!pisa&&!pisa.enviada;
       // Si otro móvil la cambia justo entre la lectura y el UPDATE, se vuelve a leer: hasta tres veces.
       for(let vez=0;vez<3;vez++){
         const rows=await lee();
         if(!rows.length)return vez?"borrada":"falta";
         const row=rows.length===1&&rows[0];
         if(!row)return "otra";
-        versionLeida(row);
         // Ya está como la corregida, también en la categoría y «no tarjeta» que esta edición sube: respuesta
         // perdida tras escribir, y repetir no cambia nada.
         const pend=upd.expenseEditPending||{};
@@ -2798,7 +2793,7 @@ const cloud = (function(){
         const notaPend=!!upd.notePending&&row.nota!==undefined&&((row.nota||null)!==nota||!row.nota_edit);
         const marcas=marcasDeEdicion(upd,expenseFromRow(row),catPend);
         if(!manda&&hecha(row)&&!catPend&&!ncPend&&!notaPend&&!marcas)return "ok";
-        if(!manda&&!hecha(row)&&(pisa&&pisa.enviada?row.created_at!==pisa.enviada:!cifras(row,orig)))return "otra";
+        if(!manda&&!hecha(row)&&(pisa?row.created_at!==pisa.enviada:!cifras(row,orig)))return "otra";
         if(!await obConfirmedCanUpload(expenseFromRow(row),uid,sb))return null;
         if(!await misma())return null;
         // La categoría y «no tarjeta» solo si esta edición las cambió (marcar como ingreso): lo que otro móvil
@@ -2822,7 +2817,7 @@ const cloud = (function(){
           .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio);
         q=row.source==null?q.is('source',null):q.eq('source',row.source);
         if(pisa)pisa.enviada=row.created_at;
-        const res=await q.select('id,fecha,importe,comercio,created_at');
+        const res=await q.select('id,fecha,importe,comercio');
         // Con código contestó la base y no se escribió nada; sin él, la respuesta se perdió y no se sabe.
         if(pisa&&(!res.error||res.error.code))pisa.enviada=null;
         if(res.error){
@@ -2831,7 +2826,6 @@ const cloud = (function(){
         }
         if(Array.isArray(res.data)&&res.data.length===1){
           Object.keys(marcas||{}).forEach(function(k){ marcaSinSubir(upd.id,k); });
-          if(res.data[0].created_at)versionLeida(Object.assign({},row,patch,{created_at:res.data[0].created_at}),true);
           if(!await misma())return null;
           return "ok";
         }
@@ -4752,9 +4746,8 @@ function subeEdicionesDeGasto(cola){
     p.pisa=p.pisa||{};
     return escribeEdicionNube(p.orig, upd, p.owner, p.subida, p.pisa).then(function(hecho){
       if(!hecho){
-        // Salió y se perdió la respuesta con otra corrección detrás: se comprueba en el acto, una vez. Parada aquí, la de detrás
-        // no subía y, si la app se cerraba, el otro móvil se quedaba sin el gasto (25/12/2026). La que va sola espera al siguiente
-        // intento: si llegaba y luego se borraba sin red, el otro móvil la volvía a dar de alta (26/12/2026).
+        // Salió y se perdió la respuesta: se comprueba en el acto, una vez. Parada aquí, la corrección de detrás no subía
+        // y, si la app se cerraba, el otro móvil se quedaba sin el gasto (25/12/2026).
         if(p.pisa.enviada&&!p.pisa.repasada&&cola.pend[1]){ p.pisa.repasada=true; return paso(); }
         return; // sin red: se queda en la cola, como antes
       }
@@ -4762,36 +4755,17 @@ function subeEdicionesDeGasto(cola){
       return paso();
     });
   };
-  cola.pend.forEach(function(p){ if(!p.rename&&!p.vista){ p.vista=true; versionCorregida(p.orig.id); } });
   cola.fin=cola.fin.then(paso);
   return cola.fin;
-}
-/* QUÉ VERSIÓN DE LA NUBE SE CORRIGIÓ (26/12/2026). `versionesDeGasto` compara la hora de la lápida (la de este móvil) con la
-   de la fila (la de la base): con el reloj atrasado, corregir otra vez al poco de subir parecía anterior y no salía
-   nunca. Este móvil recuerda la clave y el `created_at` de la última versión que vio o escribió, y al corregirla lo
-   apunta (`mc_vistas`, las 100 últimas; la app puede cerrarse antes de subir). Tiene que ser exactamente la misma
-   versión: si otro móvil la tocó después, su `created_at` es otro y decide la hora, como siempre. */
-function versionLeida(row, escrita){
-  const h=_expRowMemo.get(row.id); if(!h) return;
-  h.v={k:expenseDeletionKey(expenseFromRow(row)),at:row.created_at};
-  // Escrita desde aquí: lo que quede por subir se corrigió encima de ella.
-  if(escrita&&(store.get("mc_vistas")||{})[row.id]) versionCorregida(row.id);
-}
-function versionCorregida(id){
-  const h=_expRowMemo.get(id), v=h&&(h.v||h.at&&{k:expenseDeletionKey(h.e),at:h.at}); if(!v) return;
-  const out=Object.assign({},store.get("mc_vistas")); delete out[id];
-  out[id]={de:mcMiUid,k:v.k,at:v.at};
-  Object.keys(out).slice(0,-100).forEach(function(k){ delete out[k]; });
-  store.set("mc_vistas",out);
 }
 /* UN GASTO CORREGIDO CUYA CORRECCIÓN NO LLEGÓ A LA NUBE (22/12/2026). Pasa al corregir el importe o el día
    con la sesión cerrada, o sin red si la app se cierra antes de que vuelva. Este móvil lo enseñaba bien,
    pero la fila vieja seguía en la tabla con el mismo id: el alta de la corregida chocaba con ella en cada
    lectura y, como la vieja tiene lápida, en otro móvil de la cuenta el gasto no salía.
    Se compara lo local que falta en la tabla (`faltan`) con la fila (`rows`) de su mismo id:
-     · `cambia`: la de la nube está retirada aquí y la lápida es POSTERIOR a esa fila, o es justo la versión
-       que se corrigió aquí (`versionCorregida`). Se cambia por la corregida. Si la fila es más nueva que la
-       lápida, la volvió a poner otro móvil y aún no ha llegado su estado: no se toca. Sin hora no se sabe, y tampoco.
+     · `cambia`: la de la nube está retirada aquí y la lápida es POSTERIOR a esa fila. Se cambia por la
+       corregida. Si la fila es más nueva que la lápida, la volvió a poner otro móvil y aún no ha llegado
+       su estado: no se toca. Sin hora no se sabe, y tampoco.
      · Las dos siguen vivas (los dos móviles corrigieron lo mismo): salían DOS gastos. Queda uno, el de la
        corrección más reciente: `gana` si es la de aquí, `pierde` si es la de la nube. Solo apuntes a mano
        y solo por importe o día: un cambio de nombre no renueva `created_at` y se desharía el del otro.
@@ -4810,7 +4784,7 @@ function versionesDeGasto(s, faltan, rows){
      por repetida: borrar antes la fila vieja dejaba a la nube sin el gasto (Chatin, 24/12/2026). No se toca nada. */
   const ocupada=function(e,fila){ return (rows||[]).some(function(r){ return !!r&&r.id!==e.id&&r.user_id===fila.user_id
     &&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===Number(e.amount)&&(r.comercio||"")===(e.merchant||""); }); };
-  const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{}), vistas=store.get("mc_vistas")||{};
+  const at=(s&&s.deletedAt)||{}, puestas=new Set((s&&s.deleted)||[]), del=expenseDeletedSet(s||{});
   cand.forEach(function(e){
     const fila=porId.get(e.id), nacio=fila?Date.parse(fila.created_at):NaN;
     if(!fila||fila.comercio==null||!Number.isFinite(nacio)) return;
@@ -4821,8 +4795,7 @@ function versionesDeGasto(s, faltan, rows){
       return vieja[k]&&e[k]&&String(vieja[k])!==String(e[k])&&!(k==="extId"&&String(vieja[k])===String(e.obPendingRef)); })) return;
     const claves=[expenseDeletionKey(vieja),keyOfExpense(vieja)].filter(function(k){ return puestas.has(k); });
     if(claves.length){
-      const vista=vistas[e.id], suya=!!vista&&vista.at===fila.created_at&&vista.k===claves[0];
-      if((suya||claves.some(function(k){ return at[k]>nacio; }))&&!ocupada(e,fila)) out.cambia.push(par);
+      if(claves.some(function(k){ return at[k]>nacio; })&&!ocupada(e,fila)) out.cambia.push(par);
       return;
     }
     // Retirada por otra vía (una lápida de las antiguas, sin id): no está viva. Darla por ganadora quitaba
@@ -4856,12 +4829,10 @@ function aplicaVersiones(s, v, ahora){
 }
 /* La corrección que no llegó a la nube cambia la fila vieja con UN UPDATE por id, condicionado a que siga
    como la leyó esta lectura (`p.vieja`). Antes la borraba y la daba de alta: entre medias no existía.
-   Si la respuesta se pierde se comprueba una vez en el acto, como en la cola: sin saber si llegó, este móvil no conoce la
-   versión que dejó en la nube. Si falla, lo repite la siguiente lectura. */
+   Si falla, lo repite la siguiente lectura. */
 function subeVersion(p, owner, subida){
   if(!cloud.enabled()) return Promise.resolve();
-  const pisa={solo:true}, va=function(){ return escribeEdicionNube(p.vieja, p.buena, owner, subida, pisa); };
-  return va().then(function(hecho){ return hecho||!pisa.enviada?hecho:va(); });
+  return escribeEdicionNube(p.vieja, p.buena, owner, subida);
 }
 /* Escribe en la nube la corrección de `orig` a `upd`. → true si ya no hay que repetirla.
    · "falta": la fila aún no está en la nube: el alta de siempre. También si aquí ya está borrado (26/12/2026): con la
@@ -6180,14 +6151,10 @@ function expRowsTramo(l, tope){
     if(i%25===0 && i>l.i && Date.now()>=tope){ l.i=i; return false; }
     const r=rows[i];
     const h=r && r.id!=null ? l.prev.get(r.id) : null;
-    if(h && expenseRowMemoOk(h, r)){
-      // Una lectura salida antes de escribir desde aquí no tapa la versión escrita.
-      if(h.v && Date.parse(r.created_at)>=Date.parse(h.v.at)) h.v=null;
-      h.at=r.created_at; out[i]=h.e; next.set(r.id, h); continue;
-    }
+    if(h && expenseRowMemoOk(h, r)){ out[i]=h.e; next.set(r.id, h); continue; }
     const e=expenseFromRow(r);
     out[i]=e;
-    if(r && r.id!=null) next.set(r.id, { r:EXPENSE_ROW_COLS.map(function(c){ return r[c]; }), e:e, snap:Object.assign({}, e), at:r.created_at });
+    if(r && r.id!=null) next.set(r.id, { r:EXPENSE_ROW_COLS.map(function(c){ return r[c]; }), e:e, snap:Object.assign({}, e) });
   }
   l.i=rows.length;
   return true;

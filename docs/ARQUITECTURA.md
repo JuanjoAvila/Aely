@@ -1361,8 +1361,9 @@ salió, se perdió la respuesta y hay otra corrección detrás. Lo que se quede 
 arregla la lectura siguiente desde el 23/12/2026: `versionesDeGasto` compara lo corregido aquí con la
 fila de su mismo id y, si la lápida es posterior a la fila, `subeVersion` la cambia. Con un banco, una
 cuenta o una referencia conocidos y distintos no se toca. Si dos móviles corrigen el mismo apunte a mano
-queda la última corrección (`aplicaVersiones`); a menos de 5 s manda la nube. Lo que este móvil leyó o escribió
-lo guarda `mc_vistas` con la hora que le puso la nube, y así su reloj atrasado no hace pasar por ajeno lo suyo.
+queda la última corrección (`aplicaVersiones`); a menos de 5 s manda la nube. **Límite:** con el reloj del móvil
+atrasado, corregir otra vez al poco de subir puede no llegar al otro, como siempre: recordar la versión leída lo arreglaba y
+sacaba dos gastos en otros casos (26/12/2026).
 Borrar quita solo lo que enseña este móvil: si otro lo había cambiado, lo del otro vuelve a salir. `ranuraLibre` deja como
 dos las compras iguales llevadas al mismo día o importe. **Límite:** dos móviles sin red que corrigen a
 la vez dos compras iguales al mismo importe chocan en el índice único y en uno puede faltar una. Los eventos de error de `addExpense`/`deleteExpense`
