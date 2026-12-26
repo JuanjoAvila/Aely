@@ -873,6 +873,7 @@ function App(){
       // Las correcciones que no llegaron a la nube no son altas: su fila vieja sigue allí con el mismo id.
       // La clave no dice el banco: una igual de otro también la da por subida, y la corrección no salía.
       const ver=versionesDeGasto(stateRef.current, backfill.concat(tapados), rows);
+      if(stateRef.sinExplicar) stateRef.sinExplicar(gastoSinExplicar(backfill.concat(tapados), ver, rows, delSet));
       if(ver.cambia.length||ver.gana.length||ver.pierde.length){
         const aparte=new Set(ver.pierde), vencidas=new Set(ver.gana.map(function(p){ return p.fila.id; }));
         ver.cambia.concat(ver.gana).forEach(function(p){ aparte.add(p.buena); subeVersion(p, readDu); });
@@ -2154,6 +2155,7 @@ function App(){
   useEffect(function(){
     if(!uid) return;
     let tmr=null,off=false,fallos=0,mirando=false;
+    let pronto=[],preguntados="";
     const visible=function(){ return document.visibilityState==="visible"; };
     const puerta=function(){
       const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
@@ -2164,10 +2166,18 @@ function App(){
         subidaBloqueada:!!obAbsorbedWriteBlocked.current});
     };
     const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
+    const espera=function(ms){ return pronto.length?pronto.shift():ms; };
+    // Lo llama `syncCloudExpenses` en cada lectura. Cuelga de `stateRef`, como `pendingWrites` de `cloudReadRef`.
+    stateRef.sinExplicar=function(cuales){
+      if(cuales===preguntados) return;
+      preguntados=cuales; pronto=cuales?STATE_PEEK_PRONTO.slice():[];
+      if(cuales&&!mirando) programar(espera(STATE_PEEK_MS));
+    };
     const mirar=function(){
       clearTimeout(tmr); tmr=null;
       if(off||mirando) return;
-      if(!puerta()) return programar(STATE_PEEK_MS);
+      // Con la puerta cerrada no se ha mirado: la mirada no se gasta, o con una lectura lenta en curso se irían las tres en balde.
+      if(!puerta()) return programar(pronto.length?STATE_PEEK_PRONTO[2]:STATE_PEEK_MS);
       mirando=true;
       const conocida=cloudUpdatedAtRef.current;
       cloud.peekStateRevision().then(function(rev){
@@ -2179,7 +2189,7 @@ function App(){
         if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(sessionRef.current,{sondeo:true});
       },function(){ fallos++; }).catch(function(){}).then(function(){
         mirando=false;
-        if(!off) programar(estadoSondeoEspera(fallos));
+        if(!off) programar(espera(estadoSondeoEspera(fallos)));
       });
     };
     const onVis=function(){ if(visible()) mirar(); else { clearTimeout(tmr); tmr=null; } };
@@ -2191,7 +2201,7 @@ function App(){
     }
     programar(STATE_PEEK_MS);
     return function(){
-      off=true; clearTimeout(tmr); tmr=null;
+      off=true; clearTimeout(tmr); tmr=null; stateRef.sinExplicar=null;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };

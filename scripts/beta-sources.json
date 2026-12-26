@@ -5437,6 +5437,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "native": [
@@ -8006,6 +8014,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "native": [
@@ -14357,6 +14373,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "native": [
@@ -22509,6 +22533,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "unidades": true
@@ -24968,6 +24996,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "unidades": true
@@ -27522,6 +27554,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "native": [
@@ -39425,6 +39465,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "apuntaDia"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "edge": [
@@ -47245,6 +47289,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ]
   },
@@ -57095,6 +57143,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "native": [
@@ -62138,6 +62194,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "native": [
@@ -70570,6 +70634,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "edge": [
@@ -76849,6 +76917,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "edge": [
@@ -85346,6 +85418,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "unidades": true
@@ -91674,6 +91750,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "edge": [
@@ -144576,6 +144656,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "unidades": true
@@ -148914,6 +149002,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "unidades": true
@@ -186065,6 +186161,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_PRONTO"
       }
     ],
     "unidades": true
@@ -191826,6 +191930,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "goalSyncLleva"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "unidades": true
@@ -216178,6 +216286,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "diaSinBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "edge": [
@@ -315201,6 +315313,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaSinDiaProbada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoSinExplicar"
       }
     ],
     "unidades": true
