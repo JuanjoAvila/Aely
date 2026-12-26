@@ -2334,6 +2334,7 @@ function useSheetSwipe(open, onClose, opts){
   const closeTimer=useRef(null);
   const lockHeld=useRef(false);
   const startY=useRef(0), startX=useRef(0), dy=useRef(0), dragging=useRef(false), armed=useRef(false), axis=useRef(null), closing=useRef(false), scrollHost=useRef(null);
+  const previa=useRef(0), ancla=useRef(0), vuelta=useRef(null);
   /* El candado entra antes del primer paint de la hoja. Con useEffect había un fotograma en que
      el fondo aún podía desplazarse y el siguiente recalculaba todo al bloquearlo: en el vídeo
      real la ficha parecía recolocarse justo después de abrir (feedback 2026-09-17). */
@@ -2382,7 +2383,7 @@ function useSheetSwipe(open, onClose, opts){
     if(!(e.touches&&e.touches[0])) return;
     armed.current=true;
     dragging.current=true; dy.current=0; axis.current=null;
-    startY.current=e.touches[0].clientY; startX.current=e.touches[0].clientX;
+    startY.current=previa.current=e.touches[0].clientY; startX.current=e.touches[0].clientX;
     /* En Apuntar/Modificar scrollea `.v4-sheet-body`, no la hoja exterior (esta lleva
        overflow:hidden para fijar la CTA). Mirar siempre `sheet.scrollTop` daba cero y convertía
        un scroll normal hacia arriba en un tirón de cierre de toda la ficha. */
@@ -2405,11 +2406,11 @@ function useSheetSwipe(open, onClose, opts){
     const el=sheetRef.current;
     const t=e.touches[0], ddy=t.clientY-startY.current, ddx=t.clientX-startX.current;
     if(axis.current===null){
-      if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return;
+      if(Math.abs(ddx)<8 && Math.abs(ddy)<8){ previa.current=t.clientY; return; }
       if(Math.abs(ddx)>Math.abs(ddy)*1.1){
         dragging.current=false; armed.current=false; return;
       }
-      axis.current="y";
+      axis.current="y"; ancla.current=previa.current;
     }
     const scroller=scrollHost.current;
     if(scroller && scroller.scrollTop>0){
@@ -2420,7 +2421,8 @@ function useSheetSwipe(open, onClose, opts){
       return;
     }
     if(ddy<=0){
-      dy.current=0; if(el) el.style.transform="";
+      if(el&&dy.current>0) vuelve(el);
+      dy.current=0;
       // Dedo hacia arriba = bajar por el contenido. Queda en manos del scroller hasta soltar.
       dragging.current=false; armed.current=false;
       return;
@@ -2429,12 +2431,31 @@ function useSheetSwipe(open, onClose, opts){
     const resist=Math.min(ddy*0.92, ddy);
     dy.current=resist;
     if(el){
+      // Si aún volvía del tirón anterior, se coge donde se ve y no desde arriba.
+      if(vuelta.current){
+        ancla.current-=new DOMMatrixReadOnly(getComputedStyle(el).transform).m42/0.92;
+        clearTimeout(vuelta.current); vuelta.current=null; el.style.transition="";
+      }
       el.classList.add("dragging");
-      el.style.transform="translate3d(0,"+resist+"px,0)";
+      /* Se pinta lo que anda el dedo desde que se sabe que baja. Los 8 px que hacen falta para saberlo salían de golpe al
+         empezar (26/12/2026; la regla del carrusel). Para cerrar sigue contando todo el recorrido (`dy`). */
+      el.style.transform="translate3d(0,"+Math.max(0,(t.clientY-ancla.current)*0.92)+"px,0)";
     }
     // Sin preventDefault: React escucha touchmove como pasivo, así que no paraba nada y solo dejaba
     // «Unable to preventDefault inside passive event listener» en la consola (P2-11). Lo que
     // impide el scroll mientras se arrastra la hoja es su `touch-action`.
+  };
+  const vuelve=function(el){
+    el.classList.remove("dragging");
+    if(mcReduced()){ el.style.transition=""; el.style.transform=""; return; }
+    const snapMs=opts.snapMs||280;
+    el.style.transition="transform "+snapMs+"ms "+(opts.snapEase||"cubic-bezier(.32,.72,0,1)");
+    el.style.transform="translate3d(0,0,0)";
+    // Un toque en ✕ o Guardar también pasa por aquí (touchend antes del click que cierra). Si la
+    // hoja ya está saliendo, borrar su transform la devolvía arriba antes de desmontarse: en su
+    // móvil, la hoja de Deudas reaparecía de golpe al final del cierre (medido 2026-10-17).
+    clearTimeout(vuelta.current);
+    vuelta.current=setTimeout(function(){ vuelta.current=null; if(closing.current) return; try{ el.style.transition=""; el.style.transform=""; }catch(err){} },snapMs);
   };
   const runClose=function(done,fromDrag){
     if(closing.current) return;
@@ -2523,19 +2544,7 @@ function useSheetSwipe(open, onClose, opts){
     const el=sheetRef.current;
     if(!el){ if(dist>80) onClose(); return; }
     el.classList.remove("dragging");
-    if(dist>80){
-      runClose(null,true);
-    } else if(mcReduced()){
-      el.style.transition=""; el.style.transform="";
-    } else {
-      const snapMs=opts.snapMs||280;
-      el.style.transition="transform "+snapMs+"ms "+(opts.snapEase||"cubic-bezier(.32,.72,0,1)");
-      el.style.transform="translate3d(0,0,0)";
-      // Un toque en ✕ o Guardar también pasa por aquí (touchend antes del click que cierra). Si la
-      // hoja ya está saliendo, borrar su transform la devolvía arriba antes de desmontarse: en su
-      // móvil, la hoja de Deudas reaparecía de golpe al final del cierre (medido 2026-10-17).
-      setTimeout(function(){ if(closing.current) return; try{ el.style.transition=""; el.style.transform=""; }catch(err){} },snapMs);
-    }
+    if(dist>80) runClose(null,true); else vuelve(el);
   };
   const onTouchCancel=function(e){
     if(e&&e.stopPropagation) e.stopPropagation();

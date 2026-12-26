@@ -1,0 +1,59 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
+import { dedo, GESTOS } from "./helpers/dedo.mjs";
+
+/* LO QUE SIGUE AL DEDO (26/12/2026): hojas, páginas, secciones, filas, el perfil y el calendario. Que nada salte al empezar, que
+   al soltar no se frene para luego acelerar, y que lo que vuelve se deje coger donde está. Cada prueba es un fallo medido en la
+   4.26.389 con el reloj de mentira de `helpers/dedo.mjs`; entre paréntesis, la cifra de entonces. */
+test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 3.5 });
+const SUAVE = GESTOS["a medias, vuelve"], RAPIDO = GESTOS["rápido"];
+
+const ajustes = { autoPrices: false, theme: "green", lang: "es", simpleMode: false };
+const GASTOS = { budget: 1000, fixed: [], debts: [], goals: [], settings: { ...ajustes, expenseBanks: ["trade_republic"] },
+  accounts: [{ id: "tr", ent: "trade_republic", name: "Efectivo", value: 3000, role: "diario", spendFrom: true }],
+  expenses: Array.from({ length: 30 }, (_, i) => ({ id: "s" + i, date: "2026-09-" + String(25 - Math.floor(i / 2)).padStart(2, "0") + "T10:00:00Z", amount: 9 + i, category: "super", merchant: "Tienda " + (i + 1), source: "manual", ent: "trade_republic" })) };
+
+async function abre(page, estado) {
+  await installFixtureClock(page);
+  await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
+  await seedLoggedInDashboard(page, { __seedOnce: true, ...estado });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
+  await dismissNews(page);
+}
+/** Espera a que `mira` esté a la vista y quieto, y dice dónde ponerle el dedo: cerca de su borde de arriba. */
+async function quieta(page, mira) {
+  const l = page.locator(mira).first();
+  await l.waitFor(); await page.waitForTimeout(700);
+  return { x0: 206, y0: (await l.boundingBox()).y + 22, eje: "y", mira };
+}
+const pasos = (r) => r.x.slice(1).map((v, k) => (v == null || r.x[k] == null ? 0 : v - r.x[k]));
+
+/** Con el dedo puesto va pegada a él: ni un paso de golpe ni uno en contra. `toque`: cuál; `desde`: el fotograma en que ya se
+ *  sabe hacia dónde va (antes, lo que aún volvía sigue volviendo). `sentido` -1 si lo medido mengua al tirar. */
+function pegada(r, { toque = 0, desde = 0, sentido = 1, tope = 3.6 } = {}) {
+  const con = pasos(r).slice(r.empieza[toque] + desde, r.sueltas[toque]).map((v) => v * sentido), lee = con.map((v) => v.toFixed(1)).join(" ");
+  expect(Math.max(...con), "se mueve con el dedo: " + lee).toBeGreaterThan(0.5);
+  expect(Math.max(...con), "arranca de golpe: " + lee).toBeLessThan(tope);
+  expect(Math.min(...con), "va contra el dedo: " + lee).toBeGreaterThan(-0.1);
+}
+/** Al soltar no se frena para luego acelerar. Se mira lo más que baja antes de volver a subir, en veces la velocidad del dedo,
+ *  y solo mientras sigue hacia donde iba. Por debajo del 60 % se ve como un tirón. */
+function sinBache(r) {
+  const k0 = r.sueltas[0], todos = pasos(r), v = todos[k0 - 1], tras = [];
+  for (const p of todos.slice(k0)) { if (p * Math.sign(v) < -0.3) break; tras.push(Math.abs(p)); }
+  const hondo = Math.min(1, ...tras.map((p, k) => (Math.max(0, ...tras.slice(k + 1)) > p * 1.1 + 0.3 ? p / Math.abs(v) : 1)));
+  expect(hondo, "dedo a " + v.toFixed(1) + " y al soltar " + tras.slice(0, 9).map((p) => p.toFixed(1)).join(" ")).toBeGreaterThan(0.6);
+}
+
+const APUNTAR = ".v4-exp-sheet";
+test("una hoja arranca pegada al dedo (9 px de golpe), y si aún volvía se coge donde está", async ({ page }) => {
+  await abre(page, GASTOS);
+  await page.locator(".botnav-fab").click();
+  const en = await quieta(page, APUNTAR);
+  const r = await dedo(page, { ...en, ...SUAVE, luego: [{ espera: 3, x0: en.x0, y0: en.y0 + 22, ...SUAVE }] });
+  pegada(r);
+  pegada(r, { toque: 1, desde: 3 });
+  expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
+});
