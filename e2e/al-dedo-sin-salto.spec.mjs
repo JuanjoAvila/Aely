@@ -160,3 +160,11 @@ test("una fila que se desliza va pegada al dedo (10 px de golpe) y al soltar no 
   await page.waitForTimeout(400);
   sinBache(await dedo(page, { ...en, ...izquierda(RAPIDO) }));
 });
+
+test("tras Marcar pagado, la fila vuelve a su sitio andando (338 px de golpe)", async ({ page }) => {
+  await abreViaje(page);
+  await page.locator('[data-tab="viaje-cierre"]').click();
+  const r = await dedo(page, { ...(await filaDe(page, "viaje-liquidar", 80)), ...RAPIDO });
+  expect(Math.max(...r.x.filter((v) => v != null)) - r.x[0], "la acción se dispara").toBeGreaterThan(250);
+  expect(Math.max(...pasos(r).slice(r.sueltas[0]).map(Math.abs)), "ningún salto al volver").toBeLessThan(120);
+});

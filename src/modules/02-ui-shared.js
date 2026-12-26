@@ -2901,7 +2901,8 @@ function AeSwipe(p){
       if(act&&Math.abs(s.dx)>mcAnchoGesto(s.w)*0.35){
         pinta(s.dx<0?-s.w:s.w,true);
         try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
-        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
+        // Si la fila sigue ahí después (un pago marcado en Viaje), vuelve andando: reaparecía en su sitio de golpe (26/12/2026).
+        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,!mcReduced()); }, mcReduced()?0:200);
       } else pinta(0,true);
     },
     onPointerCancel:function(){ const s=fin(); if(s&&s.h) pinta(0,true); },
