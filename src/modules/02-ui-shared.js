@@ -537,6 +537,9 @@ function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storage
 function mcReduced(){
   try{ return document.documentElement.classList.contains("reduce-motion")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); }catch(e){ return false; }
 }
+/* Curva de una transición que sigue a un dedo: sale a la velocidad que llevaba y frena hasta parar (26/12/2026). `s`: esa
+   velocidad, en veces la justa para hacer lo que falta en lo que dura la transición. */
+function mcCurvaDedo(s){ return "cubic-bezier("+Math.min(.32,.72/s)+","+Math.min(.72,.32*s)+",0,1)"; }
 /* Espera a que la pestaña de `dameEl()` termine de entrar por el carrusel (su `.page` quieta en x=0
    dos frames seguidos) y entonces llama a `fn`. Al tocar algo de Inicio que abre una ficha en otra
    pestaña, la hoja subiendo a la vez que la página deslizándose eran dos movimientos cruzados
@@ -2334,7 +2337,7 @@ function useSheetSwipe(open, onClose, opts){
   const closeTimer=useRef(null);
   const lockHeld=useRef(false);
   const startY=useRef(0), startX=useRef(0), dy=useRef(0), dragging=useRef(false), armed=useRef(false), axis=useRef(null), closing=useRef(false), scrollHost=useRef(null);
-  const previa=useRef(0), ancla=useRef(0), vuelta=useRef(null);
+  const previa=useRef(0), ancla=useRef(0), vuelta=useRef(null), muestras=useRef([]);
   /* El candado entra antes del primer paint de la hoja. Con useEffect había un fotograma en que
      el fondo aún podía desplazarse y el siguiente recalculaba todo al bloquearlo: en el vídeo
      real la ficha parecía recolocarse justo después de abrir (feedback 2026-09-17). */
@@ -2384,6 +2387,7 @@ function useSheetSwipe(open, onClose, opts){
     armed.current=true;
     dragging.current=true; dy.current=0; axis.current=null;
     startY.current=previa.current=e.touches[0].clientY; startX.current=e.touches[0].clientX;
+    muestras.current=[[e.timeStamp,startY.current]];
     /* En Apuntar/Modificar scrollea `.v4-sheet-body`, no la hoja exterior (esta lleva
        overflow:hidden para fijar la CTA). Mirar siempre `sheet.scrollTop` daba cero y convertía
        un scroll normal hacia arriba en un tirón de cierre de toda la ficha. */
@@ -2405,6 +2409,7 @@ function useSheetSwipe(open, onClose, opts){
     if(!dragging.current||!armed.current||closing.current) return;
     const el=sheetRef.current;
     const t=e.touches[0], ddy=t.clientY-startY.current, ddx=t.clientX-startX.current;
+    muestras.current=muestras.current.slice(-4).concat([[e.timeStamp,t.clientY]]);
     if(axis.current===null){
       if(Math.abs(ddx)<8 && Math.abs(ddy)<8){ previa.current=t.clientY; return; }
       if(Math.abs(ddx)>Math.abs(ddy)*1.1){
@@ -2449,7 +2454,8 @@ function useSheetSwipe(open, onClose, opts){
     el.classList.remove("dragging");
     if(mcReduced()){ el.style.transition=""; el.style.transform=""; return; }
     const snapMs=opts.snapMs||280;
-    el.style.transition="transform "+snapMs+"ms "+(opts.snapEase||"cubic-bezier(.32,.72,0,1)");
+    // Los -8 ms: una transición nueva enseña su salida en el primer fotograma, y la hoja se quedaba clavada uno al soltar.
+    el.style.transition="transform "+snapMs+"ms "+(opts.snapEase||"cubic-bezier(.32,.72,0,1)")+" -8ms";
     el.style.transform="translate3d(0,0,0)";
     // Un toque en ✕ o Guardar también pasa por aquí (touchend antes del click que cierra). Si la
     // hoja ya está saliendo, borrar su transform la devolvía arriba antes de desmontarse: en su
@@ -2457,7 +2463,7 @@ function useSheetSwipe(open, onClose, opts){
     clearTimeout(vuelta.current);
     vuelta.current=setTimeout(function(){ vuelta.current=null; if(closing.current) return; try{ el.style.transition=""; el.style.transform=""; }catch(err){} },snapMs);
   };
-  const runClose=function(done,fromDrag){
+  const runClose=function(done,fromDrag,vel){
     if(closing.current) return;
     const finish=typeof done==="function"?done:onClose;
     const el=sheetRef.current;
@@ -2475,14 +2481,16 @@ function useSheetSwipe(open, onClose, opts){
     // El fondo se libera al empezar la salida, no al desmontar: esperar esos 200–320 ms
     // recupera el tirón que ya se había eliminado (revisión independiente 2026-09-24).
     if(lockHeld.current){ lockHeld.current=false; mcSheetUnlock(opts.soloVelo); }
-    const ease=fromDrag?(opts.closeEase||"cubic-bezier(.32,.72,0,1)"):"cubic-bezier(.3,0,.2,1)";
+    /* Y sale justo a la del dedo (`vel`: parte de lo que falta por bajar, por ms). Con una curva fija, las hojas bajas (un
+       recibo, un banco) frenaban de 20 px por fotograma a 3 y volvían a acelerar, y las altas pegaban un tirón (26/12/2026). */
+    const ease=fromDrag?(opts.closeEase||mcCurvaDedo((vel||0)*ms)):"cubic-bezier(.3,0,.2,1)";
     // `sheetup` sigue mandando sobre el transform inline mientras la entrada no ha terminado:
     // cerrar a medias devolvía la hoja hacia arriba y luego saltaba abajo (1/11/2026).
     const sheetNow=getComputedStyle(el).transform;
     el.style.animation="none";
     el.style.transform=sheetNow;
     void el.offsetWidth;
-    el.style.transition="transform "+ms+"ms "+ease;
+    el.style.transition="transform "+ms+"ms "+ease+(fromDrag?" -8ms":"");
     el.style.transform="translate3d(0,110%,0)";
     // El velo se va con la hoja, mismo tiempo y curva. Antes solo bajaba la hoja y el velo se
     // quedaba al 28 % hasta desmontarse: la pantalla entera se aclaraba de golpe en el último
@@ -2543,8 +2551,10 @@ function useSheetSwipe(open, onClose, opts){
     const dist=dy.current; dy.current=0; scrollHost.current=null;
     const el=sheetRef.current;
     if(!el){ if(dist>80) onClose(); return; }
-    el.classList.remove("dragging");
-    if(dist>80) runClose(null,true); else vuelve(el);
+    // Lo último que bajó el dedo llega con el toque de soltar: se pinta antes de que la hoja recupere su transición.
+    void el.offsetWidth;
+    const m=muestras.current, y=m[m.length-1][1], v=Math.max(0,y-m[0][1])*0.92/Math.max(1,e.timeStamp-m[0][0]);
+    if(dist>80) runClose(null,true,v/Math.max(1,el.offsetHeight*1.1-(y-ancla.current)*0.92)); else vuelve(el);
   };
   const onTouchCancel=function(e){
     if(e&&e.stopPropagation) e.stopPropagation();

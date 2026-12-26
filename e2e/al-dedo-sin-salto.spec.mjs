@@ -57,3 +57,21 @@ test("una hoja arranca pegada al dedo (9 px de golpe), y si aún volvía se coge
   pegada(r, { toque: 1, desde: 3 });
   expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
 });
+
+const recibo = (id, name, amount, day) => ({ id, name, amount, freq: "mes", day, account: "sabadell" });
+const PLAN = { budget: 1200, bankTx: [], oneoffs: [], aportaciones: [], assets: [], settings: { ...ajustes, expenseBanks: ["sabadell"] },
+  accounts: [{ id: "bank", ent: "sabadell", name: "Cuenta", role: "ambos", value: 3000, spendFrom: true }],
+  flows: [{ id: "nom", kind: "income", name: "Nómina", amount: 1000, to: "sabadell", day: 28 }],
+  expenses: [{ id: "n1", date: "2026-09-03T10:00:00.000Z", amount: -3000, category: "ingreso", merchant: "Nómina Empresa SL", ent: "sabadell", source: "manual" }],
+  debts: [{ id: "de", name: "Deuda sintética", monthly: 197, amort: 250, value: 5000, account: "sabadell", day: 28, asOf: 2026 * 12 + 7 }],
+  goals: [{ id: "g1", name: "Viaje", emoji: "✈️", target: 3000, saved: 100, deadline: "2027-08", monthly: 50 }],
+  fixed: [recibo("luz", "Luz", 50, 27), ...Array.from({ length: 12 }, (_, i) => recibo("r" + i, "Recibo sintético " + (i + 1), 10 + i, 27 + (i % 4)))] };
+test("al soltar, una hoja sigue a la velocidad del dedo: la más alta y la más baja (se paraba en seco)", async ({ page }) => {
+  await abre(page, PLAN);
+  await page.locator(".botnav-fab").click();
+  sinBache(await dedo(page, { ...(await quieta(page, APUNTAR)), ...RAPIDO }));
+  await expect(page.locator(APUNTAR)).toHaveCount(0);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.page-live .v4-screen > [data-seg="recibos"] [data-recibo="fixed_luz"]').first().click();
+  sinBache(await dedo(page, { ...(await quieta(page, '.v4-sheet[data-sheet="recibo"]')), ...RAPIDO }));
+});
