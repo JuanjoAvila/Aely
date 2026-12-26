@@ -9578,6 +9578,10 @@ function sobreDelGasto(accounts){
   const sobres=(accounts||[]).filter(isEfectivoEnt);
   return sobres.find(accDaily)||sobres.reduce(function(m,a){ return !m||a.id!=null&&(m.id==null||String(a.id)<String(m.id))?a:m; },null);
 }
+/* El neto con el que se ANCLA un saldo recién leído por el puente o tecleado. El pintado puede llevar una cuota
+   devuelta (`cuotasRestadasDosVeces`, 07), que deja de devolverse en cuanto hay una lectura posterior: anclar con
+   ella dejaba el saldo una cuota por debajo de lo que se acababa de leer (orden 399, 26/12/2026). */
+function netoAlLeer(a, paidMap){ return paidNetDeCuenta(a, paidMap&&paidMap.alLeer||paidMap); }
 // Como `paidNetDeCuenta`: un mapa sin la marca (hecho a mano) se comporta como antes.
 function gastoDeCuenta(a, spentMap){
   const v=(a&&spentMap&&spentMap[a.ent])||0, m=spentMap&&spentMap.sobre;
@@ -9979,7 +9983,7 @@ function applyTrCash(state, cash, totals){
   const hasTR=accounts.some(function(a){ return a.ent==="trade_republic"; });
   const next=hasTR ? accounts.map(function(a){
     if(a.ent!=="trade_republic") return a;
-    const pn=paidNetDeCuenta(a, totals.paidNetByBank);
+    const pn=netoAlLeer(a, totals.paidNetByBank);
     const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
     const stored=accDaily(a)
       ? valueDesdeSaldo({shown:shown,injTR:totals.injTR||0,spentOwn:spentOwn,roundup:totals.roundupThisMonth||0,monthlyInvest:totals.monthlyInvestThisMonth||0,ambos:accRole(a)==="ambos",paidNet:pn})
@@ -11438,11 +11442,12 @@ function manualBalanceWrite(s,readings){
     const r=submitted[a.id],target=manualBalanceTarget(a);
     if(!["id","ent","role","spendFrom"].every(function(k){return r.expected[k]===target[k];})) return a;
     editable=true;
-    const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
+    const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input),pn=netoAlLeer(a,input.paidNetByBank);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
-    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
-    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
+    // Con una cuota devuelta sí cambia la base: al sellar la lectura deja de devolverse (`netoAlLeer`).
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)&&Math.abs(pn-paidNetDeCuenta(a,input.paidNetByBank))<0.005){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
+    const spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
     const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
     changed=true;
@@ -12684,16 +12689,19 @@ function insumosSaldoGasto(state){
   const sy=dia.getFullYear(), sm=dia.getMonth()+1, sd=dia.getDate();
   // Un término por BANCO, no por cuenta: con dos cuentas de recibos del mismo banco se sumaba
   // dos veces y además cada una se lo restaba entero (ronda 238). Lo carga `cuentaDelNetoDeBanco`.
-  const paidNetByBank={}, cuentaDe={};
+  const paidNetByBank={}, cuentaDe={}, alLeer={};
   accounts.forEach(function(a){
     if(!accFixed(a)||Object.prototype.hasOwnProperty.call(cuentaDe,a.ent)) return;
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
     cuentaDe[a.ent]=a.id!=null?a.id:a;
     // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237).
     paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,sy,sm,sd)+cobrosLeidosDelMes(state,a.ent,sy,sm,sd);
+    alLeer[a.ent]=paidNetByBank[a.ent]-cuotasRestadasDosVeces(state,a.ent,sy,sm,sd,lecturaDeSuSaldo(state,a.ent));
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
+  // Con qué neto se ancla una lectura nueva (`netoAlLeer`, 00): sin la cuota devuelta, que esa lectura ya compensa.
+  Object.defineProperty(paidNetByBank,"alLeer",{value:Object.defineProperty(alLeer,"cuentaDe",{value:cuentaDe})});
   const spentByBank=gastoDelMesPorBanco(expSaldo, trAcc&&trAcc.ent);
   // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
   if(accounts.some(isEfectivoEnt)){ const ms=+mesSaldo; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
@@ -12963,16 +12971,21 @@ function reconcileTR(s){
   /* Lo cobrado antes de su día que ya traía la lectura de la marca (`cobrosLeidosDelMes`, 07; H3 de la 237),
      calculado ANTES de cerrar: la marca solo vale con el `value` con que se puso y el cierre lo va mutando
      (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto). Solo para el mes de esa
-     lectura; los demás meses que se cierren de golpe no lo llevan. */
+     lectura; los demás meses que se cierren solo llevan la cuota restada dos veces (fallo 17). */
   const devuelto=new Map();
   // Sin cuenta diaria se cierra con lo que ya se veía el último día: un recibo, puntual o traspaso SIN DÍA no se ha
   // restado en todo el mes, y restarlo (o sumarlo) el 1 volvería a mover el saldo solo (26/12/2026).
   const tope=function(y,m){ return acc?null:new Date(y,m,0).getDate(); };
   conMarca.forEach(function(a){
     const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), r:+t, eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, tope(t.getFullYear(), t.getMonth()+1))});
   });
-  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
+  // Leída por el puente o tecleada (sin hora del extracto): solo la cuota, con su lectura de antes de cerrar (orden 399).
+  s.accounts.forEach(function(a){
+    const r=!devuelto.has(a)&&llevaNetoDeBanco(s.accounts, a) ? lecturaDeSuSaldo(s, a.ent) : 0;
+    if(r>0) devuelto.set(a, {mk:null, r:r});
+  });
+  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d ? d.mk===key ? d.eur : cuotasRestadasDosVeces(s, a.ent, ay, am+1, null, d.r) : 0; };
   /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
      fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
@@ -15586,8 +15599,9 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio.
-   `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
+   `gemelos` (23/12/2026): la respuesta de «¿Es la misma nómina?» mira ahí si una fila se borró.
+   `obBalAt` (26/12/2026): el saldo devuelve la cuota que resta dos veces según cuándo se leyó (`lecturaDeSuSaldo`). */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","gemelos","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obBalAt","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trAnchor","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","gemelos","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
 const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","gemelos","oneoffs","reciboBorrado","reciboNo"];
@@ -27161,6 +27175,15 @@ function lecturaDeSusRecibos(s, ent, rancia){
   const t=Date.parse(c.anclaReglas.t);
   return isFinite(t)&&t>0?t:0;
 }
+/* La misma hora, también cuando el saldo lo dio el puente de TR o se tecleó (orden 399, 26/12/2026): esas lecturas
+   no traen la hora del extracto (`t` null, para no activar H3) y dejan la suya en `saldoLeidoAt`. Solo para la cuota
+   que resta dos veces: ahí basta saber qué llegó después. Con rastro del banco y sin mandar el puente, un `t` null es
+   una lectura suya sin hora, y el `saldoLeidoAt` que quede es de otra más vieja: devolvería lo que ya iba dentro. */
+function lecturaDeSuSaldo(s, ent){
+  const r=lecturaDeSusRecibos(s, ent, true), c=cuentaDelNetoDeBanco(s.accounts, ent);
+  if(r>0||!c||(c.bankIban||c.bankUid||c.balSaldo!=null)&&!saldoLoMandaPuenteNativo(s, ent)) return r;
+  return saldoLeidoDelBanco(s, ent, c);
+}
 /* Cargos BOOK de cada banco ordenados por importe, una vez por extracto: filtro barato antes de casar
    el recibo. `fixedPaymentState` cuesta (recorre el extracto y los demás recibos): llamarlo por cada
    recibo en cada pintado llevaba `totals` de 255 a 796 ms con 25 recibos y 1.000 movimientos (revisión
@@ -27229,19 +27252,47 @@ function diaDelCargoQuePaga(s,e,y,m,t){
   if(!porRecibo.has(k)){ const st=fixedPaymentState(s,e,y,m,t); porRecibo.set(k, st.paid?Number(fixedPaymentDerivedDay(s,st))||0:0); }
   return porRecibo.get(k);
 }
+/* LA CUOTA QUE RESTA DOS VECES (fallo 17, 26/12/2026). En una cuenta para todo la cuota resta como gasto
+   (`expenseCountsCash`) y por calendario (`monthNetForAccount`). La lectura del banco lo compensa; sin una
+   posterior (descubierto, banco caído) −70 € salían −270. Se devuelve lo cobrado, hasta la cuota, si las dos
+   restas son posteriores a la lectura `r`: un cargo de ese día o de antes pudo entrar en ella, o estar
+   pendiente, y se queda como estaba. Se devuelve en el mes del cargo, que puede ser posterior al del
+   vencimiento. El adelantado a un mes anterior no: si la fila llega con ese mes ya cerrado, no restó.
+   Un cargo de más de `CUOTA_DIAS` antes de su día puede ser el atrasado del mes anterior. */
+function cuotasRestadasDosVeces(s, ent, y, m, t, r){
+  if(!(r>0)||accRole(cuentaDelNetoDeBanco(s.accounts, ent))!=="ambos") return 0;
+  const l=new Date(r), fin=+new Date(l.getFullYear(),l.getMonth(),l.getDate()+1), ym=y*12+m, cuotas={};
+  (s.expenses||[]).forEach(function(e){
+    if(!e||!e.debtId||(expenseBankOf(e)||ent)!==ent) return;
+    const f=parseDate(e.date), ms=+f, d=ms>=fin&&(s.debts||[]).find(function(x){ return x&&x.id===e.debtId; });
+    if(!d||(d.account||"sabadell")!==ent||!expenseCountsCash(e,s)) return;
+    const p=!e.debtManual&&cuotaMesParcial(d,ms), trozo=p&&cuotaEsTrozo(p.importe,Number(e.amount));
+    const k=(trozo?p:cuotaCargoCercano(d,ms)).key, q=k.split("-").map(Number), dc=debtChargeDay(d,q[0],q[1],s);
+    const vence=+new Date(q[0],q[1]-1,dc==null?31:dc), mes=f.getFullYear()*12+f.getMonth()+1, ymq=q[0]*12+q[1];
+    if(vence<fin||!trozo&&vence-ms>CUOTA_DIAS*86400000||mes>ym||ymq>mes||ymq===ym&&t!=null&&(dc==null||dc>t)) return;
+    const c=cuotas[d.id+"|"+k]=cuotas[d.id+"|"+k]||{q:debtNetoDelMes(d,q[0],q[1]),ymq:ymq,antes:0,total:0};
+    c.total+=Number(e.amount)||0;
+    if(mes<ym) c.antes+=Number(e.amount)||0;
+  });
+  return Object.keys(cuotas).reduce(function(n,k){
+    const c=cuotas[k], tope=function(x){ return recAmtClose(c.q,x)?c.q:Math.min(c.q,x); };
+    return n+(c.q>0?tope(c.total)-(c.ymq<ym&&c.antes>0?tope(c.antes):0):0);
+  },0);
+}
 // Lo que hay que devolverle a `paidNet` de un banco (t null = mes cerrado). Ver arriba.
 /* Recordado por los arrays que lee y por la lectura de la marca (que ya dice si vale con el `value` de
    hoy): `conSaldoMostrado` pide el saldo de antes y el de después, y el de antes ya lo calculó `totals`
    con el mismo estado (segunda vuelta, P2). */
 const _devueltoMemo=new WeakMap();
 function cobrosLeidosDelMes(s, ent, y, m, t){
+  const cuotas=cuotasRestadasDosVeces(s, ent, y, m, t, lecturaDeSuSaldo(s, ent));
   // La nómina que él dijo que llegó antes (`flowAdelantado`, 08): su día la suma otra vez y la lectura ya la traía, también si la última falló.
   const antes=(s.flows||[]).reduce(function(n,f){
     return n+(f&&f.kind==="income"&&(f.to||"sabadell")===ent&&flowAdelantado(s,f,y,m)!=null&&(t==null||flowPaid(f,y,m,t))?Number(f.amount)||0:0);
-  },0), r=lecturaDeSusRecibos(s, ent);
+  },0)-cuotas, r=lecturaDeSusRecibos(s, ent);
   if(!(r>0)) return 0-antes;
   const l=new Date(r), ym=y*12+m;
-  if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
+  if(l.getFullYear()*12+l.getMonth()+1!==ym) return cuotas;
   let nodo=_devueltoMemo;
   [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.debts,s.oneoffs].forEach(function(k){
     const o=k&&typeof k==="object"?k:_sinDato;
@@ -40940,7 +40991,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="3a8317ac47efe6585b05fb0bced76813364cedfc2d80ff8807ce64541b050b93";
+var _rnSha="6fa32a3275b205ac3c92c5a3c39cfb81eaf6c8db42d04dbe2fe3e1fbaf5f28e8";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
