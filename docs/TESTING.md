@@ -2149,4 +2149,5 @@ cadena de una sincronización, un día tras otro, y mira que Inicio, Gastos, Pla
 Cada cambio que protege una prueba se deshace en memoria y su caso tiene que caer. `tests/traspaso-conjunta.test.mjs` vigila que pasar
 dinero a la cuenta de los dos no sea un gasto y que, con cualquier duda sobre a quién va, se quede como estaba.
 `tests/paga-extra-mes.test.mjs` vigila que la paga extra y los atrasos de convenio no devuelvan margen, y que una venta, un Bizum o
-una persona cualquiera que lo diga cuente como antes.
+una persona cualquiera que lo diga cuente como antes. `tests/comision-cajero.test.mjs` vigila que lo que cobra el banco por sacar dinero
+sea un gasto y no mueva el sobre de efectivo, y que la retirada siga sin serlo aunque nombre su comisión.
