@@ -943,7 +943,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
           React.createElement("div",{className:"curtoggle","aria-label":t("iv_currency"),style:{marginTop:12}},
             ["EUR","USD","GBP"].concat(["EUR","USD","GBP"].includes(invCur)?[]:[invCur]).map(function(c){
               return React.createElement("button",{key:c,type:"button",className:"curbtn"+(invCur===c?" on":""),"aria-label":CUR_SYM[c]||c,"aria-pressed":invCur===c,onClick:function(){ setInvCur(c); }},CUR_SYM[c]||c); }))),
-        React.createElement(FxNotice,{missing:missingFx+(displayMissing?1:0)}),
+        React.createElement(Pliega,null,missingFx+(displayMissing?1:0)>0&&React.createElement(FxNotice,{missing:1})),
         stale && React.createElement("div",{className:"chip",style:{display:"inline-flex",marginTop:12}},tf("st_stale",{day:staleDay})),
         React.createElement("div",{className:"v4-stackbar","aria-hidden":"true",style:{marginTop:16}},
           React.createElement("i",{style:{flex:Math.max(.02,heroBase/heroSum*100),background:completeCost?"var(--cream)":"var(--mint)"}}),
@@ -1018,7 +1018,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
               React.createElement("div",{className:"am num"},f0(o.v)),
               brokerCostComplete && React.createElement("div",{style:{fontSize:11,fontWeight:750,color:delta>=0?"var(--mint)":"var(--coral)"}},(delta>=0?"+":"")+f0(delta))),
             React.createElement(I.chev,{className:"chev"+(open?" open":"")})),
-          open && React.createElement("div",{id:panelId,className:"v4-inv-drop",style:{padding:"0 14px 14px"}},
+          React.createElement(Pliega,null,open && React.createElement("div",{id:panelId,className:"v4-inv-drop",style:{padding:"0 14px 14px"}},
             isEditing
               ? React.createElement(InvRows,{items:items,st:state,fmt:f2,editing:true,showCost:true,draft:draft,setF:setF,onSell:onSell,onDelete:onDelete})
               : items.map(function(it){
@@ -1038,7 +1038,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
                     React.createElement("button",{type:"button",className:"btn btn-primary",style:{minHeight:44,flex:1},onClick:saveBrokerEdit},t("inv_save")),
                     React.createElement("button",{type:"button",className:"btn btn-ghost",style:{minHeight:44,flex:1},onClick:cancelBrokerEdit},t("inv_cancel")))
                 : React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-edit",style:{minHeight:44,flex:1},onClick:function(){ beginBrokerEdit(gid); }},t("iv_edit")),
-              !isEditing && React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-add",style:{minHeight:44,flex:1},onClick:function(e){ openManualAdd(gid,e.currentTarget); }},t("iv_add_position")))));
+              !isEditing && React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"inv-add",style:{minHeight:44,flex:1},onClick:function(e){ openManualAdd(gid,e.currentTarget); }},t("iv_add_position"))))));
       }),
 
       state.investments.length>0 && !manualAdd && React.createElement("button",{type:"button",className:"v4-card","data-act":"inv-add","data-inv-add-origin":"global",style:{width:"100%",minHeight:52,borderStyle:"dashed",background:"transparent",color:"var(--mint)",fontWeight:800},onClick:function(e){ openManualAdd(null,e.currentTarget); }},t("iv_add")),
@@ -1118,11 +1118,11 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             )
           ),
           // .v4-inv-drop: el mismo «rise» suave del resto de la app — antes las posiciones
-          // aparecían de golpe al desplegar el bróker (feedback 2026-07-21).
-          open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
+          // aparecían de golpe al desplegar el bróker (feedback 2026-07-21). Lo de debajo, con el pliegue: saltaba 177 px.
+          React.createElement(Pliega,null,open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
             React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}),
             // Round up y Saveback de este banco, dentro de su ficha (#754-3): antes iba suelta bajo la lista.
-            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]}))
+            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]})))
         );
         })
       ),

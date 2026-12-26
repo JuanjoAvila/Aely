@@ -127,6 +127,23 @@ test("Categorías: al elegir un mes cerrado, la fila de meses no se mueve", asyn
   await expect(root.getByTestId("gastos-desglose")).toHaveText("");
 });
 
+test("Inversiones: abrir un bróker", async ({ page }) => {
+  await abre(page, "cartera");
+  await page.getByRole("button", { name: "Ver todas tus inversiones" }).click();
+  const inv = page.locator(".v4-investments-push");
+  await lista(page, inv);
+  suave(await sigue(page, inv.locator('[data-act="inv-add"]'), () => inv.locator('[data-inv-broker="trade_republic"] button.v4-mov').first().click()), "abrir un bróker");
+});
+
+test("Conectar un bróker: «Cómo conseguirlos»", async ({ page }) => {
+  await abre(page, "cartera");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
+  await page.locator('[data-broker-api="kraken"] [data-act="bx-open"]').click();
+  const hoja = page.locator(".bx-sheet");
+  await lista(page, hoja);
+  suave(await sigue(page, hoja, () => hoja.locator('[data-act="bx-steps"]').click()), "abrir los pasos");
+});
+
 test("el chat: lo ya dicho se desliza al llegar la respuesta", async ({ page }) => {
   await abre(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-help", { detail: {} })));
