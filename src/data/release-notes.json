@@ -21,15 +21,15 @@
   "tandas": [],
   "pruebas": {
    "es": [
-    "En Plan, Metas, suma dinero a una meta desde un móvil y ábrela después en otro que comparta la cuenta. BIEN: los dos enseñan la misma cifra. MAL: uno se queda con la de antes tras abrir la app dos veces, o falta dinero sin ningún aviso.",
+    "En Plan, Metas, suma dinero a una meta desde un móvil y ábrela después en otro que comparta la cuenta. BIEN: los dos enseñan la misma cifra; si el otro no tiene la última versión, puede seguir con la anterior hasta que se actualice. MAL: con los dos actualizados, uno se queda con la de antes tras abrir la app dos veces, o en el tuyo falta dinero sin ningún aviso.",
     "Con la app sin conexión, suma dinero a una meta y vuelve a conectarte. BIEN: lo sumado sigue ahí y llega al otro móvil. MAL: desaparece o se suma dos veces."
    ],
    "en": [
-    "In Plan, Goals, add money to a goal on one phone, then open it on another that shares the account. RIGHT: both show the same amount. WRONG: one keeps the old amount after opening the app twice, or money is missing with no notice.",
+    "In Plan, Goals, add money to a goal on one phone, then open it on another that shares the account. RIGHT: both show the same amount; if the other phone isn't on the latest version, it may keep the previous amount until it updates. WRONG: with both up to date, one keeps the old amount after opening the app twice, or money is missing on yours with no notice.",
     "With no connection, add money to a goal and go back online. RIGHT: what you added is still there and reaches the other phone. WRONG: it disappears or is added twice."
    ],
    "ca": [
-    "A Pla, Metes, suma diners a una meta des d'un mòbil i obre-la després en un altre que comparteixi el compte. BÉ: tots dos ensenyen la mateixa xifra. MALAMENT: un es queda amb la d'abans després d'obrir l'app dues vegades, o falten diners sense cap avís.",
+    "A Pla, Metes, suma diners a una meta des d'un mòbil i obre-la després en un altre que comparteixi el compte. BÉ: tots dos ensenyen la mateixa xifra; si l'altre no té l'última versió, pot seguir amb l'anterior fins que s'actualitzi. MALAMENT: amb tots dos actualitzats, un es queda amb la d'abans després d'obrir l'app dues vegades, o al teu falten diners sense cap avís.",
     "Sense connexió, suma diners a una meta i torna a connectar-te. BÉ: el que has sumat continua allà i arriba a l'altre mòbil. MALAMENT: desapareix o se suma dues vegades."
    ]
   }

@@ -3,6 +3,7 @@
 - **Lo del móvil nuevo va aparte**: un móvil anterior a la 377 guarda la meta entera y pisaba lo que el nuevo acababa de sumar. Ahora eso queda en `apartado`, dentro de la fila, y vuelve a la cifra cuando se sabe que nadie viejo la ha movido. Si la movió un viejo, manda la nube, con aviso y copia de lo apartado.
 - **`metasFirma`**: la fila dice qué móviles entienden lo nuevo y lleva una huella de las metas. Entre dos móviles al día se sigue el camino de la 377.
 - **Pieza aparte**: la unión con la nube vive en `src/lazy/metas-nube.js`, precacheada. Si no carga, la lectura falla y se reintenta: nunca se une por el camino viejo.
+- **Lo que se ve en el viejo**: si cambia solo el objetivo mientras el nuevo suma sin haber leído, el viejo sigue con la cifra anterior hasta que se actualice o el nuevo vuelva a escribir en la meta (100 y 150). Con dos viejos esos 50 se perdían sin aviso (100 y 100).
 - **Lo que queda**: dos móviles escribiendo a la vez sin haberse leído todavía pueden acabar en una cifra distinta de la de dos viejos (historias 25078 y 40110 de 20.000 contra la 343).
 - **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
 
