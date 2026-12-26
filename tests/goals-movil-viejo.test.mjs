@@ -4,7 +4,7 @@
    AELY_TROZO=i/n reparte las pruebas: la suite corre una de cada tres y 0/1, todas. `--mutante=<n>` rompe una regla y tiene que salir rojo. */
 import assert from "node:assert/strict";
 import { test as prueba } from "node:test";
-import { DUENO, V330, V352, asienta, copia, leeFuentes, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
+import { DUENO, V330, V352, asienta, copia, leeFuentes, leida, movil, nube, uuid } from "./helpers/metas-moviles-fixture.mjs";
 
 const MUT = [
   // La copia lleva los dos valores: filas 10 a 12 y 26 a 29.
@@ -40,15 +40,17 @@ const OPS = {
   obj: (m) => m.set((s) => Object.assign({}, s, { goals: s.goals.map((g) => g.id === "v" ? Object.assign({}, g, { target: 900 }) : g) })),
 };
 const haz = (m, que) => que.split(" ").forEach((op) => OPS[op](m));
-const cifra = (sv) => { const g = sv.fila.data.goals.find((x) => x.id === "v"); return g ? g.saved : null; };
+const saldo = (data) => { const g = data.goals.find((x) => x.id === "v"); return g ? g.saved : null; };
+// Dos cifras: la que enseña un móvil al día y la que enseña uno sin actualizar, que no entiende lo que va aparte (`goalNubeEscribe`).
+const cifra = (sv) => saldo(leida(sv)), cifraVieja = (sv) => saldo(sv.fila.data);
 const avisos = (m) => m.avisos.filter((x) => x === m.texto("gl_choque")).length;
 // Lo que dice el nuevo: cuántas veces el aviso y cada copia, «lo otro>lo que se queda».
 const dice = (m) => { const k = m.copias("v").map((c) => c.total + ">" + c.queda).join(); return avisos(m) || k ? avisos(m) + " " + k : ""; };
 function todosIgual(sv, ms) {
   const ids = (l) => copia(l).sort((a, b) => a.id < b.id ? -1 : 1);
   for (const m of ms) {
-    assert.deepEqual(ids(m.estado().goals), ids(sv.fila.data.goals), "todos enseñan lo que la nube");
-    for (const e of m.estado().expenses) if (e.goalId) assert.ok(cifra(sv) !== null, "ningún aporte se queda sin su meta");
+    assert.deepEqual(ids(m.estado().goals), ids((m.c.goalNubeLee ? leida(sv, m) : sv.fila.data).goals), "todos enseñan lo que la nube");
+    for (const e of m.estado().expenses) if (e.goalId) assert.ok(cifra(sv) !== null && cifraVieja(sv) !== null, "ningún aporte se queda sin su meta");
   }
 }
 async function corre(fuentes, hace, orden, reinicia) {
@@ -56,25 +58,26 @@ async function corre(fuentes, hace, orden, reinicia) {
   hace.forEach((que, i) => haz(ms[i], que));
   if (reinicia) for (let i = 0; i < ms.length; i++) ms[i] = await ms[i].reinicia();
   await asienta(sv, orden.map((i) => ms[i]), 8);
-  return { sv, ms, c: cifra(sv) };
+  return { sv, ms, c: cifra(sv), vieja: cifraVieja(sv) };
 }
 // Una meta que ha desaparecido con un aporte puesto es lo más lejos que se puede quedar.
 const lejos = (c, ideal) => c === null ? Infinity : Math.abs(c - ideal);
 
-/* fila: [lo que hace A, lo que hace B, la cifra buena, {quién sube primero: [con dos viejos, [A nuevo: cifra, lo que dice], [B nuevo: cifra, lo que dice]]}] */
+/* fila: [lo que hace A, lo que hace B, la cifra buena, {quién sube primero: [con dos viejos, [A nuevo: cifra, lo que dice], [B nuevo: cifra, lo que dice]]}]
+   La cifra es la del móvil al día; si el que no lo está enseña otra, va detrás: nunca más lejos que la que enseña hoy. */
 const FILAS = {
   "2": ["quita", "aporta", 150, { A: [null, [150, ""], [150, ""]], B: [null, [150, ""], [150, ""]] }],
   "5": ["quita", "p10", 10, { A: [10, [10, "1 150>10"], [10, ""]], B: [10, [10, ""], [10, ""]] }],
   "7": ["quita", "asi", 200, { A: [200, [200, "1 150>200"], [200, ""]], B: [200, [200, ""], [200, ""]] }],
-  "10": ["asi quita", "obj", 200, { A: [150, [150, "1 200>150"], [200, ""]], B: [150, [200, ""], [150, "1 200>150"]] }],
-  "11": ["asi quita", "p80", 130, { A: [80, [80, "1 200>80"], [130, ""]], B: [80, [130, ""], [80, "1 130>80"]] }],
-  "12": ["asi quita", "p10", 60, { A: [10, [10, "1 200>10"], [60, ""]], B: [10, [60, ""], [10, "1 60>10"]] }],
+  "10": ["asi quita", "obj", 200, { A: [150, [150, "1 200>150"], [200, ""]], B: [150, [200, "", 150], [150, "1 200>150"]] }],
+  "11": ["asi quita", "p80", 130, { A: [80, [80, "1 200>80"], [130, ""]], B: [80, [130, "", 80], [80, "1 130>80"]] }],
+  "12": ["asi quita", "p10", 60, { A: [10, [10, "1 200>10"], [60, ""]], B: [10, [60, "", 10], [10, "1 60>10"]] }],
   "16": ["p10 quita", "aporta", 10, { A: [null, [10, ""], [150, ""]], B: [null, [10, ""], [150, ""]] }],
-  "20": ["p10 quita", "asi", 60, { A: [200, [200, "1 10>200"], [200, ""]], B: [200, [60, ""], [200, ""]] }],
-  "23": ["asi", "p10", 60, { A: [200, [200, ""], [60, ""]], B: [10, [60, ""], [10, ""]] }],
-  "24": ["obj", "p80", 80, { A: [150, [150, ""], [80, ""]], B: [80, [80, ""], [80, ""]] }],
-  "26": ["asi", "p200", 250, { A: [200, [200, ""], [250, ""]], B: [200, [200, "1 250>200"], [200, "1 250>200"]] }],
-  "28": ["asi", "mas50", 250, { A: [200, [200, ""], [250, ""]], B: [200, [200, "1 250>200"], [200, "1 250>200"]] }],
+  "20": ["p10 quita", "asi", 60, { A: [200, [200, "1 10>200"], [200, ""]], B: [200, [60, "", 200], [200, ""]] }],
+  "23": ["asi", "p10", 60, { A: [200, [200, ""], [60, "", 200]], B: [10, [60, "", 10], [10, ""]] }],
+  "24": ["obj", "p80", 80, { A: [150, [150, ""], [80, "", 150]], B: [80, [80, ""], [80, ""]] }],
+  "26": ["asi", "p200", 250, { A: [200, [200, ""], [250, "", 200]], B: [200, [200, "1 250>200"], [200, "1 250>200"]] }],
+  "28": ["asi", "mas50", 250, { A: [200, [200, ""], [250, "", 200]], B: [200, [200, "1 250>200"], [200, "1 250>200"]] }],
   "29b": ["asi quita", "p200", 250, { A: [200, [200, ""], [250, ""]], B: [200, [200, "1 250>200"], [200, "1 250>200"]] }],
   "29c": ["mas50", "mas50", 250, { A: [200, [200, ""], [200, "1 200>200"]], B: [200, [200, "1 200>200"], [200, ""]] }],
 };
@@ -83,9 +86,10 @@ for (const [fila, [a, b, ideal, sale]] of Object.entries(FILAS)) for (const v of
   for (const [primero, [hoy, conA, conB]] of Object.entries(sale)) for (const reinicia of [false, true]) {
     const orden = primero === "A" ? [0, 1] : [1, 0], que = "sube antes " + primero + (reinicia ? ", reiniciados" : "");
     const h = await corre([V, V], [a, b], orden, reinicia); assert.equal(h.c, hoy, "con dos viejos, " + que);
-    for (const [i, [saldo, dicho]] of [conA, conB].entries()) {
+    for (const [i, [saldo, dicho, enViejo = saldo]] of [conA, conB].entries()) {
       const r = await corre(i ? [V, NUEVO] : [NUEVO, V], [a, b], orden, reinicia), quien = "el nuevo es " + "AB"[i] + ", " + que;
-      assert.equal(r.c, saldo, quien); assert.ok(lejos(r.c, ideal) <= lejos(h.c, ideal), "más lejos de " + ideal + " que hoy, " + quien);
+      assert.equal(r.c, saldo, quien); assert.equal(r.vieja, enViejo, "en el viejo, " + quien);
+      for (const c of [r.c, r.vieja]) assert.ok(lejos(c, ideal) <= lejos(h.c, ideal), "más lejos de " + ideal + " que hoy, " + quien);
       assert.equal(dice(r.ms[i]), dicho, quien); todosIgual(r.sv, r.ms);
       // El viejo se actualiza: ya son dos nuevos. Nadie había escrito nada más, así que ni la cifra se mueve ni se vuelve a avisar.
       r.ms[1 - i] = await r.ms[1 - i].reinicia(NUEVO); r.ms[i] = await r.ms[i].reinicia(); const antes = r.sv.subidas;
@@ -109,7 +113,7 @@ for (const fila of ["2", "5", "12", "16", "20", "26", "29b"]) test("fila " + fil
     const h = await corre([V, V, W], [a, b, "nada"], orden);
     for (const i of [0, 1]) {
       const r = await corre(i ? [V, NUEVO, W] : [NUEVO, V, W], [a, b, "nada"], orden), que = "el nuevo es " + "AB"[i] + ", " + orden;
-      assert.ok(lejos(r.c, ideal) <= lejos(h.c, ideal), r.c + " está más lejos de " + ideal + " que hoy, " + h.c + ", " + que); assert.ok(avisos(r.ms[i]) <= 1, "un aviso como mucho, " + que); todosIgual(r.sv, r.ms);
+      for (const c of [r.c, r.vieja]) assert.ok(lejos(c, ideal) <= lejos(h.c, ideal), c + " está más lejos de " + ideal + " que hoy, " + h.c + ", " + que); assert.ok(avisos(r.ms[i]) <= 1, "un aviso como mucho, " + que); todosIgual(r.sv, r.ms);
       for (const k of [2, 1 - i]) { r.ms[k] = await r.ms[k].reinicia(NUEVO); await asienta(r.sv, r.ms, 8); assert.equal(cifra(r.sv), r.c, "actualizado uno más, " + que); todosIgual(r.sv, r.ms); }
       assert.ok(avisos(r.ms[i]) <= 1, "no se repite, " + que);
     }

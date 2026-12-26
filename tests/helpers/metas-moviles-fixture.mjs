@@ -31,8 +31,10 @@ export function leeFuentes(dir = RAIZ, cambia = (f, s) => s) {
   const orden = JSON.parse(crudo("build-order.json"));
   // La ardilla puede no existir en la versión que se prueba: se le pone la de esta rama y, si tampoco la tiene, va sin ella.
   const ard = [dir, RAIZ].filter((d) => !d.startsWith("commit:")).map((d) => path.join(d, "src", "lazy", "chat-mover.js")).find((f) => fs.existsSync(f));
+  // La unión de las metas con la nube va aparte desde el 26/12/2026; las versiones de antes la llevan dentro.
+  const nubeAparte = lee("modules/00-core.js").includes('"metas-nube.js"') ? "\n" + lee("lazy/metas-nube.js") : "";
   return {
-    logica: orden.slice(0, orden.indexOf("10-app-components.js")).map((f) => lee("modules/" + f)).join("\n"),
+    logica: orden.slice(0, orden.indexOf("10-app-components.js")).map((f) => lee("modules/" + f)).join("\n") + nubeAparte,
     app: lee("modules/11-app-main.js"), plan: lee("modules/09-tab-debts-goals.js"),
     ardilla: ard ? cambia("lazy/chat-mover.js", fs.readFileSync(ard, "utf8").replace(/\r\n/g, "\n")) : null,
   };
@@ -48,6 +50,12 @@ function bloque(s, desde) {
 }
 function trozo(s, desde, hasta) { const a = s.indexOf(desde), z = s.indexOf(hasta, a); assert.ok(a >= 0 && z > a, "no está: " + desde); return s.slice(a, z); }
 
+/* La nube como la lee cada uno. Un móvil al día guarda en `apartado` lo que un móvil viejo habría perdido al verlo moverse (26/12/2026):
+   él ve la cifra entera y el viejo, los campos de siempre. Sin `m`, la del último móvil al día que se abrió. */
+export function leida(sv, m) {
+  const c = m ? m.c : sv.lector;
+  return c && typeof c.goalNubeLee === "function" ? copia(c.goalNubeLee(copia(sv.fila.data)).data) : sv.fila.data;
+}
 export function nube(estado, filas) {
   const sv = { ahora: Date.parse("2026-11-02T12:00:00Z"), fila: { user_id: DUENO, data: copia(estado), updated_at: "2026-11-02T11:00:00.000Z" }, gastos: copia(filas), subidas: 0, escrituras: 0 };
   sv.pasa = (ms = 1000) => { sv.ahora += ms; };
@@ -100,6 +108,7 @@ export async function movil(sv, fuentes, disco = new Map(), desfase = 0) {
   if (!compilada.has(fuentes)) compilada.set(fuentes, new vm.Script(fuentes.logica));
   compilada.get(fuentes).runInContext(c);
   if (fuentes.ardilla) vm.runInContext(bloque(fuentes.ardilla, "function cmQuitaMeta("), c);
+  if (typeof c.goalNubeLee === "function") sv.lector = c;
   c.mcDatosRecordar(DUENO, DUENO);
   const clave = "prueba_moviles", dep = {
     cloudMergeKey: { current: Symbol("mezcla") }, cloudPullRef: { current: null }, cloudReadRef: { current: null }, obAbsorbedWriteBlocked: { current: false },
