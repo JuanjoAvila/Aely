@@ -194,3 +194,18 @@ test("al soltar, el perfil sigue a la velocidad del dedo al abrir y al cerrar (s
   sinBache(await dedo(page, { ...PERFIL, y0: 40, ...RAPIDO }));
   await expect(page.locator(".profile-pull")).not.toHaveClass(/open/);
 });
+
+test("al pasar a un mes de seis semanas, el calendario no empuja lo de debajo (46 px)", async ({ page }) => {
+  await abre(page, { shared: [], expenses: [] });
+  await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await page.locator('[data-act="viaje-nuevo"]').click(); await page.waitForTimeout(600);
+  await page.locator('[data-vj="desde"]').click();
+  const cal = page.getByTestId("mc-cal"), dias = cal.locator(".mc-cal-days"), titulo = cal.locator(".mc-cal-title");
+  await dias.evaluate((e) => e.scrollIntoView({ block: "center" })); await page.waitForTimeout(500);
+  const antes = await cal.boundingBox(), mes = await titulo.textContent();
+  expect(await dias.locator("> *").count(), "septiembre de 2026 cabe en cinco semanas").toBeLessThanOrEqual(35);
+  await dedo(page, { x0: 80, y0: (await dias.boundingBox()).y + 66, eje: "x", puntero: true, mira: '[data-testid="mc-cal"] .mc-cal-title', ...RAPIDO });
+  await expect(titulo).not.toHaveText(mes);
+  expect(await dias.locator("> *").count(), "agosto de 2026 necesita seis").toBeGreaterThan(35);
+  expect((await cal.boundingBox()).height).toBeCloseTo(antes.height, 0);
+});
