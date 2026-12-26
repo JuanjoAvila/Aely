@@ -15,7 +15,7 @@ function block(s,t){const m=codeMask(s),a=m.indexOf(t);assert.ok(a>=0,t);let b=m
 const seed=()=>({accounts:[],debts:[],investments:[],fixed:[],expenses:[],bankTx:[{id:"local-feed"}],budget:1000,
  goals:[{id:"g",name:"Sintetica",target:1000,saved:100,done:false,doneAt:null},{id:"other",name:"Otra",target:1000,saved:0,done:false,doneAt:null}],
  settings:{reservaRules:[{id:"r",goalId:"g",kind:"fixed",value:50,mensual:true}]},reservaLog:[],_savedAt:NOV-10000,_historyOwner:owner});
-function logic(){const c=loadPureLogicFromFile(),storage=new Map();vm.createContext(c);c.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};c.window.localStorage=c.localStorage;for(const name of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);return c;}
+function logic(){const c=loadPureLogicFromFile(),storage=new Map();vm.createContext(c);c.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)};c.window.localStorage=c.localStorage;for(const name of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+name+"("),c);return c;}
 function bank(){
  let now=NOV,row={user_id:owner,data:seed(),updated_at:"r0"},casMisses=0;
  const sb={auth:{getSession:async()=>({data:{session:{user:{id:owner}}},error:null})},from(){let value,mode="read",where=[];const q={update(v){value=v;mode="update";return q;},upsert(v){value=v;mode="upsert";return q;},eq(k,v){where.push([k,v]);return q;},select(){if(mode==="read")return q;const match=mode==="upsert"||where.every(([k,v])=>row[k]===v);if(match)row=copy(value);else casMisses++;return Promise.resolve({data:match?[{updated_at:row.updated_at}]:[],error:null});},maybeSingle:async()=>({data:copy(row),error:null})};return q;}};
@@ -32,7 +32,9 @@ function bank(){
   return {c,state:()=>copy(state),beforeMonthly,edit:fn=>{now+=1000;api.set(fn);},settle:()=>{now+=1000;api.set(s=>c.applyReservaMensual(s,now));},send:async()=>{now+=1000;const r=await api.push(owner,state);if(r?.conflict){api.sync(deps.sessionRef.current);await deps.pullOkRef.current;await Promise.resolve();}return r;},
    lee:async()=>{now+=1000;api.sync(deps.sessionRef.current);await deps.pullOkRef.current;await Promise.resolve();}};
  }
- return {device,row:()=>copy(row),casMisses:()=>casMisses};
+ // Como la lee un móvil al día: lo que uno sin actualizar no sabría unir viaja aparte (`goalNubeLee`).
+ const lector=logic();
+ return {device,row:()=>{const r=copy(row);r.data=copy(lector.goalNubeLee(r.data).data);return r;},casMisses:()=>casMisses};
 }
 for(const editFirst of ["Z-asiento","A-aporte"]){
  test("R3-1: Z50 offline/A20 nube, orden de edición "+editFirst+", reaplica hasta17000c",async()=>{

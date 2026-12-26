@@ -59,8 +59,6 @@ export const E2E_PARALELOS = [
   "e2e/sin-sesion.spec.mjs",
   // 23/12/2026: 564 s de worker con sus 21 tests (run 51282201316).
   "e2e/subida-limite.spec.mjs",
-  // 26/12/2026: 785 s de worker con sus 19 tests (runs 51885270012 y 51887231908); con 201 en la tabla, su trozo tardó 1027 s.
-  "e2e/tutoriales.spec.mjs",
 ];
 export const MAX_SERIE_E2E = 400;
 

@@ -82,8 +82,6 @@ test("lo que haces en pruebas NO toca la cartera real", async ({ page }) => {
 });
 
 test("salir del modo pruebas devuelve la cartera real intacta", async ({ page }) => {
-  // Al salir arranca el SDK de verdad, sin sesión: sus tablas, vacías, y nunca las de producción.
-  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [], headers: { "access-control-allow-origin": "*" } }));
   await entraEnPruebas(page, {
     real: { budget: 500, expenses: [], accounts: [], investments: [], assets: [], debts: [], fixed: [], flows: [], oneoffs: [], aportaciones: [], goals: [], shared: [], history: [], obAccounts: [], settings: {}, onboarded: true, _dataVer: 6 },
     pruebas: { budget: 9999, expenses: [], accounts: [], investments: [], assets: [], debts: [], fixed: [], flows: [], oneoffs: [], aportaciones: [], goals: [], shared: [], history: [], obAccounts: [], settings: {}, onboarded: true, _dataVer: 6 },
