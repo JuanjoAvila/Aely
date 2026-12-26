@@ -1,5 +1,46 @@
 [
  {
+  "v": "4.26.377",
+  "d": "2026-12-26",
+  "t": {
+   "es": "La ardilla te enseña Fuvy",
+   "en": "The squirrel shows you Fuvy",
+   "ca": "L'esquirol t'ensenya Fuvy"
+  },
+  "items": {
+   "es": [
+    "«Conoce Fuvy» ahora te lo enseña la ardilla, paso a paso, y al repetirlo tienes su resumen como en los demás tutoriales.",
+    "El resumen de cada tutorial se quita tirando hacia abajo, y la página Tutoriales, deslizando hacia la derecha."
+   ],
+   "en": [
+    "The squirrel now walks you through “Get to know Fuvy”, step by step, and once done it has its summary like the other tutorials.",
+    "Pull a tutorial summary down to close it, and swipe right to leave the Tutorials page."
+   ],
+   "ca": [
+    "«Coneix Fuvy» ara te l'ensenya l'esquirol, pas a pas, i quan el repeteixes tens el seu resum com als altres tutorials.",
+    "El resum de cada tutorial es treu estirant cap avall, i la pàgina Tutorials, lliscant cap a la dreta."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Ajustes, Tutoriales, toca «Conoce Fuvy». BIEN: si ya lo hiciste, sale su resumen a la primera, y «Enséñamelo otra vez» te lleva la ardilla por seis pasos y vuelve. MAL: sale el recorrido viejo o empieza sin resumen.",
+    "En el resumen de un tutorial, tira hacia abajo. BIEN: sigue al dedo y se va; si sueltas a medias, vuelve a su sitio. MAL: da un salto o se mueve lo de debajo.",
+    "En la página Tutoriales, desliza hacia la derecha. BIEN: la página sigue al dedo y vuelves a donde estabas. MAL: cambia de pestaña o se queda a medias."
+   ],
+   "en": [
+    "In Settings, Tutorials, tap «Get to know Fuvy». RIGHT: if you already did it, its summary opens first, and replaying it has the squirrel take you through six steps and back. WRONG: the old tour shows up, or it starts with no summary.",
+    "On a tutorial summary, pull down. RIGHT: it follows your finger and closes; let go halfway and it goes back. WRONG: it jumps, or what is behind it moves.",
+    "On the Tutorials page, swipe right. RIGHT: the page follows your finger and you are back where you were. WRONG: it switches tab or stays halfway."
+   ],
+   "ca": [
+    "A Ajustos, Tutorials, toca «Coneix Fuvy». BÉ: si ja l'has fet, surt el seu resum a la primera, i en repetir-lo l'esquirol et porta per sis passos i torna. MALAMENT: surt el recorregut vell o comença sense resum.",
+    "Al resum d'un tutorial, estira cap avall. BÉ: segueix el dit i se'n va; si el deixes anar a mitges, torna al seu lloc. MALAMENT: fa un salt o es mou el de sota.",
+    "A la pàgina Tutorials, llisca cap a la dreta. BÉ: la pàgina segueix el dit i tornes on eres. MALAMENT: canvia de pestanya o es queda a mitges."
+   ]
+  }
+ },
+ {
   "v": "4.26.376",
   "d": "2026-12-26",
   "t": {

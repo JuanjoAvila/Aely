@@ -105,7 +105,7 @@ test("sin red y sin copia avisa y cierra; al volver la red abre",async()=>{
 });
 
 test("están todas las pantallas que van aparte, y cada una en su fichero",()=>{
-  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TourGuiado"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
+  for(const x of ["PrivacidadHoja","CopiasVisor","BetaReviewHoja","ViajeHoja","ViajeCrearHoja","Shared","HojaImport","TutorialesHoja"]) assert.ok(PUERTAS.some(p=>p[1]===x),x);
   for(const [src,comp] of PUERTAS) assert.match(lee("src/lazy/"+src),new RegExp("^function "+comp+"\\(","m"),src);
 });
 for(const [src,comp] of PUERTAS) test("red colgada con "+comp+" ("+src+"): avisa y cierra, y al volver a tocar abre; lo que llega tarde no pisa",async()=>{

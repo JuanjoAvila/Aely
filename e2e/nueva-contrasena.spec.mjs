@@ -3,7 +3,7 @@
  * y con la nube por red, en un navegador limpio, en uno con otra cuenta y con la app abierta en otra pestaña. */
 import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
-import { crea, saltar } from "./helpers/bienvenida.mjs";
+import { crea, saltaPaseo, saltar } from "./helpers/bienvenida.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 120_000, mode: "parallel" });
 
@@ -45,8 +45,7 @@ async function alta(page) { // la cuenta 1, con 80 € en efectivo
   await page.goto("/"); await lista(page);
   await crea(page, UNO, CLAVE);
   await saltar(page).click();
-  await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
-  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  await saltaPaseo(page);
   await page.getByRole("button", { name: "Entendido" }).first().click({ timeout: 1500 }).catch(() => {});
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   const raiz = page.locator(".page-scroll-host");
