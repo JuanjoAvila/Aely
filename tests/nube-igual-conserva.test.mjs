@@ -30,7 +30,7 @@ function movil(inicial,pack,reloj){
   vm.runInContext(block(lee("02-ui-shared.js"),"function netWorthDay("),c);
   if(reloj){const Real=Date;c.Date=class extends Real{constructor(...a){super(...(a.length?a:[reloj.ms]));}static now(){return reloj.ms;}};}
   c.localStorage={getItem:k=>disco.get(k)??null,setItem:(k,v)=>disco.set(k,String(v)),removeItem:k=>disco.delete(k)};c.window.localStorage=c.localStorage;
-  for(const n of [...core.matchAll(/^function (goalSync\w+|mergeGoalsThreeWay|nubePuedeConservar)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+n+"("),c);
+  for(const n of [...core.matchAll(/^function (goal(?:Sync|Nube|Juntos|MismosJuntos|ConJuntos|Res)\w*|mergeGoalsThreeWay|nubePuedeConservar)\(/gm)].map(m=>m[1]))vm.runInContext(block(core,"function "+n+"("),c);
   c.window.addEventListener=()=>{};c.window.removeEventListener=()=>{};c.document={visibilityState:"visible",addEventListener(){},removeEventListener(){}};c.mcSandboxTransition=()=>false;
   let state=copy(inicial);const subidas=[],timers=new Map();let sig=0;
   const d={cloudMergeKey:{current:Symbol("merge")},cloudPullRef:{current:null},cloudReadRef:{current:{owner,ready:true}},obAbsorbedWriteBlocked:{current:false},

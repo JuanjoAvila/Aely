@@ -1,14 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 import crypto from "node:crypto";
-import { conFreno, frenoRed } from "./scripts/freno-red.mjs";
 
 // Algunos entornos (contenedores de CI, Claude Code en la web) traen Chromium ya instalado en
 // una ruta fija y sin el `headless shell` que espera la versión de Playwright del package.json.
 // Con PLAYWRIGHT_CHROMIUM_PATH apuntamos al binario existente en vez de fallar con
 // «Executable doesn't exist» (pasó al montar el entorno de pruebas — 2026-07-24).
 const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
-// Ninguna prueba sale de este PC: el porqué, en scripts/freno-red.mjs.
-const launchOptions = await conFreno(chromiumPath ? { executablePath: chromiumPath } : {});
+const launchOptions = chromiumPath ? { executablePath: chromiumPath } : {};
 
 /* ⚠ UN PUERTO POR CHECKOUT (2026-09-10). Antes era 4173 fijo con `reuseExistingServer` CIEGO: no
    comprueba QUÉ hay detrás del puerto, solo que responde. Con varios worktrees a la vez —que es
@@ -36,7 +34,7 @@ export default defineConfig({
   // sale verde. En CI es un rojo (repaso de la vía rápida, 22/12/2026).
   forbidOnly: !!process.env.CI,
   // Duraciones y resultados de cada intento: permite comparar sin inferir tiempos del log.
-  reporter: [["list"], ["json", { outputFile: process.env.MC_E2E_REPORT || "test-results/playwright.json" }], ["./scripts/freno-red.mjs"]],
+  reporter: [["list"], ["json", { outputFile: process.env.MC_E2E_REPORT || "test-results/playwright.json" }]],
   outputDir: process.env.MC_E2E_OUTPUT_DIR || "test-results",
   // La app es móvil-first: si los e2e corren en escritorio se cuelan bugs que solo se ven a
   // 390px (barras que tapan botones, sheets que no caben). Todo se prueba en viewport de móvil.
@@ -49,7 +47,6 @@ export default defineConfig({
     baseURL: BASE,
     trace: "on-first-retry",
     launchOptions,
-    proxy: await frenoRed(),
   },
   webServer: {
     command: "npx --yes serve public -l " + PUERTO,
