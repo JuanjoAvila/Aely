@@ -59,15 +59,15 @@ async function sigue(page, que, accion, { desde = null, mira = "top", respecto =
   const todo = await page.evaluate(() => window.__para());
   const v = todo.slice(Math.max(0, todo.findIndex((p) => p.ya) - 1)).map((p) => p.v), a = v[0], b = v.at(-1);
   const medio = v.filter((x) => (x - a) * (x - b) < 0 && Math.abs(x - a) > 1 && Math.abs(x - b) > 1).map((x) => Math.round(x));
-  return { va: Math.round(b - a), medio: new Set(medio).size, vuelve: Math.round(v.slice(1).reduce((s, x, i) => s + Math.abs(x - v[i]), 0) - Math.abs(b - a)), max: Math.max(...v) };
+  return { va: Math.round(b - a), medio: new Set(medio).size, vuelve: Math.round(v.slice(1).reduce((s, x, i) => s + Math.abs(x - v[i]), 0) - Math.abs(b - a)), max: Math.max(...v), lee: " [" + v.filter((x, i) => i === 0 || x !== v[i - 1]).slice(0, 14).map((x) => Math.round(x)).join(" ") + "]" };
 }
 /** Ha ido de un sitio a otro pasando por el medio y sin volver atrás. */
 function suave(r, que) {
   expect.soft(Math.abs(r.va), que + ": se mueve").toBeGreaterThan(10);
-  expect.soft(r.medio, que + ": posiciones por el medio").toBeGreaterThan(0);
-  expect.soft(r.vuelve, que + ": no vuelve atrás").toBeLessThanOrEqual(2);
+  expect.soft(r.medio, que + ": posiciones por el medio" + r.lee).toBeGreaterThan(0);
+  expect.soft(r.vuelve, que + ": no vuelve atrás" + r.lee).toBeLessThanOrEqual(2);
 }
-const quieto = (r, que) => expect.soft(Math.abs(r.va) + r.vuelve, que + ": no se mueve").toBeLessThanOrEqual(2);
+const quieto = (r, que) => expect.soft(Math.abs(r.va) + r.vuelve, que + ": no se mueve" + r.lee).toBeLessThanOrEqual(2);
 const lista = async (page, hoja) => { await expect(hoja).toBeVisible(); await page.waitForTimeout(700); };
 
 async function apuntar(page) {

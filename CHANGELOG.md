@@ -1,3 +1,18 @@
+## [4.26.391] — 2026-12-26 · Candidata de beta: hojas, filas y desplegables siguen al dedo y se abren sin saltos
+
+Repaso de los movimientos de la app en dos mitades: lo que sigue al dedo y lo que se abre, se cierra o cambia de alto solo.
+
+- **Hojas** (02): arrancaban 9 px de golpe, se paraban un fotograma al soltar y volvían a acelerar. Ahora salen pegadas al dedo, siguen a su velocidad y se pueden coger mientras suben o vuelven. Un tirón corto y rápido también las baja, salvo que dentro ya se haya tocado o escrito algo.
+- **Páginas, secciones, filas y perfil** (02, 11): el mismo arreglo. Tras «Marcar pagado» la fila vuelve andando (saltaba 338 px).
+- **Ordenar cuentas y brókers** (02): si el sistema cortaba el gesto, el orden se guardaba igual; ahora se queda como estaba. Al soltar, las filas van a su sitio en 260 ms (saltaban 68-83 px).
+- **Desplegables** (02 y pantallas): `Pliega` y `Acomoda` animan el alto de lo que aparece, se va o cambia: fecha, moneda y nota de un gasto, periodo de Filtros, liquidez, bróker, icono de una meta, deudas archivadas, respuesta del chat. El calendario guarda sitio para seis semanas.
+- **Vibración al llegar abajo** (02): también al empujar estando ya abajo y en las hojas de poco recorrido.
+- **Tope de peso**: 2236/636 KiB en beta hasta el recorte de Ajustes.
+- **Pendiente para la siguiente**: al borrar un gasto las filas suben de golpe, «Ver todo» de una cuenta, elegir Trade Republic en Mis bancos, «Añadir bróker», todas las categorías en Filtros y otros cinco menores.
+- **Límite conocido**: medido en navegador con reloj a 120 Hz; sin probar en un móvil real.
+- **Pruebas**: `al-dedo-sin-salto`, `hojas-sin-salto` y `hojas-borde`.
+- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
+
 ## [4.26.390] — 2026-12-26 · Candidata de beta: Ajustes entra y sale al ritmo del dedo, y pasar pestañas a toda prisa ya no pega acelerones
 
 - **Ajustes** (11): tras un gesto se asentaba con la curva fija del CSS: un fotograma parado y un acelerón de hasta el doble, fuera como fuera el dedo. Ahora lo lleva el muelle del carrusel (`muelleDesde`, común a los dos). Al salir había bache en 6 de 6 gestos y ahora en ninguno.
