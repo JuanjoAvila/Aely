@@ -79,6 +79,15 @@ caso("lo tecleado se lee igual con punto o con coma, en cualquier idioma",()=>{
     assert.equal(en(lang,"parseAccountShare(String(33.5).replace('.',numDecSep()))"),33.5,lang);
   }
 });
+// 26/12/2026: el tope contaba enteros y decimales juntos y un saldo de seis cifras perdía el último céntimo sin avisar.
+caso("el teclado deja escribir los céntimos de un importe grande",()=>{
+  for(const lang of ["es","en","ca"]){
+    const escribe=(txt,desde="")=>en(lang,"(function(){var r="+JSON.stringify(desde)+",s=numPadDecSep();"+JSON.stringify(txt)+".split('').forEach(function(c){r=applyNumPadKey(r,c===','?s:c,s);});return parseNumPadRaw(r);})()");
+    for(const [txt,n] of [["176328,11",176328.11],["100000,55",100000.55],["1234567,89",1234567.89],["99999,99",99999.99],["12,50",12.5],["2,375",2.375],["1,08345",1.08345],
+      ["12345678",1234567],["1234567,891",1234567.89],["176328,119",176328.11],["0,05",0.05]]) assert.equal(escribe(txt),n,lang+" "+txt);
+    assert.equal(escribe("28,11","-1763"),-176328.11,lang+": el signo no gasta cifra");
+  }
+});
 // Diseño 235 (DIS-10): la ficha Modificar enseñaba «12,5». Se precarga con dos decimales si los
 // tiene y sin ellos si es entero; y lo precargado se lee como el mismo número, así que abrir la
 // ficha sin tocar nada no cuenta como cambio (el guardado compara números, ver `saveEdit`).

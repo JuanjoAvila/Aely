@@ -4481,7 +4481,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
   const p1=panel(1,[
     React.createElement("div",{key:"a",className:"rp4-amt"},
       React.createElement("span",{className:"rp4-dim"}, f.name||"—"),
-      React.createElement("div",{className:"serif num rp4-amt-v","data-rp4":"amount"}, f.amount?eur(amt):eur(0)),
+      React.createElement("div",{className:"serif num rp4-amt-v"+(amt>=1e5?" largo":""),"data-rp4":"amount"}, f.amount?eur(amt):eur(0)),
       !esFlujo&&React.createElement("button",{type:"button",className:"rp4-var"+(f.variable?" on":""),"aria-pressed":f.variable?"true":"false","data-rp4":"variable",
         onClick:function(){ upd({variable:!f.variable}); toca("amount"); }}, t("rp4_variable"))),
     React.createElement(NumPad,{key:"k",value:f.amount,onChange:function(fn){
