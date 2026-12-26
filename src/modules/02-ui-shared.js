@@ -2436,10 +2436,11 @@ function useSheetSwipe(open, onClose, opts){
     const resist=Math.min(ddy*0.92, ddy);
     dy.current=resist;
     if(el){
-      // Si aún volvía del tirón anterior, se coge donde se ve y no desde arriba.
-      if(vuelta.current){
+      /* Si aún volvía del tirón anterior, o aún subía al abrirse, se coge donde se ve y no desde arriba. `sheetup` manda sobre
+         el transform inline: sin quitarla, la hoja no seguía al dedo hasta acabar de subir y entonces saltaba (26/12/2026). */
+      if(!el.classList.contains("dragging")){
         ancla.current-=new DOMMatrixReadOnly(getComputedStyle(el).transform).m42/0.92;
-        clearTimeout(vuelta.current); vuelta.current=null; el.style.transition="";
+        clearTimeout(vuelta.current); vuelta.current=null; el.style.transition=""; el.style.animation="none";
       }
       el.classList.add("dragging");
       /* Se pinta lo que anda el dedo desde que se sabe que baja. Los 8 px que hacen falta para saberlo salían de golpe al

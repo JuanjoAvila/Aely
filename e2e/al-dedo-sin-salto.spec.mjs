@@ -93,3 +93,13 @@ test("si el sistema corta el gesto, la hoja vuelve andando (41 px de golpe)", as
   expect(Math.max(...pasos(r).slice(r.sueltas[0]).map(Math.abs)), "ningún salto al volver").toBeLessThan(12);
   expect(Math.abs(r.x.at(-1) - r.x[0]), "vuelve a su sitio").toBeLessThan(0.5);
 });
+
+test("una hoja que aún sube se deja coger (seguía subiendo contra el dedo)", async ({ page }) => {
+  await abre(page, GASTOS);
+  await page.addStyleTag({ content: APUNTAR + "{animation-duration:4s !important}" });
+  await page.locator(".botnav-fab").click();
+  await page.locator(APUNTAR).waitFor();
+  const y = await page.locator(APUNTAR).evaluate((e) => { for (const a of e.getAnimations()) { a.pause(); a.currentTime = 1200; } return e.getBoundingClientRect().top; });
+  expect(y, "se la coge a medio subir").toBeGreaterThan(200);
+  pegada(await dedo(page, { x0: 206, y0: y + 22, eje: "y", mira: APUNTAR, ...SUAVE }), { desde: 3 });
+});
