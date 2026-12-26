@@ -111,8 +111,8 @@ const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "u
 fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);
 console.log(`  · public/paneles.js (${(paneles.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* El recorrido de antes de la 4.26.377. Esta app ya no lo pide (es «Conoce Fuvy», en tutoriales.js), pero la 4.26.343 sí,
-   aparte: con ella abierta y sin este fichero, quien lo pidiera vería «Actualización incompleta». Por eso se publica y no
-   va en el SHELL de sw.js. Se quita, con src/lazy/tour.js, cuando producción ya no sea la 4.26.343 (26/12/2026). */
+   aparte. Medido el 26/12/2026: le sirve a una página suya sin service worker al mando; con worker y sello, la 4.26.343
+   rechaza las piezas de otra versión y sale «Actualización incompleta» igual. No va en el SHELL de sw.js. Se quita, con src/lazy/tour.js, cuando producción ya no sea la 4.26.343. */
 const tour = fs.readFileSync(path.join(root, "src", "lazy", "tour.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "tour.js"), tour);
 console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, solo para la 4.26.343)`);
