@@ -531,3 +531,23 @@ test("quitada en los dos, con una suma sin respuesta de por medio: no vuelve sol
   await A.lee(); await A.sube(); await asienta(sv, [B, A]); assert.equal(v(sv), undefined);
   for (const m of [A, B]) { assert.ok(!m.estado().goals.some((g) => g.id === "v")); assert.deepEqual(m.mira(), []); }
 });
+test("lo apartado de la nube llega a la mezcla: con algo de otro sumado, la marca de aquí no basta para tomarla por propia", async () => {
+  const { c } = await movil(nube(semilla(), []), F), m = (s, id, mas) => Object.assign({ m: "+", s, id }, mas), base = meta("v", 150, { marca: { m: "=", s: 150, id: "b" } });
+  const x = m(160, "x", { n: [["x", 10]] }), cuatro = (saved) => ({ saved, target: 600, done: false, doneAt: null });
+  const lee = (g) => {
+    const data = { goals: [g], reservaLog: [], settings: { reservaRules: [] } }; data.metasFirma = { ids: ["otro"], h: c.goalFirmaHuella(data) };
+    const local = { goals: [meta("v", 180, { marca: m(180, "l", { a: ["x"], n: [["x", 10], ["l", 20]] }) })], reservaLog: [], settings: { reservaRules: [] }, _goalSync: { owner: DUENO, revision: "1", base: [base], reserves: { log: [], rules: [] }, conflicts: [], firma: { ids: ["otro"] } } };
+    const r = c.goalSyncPull(local, data, DUENO, "2"); assert.equal(c.goalFirmaAlDia(r._goalSync.firma), true); return r.goals[0].saved;
+  };
+  assert.equal(lee(meta("v", 160, { marca: x })), 180, "la propia, sin nada aparte");
+  assert.equal(lee(Object.assign(meta("v", 150, { marca: x }), { apartado: Object.assign(cuatro(160), { id: "x", de: Object.assign(cuatro(150), { a: 0 }) }) })), 160, "con algo aparte manda la nube");
+});
+test("quien la usó sin respuesta la quita después y nadie más la ha tocado: se queda quitada, igual que con la respuesta", async () => {
+  for (const pierde of [false, true]) for (const antes of [false, true]) {
+    const { sv, A, B } = await dosAlDia(); if (antes) A.borraEnPlan("v");
+    pon(B, 200); B.red.pierde = pierde; await B.sube(); B.red.pierde = false; if (!pierde) await va(B);
+    B.suma("v", 7); B.borraEnPlan("v"); await va(A); await asienta(sv, [B, A]); const caso = [pierde, antes].join();
+    assert.equal(v(sv), undefined, caso); assert.equal(leida(sv).metasQuitadas.find((g) => g.id === "v").saved, 207, caso);
+    for (const m of [A, B]) assert.ok(!m.estado().goals.some((g) => g.id === "v"), caso); assert.deepEqual(B.mira(), [], caso);
+  }
+});
