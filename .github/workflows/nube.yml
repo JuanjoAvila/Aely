@@ -1,0 +1,105 @@
+# TEMPORAL: pruebas de Node en la nube. No llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pieza: [base, saque, efectivo, grafica]
+        parte: [0, 1]
+        include:
+          - {pieza: base, sha: 51067f0ba0c35af046989b84973085e2e04d749a}
+          - {pieza: saque, sha: 802251e396d057238bd45e5dddfd0d0695a60938}
+          - {pieza: efectivo, sha: f3bb9b2677b8b9cc5a74810d7339586dc904bd84}
+          - {pieza: grafica, sha: a4ddd92c39d686fb83b621a9ac02d9ea6b00e3ae}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Pruebas
+        run: |
+          set +e; git checkout -q ${{ matrix.sha }}; echo "SHA $(git rev-parse HEAD)"; npm ci >/dev/null 2>&1; npm run build >/dev/null 2>&1; echo "EXIT build $?"
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1; mkdir -p /tmp/s
+          uno(){ n=$(basename $1); timeout 1200 node $1 > /tmp/s/$n.txt 2>&1; echo "RES EXIT $? $n"; }; export -f uno
+          ls tests/*.test.mjs | awk 'NR%2==${{ matrix.parte }}' | xargs -P 4 -I{} bash -c 'uno {}' | tee /tmp/s/_res.txt
+          grep -v 'RES EXIT 0 ' /tmp/s/_res.txt | while read a b c n; do echo "=== ROJA $n ($c)"; tail -15 /tmp/s/$n.txt | cut -c1-400; done; echo "TOTAL $(wc -l < /tmp/s/_res.txt) FIN"
+  rojo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Cada prueba sin su arreglo y con el
+        run: |
+          set +e; npm ci >/dev/null 2>&1; npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1
+          # Las pruebas de un commit con el codigo del anterior (rojo) y con el suyo (verde).
+          pasa(){ git checkout -q -f $1; git checkout -q $2 -- src; npm run build >/dev/null 2>&1; echo "== pruebas de $3, codigo de $4 (build $?)"; for t in $5; do timeout 1200 node tests/$t.test.mjs > /tmp/o 2>&1; echo "EXIT $? $t"; grep -E '✗|not ok|AssertionError' /tmp/o | head -12 | cut -c1-240; done; git reset -q --hard; }
+          UNO="efectivo efectivo-cierre atm-dual retirada-bancaria"; DOS="$UNO hist-import-dup"; TRES="$DOS grafica-cajero-sobre comision-cajero patrimonio-serie-oraculo inicio-grafica-reservas inicio-v42"
+          pasa 802251e396d057238bd45e5dddfd0d0695a60938 51067f0ba0c35af046989b84973085e2e04d749a saque base "$UNO"; pasa 802251e396d057238bd45e5dddfd0d0695a60938 802251e396d057238bd45e5dddfd0d0695a60938 saque saque "$UNO"
+          pasa f3bb9b2677b8b9cc5a74810d7339586dc904bd84 802251e396d057238bd45e5dddfd0d0695a60938 efectivo saque "$DOS"; pasa f3bb9b2677b8b9cc5a74810d7339586dc904bd84 51067f0ba0c35af046989b84973085e2e04d749a efectivo base "$DOS"; pasa f3bb9b2677b8b9cc5a74810d7339586dc904bd84 f3bb9b2677b8b9cc5a74810d7339586dc904bd84 efectivo efectivo "$DOS"
+          pasa a4ddd92c39d686fb83b621a9ac02d9ea6b00e3ae f3bb9b2677b8b9cc5a74810d7339586dc904bd84 grafica efectivo "$TRES"; pasa a4ddd92c39d686fb83b621a9ac02d9ea6b00e3ae a4ddd92c39d686fb83b621a9ac02d9ea6b00e3ae grafica grafica "$TRES"; echo FIN
+  azar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Azar, casos, cruce y rendimiento
+        run: |
+          set +e; cp -r _nube /tmp/n; npm ci >/dev/null 2>&1; npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1
+          for x in "b 51067f0ba0c35af046989b84973085e2e04d749a" "s 802251e396d057238bd45e5dddfd0d0695a60938" "e f3bb9b2677b8b9cc5a74810d7339586dc904bd84" "g a4ddd92c39d686fb83b621a9ac02d9ea6b00e3ae"; do set -- $x; git worktree add -q /tmp/$1 $2; ln -s $PWD/node_modules /tmp/$1/node_modules; done; cd /tmp/n
+          c(){ local n=$1; shift; "$@" > /tmp/o.$n 2>&1; local r=$?; echo "== EXIT $r $n"; tail -${L:-12} /tmp/o.$n | cut -c1-700; }
+          c casos18 node casos18.mjs /tmp/b /tmp/g; c undo-base node undo.mjs /tmp/b; c undo node undo.mjs /tmp/g; c cruce-base node cruce.mjs /tmp/b; c cruce node cruce.mjs /tmp/g
+          L=30 c casos16 node casos16.mjs /tmp/b /tmp/g --muta; c oraculo node oraculo-ligero.mjs /tmp/g
+          for s in 31 32 33; do c azar18-$s node azar18.mjs /tmp/b /tmp/g $s 240 & c azarsobre-$s node azarsobre.mjs /tmp/b /tmp/g $s 240 --abre & wait; done
+          for s in 41 42 43 44; do CARTERAS=20000 c azar16-$s node azar16.mjs /tmp/b /tmp/g $s 9999 & done; wait
+          c rend16 node rend16.mjs /tmp/b /tmp/g; echo FIN
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {pieza: base, sha: 51067f0ba0c35af046989b84973085e2e04d749a}
+          - {pieza: grafica, sha: a4ddd92c39d686fb83b621a9ac02d9ea6b00e3ae}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - name: Pantalla
+        run: |
+          set +e; git checkout -q ${{ matrix.sha }}; npm ci >/dev/null 2>&1; npm run build >/dev/null 2>&1; echo "EXIT build $?"; npx playwright install chromium --with-deps >/dev/null 2>&1
+          l=""; for s in inicio-grafica-reservas inicio-grafica-feedback inicio-v42 efectivo-apuntar retirada-bancaria hist-pagos-mensuales cartera-ficha-cuenta cartera-saldo-atras comision-devuelta gastos-traspaso-propio bancos-descarga-incompleta total-explicado; do [ -f e2e/$s.spec.mjs ] && l="$l e2e/$s.spec.mjs" || echo "NO EXISTE $s"; done
+          npx playwright test $l --workers=2 --retries=0 > /tmp/o 2>&1; echo "EXIT $? e2e"; grep -E '^ +(✘|[0-9]+ (passed|failed|flaky|skipped|did not run))' /tmp/o | cut -c1-260; grep -A12 -E '^ +[0-9]+\) ' /tmp/o | head -150 | cut -c1-300
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5 >/dev/null 2>&1; node scripts/minify-html.mjs > /tmp/m 2>&1; echo "EXIT minifica $?"; tail -3 /tmp/m
+          npx playwright test e2e/inicio-grafica-reservas.spec.mjs --workers=2 --retries=0 > /tmp/o 2>&1; echo "EXIT $? reservas minificado"; tail -25 /tmp/o | cut -c1-300; echo FIN
