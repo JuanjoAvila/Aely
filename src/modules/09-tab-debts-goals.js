@@ -952,12 +952,12 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
         React.createElement("button",{type:"button",className:"dbx-hd","aria-expanded":showArchive,onClick:function(){ setShowArchive(!showArchive); }},
           React.createElement("span",{className:"dbx-hd-t"},React.createElement("b",null,tf("db_archive_title",{n:archivedDebts.length}))),
           React.createElement(I.chev,{className:"dbx-chev"+(showArchive?" open":"")})),
-        showArchive && React.createElement("div",{className:"dbx-in rise"},
+        React.createElement(Pliega,null,showArchive && React.createElement("div",{className:"dbx-in"},
           React.createElement("div",{className:"dbx-help"},t("db_archive_hint")),
           archivedDebts.map(function(d){ return React.createElement("div",{className:"dbx-arow",key:d.id,"data-archived-debt":d.id},
             React.createElement("span",null,d.name),
             React.createElement("button",{type:"button",className:"dbx-link",onClick:function(){ unarchiveDebt(d); }},t("db_unarchive"))
-          ); })))),
+          ); }))))),
     /* Añadir deuda va en su hoja con una etiqueta encima de cada campo (DIS-31, 15/11/2026): abierto
        dentro de la lista, el texto de ejemplo era la única pista y se cortaba («Cuota/mes € (vací…»).
        Los campos, `addDebt` y lo que guarda son los de antes; solo cambia dónde se pinta. */

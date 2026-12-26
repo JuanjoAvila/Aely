@@ -2378,7 +2378,7 @@ function useSheetSwipe(open, onClose, opts){
   const closeTimer=useRef(null);
   const lockHeld=useRef(false);
   const startY=useRef(0), startX=useRef(0), dy=useRef(0), dragging=useRef(false), armed=useRef(false), axis=useRef(null), closing=useRef(false), scrollHost=useRef(null);
-  const previa=useRef(0), ancla=useRef(0), vuelta=useRef(null), muestras=useRef([]);
+  const previa=useRef(0), ancla=useRef(0), vuelta=useRef(null), muestras=useRef([]), tocada=useRef(false);
   /* El candado entra antes del primer paint de la hoja. Con useEffect había un fotograma en que
      el fondo aún podía desplazarse y el siguiente recalculaba todo al bloquearlo: en el vídeo
      real la ficha parecía recolocarse justo después de abrir (feedback 2026-09-17). */
@@ -2396,8 +2396,14 @@ function useSheetSwipe(open, onClose, opts){
       if(e.cancelable) e.preventDefault();
     };
     document.addEventListener("touchmove", block, {passive:false, capture:true});
+    /* Desde que se toca o se escribe algo dentro puede haber algo sin guardar: un tirón corto, que sale sin querer, ya no la
+       baja (26/12/2026). Las teclas cuentan estén donde estén: el importe se escribe sin foco en ningún campo. */
+    tocada.current=false;
+    const toca=function(e){ if(e.type==="keydown"||(sheetRef.current&&sheetRef.current.contains(e.target)&&e.target.closest("button,a,input,textarea,select,label,[role=button]"))) tocada.current=true; };
+    ["click","input","keydown"].forEach(function(k){ document.addEventListener(k,toca,true); });
     return function(){
       document.removeEventListener("touchmove", block, {capture:true});
+      ["click","input","keydown"].forEach(function(k){ document.removeEventListener(k,toca,true); });
       /* Hay hojas anidadas (Modificar > Todas las categorías). Solo la última devuelve el
          scroll: si la hija lo soltaba, la lista se movía detrás durante su salida animada. */
       if(closeTimer.current){ clearTimeout(closeTimer.current); closeTimer.current=null; }
@@ -2596,8 +2602,8 @@ function useSheetSwipe(open, onClose, opts){
     // Lo último que bajó el dedo llega con el toque de soltar: se pinta antes de que la hoja recupere su transición.
     void el.offsetWidth;
     const m=muestras.current, y=m[m.length-1][1], v=Math.max(0,y-m[0][1])*0.92/Math.max(1,e.timeStamp-m[0][0]);
-    // Un tirón corto pero rápido también la baja, como en las páginas y el perfil. Antes rebotaba (26/12/2026).
-    if(dist>80||(dist>52&&v>.45)) runClose(null,true,v/Math.max(1,el.offsetHeight*1.1-(y-ancla.current)*0.92)); else vuelve(el);
+    // Un tirón corto pero rápido también la baja, como en las páginas y el perfil (antes rebotaba, 26/12/2026), si no se ha tocado nada.
+    if(dist>80||(dist>52&&v>.45&&!tocada.current)) runClose(null,true,v/Math.max(1,el.offsetHeight*1.1-(y-ancla.current)*0.92)); else vuelve(el);
   };
   const onTouchCancel=function(e){
     if(e&&e.stopPropagation) e.stopPropagation();
@@ -2624,6 +2630,26 @@ function useListLongPress(selector, attribute, enabled, onMove){
   const dragRef=React.useRef(null);
   const suppressClickRef=React.useRef(0);
   const [drag,setDrag]=React.useState(null);
+  /* Al soltar, cada fila va andando a su sitio: cambiaban de orden de golpe, 68-83 px en un fotograma (26/12/2026). `antes`: dónde
+     se veía el centro de cada bloque (la fila levantada va algo más grande, y su borde mentiría). */
+  const antesRef=React.useRef(null);
+  const bloques=function(node){
+    const m=new Map(); let lista=node.querySelector(selector); if(lista) lista=lista.parentNode;
+    // En la pantalla de Inversiones cada fila va dentro de su tarjeta, y se mueve la tarjeta entera.
+    if(lista&&lista!==node) lista=lista.parentNode;
+    if(lista) Array.prototype.forEach.call(lista.children,function(el){ const r=el.getBoundingClientRect(); m.set(el,r.top+r.height/2); });
+    return m;
+  };
+  React.useLayoutEffect(function(){
+    const a=antesRef.current; if(!a) return;
+    const zoom=a.node.getBoundingClientRect().width/(a.node.offsetWidth||1)||1; let movidas=0;
+    bloques(a.node).forEach(function(y,el){
+      const d=a.y.has(el)?(a.y.get(el)-y)/zoom:0; if(Math.abs(d)<1) return;
+      movidas++;
+      if(el.animate) el.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
+    });
+    if(movidas) antesRef.current=null;
+  });
   const bindListDrag=React.useCallback(function(node){
     if(listCleanRef.current){ listCleanRef.current(); listCleanRef.current=null; }
     if(!node || !enabled) return;
@@ -2662,13 +2688,18 @@ function useListLongPress(selector, attribute, enabled, onMove){
       if(!to||to===d.to) return;
       d.to=to; setDrag({from:d.from,to:d.to});
     };
-    const onTE=function(){
+    // Si el sistema corta el gesto (una llamada, el borde del móvil), nadie ha soltado: el orden se queda como estaba.
+    const onTE=function(e){
       const d=dragRef.current; if(!d) return;
       clearTimeout(d.timer);
       if(d.active){
         node.classList.remove("reordering");
         suppressClickRef.current=Date.now()+450;
-        if(d.from!==d.to) moveRef.current(d.from,d.to);
+        if(d.from!==d.to&&e.type==="touchend"){
+          antesRef.current=mcReduced()?null:{node:node,y:bloques(node)};
+          setTimeout(function(){ antesRef.current=null; },300); // si al final no se movió nada, que no lo estrene otro repintado
+          moveRef.current(d.from,d.to);
+        }
         setDrag(null);
       }
       dragRef.current=null;
@@ -2785,8 +2816,7 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    // De cuatro a seis semanas: al pasar de mes, la fila que sobra o falta se acomoda.
-    React.createElement(Acomoda,null,React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
+    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d), fuera=!!(min&&iso<min);
@@ -2796,7 +2826,7 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
           className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
           onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
-    )),
+    ),
     React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
@@ -3363,9 +3393,8 @@ function Pliega(p){
     React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},open?null:{"aria-hidden":"true",inert:""}),que)) : null;
 }
 /* Lo que cambia de alto con la pantalla ya quieta (otra cosa en el mismo sitio, una fila más): el hueco crece o se encoge en
-   260 ms en vez de saltar. Lo de dentro mide lo suyo desde el primer fotograma, que es lo que leen las medidas de la hoja. Una
-   dentro de otra (el calendario del rango, en Filtros): la de fuera sigue a la que ya se mueve, no la persigue. No vale para lo
-   que anima su alto por dentro de otra manera. */
+   260 ms en vez de saltar. Lo de dentro mide lo suyo desde el primer fotograma, que es lo que leen las medidas de la hoja. No
+   vale para lo que anima su alto por dentro. */
 function Acomoda(p){
   const ref=useRef(null);
   useLayoutEffect(function(){
@@ -3376,7 +3405,7 @@ function Acomoda(p){
       const hoy=alto(dentro), antes=anima?alto(el):ultimo;
       if(hoy===ultimo) return;
       ultimo=el.getClientRects().length?hoy:null; // escondida no cuenta: al volver a verse no se despliega
-      if(antes===null||ultimo===null||mcReduced()||dentro.querySelector(".acomoda")) return;
+      if(antes===null||ultimo===null||mcReduced()) return;
       if(anima) anima.cancel();
       el.className="acomoda"; // recorta por abajo mientras dura (shell.html)
       anima=el.animate([{height:antes+"px"},{height:hoy+"px"}],{duration:260,easing:"cubic-bezier(.22,.61,.36,1)"});
@@ -3585,12 +3614,14 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     if(desliza) programa(); else ajusta();
     // Y otra vez cuando la hoja termina de entrar: mientras sube, Gastos aún se está colocando debajo.
     const tm=desliza?0:setTimeout(ajusta,480);
-    hoja.addEventListener("animationend",ajusta);
+    // Solo la suya: las animaciones de dentro también avisan aquí, y la primera vez que se pasaba de mes la hoja se corría 9 px (26/12/2026).
+    const alEntrar=function(e){ if(e.target===hoja) ajusta(); };
+    hoja.addEventListener("animationend",alEntrar);
     window.addEventListener("resize",kb?programa:ajusta);
     if(vv) vv.addEventListener("resize",programa);
     return function(){
       clearTimeout(tm); clearTimeout(tmKb); clearTimeout(tmBorde); hoja.style.transition="";
-      hoja.removeEventListener("animationend",ajusta); window.removeEventListener("resize",kb?programa:ajusta);
+      hoja.removeEventListener("animationend",alEntrar); window.removeEventListener("resize",kb?programa:ajusta);
       if(vv) vv.removeEventListener("resize",programa);
     };
   // Escribiendo, el concepto que pasa a dos renglones vuelve a medir el borde: el relleno de arriba

@@ -11,7 +11,7 @@ const mov = (id, ymd, amount, merchant, category, extra = {}) => ({ id, date: ym
 const recibo = (id, name, amount, day, extra = {}) => ({ id, name, amount, freq: "mes", day, account: "sabadell", ...extra });
 const cuotas = (id, merchant, dias, amount) => dias.map((d, i) => mov(id + i, d, amount, merchant, "suscripciones"));
 
-async function abre(page, pestana) {
+async function abre(page, pestana, mas) {
   await installFixtureClock(page);
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
   const h = estadoHeredado("2026-09-26");
@@ -23,7 +23,7 @@ async function abre(page, pestana) {
     goals: [{ id: "g1", name: "Viaje sintetico", emoji: "✈️", target: 3000, saved: 900, deadline: "2027-08", monthly: 50, createdAt: "2026-06-01T10:00:00.000Z" },
       { id: "g2", kind: "emergencia", name: "Colchon", emoji: "🛟", meses: 6, saved: 400, target: 6000 }],
     expenses: [...h.expenses, mov("roble", "2026-09-25", 23.4, "Mercado Roble", "super"), mov("clases", "2026-09-03", -120, "Clases", "ingreso", { ent: "revolut" }),
-      ...cuotas("nf", "Netflix", ["2026-06-14", "2026-07-14", "2026-08-14", "2026-09-14"], 13.99), ...cuotas("dz", "Dazn", ["2026-06-29", "2026-07-29", "2026-08-29"], 30)],
+      ...cuotas("nf", "Netflix", ["2026-06-14", "2026-07-14", "2026-08-14", "2026-09-14"], 13.99), ...cuotas("dz", "Dazn", ["2026-06-29", "2026-07-29", "2026-08-29"], 30)], ...mas,
   });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
@@ -99,14 +99,14 @@ test("la ficha de un gasto: la fecha y la nota", async ({ page }) => {
   expect.soft(nota.max, "la caja de la nota no se desplaza por dentro").toBe(0);
 });
 
-test("Apuntar: pasar a Ingreso y volver, y un mes con más semanas", async ({ page }) => {
+test("Apuntar: pasar a Ingreso y volver, y pasar a un mes con más semanas", async ({ page }) => {
   const hoja = await apuntar(page);
   suave(await sigue(page, hoja, () => hoja.getByRole("button", { name: "Ingreso", exact: true }).click()), "pasar a Ingreso");
   suave(await sigue(page, hoja, () => hoja.getByRole("button", { name: "Gasto", exact: true }).click()), "volver a Gasto");
   await page.getByTestId("ap-date").click();
   await page.waitForTimeout(700);
-  // Septiembre ocupa cinco semanas y agosto, seis.
-  suave(await sigue(page, hoja.locator(".mc-cal > .v4-chip"), () => hoja.locator(".mc-cal-nav button").first().click(), { respecto: ".mc-cal" }), "ir a agosto");
+  // Septiembre ocupa cinco semanas y agosto, seis. La primera vez, además, la hoja se corría 9 px sin venir a cuento.
+  quieto(await sigue(page, hoja.locator(".mc-cal > .v4-chip"), () => hoja.locator(".mc-cal-nav button").first().click()), "ir a agosto");
 });
 
 test("Filtros: cambiar de periodo", async ({ page }) => {
@@ -203,4 +203,48 @@ test("el chat: lo ya dicho se desliza al llegar la respuesta", async ({ page }) 
   const chat = page.locator(".aely-help-sheet");
   await lista(page, chat);
   suave(await sigue(page, ".ch-yo", () => chat.locator(".ch-chip[data-pregunta]").first().click(), { desde: ".ch-resp" }), "tu pregunta");
+});
+
+/** Coge una fila manteniéndola pulsada, la lleva sobre la siguiente y acaba el toque como diga `fin`. Devuelve cómo se ha movido la otra. */
+async function ordena(page, filas, fin) {
+  const cdp = await page.context().newCDPSession(page), toca = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x: Math.round(x), y: Math.round(y) }] });
+  await filas.nth(0).evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await page.waitForTimeout(500);
+  const a = await filas.nth(0).boundingBox(), b = await filas.nth(1).boundingBox(), x = a.x + a.width / 2, y0 = a.y + a.height / 2, y1 = b.y + b.height / 2;
+  await toca("touchStart", x, y0);
+  await expect(filas.nth(0)).toHaveClass(/dragging/);
+  for (let i = 1; i <= 6; i++) await toca("touchMove", x, y0 + (y1 - y0) * i / 6);
+  await expect(filas.nth(1)).toHaveClass(/drag-over/);
+  await page.waitForTimeout(400);
+  const r = await sigue(page, filas.nth(1), () => toca(fin));
+  await cdp.detach();
+  return r;
+}
+for (const [que, clave, entra] of [["cuentas", "data-account-key"], ["brókers", "data-broker-key", true]]) test(`ordenar ${que}: al soltar, las filas van andando; si el sistema corta el gesto, nada cambia`, async ({ page }) => {
+  await abre(page, "cartera", entra && { investments: [{ id: "fa", ent: "trade_republic", name: "Fondo A", value: 5200 }, { id: "fb", ent: "myinvestor", name: "Fondo B", value: 900 }] });
+  if (entra) { await page.getByRole("button", { name: "Ver todas tus inversiones" }).click(); await page.waitForTimeout(700); }
+  const filas = page.locator((entra ? ".v4-investments-full" : ".v4-card-list") + ` button.v4-mov[${clave}]`);
+  const orden = () => filas.evaluateAll((l, k) => l.map((e) => e.getAttribute(k)), clave);
+  const guardado = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); return JSON.stringify([s.accounts, s.obAccounts, s.settings.secOrder]); });
+  const antes = await orden(), escrito = await guardado();
+  expect(antes.length).toBeGreaterThan(1);
+  quieto(await ordena(page, filas, "touchCancel"), "corte del sistema");
+  await expect(filas.nth(0)).not.toHaveClass(/dragging/);
+  expect(await orden(), "el corte no cambia el orden").toEqual(antes);
+  expect(await guardado(), "ni lo guarda").toBe(escrito);
+  suave(await ordena(page, filas, "touchEnd"), "la otra fila, al soltar");
+  expect(await orden()).toEqual([antes[1], antes[0], ...antes.slice(2)]);
+  await expect.poll(guardado).not.toBe(escrito);
+});
+
+test("Deudas: abrir y plegar las archivadas", async ({ page }) => {
+  await abre(page, "plan");
+  await page.locator(".page-live .v4-seg-btn", { hasText: "Deudas" }).click();
+  await page.waitForTimeout(700);
+  const caja = page.locator(".page-live .dbx-tools"), cab = caja.locator(".dbx-hd", { hasText: "archivada" });
+  await cab.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  suave(await sigue(page, caja, () => cab.click(), { mira: "offsetHeight" }), "abrir las archivadas");
+  await expect(caja.locator('[data-archived-debt="old"]')).toBeVisible();
+  suave(await sigue(page, caja, () => cab.click(), { mira: "offsetHeight" }), "plegarlas");
+  await expect(caja.locator('[data-archived-debt="old"]')).toHaveCount(0);
 });

@@ -84,6 +84,21 @@ test("un tirón corto y rápido también baja la hoja (rebotaba)", async ({ page
   expect(r.sigue, "la hoja se va").toBe(false);
 });
 
+test("con algo tocado o escrito en Apuntar, un tirón corto no la cierra; uno largo, sí", async ({ page }) => {
+  await abre(page, GASTOS);
+  await page.locator(".botnav-fab").click();
+  const hoja = page.locator(APUNTAR), corto = async () => dedo(page, { ...(await quieta(page, APUNTAR)), ...GESTOS["tirón corto"] });
+  await hoja.locator(".v4-keys button", { hasText: "7" }).click();
+  const r = await corto();
+  expect(r.sigue, "la hoja sigue ahí").toBe(true);
+  expect(Math.abs(r.x.at(-1) - r.x[0]), "y vuelve a su sitio").toBeLessThan(0.5);
+  await expect(hoja.locator(".v4-ficha-amount")).toContainText("7");
+  expect((await dedo(page, { ...(await quieta(page, APUNTAR)), ...RAPIDO })).sigue, "un tirón largo la cierra").toBe(false);
+  // Abierta de nuevo y sin tocar nada, el corto vuelve a valer.
+  await page.locator(".botnav-fab").click();
+  expect((await corto()).sigue).toBe(false);
+});
+
 const abreBancos = (page) => page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
 test("si el sistema corta el gesto, la hoja vuelve andando (41 px de golpe)", async ({ page }) => {
   await abre(page, { investments: [], settings: { ...ajustes, brokersOn: ["kraken"] }, __cloudRows: { broker_links: [] } });
