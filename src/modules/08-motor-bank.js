@@ -4234,7 +4234,8 @@ function obReconcilePending(expenses,txs,links){
     if(same&&obIsBooked(same)&&wasPending){next=Object.assign({},e);delete next.obPending;}
     else if(same&&obIsPending(same)&&fresh.has(key)&&!e.obPending)next=Object.assign({},e,{obPending:true});
     if(wasPending&&!(same&&obIsBooked(same))){
-      const group=books.get(obPendingGroup(e)), present=fresh.has(key);
+      // Si el cargo ya lo apuntó sin convertir un móvil sin actualizar, llega con el importe de su moneda (26/12/2026).
+      const group=books.get(obPendingGroup(e))||(e.origCur&&books.get(obPendingGroup(Object.assign({},e,{amount:e.origAmount})))), present=fresh.has(key);
       const tx=group&&Array.from(group.values()).sort(function(a,b){return String(a.id).localeCompare(String(b.id));}).find(function(t){const k=obReferenceKey(t.ent,t.id,t.amount);return (!used.has(k)||unclaimed.has(k))&&(!e.obAcc||!t.acc||e.obAcc===t.acc);});
       if(tx&&(present||(!same&&covered(e)))){
         used.add(obReferenceKey(tx.ent,tx.id,tx.amount));

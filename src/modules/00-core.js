@@ -3437,6 +3437,16 @@ function fechaConOrdinal(iso, ord){
   const ms=Date.parse(iso);
   return isFinite(ms) ? new Date(ms+(n-1)).toISOString() : iso;
 }
+/* EL MISMO CARGO EN OTRA MONEDA (26/12/2026). Cada móvil convierte con el cambio de su día, así que el
+   importe en euros no dice si dos filas son la misma compra: lo dicen el importe y la moneda del banco.
+   Una versión anterior guardó ese importe sin convertir y sin moneda. Solo decide entre un pendiente y el
+   cargo que ya lo nombra como suyo (misma cuenta y referencia); dos compras iguales no comparten eso. */
+function mismoCargoOriginal(a,b){
+  if(keyOfExpenseLegacy(a)===keyOfExpenseLegacy(b)) return true;
+  if(!(a.origCur||b.origCur)||(a.origCur&&b.origCur&&a.origCur!==b.origCur)) return false;
+  const clave=function(e){return keyOfExpenseLegacy({date:e.date,merchant:e.merchant,amount:Math.abs(e.origCur?e.origAmount:e.amount)});};
+  return clave(a)===clave(b);
+}
 /* Dos referencias distintas no pueden compartir ranura: además de fundirse al bajar la nube,
    chocarían con su índice único al subir. Se reutiliza el ordinal de TR, conservando las
    ranuras ya guardadas y sin tocar los avisos ni el primer cargo (14/10/2026). */
@@ -3449,7 +3459,7 @@ function expenseBankIdOrdinals(list,reserved,identityScope){
   (list||[]).forEach(function(e){if(!e||!esFilaDeBanco(e)||!e.id||!e.extId)return;const k=scope(e)+"|"+e.id,old=versions.get(k);if(!old||(old.obPending&&!e.obPending))versions.set(k,e);if(e.obPendingRef&&!e.obPending)previousRefs.set(obReferenceKey(scope(e),e.obPendingRef,e.amount),e);});
   (list||[]).forEach(function(e,i){
     if(!e||!e.obPending||!esFilaDeBanco(e))return;
-    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&keyOfExpenseLegacy(alias)===keyOfExpenseLegacy(e)?alias:versions.get(scope(e)+"|"+e.id);
+    const alias=previousRefs.get(obReferenceKey(scope(e),e.extId,e.amount)),v=alias&&mismoCargoOriginal(alias,e)?alias:versions.get(scope(e)+"|"+e.id);
     if(v&&!v.obPending){if(out===list)out=list.slice();out[i]=Object.assign({},e,{extId:v.extId,date:v.date,obOrd:v.obOrd,obPendingRef:v.obPendingRef,obPending:undefined});}
   });
   (out||[]).forEach(function(e,i){

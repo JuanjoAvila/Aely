@@ -23,7 +23,7 @@ const banco=(...accs)=>[{aspsp:'Revolut',ok:true,accountPhases:1,syncFrom:'2026-
 // Lo que hace la app al recibir el extracto, y otra vez tal cual sale del almacén.
 function lee(s,links){
   const txs=c.flattenBankTx(clone(links),s.bankTx,s), add=c.importObExpenses(s,txs,links);
-  return clone(Object.assign({},s,{bankTx:txs,expenses:(add||[]).concat(s.expenses)}));
+  return clone(Object.assign({},s,{bankTx:txs,expenses:c.enrichNotesFromBankTx((add||[]).concat(s.expenses),txs)}));
 }
 const gastos=s=>s.expenses.map(e=>e.amount), total=s=>c.dashboardBudgetStats(s).gastado;
 const una=(cur,n,x,st)=>lee(estado(st),banco(cuenta(cur,[mv('t1',n)],x)));
@@ -115,6 +115,36 @@ check('dos móviles con distinto cambio: una sola fila en los dos y sin escritur
   let a=lee(estado(),l), b=lee(estado({fxRates:{GBP:1.2}}),l); const filas=clone([a.expenses[0],b.expenses[0]].map(nube));
   [a,b]=[a,b].map(s=>clone(Object.assign({},s,{expenses:c.mergeExpensesFromCloud(s.expenses,clone(filas),AHORA,c.expenseDeletedSet(s)).list})));
   [a,b].forEach(s=>{ assert.equal(s.expenses.length,1); assert.equal(c.importObExpenses(s,c.flattenBankTx(clone(l),s.bankTx,s),l),null); });
+});
+/* Dos móviles que leen el cargo pendiente antes de compartirlo. Al contabilizarse cambia de referencia, y
+   el euro de cada uno es el de su cambio: contaba dos veces. `sinConvertir`: lo que guardaba la 4.26.369. */
+const sube=e=>({id:e.id,fecha:e.date,importe:e.amount,comercio:e.merchant,cat:e.category,source:c.expenseSourceForCloud(e),importe_orig:e.origAmount,divisa:e.origCur,ob_name:e.obName});
+const baja=(s,filas)=>clone(Object.assign({},s,{expenses:c.mergeExpensesFromCloud(s.expenses,clone(filas).map(c.expenseFromRow),AHORA,c.expenseDeletedSet(s)).list}));
+const sinConvertir=l=>{const s=clone(estado()),txs=c.flattenBankTx(clone(l),[]);return clone(Object.assign(s,{bankTx:txs,expenses:c.importObExpenses(s,txs,l)}));};
+const libras=(...t)=>banco(cuenta('GBP',t)), pend={status:'PDNG'};
+function juntos(a,b,firme){ const filas=[...a.expenses,...b.expenses].map(sube); return [a,b].map(s=>baja(lee(baja(lee(s,firme),filas),firme),filas)); }
+check('dos móviles, otro cambio, y la referencia cambia al contabilizarse: una sola compra',()=>{
+  const l=libras(mv('p1',80,pend)), a=lee(estado(),l), b=lee(estado({fxRates:{GBP:1.2}}),l);
+  assert.deepEqual([gastos(a),gastos(b)],[[92],[96]]);
+  juntos(a,b,libras(mv('b1',80))).forEach(s=>assert.equal(s.expenses.length,1,JSON.stringify(gastos(s))));
+});
+check('el otro móvil la guardó sin convertir (versión anterior), pendiente o ya contabilizada: una sola',()=>{
+  const l=libras(mv('p1',80,pend)), firme=libras(mv('b1',80)), a=lee(estado(),l), viejo=sinConvertir(l);
+  juntos(a,viejo,firme).forEach(s=>assert.equal(s.expenses.length,1,JSON.stringify(gastos(s))));
+  const s=lee(baja(a,[a.expenses[0],sinConvertir(firme).expenses[0]].map(sube)),firme);
+  assert.deepEqual(gastos(s),[92]);
+});
+check('dos cafés iguales de verdad el mismo día siguen siendo dos en los dos móviles',()=>{
+  const l=libras(mv('p1',3,pend),mv('p2',3,pend)), a=lee(estado(),l), b=lee(estado({fxRates:{GBP:1.2}}),l);
+  [libras(mv('b1',3),mv('b2',3)),libras(mv('p1',3),mv('b2',3))].forEach(f=>juntos(a,b,f).forEach(s=>assert.equal(s.expenses.length,2,JSON.stringify(gastos(s)))));
+});
+check('3 GBP y 3 USD, o dos fechas, no son el mismo cargo aunque compartan referencia',()=>{
+  const e=(x)=>Object.assign({date:'2026-11-12T12:00:00.000Z',merchant:'CAFE',amount:3.45,origAmount:3,origCur:'GBP'},x);
+  assert.equal(c.mismoCargoOriginal(e(),e({amount:3.6})),true);
+  assert.equal(c.mismoCargoOriginal(e(),e({amount:3,origAmount:undefined,origCur:undefined})),true);
+  [{amount:2.55,origCur:'USD'},{amount:3.6,date:'2026-11-13T12:00:00.000Z'},{amount:3.6,merchant:'BAR'},{amount:3.6,origAmount:3.1}].forEach(x=>assert.equal(c.mismoCargoOriginal(e(),e(x)),false,JSON.stringify(x)));
+  const eur=x=>e(Object.assign({origAmount:undefined,origCur:undefined},x));
+  assert.equal(c.mismoCargoOriginal(eur(),eur({amount:3.46})),false);
 });
 check('la app pasa el estado al leer el extracto y Gastos pinta el aviso',()=>{
   assert.match(js,/flattenBankTx\(links, prev\.bankTx, prev\)/);
