@@ -595,7 +595,18 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     let n = pagadas(d);
     if (d.months != null) { n = Math.min(n, d.months); if (n >= d.months && ultimaAjuste(d) != null) return 0; }
     const r = tipoMes(d);
-    if (r > 0) { let s = Number(d.value); for (let i = 0; i < n && s > 0; i++) s = s + s * r - Number(d.monthly); return Math.max(0, s); }
+    if (r > 0) {
+      // Espejo de `debtHolgura` y `debtCuotasAntes`: el resto que nace del redondeo se lo lleva la última cuota.
+      const q = Number(d.monthly), v = Number(d.value), o = Number(d.original) || 0;
+      const a = typeof d.cuotaDesde === "number" && typeof d.asOf === "number" ? Math.max(0, d.asOf - d.cuotaDesde) : 0;
+      const antes = Math.max(a, o > v && o * r < q ? Math.log((q - v * r) / (q - o * r)) / Math.log(1 + r) : 0);
+      let s = v;
+      for (let i = 1; i <= n; i++) {
+        s = s + s * r - q;
+        if (s <= Math.max(0.005, Math.min(q / 2, 0.015 * (Math.pow(1 + r, antes + i) - 1) / r))) return 0;
+      }
+      return Math.max(0, s);
+    }
     let b = d.value - amort(d) * n;
     if (d.balloon > 0 && d.months != null && n >= d.months) b -= d.balloon;
     return Math.max(0, b);

@@ -72,10 +72,10 @@ function cuotasQueQuedan(viaM, am){
   return v>0&&a>0?Math.ceil(v/a):0;
 }
 // Cuotas que faltan para cancelar `bal` en una deuda sin plazo, con sus intereses si los lleva. null = no se acaba.
-function debtCuotasPara(d, bal){
+function debtCuotasPara(d, bal, desdeInicio){
   const r=debtTipoMes(d);
   if(!r) return cuotasQueQuedan(bal,debtAmort(d));
-  const c=debtCuadro(bal,Number(d.monthly),r); return c?c.n:null;
+  const c=debtCuadro(bal,Number(d.monthly),r,desdeInicio?0:debtCuotasAntes(d,r)+debtPaidCount(d)); return c?c.n:null;
 }
 /* PRÉSTAMO CON PAGO FINAL (el coche del 08/12: entrada 15.000, 48 × 134,97, pago final 23.636). El modelo
    es nominal y lineal: lo financiado es cuotas × plazo + pago final (30.114,56; la entrada va aparte) y
@@ -109,7 +109,7 @@ function debtLeftInfo(d){
   if(!(Math.round(am*100)>0) || !(bal>0.005) || debtCuotaNoCubre(d,bal)!=null) return null;
   const r=debtTipoMes(d);
   if(!r&&debtInteres(d)>0) return null; // un interés que no cuadra con la cuota no da ningún final
-  const n=debtCuotasPara(d,bal), tot=debtCuotasPara(d,d.original||bal);
+  const n=debtCuotasPara(d,bal), tot=debtCuotasPara(d,d.original||bal,!!d.original);
   return n==null?null:{n:n, tot:r?Math.max(n,tot||0):tot};
 }
 // Un plazo agotado puede dejar céntimos de redondeo o saldo legado: aún debe poder corregirse.
@@ -654,7 +654,8 @@ function amortRecorte(d,amt){
   // Bajada por debajo de medio céntimo: no hay cuotas que contar (ver `deudaAmortizada`).
   const r=debtTipoMes(d);
   if(r){
-    const q=Number(d.monthly), bal=debtBalance(d), a=debtCuadro(bal,q,r), z=debtCuadro(+(bal-amt).toFixed(2),q,r);
+    const q=Number(d.monthly), bal=debtBalance(d), x=debtReancla(d,bal-amt);
+    const a=debtCuadro(bal,q,r,debtCuotasAntes(d,r)+debtPaidCount(d)), z=debtCuadro(x.value,q,r,debtCuotasAntes(x,r)+debtPaidCount(x));
     return a&&z?{leftNow:a.n, leftNew:z.n, cut:Math.max(0,a.n-z.n), ahorro:Math.max(0,a.i-z.i)}:null;
   }
   if(d.months==null || !(Math.round(am*100)>0)) return null;
