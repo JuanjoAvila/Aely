@@ -159,6 +159,32 @@ for (const [letra, zoom] of [["small", 0.92], ["big", 1.12], ["huge", 1.26]]) te
   }
 });
 
+// Soltar con el dedo yendo hacia el otro lado (26/12/2026): la página sigue un poco con él, se para y vuelve. Antes se daba
+// la vuelta en un fotograma y se clavaba. `giro`: el mayor cambio de velocidad que daba aquella, en px por fotograma; ahora,
+// la mitad como mucho. Quien cancela a 12 px por fotograma se quedaba ya a 12 px de su sitio: ahí el cambio no se ve.
+const AL_REVES = {
+  suave: { pasos: [...n(-12, 14), ...n(3, 3)], tab: 2, giro: 6.9 },
+  fuerte: { pasos: [...n(-12, 14), ...n(10, 4)], tab: 2, giro: 8.29 },
+  latigazo: { pasos: [...n(-15, 12), ...n(20, 3)], tab: 2, giro: 18.06 },
+  poco: { pasos: [...n(-10, 8), ...n(6, 3)], tab: 2, giro: 10.19 },
+  largo: { pasos: [...n(-20, 14), ...n(14, 3)], tab: 2, giro: 15.33 },
+  cancela: { pasos: [...n(-6, 6), ...n(12, 3)], tab: 1 },
+};
+for (const [que, { pasos, tab, giro }] of Object.entries(AL_REVES)) test(`soltar al revés, ${que}: ni se clava ni se va lejos`, async ({ page }) => {
+  await abre(page);
+  await page.evaluate(async () => { document.querySelectorAll(".botnav-tab")[1].click(); for (let k = 0; k < 80; k++) await window.__g.pinta(); });
+  const a = await gesto(page, { x0: 340, pasos }), s = a.x.map((v) => v.tr[tab]), tras = s.slice(a.k);
+  const sentido = Math.sign(s.at(-1) - tras[0]), av = s.slice(1).map((v, i) => (v - s[i]) * sentido), dedo = av[a.k - 1];
+  const lejos = Math.max(...tras.map((v) => (tras[0] - v) * sentido)), atras = av.slice(a.k).filter((v) => v < -0.02).length;
+  const cambio = Math.max(...av.slice(a.k).map((v, i) => Math.abs(v - av[a.k + i - 1])));
+  if (process.env.VER_MEDIDAS) console.log("al revés", que, "dedo", dedo.toFixed(2), "lejos", lejos.toFixed(2), "fotogramas", atras, "cambio", cambio.toFixed(2));
+  expect(dedo, "el dedo iba al otro lado").toBeLessThan(-2);
+  expect.soft(lejos, "px que se aleja").toBeLessThanOrEqual(20);
+  expect.soft(atras, "fotogramas alejándose").toBeLessThanOrEqual(3);
+  if (giro) expect.soft(cambio, "la velocidad no cambia de golpe").toBeLessThanOrEqual(giro / 2);
+  expect(await page.evaluate((t) => [window.__g.activa(), window.__g.parado(), window.__g.x.at(-1).tr[t]], tab)).toEqual([tab, true, 0]);
+});
+
 test("con «reducir movimiento» del sistema, Ajustes no lleva muelle", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abre(page);
