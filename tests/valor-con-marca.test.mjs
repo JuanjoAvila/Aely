@@ -31,7 +31,6 @@ const PERMITIDAS={
   "07-tab-patri-fijos.js|AssetSheet":[1,"un bien (piso, coche), no una cuenta"],
   "08-motor-bank.js|patchDebtFields":[1,"una deuda, no una cuenta"],
   "09-tab-debts-goals.js|deudaAmortizada":[1,"una deuda, no una cuenta"],
-  "19-viaje.js|deudaDevuelve":[1,"una deuda, no una cuenta"],
 };
 
 test("toda escritura del `value` de una cuenta pasa por `conValor` o está justificada",()=>{
